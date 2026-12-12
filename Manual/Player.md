@@ -11,7 +11,7 @@ Use this workflow to test native XRI, third-party C# or rapid edits. A scene tha
 1. Open **Orbit Foundry** in Unity. Save it and exit Play Mode. Install Node.js 22.12+ and Lens Studio 5.25.2. Set `POLYSPECS_NODE` to the absolute Node executable path if your Unity Hub environment omits it.
 2. Open **Tools / PolySpecs / Build and Preview / Play to Lens**. Choose **Simulator**, then **Start session**. The relay listens on `127.0.0.1:7568`.
 3. Click **Build host SPK** for a checked development package or **Export host project** for a faster project-only iteration. Use a private, empty output directory. Keep the whole output out of source control.
-4. Choose **Open Lens Studio**. If needed, open `Project/PolySpecs.esproj` from the build. Run the SPECS preview with experimental networking available. Wait for the Unity panel to read **Live**.
+4. Choose **Open Lens Studio**. If needed, open `Project/PolySpecs.esproj` from the build. Run the SPECS preview with experimental networking available. In the Unity panel check **Paired** and **Lens Studio previews**. A visible and an offscreen client can both be counted.
 5. Enter Play Mode. Drag a planet onto a matching socket in preview. Check that the Unity scene responds and that **Input events** increases. Watch **Frame updates** as planets move. Pause Unity to inspect the scene.
 6. Change an object’s transform or a label in Unity. Use **Resync** for a complete scene snapshot. A script recompile can interrupt Play Mode and reset game state. If pairing is interrupted, wait for the player to reconnect or restart the Lens.
 
@@ -20,10 +20,35 @@ Use this workflow to test native XRI, third-party C# or rapid edits. A scene tha
 1. Connect the glasses to Lens Studio with Snap’s [pairing guide](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs). Both devices must be able to reach each other on a trusted private network. Guest isolation or a VPN may prevent this.
 2. Stop the simulator session. Choose **Wi-Fi device**. Select the Mac's private IPv4 address on that network. Use **Refresh networks** if it changed. **Start session** starts the editor endpoint on loopback and the encrypted device endpoint on TCP 7569 at that address.
 3. Build a **new** host and open that Lens Studio project. This connection uses a development WebSocket with application-level authenticated encryption. It requires experimental local networking support. A build targeting loopback points back at the glasses.
-4. Use Snap’s [Send to SPECS](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) workflow. Keep Unity running. Enter Play Mode and check **Live**, then point, pinch and release. Turn your head and check the fingertip markers. Try both hands, **Show paths**, and right-hand V.
+4. Use Snap’s [Send to SPECS](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) workflow. Keep Unity running. Enter Play Mode and check **SPECS** for **1 connected** and **1 showing this scene**, then point, pinch and release. Turn your head and check the fingertip markers. Try both hands, **Show paths**, and right-hand V.
 5. End with **Forget keys**. This stops the local session and invalidates its stored keys. Remove old private host outputs and the test Lens. Rebuild the host if the endpoint or pairing data changes. Ordinary gameplay changes can reuse the same host within that session.
 
 A Wi-Fi host is for development. Do not publish it. A successful loopback session tests protocol compatibility. Actual network policy, reachability and frame rate need a device run.
+
+## When Wi-Fi fails
+
+We saw the Studio previews connect on one Mac while a physical device on the same Wi-Fi reported **Check Wi-Fi link**. The Mac received no connection from the glasses. Restarting Unity Play Mode alone cannot fix that condition. On that network a temporary WSS tunnel carried Orbit Foundry through a three-planet win and a reset on physical glasses. Direct IPv4 connectivity remains unverified.
+
+A tunnel makes a service reachable over the public internet. Use it only for a short, authorized development session. The tunnel provider can observe connection metadata. The paired Lens and the local relay encrypt scene and input frames with a separate application key. The provider does not need that key. Keep the development Lens, logs and URL private.
+
+1. Stop the current session. Check that TCP port 7569 is free. Never forward the Editor port 7568. If the port is occupied, resolve the conflict before opening a tunnel.
+2. Use a trusted WebSocket-capable tunnel to `http://127.0.0.1:7569`. One temporary option is [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Install the provider's CLI, then run the following in a separate terminal. Keep it open only while testing.
+
+```sh
+cloudflared tunnel --no-autoupdate --url http://127.0.0.1:7569
+```
+
+3. Take the generated HTTPS hostname and change the scheme to `wss://`. In **Play to Lens / WSS tunnel**, paste it into **Device gateway** with no credentials, query or fragment. **Start session** opens both listeners on the Mac's loopback interface.
+4. Build a fresh host, open its project, send it to SPECS and enter Play Mode. Wait for **1 showing this scene**. Change the title in Unity. Confirm the new title on the glasses and a rising input count while moving a hand.
+5. Stop the tunnel with Control-C. Choose **Forget keys**. Remove the host from the glasses and delete private build outputs when finished. A new hostname or key needs a new host.
+
+![Orbit Foundry after a three-planet win in Lens Studio, running Unity gameplay over Play to Lens](../docs/public/images/play-to-lens-win.jpg)
+
+## What updates locally
+
+The glasses draw **SpecsPointerVisual** and **SpecsHandVisual** from each local tracking update. Tip markers, ray origin, ring, direct contact feedback, measured joints and estimated bones use that pose. Local hit tests use the latest replica of the scene. A tracking loss hides the affected hand. An aim ray without measured tips shows a ring without a beam. Changing the inspector visibility flags updates the live replica.
+
+Unity evaluates gameplay, gesture events, XRI selection, the actual grab, UI actions, scoring and physics. A local indicator can briefly disagree with a moving target, custom filter, custom selection gesture or collider changed in the Editor. A distant relay can make a dragged planet trail the pointer. Play to Lens sends continuous pose updates at up to 30 Hz, with separate press, release and cancellation events. It draws local feedback independently of that send rate. Measure standalone performance separately.
 
 ## Optional TLS relay
 
@@ -34,7 +59,12 @@ Use **WSS relay** with a trusted server and a valid TLS certificate. The bundled
 | Symptom | Check |
 | --- | --- |
 | Waiting for Unity | Start the same session, check the address and credentials and allow the selected development port. A stale host needs a rebuild. |
-| Live but no input | Enter Play Mode, resume if paused and close the Hands Simulator if it drives the same hand. Confirm the rig and input module. |
+| Check Wi-Fi link | Verify the address and network. If only Studio connects, try the WSS tunnel workflow. |
+| Check relay | Verify the current WSS hostname, running tunnel, internet access and the device port. |
+| Pairing failed | Check that the host matches this session and build it again after changing keys. |
+| Paired with zero glasses | Count Lens Studio previews separately. A Studio-only connection can start scene and frame counters. |
+| Connected with zero scenes | Enter Play Mode. Inspect the Unity Console for export errors. Click Resync and check the Lens logs. |
+| Paired but no input | Enter Play Mode, resume if paused and close the Hands Simulator if it drives the same hand. Confirm the rig and input module. |
 | Old geometry or materials | Try Resync. A fresh snapshot recompiles scene data. A new Lens runtime or extension requires a new host. |
 | Repeated resync | Reduce scene complexity and textures. A live snapshot has a 32 MiB receiver guard. Network transfer, rendering and Editor simulation share the frame budget. |
 | Faster in standalone | Editor simulation adds network round trips. Keep latency-sensitive trials separate. Audio in live mode plays in Unity. |

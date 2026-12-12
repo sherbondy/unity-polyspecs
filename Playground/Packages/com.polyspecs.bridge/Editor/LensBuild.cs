@@ -43,7 +43,9 @@ namespace PolySpecs.Editor
                 {
                     if(!Regex.IsMatch(options.pairingKey??"",@"\A[A-F0-9]{64}\z"))
                         report.Error("PS303","Session","Start a new encrypted Wi-Fi session.");
-                    report.Warn("PS310","Wi-Fi","Experimental transport with authenticated, encrypted frames. Keep this Lens private.");
+                    report.Warn("PS310","Device connection",uri.Scheme=="wss"?
+                        "Encrypted development tunnel. Keep this Lens private and stop the tunnel after testing.":
+                        "Experimental transport with authenticated, encrypted frames. Keep this Lens private.");
                 }
                 else if(options.endpoint?.StartsWith("ws://",StringComparison.OrdinalIgnoreCase)==true)
                     report.Warn("PS308","Local session","Loopback uses experimental network access. Use a WSS relay for a physical device.");
@@ -165,7 +167,7 @@ namespace PolySpecs.Editor
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");
             }
             if(live&&options.encryptedLan)js.AppendLine(File.ReadAllText(Path.Combine(source,"Tools~","lan.js")));
-            if(live)js.AppendLine(Source("live.js"));
+            if(live)js.AppendLine(Source("liveHands.js")).AppendLine(Source("live.js"));
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
             string library="null";
             if(options.native)

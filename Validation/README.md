@@ -10,6 +10,9 @@ This directory separates measured tests from compatibility estimates. Results us
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
+| [Physical live game](play-to-device.json) | Orbit Foundry win and reset | One WSS tunnel run, user reported lag on the original pointers |
+| [Local hand presentation](live-hands.json) | 64 alternating tip and ray positions, then tracking loss | Injected motion in Studio. No physical latency measurement. |
 | [Moving head](simulator/world-hands.json) | Both hands, 32 frames, under 0.1 mm round-trip error | Injected local poses in the simulator. No sensor accuracy claim. |
 | [Curl and orientation](hand-shapes.json) | 6,400 values across 256 hand frames, zero decision differences | Synthetic poses, configured calibration and thresholds |
 | [Geometry](geometry.json) | 1,440 rays and 1,048 contact comparisons, no classification disagreements | Sampled supported shapes. Full dynamics can diverge. |

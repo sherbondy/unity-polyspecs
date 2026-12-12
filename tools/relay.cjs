@@ -12,7 +12,16 @@ function privateAddress(s){
     const [a,b]=s.split('.').map(Number);
     return s==='127.0.0.1'||a===10||a===172&&b>=16&&b<32||a===192&&b===168;
 }
-function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,lanKey,lanPort=7569}) {
+function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,lanKey,lanPort=7569,trace=null}) {
+    // Opt-in troubleshooting records transport milestones, never IPs, headers,
+    // scene contents, credentials or input. Local preview can mask a device failure.
+    let serial=0;
+    const marks=new WeakMap();
+    function mark(socket,step) {
+        if(!trace||!socket)return;
+        if(!marks.has(socket))marks.set(socket,{peer:++serial,side:socket.localAddress===socket.remoteAddress?'local':'network'});
+        try{trace({time:Date.now(),...marks.get(socket),step})}catch{}
+    }
     if(lanHost&&(host!=='127.0.0.1'||!privateAddress(lanHost)||!Number.isInteger(lanPort)||lanPort<0||lanPort>65535||
         !/^[a-fA-F0-9]{64}$/.test(lanKey)||lanKey===lensKey||lanKey===editorKey))throw Error('Choose a private IPv4 address and a dedicated random LAN key');
     if(![lensKey,editorKey].every(k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{24,128}$/.test(k))||lensKey===editorKey)
@@ -59,6 +68,25 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
         catch{ws.terminate()}
     }
     const ready='{"v":1,"t":"ready"}',waiting='{"v":1,"t":"waiting"}';
+    // Counts describe self-reported clients, not a hardware identity check.
+    // A successful join is distinct from mounting the current snapshot.
+    function peers(t='peers'){
+        if(!unity)return;
+        if(!unity.monitor){if(t==='ready')send(unity,ready);return}
+        let devices=0,previews=0,mounted=0;
+        for(const lens of lenses){
+            if(lens.client==='studio')previews++;
+            if(lens.client==='specs'){
+                devices++;
+                if(unity.epoch&&lens.mounted===unity.epoch)mounted++;
+            }
+        }
+        send(unity,JSON.stringify({v:1,t,clients:lenses.size,devices,previews,mounted,e:unity.epoch||0}));
+    }
+    function lensReady(lens){
+        lens.mounted=0;
+        send(lens,lens.report?'{"v":1,"t":"ready","report":true}':ready);
+    }
     function clear(ws) {
         if(ws===unity){
             unity=null;owner=last=null;owners.fill(null);
@@ -69,7 +97,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                 if(last)send(unity,JSON.stringify({...last,held:false,id:0}));
             }
             owners.forEach((who,slot)=>{if(who===ws)cancel(slot)});
-            if(!lenses.size)send(unity,waiting);
+            if(!lenses.size)send(unity,waiting);else peers();
         }
     }
     function same(a,b){
@@ -85,6 +113,10 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     },15000);
     beat.unref();
     function accept(ws,req,lan=false){
+        const report=step=>{if(lan)mark(req.socket,step)};
+        report('upgrade');
+        if(lan&&req.headers.origin&&/^https?:/i.test(req.headers.origin))report('browser-origin');
+        ws.on('close',code=>report('closed-'+code));
         if((lan?devices:sockets).clients.size>8||req.headers.origin&&/^https?:/i.test(req.headers.origin)){ws.close(1008);return}
         ws.alive=true;
         const auth=setTimeout(()=>{if(!ws.role)ws.close(1008)},4000);
@@ -101,11 +133,11 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
             let obj,body=data.toString('utf8');
             try{
                 if(lan){
-                    if(!ws.channel.ready)return ws.channel.accept(body);
+                    if(!ws.channel.ready){ws.channel.accept(body);report("challenge");return}
                     body=ws.channel.decrypt(body);
                 }
                 obj=JSON.parse(body);
-            }catch{return ws.close(1007)}
+            }catch{report("invalid-message");return ws.close(1007)}
             if(!obj||obj.v!==1)return ws.close(1008);
             if(!ws.role){
                 if(obj.t!=='join'||!['unity','lens'].includes(obj.role))return ws.close(1008);
@@ -114,13 +146,14 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                 ws.role=obj.role;
                 if(ws.role==='unity'){
                     if(unity&&unity.readyState===WebSocket.OPEN)return ws.close(1008,'Editor already paired');
-                    unity=ws;
-                    for(const lens of lenses)send(lens,ready);
-                    send(ws,lenses.size?ready:waiting);
+                    unity=ws;ws.monitor=obj.monitor===true;
+                    for(const lens of lenses)lensReady(lens);
+                    if(lenses.size)peers('ready');else send(ws,waiting);
                 }else{
-                    lenses.add(ws);
-                    send(ws,unity?ready:waiting);
-                    if(unity)send(unity,ready);
+                    ws.client=obj.client==='studio'||obj.client==='specs'?obj.client:'other';
+                    ws.report=obj.report===true;
+                    lenses.add(ws);report("paired");
+                    if(unity){lensReady(ws);peers('ready')}else send(ws,waiting);
                 }
                 return;
             }
@@ -128,6 +161,12 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
             if(Date.now()-now>=1000){now=Date.now();samples=0}
             if(ws.role==='lens'){
                 if(++samples>240||Buffer.byteLength(body)>24576)return ws.close(1008);
+                if(obj.t==='mounted'&&ws.report){
+                    if(unity&&unity.epoch&&obj.e===unity.epoch&&ws.mounted!==obj.e){
+                        ws.mounted=obj.e;peers();
+                    }
+                    return;
+                }
                 if(obj.t==='spatial')return spatial(ws,obj);
                 if(obj.t==='surface'){
                     if(obj.hit!==null&&!bounded(obj.hit,6))return ws.close(1008);
@@ -145,6 +184,11 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                 }
                 else ws.close(1008);
             } else if(['chunk','frame','message','idle'].includes(obj.t)){
+                if(obj.t==='idle'||obj.t==='chunk'&&obj.i===0){
+                    ws.epoch=obj.t==='idle'?0:obj.e;
+                    for(const lens of lenses)lens.mounted=0;
+                    peers();
+                }
                 for(const lens of lenses)send(lens,body);
             }
             else ws.close(1008);
@@ -153,6 +197,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     sockets.on('connection',(ws,req)=>accept(ws,req));
     if(devices){
         devices.on('connection',(ws,req)=>accept(ws,req,true));
+        if(trace)local.on('connection',socket=>mark(socket,'tcp'));
         local.listen(lanPort,lanHost);
     }
     server.listen(port,host);
@@ -170,7 +215,9 @@ module.exports={start};
 if(require.main===module){
     const option=(key,d)=>{const i=process.argv.indexOf(key);return i<0?d:process.argv[i+1]};
     const parent=Number(option('--parent',0));
-    const service=start({host:option('--host','127.0.0.1'),port:Number(option('--port','7568')),
+    const traceFile=option('--trace',process.env.POLYSPECS_TRACE_FILE);
+    const trace=traceFile?entry=>fs.appendFileSync(traceFile,JSON.stringify(entry)+'\n',{mode:0o600}):null;
+    const service=start({trace,host:option('--host','127.0.0.1'),port:Number(option('--port','7568')),
         lanHost:process.env.POLYSPECS_LAN_HOST,lanKey:process.env.POLYSPECS_LAN_KEY,
         cert:option('--cert'),key:option('--key'),lensKey:process.env.POLYSPECS_KEY,editorKey:process.env.POLYSPECS_EDITOR_KEY});
     service.server.on('listening',()=>console.log('PolySpecs relay listening on port '+service.server.address().port));

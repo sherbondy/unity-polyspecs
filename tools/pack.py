@@ -19,8 +19,9 @@ REQUIRED = {
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
               "Tools~/verify.cjs", "Tools~/relay.cjs", "Tools~/ws-LICENSE.txt", "Tools~/lan.js",
               "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
+              "Runtime~/liveHands.js", "Runtime~/live.js",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
-    "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs"],
+    "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs"],
     "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs"]
 }
 

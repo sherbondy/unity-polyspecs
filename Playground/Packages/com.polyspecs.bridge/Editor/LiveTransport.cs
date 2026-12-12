@@ -22,6 +22,7 @@ namespace PolySpecs.Editor
         ClientWebSocket socket;
         internal volatile string Status="Connecting";
         internal volatile bool Paired;
+        internal int Devices,Previews,Mounted,Epoch;
         internal int Pending=>outgoing.Count;
         internal LiveTransport(string endpoint,string key)
         {
@@ -35,6 +36,12 @@ namespace PolySpecs.Editor
             // on the same thread that consumes it to avoid sending twice.
             string type=(string)obj["t"];
             if(type=="ready"||type=="waiting")Paired=type=="ready";
+            if(type=="ready"||type=="waiting"||type=="peers"){
+                Devices=(int?)obj["devices"]??0;
+                Previews=(int?)obj["previews"]??0;
+                Mounted=(int?)obj["mounted"]??0;
+                Epoch=(int?)obj["e"]??0;
+            }
             return true;
         }
         internal void Send(string str)
@@ -56,7 +63,7 @@ namespace PolySpecs.Editor
                     timeout.CancelAfter(5000);
                     await ws.ConnectAsync(url,timeout.Token);
                     Status="Waiting for Lens";
-                    await Write(ws,new JObject{{"v",1},{"role","unity"},{"t","join"},{"key",key}}.ToString(Formatting.None),token);
+                    await Write(ws,new JObject{{"v",1},{"role","unity"},{"t","join"},{"key",key},{"monitor",true}}.ToString(Formatting.None),token);
                     var reader=ReadLoop(ws,connection.Token);
                     var writer=WriteLoop(ws,connection.Token);
                     await await Task.WhenAny(reader,writer);

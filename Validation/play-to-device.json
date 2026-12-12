@@ -1,0 +1,44 @@
+{
+  "scene": "Orbit Foundry",
+  "runner": "Physical SPECS preview with Unity Editor Play Mode",
+  "unity": "6000.2.6f2",
+  "lensStudio": "5.25.2",
+  "date": "2026-12-12",
+  "packageBytes": 258180,
+  "signatureVerified": true,
+  "connection": "WSS tunnel with authenticated, encrypted application frames",
+  "deviceLogsExtracted": [
+    "Pairing over WSS",
+    "Receiving scene",
+    "Orbit Foundry ready | 171 objects | 19 meshes | 0 methods | NDK",
+    "Live scene received #2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent"
+  ],
+  "observations": [
+    {
+      "inputEvents": 104,
+      "trackedRight": true,
+      "filled": 0
+    },
+    {
+      "inputEvents": 536,
+      "grabs": 2,
+      "filled": 1,
+      "paths": true
+    },
+    {
+      "inputEvents": 1193,
+      "grabs": 4,
+      "filled": 3,
+      "won": true
+    },
+    {
+      "inputEvents": 2144,
+      "grabs": 0,
+      "filled": 0,
+      "won": false
+    }
+  ],
+  "directNetwork": "Not established on this network. WebSocket 1006 and HTTP status 0 before the Mac received TCP. Both Lens Studio previews worked locally.",
+  "limits": "Observed cumulative Unity counters during a shared preview session. No measurement of hand recognition accuracy or end-to-end latency. Only this game and configuration."
+}

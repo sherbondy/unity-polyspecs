@@ -1,0 +1,25 @@
+{
+  "scene": "Orbit Foundry",
+  "unity": "6000.2.6f2",
+  "lensStudio": "5.25.2",
+  "runner": "Lens Studio preview and Unity Play Mode over encrypted loopback",
+  "fixture": "Interop/LiveHandsTrace.js",
+  "packageBytes": 268442,
+  "signatureVerified": true,
+  "sceneEpoch": 6,
+  "reportedStudioClients": 2,
+  "reportedDevices": 0,
+  "frames": 64,
+  "pointsPerFrame": 3,
+  "maximumPositionErrorUnityUnits": 2.0638512557584518e-8,
+  "hiddenAfterCancellation": true,
+  "loopbackReplay": {
+    "source": "tools/live-check.mjs",
+    "framesBeforeServerResponse": 64,
+    "showPaths": true,
+    "docked": 3,
+    "won": true,
+    "reset": true
+  },
+  "limits": "Synthetic positions checked against Lens SceneObjects. Does not measure motion-to-photon latency, external tracking quality, or physical device performance."
+}

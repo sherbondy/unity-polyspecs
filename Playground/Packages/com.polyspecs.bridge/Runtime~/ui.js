@@ -430,5 +430,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,tick,refresh,call,dispose,slots,reset:()=>slots.forEach(cancel),ray:data=>{lastRay=data}};
+    return {attach,hydrate,tick,refresh,call,dispose,slots,hit,reset:()=>slots.forEach(cancel),ray:data=>{lastRay=data}};
 }

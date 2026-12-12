@@ -15,7 +15,7 @@ async function start(t,implementation=relay){
     await once(service.server,'listening');
     t.after(()=>service.close());
     const url='ws://127.0.0.1:'+service.server.address().port;
-    return async function join(role,key=role==='lens'?lensKey:editorKey,options={}){
+    return async function join(role,key=role==='lens'?lensKey:editorKey,options={},info={}){
         const ws=new WebSocket(url,options);
         const queue=[],waiting=[];
         function emit(data){
@@ -27,10 +27,32 @@ async function start(t,implementation=relay){
         const next=()=>queue.length?Promise.resolve(queue.shift()):new Promise(resolve=>waiting.push(resolve));
         const send=obj=>ws.send(JSON.stringify({v:1,...obj}));
         await once(ws,'open');
-        send({role,key,t:'join'});
+        send({role,key,t:'join',...info});
         return {next,send,ws};
     };
 }
+test('The Editor distinguishes Studio, connected glasses and mounted scenes without leaking capabilities to older clients',{timeout:3000},async t=>{
+    const join=await start(t);
+    const editor=await join('unity',editorKey,{},{monitor:true});
+    assert.equal((await editor.next()).t,'waiting');
+    const studio=await join('lens',lensKey,{},{client:'studio',report:true});
+    assert.equal((await studio.next()).report,true);
+    assert.deepEqual(await editor.next(),{v:1,t:'ready',clients:1,previews:1,devices:0,mounted:0,e:0});
+    const specs=await join('lens',lensKey,{},{client:'specs',report:true});
+    assert.equal((await specs.next()).report,true);
+    assert.deepEqual(await editor.next(),{v:1,t:'ready',clients:2,previews:1,devices:1,mounted:0,e:0});
+    editor.send({t:'chunk',i:0,e:3,n:1,data:'{}'});
+    assert.equal((await editor.next()).mounted,0);
+    assert.equal((await specs.next()).e,3);
+    specs.send({t:'mounted',e:2});specs.send({t:'mounted',e:3});
+    assert.deepEqual(await editor.next(),{v:1,t:'peers',clients:2,previews:1,devices:1,mounted:1,e:3});
+    editor.send({t:'chunk',i:0,e:4,n:1,data:'{}'});
+    assert.equal((await editor.next()).mounted,0);
+    specs.ws.close();
+    assert.deepEqual(await editor.next(),{v:1,t:'peers',clients:1,previews:1,devices:0,mounted:0,e:4});
+    studio.ws.close();
+    assert.equal((await editor.next()).t,'waiting');
+});
 test('Refuse accidental unencrypted LAN exposure, weak keys and identical role keys',()=>{
     assert.throws(()=>relay.start({editorKey,lensKey,host:'0.0.0.0'}),/certificate/);
     assert.throws(()=>relay.start({editorKey,lensKey:editorKey}),/keys/);

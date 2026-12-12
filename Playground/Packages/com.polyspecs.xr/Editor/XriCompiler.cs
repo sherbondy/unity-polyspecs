@@ -86,7 +86,7 @@ namespace PolySpecs.XR.Editor
                 (p.pokeInteractable?p.pokeInteractable==x:p.GetComponentInParent<XRBaseInteractable>(true)==x));
             if(filter){
                 var data=filter.pokeConfiguration?.Value;
-                if(data==null||!filter.pokeCollider)scene.Report.Warn("PS415",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
+                if(data==null||!filter.pokeCollider)scene.Report.Warn("PS427",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
                 else value["pokeFilter"]=new JObject{
                     {"collider",scene.Id(filter.pokeCollider.transform)},{"attach",scene.Id(x.GetAttachTransform(null))},
                     {"direction",(int)data.pokeDirection},{"offset",data.interactionDepthOffset},
@@ -167,7 +167,7 @@ namespace PolySpecs.XR.Editor
                     settings["depth"]=poke.pokeDepth;
                     HoverEvents(poke.uiHoverEntered,poke.uiHoverExited);
                     if(interactor.handedness==InteractorHandedness.None)
-                        scene.Report.Warn("PS414",path,"Set left or right Handedness on the XR Poke Interactor. Touch has no index joint.");
+                        scene.Report.Warn("PS426",path,"Set left or right Handedness on the XR Poke Interactor. Touch has no index joint.");
                 }
                 else scene.Report.Warn("PS405",path,interactor.GetType().Name+" uses SPECS hand or touch input and straight-line targeting. Check Handedness. Use SpecsInteractor for matching editor behavior.");
             }
@@ -176,6 +176,7 @@ namespace PolySpecs.XR.Editor
 
         public bool Capture(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(scene.Live&&CaptureLiveVisual(component,node,scene))return true;
             if(CaptureHands(component,node,scene,path))return true;
             if(component is SpecsCanvas panel)
             {

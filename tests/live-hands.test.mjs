@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {pkg,play,polyMath,polyScene} from '../tools/runtime.mjs';
+import {hand} from '../tools/hands.mjs';
+
+const M=polyMath();
+const {v,ar,len,sub}=M;
+const close=(a,b)=>assert.ok(len(sub(a,b))<.00001,JSON.stringify([a,b]));
+const live=['liveHands','live'].map(file=>readFileSync(pkg+'/Runtime~/'+file+'.js','utf8')).join('\n');
+// Mirror the visual descriptors from the same serialized components. The real
+// Unity exporter and its instance IDs are checked in tools/live-check.mjs.
+function document(name='orbit-foundry'){
+    const app=play(name);
+    const doc=structuredClone(app.doc);
+    const id=c=>c?.$node?.id||0;
+    for(const node of doc.nodes){
+        delete node.scripts;delete node.clip;
+        const scripts=app.state.map[node.id].scripts;
+        const p=scripts.find(x=>x.$type.endsWith('.SpecsPointerVisual'));
+        if(p){
+            const d=node.livePointer={hand:p.interactor.config.source,depth:p.idleDepth,width:p.beamWidth,diameter:p.diameter,
+                drawBeam:p.showBeam,drawRing:p.showRing,drawTips:p.showFingertips};
+            for(const key of ['interactor','art','beam','view','dot','index','thumb','reticle','ring'])d[key]=id(p[key]);
+            for(const key of ['idle','hover','pressed','rayIdle','rayHover','rayPressed'])d[key]=ar(p[key].color);
+        }
+        const h=scripts.find(x=>x.$type.endsWith('.SpecsHandVisual'));
+        if(h)node.liveHand={hand:h.handedness,width:h.thickness,joints:h.joints.map(id),bones:h.bones.map(id),
+            measured:ar(h.measured.color),estimated:ar(h.inferred.color),drawJoints:true,drawBones:true,drawEstimates:true};
+    }
+    for(const key of ['types','init','symbols','assets','statics'])delete doc[key];
+    return doc;
+}
+function client(name,studio=false){
+    const doc=document(name),sent=[],logs=[],renders=[];
+    const socket={readyState:1,send:data=>sent.push(JSON.parse(data)),close(){this.readyState=3}};
+    const scene={createSceneObject:()=>({setParent(){},getTransform:()=>({setLocalPosition(){}}),createComponent:()=>({textFill:{}}),destroy(){}})};
+    const factory=runInNewContext(live+'\npolyLive',{polyMath,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
+        global:{scene,deviceInfoSystem:{isEditor:()=>studio,isSpectacles:()=>true}},script:{getSceneObject(){}},isNull:()=>false,
+        require:()=>({createWebSocket:()=>socket})});
+    let state,seq=0,epoch=1;
+    const bridge=factory({endpoint:'ws://127.0.0.1',key:'test'},(d,p)=>{
+        return state=polyScene(d,p,{sync(s){
+            const r=s.nodes.find(n=>n.raw.livePointer?.hand===2)?.raw.livePointer;
+            if(r)renders.push(s.active(s.map[r.beam])?s.world(s.map[r.beam]).p.x:null);
+        }});
+    },s=>logs.push(s),()=>{});
+    const receive=msg=>socket.onmessage({data:JSON.stringify({v:1,...msg})});
+    socket.onopen();receive({t:'ready',report:true});
+    const mount=(e=1)=>{seq=0;epoch=e;receive({t:'chunk',e,i:0,n:1,data:JSON.stringify(doc)});assert.ok(state,logs.join('\n'))};
+    mount();
+    const change=(id,pos=v(),settings=null,on=true)=>[id,ar(pos),[0,0,0,1],[1,1,1],on,true,null,null,null,null,0,false,false,false,null,null,null,settings];
+    const delta=(...changes)=>receive({t:'frame',s:++seq,e:epoch,changes});
+    const frame=(...hands)=>{for(const data of hands)bridge.spatial(data);bridge.tick(1/60)};
+    const pointer=slot=>state.nodes.find(n=>n.raw.livePointer?.hand===slot).raw.livePointer;
+    return {get state(){return state},bridge,frame,receive,change,delta,mount,sent,logs,renders,pointer,socket};
+}
+const aim=(slot,x,held=false)=>hand(slot,x,-.32,-.86,held,{ray:[-.176,-.52,-2,0,0,1]});
+test('Both hands move before the relay responds. Coalesced stale frames never reach the renderer',()=>{
+    const c=client();
+    const right=c.pointer(2),left=c.pointer(1),s=c.state;
+    assert.equal(c.sent[0].client,'specs');
+    assert.deepEqual(c.sent[1],{t:'mounted',e:1,v:1});
+    assert.equal(s.nodes.some(n=>n.scripts.length),false);
+    const count=s.nodes.find(n=>n.name==='Count').label.text;
+    for(let f=0;f<80;f++){
+        const x=.33+f*.001;
+        const stale=v(-1,1,1);
+        c.delta(c.change(right.beam,stale),c.change(left.index,stale));
+        c.delta(c.change(right.index,stale),c.change(right.art,v(),null,false));
+        const before=c.renders.length;
+        c.frame(aim(2,x),aim(1,-x));
+        assert.equal(c.renders.length,before+1);
+        assert.equal(c.renders.at(-1),x);
+        close(s.world(s.map[left.index]).p,v(-x,-.32,-.86));
+        close(s.world(s.map[right.reticle]).p,v(-.17556,-.5187,-.0343025));
+        assert.equal(s.nodes.find(n=>n.name==='Count').label.text,count);
+    }
+    c.frame({slot:1,cancel:true});
+    assert.equal(s.active(s.map[left.art]),false);
+    assert.equal(s.active(s.map[right.art]),true);
+    c.delta(c.change(left.art));c.frame();
+    assert.equal(s.active(s.map[left.art]),false);
+    c.socket.onclose({code:1006});
+    assert.equal(s.active(s.map[right.art]),false);
+    const before=c.sent.length;c.frame(aim(1,.45,true));
+    assert.equal(c.sent.length,before);
+});
+test('A nearby poke suppresses the beam, the ring uses contact color, and aim-only input never invents landmarks',()=>{
+    const c=client('orbit-foundry',true),s=c.state,d=c.pointer(2),active=id=>s.active(s.map[id]);
+    assert.equal(c.sent[0].client,'studio');
+    c.frame(aim(2,.5));
+    assert.deepEqual([...ar(s.map[d.ring].parts[0].color)],[...d.hover]);
+    const near=z=>c.frame(hand(2,-.176,-.52,z,false,{ray:[-.176,-.52,-2,0,0,1]}));
+    near(-.096);assert.ok(!active(d.beam)&&active(d.reticle));
+    near(-.032);assert.deepEqual([...ar(s.map[d.ring].parts[0].color)],[...d.pressed]);
+    near(-.06);assert.deepEqual([...ar(s.map[d.ring].parts[0].color)],[...d.pressed]);
+    near(-.096);assert.deepEqual([...ar(s.map[d.ring].parts[0].color)],[...d.hover]);
+    c.frame({...aim(2,.4),mask:0,joints:[]});
+    assert.ok(active(d.reticle)&&!active(d.beam)&&!active(d.index)&&!active(d.thumb));
+    const owner=s.nodes.find(n=>n.raw.livePointer===d);
+    c.delta(c.change(owner.id,v(),[true,false,true,false,d.diameter,d.width,d.depth]));
+    c.frame(aim(2,.28));
+    assert.ok(active(d.reticle)&&!active(d.beam)&&!active(d.index)&&!active(d.thumb));
+    c.delta(c.change(owner.id,v(),[false,true,true,true,d.diameter,d.width,d.depth]));
+    c.frame(aim(2,.28));assert.ok(!active(d.art));
+});
+test('A far grab keeps reach while the hand moves. A missed sequence hides art and requests a fresh scene',()=>{
+    const c=client(),s=c.state,d=c.pointer(2);
+    c.frame(aim(2,.38,true));
+    const prior=s.world(s.map[d.reticle]).p;
+    c.frame({...aim(2,.32,true),ray:[1.2,.9,-2,0,0,1]});
+    const now=s.world(s.map[d.reticle]).p;
+    assert.ok(now.x>1&&Math.abs(prior.z-now.z)<.00001);
+    c.receive({t:'frame',s:8,e:1,changes:[]});
+    assert.equal(c.sent.at(-1).t,'resync');
+    assert.equal(s.active(s.map[d.art]),false);
+    c.mount(2);c.frame(aim(1,-.42));
+    assert.equal(c.state.active(c.state.map[c.pointer(1).beam]),true);
+    c.receive({t:'idle'});assert.equal(c.state.active(c.state.map[c.pointer(1).art]),false);
+});
+test('Live XR Hands skeleton uses measured tips, suppresses missing links, respects flags and hides canceled hands',()=>{
+    const c=client('signal-garden'),s=c.state;
+    const n=s.nodes.find(x=>x.raw.liveHand?.hand===2),d=n.raw.liveHand;
+    const active=id=>s.active(s.map[id]);
+    const p=hand(2,.21,-.2,-.5);
+    c.frame(p);
+    assert.ok(d.joints.every(active)&&active(d.bones[9]));
+    close(s.world(s.map[d.joints[10]]).p,v(.21,-.2,-.5));
+    c.frame({...p,mask:p.mask^(1<<9)});
+    assert.ok(!active(d.joints[9])&&!active(d.bones[8])&&!active(d.bones[9]));
+    c.delta(c.change(n.id,v(),[true,true,true,false,.9]));c.frame(p);
+    assert.ok(active(d.joints[0])&&!active(d.joints[1]));
+    c.frame({slot:2,cancel:true});
+    assert.ok(!d.joints.some(active)&&!d.bones.some(active));
+});
+test('Wire rounding stays within 0.5 micro-units and leaves full precision available to the local pointer',()=>{
+    const c=client(),d=c.pointer(2),p=aim(2,.33295317865473,true);
+    const original=p.joints.slice();
+    c.frame(p);const payload=c.sent.at(-1);
+    assert.equal(payload.t,'spatial');
+    assert.ok(payload.joints.every((x,i)=>Math.abs(original[i]-x)<=.000000501));
+    assert.deepEqual(p.joints,original);
+    assert.equal(c.state.world(c.state.map[d.index]).p.x,original[70]);
+});

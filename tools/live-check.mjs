@@ -17,12 +17,12 @@ const scene={createSceneObject(){
     return {setParent(){},getTransform(){return {setLocalPosition(){}}},createComponent(){return {textFill:{}}},destroy(){}};
 }};
 const io={createWebSocket(url){
-    if(!/^ws:\/\/127\.0\.0\.1:756[89]$/.test(url))throw Error('Conformance only targets a local editor');
+    if(!/^ws:\/\/127\.0\.0\.1:756[89]\/?$/.test(url))throw Error('Conformance only targets a local editor');
     return new WebSocket(url);
 }};
 const Base64={encode:a=>Buffer.from(a).toString('base64'),decode:a=>new Uint8Array(Buffer.from(a,'base64'))};
 const {polyLive,config,polyScene}=runInNewContext(bundle.slice(0,cutoff)+'\n;({polyLive,config:polyConfig,polyScene})',
-    {global:{scene},script:{getSceneObject(){}},isNull:()=>false,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
+    {global:{scene},script:{getSceneObject(){},createEvent(){return {bind(){}}}},isNull:()=>false,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
     TextEncoder,TextDecoder,Base64,crypto:webcrypto,requireAsset(){},require:m=>{assert.equal(m,'LensStudio:InternetModule');return io}},
     {timeout:3000,filename:'Player.js'});
 let sceneCount=0,updates=0,state;
@@ -45,6 +45,27 @@ try{
     if(state.doc.name!=='Orbit Foundry')throw Error('Run Orbit Foundry in Play Mode');
     const count=()=>state.nodes.find(n=>n.name==='Count').label.text;
     await until(()=>count()==='0 / 3','clean round');
+    const visuals=state.nodes.filter(n=>n.raw.livePointer).map(n=>n.raw.livePointer);
+    assert.equal(visuals.length,2);
+    let localFrames=0;
+    for(const d of visuals){
+        const x=d.hand===2?.34:-.34;
+        const frame=hand(d.hand,x,-.3,-.81,false,{ray:[-.176,-.52,-2,0,0,1]});
+        // This code runs synchronously. Neither the relay nor Unity has a
+        // chance to answer until the next turn of the event loop.
+        for(let i=0;i<32;i++){
+            const tip=x+.002*i;
+            frame.joints[70]=tip;
+            bridge.spatial(frame);bridge.tick(.008);
+            const beam=state.map[d.beam],index=state.map[d.index];
+            assert.ok(state.active(beam)&&state.active(index));
+            assert.ok(Math.abs(state.world(beam).p.x-(tip+x)*.5)<.00001);
+            assert.ok(Math.abs(state.world(index).p.x-tip)<.00001);
+            localFrames++;
+        }
+        bridge.spatial({slot:d.hand,cancel:true});bridge.tick(.008);
+        assert.equal(state.active(state.map[d.art]),false);
+    }
     const sample=async(slot,index,held,curl=0)=>{
         const target=state.nodes.find(n=>n.name===index);
         const p=target?state.world(target).p:{x:.8,y:.1,z:0};
@@ -67,5 +88,5 @@ try{
     await sample(2,'Reset',false);
     await until(()=>count()==='0 / 3','reset from direct poke');
     assert.ok(updates>sceneCount);
-    console.log(JSON.stringify({encrypted:!!config.lan,sceneCount,updates,guide:true,docked:3,reset:true,won:true}));
+    console.log(JSON.stringify({encrypted:!!config.lan,sceneCount,updates,localFrames,guide:true,docked:3,reset:true,won:true}));
 }finally{clearInterval(timer);bridge.close()}

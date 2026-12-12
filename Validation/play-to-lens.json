@@ -1,0 +1,39 @@
+{
+  "runner": "Unity Editor + Lens Studio Headless Preview",
+  "unity": "6000.2.6f2",
+  "lensStudio": "5.25.2",
+  "scene": "Orbit Foundry",
+  "transport": "Wi-Fi profile over loopback",
+  "pairing": "Authenticated session",
+  "packageBytes": 257130,
+  "signatureVerified": true,
+  "tests": [
+    {
+      "name": "Drag one planet",
+      "inputEvents": 8,
+      "filled": 1
+    },
+    {
+      "name": "Match three planets",
+      "inputEvents": 24,
+      "grabs": 3,
+      "filled": 3,
+      "won": true
+    },
+    {
+      "name": "Resync",
+      "epoch": 2,
+      "filled": 3,
+      "won": true
+    },
+    {
+      "name": "Reset",
+      "inputEvents": 26,
+      "grabs": 0,
+      "filled": 0,
+      "won": false
+    }
+  ],
+  "evidence": "docs/public/images/play-to-lens-win.jpg",
+  "device": false
+}

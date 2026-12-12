@@ -2,6 +2,7 @@
 function polyLive(config,mount,log,send) {
     const internet=require('LensStudio:InternetModule'),M=polyMath();
     let socket,secure=null,joined=false,closed=false,retry=0,elapsed=0,delay=1,state=null,pending=null,epoch=0,sequence=0;
+    let localHands=null,dirty=false,report=false;
     const badge=global.scene.createSceneObject('Play to Lens');
     badge.setParent(script.getSceneObject());badge.getTransform().setLocalPosition(new vec3(0,0,-85));
     const text=badge.createComponent('Component.Text');text.size=68;text.textFill.color=new vec4(.45,1,.84,1);
@@ -15,13 +16,23 @@ function polyLive(config,mount,log,send) {
     }
     function join(){
         joined=true;
-        transmit(secure?{t:'join',role:'lens'}:{t:'join',role:'lens',key:config.key});
+        const info=global.deviceInfoSystem;
+        const client=info&&info.isEditor()?'studio':info&&info.isSpectacles()?'specs':'other';
+        transmit({t:'join',role:'lens',client,report:true,key:secure?undefined:config.key});
     }
-    function resync(){pending=null;state=null;status('Resyncing');transmit({t:'resync'})}
+    function detach(){
+        if(localHands){
+            localHands.clear();
+            if(localHands.draw(0,dirty))state.adapter.sync(state);
+        }
+        localHands=null;dirty=false;pending=null;state=null;
+        point=null;previous=false;held.fill(false);frames.fill(null);
+    }
+    function resync(){detach();status('Resyncing');transmit({t:'resync'})}
     function apply(message){
         if(message.v!==1)throw Error('Protocol mismatch');
-        if(message.t==='waiting'||message.t==='idle'){state=null;pending=null;status('Waiting for Unity');return}
-        if(message.t==='ready'){status('Receiving scene');return}
+        if(message.t==='waiting'||message.t==='idle'){detach();status('Waiting for Unity');return}
+        if(message.t==='ready'){report=message.report===true;status('Receiving scene');return}
         if(message.t==='message'){send(message.topic,message.value);return}
         if(message.t==='chunk'){
             if(message.i===0)pending={epoch:message.e,n:message.n,parts:[],bytes:0};
@@ -33,7 +44,10 @@ function polyLive(config,mount,log,send) {
                 const doc=JSON.parse(pending.parts.join(''));
                 if(doc.types||doc.init||doc.symbols||!Array.isArray(doc.nodes)||doc.nodes.some(n=>n.scripts||n.clip))throw Error('Unexpected executable scene data');
                 epoch=pending.epoch;sequence=0;pending=null;
-                state=mount(doc,[]);status('');
+                state=mount(doc,[]);dirty=false;
+                localHands=polyLiveHands(M,state);
+                if(report)transmit({t:'mounted',e:epoch});
+                status('');log('Live scene received #'+epoch+(localHands?' | local hands':''));
             }
             return;
         }
@@ -59,14 +73,16 @@ function polyLive(config,mount,log,send) {
                 if(node.ui.canvas)node.components.Canvas.$enabled=r[6];
             }
             if(row[16]&&node.parts&&node.parts[0])node.parts[0].uv=row[16];
+            if(row[17])node.liveOptions=row[17];
         }
-        if(state.ui)state.ui.refresh();
-        state.adapter.sync(state);
+        // Coalesce bursts and resolve local art once per display frame,
+        // after tracking. An older Unity pose must never flash on screen.
+        dirty=true;
     }
-    function offline(ws){
+    function offline(ws,reason){
         if(ws!==socket||closed)return;
-        socket=null;pending=null;state=null;secure=null;joined=false;retry=delay;delay=Math.min(12,delay*2);
-        status('Reconnecting');
+        socket=null;detach();secure=null;report=false;joined=false;retry=delay;delay=Math.min(12,delay*2);
+        status(reason||'Reconnecting');
     }
     function connect(){
         status('Connecting');
@@ -76,11 +92,15 @@ function polyLive(config,mount,log,send) {
                 encode:bytes=>Base64.encode(bytes),
                 decode:text=>Base64.decode(text)
             }):null;
-            const ws=internet.createWebSocket(config.endpoint);socket=ws;
+            const direct=config.lan&&config.endpoint.startsWith('ws://');
+            const address=direct?config.endpoint.replace(/\/?$/,'/'):config.endpoint;
+            const ws=internet.createWebSocket(address);socket=ws;
+            let opened=false;
             ws.onopen=()=>{
                 if(ws!==socket)return;
                 delay=1;
-                if(secure)status('Pairing on Wi-Fi');
+                opened=true;
+                if(secure)status(direct?'Pairing on Wi-Fi':'Pairing over WSS');
                 else join();
             };
             ws.onmessage=event=>{
@@ -93,38 +113,65 @@ function polyLive(config,mount,log,send) {
                         return;
                     }
                     apply(JSON.parse(secure?secure.decrypt(event.data):event.data));
-                }catch(e){log('Live frame rejected '+e);ws.close();offline(ws)}
+                }catch(e){log('Live frame rejected '+e);offline(ws,secure&&!secure.ready?'Pairing failed':'Check session');ws.close()}
             };
-            ws.onerror=()=>{try{ws.close()}catch(_){}offline(ws)};
-            ws.onclose=()=>offline(ws);
+            ws.onerror=event=>{
+                if(ws!==socket||closed)return;
+                const message=String(event&&event.message||event&&event.type||'error').slice(0,180);
+                log('Live transport error during '+(opened?'session':'connect')+' | '+message.replace(/\S+:\/\/\S+/g,'[endpoint]'));
+                offline(ws,opened?'Connection interrupted':direct?'Check Wi-Fi link':'Check relay');
+                try{ws.close()}catch(_){}
+            };
+            ws.onclose=event=>{
+                if(closed||socket&&socket!==ws)return;
+                log('Live transport closed | '+(event&&event.code||0)+' | '+String(event&&event.reason||'').slice(0,140).replace(/\S+:\/\/\S+/g,'[endpoint]'));
+                offline(ws,opened?'Reconnecting':direct?'Check Wi-Fi link':'Check relay');
+            };
         }catch(e){log('Connection failed '+e);offline(socket)}
     }
-    connect();
     let previous=false,point=null;
     const frames=[null,null,null],held=[false,false,false];
+    // Preserve full-precision data for drawing. On the wire, trim decimal
+    // noise from the 182 scalar pose components before JSON / encryption.
+    function sendHand(data){
+        if(data.joints&&data.joints.length){
+            const joints=data.joints.map(x=>Math.round(x*1e6)/1e6);
+            transmit({...data,joints});
+        }else transmit(data);
+    }
+    connect();
     return {
         pointer(x,y,held,id){
+            if(!state)return;
             point={t:'input',x,y,held,id};
             if(previous!==held){transmit(point);point=null;previous=held}
         },
         spatial(data){
+            if(!state)return;
+            if(localHands)localHands.input(data);
             const slot=data.slot;
             data.t='spatial';
             if(data.mask===0)data.joints=[];
-            if(data.cancel||held[slot]!==data.held){transmit(data);frames[slot]=null;held[slot]=!!data.held}
+            if(data.cancel||held[slot]!==data.held){sendHand(data);frames[slot]=null;held[slot]=!!data.held}
             else frames[slot]=data;
         },
-        surface(hit){transmit({t:'surface',hit})},
+        surface(hit){if(state)transmit({t:'surface',hit})},
         message(topic,value){transmit({t:'message',topic,value})},
         tick(dt){
+            if(state){
+                if(dirty&&state.ui)state.ui.refresh();
+                const drawn=localHands&&localHands.draw(dt,dirty);
+                if(dirty||drawn)state.adapter.sync(state);
+                dirty=false;
+            }
             elapsed+=dt;
             if(!socket&&!closed&&(retry-=dt)<=0)connect();
             if(elapsed>=1/30){
                 if(point){transmit(point);point=null}
-                for(let i=0;i<3;i++)if(frames[i]){transmit(frames[i]);frames[i]=null}
-                elapsed=0;
+                for(let i=0;i<3;i++)if(frames[i]){sendHand(frames[i]);frames[i]=null}
+                elapsed%=1/30;
             }
         },
-        close(){closed=true;if(socket)socket.close();if(!isNull(badge))badge.destroy()}
+        close(){closed=true;detach();if(socket)socket.close();if(!isNull(badge))badge.destroy()}
     };
 }

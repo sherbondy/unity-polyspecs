@@ -22,6 +22,8 @@ namespace PolySpecs.Editor
         readonly ISceneAdapter[] adapters;
         internal BuildReport Report=>report;
         internal bool Standalone=>options.mode==BuildMode.Standalone;
+        internal bool Live=>live;
+        internal readonly Dictionary<int,Func<JArray>> liveOptions=new Dictionary<int,Func<JArray>>();
         readonly Dictionary<Transform,int> ids=new Dictionary<Transform,int>();
         readonly List<Transform> objects=new List<Transform>();
         readonly HashSet<Transform> templates=new HashSet<Transform>();

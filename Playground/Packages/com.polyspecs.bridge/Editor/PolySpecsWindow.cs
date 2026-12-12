@@ -198,7 +198,7 @@ namespace PolySpecs.Editor
             Heading(PlayToLens.Status);
             if(!enabled)
             {
-                transport=GUILayout.Toolbar(transport,new[]{"Simulator","Wi-Fi device","WSS relay"});
+                transport=GUILayout.Toolbar(transport,new[]{"Simulator","Wi-Fi device","WSS relay","WSS tunnel"});
                 GUILayout.Space(8);
                 if(transport==1)
                 {
@@ -220,17 +220,27 @@ namespace PolySpecs.Editor
                     lensKey=EditorGUILayout.PasswordField("Lens key",lensKey);
                     editorKey=EditorGUILayout.PasswordField("Editor key",editorKey);
                 }
+                else if(transport==3)
+                {
+                    EditorGUILayout.HelpBox("Forward a private development tunnel to 127.0.0.1:7569. Enter the public wss:// address. Keep the Editor port 7568 local. Stop the tunnel after testing.",MessageType.Info);
+                    endpoint=EditorGUILayout.TextField("Device gateway",endpoint);
+                }
                 else EditorGUILayout.HelpBox("Start a local relay on 127.0.0.1:7568. The development Lens uses experimental networking for loopback.",MessageType.Info);
                 if(ActionButton("Start session",true))Try(()=>{
                     if(transport==1)PlayToLens.StartWiFi(addresses[network]);
                     else if(transport==2)PlayToLens.Start(endpoint,lensKey,editorKey);
+                    else if(transport==3)PlayToLens.StartTunnel(endpoint);
                     else PlayToLens.Start();
                     lensKey=editorKey="";
                 });
                 return;
             }
             EditorGUILayout.LabelField("Lens endpoint",PlayToLens.LensEndpoint);
-            if(PlayToLens.WiFi)EditorGUILayout.LabelField("Transport","Encrypted Wi-Fi · developer only");
+            if(PlayToLens.WiFi)EditorGUILayout.LabelField("Transport",PlayToLens.Tunnel?"Encrypted WSS tunnel · developer only":"Encrypted Wi-Fi · developer only");
+            EditorGUILayout.LabelField("Lens Studio previews",PlayToLens.PreviewCount.ToString());
+            EditorGUILayout.LabelField("SPECS",PlayToLens.DeviceCount+" connected · "+PlayToLens.MountedDevices+" showing this scene");
+            if(PlayToLens.WiFi&&PlayToLens.Paired&&PlayToLens.PreviewCount>0&&PlayToLens.DeviceCount==0)
+                EditorGUILayout.HelpBox("Only Lens Studio is reporting a connection. Check the preview on the glasses.",MessageType.Warning);
             EditorGUILayout.LabelField("Scene snapshots",PlayToLens.Epoch.ToString());
             EditorGUILayout.LabelField("Frame updates",PlayToLens.Sequence.ToString());
             EditorGUILayout.LabelField("Input events",PlayToLens.Inputs.ToString());

@@ -43,6 +43,12 @@ namespace PolySpecs.Editor
         public static bool Enabled=>SessionState.GetBool(Prefix+"enabled",false);
         /// <summary>True after both the Unity host and a Lens have joined the relay.</summary>
         public static bool Paired=>connection?.Paired??false;
+        /// <summary>Number of connected clients reporting SPECS hardware outside Lens Studio.</summary>
+        public static int DeviceCount=>Paired?connection.Devices:0;
+        /// <summary>Number of Lens Studio clients, including off-screen previews.</summary>
+        public static int PreviewCount=>Paired?connection.Previews:0;
+        /// <summary>Number of SPECS clients that acknowledged mounting the current Play Mode scene.</summary>
+        public static int MountedDevices=>Paired&&Application.isPlaying&&epoch>0&&connection.Epoch==epoch?connection.Mounted:0;
         /// <summary>Human-readable connection status.</summary>
         public static string Status=>problem??connection?.Status??"Stopped";
         /// <summary>Count of delta frames sent after the most recent snapshot.</summary>
@@ -63,8 +69,20 @@ namespace PolySpecs.Editor
         }
         static string LanHost=>SessionState.GetString(Prefix+"lanHost","");
         static string LanKey=>Secret("lanKey",32);
+        static string Gateway=>SessionState.GetString(Prefix+"gateway","");
+        /// <summary>True when a WSS gateway forwards the encrypted Lens connection to a loopback-only device port.</summary>
+        public static bool Tunnel=>WiFi&&!string.IsNullOrEmpty(Gateway);
+        /// <summary>Pair a Lens through a WSS tunnel to 127.0.0.1:7569. The application-layer key stays on the Mac and the Lens.</summary>
+        public static void StartTunnel(string endpoint)
+        {
+            if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var uri)||uri.Scheme!="wss"||
+                uri.HostNameType!=UriHostNameType.Dns||!string.IsNullOrEmpty(uri.UserInfo)||
+                !string.IsNullOrEmpty(uri.Query)||!string.IsNullOrEmpty(uri.Fragment)||uri.IsLoopback)
+                throw new ArgumentException("Use a wss:// tunnel hostname without credentials, query or fragment.");
+            Configure(Local,null,null,"127.0.0.1",uri.AbsoluteUri);
+        }
         /// <summary>The URL built into the development Lens. Local Wi-Fi uses a separate Lens-only port.</summary>
-        public static string LensEndpoint=>string.IsNullOrEmpty(LanHost)?Endpoint:"ws://"+LanHost+":7569";
+        public static string LensEndpoint=>Tunnel?Gateway:string.IsNullOrEmpty(LanHost)?Endpoint:"ws://"+LanHost+":7569";
         /// <summary>True for a local editor with a second encrypted device listener.</summary>
         public static bool WiFi=>!string.IsNullOrEmpty(LanHost)&&Enabled;
         internal static bool PrivateAddress(string address)
@@ -106,17 +124,18 @@ namespace PolySpecs.Editor
         }
         /// <summary>Launch a loopback relay, or connect to a separately configured WSS relay with credentials.</summary>
         public static void Start(string endpoint=Local,string lensKey=null,string editorKey=null)=>Configure(endpoint,lensKey,editorKey,"");
-        static void Configure(string endpoint,string lensKey,string editorKey,string lan)
+        static void Configure(string endpoint,string lensKey,string editorKey,string lan,string gateway="")
         {
             if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var uri)||!(endpoint==Local||uri.Scheme=="wss")||!string.IsNullOrEmpty(uri.UserInfo))
                 throw new ArgumentException("Use the loopback default or a wss:// endpoint.");
             if(endpoint!=Local&&(string.IsNullOrEmpty(lensKey)||string.IsNullOrEmpty(editorKey)||editorKey==lensKey||
                 !new[]{lensKey,editorKey}.All(k=>System.Text.RegularExpressions.Regex.IsMatch(k,@"\A[A-Za-z0-9_-]{24,128}\z"))))
                 throw new ArgumentException("A remote development relay needs distinct 24–128 character pairing keys.");
-            bool switching=Endpoint!=endpoint||lan!=LanHost;
+            bool switching=Endpoint!=endpoint||lan!=LanHost||Gateway!=gateway;
             Stop();
             if(switching)Forget();
             SessionState.SetString(Prefix+"lanHost",lan);
+            SessionState.SetString(Prefix+"gateway",gateway);
             SessionState.SetString(Prefix+"url",endpoint);
             if(endpoint==Local)LaunchRelay();
             else{
@@ -175,7 +194,7 @@ namespace PolySpecs.Editor
             Stop();Forget();
         }
         static void Forget(){
-            foreach(var key in new[]{"lens","unity","lanKey","lanHost"})SessionState.EraseString(Prefix+key);
+            foreach(var key in new[]{"lens","unity","lanKey","lanHost","gateway"})SessionState.EraseString(Prefix+key);
         }
         static void Shutdown()
         {
@@ -349,7 +368,7 @@ namespace PolySpecs.Editor
             var scene=new SceneCompiler(new BuildOptions{mode=BuildMode.Live,textureLimit=256},report);
             scene.Capture();
             if(report.Failed)throw new InvalidOperationException(report.issues.First(i=>i.severity=="error").message);
-            tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache)).ToList();
+            tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache,scene.liveOptions)).ToList();
             members.Clear();
             foreach(var item in tracked)members.Add(item.id);
             treeChanged=false;sequence=0;epoch++;
@@ -395,7 +414,9 @@ namespace PolySpecs.Editor
             readonly List<Color> colors=new List<Color>();
             Vector3 p,s;Quaternion q;bool on,visible,fx,fy,lit;
             string label; Color tint,lightColor;float intensity;
-            internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog)
+            readonly Func<JArray> readOptions;
+            JArray visualOptions;
+            internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog,Dictionary<int,Func<JArray>> options)
             {
                 sprites=spriteCatalog;
                 rect=t as RectTransform;group=t.GetComponent<CanvasGroup>();canvas=t.GetComponent<Canvas>();
@@ -404,6 +425,7 @@ namespace PolySpecs.Editor
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
                 sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.sprite:null;
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
+                options.TryGetValue(id,out readOptions);
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
@@ -450,12 +472,16 @@ namespace PolySpecs.Editor
                 }
                 if(light&&(lightColor!=light.color||intensity!=light.intensity||lit!=light.enabled))
                 {lightColor=light.color;intensity=light.intensity;lit=light.enabled;dirty=true;}
+                if(readOptions!=null){
+                    var next=readOptions();
+                    if(!JToken.DeepEquals(next,visualOptions)){visualOptions=next;dirty=true;}
+                }
                 if(!dirty)return null;
                 return new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
                     light?V(lightColor):null,intensity,lit,fx,fy,
                     sprite?new JArray(imageId,order):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled):null,
-                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null);
+                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions);
             }
         }
     }
