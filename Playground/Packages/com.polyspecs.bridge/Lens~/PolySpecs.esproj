@@ -1,0 +1,25 @@
+studioVersion:
+  major: 5
+  minor: 25
+  patch: 2
+  build: 26120502
+  type: Public
+coreVersion: 387
+clientVersion: 14.31
+updateCheckpoint: 111
+sceneId: 79d6ba2a-f8fb-51a4-8b0b-321a17a247ee
+metaInfo:
+  lensName: PolySpecs
+  lensApplicableContext:
+    - live_camera
+  lensApplicability:
+    - Back
+  lensClientCompatibilities:
+    - Spectacles
+  activationCamera: Front
+  documentId: fc2adba6-25ac-5037-9fb0-e67a9c0c0869
+  originalDocumentId: fc2adba6-25ac-5037-9fb0-e67a9c0c0869
+  packageId: "dev.polyspecs.arcade"
+  packageVersion: "0.1.0"
+  spkPrivilegeLevel: Generic
+targetPlatform: Spectacles

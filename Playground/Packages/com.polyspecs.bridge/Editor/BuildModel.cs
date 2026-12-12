@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace PolySpecs.Editor
+{
+    /// <summary>How the resulting Lens runs.</summary>
+    public enum BuildMode { Standalone, Live, GeometryOnly }
+
+    /// <summary>Build policy. The deployment limit cannot be raised by a profile.</summary>
+    [Serializable]
+    public sealed class BuildOptions
+    {
+        public const long MaximumBytes = 25000000;
+        public BuildMode mode = BuildMode.Standalone;
+        public bool native = true;
+        public bool warningsAsErrors;
+        /// <summary>Retry oversized builds with smaller texture limits, down to 64 pixels.</summary>
+        public bool fitTextures = true;
+        public long budgetBytes = 23000000;
+        public string packageId = "dev.polyspecs.arcade";
+        public string version = "0.1.0";
+        public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
+        public string endpoint = "ws://127.0.0.1:7568";
+        public string pairingKey = "";
+        [NonSerialized] internal bool encryptedLan;
+        public string extension = "";
+        public int textureLimit = 512;
+        internal BuildOptions Copy()=>(BuildOptions)MemberwiseClone();
+        internal long Budget => Math.Min(MaximumBytes, Math.Max(1,budgetBytes));
+    }
+
+    /// <summary>A diagnostic includes a stable code and the source object or method that needs attention.</summary>
+    [Serializable]
+    public sealed class Issue
+    {
+        public string severity, code, path, message;
+    }
+
+    /// <summary>Portable audit of the last build. Only checks against a real, finalized SPK can set accepted.</summary>
+    public sealed class BuildReport
+    {
+        public string scene, mode, unity, packageId, sha256, signingKeySha256;
+        public bool debug, signatureVerified;
+        public int textureLimit, attempts;
+        public long payloadBytes, nativeBytes;
+        public int objects, meshes, triangles, textures, scripts, methods;
+        public long sourceBytes, packageBytes, budgetBytes;
+        public bool accepted;
+        public readonly List<Issue> issues = new List<Issue>();
+        public readonly SortedDictionary<string,long> assets = new SortedDictionary<string,long>();
+        [JsonIgnore] public bool Failed => issues.Any(x=>x.severity=="error");
+        internal void Error(string code,string path,string message) => Add("error",code,path,message);
+        internal void Warn(string code,string path,string message) => Add("warning",code,path,message);
+        readonly HashSet<string> unique = new HashSet<string>();
+        void Add(string severity,string code,string path,string message)
+        {
+            if(unique.Add(severity+"|"+code+"|"+path+"|"+message))
+                issues.Add(new Issue{severity=severity,code=code,path=path,message=message});
+        }
+        /// <summary>Indented JSON, without pairing credentials or machine paths to keys.</summary>
+        public string ToJson() => JsonConvert.SerializeObject(this,Formatting.Indented);
+    }
+
+    internal static class Format
+    {
+        public static JArray V(Vector2 v)=>new JArray(v.x,v.y);
+        public static JArray V(Vector3 v)=>new JArray(v.x,v.y,v.z);
+        public static JArray V(Quaternion q)=>new JArray(q.x,q.y,q.z,q.w);
+        public static JArray V(Color c)=>new JArray(c.r,c.g,c.b,c.a);
+        public static string Hash(byte[] data)
+        {
+            using var hash=SHA256.Create();
+            return BitConverter.ToString(hash.ComputeHash(data)).Replace("-","").ToLowerInvariant();
+        }
+        public static string Quote(string s)=>JsonConvert.ToString(s);
+        public static string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
+        public static string TypeKey(Type t)
+        {
+            if(t.IsByRef)return TypeKey(t.GetElementType());
+            if(t.IsArray)return TypeKey(t.GetElementType())+"[]";
+            if(t.IsGenericType)t=t.GetGenericTypeDefinition();
+            var name=t.FullName??t.Name;
+            return name.StartsWith("UnityEngine.",StringComparison.Ordinal) ? name.Substring(12) : name;
+        }
+        public static string PackageRoot => UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Format).Assembly).resolvedPath;
+        internal static string Node {
+            get {
+                string custom=Environment.GetEnvironmentVariable("POLYSPECS_NODE");
+                if(!string.IsNullOrEmpty(custom))return custom;
+                return new[]{"/opt/homebrew/bin/node","/usr/local/bin/node","/usr/bin/node"}.FirstOrDefault(File.Exists)??"node";
+            }
+        }
+        public static string Source(string file)=>File.ReadAllText(Path.Combine(PackageRoot,"Runtime~",file));
+    }
+}

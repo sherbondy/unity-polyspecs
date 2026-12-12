@@ -1,0 +1,6230 @@
+[
+  {
+    "callbacks": {
+      "Awake": 1,
+      "FixedUpdate": 1
+    },
+    "components": {},
+    "evidence": {
+      "Physics 2D": [
+        "CharacterController2D.cs",
+        13,
+        "Collider2D"
+      ]
+    },
+    "files": {
+      "cs": 1,
+      "inspectedCs": 1
+    },
+    "packages": [],
+    "project": "Brackeys/2D-Character-Controller",
+    "revision": "0741917081cb442418b137dc6608eeeba6030de8",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Physics 2D": 1
+    },
+    "versions": {}
+  },
+  {
+    "callbacks": {
+      "Awake": 26,
+      "FixedUpdate": 2,
+      "LateUpdate": 4,
+      "OnDestroy": 1,
+      "OnDisable": 8,
+      "OnEnable": 10,
+      "Start": 31,
+      "Update": 9
+    },
+    "components": {
+      "Animation": 1,
+      "Animator": 13,
+      "AudioListener": 28,
+      "BoxCollider": 40,
+      "Camera": 28,
+      "Canvas": 49,
+      "CapsuleCollider": 16,
+      "GameObject": 930,
+      "Light": 15,
+      "MeshFilter": 118,
+      "MeshRenderer": 131,
+      "MonoBehaviour": 1043,
+      "Other": 656,
+      "ParticleSystem": 143,
+      "PrefabInstance": 44,
+      "RectTransform": 499,
+      "Rigidbody": 16,
+      "SkinnedMeshRenderer": 7,
+      "SphereCollider": 5,
+      "TextMesh": 1,
+      "TrailRenderer": 2,
+      "Transform": 431
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Scenes/PlaneCommander/AirplaneAnimController.cs",
+        25,
+        "Animator"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/UI/MeshGenerator.cs",
+        4,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/Scripts/Controller/InputManager.cs",
+        15,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/Controller/InputManager.cs",
+        32,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Scenes/PlaneCommander/AirplaneLevelController.cs",
+        86,
+        "Input."
+      ],
+      "Physics": [
+        "Assets/Scripts/Scenes/PlaneCommander/AirplaneLevelController.cs",
+        89,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/Benchmark03.cs",
+        37,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/Scenes/Entry/HallManager.cs",
+        65,
+        "SceneManager"
+      ],
+      "Spatial SDK": [
+        "Assets/Scripts/Controller/InputManager.cs",
+        13,
+        "SpatialAdapter"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/Scenes/Entry/HallManager.cs",
+        12,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 67,
+      "editorCs": 12,
+      "inspectedCs": 55,
+      "prefab": 47,
+      "prefabYaml": 47,
+      "shader": 14,
+      "unity": 34,
+      "unityYaml": 34
+    },
+    "packages": [
+      "com.bytedance.pico.mcp-extensions",
+      "com.bytedance.pico.spatialadapter",
+      "com.bytedance.pico.xr",
+      "com.plattar.unitygltf",
+      "com.unity.ai.assistant",
+      "com.unity.collab-proxy",
+      "com.unity.formats.usd",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.pipeline",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.visualscripting"
+    ],
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "revision": "e4699563f3b39da61488295f482395e4e5329403",
+    "scenePrimitives": {
+      "Cube": 25,
+      "Plane": 2,
+      "Sphere": 4
+    },
+    "scriptSignals": {
+      "Animation": 3,
+      "Files or threads": 1,
+      "Input System": 2,
+      "Instantiation": 16,
+      "Legacy input": 5,
+      "Physics": 2,
+      "Render pipeline": 2,
+      "Scene loading": 10,
+      "Spatial SDK": 3,
+      "uGUI or TMP": 40
+    },
+    "versions": {
+      "6000.3.25f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 2,
+      "Start": 1,
+      "Update": 1
+    },
+    "components": {
+      "AudioListener": 1,
+      "BoxCollider": 10,
+      "Camera": 1,
+      "GameObject": 18,
+      "Light": 1,
+      "MeshCollider": 4,
+      "MeshFilter": 10,
+      "MeshRenderer": 10,
+      "MonoBehaviour": 3,
+      "Other": 4,
+      "PrefabInstance": 6,
+      "Transform": 18
+    },
+    "evidence": {
+      "Compute": [
+        "Assets/Scripts/BoidManager.cs",
+        10,
+        "ComputeShader"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/Spawner.cs",
+        18,
+        "Instantiate ("
+      ],
+      "Physics": [
+        "Assets/Scripts/Boid.cs",
+        96,
+        "Physics"
+      ]
+    },
+    "files": {
+      "cs": 5,
+      "inspectedCs": 5,
+      "prefab": 2,
+      "prefabYaml": 2,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.collab-proxy",
+      "com.unity.modules.ai",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.package-manager-ui",
+      "com.unity.purchasing",
+      "com.unity.textmeshpro",
+      "com.unity.timeline"
+    ],
+    "project": "SebLague/Boids",
+    "revision": "fdda4db1368df92fbacd8a644bbe6dc61d705441",
+    "scenePrimitives": {
+      "Cube": 10
+    },
+    "scriptSignals": {
+      "Compute": 1,
+      "Instantiation": 1,
+      "Physics": 1
+    },
+    "versions": {
+      "2019.1.3f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "OnDestroy": 1,
+      "Start": 3,
+      "Update": 1
+    },
+    "components": {
+      "AudioListener": 6,
+      "Camera": 6,
+      "GameObject": 62,
+      "Light": 6,
+      "MeshFilter": 38,
+      "MeshRenderer": 38,
+      "MonoBehaviour": 13,
+      "Other": 26,
+      "PrefabInstance": 3,
+      "TrailRenderer": 1,
+      "Transform": 62
+    },
+    "evidence": {
+      "Instantiation": [
+        "Assets/PathCreator/Examples/Scripts/CylinderMeshCreator.cs",
+        94,
+        "AddComponent<"
+      ]
+    },
+    "files": {
+      "cs": 23,
+      "editorCs": 5,
+      "inspectedCs": 18,
+      "prefab": 4,
+      "prefabYaml": 4,
+      "unity": 6,
+      "unityYaml": 6
+    },
+    "packages": [
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "SebLague/Path-Creator",
+    "revision": "619c4c39d8a5a5d85914cc4c315121c288c32327",
+    "scenePrimitives": {
+      "Cube": 24,
+      "Sphere": 5
+    },
+    "scriptSignals": {
+      "Instantiation": 4
+    },
+    "versions": {
+      "2021.3.2f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 7,
+      "FixedUpdate": 9,
+      "Start": 34,
+      "Update": 47
+    },
+    "components": {},
+    "evidence": {
+      "Files or threads": [
+        "Proc Gen E08/Assets/Scripts/MapGenerator.cs",
+        4,
+        "System.Threading"
+      ],
+      "Instantiation": [
+        "Proc Gen E08/Assets/Scripts/EndlessTerrain.cs",
+        73,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Proc Gen E13/Assets/Standard Assets/Characters/FirstPersonCharacter/Scripts/MouseLook.cs",
+        32,
+        "Input."
+      ],
+      "Physics": [
+        "Proc Gen E13/Assets/Standard Assets/Characters/FirstPersonCharacter/Scripts/RigidbodyFirstPersonController.cs",
+        6,
+        "Rigidbody"
+      ]
+    },
+    "files": {
+      "cs": 208,
+      "editorCs": 27,
+      "inspectedCs": 181,
+      "nonYaml": 29,
+      "prefab": 9,
+      "shader": 6,
+      "unity": 20
+    },
+    "packages": [],
+    "project": "SebLague/Procedural-Landmass-Generation",
+    "revision": "e350384ce8b59286b522c9546dcd4a34475e4aec",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Files or threads": 14,
+      "Instantiation": 14,
+      "Legacy input": 18,
+      "Physics": 9
+    },
+    "versions": {
+      "5.3.0f4": 7,
+      "5.3.4f1": 4,
+      "5.4.0f3": 3,
+      "5.4.2f2": 1,
+      "5.5.0f3": 5
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1,
+      "LateUpdate": 2,
+      "OnDisable": 1,
+      "OnRenderImage": 1,
+      "OnTriggerEnter2D": 5,
+      "OnTriggerExit2D": 1,
+      "Start": 17,
+      "Update": 14
+    },
+    "components": {
+      "Animator": 12,
+      "AudioListener": 1,
+      "AudioSource": 18,
+      "BoxCollider2D": 10,
+      "Camera": 3,
+      "Canvas": 1,
+      "CircleCollider2D": 9,
+      "GameObject": 149,
+      "Light": 21,
+      "LineRenderer": 1,
+      "MonoBehaviour": 59,
+      "Other": 57,
+      "ParticleSystem": 29,
+      "PrefabInstance": 84,
+      "RectTransform": 9,
+      "Rigidbody2D": 21,
+      "SpriteRenderer": 28,
+      "TilemapCollider2D": 2,
+      "Transform": 140
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Bullet.cs",
+        12,
+        "Animator"
+      ],
+      "Instantiation": [
+        "Assets/Brushes/Scripts/BrushUtility.cs",
+        29,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Hero.cs",
+        44,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/Doorkey.cs",
+        12,
+        "ParticleSystem"
+      ],
+      "Physics 2D": [
+        "Assets/Scripts/Bullet.cs",
+        10,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/Door.cs",
+        16,
+        "MaterialPropertyBlock"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/UIAnimation.cs",
+        23,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/AspectRatioRectTransform.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 56,
+      "editorCs": 14,
+      "inspectedCs": 42,
+      "prefab": 28,
+      "prefabYaml": 28,
+      "shader": 5,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.2d.tilemap",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/2d-gamedemo-robodash",
+    "revision": "517931743ef3da8440af44ff3f2efb415e9599bd",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 9,
+      "Instantiation": 11,
+      "Legacy input": 2,
+      "Particles or VFX": 6,
+      "Physics 2D": 8,
+      "Render pipeline": 9,
+      "Scene loading": 1,
+      "uGUI or TMP": 2
+    },
+    "versions": {
+      "2019.3.0f3": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 2,
+      "FixedUpdate": 1,
+      "OnCollisionEnter2D": 1,
+      "OnTriggerEnter2D": 1,
+      "OnTriggerExit2D": 1,
+      "Start": 8,
+      "Update": 3
+    },
+    "components": {
+      "Animator": 2,
+      "AudioListener": 17,
+      "BoxCollider2D": 5,
+      "Camera": 17,
+      "Canvas": 1,
+      "CircleCollider2D": 1,
+      "CompositeCollider2D": 4,
+      "EdgeCollider2D": 6,
+      "GameObject": 145,
+      "Light": 2,
+      "MonoBehaviour": 61,
+      "Other": 215,
+      "PolygonCollider2D": 8,
+      "PrefabInstance": 9,
+      "RectTransform": 2,
+      "Rigidbody2D": 7,
+      "SpriteRenderer": 30,
+      "TilemapCollider2D": 4,
+      "Transform": 143
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Tilemap/IsometricZAsY/Scripts/IsometricCharacterRenderer.cs",
+        12,
+        "Animator"
+      ],
+      "Input System": [
+        "Assets/Tilemap/Brick/Scripts/Brick.cs",
+        4,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Tilemap/Destructible/Scripts/Explosion.cs",
+        9,
+        "Destroy("
+      ],
+      "Physics 2D": [
+        "Assets/Tilemap/Brick/Scripts/Ball.cs",
+        15,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "Assets/Tilemap/IsometricZAsY/Scripts/CustomAxisSortCamera.cs",
+        16,
+        "QualitySettings"
+      ],
+      "Scene loading": [
+        "Assets/Tilemap/Brick/Scripts/GameEnd.cs",
+        12,
+        "SceneManager"
+      ]
+    },
+    "files": {
+      "cs": 18,
+      "editorCs": 2,
+      "inspectedCs": 16,
+      "prefab": 29,
+      "prefabYaml": 29,
+      "shader": 1,
+      "unity": 17,
+      "unityYaml": 17
+    },
+    "packages": [
+      "com.unity.2d.pixel-perfect",
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.2d.tilemap.extras",
+      "com.unity.ai.navigation",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.render-pipelines.universal",
+      "com.unity.timeline"
+    ],
+    "project": "Unity-Technologies/2d-techdemos",
+    "revision": "6593d544df2ea598e51f5cf1d7165d5ed42ceba7",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 1,
+      "Input System": 4,
+      "Instantiation": 2,
+      "Physics 2D": 5,
+      "Render pipeline": 1,
+      "Scene loading": 1
+    },
+    "versions": {
+      "6000.3.3f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "FixedUpdate": 4,
+      "OnDestroy": 1,
+      "OnDisable": 1,
+      "OnTriggerEnter": 1,
+      "OnTriggerExit": 1,
+      "Start": 21,
+      "Update": 7
+    },
+    "components": {
+      "AudioListener": 19,
+      "AudioSource": 6,
+      "BoxCollider": 658,
+      "Camera": 19,
+      "Canvas": 12,
+      "CapsuleCollider": 17,
+      "GameObject": 901,
+      "Light": 20,
+      "MeshCollider": 5,
+      "MeshFilter": 682,
+      "MeshRenderer": 682,
+      "MonoBehaviour": 177,
+      "Other": 153,
+      "ParticleSystem": 28,
+      "PrefabInstance": 29,
+      "RectTransform": 62,
+      "Rigidbody": 24,
+      "SphereCollider": 14,
+      "SpriteRenderer": 10,
+      "Transform": 839
+    },
+    "evidence": {
+      "Files or threads": [
+        "Advanced/Play Asset Delivery/Assets/PlayAssetDelivery/Runtime/CustomAssetPackUtility.cs",
+        2,
+        "System.IO"
+      ],
+      "Instantiation": [
+        "Advanced/Addressable Variants/Assets/VariationController.cs",
+        43,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Basic/SpaceShooter/Assets/SpaceShooter/Scripts/Done_GameController.cs",
+        95,
+        "Input."
+      ],
+      "Networking": [
+        "Advanced/Play Asset Delivery/Assets/PlayAssetDelivery/Runtime/PlayAssetDeliveryInitialization.cs",
+        124,
+        "UnityWebRequest"
+      ],
+      "Physics": [
+        "Basic/SpaceShooter/Assets/SpaceShooter/Scripts/Done_DestroyByBoundary.cs",
+        7,
+        "Collider"
+      ],
+      "Scene loading": [
+        "Advanced/Addressable Variants/Assets/VariationController.cs",
+        48,
+        "Addressables"
+      ],
+      "uGUI or TMP": [
+        "Advanced/On-Demand Resources/Assets/Scripts/AdvancedCubeBundleLoaderAdr.cs",
+        31,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 52,
+      "editorCs": 18,
+      "inspectedCs": 34,
+      "prefab": 42,
+      "prefabYaml": 42,
+      "shader": 33,
+      "unity": 19,
+      "unityYaml": 19
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.addressables",
+      "com.unity.ads",
+      "com.unity.ai.navigation",
+      "com.unity.analytics",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.mobile.android-logcat",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer-hlapi",
+      "com.unity.purchasing",
+      "com.unity.scriptablebuildpipeline",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.visualscripting",
+      "com.unity.xr.legacyinputhelpers"
+    ],
+    "project": "Unity-Technologies/Addressables-Sample",
+    "revision": "3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2",
+    "scenePrimitives": {
+      "Capsule": 4,
+      "Cube": 5,
+      "Plane": 6,
+      "Quad": 2,
+      "Sphere": 4
+    },
+    "scriptSignals": {
+      "Files or threads": 3,
+      "Instantiation": 8,
+      "Legacy input": 2,
+      "Networking": 1,
+      "Physics": 6,
+      "Scene loading": 18,
+      "uGUI or TMP": 7
+    },
+    "versions": {
+      "2019.4.9f1": 7,
+      "2020.3.15f2": 1,
+      "2022.3.20f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1,
+      "OnDestroy": 1,
+      "OnDisable": 2,
+      "OnEnable": 3,
+      "Start": 2,
+      "Update": 4
+    },
+    "components": {
+      "Animation": 1,
+      "AudioListener": 1,
+      "AudioSource": 1,
+      "Camera": 1,
+      "GameObject": 3,
+      "MonoBehaviour": 3,
+      "Other": 6,
+      "Transform": 3
+    },
+    "evidence": {
+      "ECS or jobs": [
+        "Assets/Audio/BagelSynth.cs",
+        105,
+        "BurstCompile"
+      ],
+      "Files or threads": [
+        "Assets/Tests/Runtime/B02_Common/SeasonParticlesTests.cs",
+        2,
+        "System.Reflection"
+      ],
+      "Input System": [
+        "Assets/UI/Runtime/B03_App/BakeryAppDriver.cs",
+        4,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Game/Core/BakeryState.cs",
+        290,
+        "Instantiate("
+      ],
+      "Networking": [
+        "Assets/UI/Runtime/B03_App/PerfSweep.cs",
+        183,
+        "UnityWebRequest"
+      ],
+      "Render pipeline": [
+        "Assets/UI/Runtime/B02_Common/Art/ArtKit.cs",
+        151,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Tests/Runtime/B02_Common/BakeryUITestFixture.cs",
+        28,
+        "Resources.Load"
+      ],
+      "UI Toolkit": [
+        "Assets/Game/Core/BakeryState.cs",
+        5,
+        "UnityEngine.UIElements"
+      ]
+    },
+    "files": {
+      "cs": 147,
+      "editorCs": 59,
+      "inspectedCs": 88,
+      "shader": 1,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.localizationruntime",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.physicscore2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.smartstrings",
+      "com.unity.modules.spritemask",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tetgen",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.pipeline",
+      "com.unity.profiling.core",
+      "com.unity.render-pipelines.universal",
+      "com.unity.ui.test-framework"
+    ],
+    "project": "Unity-Technologies/BagelExpress",
+    "revision": "4edba1ebcea3a424b98e88bdc59aceb19739e805",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "ECS or jobs": 1,
+      "Files or threads": 4,
+      "Input System": 1,
+      "Instantiation": 8,
+      "Networking": 1,
+      "Render pipeline": 2,
+      "Scene loading": 2,
+      "UI Toolkit": 74
+    },
+    "versions": {
+      "6000.7.0b10": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 11,
+      "FixedUpdate": 5,
+      "LateUpdate": 11,
+      "OnDestroy": 4,
+      "OnDisable": 20,
+      "OnEnable": 24,
+      "OnGUI": 1,
+      "OnTriggerEnter": 1,
+      "Start": 12,
+      "Update": 15
+    },
+    "components": {
+      "Animation": 1,
+      "Animator": 20,
+      "AudioListener": 6,
+      "AudioSource": 8,
+      "BoxCollider": 41,
+      "Camera": 7,
+      "Canvas": 6,
+      "CapsuleCollider": 4,
+      "GameObject": 1034,
+      "Light": 6,
+      "LineRenderer": 1,
+      "MeshCollider": 50,
+      "MeshFilter": 471,
+      "MeshRenderer": 471,
+      "MonoBehaviour": 390,
+      "Other": 381,
+      "ParticleSystem": 29,
+      "PrefabInstance": 887,
+      "RectTransform": 176,
+      "Rigidbody": 4,
+      "SphereCollider": 1,
+      "Terrain": 2,
+      "TerrainCollider": 2,
+      "Transform": 858
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Camera/CameraManager.cs",
+        3,
+        "Playables"
+      ],
+      "Cinemachine": [
+        "Assets/Scripts/Boat/Boat.cs",
+        6,
+        "Cinemachine"
+      ],
+      "Compute": [
+        "Packages/com.verasl.water-system/Scripts/Water.cs",
+        39,
+        "ComputeBuffer"
+      ],
+      "ECS or jobs": [
+        "Assets/Scripts/Boat/Engine.cs",
+        20,
+        "NativeArray"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/System/Benchmark/Benchmark.cs",
+        4,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/Scripts/Boat/HumanController.cs",
+        2,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/Boat/Boat.cs",
+        72,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Camera/CameraManager.cs",
+        31,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/NavMeshComponents/Scripts/NavMeshLink.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/Effects/BoatFoamGenerator.cs",
+        8,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Scripts/Boat/Boat.cs",
+        141,
+        "Collider"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/Boat/Boat.cs",
+        41,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/GameSystem/AppSettings.cs",
+        70,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/Camera/CameraManager.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 89,
+      "editorCs": 24,
+      "inspectedCs": 65,
+      "prefab": 124,
+      "prefabYaml": 124,
+      "shader": 20,
+      "unity": 12,
+      "unityYaml": 12
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.addressables",
+      "com.unity.burst",
+      "com.unity.cinemachine",
+      "com.unity.ide.rider",
+      "com.unity.inputsystem",
+      "com.unity.mathematics",
+      "com.unity.memoryprofiler",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.testframework.graphics",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "net.peeweek.gameplay-ingredients"
+    ],
+    "project": "Unity-Technologies/BoatAttack",
+    "revision": "6acf5f773a440030489cb5e2b3c009fb5fe1e8ce",
+    "scenePrimitives": {
+      "Capsule": 4,
+      "Cube": 25,
+      "Cylinder": 1,
+      "Plane": 6
+    },
+    "scriptSignals": {
+      "Animation": 2,
+      "Cinemachine": 6,
+      "Compute": 1,
+      "ECS or jobs": 7,
+      "Files or threads": 1,
+      "Input System": 2,
+      "Instantiation": 12,
+      "Legacy input": 2,
+      "Navigation": 5,
+      "Particles or VFX": 3,
+      "Physics": 3,
+      "Render pipeline": 23,
+      "Scene loading": 5,
+      "uGUI or TMP": 12
+    },
+    "versions": {
+      "2020.3.23f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1,
+      "LateUpdate": 1,
+      "OnDestroy": 18,
+      "OnEnable": 1,
+      "Start": 14,
+      "Update": 11
+    },
+    "components": {
+      "AudioListener": 30,
+      "BoxCollider": 3,
+      "Camera": 30,
+      "Canvas": 1,
+      "CapsuleCollider": 7,
+      "GameObject": 783,
+      "Light": 29,
+      "MeshCollider": 1,
+      "MeshFilter": 567,
+      "MeshRenderer": 560,
+      "MonoBehaviour": 1904,
+      "Other": 203,
+      "PrefabInstance": 22,
+      "RectTransform": 20,
+      "Rigidbody": 19,
+      "SphereCollider": 24,
+      "Terrain": 3,
+      "TerrainCollider": 2,
+      "Transform": 763
+    },
+    "evidence": {
+      "Compute": [
+        "Assets/Scripts/BaseSystem/TrailManager.cs",
+        215,
+        "ComputeBuffer"
+      ],
+      "ECS or jobs": [
+        "Assets/Scripts/BeamAuthoring.cs",
+        2,
+        "Unity.Entities"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/BaseSystem/ControllerManager.cs",
+        41,
+        "System.IO"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/BeamManager.cs",
+        46,
+        "Instantiate("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/BaseSystem/ControllerManager.cs",
+        106,
+        "Input."
+      ],
+      "Physics": [
+        "Assets/Scripts/BeamAuthoring.cs",
+        5,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/BeamManager.cs",
+        168,
+        "CommandBuffer"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/BaseSystem/SceneManager.cs",
+        5,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/BaseSystem/SceneManager.cs",
+        9,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 63,
+      "editorCs": 1,
+      "inspectedCs": 62,
+      "prefab": 32,
+      "prefabYaml": 32,
+      "shader": 7,
+      "unity": 47,
+      "unityYaml": 47
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.burst",
+      "com.unity.collab-proxy",
+      "com.unity.collections",
+      "com.unity.entities",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.jobs",
+      "com.unity.mathematics",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.physics",
+      "com.unity.purchasing",
+      "com.unity.recorder",
+      "com.unity.render-pipelines.lightweight",
+      "com.unity.rendering.hybrid",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "revision": "e5d48e01e2a0f2cc994db46aa77663bd8ee8a990",
+    "scenePrimitives": {
+      "Cube": 25,
+      "Plane": 4,
+      "Sphere": 19
+    },
+    "scriptSignals": {
+      "Compute": 1,
+      "ECS or jobs": 52,
+      "Files or threads": 2,
+      "Instantiation": 18,
+      "Legacy input": 4,
+      "Physics": 32,
+      "Render pipeline": 9,
+      "Scene loading": 3,
+      "uGUI or TMP": 1
+    },
+    "versions": {
+      "2019.3.0b12": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 5,
+      "OnDisable": 1,
+      "OnEnable": 7,
+      "OnTriggerEnter": 1,
+      "Start": 5,
+      "Update": 16
+    },
+    "components": {
+      "Animation": 17,
+      "Animator": 40,
+      "AudioListener": 2,
+      "AudioSource": 62,
+      "BoxCollider": 19,
+      "Camera": 2,
+      "Canvas": 6,
+      "CapsuleCollider": 4,
+      "GameObject": 1482,
+      "Light": 2,
+      "MeshCollider": 15,
+      "MeshFilter": 764,
+      "MeshRenderer": 764,
+      "MonoBehaviour": 628,
+      "Other": 325,
+      "ParticleSystem": 19,
+      "PrefabInstance": 105,
+      "RectTransform": 339,
+      "Rigidbody": 3,
+      "SkinnedMeshRenderer": 11,
+      "SphereCollider": 1,
+      "SpriteRenderer": 66,
+      "Transform": 1143
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Characters/Character.cs",
+        16,
+        "Animator"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/PlayerData.cs",
+        2,
+        "System.IO"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/CoroutineHandler.cs",
+        19,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Characters/CharacterInputController.cs",
+        184,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/Characters/CharacterCollider.cs",
+        31,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Scripts/Characters/CharacterCollider.cs",
+        103,
+        "Collider"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/WorldCurver.cs",
+        13,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/LevelLoader.cs",
+        8,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/Consumable/ConsumableIcon.cs",
+        2,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 100,
+      "editorCs": 40,
+      "inspectedCs": 60,
+      "prefab": 102,
+      "prefabYaml": 102,
+      "shader": 6,
+      "unity": 3,
+      "unityYaml": 3
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.addressables",
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.collab-proxy",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.mobile.android-logcat",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.purchasing",
+      "com.unity.render-pipelines.universal",
+      "com.unity.shadergraph",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/EndlessRunnerSampleGame",
+    "revision": "8a11421d45637c1565508c55548b959a1a58ace8",
+    "scenePrimitives": {
+      "Quad": 1
+    },
+    "scriptSignals": {
+      "Animation": 10,
+      "Files or threads": 2,
+      "Instantiation": 11,
+      "Legacy input": 1,
+      "Particles or VFX": 2,
+      "Physics": 5,
+      "Render pipeline": 4,
+      "Scene loading": 19,
+      "uGUI or TMP": 17
+    },
+    "versions": {
+      "2021.3.6f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 23,
+      "FixedUpdate": 1,
+      "LateUpdate": 1,
+      "OnDestroy": 73,
+      "OnDisable": 10,
+      "OnEnable": 31,
+      "OnGUI": 13,
+      "Start": 43,
+      "Update": 52
+    },
+    "components": {
+      "Animator": 6,
+      "AudioListener": 165,
+      "BoxCollider": 2093,
+      "Camera": 171,
+      "Canvas": 35,
+      "CapsuleCollider": 73,
+      "GameObject": 8796,
+      "Light": 244,
+      "LineRenderer": 1,
+      "MeshCollider": 614,
+      "MeshFilter": 5073,
+      "MeshRenderer": 5276,
+      "MonoBehaviour": 8186,
+      "Other": 3883,
+      "ParticleSystem": 11,
+      "PrefabInstance": 9026,
+      "RectTransform": 424,
+      "Rigidbody": 726,
+      "SkinnedMeshRenderer": 29,
+      "SphereCollider": 252,
+      "SpriteRenderer": 5,
+      "TextMesh": 199,
+      "Transform": 8372
+    },
+    "evidence": {
+      "Animation": [
+        "Dots101/Entities101/Assets/Firefighters/Step 4/AnimationSystem.cs",
+        53,
+        "Animator"
+      ],
+      "ECS or jobs": [
+        "Dots101/ContentManagement101/Assets/1. WeakObjectLoading/LoadingLocalCatalogSystem.cs",
+        1,
+        "Unity.Entities"
+      ],
+      "Files or threads": [
+        "Dots101/ContentManagement101/Assets/2. WeakSceneLoading/LoadingRemoteCatalogSystem.cs",
+        1,
+        "System.IO"
+      ],
+      "Input System": [
+        "Dots101/ContentManagement101/Assets/2. WeakSceneLoading/WeakSceneLoadingSystem.cs",
+        4,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Dots101/ContentManagement101/Assets/1. WeakObjectLoading/WeakRenderedObjectAuthoring.cs",
+        35,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Dots101/Entities101/Assets/HelloCube/10. FirstPersonController/InputSystem.cs",
+        19,
+        "Input."
+      ],
+      "Networking": [
+        "NetcodeSamples/Assets/GameObjectSample/0_Basics/0_Spawn/GameObjectSpawner.cs",
+        3,
+        "Netcode"
+      ],
+      "Particles or VFX": [
+        "GraphicsSamples/HDRPSamples/Assets/SampleScenes/3. Hybrid Components/TriggerParticles/SceneAssets/JumpingSpherePSSystem.cs",
+        21,
+        "VisualEffect"
+      ],
+      "Physics": [
+        "Dots101/Netcode101/Assets/Systems/BallKickingSystem.cs",
+        7,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "EntitiesSamples/Assets/Streaming/AssetManagement/AssetAuthoring.cs",
+        34,
+        "Shader"
+      ],
+      "Scene loading": [
+        "GraphicsSamples/HDRPSamples/Assets/SampleScenes/0. Base/SimpleSceneSwitch.cs",
+        21,
+        "SceneManager"
+      ],
+      "UI Toolkit": [
+        "Dots101/Entities101/Assets/Firefighters/Step 4/UIController.cs",
+        2,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Dots101/Entities101/Assets/HelloCube/11. FixedTimestep/SliderHandler.cs",
+        3,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 889,
+      "editorCs": 11,
+      "inspectedCs": 878,
+      "prefab": 406,
+      "prefabYaml": 406,
+      "shader": 15,
+      "unity": 668,
+      "unityYaml": 668
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ai.navigation",
+      "com.unity.collab-proxy",
+      "com.unity.collections",
+      "com.unity.dedicated-server",
+      "com.unity.entities",
+      "com.unity.entities.graphics",
+      "com.unity.ext.nunit",
+      "com.unity.feature.development",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.logging",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.timelinefoundation",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.multiplayer.playmode",
+      "com.unity.netcode",
+      "com.unity.performance.profile-analyzer",
+      "com.unity.physics",
+      "com.unity.pipeline",
+      "com.unity.probuilder",
+      "com.unity.render-pipelines.high-definition",
+      "com.unity.render-pipelines.universal",
+      "com.unity.services.multiplayer",
+      "com.unity.test-framework",
+      "com.unity.test-framework.performance",
+      "com.unity.timeline",
+      "com.unity.toolchain.win-x86_64-linux-x86_64",
+      "com.unity.ugui",
+      "com.unity.ui.test-framework",
+      "com.unity.visualscripting"
+    ],
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "revision": "5f77d4d2ac20d9367506e2ec49bd5618cd21756c",
+    "scenePrimitives": {
+      "Capsule": 107,
+      "Cube": 2790,
+      "Cylinder": 92,
+      "Plane": 168,
+      "Quad": 27,
+      "Sphere": 472
+    },
+    "scriptSignals": {
+      "Animation": 15,
+      "ECS or jobs": 729,
+      "Files or threads": 21,
+      "Input System": 14,
+      "Instantiation": 411,
+      "Legacy input": 39,
+      "Networking": 182,
+      "Particles or VFX": 4,
+      "Physics": 262,
+      "Render pipeline": 16,
+      "Scene loading": 22,
+      "UI Toolkit": 16,
+      "uGUI or TMP": 29
+    },
+    "versions": {
+      "6000.2.10f1": 9,
+      "6000.2.11f1": 1,
+      "6000.7.0b10": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 26,
+      "FixedUpdate": 6,
+      "LateUpdate": 21,
+      "OnAudioFilterRead": 2,
+      "OnCollisionEnter": 1,
+      "OnDestroy": 10,
+      "OnDisable": 28,
+      "OnEnable": 50,
+      "OnGUI": 4,
+      "OnMouseDown": 1,
+      "OnMouseDrag": 1,
+      "OnMouseEnter": 1,
+      "OnMouseExit": 1,
+      "OnMouseOver": 1,
+      "OnMouseUp": 1,
+      "OnRenderImage": 1,
+      "OnTriggerEnter": 2,
+      "OnTriggerExit": 2,
+      "OnTriggerStay": 2,
+      "Start": 17,
+      "Update": 130
+    },
+    "components": {
+      "Animation": 1,
+      "Animator": 5,
+      "AudioListener": 3,
+      "BoxCollider": 60,
+      "Camera": 7,
+      "Canvas": 11,
+      "CapsuleCollider": 94,
+      "GameObject": 1065,
+      "Light": 35,
+      "LineRenderer": 2,
+      "MeshCollider": 76,
+      "MeshFilter": 110,
+      "MeshRenderer": 103,
+      "MonoBehaviour": 1487,
+      "Other": 678,
+      "ParticleSystem": 8,
+      "PrefabInstance": 573,
+      "RectTransform": 361,
+      "Rigidbody": 44,
+      "SkinnedMeshRenderer": 2,
+      "SphereCollider": 3,
+      "Transform": 704
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Animation/Characters/Robot_1P/AnimatorControllers/ManageRobotController.cs",
+        23,
+        "Animator"
+      ],
+      "Cinemachine": [
+        "Assets/CinemachinePostProcessingV2/CinemachinePostProcessing.cs",
+        15,
+        "Cinemachine"
+      ],
+      "Compute": [
+        "Assets/Scripts/Utils/DebugOverlay/DebugOverlay.cs",
+        83,
+        "ComputeBuffer"
+      ],
+      "ECS or jobs": [
+        "Assets/Scripts/ECS/BaseComponentDataSystem.cs",
+        3,
+        "Unity.Entities"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/Console/Console.cs",
+        376,
+        "System.IO"
+      ],
+      "Instantiation": [
+        "Assets/CinemachinePostProcessingV2/CinemachinePostProcessing.cs",
+        61,
+        "Instantiate("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Console/ConsoleGUI.cs",
+        41,
+        "Input."
+      ],
+      "Networking": [
+        "Assets/Scripts/Networking/Matchmaking/MatchmakingClient.cs",
+        34,
+        "UnityWebRequest"
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/Game/Modules/Effect/VFXSystem.cs",
+        17,
+        "VisualEffect"
+      ],
+      "Physics": [
+        "Assets/Scripts/Game/Modules/Character/CharacterMoveQuery.cs",
+        27,
+        "CharacterController"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/Game/Frontend/OptionsMenu.cs",
+        123,
+        "QualitySettings"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/Game/Core/LevelManager.cs",
+        100,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/LoadSpinner.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 1513,
+      "editorCs": 790,
+      "inspectedCs": 723,
+      "lfsPointers": 19,
+      "prefab": 537,
+      "prefabYaml": 537,
+      "shader": 103,
+      "unity": 23,
+      "unityYaml": 4
+    },
+    "packages": [
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.entities",
+      "com.unity.mathematics",
+      "com.unity.modules.ai",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.package-manager-ui",
+      "com.unity.postprocessing",
+      "com.unity.purchasing",
+      "com.unity.render-pipelines.core",
+      "com.unity.render-pipelines.high-definition",
+      "com.unity.scriptablebuildpipeline",
+      "com.unity.shadergraph",
+      "com.unity.textmeshpro",
+      "com.unity.visualeffectgraph",
+      "com.unity.xr.oculus.standalone"
+    ],
+    "project": "Unity-Technologies/FPSSample",
+    "revision": "c8375e7cf29cd0bcc3764b0650028a99aecb7475",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 63,
+      "Cinemachine": 1,
+      "Compute": 21,
+      "ECS or jobs": 154,
+      "Files or threads": 35,
+      "Instantiation": 103,
+      "Legacy input": 15,
+      "Networking": 2,
+      "Particles or VFX": 31,
+      "Physics": 21,
+      "Render pipeline": 116,
+      "Scene loading": 19,
+      "uGUI or TMP": 58
+    },
+    "versions": {
+      "2018.3.8f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 9,
+      "LateUpdate": 1,
+      "OnDestroy": 1,
+      "OnDisable": 1,
+      "OnEnable": 1,
+      "OnMouseDown": 1,
+      "OnMouseEnter": 1,
+      "OnMouseExit": 1,
+      "OnMouseOver": 1,
+      "OnMouseUp": 1,
+      "Start": 3,
+      "Update": 17
+    },
+    "components": {
+      "Animation": 1,
+      "AudioListener": 2,
+      "Camera": 2,
+      "Canvas": 2,
+      "GameObject": 39,
+      "MonoBehaviour": 33,
+      "Other": 21,
+      "ParticleSystem": 1,
+      "PrefabInstance": 1,
+      "RectTransform": 14,
+      "SpriteRenderer": 3,
+      "Transform": 25
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Match3/Scripts/Match3Visual.cs",
+        240,
+        "Animation"
+      ],
+      "Compute": [
+        "Docs/CSharpReference.cs",
+        235,
+        "ComputeBuffer"
+      ],
+      "Files or threads": [
+        "Assets/Match3/CodeMonkey/Utils/Button_UI.cs",
+        191,
+        "System.Reflection"
+      ],
+      "Instantiation": [
+        "Assets/Match3/CodeMonkey/Assets.cs",
+        31,
+        "Instantiate("
+      ],
+      "Legacy input": [
+        "Assets/Match3/CodeMonkey/Utils/Button_Sprite.cs",
+        126,
+        "Input."
+      ],
+      "Scene loading": [
+        "Assets/Match3/CodeMonkey/Assets.cs",
+        31,
+        "Resources.Load"
+      ],
+      "uGUI or TMP": [
+        "Assets/Match3/CodeMonkey/Utils/Button_UI.cs",
+        18,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 31,
+      "inspectedCs": 31,
+      "prefab": 4,
+      "prefabYaml": 4,
+      "shader": 11,
+      "unity": 2,
+      "unityYaml": 2
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.probuilder",
+      "com.unity.progrids",
+      "com.unity.purchasing",
+      "com.unity.render-pipelines.lightweight",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.legacyinputhelpers"
+    ],
+    "project": "Unity-Technologies/Game-Simulation-Match-3-Sample",
+    "revision": "7a77506428e699f5bce8ab5e2c1bc3d1f3a966a7",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 1,
+      "Compute": 2,
+      "Files or threads": 3,
+      "Instantiation": 17,
+      "Legacy input": 5,
+      "Scene loading": 1,
+      "uGUI or TMP": 8
+    },
+    "versions": {
+      "2019.4.10f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 25,
+      "FixedUpdate": 7,
+      "LateUpdate": 4,
+      "OnCollisionEnter": 5,
+      "OnCollisionExit": 1,
+      "OnCollisionStay": 1,
+      "OnDestroy": 1,
+      "OnDisable": 13,
+      "OnEnable": 34,
+      "OnGUI": 2,
+      "OnTriggerEnter": 11,
+      "OnTriggerExit": 6,
+      "OnTriggerStay": 4,
+      "Start": 21,
+      "Update": 29
+    },
+    "components": {
+      "Animation": 8,
+      "Animator": 98,
+      "AudioListener": 4,
+      "AudioSource": 188,
+      "BoxCollider": 1039,
+      "Camera": 9,
+      "Canvas": 34,
+      "CapsuleCollider": 42,
+      "CharacterController": 2,
+      "GameObject": 7170,
+      "Light": 168,
+      "LineRenderer": 1,
+      "MeshCollider": 1481,
+      "MeshFilter": 4337,
+      "MeshRenderer": 4334,
+      "MonoBehaviour": 2145,
+      "NavMeshAgent": 3,
+      "Other": 1180,
+      "ParticleSystem": 274,
+      "PrefabInstance": 11105,
+      "RectTransform": 202,
+      "Rigidbody": 726,
+      "Rigidbody2D": 2,
+      "SkinnedMeshRenderer": 15,
+      "SphereCollider": 52,
+      "SpriteRenderer": 4,
+      "TrailRenderer": 2,
+      "Transform": 6968
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/3DGamekit/Packages/DefaultPlayables/LightControl/LightControlBehaviour.cs",
+        3,
+        "Playables"
+      ],
+      "Cinemachine": [
+        "Assets/3DGamekit/Packages/SceneManagement/Runtime/TransitionPoint.cs",
+        1,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "Assets/3DGamekit/Packages/SimpleSFX/Runtime/AudioClipExporter.cs",
+        3,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/3DGamekit/Packages/SceneManagement/Runtime/GameObjectTeleporter.cs",
+        38,
+        "PlayerInput"
+      ],
+      "Instantiation": [
+        "Assets/3DGamekit/Packages/DefaultPlayables/StandardMaterialEmission/StandardMaterialEmissionMixerBehaviour.cs",
+        82,
+        "Destroy ("
+      ],
+      "Legacy input": [
+        "Assets/3DGamekit/Packages/SceneManagement/Runtime/TransitionPoint.cs",
+        98,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/3DGamekit/Packages/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlBehaviour.cs",
+        7,
+        "NavMeshAgentControlBehaviour"
+      ],
+      "Particles or VFX": [
+        "Assets/3DGamekit/Packages/Interactive/Runtime/Actions/ParticleSystemEmit.cs",
+        8,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/3DGamekit/Packages/Interactive/Runtime/Collectable.cs",
+        5,
+        "Collider"
+      ],
+      "Render pipeline": [
+        "Assets/3DGamekit/Packages/DefaultPlayables/StandardMaterialEmission/StandardMaterialEmissionMixerBehaviour.cs",
+        19,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/3DGamekit/Packages/SceneManagement/Runtime/SceneController.cs",
+        75,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/3DGamekit/Packages/DefaultPlayables/ScreenFader/ScreenFaderBehaviour.cs",
+        5,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 277,
+      "editorCs": 53,
+      "inspectedCs": 224,
+      "prefab": 215,
+      "prefabYaml": 215,
+      "shader": 42,
+      "unity": 5,
+      "unityYaml": 5
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.cinemachine",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.polybrush",
+      "com.unity.postprocessing",
+      "com.unity.probuilder",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "scenePrimitives": {
+      "Cylinder": 5,
+      "Plane": 6,
+      "Quad": 14
+    },
+    "scriptSignals": {
+      "Animation": 93,
+      "Cinemachine": 3,
+      "Files or threads": 2,
+      "Input System": 8,
+      "Instantiation": 19,
+      "Legacy input": 5,
+      "Navigation": 13,
+      "Particles or VFX": 9,
+      "Physics": 35,
+      "Render pipeline": 12,
+      "Scene loading": 4,
+      "uGUI or TMP": 16
+    },
+    "versions": {
+      "2020.2.0b13": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 34,
+      "FixedUpdate": 4,
+      "LateUpdate": 1,
+      "OnCollisionEnter": 4,
+      "OnCollisionStay": 1,
+      "OnDestroy": 10,
+      "OnDisable": 67,
+      "OnEnable": 80,
+      "OnGUI": 9,
+      "OnMouseDelta": 1,
+      "OnMouseDown": 2,
+      "OnMouseDrag": 3,
+      "OnMouseEnter": 2,
+      "OnMouseExit": 2,
+      "OnMouseOver": 2,
+      "OnMouseScroll": 1,
+      "OnMouseUp": 2,
+      "OnMouseUpAsButton": 2,
+      "OnTriggerEnter": 1,
+      "OnTriggerEnter2D": 2,
+      "Start": 45,
+      "Update": 81
+    },
+    "components": {
+      "AudioListener": 43,
+      "BoxCollider": 83,
+      "BoxCollider2D": 1,
+      "Camera": 53,
+      "Canvas": 45,
+      "CapsuleCollider": 13,
+      "CircleCollider2D": 4,
+      "GameObject": 3707,
+      "Light": 35,
+      "LineRenderer": 2,
+      "MeshCollider": 40,
+      "MeshFilter": 193,
+      "MeshRenderer": 292,
+      "MonoBehaviour": 3007,
+      "Other": 2156,
+      "ParticleSystem": 6,
+      "PolygonCollider2D": 5,
+      "PrefabInstance": 88,
+      "RectTransform": 2607,
+      "Rigidbody": 28,
+      "Rigidbody2D": 5,
+      "SphereCollider": 11,
+      "SpriteRenderer": 177,
+      "TextMesh": 99,
+      "TrailRenderer": 5,
+      "Transform": 1100
+    },
+    "evidence": {
+      "Cinemachine": [
+        "ExternalSampleProjects/TouchSamples/Assets/Demo/Scripts/Rolling/Ball.cs",
+        3,
+        "Cinemachine"
+      ],
+      "ECS or jobs": [
+        "Assets/Tests/InputSystem/CoreTests_Controls.cs",
+        551,
+        "NativeArray"
+      ],
+      "Files or threads": [
+        "Assets/QA/Tests/Core Platform Menu/SceneMenu.cs",
+        3,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/QA/Input_Test/IMETest.cs",
+        2,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/QA/Tests/Core Platform Menu/ReturnToMenuOverlay.cs",
+        54,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/QA/Input_Test/LegacyIMETest.cs",
+        16,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "Assets/Samples/RebindingUI/Game/Explosion.cs",
+        6,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Samples/InGameHints/InGameHintsExample.cs",
+        83,
+        "Physics"
+      ],
+      "Physics 2D": [
+        "ExternalSampleProjects/TouchSamples/Assets/Demo/Scripts/Swiping/Bin.cs",
+        27,
+        "Collider2D"
+      ],
+      "Render pipeline": [
+        "Assets/Samples/InGameHints/InGameHintsExample.cs",
+        39,
+        "MaterialPropertyBlock"
+      ],
+      "Scene loading": [
+        "Assets/QA/Tests/Core Platform Menu/ReturnToMenuOverlay.cs",
+        70,
+        "SceneManager"
+      ],
+      "UI Toolkit": [
+        "Assets/Samples/CustomComposite/CustomComposite.cs",
+        10,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Assets/QA/Input_Test/IMETest.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 700,
+      "editorCs": 152,
+      "inspectedCs": 548,
+      "prefab": 35,
+      "prefabYaml": 35,
+      "shader": 25,
+      "unity": 53,
+      "unityYaml": 53
+    },
+    "packages": [
+      "com.unity.ai.navigation",
+      "com.unity.analytics",
+      "com.unity.cinemachine",
+      "com.unity.coding",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.render-pipelines.universal",
+      "com.unity.settings-manager",
+      "com.unity.test-framework",
+      "com.unity.test-framework.build",
+      "com.unity.test-framework.performance",
+      "com.unity.test-framework.utp-reporter",
+      "com.unity.ugui",
+      "nuget.mono-cecil"
+    ],
+    "project": "Unity-Technologies/InputSystem",
+    "revision": "2fdaceac36f14640cfd84705f6a1066ea8fcc1a8",
+    "scenePrimitives": {
+      "Capsule": 6,
+      "Cube": 76,
+      "Cylinder": 9,
+      "Plane": 24,
+      "Quad": 2,
+      "Sphere": 9
+    },
+    "scriptSignals": {
+      "Cinemachine": 1,
+      "ECS or jobs": 26,
+      "Files or threads": 43,
+      "Input System": 467,
+      "Instantiation": 64,
+      "Legacy input": 17,
+      "Particles or VFX": 10,
+      "Physics": 11,
+      "Physics 2D": 7,
+      "Render pipeline": 3,
+      "Scene loading": 9,
+      "UI Toolkit": 8,
+      "uGUI or TMP": 79
+    },
+    "versions": {
+      "2019.4.0f1": 1,
+      "2019.4.18f1": 1,
+      "6000.0.69f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 2,
+      "OnDestroy": 1,
+      "OnDisable": 7,
+      "OnEnable": 8,
+      "OnTriggerEnter": 1,
+      "Start": 7,
+      "Update": 8
+    },
+    "components": {
+      "AudioListener": 8,
+      "BoxCollider": 16,
+      "Camera": 8,
+      "CapsuleCollider": 3,
+      "GameObject": 82,
+      "Light": 11,
+      "MeshCollider": 9,
+      "MeshFilter": 40,
+      "MeshRenderer": 48,
+      "MonoBehaviour": 50,
+      "NavMeshAgent": 13,
+      "Other": 40,
+      "PrefabInstance": 20,
+      "Rigidbody": 3,
+      "SpriteRenderer": 1,
+      "Terrain": 1,
+      "TerrainCollider": 1,
+      "TextMesh": 8,
+      "Transform": 82
+    },
+    "evidence": {
+      "Instantiation": [
+        "Assets/Examples/Scripts/DestroyOnTrigger.cs",
+        11,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Examples/Scripts/ClickToMove.cs",
+        18,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/Examples/Scripts/AgentLinkMover.cs",
+        2,
+        "UnityEngine.AI"
+      ],
+      "Physics": [
+        "Assets/Examples/Scripts/ClickToMove.cs",
+        21,
+        "Physics"
+      ]
+    },
+    "files": {
+      "cs": 35,
+      "editorCs": 12,
+      "inspectedCs": 23,
+      "nonYaml": 16,
+      "prefab": 20,
+      "prefabYaml": 4,
+      "unity": 8,
+      "unityYaml": 8
+    },
+    "packages": [
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.test-framework",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/NavMeshComponents",
+    "revision": "41d24c4639f3196905f547cb0148e4f44c2d2b7d",
+    "scenePrimitives": {
+      "Capsule": 1,
+      "Cube": 14,
+      "Cylinder": 12,
+      "Plane": 17
+    },
+    "scriptSignals": {
+      "Instantiation": 9,
+      "Legacy input": 4,
+      "Navigation": 15,
+      "Physics": 5
+    },
+    "versions": {
+      "2019.4.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 11,
+      "OnDestroy": 5,
+      "OnDisable": 9,
+      "OnEnable": 12,
+      "OnTriggerEnter": 5,
+      "Start": 15,
+      "Update": 13
+    },
+    "components": {
+      "Animation": 2,
+      "Animator": 4,
+      "AudioListener": 2,
+      "AudioSource": 2,
+      "BoxCollider": 47,
+      "Camera": 2,
+      "Canvas": 5,
+      "CapsuleCollider": 26,
+      "GameObject": 230,
+      "Light": 2,
+      "MeshCollider": 2,
+      "MeshFilter": 80,
+      "MeshRenderer": 80,
+      "MonoBehaviour": 138,
+      "NavMeshAgent": 8,
+      "Other": 55,
+      "ParticleSystem": 5,
+      "PrefabInstance": 10,
+      "RectTransform": 52,
+      "Rigidbody": 13,
+      "SphereCollider": 1,
+      "Transform": 178
+    },
+    "evidence": {
+      "AR Foundation": [
+        "Assets/Scripts/ARFeatheredPlaneMeshVisualizer.cs",
+        3,
+        "XR.ARFoundation"
+      ],
+      "Animation": [
+        "Assets/Scripts/UX/FadePlaneOnBoundaryChange.cs",
+        5,
+        "Animator"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/ChangeHealth.cs",
+        25,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/InputAbstraction.cs",
+        135,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/NavMeshComponents/Scripts/NavMeshLink.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Physics": [
+        "Assets/Scripts/ChangeHealth.cs",
+        13,
+        "Collider"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/DisableVerticalPlanes.cs",
+        3,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 53,
+      "editorCs": 6,
+      "inspectedCs": 47,
+      "prefab": 18,
+      "prefabYaml": 18,
+      "shader": 2,
+      "unity": 2,
+      "unityYaml": 2
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.collab-proxy",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.package-manager-ui",
+      "com.unity.purchasing",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.arcore",
+      "com.unity.xr.arfoundation",
+      "com.unity.xr.arkit",
+      "com.unity.xr.legacyinputhelpers",
+      "com.unity.xr.oculus.standalone"
+    ],
+    "project": "Unity-Technologies/Onslaught",
+    "revision": "46df271368d79a64e064713efb2cbabbe97697f4",
+    "scenePrimitives": {
+      "Capsule": 2,
+      "Cube": 25,
+      "Cylinder": 6
+    },
+    "scriptSignals": {
+      "AR Foundation": 10,
+      "Animation": 2,
+      "Instantiation": 15,
+      "Legacy input": 4,
+      "Navigation": 9,
+      "Physics": 7,
+      "uGUI or TMP": 9
+    },
+    "versions": {
+      "2019.2.2f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 21,
+      "FixedUpdate": 19,
+      "LateUpdate": 8,
+      "OnCollisionEnter2D": 4,
+      "OnCollisionExit2D": 1,
+      "OnCollisionStay2D": 2,
+      "OnDestroy": 18,
+      "OnDisable": 62,
+      "OnEnable": 64,
+      "OnGUI": 5,
+      "OnTriggerEnter2D": 3,
+      "OnTriggerExit2D": 1,
+      "OnTriggerStay2D": 1,
+      "Start": 97,
+      "Update": 96
+    },
+    "components": {
+      "Animator": 2,
+      "AudioListener": 95,
+      "BoxCollider2D": 197,
+      "Camera": 163,
+      "CapsuleCollider2D": 70,
+      "CircleCollider2D": 93,
+      "CompositeCollider2D": 21,
+      "EdgeCollider2D": 157,
+      "GameObject": 2507,
+      "MeshFilter": 2,
+      "MeshRenderer": 483,
+      "MonoBehaviour": 2137,
+      "Other": 1180,
+      "ParticleSystem": 4,
+      "PolygonCollider2D": 18,
+      "PrefabInstance": 556,
+      "Rigidbody2D": 275,
+      "SpriteRenderer": 496,
+      "TextMesh": 481,
+      "TrailRenderer": 1,
+      "Transform": 2507
+    },
+    "evidence": {
+      "ECS or jobs": [
+        "NeonShooter/Assets/Scripts/BulletMovementSystem.cs",
+        4,
+        "Unity.Jobs"
+      ],
+      "Input System": [
+        "NeonShooter/Assets/Scripts/GamepadHelper.cs",
+        2,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "NeonShooter/Assets/Scripts/BossWaveSystem.cs",
+        66,
+        "Instantiate("
+      ],
+      "Particles or VFX": [
+        "NeonShooter/Assets/Scripts/Bullet.cs",
+        205,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "NeonShooter/Assets/Scripts/BossWaveSystem.cs",
+        4,
+        "Physics"
+      ],
+      "Physics 2D": [
+        "OldPhysics2D/Assets/Scripts/Generic/AddJumpForce.cs",
+        9,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "NeonShooter/Assets/Scripts/HUD.cs",
+        43,
+        "Shader"
+      ],
+      "Scene loading": [
+        "NeonShooter/Assets/Scripts/GameManager.cs",
+        128,
+        "SceneManager"
+      ],
+      "UI Toolkit": [
+        "NeonShooter/Assets/UI/Menu/MainMenu.cs",
+        7,
+        "UnityEngine.UIElements"
+      ]
+    },
+    "files": {
+      "cs": 331,
+      "editorCs": 11,
+      "inspectedCs": 320,
+      "prefab": 141,
+      "prefabYaml": 141,
+      "shader": 4,
+      "unity": 163,
+      "unityYaml": 163
+    },
+    "packages": [
+      "com.unity.2d.physics",
+      "com.unity.2d.sprite",
+      "com.unity.burst",
+      "com.unity.collections",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.localizationruntime",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.physicscore2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.smartstrings",
+      "com.unity.modules.spritemask",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tetgen",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.timelinefoundation",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.pipeline",
+      "com.unity.render-pipelines.universal"
+    ],
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "ECS or jobs": 31,
+      "Input System": 43,
+      "Instantiation": 87,
+      "Particles or VFX": 5,
+      "Physics": 160,
+      "Physics 2D": 37,
+      "Render pipeline": 10,
+      "Scene loading": 2,
+      "UI Toolkit": 72
+    },
+    "versions": {
+      "6000.7.0b11": 4
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 7,
+      "LateUpdate": 1,
+      "OnDisable": 4,
+      "OnEnable": 7,
+      "Start": 4,
+      "Update": 2
+    },
+    "components": {
+      "Animator": 25,
+      "AudioListener": 5,
+      "AudioSource": 7,
+      "BoxCollider": 6,
+      "Camera": 5,
+      "GameObject": 478,
+      "Light": 5,
+      "MeshCollider": 6,
+      "MeshFilter": 31,
+      "MeshRenderer": 77,
+      "MonoBehaviour": 89,
+      "NavMeshAgent": 3,
+      "Other": 95,
+      "ParticleSystem": 69,
+      "PrefabInstance": 686,
+      "Rigidbody": 2,
+      "SkinnedMeshRenderer": 7,
+      "SphereCollider": 2,
+      "TextMesh": 47,
+      "Transform": 478
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Managers/CinematicsManager.cs",
+        5,
+        "Playables"
+      ],
+      "Cinemachine": [
+        "Assets/Scripts/Managers/CinematicsManager.cs",
+        4,
+        "Cinemachine"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/CPUOpponent.cs",
+        20,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Managers/CardManager.cs",
+        131,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/NavMeshComponents/Scripts/NavMeshLink.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/ParticlePool.cs",
+        12,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModulePhysics.cs",
+        20,
+        "Rigidbody"
+      ],
+      "Physics 2D": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModulePhysics2D.cs",
+        15,
+        "Rigidbody2D"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/DeckLoader.cs",
+        20,
+        "Addressables"
+      ],
+      "UI Toolkit": [
+        "Assets/Scripts/Managers/CardManager.cs",
+        6,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModuleUI.cs",
+        7,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 44,
+      "editorCs": 6,
+      "inspectedCs": 38,
+      "prefab": 48,
+      "prefabYaml": 48,
+      "shader": 12,
+      "unity": 5,
+      "unityYaml": 5
+    },
+    "packages": [
+      "com.unity.addressables",
+      "com.unity.cinemachine",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.render-pipelines.lightweight",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.ui",
+      "com.unity.ui.builder",
+      "com.unity.vectorgraphics"
+    ],
+    "project": "Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo",
+    "revision": "9b5006d2580101b4d08d59d03d7dadc697d75311",
+    "scenePrimitives": {
+      "Cube": 4,
+      "Plane": 4,
+      "Quad": 14
+    },
+    "scriptSignals": {
+      "Animation": 5,
+      "Cinemachine": 1,
+      "Instantiation": 8,
+      "Legacy input": 1,
+      "Navigation": 6,
+      "Particles or VFX": 1,
+      "Physics": 3,
+      "Physics 2D": 2,
+      "Scene loading": 3,
+      "UI Toolkit": 10,
+      "uGUI or TMP": 1
+    },
+    "versions": {
+      "2020.3.14f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 20,
+      "FixedUpdate": 1,
+      "LateUpdate": 7,
+      "OnDestroy": 4,
+      "OnDisable": 17,
+      "OnEnable": 20,
+      "OnTriggerEnter": 1,
+      "OnTriggerExit": 1,
+      "Start": 12,
+      "Update": 17
+    },
+    "components": {
+      "Animator": 10,
+      "AudioListener": 1,
+      "AudioSource": 27,
+      "BoxCollider": 162,
+      "Camera": 1,
+      "Canvas": 2,
+      "CapsuleCollider": 14,
+      "GameObject": 378,
+      "Light": 7,
+      "MeshCollider": 76,
+      "MeshFilter": 119,
+      "MeshRenderer": 120,
+      "MonoBehaviour": 156,
+      "Other": 52,
+      "ParticleSystem": 16,
+      "PrefabInstance": 2576,
+      "RectTransform": 25,
+      "Rigidbody": 1,
+      "TextMesh": 1,
+      "Transform": 353
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/DefaultAnimationStarter.cs",
+        4,
+        "Playables"
+      ],
+      "ECS or jobs": [
+        "Assets/VFX/Scripts/VfxFollowPath.cs",
+        4,
+        "Unity.Jobs"
+      ],
+      "Files or threads": [
+        "Packages/com.unity.building-blocks.gameplay/Runtime/Character/InputSlotBinder.cs",
+        3,
+        "System.Reflection"
+      ],
+      "Input System": [
+        "Assets/Scripts/TouchControlsVisibility.cs",
+        2,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/DefaultAnimationStarter.cs",
+        166,
+        "Destroy("
+      ],
+      "Particles or VFX": [
+        "Assets/Scripts/DayCycleVFXController.cs",
+        9,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Scripts/FirstPersonArmsWallPullback.cs",
+        138,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Assets/Scripts/SkyController.cs",
+        122,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/QualityTiers/QualityTierSelector.cs",
+        58,
+        "Resources.Load"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/TouchControlsVisibility.cs",
+        10,
+        "Canvas"
+      ]
+    },
+    "files": {
+      "cs": 197,
+      "editorCs": 68,
+      "inspectedCs": 129,
+      "prefab": 152,
+      "prefabYaml": 152,
+      "shader": 7,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.animation",
+      "com.unity.modules.audio",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.pipeline",
+      "com.unity.render-pipelines.universal"
+    ],
+    "project": "Unity-Technologies/Unity-Atrio-Demo",
+    "revision": "6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925",
+    "scenePrimitives": {
+      "Cube": 2
+    },
+    "scriptSignals": {
+      "Animation": 14,
+      "ECS or jobs": 2,
+      "Files or threads": 4,
+      "Input System": 16,
+      "Instantiation": 12,
+      "Particles or VFX": 4,
+      "Physics": 11,
+      "Render pipeline": 5,
+      "Scene loading": 2,
+      "uGUI or TMP": 10
+    },
+    "versions": {
+      "6000.7.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 3,
+      "FixedUpdate": 8,
+      "LateUpdate": 1,
+      "OnCollisionEnter2D": 4,
+      "OnTriggerEnter2D": 5,
+      "OnTriggerExit2D": 1,
+      "OnTriggerStay2D": 1,
+      "Start": 14,
+      "Update": 9
+    },
+    "components": {
+      "AudioListener": 7,
+      "BoxCollider2D": 61,
+      "Camera": 7,
+      "Canvas": 1,
+      "CircleCollider2D": 12,
+      "GameObject": 320,
+      "MonoBehaviour": 87,
+      "Other": 80,
+      "ParticleSystem": 8,
+      "PolygonCollider2D": 20,
+      "PrefabInstance": 214,
+      "RectTransform": 18,
+      "Rigidbody2D": 13,
+      "SpriteRenderer": 253,
+      "Transform": 302
+    },
+    "evidence": {
+      "Input System": [
+        "Assets/UnityTechnologies/Playground/Scripts/Conditions/ConditionKeyPress.cs",
+        3,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/UnityTechnologies/Playground/Scripts/Attributes/CollectableAttribute.cs",
+        44,
+        "Destroy("
+      ],
+      "Physics 2D": [
+        "Assets/UnityTechnologies/Playground/Scripts/Attributes/CollectableAttribute.cs",
+        29,
+        "Collider2D"
+      ],
+      "Scene loading": [
+        "Assets/UnityTechnologies/Playground/Scripts/Conditions/Actions/LoadLevelAction.cs",
+        19,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/UnityTechnologies/Playground/_Internal/Scripts/UserInterface/BalloonScript.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 365,
+      "editorCs": 323,
+      "inspectedCs": 42,
+      "prefab": 30,
+      "prefabYaml": 30,
+      "unity": 7,
+      "unityYaml": 7
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.render-pipelines.universal",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/UnityPlayground",
+    "revision": "1784663d1790de7015b3adaa29e57c3276a8f19d",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Input System": 9,
+      "Instantiation": 14,
+      "Physics 2D": 20,
+      "Scene loading": 2,
+      "uGUI or TMP": 3
+    },
+    "versions": {
+      "6000.0.66f2": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 8,
+      "LateUpdate": 3,
+      "OnCollisionEnter": 4,
+      "OnCollisionExit": 1,
+      "OnCollisionStay": 2,
+      "OnDestroy": 2,
+      "OnDisable": 6,
+      "OnEnable": 17,
+      "OnMouseDown": 2,
+      "OnMouseEnter": 1,
+      "OnMouseExit": 1,
+      "OnTriggerEnter": 2,
+      "OnTriggerExit": 1,
+      "Start": 16,
+      "Update": 25
+    },
+    "components": {
+      "Animator": 28,
+      "AudioListener": 7,
+      "AudioSource": 19,
+      "BoxCollider": 312,
+      "Camera": 9,
+      "Canvas": 6,
+      "CapsuleCollider": 71,
+      "GameObject": 545,
+      "Light": 33,
+      "LineRenderer": 2,
+      "MeshCollider": 23,
+      "MeshFilter": 132,
+      "MeshRenderer": 132,
+      "MonoBehaviour": 521,
+      "Other": 219,
+      "PrefabInstance": 796,
+      "RectTransform": 27,
+      "Rigidbody": 158,
+      "SkinnedMeshRenderer": 3,
+      "SphereCollider": 65,
+      "Transform": 518,
+      "VideoPlayer": 1
+    },
+    "evidence": {
+      "Animation": [
+        "LocalPackages/GameplayIngredients/Runtime/Ingredients/Rigs/DirectorControlRig.cs",
+        4,
+        "Playables"
+      ],
+      "Cinemachine": [
+        "LocalPackages/GameplayIngredients/Runtime/Managers/Implementations/VirtualCameraManager.cs",
+        4,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "LocalPackages/GameplayIngredients/Runtime/Managers/Manager.cs",
+        5,
+        "System.Reflection"
+      ],
+      "Input System": [
+        "LocalPackages/GameplayIngredients/Runtime/Controllers/FirstPersonController.cs",
+        16,
+        "PlayerInput"
+      ],
+      "Instantiation": [
+        "Assets/Graph/VFX/LiquidPour/CustomPass/LiquidCustomPass.cs",
+        132,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Graph/VFX/Script/VFXDebugManager.cs",
+        31,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "Assets/Graph/VFX/Grimoire/GrimoireControl.cs",
+        8,
+        "VisualEffect"
+      ],
+      "Physics": [
+        "Assets/Graph/VFX/Grimoire/GrimoireTurnPage.cs",
+        5,
+        "Collider"
+      ],
+      "Render pipeline": [
+        "Assets/Graph/VFX/LiquidPour/CustomPass/LiquidCustomPass.cs",
+        20,
+        "Shader"
+      ],
+      "Scene loading": [
+        "LocalPackages/GameplayIngredients/Runtime/Ingredients/Factory/Factory.cs",
+        134,
+        "SceneManager"
+      ],
+      "XRI": [
+        "Assets/Graph/VFX/Script/VFXXRRayInteractorBinder.cs",
+        6,
+        "Interaction.Toolkit"
+      ],
+      "uGUI or TMP": [
+        "Assets/Graph/VFX/Script/VFXDebugManager.cs",
+        5,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 285,
+      "editorCs": 100,
+      "inspectedCs": 185,
+      "prefab": 70,
+      "prefabYaml": 70,
+      "shader": 4,
+      "unity": 8,
+      "unityYaml": 8
+    },
+    "packages": [
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.formats.fbx",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.probuilder",
+      "com.unity.render-pipelines.high-definition",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.arfoundation",
+      "com.unity.xr.interaction.toolkit",
+      "com.unity.xr.interactionsubsystems",
+      "com.unity.xr.management",
+      "com.unity.xr.oculus",
+      "net.peeweek.build-frontend",
+      "net.peeweek.gameplay-ingredients"
+    ],
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "revision": "bf249633650c9c7015561d8237b455fc330f502d",
+    "scenePrimitives": {
+      "Cube": 4,
+      "Plane": 2,
+      "Sphere": 6
+    },
+    "scriptSignals": {
+      "Animation": 7,
+      "Cinemachine": 1,
+      "Files or threads": 2,
+      "Input System": 3,
+      "Instantiation": 11,
+      "Legacy input": 6,
+      "Particles or VFX": 8,
+      "Physics": 14,
+      "Render pipeline": 5,
+      "Scene loading": 4,
+      "XRI": 4,
+      "uGUI or TMP": 8
+    },
+    "versions": {
+      "2019.4.3f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 28,
+      "FixedUpdate": 2,
+      "LateUpdate": 4,
+      "OnCollisionEnter": 3,
+      "OnCollisionExit": 2,
+      "OnCollisionStay": 1,
+      "OnDestroy": 6,
+      "OnDisable": 18,
+      "OnEnable": 19,
+      "OnGUI": 1,
+      "OnTriggerEnter": 5,
+      "OnTriggerExit": 5,
+      "Start": 33,
+      "Update": 17
+    },
+    "components": {
+      "Animator": 9,
+      "AudioListener": 1,
+      "AudioSource": 47,
+      "BoxCollider": 191,
+      "Camera": 11,
+      "Canvas": 69,
+      "CapsuleCollider": 40,
+      "CharacterController": 1,
+      "GameObject": 1808,
+      "Light": 14,
+      "LineRenderer": 5,
+      "MeshCollider": 75,
+      "MeshFilter": 312,
+      "MeshRenderer": 336,
+      "MonoBehaviour": 1777,
+      "Other": 751,
+      "ParticleSystem": 7,
+      "PrefabInstance": 502,
+      "RectTransform": 922,
+      "Rigidbody": 100,
+      "SkinnedMeshRenderer": 3,
+      "SphereCollider": 60,
+      "SpriteRenderer": 1,
+      "Transform": 886
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/XRI_Examples/Global/Scripts/AnimationEventActionBegin.cs",
+        1,
+        "Animation"
+      ],
+      "Input System": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/ControllerInputActionManager.cs",
+        4,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Spatial Keyboard/Scripts/GlobalNonNativeKeyboard.cs",
+        106,
+        "Destroy("
+      ],
+      "Particles or VFX": [
+        "Assets/XRI_Examples/UI_3D/Scripts/ClawMachine/ClawMachine.cs",
+        48,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/ToggleComponentZone.cs",
+        9,
+        "Collider"
+      ],
+      "Render pipeline": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/Scripts/MaterialPipelineHandler.cs",
+        47,
+        "Shader"
+      ],
+      "XR Hands": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/XR Interaction Simulator/Scripts/XRInteractionSimulatorPlayModeMenu.cs",
+        5,
+        "UnityEngine.XR.Hands"
+      ],
+      "XRI": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Spatial Keyboard/Scripts/GlobalNonNativeKeyboard.cs",
+        3,
+        "Interaction.Toolkit"
+      ],
+      "uGUI or TMP": [
+        "Assets/Samples/XR Interaction Toolkit/3.4.0/Spatial Keyboard/Scripts/GlobalNonNativeKeyboard.cs",
+        2,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 109,
+      "editorCs": 10,
+      "inspectedCs": 99,
+      "prefab": 175,
+      "prefabYaml": 175,
+      "shader": 23,
+      "unity": 9,
+      "unityYaml": 9
+    },
+    "packages": [
+      "com.unity.ai.navigation",
+      "com.unity.feature.development",
+      "com.unity.ide.rider",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.interaction.toolkit",
+      "com.unity.xr.management",
+      "com.unity.xr.openxr"
+    ],
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+    "scenePrimitives": {
+      "Cube": 62,
+      "Cylinder": 2,
+      "Sphere": 4
+    },
+    "scriptSignals": {
+      "Animation": 5,
+      "Input System": 5,
+      "Instantiation": 12,
+      "Particles or VFX": 1,
+      "Physics": 10,
+      "Render pipeline": 1,
+      "XR Hands": 1,
+      "XRI": 62,
+      "uGUI or TMP": 16
+    },
+    "versions": {
+      "6000.3.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 5,
+      "OnDisable": 12,
+      "OnEnable": 14,
+      "Start": 4,
+      "Update": 10
+    },
+    "components": {
+      "Animator": 3,
+      "AudioListener": 6,
+      "BoxCollider": 3,
+      "Camera": 9,
+      "Canvas": 4,
+      "CapsuleCollider": 1,
+      "GameObject": 176,
+      "Light": 9,
+      "MeshCollider": 15,
+      "MeshFilter": 37,
+      "MeshRenderer": 36,
+      "MonoBehaviour": 186,
+      "Other": 87,
+      "ParticleSystem": 1,
+      "PrefabInstance": 12,
+      "RectTransform": 78,
+      "SphereCollider": 3,
+      "Transform": 98,
+      "VideoPlayer": 1
+    },
+    "evidence": {
+      "AR Foundation": [
+        "Assets/Common/Scripts/ARFeatheredPlaneMeshVisualizer.cs",
+        3,
+        "XR.ARFoundation"
+      ],
+      "Animation": [
+        "Assets/Common/Scripts/FadePlaneOnBoundaryChange.cs",
+        5,
+        "Animator"
+      ],
+      "ECS or jobs": [
+        "Assets/Meshing/Scripts/MeshClassificationFracking.cs",
+        186,
+        "NativeArray"
+      ],
+      "Files or threads": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModuleUtils.cs",
+        5,
+        "System.Reflection"
+      ],
+      "Instantiation": [
+        "Assets/Common/Scripts/CenterScreenHelper.cs",
+        25,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/Common/Scripts/ProbePlacement.cs",
+        29,
+        "Input."
+      ],
+      "Physics": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModulePhysics.cs",
+        20,
+        "Rigidbody"
+      ],
+      "Physics 2D": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModulePhysics2D.cs",
+        17,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "Assets/UX/Scripts/ARUXAnimationManager.cs",
+        171,
+        "RenderTexture"
+      ],
+      "uGUI or TMP": [
+        "Assets/Demigiant/DOTween/Modules/DOTweenModuleUI.cs",
+        7,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 33,
+      "editorCs": 1,
+      "inspectedCs": 32,
+      "prefab": 32,
+      "prefabYaml": 32,
+      "shader": 14,
+      "unity": 9,
+      "unityYaml": 9
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.localization",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.xr",
+      "com.unity.render-pipelines.universal",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.arcore",
+      "com.unity.xr.arfoundation",
+      "com.unity.xr.arkit",
+      "com.unity.xr.management"
+    ],
+    "project": "Unity-Technologies/arfoundation-demos",
+    "revision": "e2abd2e3f5f947b8ea202e8a3a8580d38105a26d",
+    "scenePrimitives": {
+      "Cylinder": 1,
+      "Plane": 2
+    },
+    "scriptSignals": {
+      "AR Foundation": 17,
+      "Animation": 1,
+      "ECS or jobs": 2,
+      "Files or threads": 1,
+      "Instantiation": 8,
+      "Legacy input": 2,
+      "Physics": 3,
+      "Physics 2D": 2,
+      "Render pipeline": 1,
+      "uGUI or TMP": 6
+    },
+    "versions": {
+      "2020.3.13f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 86,
+      "FixedUpdate": 7,
+      "LateUpdate": 9,
+      "OnCollisionEnter": 1,
+      "OnCollisionEnter2D": 2,
+      "OnDestroy": 47,
+      "OnDisable": 16,
+      "OnEnable": 32,
+      "OnGUI": 8,
+      "OnTriggerEnter": 6,
+      "OnTriggerEnter2D": 4,
+      "OnTriggerExit": 2,
+      "OnTriggerStay": 3,
+      "Start": 60,
+      "Update": 47
+    },
+    "components": {
+      "Animation": 2,
+      "Animator": 8,
+      "AudioListener": 19,
+      "AudioSource": 5,
+      "BoxCollider": 177,
+      "BoxCollider2D": 17,
+      "Camera": 24,
+      "Canvas": 21,
+      "CapsuleCollider": 38,
+      "CharacterController": 5,
+      "CircleCollider2D": 3,
+      "GameObject": 1410,
+      "Light": 30,
+      "MeshCollider": 110,
+      "MeshFilter": 351,
+      "MeshRenderer": 362,
+      "MonoBehaviour": 838,
+      "NavMeshAgent": 1,
+      "Other": 514,
+      "ParticleSystem": 65,
+      "PrefabInstance": 1617,
+      "RectTransform": 173,
+      "Rigidbody": 33,
+      "Rigidbody2D": 16,
+      "SkinnedMeshRenderer": 3,
+      "SphereCollider": 29,
+      "SpriteRenderer": 44,
+      "TextMesh": 7,
+      "TrailRenderer": 2,
+      "Transform": 1237
+    },
+    "evidence": {
+      "Animation": [
+        "Basic/ClientDriven/Assets/Scripts/Dropzone.cs",
+        10,
+        "Animator"
+      ],
+      "Cinemachine": [
+        "Basic/ClientDriven/Assets/Scripts/ClientPlayerMove.cs",
+        3,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "Basic/DistributedAuthoritySocialHub/Assets/Scripts/GameManagement/GameplayEventHandler.cs",
+        3,
+        "System.Threading"
+      ],
+      "Input System": [
+        "Basic/2DSpaceShooter/Assets/ShipInput.cs",
+        15,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Basic/2DSpaceShooter/Assets/ShipInput.cs",
+        261,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Deprecated/Invaders/Assets/Scripts/PlayerControl.cs",
+        179,
+        "Input."
+      ],
+      "Navigation": [
+        "Experimental/DedicatedGameServer/Assets/Scripts/Runtime/Game/Characters/AI/ServerAICharacter.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Networking": [
+        "Basic/2DSpaceShooter/Assets/Scripts/Asteroid.cs",
+        1,
+        "Netcode"
+      ],
+      "Particles or VFX": [
+        "Basic/2DSpaceShooter/Assets/Scripts/Bullet.cs",
+        33,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Basic/ClientDriven/Assets/Scripts/AddForce.cs",
+        8,
+        "Collider"
+      ],
+      "Physics 2D": [
+        "Basic/2DSpaceShooter/Assets/Scripts/Asteroid.cs",
+        66,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scripts/NetworkManagerHelper.cs",
+        146,
+        "QualitySettings"
+      ],
+      "Scene loading": [
+        "Basic/DistributedAuthoritySocialHub/Assets/Scripts/GameManagement/GameplayEventHandler.cs",
+        64,
+        "SceneManager"
+      ],
+      "UI Toolkit": [
+        "Basic/2DSpaceShooter/Assets/Scripts/NetworkManagerHud.cs",
+        8,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Basic/ClientDriven/Assets/StarterAssets/Mobile/Scripts/VirtualInputs/UIVirtualJoystick.cs",
+        11,
+        "RectTransform"
+      ]
+    },
+    "files": {
+      "cs": 305,
+      "editorCs": 18,
+      "inspectedCs": 287,
+      "prefab": 337,
+      "prefabYaml": 337,
+      "shader": 42,
+      "unity": 39,
+      "unityYaml": 39
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.addressables",
+      "com.unity.ads",
+      "com.unity.ai.navigation",
+      "com.unity.analytics",
+      "com.unity.animation.rigging",
+      "com.unity.burst",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.collections",
+      "com.unity.dedicated-server",
+      "com.unity.feature.development",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.inputsystem",
+      "com.unity.learn.iet-framework",
+      "com.unity.learn.iet-framework.authoring",
+      "com.unity.memoryprofiler",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.multiplayer.playmode",
+      "com.unity.multiplayer.samples.coop",
+      "com.unity.multiplayer.tools",
+      "com.unity.netcode.gameobjects",
+      "com.unity.nuget.newtonsoft-json",
+      "com.unity.postprocessing",
+      "com.unity.purchasing",
+      "com.unity.render-pipelines.universal",
+      "com.unity.services.matchmaker",
+      "com.unity.services.multiplay",
+      "com.unity.services.multiplayer",
+      "com.unity.services.vivox",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.toolchain.macos-arm64-linux-x86_64",
+      "com.unity.toolchain.win-x86_64-linux-x86_64",
+      "com.unity.transport",
+      "com.unity.ugui",
+      "com.unity.visualscripting",
+      "com.unity.xr.legacyinputhelpers",
+      "com.veriorpies.parrelsync"
+    ],
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "revision": "215156271b77e451c36a90410dee8a641e3e89b9",
+    "scenePrimitives": {
+      "Capsule": 2,
+      "Cube": 6,
+      "Cylinder": 1,
+      "Plane": 6,
+      "Sphere": 12
+    },
+    "scriptSignals": {
+      "Animation": 8,
+      "Cinemachine": 6,
+      "Files or threads": 22,
+      "Input System": 24,
+      "Instantiation": 31,
+      "Legacy input": 14,
+      "Navigation": 1,
+      "Networking": 131,
+      "Particles or VFX": 11,
+      "Physics": 39,
+      "Physics 2D": 8,
+      "Render pipeline": 4,
+      "Scene loading": 16,
+      "UI Toolkit": 33,
+      "uGUI or TMP": 18
+    },
+    "versions": {
+      "2021.3.28f1": 1,
+      "2022.3.27f1": 2,
+      "6000.0.23f1": 1,
+      "6000.0.24f1": 1,
+      "6000.0.28f1": 2,
+      "6000.0.3f1": 1,
+      "6000.0.5f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 23,
+      "FixedUpdate": 6,
+      "LateUpdate": 1,
+      "OnCollisionEnter": 4,
+      "OnDestroy": 29,
+      "OnDisable": 9,
+      "OnEnable": 9,
+      "OnGUI": 1,
+      "OnTriggerEnter": 1,
+      "OnTriggerExit": 1,
+      "Start": 22,
+      "Update": 23
+    },
+    "components": {
+      "Animator": 16,
+      "AudioListener": 1,
+      "AudioSource": 14,
+      "BoxCollider": 95,
+      "Camera": 1,
+      "Canvas": 4,
+      "CapsuleCollider": 3,
+      "GameObject": 925,
+      "Light": 26,
+      "MeshCollider": 5,
+      "MeshFilter": 262,
+      "MeshRenderer": 262,
+      "MonoBehaviour": 405,
+      "NavMeshAgent": 1,
+      "Other": 409,
+      "ParticleSystem": 239,
+      "PrefabInstance": 1712,
+      "RectTransform": 177,
+      "Rigidbody": 55,
+      "SkinnedMeshRenderer": 15,
+      "SphereCollider": 4,
+      "TrailRenderer": 10,
+      "Transform": 748
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/BossRoom/Scripts/Client/ClientDoorVisualization.cs",
+        18,
+        "Animator"
+      ],
+      "Cinemachine": [
+        "Assets/BossRoom/Scripts/Client/Game/Character/CameraController.cs",
+        1,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "Assets/BossRoom/Scripts/Server/Game/Entity/ServerProjectileLogic.cs",
+        3,
+        "System.IO"
+      ],
+      "Instantiation": [
+        "Assets/BossRoom/Scripts/Client/ClickFeedback.cs",
+        25,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "Assets/BossRoom/Scripts/Client/Game/Action/AoeActionInput.cs",
+        45,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/BossRoom/Scripts/Server/Game/Character/ServerCharacterMovement.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Networking": [
+        "Assets/BossRoom/Scripts/Client/ClientDoorVisualization.cs",
+        11,
+        "NetworkBehaviour"
+      ],
+      "Particles or VFX": [
+        "Assets/BossRoom/Scripts/Client/Game/Utils/SpecialFXGraphic.cs",
+        40,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/BossRoom/Scripts/Client/Game/Action/AoeActionInput.cs",
+        44,
+        "Physics"
+      ],
+      "Scene loading": [
+        "Assets/BossRoom/Scripts/Client/Game/State/ClientCharSelectState.cs",
+        408,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/BossRoom/Scripts/Client/Game/State/ClientCharSelectState.cs",
+        5,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 151,
+      "editorCs": 7,
+      "inspectedCs": 144,
+      "lfsPointers": 5,
+      "prefab": 259,
+      "prefabYaml": 259,
+      "shader": 30,
+      "unity": 5
+    },
+    "packages": [
+      "com.mlapi.contrib.transport.litenetlib",
+      "com.mlapi.contrib.transport.photon-realtime",
+      "com.unity.2d.sprite",
+      "com.unity.ai.navigation.components",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.learn.iet-framework",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.mlapi",
+      "com.unity.postprocessing",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.coop",
+    "revision": "9960a59586a521cf15cb8b477b2aa1c7370f3e13",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 10,
+      "Cinemachine": 2,
+      "Files or threads": 3,
+      "Instantiation": 25,
+      "Legacy input": 4,
+      "Navigation": 3,
+      "Networking": 46,
+      "Particles or VFX": 1,
+      "Physics": 13,
+      "Scene loading": 6,
+      "uGUI or TMP": 17
+    },
+    "versions": {
+      "2020.3.8f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 50,
+      "FixedUpdate": 3,
+      "LateUpdate": 6,
+      "OnCollisionEnter": 1,
+      "OnDestroy": 8,
+      "OnDisable": 19,
+      "OnEnable": 22,
+      "OnMouseEnter": 1,
+      "OnMouseLeave": 1,
+      "OnTriggerEnter": 4,
+      "OnTriggerExit": 1,
+      "OnTriggerStay": 1,
+      "Start": 60,
+      "Update": 27
+    },
+    "components": {
+      "Animation": 2,
+      "Animator": 1,
+      "AudioListener": 51,
+      "AudioSource": 55,
+      "BoxCollider": 222,
+      "Camera": 60,
+      "Canvas": 81,
+      "CapsuleCollider": 4,
+      "CharacterController": 10,
+      "GameObject": 1238,
+      "Light": 47,
+      "LineRenderer": 1,
+      "MeshCollider": 82,
+      "MeshFilter": 494,
+      "MeshRenderer": 506,
+      "MonoBehaviour": 1088,
+      "Other": 610,
+      "ParticleSystem": 32,
+      "PrefabInstance": 119,
+      "RectTransform": 407,
+      "Rigidbody": 35,
+      "SphereCollider": 41,
+      "SpriteRenderer": 1,
+      "Transform": 831
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/UnityTechnologies/_DesignPatterns/6_Observer/Scripts/ExampleUsage/AnimObserver.cs",
+        9,
+        "Animation"
+      ],
+      "Files or threads": [
+        "Assets/UnityTechnologies/Scripts/Utilities/NullRefChecker.cs",
+        4,
+        "System.Reflection"
+      ],
+      "Input System": [
+        "Assets/UnityTechnologies/_DesignPatterns/5_State/Scripts/ExampleUsage/PlayerController.cs",
+        8,
+        "PlayerInput"
+      ],
+      "Instantiation": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/Benchmark01.cs",
+        38,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/CameraController.cs",
+        61,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "Assets/UnityTechnologies/_DesignPatterns/1_Factory/Scripts/ExampleUsage/ProductA.cs",
+        14,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/CameraController.cs",
+        204,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/Benchmark03.cs",
+        37,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/Benchmark01.cs",
+        63,
+        "Resources.Load"
+      ],
+      "UI Toolkit": [
+        "Assets/UnityTechnologies/Scripts/ScriptableObjects/NavigationButtonSO.cs",
+        2,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Assets/TextMesh Pro/Examples & Extras/Scripts/Benchmark01.cs",
+        5,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 212,
+      "editorCs": 1,
+      "inspectedCs": 211,
+      "prefab": 157,
+      "prefabYaml": 157,
+      "shader": 19,
+      "unity": 65,
+      "unityYaml": 65
+    },
+    "packages": [
+      "com.unity.ai.navigation",
+      "com.unity.collab-proxy",
+      "com.unity.formats.fbx",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.memoryprofiler",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.recorder",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "Unity-Technologies/game-programming-patterns-demo",
+    "revision": "edbd64fd5635e567d99cf0cfd4f2f7f37ef9dc97",
+    "scenePrimitives": {
+      "Cube": 10,
+      "Plane": 6
+    },
+    "scriptSignals": {
+      "Animation": 1,
+      "Files or threads": 2,
+      "Input System": 4,
+      "Instantiation": 34,
+      "Legacy input": 22,
+      "Particles or VFX": 9,
+      "Physics": 24,
+      "Render pipeline": 2,
+      "Scene loading": 16,
+      "UI Toolkit": 27,
+      "uGUI or TMP": 43
+    },
+    "versions": {
+      "6000.0.9f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 30,
+      "OnAudioFilterRead": 1,
+      "OnDestroy": 16,
+      "OnDisable": 8,
+      "OnEnable": 10,
+      "OnGUI": 1,
+      "OnMouseSensitivityUpdated": 1,
+      "OnRenderScaleChanged": 1,
+      "Start": 23,
+      "Update": 15
+    },
+    "components": {
+      "AudioListener": 1,
+      "AudioSource": 5,
+      "BoxCollider": 20,
+      "Camera": 1,
+      "Canvas": 1,
+      "CapsuleCollider": 6,
+      "GameObject": 1477,
+      "Light": 22,
+      "MeshCollider": 192,
+      "MeshFilter": 81,
+      "MeshRenderer": 90,
+      "MonoBehaviour": 148,
+      "Other": 257,
+      "PrefabInstance": 2768,
+      "RectTransform": 26,
+      "Rigidbody": 1,
+      "SphereCollider": 6,
+      "Transform": 1451,
+      "VideoPlayer": 1
+    },
+    "evidence": {
+      "ECS or jobs": [
+        "Assets/Scripts/Authoring/Level/BlimpAuthoring.cs",
+        1,
+        "Unity.Entities"
+      ],
+      "Files or threads": [
+        "Assets/Scripts/Gameplay/Client/Player/PluginLoader.cs",
+        2,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/Scripts/Common/Input/GameInput.cs",
+        15,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Art/VFX_Files/Scripts/VFX_Instantiate.cs",
+        17,
+        "Instantiate("
+      ],
+      "Networking": [
+        "Assets/Scripts/Gameplay/Mix/Misc/ThinClientDebugDisplay.cs",
+        8,
+        "Netcode"
+      ],
+      "Particles or VFX": [
+        "Assets/Art/VFX_Files/Scripts/SmoothVelocity.cs",
+        13,
+        "VisualEffect"
+      ],
+      "Physics": [
+        "Assets/Scripts/Authoring/Settings/GeneralSettingsAuthoring.cs",
+        4,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Assets/Art/Shaders/Shader Globals/Runtime/ShaderGlobals.cs",
+        82,
+        "Shader"
+      ],
+      "Scene loading": [
+        "Assets/Art/Shaders/Shader Globals/Runtime/ShaderGlobals.cs",
+        204,
+        "Resources.LoadAll"
+      ],
+      "UI Toolkit": [
+        "Assets/Scripts/Components/Gameplay/Player/PlayerInfoRef.cs",
+        4,
+        "UnityEngine.UIElements"
+      ]
+    },
+    "files": {
+      "cs": 232,
+      "editorCs": 6,
+      "inspectedCs": 226,
+      "lfsPointers": 12,
+      "prefab": 528,
+      "prefabYaml": 528,
+      "shader": 27,
+      "unity": 12
+    },
+    "packages": [
+      "com.autodesk.fbx",
+      "com.unity.2d.animation",
+      "com.unity.2d.psdimporter",
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.entities.graphics",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.learn.iet-framework",
+      "com.unity.learn.iet-framework.authoring",
+      "com.unity.memoryprofiler",
+      "com.unity.mobile.android-logcat",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.multiplayer.playmode",
+      "com.unity.netcode",
+      "com.unity.performance.profile-analyzer",
+      "com.unity.physics",
+      "com.unity.render-pipelines.universal",
+      "com.unity.scriptablebuildpipeline",
+      "com.unity.serialization",
+      "com.unity.services.authentication",
+      "com.unity.services.core",
+      "com.unity.services.deployment",
+      "com.unity.services.multiplayer",
+      "com.unity.services.vivox",
+      "com.unity.services.wire",
+      "com.unity.splines",
+      "com.unity.test-framework",
+      "com.unity.test-framework.performance",
+      "com.unity.timeline",
+      "com.unity.toolchain.linux-x86_64",
+      "com.unity.toolchain.macos-x86_64-linux-x86_64",
+      "com.unity.toolchain.win-x86_64-linux-x86_64",
+      "com.unity.transport",
+      "com.unity.ugui",
+      "com.unity.visualeffectgraph"
+    ],
+    "project": "Unity-Technologies/megacity-metro",
+    "revision": "07652ee74a1f322c2c3e607020f07be720175680",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "ECS or jobs": 133,
+      "Files or threads": 19,
+      "Input System": 6,
+      "Instantiation": 63,
+      "Networking": 2,
+      "Particles or VFX": 2,
+      "Physics": 17,
+      "Render pipeline": 9,
+      "Scene loading": 7,
+      "UI Toolkit": 36
+    },
+    "versions": {
+      "6000.1.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 11,
+      "FixedUpdate": 2,
+      "LateUpdate": 1,
+      "OnCollisionEnter2D": 1,
+      "OnDisable": 3,
+      "OnEnable": 5,
+      "OnTriggerEnter2D": 7,
+      "Start": 5,
+      "Update": 12
+    },
+    "components": {
+      "Animator": 5,
+      "AudioListener": 8,
+      "AudioSource": 7,
+      "BoxCollider": 1,
+      "BoxCollider2D": 23,
+      "Camera": 8,
+      "Canvas": 3,
+      "CapsuleCollider2D": 1,
+      "CircleCollider2D": 101,
+      "GameObject": 384,
+      "Light": 4,
+      "MeshFilter": 4,
+      "MeshRenderer": 1,
+      "MonoBehaviour": 402,
+      "Other": 167,
+      "ParticleSystem": 6,
+      "PolygonCollider2D": 1,
+      "PrefabInstance": 73,
+      "RectTransform": 118,
+      "Rigidbody2D": 4,
+      "SpriteRenderer": 137,
+      "TilemapCollider2D": 3,
+      "TrailRenderer": 4,
+      "Transform": 266
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Mechanics/AnimationController.cs",
+        12,
+        "Animator"
+      ],
+      "Cinemachine": [
+        "Assets/Scripts/Model/PlatformerModel.cs",
+        17,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "Assets/Blocks/CommonSession/Runtime/LeaveSession/LeaveSessionViewModel.cs",
+        3,
+        "System.Threading"
+      ],
+      "Input System": [
+        "Assets/Scripts/Mechanics/PlayerController.cs",
+        6,
+        "UnityEngine.InputSystem"
+      ],
+      "Networking": [
+        "Assets/_DemoAssets/Scripts/ClientNetworkAnimator.cs",
+        1,
+        "Netcode"
+      ],
+      "Particles or VFX": [
+        "Assets/Mod Assets/Mod Resources/Scripts/Platformer/EmitParticlesOnLand.cs",
+        6,
+        "ParticleSystem"
+      ],
+      "Physics 2D": [
+        "Assets/Mod Assets/Mod Resources/Scripts/Platformer/PlatformerJumpPad.cs",
+        8,
+        "Collider2D"
+      ],
+      "UI Toolkit": [
+        "Assets/Blocks/CommonSession/Runtime/CopySessionCode/CopySessionCodeElement.cs",
+        5,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/UI/MetaGameController.cs",
+        22,
+        "Canvas"
+      ]
+    },
+    "files": {
+      "cs": 82,
+      "editorCs": 1,
+      "inspectedCs": 81,
+      "prefab": 51,
+      "prefabYaml": 51,
+      "shader": 15,
+      "unity": 8,
+      "unityYaml": 8
+    },
+    "packages": [
+      "com.unity.2d.animation",
+      "com.unity.2d.aseprite",
+      "com.unity.2d.common",
+      "com.unity.2d.pixel-perfect",
+      "com.unity.2d.psdimporter",
+      "com.unity.2d.spriteshape",
+      "com.unity.2d.tilemap.extras",
+      "com.unity.cinemachine",
+      "com.unity.connect.share",
+      "com.unity.feature.2d",
+      "com.unity.feature.development",
+      "com.unity.inputsystem",
+      "com.unity.learn.iet-framework",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.multiplayer.center.quickstart",
+      "com.unity.multiplayer.playmode",
+      "com.unity.multiplayer.tools",
+      "com.unity.multiplayer.widgets",
+      "com.unity.netcode.gameobjects",
+      "com.unity.render-pipelines.universal",
+      "com.unity.services.multiplayer",
+      "com.unity.services.vivox",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "UnityTechnologies/2D_Platformer_Template_Multiplayer",
+    "revision": "5958c09cf8b6375ff685fa43c9e3038cf6c3c178",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 6,
+      "Cinemachine": 2,
+      "Files or threads": 6,
+      "Input System": 4,
+      "Networking": 8,
+      "Particles or VFX": 1,
+      "Physics 2D": 13,
+      "UI Toolkit": 26,
+      "uGUI or TMP": 1
+    },
+    "versions": {
+      "6000.3.25f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 3,
+      "LateUpdate": 1,
+      "OnDestroy": 1,
+      "OnDisable": 10,
+      "OnEnable": 9,
+      "OnGUI": 1,
+      "OnRenderImage": 1,
+      "Start": 6,
+      "Update": 6
+    },
+    "components": {
+      "Animator": 48,
+      "AudioListener": 3,
+      "AudioSource": 4,
+      "BoxCollider": 14,
+      "Camera": 7,
+      "Canvas": 3,
+      "CapsuleCollider": 13,
+      "GameObject": 3580,
+      "Light": 11,
+      "MeshCollider": 1,
+      "MeshFilter": 121,
+      "MeshRenderer": 121,
+      "MonoBehaviour": 125,
+      "NavMeshAgent": 11,
+      "Other": 130,
+      "ParticleSystem": 77,
+      "PrefabInstance": 696,
+      "RectTransform": 10,
+      "Rigidbody": 1,
+      "SkinnedMeshRenderer": 111,
+      "SpriteRenderer": 9,
+      "Transform": 3570
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/DefaultPlayables/LightControl/LightControlBehaviour.cs",
+        3,
+        "Playables"
+      ],
+      "Cinemachine": [
+        "Assets/Scripts/Managers/CameraManager.cs",
+        4,
+        "Cinemachine"
+      ],
+      "Compute": [
+        "Packages/com.unity.postprocessing@2.1.6/PostProcessing/Runtime/PostProcessResources.cs",
+        49,
+        "ComputeShader"
+      ],
+      "Files or threads": [
+        "Packages/com.unity.postprocessing@2.1.6/PostProcessing/Runtime/PostProcessEffectSettings.cs",
+        3,
+        "System.Reflection"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/Managers/CameraManager.cs",
+        22,
+        "Instantiate<"
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Managers/InputManager.cs",
+        44,
+        "Input."
+      ],
+      "Navigation": [
+        "Assets/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlBehaviour.cs",
+        7,
+        "NavMeshAgentControlBehaviour"
+      ],
+      "Physics": [
+        "Assets/Scripts/Managers/InputManager.cs",
+        101,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "Packages/com.unity.postprocessing@2.1.6/PostProcessing/Runtime/PostProcessDebug.cs",
+        49,
+        "CommandBuffer"
+      ],
+      "Scene loading": [
+        "Packages/com.unity.postprocessing@2.1.6/PostProcessing/Runtime/Utils/RuntimeUtilities.cs",
+        948,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/DefaultPlayables/ScreenFader/ScreenFaderBehaviour.cs",
+        5,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 162,
+      "editorCs": 47,
+      "inspectedCs": 115,
+      "prefab": 87,
+      "prefabYaml": 87,
+      "shader": 41,
+      "unity": 7,
+      "unityYaml": 7
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer-hlapi",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.legacyinputhelpers"
+    ],
+    "project": "UnityTechnologies/ATerribleKingdom",
+    "revision": "02dab94353b3e6c3b6ab9a52200458d44b888d72",
+    "scenePrimitives": {
+      "Sphere": 1
+    },
+    "scriptSignals": {
+      "Animation": 47,
+      "Cinemachine": 1,
+      "Compute": 5,
+      "Files or threads": 2,
+      "Instantiation": 20,
+      "Legacy input": 2,
+      "Navigation": 5,
+      "Physics": 5,
+      "Render pipeline": 22,
+      "Scene loading": 1,
+      "uGUI or TMP": 10
+    },
+    "versions": {
+      "2019.4.1f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1,
+      "FixedUpdate": 1,
+      "OnDisable": 5,
+      "OnEnable": 6,
+      "OnTriggerEnter": 2,
+      "OnTriggerExit": 1,
+      "Start": 6,
+      "Update": 6
+    },
+    "components": {
+      "Animation": 1,
+      "Animator": 2,
+      "AudioListener": 1,
+      "AudioSource": 4,
+      "BoxCollider": 130,
+      "Camera": 1,
+      "Canvas": 4,
+      "CapsuleCollider": 7,
+      "GameObject": 473,
+      "Light": 11,
+      "MeshCollider": 2,
+      "MeshFilter": 274,
+      "MeshRenderer": 274,
+      "MonoBehaviour": 62,
+      "NavMeshAgent": 1,
+      "Other": 69,
+      "ParticleSystem": 35,
+      "PrefabInstance": 312,
+      "RectTransform": 30,
+      "Rigidbody": 2,
+      "SkinnedMeshRenderer": 1,
+      "SphereCollider": 1,
+      "Transform": 443
+    },
+    "evidence": {
+      "Animation": [
+        "AngryBots2_Project/Assets/Scripts/EnemySpider/EnemyChaseMovement.cs",
+        18,
+        "Animator"
+      ],
+      "Instantiation": [
+        "AngryBots2_Project/Assets/ScriptableRenderPasses/PlanerReflections/PlanerReflections.cs",
+        207,
+        "AddComponent("
+      ],
+      "Legacy input": [
+        "AngryBots2_Project/Assets/Scripts/Player/PlayerMovementAndLook.cs",
+        45,
+        "Input."
+      ],
+      "Navigation": [
+        "AngryBots2_Project/Assets/NavMeshComponents/Scripts/NavMeshLink.cs",
+        3,
+        "UnityEngine.AI"
+      ],
+      "Particles or VFX": [
+        "AngryBots2_Project/Assets/Scripts/Player/PlayerProjectileSpawner.cs",
+        21,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "AngryBots2_Project/Assets/Scripts/EnemySpider/EnemyChaseMovement.cs",
+        43,
+        "Physics"
+      ],
+      "Render pipeline": [
+        "AngryBots2_Project/Assets/ScriptableRenderPasses/PlanerReflections/PlanerReflections.cs",
+        35,
+        "RenderTexture"
+      ],
+      "uGUI or TMP": [
+        "AngryBots2_Project/Assets/Scripts/UI/ScoreManager.cs",
+        4,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 25,
+      "editorCs": 7,
+      "inspectedCs": 18,
+      "prefab": 41,
+      "prefabYaml": 41,
+      "shader": 15,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.mathematics",
+      "com.unity.modules.ai",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.package-manager-ui",
+      "com.unity.probuilder",
+      "com.unity.purchasing",
+      "com.unity.render-pipelines.lightweight",
+      "com.unity.textmeshpro"
+    ],
+    "project": "UnityTechnologies/AngryBots2",
+    "revision": "e7022fe4769463039593b17f491a58c0045e0aaa",
+    "scenePrimitives": {
+      "Capsule": 1,
+      "Cube": 117
+    },
+    "scriptSignals": {
+      "Animation": 2,
+      "Instantiation": 5,
+      "Legacy input": 3,
+      "Navigation": 5,
+      "Particles or VFX": 1,
+      "Physics": 4,
+      "Render pipeline": 2,
+      "uGUI or TMP": 4
+    },
+    "versions": {
+      "2018.3.0f2": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 3,
+      "FixedUpdate": 1,
+      "OnTriggerEnter": 3,
+      "Start": 5,
+      "Update": 4
+    },
+    "components": {
+      "Animator": 1,
+      "AudioListener": 1,
+      "AudioSource": 2,
+      "Camera": 1,
+      "CapsuleCollider": 3,
+      "GameObject": 82,
+      "Light": 4,
+      "MeshCollider": 1,
+      "MeshFilter": 4,
+      "MeshRenderer": 4,
+      "MonoBehaviour": 20,
+      "Other": 28,
+      "ParticleSystem": 16,
+      "PrefabInstance": 2,
+      "Rigidbody": 3,
+      "SkinnedMeshRenderer": 1,
+      "Transform": 82
+    },
+    "evidence": {
+      "Animation": [
+        "AngryDOTS/Assets/Scripts/PlayerController.cs",
+        29,
+        "Animator"
+      ],
+      "ECS or jobs": [
+        "AngryDOTS/Assets/Scripts/PlayerController.cs",
+        12,
+        "Unity.Entities"
+      ],
+      "Instantiation": [
+        "AngryDOTS/Assets/Scripts/BulletImpactPool.cs",
+        26,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "AngryDOTS/Assets/Scripts/PlayerController.cs",
+        59,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "AngryDOTS/Assets/Scripts/PlayerShooting.cs",
+        11,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "AngryDOTS/Assets/Scripts/EnemyBehaviour.cs",
+        18,
+        "Rigidbody"
+      ]
+    },
+    "files": {
+      "cs": 18,
+      "inspectedCs": 18,
+      "prefab": 5,
+      "prefabYaml": 5,
+      "shader": 7,
+      "unity": 2,
+      "unityYaml": 2
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.2d.tilemap",
+      "com.unity.ads",
+      "com.unity.ai.navigation",
+      "com.unity.analytics",
+      "com.unity.cinemachine",
+      "com.unity.entities",
+      "com.unity.entities.graphics",
+      "com.unity.ext.nunit",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.xr.legacyinputhelpers"
+    ],
+    "project": "UnityTechnologies/AngryBots_ECS",
+    "revision": "e41fd255f9a00c3d431bd1663ddbbd1b3b613822",
+    "scenePrimitives": {
+      "Plane": 2
+    },
+    "scriptSignals": {
+      "Animation": 1,
+      "ECS or jobs": 12,
+      "Instantiation": 12,
+      "Legacy input": 3,
+      "Particles or VFX": 1,
+      "Physics": 3
+    },
+    "versions": {
+      "6000.3.7f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1
+    },
+    "components": {
+      "AudioListener": 1,
+      "BoxCollider": 2,
+      "Camera": 1,
+      "Canvas": 1,
+      "GameObject": 11,
+      "MeshFilter": 3,
+      "MeshRenderer": 3,
+      "MonoBehaviour": 19,
+      "Other": 7,
+      "PrefabInstance": 4,
+      "RectTransform": 4,
+      "Rigidbody": 2,
+      "Transform": 7
+    },
+    "evidence": {
+      "ECS or jobs": [
+        "DOTS_Pong/Assets/Scripts/GameManager.cs",
+        2,
+        "Unity.Entities"
+      ],
+      "Instantiation": [
+        "DOTS_Pong/Assets/Scripts/GameManager.cs",
+        33,
+        "Destroy("
+      ],
+      "Legacy input": [
+        "DOTS_Pong/Assets/Scripts/Systems/PlayerInputSystem.cs",
+        14,
+        "Input."
+      ],
+      "Physics": [
+        "DOTS_Pong/Assets/Scripts/GameManager.cs",
+        4,
+        "Physics"
+      ],
+      "uGUI or TMP": [
+        "DOTS_Pong/Assets/Scripts/GameManager.cs",
+        6,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 9,
+      "inspectedCs": 9,
+      "prefab": 3,
+      "prefabYaml": 3,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.burst",
+      "com.unity.collab-proxy",
+      "com.unity.entities",
+      "com.unity.ide.rider",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.physics",
+      "com.unity.quicksearch",
+      "com.unity.rendering.hybrid",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "UnityTechnologies/DOTS_Pong",
+    "revision": "74b78a205be8dd9beb7195f2529117957102c4cf",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "ECS or jobs": 9,
+      "Instantiation": 1,
+      "Legacy input": 1,
+      "Physics": 2,
+      "uGUI or TMP": 1
+    },
+    "versions": {
+      "2019.3.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 5,
+      "OnDestroy": 1,
+      "OnDisable": 6,
+      "OnEnable": 5,
+      "OnTriggerEnter2D": 9,
+      "OnTriggerStay2D": 1,
+      "Start": 16,
+      "Update": 16
+    },
+    "components": {
+      "Animator": 7,
+      "AudioListener": 7,
+      "AudioSource": 8,
+      "BoxCollider2D": 10,
+      "Camera": 7,
+      "Canvas": 6,
+      "CapsuleCollider2D": 1,
+      "CircleCollider2D": 5,
+      "GameObject": 376,
+      "MeshRenderer": 7,
+      "MonoBehaviour": 349,
+      "Other": 213,
+      "ParticleSystem": 18,
+      "PrefabInstance": 37,
+      "RectTransform": 211,
+      "Rigidbody2D": 16,
+      "SpriteRenderer": 58,
+      "Transform": 165
+    },
+    "evidence": {
+      "Animation": [
+        "Assets/Scripts/Boss/BossHealth.cs",
+        24,
+        "Animator"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/Boss/CircularBullet.cs",
+        17,
+        "Instantiate("
+      ],
+      "Legacy input": [
+        "Assets/Scripts/Managers/MenuManager.cs",
+        57,
+        "Input."
+      ],
+      "Networking": [
+        "Assets/Scripts/BulletController.cs",
+        1,
+        "Netcode"
+      ],
+      "Physics 2D": [
+        "Assets/Scripts/BulletController.cs",
+        31,
+        "Collider2D"
+      ],
+      "Scene loading": [
+        "Assets/Scripts/Managers/LoadingSceneManager.cs",
+        32,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/LoadingFadeEffect.cs",
+        3,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 57,
+      "inspectedCs": 57,
+      "prefab": 46,
+      "prefabYaml": 46,
+      "shader": 14,
+      "unity": 7,
+      "unityYaml": 7
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.ai.navigation",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.tools",
+      "com.unity.netcode.gameobjects",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.toolchain.linux-x86_64",
+      "com.unity.toolchain.macos-x86_64-linux-x86_64",
+      "com.unity.toolchain.win-x86_64-linux-x86_64",
+      "com.unity.ugui",
+      "com.veriorpies.parrelsync"
+    ],
+    "project": "UnityTechnologies/GalacticKittens",
+    "revision": "5018af6a07aa6cc7bc005bc33251755107ecf387",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 3,
+      "Instantiation": 5,
+      "Legacy input": 5,
+      "Networking": 38,
+      "Physics 2D": 10,
+      "Scene loading": 2,
+      "uGUI or TMP": 7
+    },
+    "versions": {
+      "2022.3.19f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "FixedUpdate": 1,
+      "LateUpdate": 1,
+      "OnDestroy": 1,
+      "OnDisable": 1,
+      "OnEnable": 1,
+      "Start": 1,
+      "Update": 1
+    },
+    "components": {
+      "Animator": 1,
+      "AudioListener": 1,
+      "Camera": 2,
+      "Canvas": 3,
+      "CapsuleCollider": 1,
+      "GameObject": 81,
+      "Light": 1,
+      "MeshCollider": 1,
+      "MeshFilter": 2,
+      "MeshRenderer": 2,
+      "MonoBehaviour": 87,
+      "Other": 42,
+      "PrefabInstance": 10,
+      "RectTransform": 46,
+      "Rigidbody": 1,
+      "SkinnedMeshRenderer": 2,
+      "Transform": 35
+    },
+    "evidence": {
+      "Animation": [
+        "InputSystem_Warriors_Project/Assets/Scripts/Behaviours/Player/PlayerAnimationBehaviour.cs",
+        8,
+        "Animator"
+      ],
+      "Input System": [
+        "InputSystem_Warriors_Project/Assets/Scripts/Behaviours/Player/PlayerController.cs",
+        4,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "InputSystem_Warriors_Project/Assets/Scripts/Managers/GameManager.cs",
+        75,
+        "Destroy("
+      ],
+      "Physics": [
+        "InputSystem_Warriors_Project/Assets/Scripts/Behaviours/Player/PlayerMovementBehaviour.cs",
+        9,
+        "Rigidbody"
+      ],
+      "Render pipeline": [
+        "InputSystem_Warriors_Project/Assets/RenderPipeline/RenderPasses/KawaseBlur.cs",
+        7,
+        "ScriptableRendererFeature"
+      ],
+      "uGUI or TMP": [
+        "InputSystem_Warriors_Project/Assets/Scripts/Behaviours/Player/PlayerUIDisplayBehaviour.cs",
+        4,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 25,
+      "editorCs": 3,
+      "inspectedCs": 22,
+      "prefab": 6,
+      "prefabYaml": 6,
+      "shader": 15,
+      "unity": 1,
+      "unityYaml": 1
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.ai.navigation",
+      "com.unity.cinemachine",
+      "com.unity.collab-proxy",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.inputsystem",
+      "com.unity.modules.accessibility",
+      "com.unity.modules.adaptiveperformance",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vectorgraphics",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.multiplayer.center",
+      "com.unity.probuilder",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui"
+    ],
+    "project": "UnityTechnologies/InputSystem_Warriors",
+    "revision": "b7945bd71c7d47cc1876dd1d046c811fa3a311a4",
+    "scenePrimitives": {
+      "Plane": 2
+    },
+    "scriptSignals": {
+      "Animation": 1,
+      "Input System": 7,
+      "Instantiation": 2,
+      "Physics": 1,
+      "Render pipeline": 2,
+      "uGUI or TMP": 5
+    },
+    "versions": {
+      "6000.3.0f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 21,
+      "FixedUpdate": 2,
+      "OnCollisionEnter2D": 3,
+      "OnDisable": 29,
+      "OnEnable": 25,
+      "Start": 15
+    },
+    "components": {
+      "AudioListener": 5,
+      "AudioSource": 14,
+      "BoxCollider2D": 85,
+      "Camera": 10,
+      "GameObject": 234,
+      "LineRenderer": 2,
+      "MeshRenderer": 18,
+      "MonoBehaviour": 445,
+      "Other": 58,
+      "PrefabInstance": 43,
+      "RectTransform": 18,
+      "Rigidbody2D": 80,
+      "SpriteRenderer": 89,
+      "Transform": 216
+    },
+    "evidence": {
+      "Files or threads": [
+        "Assets/Core/SceneManagement/Scripts/SceneLoader.cs",
+        5,
+        "System.IO"
+      ],
+      "Input System": [
+        "Assets/PaddleBall/Input/PaddleBallControls.cs",
+        15,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "Assets/Core/RuntimeSets/ScriptableObjects/GameObjectRuntimeSetSO.cs",
+        77,
+        "Destroy("
+      ],
+      "Physics 2D": [
+        "Assets/PaddleBall/Scripts/Ball.cs",
+        10,
+        "Rigidbody2D"
+      ],
+      "Scene loading": [
+        "Assets/Core/SceneManagement/Scripts/SceneLoader.cs",
+        73,
+        "SceneManager"
+      ],
+      "UI Toolkit": [
+        "Assets/Core/UI/Scripts/CreditsScreen.cs",
+        2,
+        "UnityEngine.UIElements"
+      ],
+      "uGUI or TMP": [
+        "Assets/PaddleBall/Scripts/UI/ScoreView.cs",
+        2,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 100,
+      "editorCs": 17,
+      "inspectedCs": 83,
+      "prefab": 37,
+      "prefabYaml": 37,
+      "shader": 13,
+      "unity": 12,
+      "unityYaml": 12
+    },
+    "packages": [
+      "com.unity.collab-proxy",
+      "com.unity.feature.2d",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.inputsystem",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.recorder",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.visualeffectgraph",
+      "com.unity.visualscripting"
+    ],
+    "project": "UnityTechnologies/PaddleGameSO",
+    "revision": "1cf25681333058c27468c1c2eb49591e7d72ef9f",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Files or threads": 6,
+      "Input System": 2,
+      "Instantiation": 9,
+      "Physics 2D": 3,
+      "Scene loading": 2,
+      "UI Toolkit": 14,
+      "uGUI or TMP": 3
+    },
+    "versions": {
+      "2021.3.21f1": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 1,
+      "LateUpdate": 1,
+      "OnDestroy": 1,
+      "OnEnable": 1,
+      "Start": 1,
+      "Update": 5
+    },
+    "components": {
+      "Animation": 4,
+      "Animator": 14,
+      "AudioListener": 3,
+      "AudioSource": 53,
+      "BoxCollider": 49,
+      "Camera": 3,
+      "Canvas": 6,
+      "CapsuleCollider": 31,
+      "CharacterController": 1,
+      "GameObject": 3561,
+      "Light": 56,
+      "MeshCollider": 636,
+      "MeshFilter": 2100,
+      "MeshRenderer": 2100,
+      "MonoBehaviour": 845,
+      "NavMeshAgent": 3,
+      "Other": 539,
+      "ParticleSystem": 98,
+      "PrefabInstance": 219,
+      "RectTransform": 54,
+      "Rigidbody": 358,
+      "SkinnedMeshRenderer": 9,
+      "SphereCollider": 11,
+      "TrailRenderer": 1,
+      "Transform": 3507
+    },
+    "evidence": {
+      "Animation": [
+        "PrefabWorkflows_UIDemo_Project/Assets/Scripts/MedalDisplayUI.cs",
+        21,
+        "Animator"
+      ],
+      "Instantiation": [
+        "PrefabWorkflows_UIDemo_Project/Assets/Scripts/Singleton.cs",
+        43,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "PrefabWorkflows_UIDemo_Project/Assets/Scripts/CarouselController.cs",
+        41,
+        "Input."
+      ],
+      "Particles or VFX": [
+        "PrefabWorkflows_UIDemo_Project/Assets/Scripts/MedalDisplayUI.cs",
+        22,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "PrefabWorkflows_UIDemo_Project/Assets/DOTween/Modules/DOTweenModulePhysics.cs",
+        20,
+        "Rigidbody"
+      ],
+      "Physics 2D": [
+        "PrefabWorkflows_UIDemo_Project/Assets/DOTween/Modules/DOTweenModulePhysics2D.cs",
+        15,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "PrefabWorkflows_UIDemo_Project/Assets/3DGamekit/Scripts/GlobalShaderSettings.cs",
+        27,
+        "Shader"
+      ],
+      "uGUI or TMP": [
+        "PrefabWorkflows_UIDemo_Project/Assets/DOTween/Modules/DOTweenModuleUI.cs",
+        7,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 21,
+      "inspectedCs": 21,
+      "prefab": 98,
+      "prefabYaml": 98,
+      "shader": 24,
+      "unity": 4,
+      "unityYaml": 4
+    },
+    "packages": [
+      "com.unity.ads",
+      "com.unity.analytics",
+      "com.unity.collab-proxy",
+      "com.unity.modules.ai",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.package-manager-ui",
+      "com.unity.postprocessing",
+      "com.unity.purchasing",
+      "com.unity.textmeshpro"
+    ],
+    "project": "UnityTechnologies/PrefabWorkflows_UIDemo",
+    "revision": "7dea6d18e89608cd025a8e32f807b2c6d053e51d",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "Animation": 1,
+      "Instantiation": 1,
+      "Legacy input": 1,
+      "Particles or VFX": 1,
+      "Physics": 2,
+      "Physics 2D": 2,
+      "Render pipeline": 1,
+      "uGUI or TMP": 6
+    },
+    "versions": {
+      "2018.3.0b6": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Start": 2
+    },
+    "components": {
+      "AudioListener": 1,
+      "Camera": 1,
+      "Canvas": 1,
+      "GameObject": 12,
+      "Light": 1,
+      "MeshFilter": 2,
+      "MeshRenderer": 2,
+      "MonoBehaviour": 16,
+      "Other": 12,
+      "RectTransform": 3,
+      "Transform": 9
+    },
+    "evidence": {
+      "ECS or jobs": [
+        "Assets/Scripts/BulletAuthoring.cs",
+        1,
+        "Unity.Entities"
+      ],
+      "Instantiation": [
+        "Assets/Scripts/BulletAuthoring.cs",
+        13,
+        "AddComponent<"
+      ],
+      "Legacy input": [
+        "Assets/Scripts/PlayerControlSystem.cs",
+        18,
+        "Input."
+      ],
+      "uGUI or TMP": [
+        "Assets/Scripts/GameoverText.cs",
+        1,
+        "TMPro"
+      ]
+    },
+    "files": {
+      "cs": 16,
+      "inspectedCs": 16,
+      "prefab": 2,
+      "prefabYaml": 2,
+      "shader": 14,
+      "unity": 2,
+      "unityYaml": 2
+    },
+    "packages": [
+      "com.unity.ai.navigation",
+      "com.unity.collab-proxy",
+      "com.unity.entities",
+      "com.unity.entities.graphics",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.physics",
+      "com.unity.render-pipelines.universal",
+      "com.unity.test-framework",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.visualscripting"
+    ],
+    "project": "UnityTechnologies/Unity-Entities-Dodge-the-Bullets",
+    "revision": "7696e4eb4e3595adb803e886405368d6f49f0fa6",
+    "scenePrimitives": {},
+    "scriptSignals": {
+      "ECS or jobs": 16,
+      "Instantiation": 8,
+      "Legacy input": 1,
+      "uGUI or TMP": 2
+    },
+    "versions": {
+      "2023.2.0b6": 1
+    }
+  },
+  {
+    "callbacks": {
+      "Awake": 69,
+      "LateUpdate": 1,
+      "OnDestroy": 5,
+      "OnDisable": 43,
+      "OnEnable": 41,
+      "OnMouseControlCamera": 2,
+      "OnMouseMove": 2,
+      "OnTriggerEnter": 10,
+      "OnTriggerExit": 3,
+      "Start": 25,
+      "Update": 9
+    },
+    "components": {
+      "Animator": 42,
+      "AudioListener": 10,
+      "AudioSource": 4,
+      "BoxCollider": 426,
+      "Camera": 13,
+      "Canvas": 11,
+      "CapsuleCollider": 54,
+      "CharacterController": 3,
+      "GameObject": 3219,
+      "Light": 43,
+      "MeshCollider": 823,
+      "MeshFilter": 1059,
+      "MeshRenderer": 1086,
+      "MonoBehaviour": 2112,
+      "NavMeshAgent": 4,
+      "Other": 2002,
+      "ParticleSystem": 15,
+      "PrefabInstance": 10061,
+      "RectTransform": 357,
+      "Rigidbody": 3,
+      "SkinnedMeshRenderer": 24,
+      "SphereCollider": 88,
+      "SpriteRenderer": 2,
+      "Transform": 2862
+    },
+    "evidence": {
+      "Animation": [
+        "UOP1_Project/Assets/Scripts/Animation/RandomIdleAnimationBehaviour.cs",
+        7,
+        "Animator"
+      ],
+      "Cinemachine": [
+        "UOP1_Project/Assets/Scripts/Camera/CameraManager.cs",
+        3,
+        "Cinemachine"
+      ],
+      "Files or threads": [
+        "UOP1_Project/Assets/Addons/DOTween/Modules/DOTweenModuleUnityVersion.cs",
+        9,
+        "System.Threading"
+      ],
+      "Input System": [
+        "UOP1_Project/Assets/Scripts/Cutscenes/CutsceneManager.cs",
+        2,
+        "UnityEngine.InputSystem"
+      ],
+      "Instantiation": [
+        "UOP1_Project/Assets/Scripts/Audio/SoundEmitters/SoundEmitterFactorySO.cs",
+        11,
+        "Instantiate("
+      ],
+      "Navigation": [
+        "UOP1_Project/Assets/Scripts/Characters/StateMachine/Actions/ChasingTargetActionSO.cs",
+        2,
+        "UnityEngine.AI"
+      ],
+      "Particles or VFX": [
+        "UOP1_Project/Assets/Scripts/Effects/DissolveHelper.cs",
+        6,
+        "ParticleSystem"
+      ],
+      "Physics": [
+        "UOP1_Project/Assets/Addons/DOTween/Modules/DOTweenModulePhysics.cs",
+        20,
+        "Rigidbody"
+      ],
+      "Physics 2D": [
+        "UOP1_Project/Assets/Addons/DOTween/Modules/DOTweenModulePhysics2D.cs",
+        19,
+        "Rigidbody2D"
+      ],
+      "Render pipeline": [
+        "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/Design Only/ViewCreatorCamera.cs",
+        14,
+        "RenderTexture"
+      ],
+      "Scene loading": [
+        "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/Scripts/SceneLoadScript.cs",
+        14,
+        "SceneManager"
+      ],
+      "uGUI or TMP": [
+        "UOP1_Project/Assets/Addons/DOTween/Modules/DOTweenModuleUI.cs",
+        9,
+        "UnityEngine.UI"
+      ]
+    },
+    "files": {
+      "cs": 311,
+      "editorCs": 36,
+      "inspectedCs": 275,
+      "prefab": 483,
+      "prefabYaml": 483,
+      "shader": 11,
+      "unity": 50,
+      "unityYaml": 50
+    },
+    "packages": [
+      "com.unity.2d.sprite",
+      "com.unity.addressables",
+      "com.unity.animation.rigging",
+      "com.unity.burst",
+      "com.unity.cinemachine",
+      "com.unity.ide.rider",
+      "com.unity.ide.visualstudio",
+      "com.unity.ide.vscode",
+      "com.unity.inputsystem",
+      "com.unity.learn.iet-framework",
+      "com.unity.localization",
+      "com.unity.modules.ai",
+      "com.unity.modules.androidjni",
+      "com.unity.modules.animation",
+      "com.unity.modules.assetbundle",
+      "com.unity.modules.audio",
+      "com.unity.modules.cloth",
+      "com.unity.modules.director",
+      "com.unity.modules.imageconversion",
+      "com.unity.modules.imgui",
+      "com.unity.modules.jsonserialize",
+      "com.unity.modules.particlesystem",
+      "com.unity.modules.physics",
+      "com.unity.modules.physics2d",
+      "com.unity.modules.screencapture",
+      "com.unity.modules.terrain",
+      "com.unity.modules.terrainphysics",
+      "com.unity.modules.tilemap",
+      "com.unity.modules.ui",
+      "com.unity.modules.uielements",
+      "com.unity.modules.umbra",
+      "com.unity.modules.unityanalytics",
+      "com.unity.modules.unitywebrequest",
+      "com.unity.modules.unitywebrequestassetbundle",
+      "com.unity.modules.unitywebrequestaudio",
+      "com.unity.modules.unitywebrequesttexture",
+      "com.unity.modules.unitywebrequestwww",
+      "com.unity.modules.vehicles",
+      "com.unity.modules.video",
+      "com.unity.modules.vr",
+      "com.unity.modules.wind",
+      "com.unity.modules.xr",
+      "com.unity.polybrush",
+      "com.unity.probuilder",
+      "com.unity.recorder",
+      "com.unity.render-pipelines.universal",
+      "com.unity.scriptablebuildpipeline",
+      "com.unity.settings-manager",
+      "com.unity.textmeshpro",
+      "com.unity.timeline",
+      "com.unity.ugui",
+      "com.unity.ui.builder"
+    ],
+    "project": "UnityTechnologies/open-project-1",
+    "revision": "608eac98df29cd97821a6115cd52dfb9027345b1",
+    "scenePrimitives": {
+      "Cube": 233,
+      "Cylinder": 9,
+      "Plane": 36,
+      "Sphere": 2
+    },
+    "scriptSignals": {
+      "Animation": 11,
+      "Cinemachine": 2,
+      "Files or threads": 5,
+      "Input System": 3,
+      "Instantiation": 14,
+      "Navigation": 7,
+      "Particles or VFX": 6,
+      "Physics": 22,
+      "Physics 2D": 2,
+      "Render pipeline": 4,
+      "Scene loading": 7,
+      "uGUI or TMP": 28
+    },
+    "versions": {
+      "2020.3.17f1": 1
+    }
+  }
+]

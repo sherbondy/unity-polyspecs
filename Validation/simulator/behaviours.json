@@ -1,0 +1,26 @@
+{
+  "label": "behaviours",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.motion",
+  "packageSha256": "5ce3d0152017a50def193a92156568a2210336fb2b6fab7b3a317c2e7f6c0bde",
+  "scriptSha256": "9a56b39eb9daa281874093a0250df314723b7308c25be335552a7e5a98405698",
+  "packageBytes": 205453,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 14,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 41,
+  "scripts": 36,
+  "methods": 66,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Recorded Motion ready | 41 objects | 2 meshes | 66 methods | NDK",
+    "XRI lift, planar gravity and spatial boundary PASS",
+    "60 frames | 41 objects"
+  ]
+}

@@ -1,0 +1,247 @@
+[
+  {
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "revision": "e4699563f3b39da61488295f482395e4e5329403",
+    "path": "Assets/Scripts/Scenes/RobotRunner/RunnerController.cs",
+    "type": "PICO.SpatialDemo.RunnerController",
+    "sha256": "28886c6b974677cfca6c00f4ba4c53cef8e0285df4f4fe670635814197ea42e8"
+  },
+  {
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "revision": "e4699563f3b39da61488295f482395e4e5329403",
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scripts/ObjectSpin.cs",
+    "type": "TMPro.Examples.ObjectSpin",
+    "sha256": "ff61da5bf98d6b797aa6c99d0ed59928153271dc71f63b2deb3bdb7715e4d5a9"
+  },
+  {
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "revision": "e4699563f3b39da61488295f482395e4e5329403",
+    "path": "Assets/Scripts/Motion/BoundaryController.cs",
+    "type": "PICO.SpatialDemo.BoundaryController",
+    "sha256": "22c8a922679de58626f3cb88f4cb36beb22e53460210434a660413ce5a2fa959"
+  },
+  {
+    "project": "Unity-Technologies/2d-gamedemo-robodash",
+    "revision": "517931743ef3da8440af44ff3f2efb415e9599bd",
+    "path": "Assets/Scripts/SnapToPixelPerfect.cs",
+    "type": "SnapToPixelPerfect",
+    "sha256": "a0d7381edcfe4c5c3f6b5ca26d3ef17529c04ad06e17fbb4282bf36e35b25ecd"
+  },
+  {
+    "project": "Unity-Technologies/2d-techdemos",
+    "revision": "6593d544df2ea598e51f5cf1d7165d5ed42ceba7",
+    "path": "Assets/Tilemap/IsometricZAsY/Scripts/BasicCameraFollow.cs",
+    "type": "BasicCameraFollow",
+    "sha256": "383c116663fcba9275a082f8d0a8d2c71607d57d894f4a486e60d053e074c99e"
+  },
+  {
+    "project": "Unity-Technologies/Addressables-Sample",
+    "revision": "3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2",
+    "path": "Basic/SpaceShooter/Assets/SpaceShooter/Scripts/Done_Mover.cs",
+    "type": "Done_Mover",
+    "sha256": "a0a6ffd0fa4c69a1ba9438981be373ed00db680496be4f0bbedfd9718096015f"
+  },
+  {
+    "project": "Unity-Technologies/Addressables-Sample",
+    "revision": "3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2",
+    "path": "Basic/SpaceShooter/Assets/SpaceShooter/Scripts/Done_BGScroller.cs",
+    "type": "Done_BGScroller",
+    "sha256": "3e186f6380718db08bda0257d5c2ca3b65145e3d14212d4b3dfb4dd26cc56142"
+  },
+  {
+    "project": "Unity-Technologies/BoatAttack",
+    "revision": "6acf5f773a440030489cb5e2b3c009fb5fe1e8ce",
+    "path": "Assets/Scripts/Utility/GenericRotation.cs",
+    "type": "GenericRotation",
+    "sha256": "166c85ab93227dc6f692c3f21d48bb87ca95b8d943eadecd2a1b31c64dade9e1"
+  },
+  {
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "revision": "e5d48e01e2a0f2cc994db46aa77663bd8ee8a990",
+    "path": "Assets/Scripts/Tests/SimpleCameraMotion.cs",
+    "type": "SimpleCameraMotion",
+    "sha256": "2af2f9016be1a23743cbcd07c56e8356e655b50b17ffbff3d2f8d309c400c8d3"
+  },
+  {
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "revision": "5f77d4d2ac20d9367506e2ec49bd5618cd21756c",
+    "path": "Dots101/Jobs101/Assets/TargetsAndSeekers/Step 1/Seeker.cs",
+    "type": "Tutorials.Jobs.Step1.Seeker",
+    "sha256": "aa5e18fb8e9d9a1fd4dc3d4bba2faa2b0a4d0c818ca12e24e000ab9de4882bd1"
+  },
+  {
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "revision": "5f77d4d2ac20d9367506e2ec49bd5618cd21756c",
+    "path": "Dots101/Jobs101/Assets/TargetsAndSeekers/Step 1/Target.cs",
+    "type": "Tutorials.Jobs.Step1.Target",
+    "sha256": "d352770d00bb825a9f8007e22a24e57e201ac9caca1b8db33fd43dff4f92bf58"
+  },
+  {
+    "project": "Unity-Technologies/Game-Simulation-Match-3-Sample",
+    "revision": "7a77506428e699f5bce8ab5e2c1bc3d1f3a966a7",
+    "path": "Assets/Match3/CodeMonkey/MonoBehaviours/PositionRendererSorter.cs",
+    "type": "CodeMonkey.MonoBehaviours.PositionRendererSorter",
+    "sha256": "c14aa7205f78be0fb1f09c9745c6737b84872fe33741eefd32c555ed14aa7d93"
+  },
+  {
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "path": "Assets/3DGamekit/Scripts/Game/Utility/SkyboxLookAt.cs",
+    "type": "Gamekit3D.SkyboxLookAt",
+    "sha256": "28f848e4239348e2bfba91ce9bfd687d4187cf546f81c51ed5a0dcdb1506fcda"
+  },
+  {
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "path": "Assets/3DGamekit/Scripts/Game/Helpers/Spinner.cs",
+    "type": "Gamekit3D.Spinner",
+    "sha256": "dd46d8630aee2ddb3c14067ce82daf1ec6a7d5a1b4b22edf6859c8b8e34d0494"
+  },
+  {
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "path": "Assets/3DGamekit/Scripts/Game/Helpers/TransformFollow.cs",
+    "type": "Gamekit3D.TransformFollow",
+    "sha256": "4ebb65545c8f5d7b0ee95c1643fa6d84524862b84ff932b2cc53b46fa6fff04d"
+  },
+  {
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "path": "Assets/3DGamekit/Scripts/Game/Helpers/FixedUpdateFollow.cs",
+    "type": "Gamekit3D.FixedUpdateFollow",
+    "sha256": "ef348245880b2148c6027213f0fc60347c12dd110b69424365076f64ef29f8b3"
+  },
+  {
+    "project": "Unity-Technologies/Gamekit3D",
+    "revision": "b718622e98eb1a403a4f64d77e448639717d50ec",
+    "path": "Assets/3DGamekit/Scripts/Game/Helpers/RigidbodyDelayedForce.cs",
+    "type": "Gamekit3D.RigidbodyDelayedForce",
+    "sha256": "19ce04c275f2d4f2272f56f567860c46bbd85d3e2ea05defe08d16626d29e4c0"
+  },
+  {
+    "project": "Unity-Technologies/NavMeshComponents",
+    "revision": "41d24c4639f3196905f547cb0148e4f44c2d2b7d",
+    "path": "Assets/Examples/Scripts/Oscillator.cs",
+    "type": "Oscillator",
+    "sha256": "2c09264763f9ae6d601a832210b4c190380fec5ff845eb85912cd3ad90f42729"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/SceneSpecific/Rigidbody2D_AddForceXY.cs",
+    "type": "Rigidbody2D_AddForceXY",
+    "sha256": "269139ee944cd37c8a30e0f96f4372584eaf52915f9cf9882fb13ad9223daac7"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/Generic/InitialVelocity.cs",
+    "type": "InitialVelocity",
+    "sha256": "3a5c7fb118d909671de1d7ccf39d45096f7a7db9042c6b51fe6156320d80fde7"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/SceneSpecific/Rigidbody2D_AddRelativeForceXY.cs",
+    "type": "Rigidbody2D_AddRelativeForceXY",
+    "sha256": "852ab7d40eb8f31bee8c192e15d5b6107338b82933b263e13e8075db761ef700"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/SceneSpecific/Rigidbody2D_VelocityXY.cs",
+    "type": "Rigidbody2D_VelocityXY",
+    "sha256": "9cebda3acf9ee120b9d93a2ddc3820748fcd590b709bf245d585860523e19805"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/Generic/DynamicGravity.cs",
+    "type": "DynamicGravity",
+    "sha256": "55edbbdb8f09fcff5c3ae479d0b29950f9a2e385632d363c18dd990fd72b7168"
+  },
+  {
+    "project": "Unity-Technologies/PhysicsExamples2D",
+    "revision": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+    "path": "OldPhysics2D/Assets/Scripts/SceneSpecific/Rigidbody2D_QuadraticDrag.cs",
+    "type": "Rigidbody2D_QuadraticDrag",
+    "sha256": "db36e9b7e34797d0130d2fad6c101052aedfb87c1f960f0aa81e6bbf2082ea77"
+  },
+  {
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "revision": "bf249633650c9c7015561d8237b455fc330f502d",
+    "path": "LocalPackages/GameplayIngredients/Runtime/Ingredients/Rigs/RotationRig.cs",
+    "type": "GameplayIngredients.Rigs.RotationRig",
+    "sha256": "f070308754db3fcf3aca2bd2c737019aed125c3c9e79e178227469c6e871a892"
+  },
+  {
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "revision": "bf249633650c9c7015561d8237b455fc330f502d",
+    "path": "LocalPackages/GameplayIngredients/Runtime/Ingredients/Rigs/LookAtRig.cs",
+    "type": "GameplayIngredients.Rigs.LookAtRig",
+    "sha256": "4f44fc480e78ec215abc2ceef275552a8a3461660fb976b09952d5ab028e70bf"
+  },
+  {
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "revision": "bf249633650c9c7015561d8237b455fc330f502d",
+    "path": "LocalPackages/GameplayIngredients/Runtime/Ingredients/Rigs/FloatingRig.cs",
+    "type": "FloatingRig",
+    "sha256": "0bf0d1225a9678a92981ef46dcff167f12c6c521d09bac56b273c3ac4681bf5e"
+  },
+  {
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+    "path": "Assets/XRI_Examples/UI_3D/Scripts/ClawMachine/FlippyDoor.cs",
+    "type": "UnityEngine.XR.Content.Interaction.FlippyDoor",
+    "sha256": "dd89bcab8cbc517c1cf5e60488a07159d755948e67897400703254d6dd94f8be"
+  },
+  {
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+    "path": "Assets/XRI_Examples/UI_3D/Scripts/ClawMachine/UfoAbductionForce.cs",
+    "type": "UnityEngine.XR.Content.Interaction.UfoAbductionForce",
+    "sha256": "6bf4622efae6c5dbea1009dbe93566ef9ea3c22f77685158793d32036c75b683"
+  },
+  {
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+    "path": "Assets/Samples/XR Interaction Toolkit/3.4.0/Spatial Keyboard/Scripts/KeyboardBatchFollow.cs",
+    "type": "UnityEngine.XR.Interaction.Toolkit.Samples.SpatialKeyboard.KeyboardBatchFollow",
+    "sha256": "319ab095d4dc129a6b23b18d9a3e9235d110fca3a8f89eb22c6d7933f7c069bb"
+  },
+  {
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "revision": "881f7e197c7b0958621ebd1a05f249bbe254d36f",
+    "path": "Assets/XRI_Examples/VRWalkthrough/Scripts/UI/LazyFollow.cs",
+    "type": "UnityEngine.XR.Content.UI.Layout.LazyFollow",
+    "sha256": "8f4c60fc3fbfe904bd15f59153bbd27cf935f1ec7163ba5928c0443a586ff4cb"
+  },
+  {
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "revision": "215156271b77e451c36a90410dee8a641e3e89b9",
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/Scripts/SimpleRotate.cs",
+    "type": "SimpleRotate",
+    "sha256": "0eb4672522303803465e53b5a5bd63635dcdf4d3f920dce91feac224efb03056"
+  },
+  {
+    "project": "UnityTechnologies/2D_Platformer_Template_Multiplayer",
+    "revision": "5958c09cf8b6375ff685fa43c9e3038cf6c3c178",
+    "path": "Assets/Mod Assets/Mod Resources/Scripts/Platformer/Jiggler.cs",
+    "type": "Jiggler",
+    "sha256": "f805828d19f12b39d9991e9a09ac875e80c92c91d90a5b748badd62802ddb89c"
+  },
+  {
+    "project": "UnityTechnologies/ATerribleKingdom",
+    "revision": "02dab94353b3e6c3b6ab9a52200458d44b888d72",
+    "path": "Assets/Scripts/Utilities/FollowObject.cs",
+    "type": "FollowObject",
+    "sha256": "3f3359e88603b6b24c747fa939aa3f6932dc9d87b75ab34d81c097c0feff6481"
+  },
+  {
+    "project": "UnityTechnologies/GalacticKittens",
+    "revision": "5018af6a07aa6cc7bc005bc33251755107ecf387",
+    "path": "Assets/Scripts/Parallax.cs",
+    "type": "Parallax",
+    "sha256": "9fabad99b47a3b809a5272bd9d222fb34975921bd1816cda3f7669e4aa9b2896"
+  }
+]

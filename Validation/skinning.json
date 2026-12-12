@@ -1,0 +1,10 @@
+{
+  "poses": 25,
+  "joints": 6,
+  "vertices": 357,
+  "comparisons": 8925,
+  "maxError": 0.000005705829453777787,
+  "rms": 0.0000031650515250087403,
+  "unit": "Unity world unit",
+  "reference": "SkinnedMeshRenderer.BakeMesh"
+}

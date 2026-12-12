@@ -1,0 +1,226 @@
+// Portable pose data. Slot 0 is touch, 1 is left, 2 is right. A frame only
+// updates its own slot, including when two hands select the same interactable.
+function polySpatial(M,S){
+    const {v,v2,q,vec,unit,add,sub,len,scale,dot,clamp,inv,rotate,div,product}=M;
+    const emptyPose=()=>({position:v(),rotation:q()});
+    const slots=[0,1,2].map(Source=>({
+        Source,Mode:0,Tracked:0,Down:0,Held:0,Up:0,Canceled:0,Strength:0,Viewport:v2(.5,.5),
+        Ray:{origin:v(),direction:v(0,0,1)},Point:v(),Rotation:q(),Target:null,Captured:null
+    }));
+    const hands=[null,{mask:0,poses:[],estimated:0},{mask:0,poses:[],estimated:0}];
+    const terrain={point:v(),normal:v(0,1),until:-1};
+    const subsystem={running:1,leftHand:{side:1},rightHand:{side:2}};
+    let primary=-1,lastFlags=0;
+    function updateHands(phase){
+        const flags=(tracked(1)?3:0)|(tracked(2)?12:0);
+        subsystem.updateSuccessFlags=flags;
+        const changed=flags^lastFlags;
+        lastFlags=flags;
+        if(changed&3)S.broadcast(flags&3?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.leftHand]);
+        if(changed&12)S.broadcast(flags&12?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.rightHand]);
+        S.broadcast(subsystem.updatedHands,[subsystem,flags,phase]);
+        if(S.interaction)S.interaction.handEvents(phase,subsystem);
+    }
+    function pose(side,joint) {
+        const data=hands[side];
+        if(!data||joint<0||joint>=26||!(data.mask&(1<<joint)))return null;
+        return data.poses[joint];
+    }
+    function tracked(side){return !!pose(side,0)}
+    function trackingPose(side,joint) {
+        return tracked(side)?localPose(pose(side,joint)):null;
+    }
+    function localPose(raw){
+        const origin=S.map[S.doc.xr&&S.doc.xr.origin];
+        if(!raw||!origin)return M.copy(raw);
+        const w=S.world(origin),inverse=inv(w.q);
+        return {position:div(rotate(inverse,sub(raw.position,w.p)),w.s),rotation:product(inverse,raw.rotation)};
+    }
+    function update(data){
+        const source=data.slot||0,p=slots[source];
+        if(!p)return;
+        if(data.cancel){
+            p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
+            if(p.Held)p.Up=1;
+            p.Held=0;
+            if(source)hands[source].mask=0;
+            if(primary===source){S.primary(p.Viewport.x,p.Viewport.y,false);primary=-1}
+            return;
+        }
+        const [x,y]=[clamp(data.x),clamp(data.y)];
+        if(!Number.isFinite(x)||!Number.isFinite(y))return;
+        p.Tracked=1;p.Canceled=0;p.Mode=data.mode||0;
+        p.Viewport=v2(x,y);p.Strength=clamp(data.strength===undefined?+data.held:data.strength);
+        const ray=data.ray;
+        if(ray)p.Ray={origin:v(ray[0],ray[1],ray[2]),direction:unit(v(ray[3],ray[4],ray[5]))};
+        else if(S.doc.camera)p.Ray=S.call('Camera','ViewportPointToRay',S.component(S.map[S.doc.camera],'Camera'),[v(x,y,0)]);
+        const collision=data.point?null:S.physics.raycast(p.Ray);
+        const id=data.id||collision&&collision.transform.$node.id||0;
+        p.Point=data.point?vec(data.point):collision?collision.point:add(p.Ray.origin,scale(p.Ray.direction,2));
+        p.Rotation=data.rotation?M.qnorm(vec(data.rotation)):M.look(p.Ray.direction);
+        p.Target=S.component(S.map[id],'GameObject');
+        if(data.held&&!p.Held){p.Down=1;p.Captured=p.Target}
+        if(!data.held&&p.Held)p.Up=1;
+        p.Held=+!!data.held;
+        if(source){
+            const frame=hands[source];
+            frame.mask=data.joints&&data.joints.length===182?(data.mask&67108863):0;
+            frame.estimated=(data.estimated||0)&frame.mask;
+            for(let i=0;i<26;i++)if(frame.mask&(1<<i)){
+                const k=i*7,a=data.joints;
+                frame.poses[i]={position:v(a[k],a[k+1],a[k+2]),rotation:M.qnorm(q(a[k+3],a[k+4],a[k+5],a[k+6]))};
+            }
+        }
+        if(primary===source||primary===-1){
+            primary=data.held?source:-1;
+            S.primary(x,y,data.held,id);
+        }
+    }
+    function surface(hit){
+        if(!hit){terrain.until=-1;return}
+        terrain.point=vec(hit.slice(0,3));terrain.normal=unit(vec(hit.slice(3)));
+        terrain.until=S.time.realtimeSinceStartup+.25;
+    }
+    function finish(){
+        for(const p of slots){
+            p.Down=p.Up=p.Canceled=0;
+            if(!p.Held)p.Captured=null;
+        }
+    }
+    function curl(side,digit){
+        const index=[1,2,4,8,16].indexOf(digit),tip=5+index*5;
+        if(index<0)return -1;
+        const start=pose(side,tip-3);
+        if(!start)return -1;
+        let prev=start.position,length=0;
+        for(let j=tip-2;j<=tip;j++){
+            const joint=pose(side,j);if(!joint)return -1;
+            length+=len(sub(joint.position,prev));prev=joint.position;
+        }
+        return length<1e-5?-1:clamp((.96-len(sub(prev,start.position))/length)/.44);
+    }
+    function flexion(side,digit){
+        const index=[1,2,4,8,16].indexOf(digit),tip=5+index*5;
+        if(index<0)return -1;
+        const w=pose(side,0),base=pose(side,tip-3),end=pose(side,tip);
+        if(!w||!base||!end)return -1;
+        const axis=sub(base.position,w.position),f=sub(end.position,base.position);
+        if(len(axis)<1e-5||len(f)<1e-5)return -1;
+        return Math.max(curl(side,digit),clamp((.88-dot(unit(axis),unit(f)))/.85));
+    }
+    function matches(side,extended,curled,min=0,max=1,tolerance=.3,knuckles=false){
+        if(!tracked(side)||extended&curled||(extended|curled)&~31||tolerance<0||tolerance>=.5)return false;
+        const amount=slots[side].Strength;
+        if(amount<min||amount>max)return false;
+        for(let d=1;d<=16;d*=2)if((extended|curled)&d){
+            const value=knuckles?flexion(side,d):curl(side,d);
+            if(value<0||(extended&d?value>tolerance:value<1-tolerance))return false;
+        }
+        return true;
+    }
+    function common(side,name,out){
+        const input=slots[side];
+        if(name==='get_handedness')return side;
+        if(name.includes('Pose')){
+            let result=null;
+            if(name.includes('Aim'))result=input.Tracked?localPose({position:input.Ray.origin,rotation:M.look(input.Ray.direction)}):null;
+            else if(name.includes('Poke'))result=localPose(pose(side,10));
+            else if(name.includes('Grip'))result=localPose(pose(side,1));
+            else if(name.includes('Pinch')){
+                const thumb=pose(side,5),tip=pose(side,10);
+                if(tip&&thumb)result=localPose({position:scale(add(tip.position,thumb.position),.5),rotation:tip.rotation});
+            }
+            if(out)S.write(out,result||emptyPose());
+            return +!!result;
+        }
+        let valid=!!input.Tracked,value;
+        if(name.includes('Grasp')){
+            valid=true;value=0;
+            for(const digit of [2,4,8,16]){
+                const amount=curl(side,digit);
+                if(amount<0){valid=false;value=0;break}
+                value+=.25*amount;
+            }
+            if(name==='TryGetGraspFirmState')value=+(value>.7);
+        }else value=name.endsWith('State')?input.Held:input.Strength;
+        S.write(out,valid?value:0);
+        return +valid;
+    }
+    function call(type,name,x,args){
+        const [a,b,c]=args;
+        if(type==='PolySpecs.SpatialInput')return Object.assign({},slots[a]);
+        if(type==='PolySpecs.SpatialPointer'){
+            const d=dot(x.Ray.direction,b),k=dot(sub(a,x.Ray.origin),b)/d;
+            const valid=x.Tracked&&Math.abs(d)>1e-6&&Number.isFinite(k)&&k>=0;
+            S.write(c,valid?add(x.Ray.origin,scale(x.Ray.direction,k)):v());return +!!valid;
+        }
+        if(type==='PolySpecs.SpecsSurface'){
+            if(name==='get_Available')return +(S.time.realtimeSinceStartup<=terrain.until);
+            return M.copy(name==='get_Point'?terrain.point:terrain.normal);
+        }
+        if(type==='PolySpecs.SpecsHands'){
+            if(name==='IsTracked')return +tracked(a);
+            if(name==='IsEstimated')return +(!!hands[a]&&!!(hands[a].estimated&(1<<b)));
+            if(name==='Matches')return +matches(...args);
+            if(name==='Curl')return curl(a,b);
+            if(name==='Flexion')return flexion(a,b);
+            if(name==='TryGetPose'){const joint=pose(a,b);S.write(c,joint||emptyPose());return +!!joint}
+        }
+        if(type==='SubsystemManager'){a.length=0;a.push(subsystem);return}
+        if(type==='XR.Hands.XRHandJointIDUtility'){
+            if(name==='FromIndex')return a+1;
+            if(name==='ToIndex')return a-1;
+            if(a<0||a>=5)throw Error('Invalid XRHandFingerID');
+            return name==='GetFrontJointID'?(a===0?3:a*5+2):(a+1)*5+1;
+        }
+        if(type.startsWith('XR.Hands.Gestures.')&&S.handShapes)return S.handShapes.call(type,name,x,args);
+        if(type==='XR.Hands.XRHandSkeletonDriver'){
+            if(name==='get_rootTransform')return x.root;
+            if(name==='get_handTrackingEvents')return x.tracker;
+            if(name==='set_rootTransform'){x.root=a;return}
+            if(name==='set_handTrackingEvents'){x.tracker=a;return}
+            if(name==='ApplyRootPoseOffset'){x.shift=M.copy(a);return}
+            if(name==='ResetRootPoseOffset'){x.shift=v();return}
+        }
+        if(type==='XR.Hands.XRHandJointsUpdatedEventArgs')return x.subsystem;
+        if(type==='XR.Hands.XRHandTrackingEvents'){
+            const side=x.config.side;
+            if(name==='get_subsystem')return subsystem;
+            if(name==='get_handIsTracked')return +!!x.tracked;
+            if(name==='get_rootPose')return trackingPose(side,0)||emptyPose();
+            if(name==='get_handedness')return side;
+            if(name==='get_updateType')return x.config.phases;
+            return {signals:x.events,key:name.slice(4)};
+        }
+        if(type==='XR.Hands.XRHandSubsystem'){
+            if(name==='get_updateSuccessFlags')return x.updateSuccessFlags||0;
+            if(name.startsWith('get_'))return name.startsWith('get_left')?x.leftHand:x.rightHand;
+            const isTry=name.startsWith('Try');
+            const mode=args.length>(isTry?2:1)?b:0;
+            const item=a===1?x.leftHand:a===2?x.rightHand:null;
+            if(isTry){S.write(args[args.length-1],mode===0?item:null);return +(mode===0&&!!item)}
+            if(mode!==0||!item)throw Error('Unavailable XR hand or extrapolation mode');
+            return item;
+        }
+        if(type==='XR.Hands.XRCommonHandGestures')return common(x.side,name,a);
+        if(type==='XR.Hands.XRHand'){
+            if(name==='get_isTracked')return +tracked(x.side);
+            if(name==='get_handedness')return x.side;
+            if(name==='get_rootPose')return trackingPose(x.side,0)||emptyPose();
+            if(name==='GetJoint')return {side:x.side,index:a-1};
+        }
+        if(type==='XR.Hands.XRHandJoint'){
+            if(name==='get_id')return x.index+1;
+            if(name==='get_handedness')return x.side;
+            const value=trackingPose(x.side,x.index);
+            if(name==='get_trackingState')return value?2:0;
+            if(name==='TryGetPose'){S.write(a,value||emptyPose());return +!!value}
+            // The provider exposes pose only. Unknown sensor properties follow
+            // XRHandJoint.TryGet* conventions, including the false return value.
+            if(name==='TryGetRadius'){S.write(a,0);return 0}
+            if(name==='TryGetLinearVelocity'||name==='TryGetAngularVelocity'){S.write(a,v());return 0}
+        }
+        throw Error('Unsupported spatial operation '+type+'.'+name);
+    }
+    return {slots,pose,tracked,trackingPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
+}

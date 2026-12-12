@@ -1,0 +1,180 @@
+// Development only. No public discovery, files, code loading or command channel.
+const {WebSocketServer,WebSocket}=require('ws');
+const {channel}=require('./lan.cjs');
+const {isIPv4}=require('node:net');
+const {randomBytes,timingSafeEqual}=require('node:crypto');
+const fs=require('node:fs');
+const http=require('node:http');
+const https=require('node:https');
+const io={random:randomBytes,encode:a=>Buffer.from(a).toString('base64'),decode:s=>new Uint8Array(Buffer.from(s,'base64'))};
+function privateAddress(s){
+    if(!isIPv4(s))return false;
+    const [a,b]=s.split('.').map(Number);
+    return s==='127.0.0.1'||a===10||a===172&&b>=16&&b<32||a===192&&b===168;
+}
+function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,lanKey,lanPort=7569}) {
+    if(lanHost&&(host!=='127.0.0.1'||!privateAddress(lanHost)||!Number.isInteger(lanPort)||lanPort<0||lanPort>65535||
+        !/^[a-fA-F0-9]{64}$/.test(lanKey)||lanKey===lensKey||lanKey===editorKey))throw Error('Choose a private IPv4 address and a dedicated random LAN key');
+    if(![lensKey,editorKey].every(k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{24,128}$/.test(k))||lensKey===editorKey)
+        throw Error('Pair with two independent random keys');
+    if(!Number.isInteger(port)||port<0||port>65535)throw Error('Invalid port');
+    if(host!=='127.0.0.1'&&(!key||!cert))throw Error('A LAN endpoint needs a certificate and key');
+    const server=key&&cert?https.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert),minVersion:'TLSv1.2'}):http.createServer();
+    server.on('request',(_,res)=>{res.writeHead(404);res.end()});
+    // Lens Studio runs an offscreen Preview alongside its visible panel. Mirror
+    // a single editor to both without stealing the active pointer on hover.
+    const lenses=new Set();
+    let unity=null,owner=null,last=null,lastResync=0;
+    const owners=[null,null,null];
+    const bounded=(xs,n)=>Array.isArray(xs)&&xs.length===n&&xs.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6);
+    const id=x=>Number.isInteger(x)&&x>=-2147483648&&x<=2147483647;
+    const unit=x=>Math.max(0,Math.min(x,1));
+    function cancel(slot){
+        owners[slot]=null;
+        send(unity,JSON.stringify({v:1,t:'spatial',slot,cancel:true}));
+    }
+    function spatial(ws,obj){
+        const {slot,held,x,y,ray,point,rotation,mode,strength}=obj;
+        if(![0,1,2].includes(slot))return ws.close(1008);
+        if(!unity||owners[slot]&&owners[slot]!==ws)return;
+        if(obj.cancel===true){cancel(slot);return}
+        if(typeof held!=='boolean'||![0,1,2,3].includes(mode)||!id(obj.id)||!bounded([x,y,strength],3)||
+            !bounded(ray,6)||!bounded(point,3)||!bounded(rotation,4))return ws.close(1008);
+        const result={v:1,t:'spatial',slot,held,x:unit(x),y:unit(y),id:obj.id,ray,point,rotation,mode,strength:unit(strength)};
+        if(slot!==0){
+            if(!Number.isInteger(obj.mask)||obj.mask<0||obj.mask>67108863||!Number.isInteger(obj.estimated)||
+                obj.estimated<0||obj.estimated>67108863||!bounded(obj.joints,obj.mask===0?0:182))return ws.close(1008);
+            result.mask=obj.mask;result.estimated=obj.estimated;result.joints=obj.joints;
+        }
+        owners[slot]=held||slot!==0?ws:null;
+        send(unity,JSON.stringify(result));
+    }
+    const sockets=new WebSocketServer({server,maxPayload:256*1024,perMessageDeflate:false,clientTracking:true});
+    const local=lanHost?http.createServer((_,res)=>{res.writeHead(404);res.end()}):null;
+    const devices=local?new WebSocketServer({server:local,maxPayload:36*1024,perMessageDeflate:false}):null;
+    function send(ws,body){
+        if(!ws||ws.readyState!==WebSocket.OPEN)return;
+        if(ws.bufferedAmount>8*1024*1024){ws.close(1013,'Resync');return}
+        try{ws.send(ws.channel?ws.channel.encrypt(body):body)}
+        catch{ws.terminate()}
+    }
+    const ready='{"v":1,"t":"ready"}',waiting='{"v":1,"t":"waiting"}';
+    function clear(ws) {
+        if(ws===unity){
+            unity=null;owner=last=null;owners.fill(null);
+            for(const lens of lenses)send(lens,waiting);
+        }else if(lenses.delete(ws)){
+            if(owner===ws){
+                owner=null;
+                if(last)send(unity,JSON.stringify({...last,held:false,id:0}));
+            }
+            owners.forEach((who,slot)=>{if(who===ws)cancel(slot)});
+            if(!lenses.size)send(unity,waiting);
+        }
+    }
+    function same(a,b){
+        if(typeof a!=='string'||a.length>128)return false;
+        const u=Buffer.from(a),v=Buffer.from(b);
+        return u.length===v.length&&timingSafeEqual(u,v);
+    }
+    const beat=setInterval(()=>{
+        for(const group of [sockets,devices])if(group)for(const ws of group.clients){
+            if(!ws.alive){ws.terminate();continue}
+            ws.alive=false;ws.ping();
+        }
+    },15000);
+    beat.unref();
+    function accept(ws,req,lan=false){
+        if((lan?devices:sockets).clients.size>8||req.headers.origin&&/^https?:/i.test(req.headers.origin)){ws.close(1008);return}
+        ws.alive=true;
+        const auth=setTimeout(()=>{if(!ws.role)ws.close(1008)},4000);
+        ws.on('pong',()=>{ws.alive=true});
+        ws.on('error',()=>{clear(ws)});
+        ws.on('close',()=>{clearTimeout(auth);clear(ws)});
+        if(lan){
+            ws.channel=channel(lanKey,false,io);
+            ws.send(ws.channel.hello);
+        }
+        let now=Date.now(),samples=0;
+        ws.on('message',(data,binary)=>{
+            if(binary||!ws.role&&data.length>1024)return ws.close(1008);
+            let obj,body=data.toString('utf8');
+            try{
+                if(lan){
+                    if(!ws.channel.ready)return ws.channel.accept(body);
+                    body=ws.channel.decrypt(body);
+                }
+                obj=JSON.parse(body);
+            }catch{return ws.close(1007)}
+            if(!obj||obj.v!==1)return ws.close(1008);
+            if(!ws.role){
+                if(obj.t!=='join'||!['unity','lens'].includes(obj.role))return ws.close(1008);
+                if(lan?obj.role!=='lens':!same(obj.key,obj.role==='unity'?editorKey:lensKey))return ws.close(1008);
+                clearTimeout(auth);
+                ws.role=obj.role;
+                if(ws.role==='unity'){
+                    if(unity&&unity.readyState===WebSocket.OPEN)return ws.close(1008,'Editor already paired');
+                    unity=ws;
+                    for(const lens of lenses)send(lens,ready);
+                    send(ws,lenses.size?ready:waiting);
+                }else{
+                    lenses.add(ws);
+                    send(ws,unity?ready:waiting);
+                    if(unity)send(unity,ready);
+                }
+                return;
+            }
+            if(ws!==unity&&!lenses.has(ws))return;
+            if(Date.now()-now>=1000){now=Date.now();samples=0}
+            if(ws.role==='lens'){
+                if(++samples>240||Buffer.byteLength(body)>24576)return ws.close(1008);
+                if(obj.t==='spatial')return spatial(ws,obj);
+                if(obj.t==='surface'){
+                    if(obj.hit!==null&&!bounded(obj.hit,6))return ws.close(1008);
+                    return send(unity,JSON.stringify({v:1,t:'surface',hit:obj.hit}));
+                }
+                if(obj.t==='input'&&[obj.x,obj.y].every(Number.isFinite)&&typeof obj.held==='boolean'&&Number.isInteger(obj.id)&&obj.id>=-2147483648&&obj.id<=2147483647){
+                    if(!unity||owner&&owner!==ws)return;
+                    owner=obj.held?ws:null;
+                    last={v:1,t:'input',x:Math.max(0,Math.min(obj.x,1)),y:Math.max(0,Math.min(obj.y,1)),held:obj.held,id:obj.id};
+                    send(unity,JSON.stringify(last));
+                } else if(obj.t==='message'&&typeof obj.topic==='string'&&typeof obj.value==='string'&&obj.topic.length<=64&&obj.value.length<=4096){
+                    send(unity,JSON.stringify({v:1,t:'message',topic:obj.topic,value:obj.value}));
+                } else if(obj.t==='resync'){
+                    if(Date.now()-lastResync>150){send(unity,'{"v":1,"t":"resync"}');lastResync=Date.now()}
+                }
+                else ws.close(1008);
+            } else if(['chunk','frame','message','idle'].includes(obj.t)){
+                for(const lens of lenses)send(lens,body);
+            }
+            else ws.close(1008);
+        });
+    }
+    sockets.on('connection',(ws,req)=>accept(ws,req));
+    if(devices){
+        devices.on('connection',(ws,req)=>accept(ws,req,true));
+        local.listen(lanPort,lanHost);
+    }
+    server.listen(port,host);
+    return {server,local,close(){
+        clearInterval(beat);
+        for(const group of [sockets,devices])if(group){
+            for(const ws of group.clients)ws.terminate();
+            group.close();
+        }
+        if(local)local.close();
+        server.close();
+    }};
+}
+module.exports={start};
+if(require.main===module){
+    const option=(key,d)=>{const i=process.argv.indexOf(key);return i<0?d:process.argv[i+1]};
+    const parent=Number(option('--parent',0));
+    const service=start({host:option('--host','127.0.0.1'),port:Number(option('--port','7568')),
+        lanHost:process.env.POLYSPECS_LAN_HOST,lanKey:process.env.POLYSPECS_LAN_KEY,
+        cert:option('--cert'),key:option('--key'),lensKey:process.env.POLYSPECS_KEY,editorKey:process.env.POLYSPECS_EDITOR_KEY});
+    service.server.on('listening',()=>console.log('PolySpecs relay listening on port '+service.server.address().port));
+    if(parent>0)setInterval(()=>{try{process.kill(parent,0)}catch{service.close();process.exit(0)}},2000).unref();
+    process.once('SIGTERM',()=>service.close());
+    process.once('SIGINT',()=>service.close());
+}

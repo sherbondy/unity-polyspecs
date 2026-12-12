@@ -1,0 +1,43 @@
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using PolySpecs.Editor;
+using PolySpecs.XR.Editor;
+using PolySpecs.XR;
+using System.IO;
+using System.Linq;
+using PolySpecs;
+using PolySpecs.Checks;
+using UnityEngine.XR.Hands;
+var active=SceneManager.GetActiveScene();
+var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+SceneManager.SetActiveScene(scene);
+var folder=Path.GetFullPath("Builds/Tests/HandEvents-"+System.Guid.NewGuid().ToString("N"));
+try{
+    var camera=new GameObject("Main Camera",typeof(Camera));camera.tag="MainCamera";
+    XrSetup.AddRig();
+    var piece=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    piece.name="Sample grab";
+    piece.transform.position=new Vector3(0,0,1);
+    piece.transform.localScale=Vector3.one*.16f;
+    var grab=XrSetup.ConfigureGrab(piece);
+    var hands=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<PolyHands>()).Single();
+    var pointer=hands.GetComponentsInChildren<SpecsInteractor>().Single(p=>p.source==SpatialSource.Right);
+    var tracker=new GameObject("Right joints").AddComponent<XRHandTrackingEvents>();
+    tracker.handedness=Handedness.Right;
+    var grip=pointer.gameObject.AddComponent<SpecsGesture>();
+    grip.extended=Fingers.None;grip.curled=Fingers.Little;grip.holdSeconds=grip.releaseSeconds=0;
+    var action=pointer.gameObject.AddComponent<SpecsGesture>();
+    action.extended=Fingers.None;action.curled=Fingers.Ring;
+    action.holdSeconds=action.releaseSeconds=0;
+    action.distances=new[]{new JointDistance{first=HandJoint.ThumbTip,second=HandJoint.MiddleTip,maximum=.012f}};
+    pointer.selectionGesture=grip;pointer.activationGesture=action;
+    var probe=new GameObject("Listeners").AddComponent<HandEventsProbe>();
+    probe.tracker=tracker;probe.driver=hands;probe.grab=grab;
+    probe.trackingGrip=grip;probe.trackingAction=action;
+    File.WriteAllText("Builds/current-events.txt",folder);
+    var report=LensBuild.Build(folder,new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.interaction"},true);
+    return new {folder,report.packageBytes,report.accepted,report.issues,report.objects,report.methods,grab.trackScale};
+}finally{
+    SceneManager.SetActiveScene(active);EditorSceneManager.CloseScene(scene,true);
+}

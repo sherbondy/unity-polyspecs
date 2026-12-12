@@ -1,0 +1,26 @@
+{
+  "label": "signal-garden",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.garden",
+  "packageSha256": "11fe04ce58651103dad12fbe590b80d70ccc4b39ffa4ed8620101fc56a51a6a3",
+  "scriptSha256": "d770a5ea78e56ad90e3420bf3f0ef0afea7725f73652b28ba1efbaa4426166c6",
+  "packageBytes": 303111,
+  "signatureVerified": true,
+  "meshCount": 11,
+  "triangles": 1400,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 241,
+  "scripts": 7,
+  "methods": 37,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Signal Garden ready | 241 objects | 4 meshes | 37 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 241 objects"
+  ]
+}

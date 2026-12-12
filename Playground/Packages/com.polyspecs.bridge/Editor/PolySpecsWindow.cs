@@ -1,0 +1,371 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace PolySpecs.Editor
+{
+    [FilePath("UserSettings/PolySpecs.asset",FilePathAttribute.Location.ProjectFolder)]
+    internal sealed class LocalSettings : ScriptableSingleton<LocalSettings>
+    {
+        [SerializeField] internal BuildOptions options = new BuildOptions();
+        [SerializeField] internal string folder = "Builds/PolySpecs";
+        internal void Persist() { options.pairingKey=""; Save(true); }
+    }
+
+    /// <summary>The PolySpecs build, diagnostics, package inspection and Play to Lens dashboard.</summary>
+    public sealed class PolySpecsWindow : EditorWindow
+    {
+        static readonly string[] Tabs={"Build","Play to Lens","Diagnostics"};
+        static readonly string[] Modes={"Standalone game","Geometry only"};
+        static readonly int[] Limits={64,128,256,512,1024,2048};
+        static readonly string[] Labels=Limits.Select(x=>x+" px").ToArray();
+        static readonly Color Mint=new Color(.388f,.953f,.753f);
+        static readonly Color Ink=new Color(.067f,.087f,.166f);
+        static readonly Color Gold=new Color(1,.788f,.383f);
+        [SerializeField] int tab;
+        [SerializeField] bool advanced;
+        [SerializeField] int transport;
+        [NonSerialized] string[] addresses;
+        [NonSerialized] int network;
+        [NonSerialized] string lensKey="",editorKey="",endpoint="wss://";
+        [NonSerialized] string filter="",error,output;
+        [NonSerialized] BuildReport report;
+        [NonSerialized] Vector2 scroll;
+        LocalSettings Settings=>LocalSettings.instance;
+        BuildOptions Options=>Settings.options;
+        static string Size(long bytes)=>bytes>=1000000?$"{bytes/1000000f:0.00} MB":bytes>=1000?$"{bytes/1000f:0.0} KB":bytes+" B";
+
+        /// <summary>Open Tools → PolySpecs → Build and Preview.</summary>
+        [MenuItem("Tools/PolySpecs/Build and Preview",false,1)]
+        public static void Open()
+        {
+            var window=GetWindow<PolySpecsWindow>(false,"PolySpecs",true);
+            window.minSize=new Vector2(418,390);
+            if(!window.docked&&(window.position.width<460||window.position.height<550))
+                window.position=new Rect(window.position.position,new Vector2(510,676));
+            window.Show();
+        }
+
+        [MenuItem("Tools/PolySpecs/Add Scene Volume",false,12)]
+        static void AddVolume()
+        {
+            var current=Object.FindFirstObjectByType<PolyVolume>();
+            if(current){Selection.activeObject=current.gameObject;return;}
+            var go=new GameObject("PolySpecs Volume",typeof(PolyVolume));
+            Undo.RegisterCreatedObjectUndo(go,"Add PolySpecs volume");
+            Selection.activeObject=go;
+        }
+
+        void OnInspectorUpdate(){if(tab==1)Repaint();}
+        void OnHierarchyChange()
+        {
+            if(report!=null&&report.mode!=nameof(BuildMode.Live)&&report.scene!=SceneManager.GetActiveScene().name)
+            {report=null;output=null;Repaint();}
+        }
+        void OnEnable(){minSize=new Vector2(418,390);}
+        void OnGUI()
+        {
+            Header();
+            GUILayout.Space(9);
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Space(12);
+            EditorGUILayout.BeginVertical();
+            int selected=GUILayout.Toolbar(tab,Tabs,GUILayout.Height(24));
+            if(tab!=selected){tab=selected;scroll=Vector2.zero;error=null;GUI.FocusControl(null);}
+            GUILayout.Space(8);
+            scroll=EditorGUILayout.BeginScrollView(scroll);
+            float prev=EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth=Mathf.Min(170,position.width*.4f);
+            EditorGUI.BeginChangeCheck();
+            if(tab==0)BuildPanel();
+            else if(tab==1)LivePanel();
+            else Diagnostics();
+            if(EditorGUI.EndChangeCheck()&&tab==0)Settings.Persist();
+            if(!string.IsNullOrEmpty(error))EditorGUILayout.HelpBox(error,MessageType.Error);
+            if(tab!=2&&report!=null&&(tab==1)==(report.mode==nameof(BuildMode.Live)))Summary();
+            EditorGUIUtility.labelWidth=prev;
+            GUILayout.Space(10);
+            EditorGUILayout.EndScrollView();
+            EditorGUILayout.EndVertical();
+            GUILayout.Space(12);
+            EditorGUILayout.EndHorizontal();
+        }
+        void Header()
+        {
+            Rect r=GUILayoutUtility.GetRect(10,64,GUILayout.ExpandWidth(true));
+            EditorGUI.DrawRect(r,Ink);
+            // The three faces of the volume mark are drawn at the editor's display scale.
+            if(Event.current.type==EventType.Repaint)
+            {
+                Handles.BeginGUI();
+                Color old=Handles.color;
+                Vector3 P(float x,float y)=>new Vector3(33+x,32+y);
+                void Face(Color c,params Vector3[] v){Handles.color=c;Handles.DrawAAConvexPolygon(v);}
+                Face(Mint,P(0,-18),P(16,-9),P(0,0),P(-16,-9));
+                Face(new Color(.51f,.61f,1),P(-16,-7),P(-1,1.5f),P(-1,18),P(-16,9));
+                Face(new Color(.3f,.4f,.91f),P(16,-7),P(1,1.5f),P(1,18),P(16,9));
+                Handles.color=old;
+                Handles.EndGUI();
+            }
+            GUIStyle Style(int size,Color c,TextAnchor align=TextAnchor.MiddleLeft)=>new GUIStyle(EditorStyles.label)
+                {fontSize=size,fontStyle=FontStyle.Bold,normal={textColor=c},alignment=align};
+            GUI.Label(new Rect(61,9,r.width-180,27),"PolySpecs",Style(20,Color.white));
+            GUI.Label(new Rect(62,35,r.width-128,18),"UNITY    /    SNAP SPECS",Style(10,new Color(.68f,.74f,.95f)));
+            GUI.Label(new Rect(r.width-175,16,158,30),PlayToLens.Paired?"●  Live":PlayToLens.Enabled?"○  Pairing":"0.1   /   Preview",
+                Style(11,PlayToLens.Enabled?Mint:new Color(.76f,.8f,.94f),TextAnchor.MiddleRight));
+        }
+        static void Heading(string text)
+        {
+            GUILayout.Space(5);
+            EditorGUILayout.LabelField(text,EditorStyles.boldLabel);
+            GUILayout.Space(3);
+        }
+        static bool ActionButton(string text,bool primary=false)
+        {
+            Color previous=GUI.backgroundColor;
+            if(primary)GUI.backgroundColor=EditorGUIUtility.isProSkin?new Color(.35f,.83f,1.55f):new Color(.58f,.79f,1);
+            bool hit=GUILayout.Button(text,GUILayout.Height(29));
+            GUI.backgroundColor=previous;
+            return hit;
+        }
+        static string FileField(string label,string path,bool folder=false,string extension="")
+        {
+            using var row=new EditorGUILayout.HorizontalScope();
+            path=EditorGUILayout.TextField(label,path);
+            if(GUILayout.Button("…",GUILayout.Width(30)))
+            {
+                string result=folder?EditorUtility.OpenFolderPanel(label,Directory.GetCurrentDirectory(),""):
+                    EditorUtility.OpenFilePanel(label,Directory.GetCurrentDirectory(),extension);
+                if(!string.IsNullOrEmpty(result)){GUI.changed=true;path=result;}
+            }
+            return path;
+        }
+        void BuildPanel()
+        {
+            var scene=SceneManager.GetActiveScene();
+            var options=Options;
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(string.IsNullOrEmpty(scene.name)?"Unsaved scene":scene.name+(scene.isDirty?"  •  Unsaved changes":""),EditorStyles.boldLabel);
+                if(GUILayout.Button("Scene volume",EditorStyles.miniButton,GUILayout.Width(104)))AddVolume();
+            }
+            GUILayout.Space(6);
+            options.mode=EditorGUILayout.Popup("Runtime",options.mode==BuildMode.GeometryOnly?1:0,Modes)==1?BuildMode.GeometryOnly:BuildMode.Standalone;
+            if(options.mode==BuildMode.GeometryOnly)
+                EditorGUILayout.HelpBox("Gameplay scripts are excluded. Use this to review art and placement.",MessageType.Info);
+            options.packageId=EditorGUILayout.TextField("Package ID",options.packageId);
+            options.version=EditorGUILayout.TextField("Version",options.version);
+            Heading("Package budget");
+            options.textureLimit=EditorGUILayout.IntPopup("Texture limit",options.textureLimit,Labels,Limits);
+            options.budgetBytes=EditorGUILayout.IntSlider("Maximum size (MB)",(int)(options.budgetBytes/1000000),1,25)*1000000L;
+            using(new EditorGUI.DisabledScope(options.warningsAsErrors))
+                options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
+            options.native=EditorGUILayout.Toggle("Include native module",options.native);
+            GUILayout.Space(4);
+            advanced=EditorGUILayout.Foldout(advanced,"Advanced settings",true);
+            if(advanced)
+            {
+                options.warningsAsErrors=EditorGUILayout.Toggle("Warnings as errors",options.warningsAsErrors);
+                Settings.folder=FileField("Build folder",Settings.folder,true);
+                options.lensStudio=FileField("Lens Studio CLI",options.lensStudio);
+                options.extension=FileField("Lens extension",options.extension,false,"js");
+                if(GUILayout.Button("Verify existing SPK…"))
+                {
+                    string path=EditorUtility.OpenFilePanel("Verify with current package ID, version and budget",Settings.folder,"spk");
+                    if(path!="")Run(()=>LensBuild.Inspect(path,options),Path.GetDirectoryName(path));
+                }
+            }
+            GUILayout.Space(11);
+            using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                if(ActionButton("Analyze"))Analyze();
+                if(ActionButton("Export project"))Build(false);
+                if(ActionButton("Build SPK",true))Build(true);
+            }
+            if(EditorApplication.isPlayingOrWillChangePlaymode)
+                EditorGUILayout.HelpBox("Exit Play Mode to package a scene. Use Play to Lens for live preview.",MessageType.Info);
+            if(!File.Exists(options.lensStudio))
+                EditorGUILayout.HelpBox("Select the Lens Studio executable in Advanced settings.",MessageType.Warning);
+        }
+        void LivePanel()
+        {
+            bool enabled=PlayToLens.Enabled;
+            Heading(PlayToLens.Status);
+            if(!enabled)
+            {
+                transport=GUILayout.Toolbar(transport,new[]{"Simulator","Wi-Fi device","WSS relay"});
+                GUILayout.Space(8);
+                if(transport==1)
+                {
+                    EditorGUILayout.HelpBox("Choose this Mac’s address on the same network as your SPECS. Encrypted device traffic uses port 7569. Allow incoming connections for Node if macOS asks.",MessageType.Info);
+                    bool refresh=GUILayout.Button("Refresh networks",EditorStyles.miniButton);
+                    if(addresses==null||refresh)
+                        Try(()=>{addresses=PlayToLens.LocalAddresses();network=0;});
+                    if(addresses==null||addresses.Length==0){
+                        EditorGUILayout.HelpBox("No private IPv4 interface found. Check Wi-Fi or choose WSS relay.",MessageType.Warning);
+                        return;
+                    }
+                    network=EditorGUILayout.Popup("Host IPv4",network,addresses);
+                    EditorGUILayout.HelpBox("Use a trusted development network. The host project contains a private pairing key. Never publish or commit it.",MessageType.Warning);
+                }
+                else if(transport==2)
+                {
+                    EditorGUILayout.HelpBox("Use a trusted TLS relay reachable from the glasses. Enter its two different random keys.",MessageType.Info);
+                    endpoint=EditorGUILayout.TextField("Relay URL",endpoint);
+                    lensKey=EditorGUILayout.PasswordField("Lens key",lensKey);
+                    editorKey=EditorGUILayout.PasswordField("Editor key",editorKey);
+                }
+                else EditorGUILayout.HelpBox("Start a local relay on 127.0.0.1:7568. The development Lens uses experimental networking for loopback.",MessageType.Info);
+                if(ActionButton("Start session",true))Try(()=>{
+                    if(transport==1)PlayToLens.StartWiFi(addresses[network]);
+                    else if(transport==2)PlayToLens.Start(endpoint,lensKey,editorKey);
+                    else PlayToLens.Start();
+                    lensKey=editorKey="";
+                });
+                return;
+            }
+            EditorGUILayout.LabelField("Lens endpoint",PlayToLens.LensEndpoint);
+            if(PlayToLens.WiFi)EditorGUILayout.LabelField("Transport","Encrypted Wi-Fi · developer only");
+            EditorGUILayout.LabelField("Scene snapshots",PlayToLens.Epoch.ToString());
+            EditorGUILayout.LabelField("Frame updates",PlayToLens.Sequence.ToString());
+            EditorGUILayout.LabelField("Input events",PlayToLens.Inputs.ToString());
+            GUILayout.Space(8);
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                if(ActionButton("Resync"))PlayToLens.Resync();
+                if(ActionButton("Stop"))Try(PlayToLens.Stop);
+                if(ActionButton("Forget keys"))Try(PlayToLens.RotateKeys);
+            }
+            Heading("Development Lens");
+            Options.extension=FileField("Lens extension",Options.extension,false,"js");
+            EditorGUILayout.HelpBox("Build once per session. Open the project in Lens Studio and start Unity Play Mode. Pairing data is embedded in these files. Keep them private.",MessageType.Info);
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                if(ActionButton("Export host project"))Build(false,true);
+                if(ActionButton("Build host SPK",true))Build(true,true);
+            }
+        }
+        void Try(Action action)
+        {
+            error=null;
+            try{action();}
+            catch(Exception ex){error=ex.Message;}
+        }
+        void Run(Func<BuildReport> action,string dir)
+        {
+            Try(()=>{
+                report=null;output=dir;scroll=Vector2.zero;
+                try
+                {
+                    EditorUtility.DisplayProgressBar("PolySpecs","Checking scene and package…",.45f);
+                    report=action();
+                }
+                finally{EditorUtility.ClearProgressBar();}
+            });
+            Repaint();
+        }
+        /// <summary>Analyze the loaded scene using the current window settings.</summary>
+        public void Analyze()=>Run(()=>LensBuild.Analyze(Options),null);
+
+        /// <summary>Export with the current settings into a uniquely named build folder.</summary>
+        public void Build(bool package,bool live=false)
+        {
+            Try(()=>{
+                string name=live?"Player":SceneManager.GetActiveScene().name;
+                name=System.Text.RegularExpressions.Regex.Replace(name,@"[^\w-]","_");
+                string dir=Path.GetFullPath(Path.Combine(Settings.folder,name+"-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
+                Run(()=>live?PlayToLens.BuildHost(dir,package,Options.lensStudio,Options.native,Options.extension):LensBuild.Build(dir,Options,package),dir);
+            });
+        }
+        void Summary()
+        {
+            GUILayout.Space(8);
+            var r=report;
+            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                Heading((r.Failed?"Needs attention":r.accepted?"Verified package":r.sourceBytes>0?"Project exported":"Analysis complete")+"    /    "+(r.scene??r.packageId));
+                if(r.objects>0)
+                    EditorGUILayout.LabelField($"{r.objects:N0} objects    •    {r.meshes:N0} meshes    •    {r.triangles:N0} unique triangles    •    {r.methods} methods",EditorStyles.miniLabel);
+                if(r.packageBytes>0)
+                {
+                    EditorGUILayout.LabelField(Size(r.packageBytes)+"  /  "+Size(r.budgetBytes),
+                        r.signatureVerified?"Signature verified":"Size check",EditorStyles.boldLabel);
+                    Rect bar=GUILayoutUtility.GetRect(1,6,GUILayout.ExpandWidth(true));
+                    EditorGUI.DrawRect(bar,new Color(.48f,.54f,.7f,.25f));
+                    bar.width*=Mathf.Clamp01((float)r.packageBytes/Math.Max(1,r.budgetBytes));
+                    bar.width=Mathf.Max(4,bar.width);
+                    EditorGUI.DrawRect(bar,r.accepted?Mint:Gold);
+                    GUILayout.Space(6);
+                    if(r.accepted)EditorGUILayout.LabelField("Headroom",Size(r.budgetBytes-r.packageBytes)+(r.debug?"   •   Debug signing":""));
+                }
+                if(r.issues.Count>0)EditorGUILayout.HelpBox(r.issues.FirstOrDefault(i=>i.severity=="error")?.message??r.issues[0].message,r.Failed?MessageType.Error:MessageType.Warning);
+                using(new EditorGUILayout.HorizontalScope())
+                {
+                    if(GUILayout.Button("Diagnostics ("+r.issues.Count+")")){tab=2;scroll=Vector2.zero;}
+                    if(!string.IsNullOrEmpty(output)&&Directory.Exists(output))
+                    {
+                        if(GUILayout.Button("Reveal files"))EditorUtility.RevealInFinder(output);
+                        var project=Path.Combine(output,"Project","PolySpecs.esproj");
+                        if(File.Exists(project)&&GUILayout.Button("Open Lens Studio"))
+                            EditorUtility.OpenWithDefaultApp(project);
+                    }
+                }
+            }
+            if(r.assets.Count>0)
+            {
+                GUILayout.Space(2);
+                Heading("Largest assets before compression");
+                foreach(var asset in r.assets.OrderByDescending(x=>x.Value).Take(3))
+                {
+                    var parts=asset.Key.Split('/');
+                    using(new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUILayout.LabelField(parts.Length>1?parts[1]:asset.Key,EditorStyles.label);
+                        GUILayout.Label(parts[0],EditorStyles.miniLabel,GUILayout.Width(70));
+                        GUILayout.Label(Size(asset.Value),EditorStyles.boldLabel,GUILayout.Width(82));
+                    }
+                }
+            }
+        }
+        void Diagnostics()
+        {
+            if(report==null)
+            {
+                EditorGUILayout.HelpBox("Analyze the current scene to see unsupported features and your largest assets.",MessageType.Info);
+                using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                    if(ActionButton("Analyze scene",true))Analyze();
+                return;
+            }
+            filter=EditorGUILayout.TextField(filter,EditorStyles.toolbarSearchField);
+            bool Match(string value)=>string.IsNullOrEmpty(filter)||value.IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
+            Heading(report.issues.Count+" diagnostics");
+            foreach(var issue in report.issues.Where(i=>Match(i.path+" "+i.message+" "+i.code)).OrderBy(i=>i.severity))
+            {
+                using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    if(GUILayout.Button(issue.code+"    "+issue.path,EditorStyles.linkLabel)){
+                        var go=GameObject.Find(issue.path);
+                        if(go){Selection.activeGameObject=go;EditorGUIUtility.PingObject(go);}
+                    }
+                    EditorGUILayout.LabelField(issue.message,EditorStyles.wordWrappedLabel);
+                }
+            }
+            if(report.issues.Count==0)EditorGUILayout.LabelField("No known blockers. Test the Lens in Simulator.",EditorStyles.wordWrappedLabel);
+            if(GUILayout.Button("Copy JSON report"))EditorGUIUtility.systemCopyBuffer=report.ToJson();
+            Heading("Assets before package compression");
+            foreach(var entry in report.assets.OrderByDescending(x=>x.Value).Where(x=>Match(x.Key)).Take(60))
+            {
+                using(new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField(entry.Key,EditorStyles.miniLabel);
+                    GUILayout.Label(Size(entry.Value),EditorStyles.miniBoldLabel,GUILayout.Width(78));
+                }
+            }
+        }
+    }
+}

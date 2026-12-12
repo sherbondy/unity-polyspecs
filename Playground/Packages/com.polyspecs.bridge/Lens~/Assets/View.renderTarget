@@ -1,0 +1,12 @@
+- !<RenderTarget/471a7268-2891-59b1-9b74-10a39c9b680a>
+  PackagePath: ""
+  UseScreenResolution: true
+  Resolution: {x: 1024, y: 1024}
+  ResolutionScale: 1.0
+  AntialiasingMode: MSAA
+  AntialiasingQuality: X4
+  MSAAStrategy: OnlyWhenRequired
+  ClearColorOption: BackgroundTexture
+  ClearColor: {x: 0, y: 0, z: 0, w: 0}
+  InputTexture: !<reference> 454de96a-0e3f-5452-ab99-b6364b38bfc1
+  DepthBuffer: Auto

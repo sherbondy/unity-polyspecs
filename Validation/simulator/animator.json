@@ -1,0 +1,26 @@
+{
+  "label": "animator",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.animator",
+  "packageSha256": "c7eba13fd6a46eb71300351926c55110395ee9b9ebfa5fd722296a081a8481b7",
+  "scriptSha256": "e620daa5221c0173e5a98bc460707d4e418e5776817603c73d4ddbe5ec00bbae",
+  "packageBytes": 175946,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 5 methods | NDK",
+    "Animator blend and event PASS",
+    "60 frames | 3 objects"
+  ]
+}

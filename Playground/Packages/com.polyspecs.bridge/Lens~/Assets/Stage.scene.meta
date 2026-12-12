@@ -1,0 +1,12 @@
+- !<AssetImportMetadata/92e2f541-e641-5e32-bc52-1b7ea000ba5a>
+  ImportedAssetIds:
+    Scene: !<reference> 79d6ba2a-f8fb-51a4-8b0b-321a17a247ee
+  ImporterName: SceneImporter
+  PrimaryAsset: !<reference> 79d6ba2a-f8fb-51a4-8b0b-321a17a247ee
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData: {}
+  AssetDataMap: {}
+  DependentFiles: []
+  ImporterSettings: !<AssetImporterSettings> {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000

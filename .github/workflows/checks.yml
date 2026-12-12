@@ -1,0 +1,31 @@
+name: Bridge checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node tools/bundle-relay.mjs
+      - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Tools~
+      - run: python3 tools/pack.py
+      - run: cd Builds/Unity && sha256sum -c SHA256SUMS
+      - run: cmake -S Playground/Packages/com.polyspecs.bridge/Native~ -B .work/native
+      - run: cmake --build .work/native
+      - run: ctest --test-dir .work/native --output-on-failure

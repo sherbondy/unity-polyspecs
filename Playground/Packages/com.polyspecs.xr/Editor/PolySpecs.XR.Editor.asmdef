@@ -1,0 +1,7 @@
+{
+  "name":"PolySpecs.XR.Editor",
+  "includePlatforms":["Editor"],
+  "references":["PolySpecs","PolySpecs.Editor","PolySpecs.XR","PolySpecs.XR.Visuals","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","Unity.XR.CoreUtils","Unity.InputSystem","UnityEngine.UI"],
+  "overrideReferences":true,
+  "precompiledReferences":["Newtonsoft.Json.dll"]
+}

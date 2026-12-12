@@ -1,0 +1,27 @@
+{
+  "label": "action-events",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.interaction",
+  "packageSha256": "1daf096d7f4b515468929b4b502878a05334adbbc8b3e5ce36c9c63a0d7a84f8",
+  "scriptSha256": "ea17b511299ee0dbf7bbdfb4259d8bce019796cf439d49a9fea167cad864a3c9",
+  "packageBytes": 193686,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 2,
+  "methods": 18,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 18 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates",
+    "XR Input Actions PASS",
+    "60 frames | 9 objects"
+  ]
+}

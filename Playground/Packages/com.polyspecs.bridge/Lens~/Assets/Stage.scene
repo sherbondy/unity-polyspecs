@@ -1,0 +1,73 @@
+- !<Scene/79d6ba2a-f8fb-51a4-8b0b-321a17a247ee>
+  PackagePath: ""
+  objects:
+    - !<own> 717c6057-cc70-5a74-8385-bf5ad07db83b
+  layers: !<Layers/e873a3eb-708d-5d36-8a88-2dbaaa13558e>
+    userLayers:
+      - id: 1
+        name: PolySpecs
+        color: 0
+  RenderOutput: !<reference> 471a7268-2891-59b1-9b74-10a39c9b680a
+  RenderPreviewOutput: !<reference> 471a7268-2891-59b1-9b74-10a39c9b680a
+  RenderOverlayOutput: !<reference> 00000000-0000-0000-0000-000000000000
+  PhysicsRootWorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/717c6057-cc70-5a74-8385-bf5ad07db83b>
+  PrefabRemaps: []
+  Name: PolySpecs Viewer
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0, y: 0, z: 0}
+    Rotation: {x: 0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+    HasSegmentScaleCompensation: false
+  Children: []
+  Components:
+    - !<own> c8c56fa8-341c-5464-a952-7fe569904228
+    - !<own> db2a2bee-8122-5249-9c1a-f6ef5e0fe26f
+    - !<own> 5d9d8faf-2ef1-51a3-9e6b-f6092d44a735
+- !<Camera/c8c56fa8-341c-5464-a952-7fe569904228>
+  PrefabRemaps: []
+  Name: Viewer
+  Enabled: true
+  renderLayer: 1
+  RenderOrder: 0
+  Near: 1.0
+  Far: 10000.0
+  Fov: 63.541019
+  ClearColor: !<CameraClearColor>
+    Mode: None
+    Color: {x: 0, y: 0, z: 0, w: 0}
+    InputTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  ClearDepth: !<CameraClearDepth>
+    Mode: Value
+    Value: 1.0
+    InputTexture: !<reference> 00000000-0000-0000-0000-000000000000
+  Aspect: 1.0
+  CameraType: Perspective
+  DeviceProperty: All
+  RenderTarget: !<reference> 471a7268-2891-59b1-9b74-10a39c9b680a
+- !<DeviceTracking/db2a2bee-8122-5249-9c1a-f6ef5e0fe26f>
+  PrefabRemaps: []
+  Name: World tracking
+  Enabled: true
+  DeviceTrackingMode: World
+  RotationOptions: !<RotationOptions>
+    InvertRotation: false
+  SurfaceOptions: !<SurfaceOptions>
+    EnhanceWithNativeAR: false
+- !<ScriptComponent/5d9d8faf-2ef1-51a3-9e6b-f6092d44a735>
+  PrefabRemaps: []
+  Name: PolySpecs
+  Enabled: true
+  ScriptAsset: !<reference> 401121e1-e37a-55cc-bbd4-9496406e7bb0
+  ScriptInputsDefault: {}
+  ScriptTypesDefault: {}
+  ScriptInputs:
+    "":
+      flat: !<reference.Material> 1b227b7c-3202-5b61-9310-e7a63bf47017
+      surface: !<reference.Material> 156f50fb-f39c-5584-9e66-d4bad322ccd2
+      decal: !<reference.Material> 5780107f-6d76-58c1-9b8b-fd72f9999ac6
+  ScriptTypes:
+    "":
+      {}

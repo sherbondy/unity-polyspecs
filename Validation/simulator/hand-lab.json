@@ -1,0 +1,26 @@
+{
+  "label": "hand-lab",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.handlab",
+  "packageSha256": "1362ba9352e5f179c903b85e02a3803cdfecab02b8c6af013f739d628e974396",
+  "scriptSha256": "81a111981102cc1d3f4d51f5f6663ffee0568bdfabb971c7845d07ee4b0bbd9f",
+  "packageBytes": 250046,
+  "signatureVerified": true,
+  "meshCount": 26,
+  "triangles": 326,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 182,
+  "scripts": 9,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Hand Lab ready | 182 objects | 11 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 182 objects"
+  ]
+}

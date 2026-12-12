@@ -1,0 +1,86 @@
+{
+  "unity": "6000.2.6f2",
+  "mode": "Play Mode",
+  "checks": [
+    {
+      "name": "PolySpecs.Checks.CloudPostChecks.CompleteFourFlightsUsingTrackedXRUIThenReplay",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.HandVisualChecks.KnuckleFoldedVictoryDwellsAndRequiresRelease",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.HandVisualChecks.RayHoverPressDirectPokeAndExitAnimateWithoutMovingCollider",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.HandVisualChecks.XRHandsSkeletonShowsMeasurementsAndClearsPartialAndFullTrackingLoss",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.LanternTrailChecks.TraverseAndReplayWithAnimatedCompanion",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.NativePokeChecks.MissingIndexTipDisablesTheNativePokeUntilReacquired",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.NativePokeChecks.UiInteractionGateIsPerHandAndLeaves3DPokesActive",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.TidepoolChecks.CollectPauseResumeAndReplayWithBothRays",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.ActivationWithHoverRequiresOptInAndStopsWhenHoverEnds",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.CustomShapeUsesDwellAndReleasesOnTrackingLoss",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.DirectPokeClicksOnRetractionAndBlocksRearGrab",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.DirectSelectionMovesAndReleasesRealGrab",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.FingerPressActivatesSimpleInteractableWithoutPinch",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.GestureSelectAndActivateAreIndependentAndBalancedDuringLoss",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.RayGrabsPersistOffTargetAndCancelOnLostTracking",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.RealProviderExposesTrackerJointsAndTrackingLoss",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.SubsystemAndTrackingEventsDeliverJointsAndUnsubscribeCleanly",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.TrackedUIRaySelectsAButtonOnceWithoutACollider",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.TwoIndependentHandsRespectMultipleSelectAndPartialRelease",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.XriChecks.XRHandDeviceFeedsStandardInputActionsForBothSides",
+      "result": "Passed"
+    }
+  ]
+}

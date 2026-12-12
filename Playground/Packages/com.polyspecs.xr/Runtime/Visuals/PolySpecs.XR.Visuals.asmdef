@@ -1,0 +1,4 @@
+{
+  "name":"PolySpecs.XR.Visuals",
+  "references":["PolySpecs","PolySpecs.XR","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","Unity.XR.CoreUtils","UnityEngine.UI"]
+}

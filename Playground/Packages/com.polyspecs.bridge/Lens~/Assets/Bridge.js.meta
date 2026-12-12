@@ -1,0 +1,12 @@
+- !<AssetImportMetadata/a0380092-3f30-59fb-8bc5-49093859cb78>
+  ImportedAssetIds:
+    JavaScriptAsset: !<reference> 401121e1-e37a-55cc-bbd4-9496406e7bb0
+  ImporterName: JavaScriptAssetImporter
+  PrimaryAsset: !<reference> 401121e1-e37a-55cc-bbd4-9496406e7bb0
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData: {}
+  AssetDataMap: {}
+  DependentFiles: []
+  ImporterSettings: !<AssetImporterSettings> {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000

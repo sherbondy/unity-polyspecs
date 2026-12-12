@@ -1,0 +1,60 @@
+# Feature coverage
+
+Target environment for this checkpoint is Unity 6000.2.6f2 on Apple silicon, URP 17, XR Interaction Toolkit 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and SPECS 27. The bridge is experimental. Simulator evidence is listed in [Validation](../Validation/README.md). Physical tracking, performance, battery, thermal limits and OS review need separate verification.
+
+## Choose a build mode
+
+| Mode | Gameplay | Rendering | Best use |
+| --- | --- | --- | --- |
+| Standalone | Reachable C# methods translated ahead of time | Lens scene objects and components | Test independent games with portable dependencies |
+| Geometry only | Scripts omitted | Same portable visuals | Locate scene, material, geometry and size failures |
+| Play to Lens | Your Unity Editor with project dependencies | Lens replica driven by scene data | Iterate and test real Unity logic with tracked input |
+
+In the matrix below, **implemented** means there is a targeted mapping and a test or sample. **Partial** includes approximations and significant omissions. Use the analyzer for the specific project. A clean report is not a visual or gameplay guarantee.
+
+| Feature | Standalone | Important boundary |
+| --- | --- | --- |
+| GameObjects, Transform, tags, active states | Implemented | Active scene, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
+| C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, lists, loops, delegates, selected coroutine patterns and static initialization. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
+| Prefab instantiation | Partial | Captured hierarchies and serialized fields, local reference remapping. No Addressables or AssetBundle loader. |
+| ScriptableObject | Partial | Referenced assets, shared and cyclic references, data fields, lightweight clones and OnEnable. Arbitrary custom serialization, managed reference graphs and every asset subtype need separate support. |
+| MeshRenderer | Implemented | Triangle submeshes. Quantized attributes and winding changes. Check split and size diagnostics for large meshes. |
+| Materials | Partial | Solid colors, textures, UV changes, selected metallic, smoothness, transparency and property block values. Unity shaders, Shader Graph, custom render features, deferred rendering, reflections, lightmaps and post effects do not transfer as authored. |
+| Camera and space | Partial | One presentation camera, initial alignment, optional follow, orientation, viewer offset and recenter. Orthographic views use a perspective approximation. OS compositor windows and multi-camera stacks require redesign. |
+| Lighting | Partial | Check light type, direction, dynamic colors and intensity in Lens Studio. No guarantee of equivalent exposure or shadowing. |
+| Sprites | Partial | 2D atlas, sprite swap, flip, tint and sorting. Tilemap, SpriteMask, custom particle shaders and 2D lighting need alternatives. |
+| Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. No Humanoid retargeting, Animator IK, arbitrary StateMachineBehaviour or Playables runtime. |
+| Skinning | Partial | Four largest normalized influences with Unity bind poses. Blend shape and cloth deformation require baking. |
+| Physics | Partial | Portable fixed-step collision queries and contacts for supported 2D and 3D boxes, spheres, circles and capsules. Mesh colliders use bounds. Dynamic stacking, continuous collision, mass and friction behavior can differ from PhysX and Box2D. No general joint solver. |
+| Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
+| UI | Partial | TextMesh, TMP text and world-space uGUI controls including Buttons, sliders, toggles, dropdowns and scrollbars. Check fonts and layout. No general UI Toolkit, text input or nested clipping support. |
+| Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
+| XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
+| Input System | Partial | Common hand device controls, InputAction maps and selected built-in interactions. Unsupported composites, processors, rebinding and OpenXR controls need adapters. |
+| AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems are not drop-in. |
+| App lifecycle | Partial | Pause, focus, one exported scene and restart. Arbitrary scene loading and additive scenes need work. |
+| High-end demos | No general support | HDRP, DOTS, Burst jobs, compute, VFX Graph, proprietary extensions and large content libraries require adaptation. A project survey is not a port. |
+
+## XR Interaction Toolkit
+
+See [Hands, rays and direct touch](Hands.md) for setup, coordinate conversion and tests on glasses. [Device observations](../Validation/device.md) cover the camera-relative tracking fix.
+
+Use an XRInteractionManager, PolyHands and SpecsInteractor for each source. **Tools / PolySpecs / XR / Add hand rig** creates them. Existing XRDirectInteractor, XRRayInteractor, XRPokeInteractor and near/far rigs map to portable targeting rules. Verify handedness and masks. More than one interactor for the same hand, unusual ray shapes, arbitrary custom filters, input groups and locomotion providers can change behavior.
+
+- Index proximity has priority over the ray. Simple buttons accept a poke. Grabs use a pinch or a selection gesture. A second same-hand gesture can activate a selected object.
+- With a stock XR Poke Interactor, assign handedness and enable UI Interaction per hand. Hand Lab exercises native hover events, click-on-down, loss of the index tip and a 3D poke filter. The standalone implementation approximates approach, depth and angle, with a single active control per pointer. Multi-interactor arbitration and custom UI event modules need testing.
+- Keep colliders on the interactable or its children. Include disabled-at-start targets. Confirm Unity physics layers as well as XRI interaction layers.
+- Grabs support dynamic attach, two-hand scaling and rotation, sockets, hover, select, release and cancellation. Standalone movement follows the attach pose immediately. Play to Lens uses Unity’s XRI movement, transformers and smoothing.
+- XR Hands has 26 pose slots on each hand. A full SPECS input frame has 21 tracked landmarks plus five estimates for the palm and four metacarpals. Failed joints stay invalid. Radius and velocity are unavailable. A valid aim ray alone is insufficient to infer a hand skeleton.
+- SpecsGesture accepts timed masks, pinch ranges and joint distances. It can use XRHandShape or XRHandPose assets with the installed provider calibration. Pose orientation needs an XR Origin and assigned camera. Use a consistent tracking space and verify pinch thresholds after changing physical scale.
+- For scene controls use a world-space Canvas, assign the event camera and select **Tools / PolySpecs / XR / Enable spatial UI on Canvas**. Verify both near and ray input. Unity UI interaction uses XRUIInputModule and TrackedDeviceGraphicRaycaster.
+
+## Budget and verification
+
+The default budget is 23 MB in decimal units. The configured maximum is clamped to 25 MB. The compiler includes referenced assets, deduplicates exported geometry and texture data, stores quantized vertex attributes and downsizes textures. If an actual package exceeds your budget, automatic fitting retries at progressively smaller texture limits down to 64 pixels. Use a smaller budget for headroom. Strict mode treats warnings as build failures and disables automatic retries.
+
+A successful SPK check covers format, package ID, version, signature with its embedded public key, payload integrity, size and required native library. Trust in a particular signing identity is a separate check. Project edits or a fresh signing key produce different bytes. Recheck the finished artifact. Memory use, performance and store acceptance are independent of download size.
+
+## References and analogues
+
+The workflow draws on the [PolySpatial supported features](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/SupportedFeatures.html), [PolySpatial samples](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/Samples.html), [PICO Spatial samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan), [Unity demos](https://unity.com/demos), [Snap’s NDK overview](https://docs.lensstudio.com/develop/specs-ndk/overview) and [Lens project settings](https://docs.lensstudio.com/publish/project-settings-and-store-listing/configuring-project-info). See [hand gesture authoring](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/gestures/custom-gestures.html) for Unity's asset model.

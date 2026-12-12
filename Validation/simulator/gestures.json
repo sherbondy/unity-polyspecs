@@ -1,0 +1,27 @@
+{
+  "label": "gestures",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.hands",
+  "packageSha256": "f3c5268514ee96e70aed4a737ed28e408a9a117b012e5d69ccd05fe9dd4ee4e9",
+  "scriptSha256": "ca4061a68455284206bf77f418aec62663232a78008d6939e46321269d50dcc2",
+  "packageBytes": 213916,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 20,
+  "scripts": 2,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Hand Trials ready | 20 objects | 1 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates",
+    "XR hand shapes, orientation and skeleton PASS",
+    "60 frames | 20 objects"
+  ]
+}

@@ -1,0 +1,462 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using static PolySpecs.Editor.Format;
+using Object=UnityEngine.Object;
+using Debug=UnityEngine.Debug;
+
+namespace PolySpecs.Editor
+{
+    /// <summary>Unity-hosted simulation. The paired development Lens owns the visuals and sends input back.</summary>
+    [InitializeOnLoad]
+    public static class PlayToLens
+    {
+        const string Prefix="PolySpecs.Live.";
+        const string Local="ws://127.0.0.1:7568";
+        static LiveTransport connection;
+        static PlayInput pump;
+        static List<Tracked> tracked;
+        static readonly List<Material> shared=new List<Material>();
+        static double nextFrame,nextAudit;
+        static int sequence,epoch;
+        static bool treeChanged,reloading;
+        static readonly HashSet<int> members=new HashSet<int>();
+        static readonly List<GameObject> roots=new List<GameObject>();
+        static bool snapshot;
+        static string problem;
+        /// <summary>The active endpoint. Plain WebSocket is restricted to loopback.</summary>
+        public static string Endpoint=>SessionState.GetString(Prefix+"url",Local);
+        /// <summary>True while the preview transport is enabled in this editor session.</summary>
+        public static bool Enabled=>SessionState.GetBool(Prefix+"enabled",false);
+        /// <summary>True after both the Unity host and a Lens have joined the relay.</summary>
+        public static bool Paired=>connection?.Paired??false;
+        /// <summary>Human-readable connection status.</summary>
+        public static string Status=>problem??connection?.Status??"Stopped";
+        /// <summary>Count of delta frames sent after the most recent snapshot.</summary>
+        public static int Sequence=>sequence;
+        /// <summary>Number of incoming input events applied on Unity's main thread.</summary>
+        public static int Inputs {get;private set;}
+        /// <summary>Most recent full snapshot generation.</summary>
+        public static int Epoch=>epoch;
+        static string Secret(string name,int length=24){
+            string key=SessionState.GetString(Prefix+name,"");
+            if(key.Length==0){
+                using var rng=RandomNumberGenerator.Create();
+                var bytes=new byte[length];rng.GetBytes(bytes);
+                key=BitConverter.ToString(bytes).Replace("-","");
+                SessionState.SetString(Prefix+name,key);
+            }
+            return key;
+        }
+        static string LanHost=>SessionState.GetString(Prefix+"lanHost","");
+        static string LanKey=>Secret("lanKey",32);
+        /// <summary>The URL built into the development Lens. Local Wi-Fi uses a separate Lens-only port.</summary>
+        public static string LensEndpoint=>string.IsNullOrEmpty(LanHost)?Endpoint:"ws://"+LanHost+":7569";
+        /// <summary>True for a local editor with a second encrypted device listener.</summary>
+        public static bool WiFi=>!string.IsNullOrEmpty(LanHost)&&Enabled;
+        internal static bool PrivateAddress(string address)
+        {
+            if(!IPAddress.TryParse(address,out var ip)||ip.AddressFamily!=AddressFamily.InterNetwork||address!=ip.ToString())return false;
+            var p=ip.GetAddressBytes();
+            return p[0]==10||p[0]==172&&p[1]>=16&&p[1]<32||p[0]==192&&p[1]==168;
+        }
+        /// <summary>Local RFC 1918 IPv4 interfaces available to a paired Lens.</summary>
+        public static string[] LocalAddresses()
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n=>n.NetworkInterfaceType!=NetworkInterfaceType.Loopback&&n.OperationalStatus!=OperationalStatus.Down)
+                .SelectMany(n=>n.GetIPProperties().UnicastAddresses).Select(a=>a.Address.ToString())
+                .Where(PrivateAddress).Distinct().ToArray();
+        }
+        /// <summary>Start a development player for this Wi-Fi network. No external relay is needed.</summary>
+        public static void StartWiFi(string address)
+        {
+            // Loopback is available for the encrypted transport conformance test.
+            if(address!="127.0.0.1"&&!LocalAddresses().Contains(address))
+                throw new ArgumentException("Select a private IPv4 address assigned to this computer.");
+            Configure(Local,null,null,address);
+        }
+        internal static string LensKey=>Secret("lens");
+        internal static string UnityKey=>Secret("unity");
+        static PlayToLens()
+        {
+            AssemblyReloadEvents.beforeAssemblyReload+=()=>{reloading=true;Shutdown();};
+            EditorApplication.quitting+=Stop;
+            EditorApplication.playModeStateChanged+=mode=>{
+                if(mode==PlayModeStateChange.EnteredPlayMode||mode==PlayModeStateChange.EnteredEditMode)Rebind();
+                if(mode==PlayModeStateChange.ExitingPlayMode||mode==PlayModeStateChange.ExitingEditMode)Shutdown();
+            };
+            EditorApplication.delayCall+=()=>{if(!reloading&&connection==null)Rebind();};
+            EditorApplication.update+=Update;
+            EditorApplication.hierarchyChanged+=()=>treeChanged=true;
+            Undo.undoRedoPerformed+=Resync;
+        }
+        /// <summary>Launch a loopback relay, or connect to a separately configured WSS relay with credentials.</summary>
+        public static void Start(string endpoint=Local,string lensKey=null,string editorKey=null)=>Configure(endpoint,lensKey,editorKey,"");
+        static void Configure(string endpoint,string lensKey,string editorKey,string lan)
+        {
+            if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var uri)||!(endpoint==Local||uri.Scheme=="wss")||!string.IsNullOrEmpty(uri.UserInfo))
+                throw new ArgumentException("Use the loopback default or a wss:// endpoint.");
+            if(endpoint!=Local&&(string.IsNullOrEmpty(lensKey)||string.IsNullOrEmpty(editorKey)||editorKey==lensKey||
+                !new[]{lensKey,editorKey}.All(k=>System.Text.RegularExpressions.Regex.IsMatch(k,@"\A[A-Za-z0-9_-]{24,128}\z"))))
+                throw new ArgumentException("A remote development relay needs distinct 24–128 character pairing keys.");
+            bool switching=Endpoint!=endpoint||lan!=LanHost;
+            Stop();
+            if(switching)Forget();
+            SessionState.SetString(Prefix+"lanHost",lan);
+            SessionState.SetString(Prefix+"url",endpoint);
+            if(endpoint==Local)LaunchRelay();
+            else{
+                SessionState.SetString(Prefix+"lens",lensKey);
+                SessionState.SetString(Prefix+"unity",editorKey);
+            }
+            SessionState.SetBool(Prefix+"enabled",true);Rebind();
+        }
+        /// <summary>Build a development Lens paired to this session. Keep the output private and rotate keys if shared.</summary>
+        public static BuildReport BuildHost(string outputDirectory,bool package=true,string lensStudio=null,bool native=true,string extension=null)
+        {
+            if(!Enabled)throw new InvalidOperationException("Start a Play to Lens session before building its host.");
+            var options=new BuildOptions{mode=BuildMode.Live,packageId="dev.polyspecs.player",endpoint=LensEndpoint,encryptedLan=WiFi,pairingKey=WiFi?LanKey:LensKey,native=native,extension=extension??""};
+            if(!string.IsNullOrEmpty(lensStudio))options.lensStudio=lensStudio;
+            return LensBuild.Build(outputDirectory,options,package);
+        }
+        static void LaunchRelay()
+        {
+            var relay=Path.Combine(PackageRoot,"Tools~","relay.cjs");
+            var start=new ProcessStartInfo(Format.Node,"\""+relay+"\" --parent "+Process.GetCurrentProcess().Id)
+                {UseShellExecute=false,CreateNoWindow=true};
+            start.EnvironmentVariables["POLYSPECS_KEY"]=LensKey;
+            start.EnvironmentVariables["POLYSPECS_EDITOR_KEY"]=UnityKey;
+            if(!string.IsNullOrEmpty(LanHost)){
+                start.EnvironmentVariables["POLYSPECS_LAN_HOST"]=LanHost;
+                start.EnvironmentVariables["POLYSPECS_LAN_KEY"]=LanKey;
+            }
+            using var process=Process.Start(start)??throw new IOException("Install Node 20 or later and set POLYSPECS_NODE.");
+            SessionState.SetInt(Prefix+"pid",process.Id);
+            SessionState.SetString(Prefix+"start",process.StartTime.ToUniversalTime().Ticks.ToString());
+        }
+        /// <summary>Stop the bridge and its own relay. Reusable pairing credentials last only for this editor session.</summary>
+        public static void Stop()
+        {
+            SessionState.SetBool(Prefix+"enabled",false);
+            Shutdown();
+            if(pump)Object.DestroyImmediate(pump.gameObject);
+            int pid=SessionState.GetInt(Prefix+"pid",0);
+            if(pid>0)try
+            {
+                using var proc=Process.GetProcessById(pid);
+                if(proc.StartTime.ToUniversalTime().Ticks.ToString()==SessionState.GetString(Prefix+"start","")&&
+                   proc.ProcessName.IndexOf("node",StringComparison.OrdinalIgnoreCase)>=0){
+                    proc.Kill();
+                    proc.WaitForExit(1000);
+                }
+            }
+            catch(ArgumentException){}
+            catch(InvalidOperationException){}
+            SessionState.SetInt(Prefix+"pid",0);
+            problem=null;
+        }
+        /// <summary>Stop any connection, invalidate both keys and require a new development Lens.</summary>
+        public static void RotateKeys()
+        {
+            Stop();Forget();
+        }
+        static void Forget(){
+            foreach(var key in new[]{"lens","unity","lanKey","lanHost"})SessionState.EraseString(Prefix+key);
+        }
+        static void Shutdown()
+        {
+            connection?.Dispose();connection=null;
+            LensBridge.OnSend-=Send;
+            SpatialInput.Reset();tracked=null;
+        }
+        static void Rebind()
+        {
+            if(!Enabled)return;
+            if(pump)pump.BeforeUpdate=Drain;
+            if(connection==null)connection=new LiveTransport(Endpoint,UnityKey);
+            LensBridge.OnSend-=Send;LensBridge.OnSend+=Send;
+            if(Application.isPlaying&&!pump)
+            {
+                var go=new GameObject("PolySpecs Input"){hideFlags=HideFlags.HideAndDontSave};
+                Object.DontDestroyOnLoad(go);pump=go.AddComponent<PlayInput>();pump.BeforeUpdate=Drain;
+            }
+            Resync();
+        }
+        /// <summary>Send a complete replacement snapshot on the next connected update.</summary>
+        public static void Resync(){snapshot=true;problem=null;}
+        static void Send(string topic,string value)
+        {
+            if(connection!=null&&connection.Pending<128)
+                connection.Send(JsonConvert.SerializeObject(new{v=1,t="message",topic,value}));
+        }
+        static readonly Pose[] handFrame=new Pose[SpecsHands.JointCount];
+        static Vector3 Point(JToken array,int i=0)=>new Vector3((float)array[i],(float)array[i+1],(float)array[i+2]);
+        static Quaternion Orientation(JToken array,int i=0)=>new Quaternion((float)array[i],(float)array[i+1],(float)array[i+2],(float)array[i+3]);
+        static void Spatial(JObject m)
+        {
+            var slot=(SpatialSource)(int)m["slot"];
+            if((bool?)m["cancel"]==true){SpatialInput.Cancel(slot);return;}
+            var ray=m["ray"];
+            if(slot!=SpatialSource.Touch)
+            {
+                var joints=m["joints"];
+                uint mask=(uint)m["mask"];
+                if(mask==0)SpecsHands.Lost(slot);
+                else{
+                    for(int i=0;i<handFrame.Length;i++)
+                        handFrame[i]=new Pose(Point(joints,i*7),Orientation(joints,i*7+3));
+                    SpecsHands.Submit(slot,handFrame,mask,(uint)m["estimated"]);
+                }
+            }
+            int id=(int)m["id"];
+            var item=id!=0?tracked?.Find(o=>o.id==id):null;
+            var go=item!=null&&item.t?item.t.gameObject:null;
+            bool held=(bool)m["held"];
+            if(held&&go&&!SpatialInput.Get(slot).Held&&go.TryGetComponent<Button>(out var btn)&&btn.isActiveAndEnabled&&btn.IsInteractable())
+                btn.onClick.Invoke();
+            SpatialInput.Submit(slot,(SpatialMode)(int)m["mode"],new Vector2((float)m["x"],(float)m["y"]),
+                new Ray(Point(ray),Point(ray,3)),Point(m["point"]),Orientation(m["rotation"]),go,held,(float)m["strength"]);
+        }
+        static void Drain()
+        {
+            if(connection==null)return;
+            while(connection!=null&&connection.Receive(out var m))
+            {
+                switch((string)m["t"])
+                {
+                    case "ready":case "resync":Resync();break;
+                    case "waiting":SpatialInput.Reset();break;
+                    case "message":LensBridge.Receive((string)m["topic"],(string)m["value"]);break;
+                    case "surface":
+                        if(m["hit"] is JArray hit&&hit.Count==6)SpecsSurface.Submit(Point(hit),Point(hit,3));
+                        else SpecsSurface.Clear();
+                        break;
+                    case "spatial":
+                        if(Application.isPlaying&&!EditorApplication.isPaused){Spatial(m);Inputs++;}
+                        break;
+                    case "input":
+                        if(!Application.isPlaying||EditorApplication.isPaused)break;
+                        var pointer=new Vector2((float)m["x"],(float)m["y"]);
+                        bool pressed=(bool)m["held"];
+                        int target=(int)m["id"];
+                        if(pressed&&!SpecsInput.Held&&target!=0&&tracked!=null)
+                        {
+                            var item=tracked.Find(o=>o.id==target);
+                            if(item!=null&&item.t&&item.t.TryGetComponent<Button>(out var button)&&button.isActiveAndEnabled&&button.IsInteractable())
+                                button.onClick.Invoke();
+                        }
+                        SpecsInput.Submit(pointer,pressed);Inputs++;break;
+                }
+            }
+        }
+        static double nextHealthCheck;
+        static void Update()
+        {
+            if(Enabled&&Endpoint==Local&&EditorApplication.timeSinceStartup>=nextHealthCheck)
+            {
+                nextHealthCheck=EditorApplication.timeSinceStartup+2;
+                bool alive=false;
+                int pid=SessionState.GetInt(Prefix+"pid",0);
+                try{
+                    using var proc=Process.GetProcessById(pid);
+                    alive=!proc.HasExited&&proc.StartTime.ToUniversalTime().Ticks.ToString()==SessionState.GetString(Prefix+"start","");
+                }
+                catch(ArgumentException){}
+                catch(InvalidOperationException){}
+                if(!alive){
+                    Stop();
+                    problem="Relay stopped. Check Node, port 7568 and the selected network.";
+                    Debug.LogWarning("PolySpecs • "+problem);
+                    return;
+                }
+            }
+            // A compile can clear a queued delayCall while Unity is restoring
+            // the layout. Recover on a stable frame after the domain reload.
+            if(connection==null)
+            {
+                if(!reloading&&Enabled&&!EditorApplication.isCompiling&&!EditorApplication.isUpdating&&
+                    Application.isPlaying==EditorApplication.isPlayingOrWillChangePlaymode)Rebind();
+                if(connection==null)return;
+            }
+            if(!Application.isPlaying||EditorApplication.isPaused||!pump)Drain();
+            double now=EditorApplication.timeSinceStartup;
+            if(!Paired||connection==null||connection.Pending>4||now<nextFrame||problem!=null)return;
+            nextFrame=now+1.0/30;
+            try
+            {
+                if(snapshot||tracked==null){Snapshot();return;}
+                bool audit=now>=nextAudit;
+                if(audit)nextAudit=now+.5;
+                if(treeChanged||audit)
+                {
+                    treeChanged=false;
+                    if(!MatchesHierarchy()){Resync();return;}
+                }
+                var changes=new JArray();
+                foreach(var item in tracked)
+                {
+                    if(!item.t||item.StructureChanged(audit)){Resync();return;}
+                    var change=item.Change();
+                    if(change!=null)changes.Add(change);
+                }
+                if(changes.Count==0)return;
+                var frame=new JObject{{"v",1},{"t","frame"},{"e",epoch},{"s",++sequence},{"changes",changes}};
+                string json=frame.ToString(Formatting.None);
+                if(json.Length>64000){Resync();return;}
+                connection.Send(json);
+            }
+            catch(Exception ex){problem=ex.Message;Debug.LogWarning("PolySpecs live preview stopped updating. "+problem);}
+        }
+        static bool MatchesHierarchy()
+        {
+            int count=0;
+            bool Check(Transform t)
+            {
+                if(!SceneCompiler.VisibleInTree(t,!members.Contains(t.gameObject.GetInstanceID())))return true;
+                if(!members.Contains(t.gameObject.GetInstanceID()))return false;
+                count++;
+                for(int i=0;i<t.childCount;i++)if(!Check(t.GetChild(i)))return false;
+                return true;
+            }
+            for(int i=0;i<SceneManager.sceneCount;i++)
+            {
+                var scene=SceneManager.GetSceneAt(i);
+                if(!scene.isLoaded)continue;
+                scene.GetRootGameObjects(roots);
+                foreach(var item in roots)if(!Check(item.transform))return false;
+            }
+            roots.Clear();
+            return count==members.Count;
+        }
+        static void Snapshot()
+        {
+            snapshot=false;
+            var report=new BuildReport();
+            var scene=new SceneCompiler(new BuildOptions{mode=BuildMode.Live,textureLimit=256},report);
+            scene.Capture();
+            if(report.Failed)throw new InvalidOperationException(report.issues.First(i=>i.severity=="error").message);
+            tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache)).ToList();
+            members.Clear();
+            foreach(var item in tracked)members.Add(item.id);
+            treeChanged=false;sequence=0;epoch++;
+            var json=scene.data.ToString(Formatting.None);
+            if(json.Length>32*1024*1024)throw new InvalidDataException("Live scene exceeds 32 Mi characters. Reduce geometry or add PolyIgnore.");
+            const int chunk=32768;
+            int count=(json.Length+chunk-1)/chunk;
+            for(int i=0;i<count;i++)
+            {
+                string part=json.Substring(i*chunk,Math.Min(chunk,json.Length-i*chunk));
+                connection.Send(JsonConvert.SerializeObject(new{v=1,t="chunk",e=epoch,i,n=count,data=part},
+                    new JsonSerializerSettings{StringEscapeHandling=StringEscapeHandling.EscapeNonAscii}));
+            }
+        }
+        sealed class Tracked
+        {
+            internal readonly Transform t;
+            internal readonly int id;
+            readonly int components;
+            readonly Transform parent;
+            readonly Renderer renderer;
+            readonly MeshFilter mesh;
+            readonly Mesh original;
+            readonly SkinnedMeshRenderer skin;
+            readonly SpriteRenderer sprite;
+            readonly Image image;
+            readonly Sprite source;
+            readonly Dictionary<Sprite,int> sprites;
+            readonly RectTransform rect;
+            readonly CanvasGroup group;
+            readonly Canvas canvas;
+            readonly Graphic graphic;
+            readonly RawImage raw;
+            Rect lastRect,lastUv;
+            float alpha=1,fill=1;
+            bool canvasEnabled=true;
+            int imageId=-1,order;
+            readonly TextMesh text;
+            readonly TMP_Text tmp;
+            readonly Text ui;
+            readonly Light light;
+            readonly string name;
+            readonly List<Color> colors=new List<Color>();
+            Vector3 p,s;Quaternion q;bool on,visible,fx,fy,lit;
+            string label; Color tint,lightColor;float intensity;
+            internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog)
+            {
+                sprites=spriteCatalog;
+                rect=t as RectTransform;group=t.GetComponent<CanvasGroup>();canvas=t.GetComponent<Canvas>();
+                graphic=t.GetComponent<Graphic>();raw=graphic as RawImage;
+                this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=t.gameObject.GetComponentCount();parent=t.parent;
+                renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
+                sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.sprite:null;
+                text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
+                Change();
+            }
+            internal bool StructureChanged(bool audit)=>t.parent!=parent||
+                audit&&(t.gameObject.GetComponentCount()!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.sprite!=source);
+            internal JArray Change()
+            {
+                var pos=t.localPosition;var scale=t.localScale;var rot=t.localRotation;
+                bool show=t.gameObject.activeSelf,draw=graphic?graphic.enabled:renderer?renderer.enabled:true;
+                bool dirty=p!=pos||s!=scale||q!=rot||show!=on||draw!=visible;
+                p=pos;s=scale;q=rot;on=show;visible=draw;
+                string str=text?text.text:tmp?tmp.text:ui?ui.text:null;
+                Color color=text?text.color:tmp?tmp.color:ui?ui.color:Color.white;
+                if(label!=str||tint!=color){dirty=true;label=str;tint=color;}
+                if(rect)
+                {
+                    float nextAlpha=group&&group.enabled?group.alpha:1;
+                    float nextFill=image?image.fillAmount:1;
+                    Rect nextUv=raw?raw.uvRect:default;
+                    bool nextCanvas=!canvas||canvas.enabled;
+                    if(lastRect!=rect.rect||alpha!=nextAlpha||fill!=nextFill||lastUv!=nextUv||canvasEnabled!=nextCanvas)
+                    {dirty=true;lastRect=rect.rect;alpha=nextAlpha;fill=nextFill;lastUv=nextUv;canvasEnabled=nextCanvas;}
+                }
+                if(sprite||image||raw)
+                {
+                    var c=sprite?sprite.color:graphic.color;
+                    if(sprite){
+                        int index=sprite.sprite&&sprites.TryGetValue(sprite.sprite,out int found)?found:-1;
+                        if(index!=imageId||order!=sprite.sortingOrder){dirty=true;imageId=index;order=sprite.sortingOrder;}
+                    }
+                    if(colors.Count==0)colors.Add(c);
+                    if(c!=colors[0]){colors[0]=c;dirty=true;}
+                    if(sprite&&(fx!=sprite.flipX||fy!=sprite.flipY)){fx=sprite.flipX;fy=sprite.flipY;dirty=true;}
+                }
+                else if(renderer&&!text&&!tmp)
+                {
+                    renderer.GetSharedMaterials(shared);
+                    for(int i=0;i<shared.Count;i++)
+                    {
+                        var mat=shared[i];
+                        var c=mat&&mat.HasProperty("_BaseColor")?mat.GetColor("_BaseColor"):mat&&mat.HasProperty("_Color")?mat.GetColor("_Color"):Color.white;
+                        if(colors.Count<=i)colors.Add(c);
+                        if(colors[i]!=c){colors[i]=c;dirty=true;}
+                    }
+                }
+                if(light&&(lightColor!=light.color||intensity!=light.intensity||lit!=light.enabled))
+                {lightColor=light.color;intensity=light.intensity;lit=light.enabled;dirty=true;}
+                if(!dirty)return null;
+                return new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
+                    light?V(lightColor):null,intensity,lit,fx,fy,
+                    sprite?new JArray(imageId,order):null,
+                    rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled):null,
+                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null);
+            }
+        }
+    }
+}

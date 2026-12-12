@@ -1,0 +1,20 @@
+- !<Material/5780107f-6d76-58c1-9b8b-fd72f9999ac6>
+  PackagePath: ""
+  PassesInfo:
+    - !<own> fc5bc99d-529d-571c-9fa3-b34b27bdb8f1
+- !<PassInfo/fc5bc99d-529d-571c-9fa3-b34b27bdb8f1>
+  CachedProperties: []
+  DepthWrite: true
+  DepthTest: true
+  DepthFunction: LessEqual
+  TwoSided: true
+  ColorMask: {x: true, y: true, z: true, w: true}
+  CullMode: Back
+  InstanceCount: 1
+  Defines: [ENABLE_BASE_TEX]
+  BlendMode: Normal
+  Properties:
+    baseColor:
+      typeIdx: 5
+      value: {x: 1, y: 1, z: 1, w: 1}
+  Pass: !<reference> a44d7b3f-9aad-5aac-b49a-163c4846edea

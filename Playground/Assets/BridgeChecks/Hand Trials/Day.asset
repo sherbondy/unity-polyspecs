@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c2592c14e6ac4c9f9df9fe40395c5c6, type: 3}
+  m_Name: Day
+  m_EditorClassIdentifier: PolySpecs.Checks::PolySpecs.Checks.PoseProfile
+  other: {fileID: 11400000, guid: 1a41138eec16a4d84a530b103913cb1c, type: 2}
+  shape: {fileID: 11400000, guid: f46f69b7aa7f24970a6f4ed0828f0354, type: 2}
+  offsets: 050000000a000000
+  started: 1

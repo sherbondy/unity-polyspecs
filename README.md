@@ -1,0 +1,65 @@
+# Unity PolySpecs
+
+Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
+
+[Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+
+<p>
+  <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
+  <img src="docs/public/images/orbit-start.jpg" width="32%" alt="The same orbital sockets in Lens Studio">
+  <img src="docs/public/images/trail-start.jpg" width="32%" alt="Lantern Trail in the SPECS preview">
+</p>
+
+## Run a sample
+
+1. Clone this repository. In Unity Hub, add the **Playground** directory. Use Unity **6000.2.6f2** for the tested configuration. Allow the Package Manager to resolve the dependencies.
+2. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Use **Tools / PolySpecs / XR / Hands Simulator** in Play Mode. Choose a hand, aim at a planet and pinch. Move to the orbit with the matching color, then release.
+3. Exit Play Mode. Install **Lens Studio 5.25.2** and Node.js **22.12+**. Open **Tools / PolySpecs / Build and Preview**. Select **Analyze**, address any errors, then **Build SPK**. The macOS exporter uses the Lens Studio command-line interface. Set `POLYSPECS_NODE` if Unity cannot find Node.
+4. Open the generated **Project/PolySpecs.esproj** in Lens Studio. Set the preview device to **SPECS 27**. Drag the planets into the rings. For glasses, follow Snap’s [connection](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) and [send](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) instructions.
+
+The development SPK is signed with a temporary key. Treat a successful report as a check of those exact bytes and their integrity. Use your own signing process for release, check the final artifact again and meet Snap's review requirements. Orbit Foundry and Lantern Trail have run on physical glasses. See the [device notes](Validation/device.md) for the hand-placement fix and remaining checks.
+
+### Install in another project
+
+Run `python3 tools/pack.py` from the repository root. Open **Window / Package Management / Package Manager**, use **Install package from tarball**, then install the files in **Builds/Unity** in this order.
+
+| Package | Use |
+| --- | --- |
+| [com.polyspecs.bridge](Playground/Packages/com.polyspecs.bridge) | Scene and script compiler, Lens runtime, NDK helpers, build checks and live player |
+| [com.polyspecs.xr](Playground/Packages/com.polyspecs.xr) | XRI 3.7, XR Hands 1.10 provider, interaction rig, gestures, tracked UI and editor simulation |
+| [com.polyspecs.samples](Playground/Packages/com.polyspecs.samples) | Generate an editable game from **Tools / PolySpecs / Samples** |
+
+For a standalone game, start with a URP scene, one main camera and a **PolyVolume**. Use **Tools / PolySpecs / XR / Add hand rig** for the two hands and touch input. Keep your source assets in Unity. The exporter includes only assets it can reach and translates supported C# methods to local JavaScript. It uses Lens Studio’s rendering, tracking and storage APIs. No Unity player, CLR, Unity project files or C# assemblies go into the SPK.
+
+**Play to Lens** runs the original C# in the Unity Editor. A dedicated Lens renders the scene, receives changes and returns input. This lets you try gameplay that depends on unsupported libraries while working toward a portable build. Visual, hardware and latency limits still apply. [Pair your device](Manual/Player.md).
+
+### Choose a game
+
+| Game | What to try |
+| --- | --- |
+| Orbit Foundry | Grab, rotate or scale with two hands. Drop into a socket. Hold a right-hand V to toggle paths. |
+| Hand Lab | Poke native UI and 3D controls, toggle right-hand UI and compare tracked and estimated XR Hands joints. |
+| Lantern Trail | Guide a fox over six floating islands. Watch the skinned tail and camera follow. |
+| Signal Garden | Echo the order in which five flowers light up. Compare inferred and tracked hand joints. |
+| Cloud Post | Set up a flight with a world-space panel, a slider and dropdown choices. |
+| Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
+| Prism Relay | Time a primary press inside a moving gate and save your best score. |
+
+## Compatibility and budget
+
+Standalone builds support a [documented subset](Manual/Compatibility.md). A feature passing a component trial does not imply that its original project runs unchanged. The [test report](Validation/README.md) separates scene inspection, compiled gameplay, signed packages, simulator runs and physical-device testing.
+
+The default budget is **23,000,000 bytes**. If an export is too large, the builder can retry with smaller texture dimensions. It never changes your Unity textures. An oversized or invalid SPK fails the build. Some projects need content changes to fit the hard limit of **25,000,000 bytes**. A project-only export has no size certification.
+
+## Work on the bridge
+
+```sh
+npm ci
+npm test
+node tools/bundle-relay.mjs
+python3 tools/pack.py
+```
+
+The [validation guide](Validation/README.md) covers Editor checks, native libraries, recorded comparisons and source pins. Read [security notes](SECURITY.md) before opening third-party projects or sharing a player.
+
+MIT for PolySpecs code and samples. See [third-party notices](THIRD_PARTY_NOTICES.md). Unity, Snap and PICO are independent of this project.

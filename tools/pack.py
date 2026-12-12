@@ -1,0 +1,69 @@
+"""Create reproducible Unity Package Manager .tgz files with all runtime subtrees."""
+from pathlib import Path
+import argparse
+import gzip
+import hashlib
+import io
+import json
+import os
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGES = ROOT / "Playground" / "Packages"
+ORDER = ("bridge", "xr", "samples")
+EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
+FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
+REQUIRED = {
+    "bridge":["Editor/LensBuild.cs", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
+              "Lens~/PolySpecs.esproj", "Lens~/Assets/Stage.scene", "Lens~/Assets/Stage.scene.meta",
+              "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
+              "Tools~/verify.cjs", "Tools~/relay.cjs", "Tools~/ws-LICENSE.txt", "Tools~/lan.js",
+              "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
+              "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
+    "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs"],
+    "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs"]
+}
+
+def pack(key, target, versions):
+    source = PACKAGES / ("com.polyspecs." + key)
+    info = json.loads((source / "package.json").read_text())
+    assert source.name == info["name"]
+    for name,version in info.get("dependencies",{}).items():
+        if name.startswith("com.polyspecs.") and versions.get(name)!=version:
+            raise ValueError(f"Check dependency {name} in {source.name}")
+    versions[source.name] = info["version"]
+    path=target/(source.name+"-"+info["version"]+".tgz")
+    data=io.BytesIO()
+    with gzip.GzipFile(fileobj=data,mode="wb",mtime=0) as gz, tarfile.open(fileobj=gz,mode="w",format=tarfile.PAX_FORMAT) as tar:
+        for f in sorted(source.rglob("*")):
+            rel=f.relative_to(source)
+            if f.name in EXCLUDE:continue
+            if f.is_symlink() or FORBIDDEN.intersection(rel.parts) or f.suffix.lower() in {".pfx",".pem",".key",".spk",".log"}:
+                raise ValueError(f"Check unexpected local file {rel}")
+            if not f.is_file():continue
+            if rel.parts[0] in ("Editor","Runtime") and f.suffix in (".cs",".asmdef") and not Path(str(f)+".meta").is_file():
+                raise ValueError(f"Import in Unity to generate metadata for {rel}")
+            content=f.read_bytes()
+            item=tarfile.TarInfo("package/"+rel.as_posix())
+            item.mode=0o755 if f.suffix==".sh" else 0o644
+            item.size=len(content)
+            tar.addfile(item,io.BytesIO(content))
+    data.seek(0)
+    with tarfile.open(fileobj=data,mode="r:gz") as check:
+        for required in REQUIRED[key]:check.getmember("package/"+required)
+    body=data.getvalue()
+    path.write_bytes(body)
+    return dict(name=source.name,version=info["version"],file=path.name,bytes=len(body),sha256=hashlib.sha256(body).hexdigest())
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",type=Path,default=ROOT/"Builds"/"Unity")
+    target=parser.parse_args().output.resolve()
+    target.mkdir(parents=True,exist_ok=True)
+    versions={}
+    artifacts=[pack(key,target,versions) for key in ORDER]
+    (target/"packages.json").write_text(json.dumps(artifacts,indent=2)+"\n")
+    (target/"SHA256SUMS").write_text("".join(a["sha256"]+"  "+a["file"]+"\n" for a in artifacts))
+    for a in artifacts: print(a["file"],a["bytes"],a["sha256"][:16])
+
+if __name__=="__main__":main()

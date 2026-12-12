@@ -1,0 +1,27 @@
+{
+  "label": "pointer",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.pointer",
+  "packageSha256": "b82a4424313bca3826c03fb8520a62d658a2fb260fea0940e50bad86c1282deb",
+  "scriptSha256": "90f0e10f2f5bd38957b3e41bcab653aa8dce8cd2120a1454bff6dc29791b9eca",
+  "packageBytes": 317440,
+  "signatureVerified": true,
+  "meshCount": 27,
+  "triangles": 5384,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 174,
+  "scripts": 5,
+  "methods": 24,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Orbit Foundry ready | 174 objects | 19 meshes | 24 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments",
+    "Hand ray + hover + pinch + approach + poke + loss + V PASS",
+    "60 frames | 174 objects"
+  ]
+}

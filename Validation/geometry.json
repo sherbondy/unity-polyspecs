@@ -1,0 +1,68 @@
+{
+  "rays": 1440,
+  "contacts": 1048,
+  "skin2D": 0.01,
+  "disagreements": 0,
+  "types": {
+    "BoxCollider": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.000004006446322257773,
+      "maxPointError": 0.000004229410378382131,
+      "minNormalAlignment": 0.9999998656567503,
+      "contacts": 347,
+      "contactAgreement": 347,
+      "maxDepthError": 0.000007916777269301178
+    },
+    "SphereCollider": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.0000049133701902626115,
+      "maxPointError": 0.0000024320995155133198,
+      "minNormalAlignment": 0.9999998987656373,
+      "contacts": 353,
+      "contactAgreement": 353,
+      "maxDepthError": 0.0000024583224992325015
+    },
+    "CapsuleCollider": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.000018593968302837993,
+      "maxPointError": 0.000008196005511975109,
+      "minNormalAlignment": 0.9999998833452817,
+      "contacts": 348,
+      "contactAgreement": 348,
+      "maxDepthError": 0.000011079061737695461
+    },
+    "BoxCollider2D": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.0000035618128593206677,
+      "maxPointError": 0.000004312030178665888,
+      "minNormalAlignment": 0.9999999244111145,
+      "contacts": 0,
+      "contactAgreement": 0,
+      "maxDepthError": 0
+    },
+    "CircleCollider2D": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.0002157884154989631,
+      "maxPointError": 0.000004824888096971564,
+      "minNormalAlignment": 0.9999998977222442,
+      "contacts": 0,
+      "contactAgreement": 0,
+      "maxDepthError": 0
+    },
+    "CapsuleCollider2D": {
+      "rays": 240,
+      "hitAgreement": 240,
+      "maxDistanceError": 0.000003990900042660783,
+      "maxPointError": 0.00000502713592403551,
+      "minNormalAlignment": 0.9999998385844853,
+      "contacts": 0,
+      "contactAgreement": 0,
+      "maxDepthError": 0
+    }
+  }
+}

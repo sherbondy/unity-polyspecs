@@ -1,0 +1,4097 @@
+[
+  {
+    "externalGUIDs": 37,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 84,
+    "path": "Assets/Scenes/Entry.unity",
+    "prefabs": 1,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 53,
+    "sha256": "775f671372131f87256f2d7996d29c74817966faf6c1696f8a11596b79f2526d"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 18,
+    "path": "Assets/Scenes/Rooms/BirdandBlocks.unity",
+    "prefabs": 3,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 30,
+    "sha256": "4e35c86ce9995a49d5f6dac934487de454dcff2641dbb818b547d66e34e6fccd"
+  },
+  {
+    "externalGUIDs": 27,
+    "meshes": {
+      "Cube": 14
+    },
+    "objects": 27,
+    "path": "Assets/Scenes/Rooms/RobotRunner.unity",
+    "prefabs": 4,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 15,
+    "sha256": "f01170718816f3bab4e30af85e0897b97f049aae5d2eaa92fdd45ea5c4ac1b9c"
+  },
+  {
+    "externalGUIDs": 36,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 45,
+    "path": "Assets/Scenes/Rooms/SpatialUI.unity",
+    "prefabs": 5,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 53,
+    "sha256": "0b9676585c495c5203bae44657dc172ab099d437809c6ea5f39cb3d6aff86364"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 9,
+      "Plane": 1
+    },
+    "objects": 28,
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scenes/24 - Surface Shader Example.unity",
+    "prefabs": 0,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 12,
+    "sha256": "ab9a5656b3914249c0e806b2ca7f8349f38eb2b51e5910b182148e0effc4376d"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 4,
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scenes/Benchmark (Floating Text).unity",
+    "prefabs": 0,
+    "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+    "scripts": 3,
+    "sha256": "fcb878e08ccd7df8361b9cb1a0c86fcf9d72547c3904b1d9247bd6bc9d5243d1"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 10
+    },
+    "objects": 16,
+    "path": "Assets/Scenes/Obstacles.unity",
+    "prefabs": 5,
+    "project": "SebLague/Boids",
+    "scripts": 1,
+    "sha256": "ca193ef574b76fe4af89a2bb597b37ee4595e900df0390245e9b21fe2789c58c"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Sphere": 5
+    },
+    "objects": 10,
+    "path": "Assets/PathCreator/Examples/Scenes/Generate Path.unity",
+    "prefabs": 0,
+    "project": "SebLague/Path-Creator",
+    "scripts": 3,
+    "sha256": "a129e76e63f4174fc7d216520effd219492e384cafd871158dca508fe6573567"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 21
+    },
+    "objects": 25,
+    "path": "Assets/PathCreator/Examples/Scenes/Object Placement.unity",
+    "prefabs": 0,
+    "project": "SebLague/Path-Creator",
+    "scripts": 2,
+    "sha256": "edcd8cf288573ec00877c24d0f8dc620a9e701ba86865d84a31eed978ceb47a4"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 6,
+    "path": "Assets/PathCreator/Examples/Scenes/Path as Prefab.unity",
+    "prefabs": 0,
+    "project": "SebLague/Path-Creator",
+    "scripts": 1,
+    "sha256": "7992e52e631339063ca9db8a4df5fc6085ce278d7276d468a7866bd6fda2764a"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 9,
+    "path": "Advanced/Addressable Variants/Assets/Scenes/TextureScalerScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 11,
+    "sha256": "82359f2553bf778e25ed23e77d7ad0d2033891da4d88f887db1067182e1ec878"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 26,
+    "path": "Advanced/On-Demand Resources/Assets/Scenes/LoaderAdr.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 22,
+    "sha256": "548ca71e5c663e29477053e105f32672fc528dc2f5209371226e62873c2bb2a9"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "Basic/Basic AssetReference/Assets/Scenes/FilteredReferences.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 3,
+    "sha256": "8beec799c9ae9529a205cf961f056cb8f0b42d1ad5ea55afa46f854c9de4be41"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 11,
+    "path": "Basic/Scene Loading/Assets/Scenes/Foundation.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 16,
+    "sha256": "afede33474a135ab09b3829fd7f766a2e1e0a770856fff9e6fe10b9510043deb"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 6,
+    "path": "Basic/Scene Loading/Assets/Scenes/ItemScenes/balls.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 0,
+    "sha256": "4eadd6136a7dd2ab1cb826df93c30000a5b98d0faa64c8e69a5a6bd1332a6453"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 4
+    },
+    "objects": 6,
+    "path": "Basic/Scene Loading/Assets/Scenes/ItemScenes/boxes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 0,
+    "sha256": "9d0666055394edafbe1efe22931eb6590866327b8e24ba736d674c833c108046"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Capsule": 4
+    },
+    "objects": 6,
+    "path": "Basic/Scene Loading/Assets/Scenes/ItemScenes/pills.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 0,
+    "sha256": "6cecb091b593b0af4be7dfec6d50b33d2d45775558ddb4aa79108bbe092a358f"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Quad": 2
+    },
+    "objects": 18,
+    "path": "Basic/SpaceShooter/Assets/SpaceShooter.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/Addressables-Sample",
+    "scripts": 11,
+    "sha256": "b0f3c9f2efe5a12cf98f3b29fef39a56300e801a76ec2c8bc5243b9b8484b9f7"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "Assets/scenes/Testing/VegetationShader.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/BoatAttack",
+    "scripts": 5,
+    "sha256": "edf9982a1f54f7ec008d0302a315b786808e1bc087f07714127823bf1242dfb9"
+  },
+  {
+    "externalGUIDs": 16,
+    "meshes": {
+      "Capsule": 4,
+      "Cube": 21,
+      "Cylinder": 1,
+      "Plane": 2
+    },
+    "objects": 30,
+    "path": "Assets/scenes/Testing/Water.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/BoatAttack",
+    "scripts": 29,
+    "sha256": "c73f560d93c32f56f00fe47fe0616a4aca4ead99bb0c36011ad45ce6c96bd42d"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 4,
+      "Plane": 2
+    },
+    "objects": 9,
+    "path": "Assets/scenes/Testing/3Dskybox/skyboxTest.unity",
+    "prefabs": 12,
+    "project": "Unity-Technologies/BoatAttack",
+    "scripts": 2,
+    "sha256": "70c7906b1e5d5878a12a9f89100df5bc318203957c5280fe0596138cf098a876"
+  },
+  {
+    "externalGUIDs": 20,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "Assets/Scenes/animationtest.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 8,
+    "sha256": "26eb8c4d74d1a57573c8a3f74fad7674f657d64030a22e79c31e12968f648829"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 6,
+    "path": "Assets/Scenes/distortion_test00.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 4,
+    "sha256": "cb83e9582c66e8bd509fbd56b8006a0990833e67a7f47292dd65560de1a1b868"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 5,
+    "path": "Assets/Scenes/effect_test00.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 3,
+    "sha256": "8a26f71ba81df970cb94f60d6ac7b8ef9f362f9329aa21109dbca0dbd39ed52c"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 4,
+    "path": "Assets/Scenes/joint_test00.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 7,
+    "sha256": "cd483b6925c536821eea2d3f63d0e74aae1f55abcef69dc0f503ade29f3509af"
+  },
+  {
+    "externalGUIDs": 43,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 17,
+    "path": "Assets/Scenes/main.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 28,
+    "sha256": "645cf98d4ad6790f74f6ac3c4cd139cbfbaab477536f07b230334ded9c8d6302"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 9,
+    "path": "Assets/Scenes/physicstest00.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 9,
+    "sha256": "62d13a99341ed307af3e44fc9d4c56ff0a07d2dc21a7c68f8766a432bf4922a2"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 1
+    },
+    "objects": 6,
+    "path": "Assets/Scenes/physicstest01.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 6,
+    "sha256": "e55fad0f37cdd238c8ba9abbfc5a4701cba8909771dce47348c6f8a8b2e635ca"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 7
+    },
+    "objects": 12,
+    "path": "Assets/Scenes/trail_test01.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 18,
+    "sha256": "a42f04ea9babf40bbeb7171ec6d51a48880791431499a4aadf2652572f3be500"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/fighter_test01/obstacle.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 1,
+    "sha256": "d10192c06eb78859ba57cd7348c72735f4ce0bb64a125366494b0e67d9d29fed"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/hexped_test00/ground.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 1,
+    "sha256": "6d876893d9e4c14bca4b72eb05153d5d331f9ce6b1c8876ccd5b172fe8db23d1"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/hexped_test02/Cube.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 3,
+    "sha256": "456fdf3e8046dd67716d76e909a6c6875f4a6b6aca080350b38f83629ca0462c"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/main/Cube.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 1,
+    "sha256": "706b4471e827ee51ea7642be7647b252e3e3b17e945584956f36f5ed5ce8c0e1"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/missile_test00/Cube.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 1,
+    "sha256": "5e73597546de12a7afa7d03af808d94715a38e2d2dd3fd5f771945ea6f11a885"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/physicstest00/Sphere.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 2,
+    "sha256": "a4c3fea86a09e493ca8b045fb92848eecd6a15e0d713f9fe1f7feb441bba7b85"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 5
+    },
+    "objects": 5,
+    "path": "Assets/Scenes/physicstest02/Cube (1).unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 5,
+    "sha256": "230df10fdde43becc619be34d71e05ad8c97e3ef297759399a6211e8c6d3deed"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/terrain_test00/Sphere.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 1,
+    "sha256": "139a5f3f9d9837b062a5b3feffb245dc96dce5485e95932302c8e7725ed1c4db"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 16
+    },
+    "objects": 16,
+    "path": "Assets/Scenes/terrain_test01/Sphere (15).unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 16,
+    "sha256": "60f4ccdbb8118c8a493e09e1fa549562b6419eed258bda17c147c9f090d3118b"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Assets/Scenes/terrain_test04/Cube.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+    "scripts": 3,
+    "sha256": "9618d51362263f37bdc4bfdb31b8a31621c1f8fca4522ece6edbe3db21fe2b72"
+  },
+  {
+    "externalGUIDs": 70,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 237,
+    "path": "Assets/Scenes/Main.unity",
+    "prefabs": 22,
+    "project": "Unity-Technologies/EndlessRunnerSampleGame",
+    "scripts": 323,
+    "sha256": "50e475609c49a16b8c8a9cbb40f6a5b4ed7d9c34e79814a0c0789db44db1f2a4"
+  },
+  {
+    "externalGUIDs": 23,
+    "meshes": {
+      "Plane": 3,
+      "Sphere": 1
+    },
+    "objects": 18,
+    "path": "Dots101/ContentManagement101/Assets/2. WeakSceneLoading/Subscenes/HighFidelitySubscene.unity",
+    "prefabs": 31,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "d17b9216201817097424d312b4a11d40504fb315c830385d74697fb473ac3624"
+  },
+  {
+    "externalGUIDs": 30,
+    "meshes": {
+      "Plane": 3,
+      "Sphere": 1
+    },
+    "objects": 18,
+    "path": "Dots101/ContentManagement101/Assets/2. WeakSceneLoading/Subscenes/LowFidelitySubscene.unity",
+    "prefabs": 31,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "4f69285973130c123ead9e80fd79a100ca2e43d8bbacdccf45db97f168f728ac"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 3,
+    "path": "Dots101/Entities101/Assets/HelloCube/1. MainThread/Subscenes/HelloCube_MainThreadSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "b34ddbd87fa53832249b41313e4bded3bf92ea9f872477fee69b40fc4bffb429"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 17,
+      "Plane": 2
+    },
+    "objects": 20,
+    "path": "Dots101/Entities101/Assets/HelloCube/10. FirstPersonController/Subscenes/FirstPersonControllerSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "355cf22f9d9ced6dc1bfd2d97103e4998129cc8dd37c6a016f3c0c77fdc124c5"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 3,
+    "path": "Dots101/Entities101/Assets/HelloCube/11. FixedTimestep/Subscenes/FixedTimestepSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "093478aec02d2956b0f13b73f04c22cfd7da20c0951efe2b229e646ba63151d0"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 3,
+    "path": "Dots101/Entities101/Assets/HelloCube/2. IJobEntity/Subscenes/HelloCube_IJobEntitySubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "4c2512411ae8388af6e306476177ec8a49831659b689947ffc89bc9bea9167ee"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 3,
+    "path": "Dots101/Entities101/Assets/HelloCube/4. IJobChunk/Subscenes/HelloCube_IJobChunkSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "b7a12d040709bc39f504a58dc106c97056e87b0c332f14dc000c5278d11769bc"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 5
+    },
+    "objects": 6,
+    "path": "Dots101/Entities101/Assets/HelloCube/5. Reparenting/Subscenes/HelloCube_ReparentingSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "485effdd0d7ebf1e503ba96450bae57910281d76164dde226d4283cdbc327289"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 14
+    },
+    "objects": 15,
+    "path": "Dots101/Entities101/Assets/HelloCube/6. EnableableComponents/Subscenes/HelloCube_EnableableComponentsSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "269357b11cbeec2e988b6ced0774800fdc8ef84bdb3404c71fdf52c08d66a7a1"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Entities101/Assets/Kickball/Step 1/Subscenes/Kickball_Step1Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "10f3b7dc8aa3aa65ef73e86d4c949c20af1d2ce5c02ff9baa633bdc9c887c2d0"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Entities101/Assets/Kickball/Step 2/Subscenes/Kickball_Step2Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "3009d7be9e6ff7c57e8d88ad78a05e66d48e477605d90e4a38e1995fd7bc95af"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Entities101/Assets/Kickball/Step 3/Subscenes/Kickball_Step3Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "2f31ea9cb883514afecefd4b1029681475075736b62e8fd25241d7e56b46095c"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Entities101/Assets/Kickball/Step 4/Subscenes/Kickball_Step4Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "6e9ea7a4836be009852143558903f3e78ef8a1d9a3be8844e480089c82e7e98a"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Entities101/Assets/Kickball/Step 5/Subscenes/Kickball_Step5Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "d0f16e8881277d03cbc0234c7785488eb83bd5583290a0c4ff958b22e90a1283"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 4,
+    "path": "Dots101/Entities101/Assets/Tornado/Tornado.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "3178fc8777ab0547d4066596d9fc0b37e7c5ab936fa946d768e7888fc0753b69"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 2,
+    "path": "Dots101/Netcode101/Assets/Subscenes/KickballSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "2158067d882fcdbee8ac7620398361ba3248741d76e75d20a76c1fbd18eb0cba"
+  },
+  {
+    "externalGUIDs": 24,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 7,
+    "path": "Dots101/OtherSamples/DotsUI/Assets/Scenes/MainSubscene/MainSubscene.unity",
+    "prefabs": 196,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "f06279bb61a4629eb4061bf7544f501a589a9544de78430a03b1ba0f4a8c9534"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 5
+    },
+    "objects": 8,
+    "path": "Dots101/Physics101/Assets/ActivationPlates/Subscenes/ActivationPlatesSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "5eecbba23b38cce4f8e8b128aa4135ffe84a504792da5f8ecef647faf32623e6"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 9
+    },
+    "objects": 9,
+    "path": "Dots101/Physics101/Assets/Blender/Subscenes/BlenderSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "cf394c002f2f62beecfe940266327c856782107e95eb84257211b059a86cdf84"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 10
+    },
+    "objects": 10,
+    "path": "Dots101/Physics101/Assets/Blender/Subscenes/BuoyancySubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "634e7160910573c3f3f32535a6acbf6b836425b3530c4156d410a46bcbe0cedb"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 105
+    },
+    "objects": 105,
+    "path": "Dots101/Physics101/Assets/Blender/Subscenes/CubesBlenderSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "a3581c1815b1c9a131b9f418537b997884fa503398bbd154b143c27b52100c0d"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 192
+    },
+    "objects": 192,
+    "path": "Dots101/Physics101/Assets/Blender/Subscenes/CubesBuoyancySubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 192,
+    "sha256": "f667567b783764218ad30188baa1967da36846fdfb419b7c9dbbd80635c02ffe"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 11
+    },
+    "objects": 11,
+    "path": "Dots101/Physics101/Assets/Elevator/Subscenes/ElevatorSubscene.unity",
+    "prefabs": 7,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "0c46082d9ccc7bc9f9424fbbcbaa96e10f6f06357907acb4fabfd205d4d1dd61"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 3,
+    "path": "Dots101/Physics101/Assets/GravityWell/Subscenes/GravityWellSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "eba1bba2c7dd2304fe6f142d35f3c12d8932c0e4542d16840f2592d7410f525e"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 6
+    },
+    "objects": 8,
+    "path": "Dots101/Physics101/Assets/LaserSight/Subscenes/LaserSightSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "d1cb795777e7fb9e282c3afd1212941c1045eb6dff932fc77876ab53d28a5417"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Dots101/Physics101/Assets/Pachinko/Subscenes/PachinkoSubscene.unity",
+    "prefabs": 242,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "403ff8f0928f365f899ac1baad32fd14930ec8aa62d6c5786467e7c05e8be09d"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Dots101/Physics101/Assets/Pachinko (collision filter)/Subscenes/PachinkoCollisionFilterSubscene.unity",
+    "prefabs": 362,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "d7efdfe94dc5e3d366a3579d42500b2ada1741e52423b7203d3a681f629f6394"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Dots101/Physics101/Assets/Pachinko (compound colliders)/Subscenes/PachinkoCompoundCollidersSubscene.unity",
+    "prefabs": 168,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "68ccfed58f9334d4642857f1ae089e50c3090c43531dddb85a3ec00a01c0a70c"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Dots101/Physics101/Assets/StickmanDrop/Subscenes/StickmanDropSubscene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "395bb049ad75f1e80875a68bbabcb24b33f943413de1bf47279884c085ff5a99"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Baking/AutoAuthoring/Subscenes/RuntimeRefactoringSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "bc8e02524d0d4adb06177b52d4894656692cf12e3c8865476930039331e21b4d"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 128
+    },
+    "objects": 170,
+    "path": "EntitiesSamples/Assets/Baking/BakingTypes/Subscenes/BakingTypesSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 130,
+    "sha256": "844f64fe232ca181ae56bdf5aeca80ed3462034d2c080e375b35d73bc746e34e"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Baking/BlobAssetBaker/Subscenes/BlobAssetBakerSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "e2bb83ebb9a5dfce69be1051400fcd7eb311a42acd47af27b925e3b6b38e23a8"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 1
+    },
+    "objects": 5,
+    "path": "EntitiesSamples/Assets/Boids/Subscenes/Environment.unity",
+    "prefabs": 55,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "a484f259bf45723f7a33722638e84b42076f441aeed7347b07ac2bc282e77b79"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 2,
+    "path": "EntitiesSamples/Assets/Graphical/ShaderGraph/Subscenes/ShaderGraphSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "c03477d1a2edb4558eb87d4cd0d6f5b40bb7390dfdd390b392969112aec54660"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "EntitiesSamples/Assets/Graphical/TextureUpdate/TextureUpdate.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "a08ff1999b326fe112b10e9fbd2a7884cbec7f1972deedd76fde764c960ba5b5"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Quad": 2
+    },
+    "objects": 12,
+    "path": "EntitiesSamples/Assets/Streaming/AssetManagement/AssetManagement.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "ec4a601066e2efc5346a4f4c6a4c9205840580ae0510cdabc988e4aec4c125a9"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/AssetManagement/SampleAssets/EntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "f1699bbbb1e55f60e7469c946b2d71ffee786c4f68aa1a8921d12b6baff417f2"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/AssetManagement/SampleAssets/GameObjectScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "77e869b83b0679478a6004ab9fd8211be2766cb98ac357f43de0becda3414c05"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/PrefabAndSceneReferences/Subscenes/BlueBox.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "4ae5fcf073e791141baadaa1e9af376388e4001139c59e9c7970d6baa2c8fd83"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/PrefabAndSceneReferences/Subscenes/GreyBox.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "08a2a5d9aec6d5192cb969d3b977e93776905cc1a1aff136c706c25783763e39"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/PrefabAndSceneReferences/Subscenes/OrangeBox.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "c15a6c907ce21739145c90cb77b3b58b89e66db72c6278769bc890d4e32dcd63"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 2,
+    "path": "EntitiesSamples/Assets/Streaming/PrefabAndSceneReferences/Subscenes/RedBox.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "21c1ad59e5c90f0022fdcbfbfc9d91a625ea25f0fbf6d8450ce786e2e9f6a647"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1,
+      "Cylinder": 1,
+      "Plane": 1,
+      "Sphere": 1
+    },
+    "objects": 4,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/3. SectionLoading/Subscenes/SectionLoadingSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 7,
+    "sha256": "a684b6792893bf02daa014502795fd93b60f70bccefd3111896587b17b4a65fc"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/4. CrossSectionReferences/Subscenes/CrossSectionReferencesSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "b26cf6ae701532c309ef6e9d5274899f919c223e4c89a0198d1cf25ecbf69bdb"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 4,
+      "Cylinder": 5,
+      "Plane": 6,
+      "Sphere": 4
+    },
+    "objects": 19,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/5. SectionMetadata/Subscenes/SectionMetadataSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 20,
+    "sha256": "30c000c3e04b81f7a134541d7564856e812e9b958596f4c0f77908b72e9186f4"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cylinder": 1,
+      "Quad": 2
+    },
+    "objects": 3,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/6. StreamingVolume/Subscenes/Room1.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "65d983c032f00fbb432c80bab7d019b9a06678bbaf57c73b64e32c603b05be89"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1,
+      "Quad": 2
+    },
+    "objects": 3,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/6. StreamingVolume/Subscenes/Room2.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "32e055f64fb16b3fe84ec79b6763f9f5be6e6eabcfe56672bae7cd72fad2b305"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Capsule": 1,
+      "Quad": 4
+    },
+    "objects": 8,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/6. StreamingVolume/Subscenes/StreamingVolumeSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 7,
+    "sha256": "f0ab780e64efe76da2f35fe1badc139604f9ecc9a359bdf5a5d4f74566d633f4"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/8. Complete/Subscenes/CompleteSubscene1.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "ae9ec55422183420bbe47f7b3dd619e28b93f3422511c50a6155196b0bcce13e"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Quad": 2
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/8. Complete/Subscenes/CompleteSubscene2.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "5455c93e858ee96ccf02acf564d9e1ea7a23c504c793074fe37235bbdb80eff9"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/8. Complete/Subscenes/CompleteSubscene3.unity",
+    "prefabs": 4,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "be0f4c6ad4213b935a1524a404880487d047d50cb12695eca0b7f4753669a655"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/8. Complete/Subscenes/CompleteSubscene4.unity",
+    "prefabs": 5,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "cc60d4b4797124c8e1f14645c6dd1bd02cdaa992747303d89ae76b94e49be31e"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 2,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/8. Complete/Subscenes/CompleteSubsceneMain.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "89a36d2fc603b3b771dda9190c62f7f8b713f230c6dc8720cddfdad9165bd452"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/Common/CubeScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "7d184c5e3e0151ed9c51eb0f88ba9037c156bd49cfc4b58a0ce3ec1e6dc9a72a"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Quad": 2
+    },
+    "objects": 1,
+    "path": "EntitiesSamples/Assets/Streaming/SceneManagement/Common/QuadScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "92c9f499a9e5b1f9d5f783444052b9c7c5735ad388960f0d975ac27c38baad62"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Plane": 4,
+      "Sphere": 2
+    },
+    "objects": 13,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/AmbientAndBlendProbes/AmbientAndBlendProbes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "acfbe50df14c5eccfd999074dd4b7955683474d9a28e3eceb2e40975150b43f2"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 2,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/AmbientAndBlendProbes/Subscenes/LightProbeSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "1e3f56fa1463fca5de9b5835281e8bd032250b3d17a0a70084bc984c912fece1"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 6,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/Lightmaps/Lightmaps.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "484fd61602cca32faa6385f7acd0941849f431a7c92d343235529f9c4e428451"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Sphere": 5
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/Lightmaps/Subscenes/subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "0d0892002b8ccbd55116f271759aa046fca7dccd7125dd0b0b333b1a70f9fa61"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/Lightprobes/Lightprobes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "283fb3085b329d8a5ef4a958b1f0324ead1bb4b9e55946cdbfaf0d66c9d9f22e"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Sphere": 5
+    },
+    "objects": 12,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/1. Lighting/Lightprobes/Subscenes/SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 6,
+    "sha256": "39cc6d038d805314ab51c7564ad9881597db9ce73795806f15c933c84afd277e"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/HDRPLitProperties/HDRPLitProperties.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "38d44965232afe9b1c8204cd3b4c99345de10f66701daf684986ab0c42adcb60"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Sphere": 20
+    },
+    "objects": 21,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/HDRPLitProperties/Subscenes/SubsceneSpheres.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 60,
+    "sha256": "4308609f24262f42a47d6e9d42abf6f88882163c868657a1cb5f757e56488f40"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Sphere": 9
+    },
+    "objects": 9,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/HDRPShaders/Subscenes/HDRPShaders_Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 15,
+    "sha256": "6c51856cd9bd376bc390fd482242491067a9a0f4b575d6e4800dc146344426ad"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Sphere": 12
+    },
+    "objects": 19,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/MaterialOverridesSample/Subscenes/MaterialOverridesSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "87fa47f884d77ab024c7c65e15a0d2d5b127f146d251151c81945172a6418a74"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/ShadergraphProperties/SubScenes/CubeSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "4a0e10000257ae2c1cd89ad01f4217a4dd1ae38a889a112511acdc2e9db87755"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/2. MaterialProperties/ShadergraphProperties/SubScenes/CubeSubSceneNoOverride.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "727c38741be55f1946fb86bde7c5523a96d4fd0c51567c449af8be0e5c6a7837"
+  },
+  {
+    "externalGUIDs": 16,
+    "meshes": {
+      "Cube": 3,
+      "Plane": 4,
+      "Sphere": 2
+    },
+    "objects": 40,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/3. Hybrid Components/HybridEntitiesConversion/Subscenes/HECSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 14,
+    "sha256": "69e02fd1de012e57dd0c71284847baadbb622b96080667c7b0ad44b0e31709d0"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Plane": 2,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/3. Hybrid Components/TriggerParticles/Subscenes/TriggerParticles_Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "519bdb8b48194822b7a8ca2f2726d36bb2d32602eee91d4f35e6424927b97652"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 2,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/4. API Examples/MaterialMeshChange/Subscenes/MaterialMeshChange_Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "fc88a824f2d56146f13397135a1c35d68604b39e62ab0a9cca0d71dfd820adee"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/DisabledEntities/Subscenes/New Sub Scene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "e49465320d963b51c37cb0afdfff12bd238139f3aad36e68504856982904318a"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 300
+    },
+    "objects": 401,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/LODs/Subscenes/SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 302,
+    "sha256": "096a1e2aee0f8c83573774a49458837da401570db6355b920680d7bc2e4bb762"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/MatrixPrevious/MatrixPrevious.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "6358557e8c36993fd38594c9ac58df2274139c2f232a8b890a086dccdc007c8a"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Sphere": 25
+    },
+    "objects": 26,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/MatrixPrevious/Subscenes/MatrixPrevious_Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 100,
+    "sha256": "5f99cc219e6754cde23156933ef19a5542ce8766bbcd15e4272226971d6b045f"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/Submesh/Submesh.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "6c9be0631f322b8e6d0410b0ff75a68a9328e534ccbc16a7c6b0bb53e06ade6e"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 324
+    },
+    "objects": 328,
+    "path": "GraphicsSamples/HDRPSamples/Assets/SampleScenes/6. Misc/TransparencyOrdering/Subscenes/TransparencySubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "b695d19d8ee9eff13141ae8800bdebcf5eb3338dd6870e9ce06a5a685bf85446"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 4,
+      "Sphere": 2
+    },
+    "objects": 11,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/AmbientAndBlendProbes/AmbientAndBlendProbes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "6d8b7d08ebca30086a3bab4e8267abcb1b1895c9ab6bec79ab9c2d2d803875bd"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 2,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/AmbientAndBlendProbes/Subscenes/LightProbeSubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "76f697fa63558562af0cd607148246f500fe225a3351fa5287b1b0a0661b58be"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/Lightmaps/Lightmaps.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "4cc59f09c8729f619282203ca0c05a9a2cb6312c41cb0b5fe35350a029b262a5"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Sphere": 5
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/Lightmaps/Subscenes/SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "cdbd0cd387fbd7c14acfdfb5627e7c2a4f988e8539429222608ceda43079a093"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/Lightprobes/Lightprobes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "226c635083ecc8ee5b272389670c3ecb09492f4cd6ecebd380d88843ab2adb85"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Sphere": 5
+    },
+    "objects": 12,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/1. Lighting/Lightprobes/Subscenes/SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "68ef02f22e09711423eacc9ad27026e7df2d042c229052f3dd71be25e4adb187"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 2,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneEmpty.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "a24d05c3ef5310f42e4e210e730e20c9945afc0dc4a7565cfdcf9ada99da7c6b"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHAb.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "b2839f7628b0bc50d3592870dca9a89a99e24c836f98f48cc36cbb2e1c091fe5"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHAg.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "24220a4372b0035edf3795cde11005fb4fc00947515a51df26210481920f27bf"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHAr.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "a04accffad97212ef50eddd22593bf9c581837e75ea7d54d3809e5deb4c3762c"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHBb.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "af47f49675d97da99ec89e6f18f0d57d86deab8049e37e9a436bc1be8067eff3"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHBg.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "16b5db68c88f2e5ba708a4f0760115c86830e8d19441484b02ad0e09cf3370fd"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHBr.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "fee06b9fc3bf5173addb1651a33f98e6649c44c8e7807aa18b0576f327d91d8c"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Sphere": 4
+    },
+    "objects": 5,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/BuiltInMaterialSHProperties/Subscenes/SubsceneSHC.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "03d5a59d1c75249a232e58afbf06d560f6c02e18c5477032e0b1d56a53ac666d"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Sphere": 12
+    },
+    "objects": 19,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/MaterialOverridesSample/Subscenes/MaterialOverridesSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "13e2db6830d0f0be1e67eb20a946bc06b88fad44f744d1ba8f9186c4b4bcb0f4"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/ShaderGraphProperties/SubScenes/CubeSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "4a0e10000257ae2c1cd89ad01f4217a4dd1ae38a889a112511acdc2e9db87755"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/ShaderGraphProperties/SubScenes/CubeSubSceneNoOverride.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "3819928f71bcab3c3278d0cfa200b1b45fd98607d716d4bc037f6f756f53ba54"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Plane": 2,
+      "Sphere": 20
+    },
+    "objects": 22,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/2. MaterialProperties/URPLitProperties/Subscenes/SubsceneSpheres.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 61,
+    "sha256": "a2af9f10ba58b399042121758219fb4f0233607e8868e47df36a5ab214529e15"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 2,
+      "Plane": 2,
+      "Sphere": 1
+    },
+    "objects": 25,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/3. Hybrid components/HybridEntitiesConversion/Subscenes/HECSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 9,
+    "sha256": "cdf5cce9ed4385d0b635f9c77eb4b5cc4a98ebc686ec36deb5a5257af013825d"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/3. Hybrid components/TriggerParticles/Subscenes/TriggerParticles_Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "9de71089cc8f86c1ef2064a971d8f0ccfc65d73ccfe539c795b44ad2b80dec4d"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 2,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/4. API Examples/MaterialMeshChange/Subscenes/Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "3827ca3306adc67ad0a83af316c7c36dffea41e1329e803658f33011a4a1ed26"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 3,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/6. Misc/DisabledEntities/Subscenes/New Sub Scene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "e49465320d963b51c37cb0afdfff12bd238139f3aad36e68504856982904318a"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 300
+    },
+    "objects": 401,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/6. Misc/LODs/Subscenes/SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 302,
+    "sha256": "2c2fd9015f54d1718a91d23056d78be7290d4812193ca05d285b94e7667d317e"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Capsule": 2,
+      "Cube": 2,
+      "Cylinder": 2,
+      "Sphere": 2
+    },
+    "objects": 8,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/6. Misc/SimpleDotsInstancingShader/Subscenes/New Sub Scene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "7a7077e86b801629f897367e124355e9d6d508d63c01a866e2cc46225263e7f3"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/6. Misc/Submesh/Submesh.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "6cbb4548786cbd63fee2f5ff5fc9985068195cab2170f02dd2d4526d05fbb14f"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 324
+    },
+    "objects": 328,
+    "path": "GraphicsSamples/URPSamples/Assets/SampleScenes/6. Misc/TransparencyOrdering/Subscene/TransparencySubscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "b1f648ab5a94e23ab28f322a80c82e1c405e7541d9e2e2ec20f494ff37c45cdd"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Quad": 3
+    },
+    "objects": 8,
+    "path": "NetcodeSamples/Assets/GameObjectSample/0_Basics/8_Physics2D/PhysicsCore2D/PhysicsCore2D.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 9,
+    "sha256": "369f5d3d8009961b8f9030f325582e10da830e5f5a2f9703c84a658bede564ac"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Quad": 4
+    },
+    "objects": 6,
+    "path": "NetcodeSamples/Assets/Samples/Asteroids/Asteroids/AsteroidsEntityScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "5f353f22c459714459c2263cad27e45342ac5087b8c046afeced20bfd547a375"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cylinder": 1
+    },
+    "objects": 2,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/1_Basics/06_Prespawn/Prespawn/PrespawnEntityScene.unity",
+    "prefabs": 4,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "2c0cebf778b4587c9ee5aa6a60d4bcd0d707686efa3787b3d3db112497134bd9"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/1_Basics/07_Physics/Physics/PhysicsEntityScene.unity",
+    "prefabs": 6,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "f3eb8ba8afd9a19dc2b59699c4f44f15042219f3c7b87a3973631287c934ca8c"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2,
+      "Sphere": 1
+    },
+    "objects": 6,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/2_Intermediate/01_CharacterController/CharacterController/CharacterControllerEntityScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "87d3979b6bf32b5e6201094c90a9ddebb747b73cd44cc11861a0511ad52f1357"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2,
+      "Sphere": 1
+    },
+    "objects": 7,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/2_Intermediate/02_PredictedSpawning/PredictedSpawning/PredictedSpawningEntityScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 7,
+    "sha256": "5a4e1ecbbcbcb5ebcae2b7cc0277a0691d60a2527d3aaa8d4860dce214a4bf56"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/2_Intermediate/03_HitScanWeapon/HitScan/HitScanEntityScene.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "6cdd1faea4360a690a4b7f56343a7c0140f4f54cde84007e810309847e8f4ecc"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 3,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/2_Intermediate/04_Respawning/Respawning/RespawningEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 6,
+    "sha256": "4d8388ec5383c96313570a0955775c148111b023bfd1389d860fa22412a9b958"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 3,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/2_Intermediate/06_ThinClients/ThinClients/ThinClientsEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "56ab1ee1d85ab9add0ed73bf8e1c992c4816f1110439a2b801c260ad41451deb"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 3,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/3_Advanced/01_HealthBars/HealthBar/HealthBarEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "8b27c52488256f516454fdf77beb7289ce07802fb726b5ac61288500ee45c5d1"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 3,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/3_Advanced/XXa_ClientSideAnimation/ClientSideAnimation/ClientSideAnimationEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "132fdd4fa3b632d600fda8dcb74ac7312a04b9eea224e6807e290aa3847a33dc"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "NetcodeSamples/Assets/Samples/HelloNetcode/3_Advanced/XXb_ServerSideAnimation/ServerSideAnimation/ServerSideAnimationEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "83525451e27e6625e06cdbf1a8741955e032b54209c13d03ce4e0efd7df4b033"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "NetcodeSamples/Assets/Samples/LevelSync/LevelSync_Bootstrap/Level1-A.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "a2cb4653627d57c66f3e266d2313c1d98180c68abccfab5f85fcd83192d98f85"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 4,
+      "Cylinder": 1,
+      "Quad": 2
+    },
+    "objects": 9,
+    "path": "NetcodeSamples/Assets/Samples/MultyPhysicsWorld/Multiphysics/MultiPhysicsEntityScene.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 7,
+    "sha256": "c4ac2aebee7a46e8da7a4b3acda3af296e9d042b4b22f6efbff62e96f682a733"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 2,
+    "path": "NetcodeSamples/Assets/Samples/NetCube/NetCube/NetCubeClientServerEntityScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "47492618bafda1ff79c41faabb2fbff605fbe0bcf61a9b93848f4b4e8de1f68d"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cube": 4,
+      "Plane": 1
+    },
+    "objects": 11,
+    "path": "NetcodeSamples/Assets/Samples/PredictionSwitching/PredictionSwitching/PredictionSwitchingEntityScene.unity",
+    "prefabs": 25,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 2,
+    "sha256": "b63f95695c8ffa71d27414c6a57e8dba38857fa47e17956491683633f400cff4"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/11. Planet Gravity/Planet Gravity/Planet Gravity SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 9,
+    "sha256": "108d39a81eb4d7314c96e1b4327b2ddeee98a54b03e51c917d724bb7e5c8efc0"
+  },
+  {
+    "externalGUIDs": 17,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/13. Character Controller/Character Controller/6a. Character Controller SubScene.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 12,
+    "sha256": "e5a4822e55de9b4f8e9e275afa50ccab37f2ccc94306a1d0532c38a2347446d3"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 5,
+    "path": "PhysicsSamples/Assets/2. Gravity Well/Subscenes/GravityWellSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "b4ca7c3fc0e31240c9e769aab23ea753733193da816050c4d1193589fbb09e42"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 7,
+    "path": "PhysicsSamples/Assets/3. Collision Geometry/Subscenes/Collider Parade - Basic SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 16,
+    "sha256": "13bfe90e1c068a7f7271f165065891be0d61cad128c2c373e7836968561f8855"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Center of Mass SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "1e0b5056c737544e024c5b9d04d7ad789118cf3541c9f1eb1427d2fad02b59ce"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 12
+    },
+    "objects": 14,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Damping SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 33,
+    "sha256": "0b16513056723307612f361bfbd1389ed79ec7ead4f9627faead4a99e0775b3c"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Gravity Factor SubScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "0ce63f0cadd2d4c9145ab58f973494844fc70ec1fba4fb2fcfbc80b32ef9ac40"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Capsule": 4,
+      "Cube": 4
+    },
+    "objects": 9,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Inertia Tensor SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 22,
+    "sha256": "e2bb28c67234daf678345fc9de6d4472696775ab0b0da7764c6bad47cbda0bf0"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 4,
+      "Cube": 18,
+      "Sphere": 16
+    },
+    "objects": 50,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Mass SubScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 43,
+    "sha256": "580b5a2a357d8666ba254c4df8927d1236a426f85386f1bea16b75b89ab69225"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/4. Motion Properties/Subscenes/Motion Properties - Velocity SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "be9857be672012f4e81e5b8aadef17eac645907b7e94c68622e699251e08d1f9"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 5
+    },
+    "objects": 6,
+    "path": "PhysicsSamples/Assets/5. Material Properties/Subscenes/Material Properties - Friction SubScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 14,
+    "sha256": "3a8ec492be9d9483ce0acb628cb7a3799466b086b35132733b52cbe19a1b0c0c"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 6,
+      "Sphere": 5
+    },
+    "objects": 12,
+    "path": "PhysicsSamples/Assets/5. Material Properties/Subscenes/Material Properties - Restitution SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 26,
+    "sha256": "4110072a1831baa6a88017b7dff4d0edeb82362162c63d173cefd63d3cf26598"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 5,
+      "Sphere": 4
+    },
+    "objects": 18,
+    "path": "PhysicsSamples/Assets/6. Events/Subscenes/Events - Collisions Subscene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 32,
+    "sha256": "8e9fde488792334baf290f11e376f6c9b02f312dac6fedd1f675f0cf067670d4"
+  },
+  {
+    "externalGUIDs": 16,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 15,
+      "Sphere": 4
+    },
+    "objects": 26,
+    "path": "PhysicsSamples/Assets/7. Queries/Subscenes/Query - Custom Collector SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 43,
+    "sha256": "aa24f55948436d4dfcf0185b4399558f1189db5713d0c73c854e01bcb00102a1"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 5,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Joints - Single Ragdoll.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "84ba442e6cbf375251ee98739d0642fbdd50a55e16f578ab5f4107bd44dacbac"
+  },
+  {
+    "externalGUIDs": 18,
+    "meshes": {
+      "Cube": 27
+    },
+    "objects": 29,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Joints - Parade SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 74,
+    "sha256": "808ff6232b6efc5f3f08a37f3e66c1c71e1f18d94f00ed6233f6b2f13bd39c5b"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 24
+    },
+    "objects": 32,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Motors - Angular Velocity SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 26,
+    "sha256": "79bce7c40a9e80b7d69f09a1a9e9e10f36d65ac88f438b7f60be232ac70745e0"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 4
+    },
+    "objects": 6,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Motors - Linear Velocity SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 12,
+    "sha256": "ec4c2d896aee9065ecdbacb5eda1592f90cda6dde0431891e2cac09bf4e1b65d"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 10,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Motors - Parade SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 25,
+    "sha256": "a668cfd14c6d0643b67409fcbc43ec91699460a1ab9b44ee20070d5841578dbc"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 10,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Motors - Position SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 15,
+    "sha256": "19a1ad03862d5868e7a9802f49619f5176ec77e50e1baf6d150ce82e2b5426c2"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 46
+    },
+    "objects": 57,
+    "path": "PhysicsSamples/Assets/8. Joints and Motors/Subscenes/Motors - Rotational SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 50,
+    "sha256": "23d0f6644fa4abb1206767e5d67017a429ee3f971f4f552480c08a7a5c6a1437"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/9. Modify/Modify - Runtime Collider/Subscenes/Modify Runtime - Collider Creation SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 6,
+    "sha256": "0da6efa57bca645b2286494821f14b59d6d8c14fe077bb97dbc32c2994d9d2e5"
+  },
+  {
+    "externalGUIDs": 23,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 2,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 22,
+    "path": "PhysicsSamples/Assets/9. Modify/Modify - Runtime Collider/Subscenes/Modify Runtime - Collider Geometry SubScene.unity",
+    "prefabs": 9,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 46,
+    "sha256": "7eba63769274747446efaaa94643c9b06f7ab6606eaa459cac166d5f3f35a62e"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Sphere": 12
+    },
+    "objects": 15,
+    "path": "PhysicsSamples/Assets/9. Modify/Modify - Runtime Collider/Subscenes/Modify Runtime - Collider Material - Bouncy Boxes SubScene.unity",
+    "prefabs": 5,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "02a481cc37e2e1b80eb949b6a63596ef06161385d93ac067ac3a2ec6e1cee4c5"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/9. Modify/Subscenes/Modify - Apply Impulse SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "b5578469f943b4ecdce458de1566d2b1cf93e9cb0dbb56c5ae0a117fefbb2b0c"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/9. Modify/Subscenes/Modify - Box Collider Size SubScene.unity",
+    "prefabs": 11,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 19,
+    "sha256": "175a26b19c8a78158de47b8972607fbe476c93354c8e5eaf24c8654e5849ee76"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 5,
+    "path": "PhysicsSamples/Assets/Tests/AddRemove/AddRemove/AddRemoveSubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "962ac7fd31c91bb7e2b59719150feffa3c9845707ee2004882f3a073042b13bf"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/BehaviorUnitTests/Events/CollisionEventDataUT/CollisionEventDataUTSub.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "c8ce5a6b50879807f4ada6bf5d66d2b8af6b17d8e8391c2b2e01607409c1751b"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/BehaviorUnitTests/Events/RestitutionCollisionEventDataUT/RestitutionCollisionEventDataUTSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "6fea82bca552845602ab40b55db91d6d0b7cce80c798768a2e7d66110b40b56b"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 18
+    },
+    "objects": 21,
+    "path": "PhysicsSamples/Assets/Tests/BehaviorUnitTests/Motors/AllMotors/AllMotorsSubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 62,
+    "sha256": "720dccc2ed35b6ebcbb6145d3ad3587f5b61b7dca7d3a5172e8a00038196e57a"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1
+    },
+    "objects": 6,
+    "path": "PhysicsSamples/Assets/Tests/CharacterController/CC_Events/CC_EventsSubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "2c49e0e38374e3e2f10cebb1689917ca65e56887e03b2cbccbf30eef67d473dc"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 41
+    },
+    "objects": 55,
+    "path": "PhysicsSamples/Assets/Tests/CharacterController/CC_Walking/CC_WalkingSubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 146,
+    "sha256": "0b510d6e9b79d15f0c02e01eacb5ff10f5b1e9d3054e88a49c72084254c92f0b"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Sphere": 8
+    },
+    "objects": 80,
+    "path": "PhysicsSamples/Assets/Tests/CollisionResponse/CollisionResponse.None/CollisionResponseSub.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 105,
+    "sha256": "0b4220a92438072e55b34f53aed493081d75e561bec9b9b1e0bb5b5e6a341e46"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 4
+    },
+    "objects": 6,
+    "path": "PhysicsSamples/Assets/Tests/Collisions/DepenetrationVelocity/DepenetrationVelocity - SubScene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 13,
+    "sha256": "b36d7adba65ba74d2f34102cf5b9fa06a2600f83d079e2c9baa95c0266fa900d"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 5
+    },
+    "objects": 6,
+    "path": "PhysicsSamples/Assets/Tests/Collisions/FlatConvex/FlatConvex - SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 12,
+    "sha256": "3c3b7d6a0c7650d13edada8ab0073889616786f9c972ae0b6fe1b8eb200da8b6"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 16
+    },
+    "objects": 19,
+    "path": "PhysicsSamples/Assets/Tests/Collisions/ThinBoxes/ThinBoxes - SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 17,
+    "sha256": "0c699475cc0c4f043ae5fd4bbfe25b0afc5ac336927996e2419b555bf57c4889"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cube": 27
+    },
+    "objects": 57,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/ConfigurableJointConversionZoo.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "695412eee1a2c14f42f5a5f1ed0cb21dd932520929136f80e473954ba99a65b3"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 33
+    },
+    "objects": 40,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Joint Conversion.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "a8641555a79cdbce11290e2752f8f749fbbe4d72758893ddfe8683eb20b5a2f5"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 30
+    },
+    "objects": 32,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Motor Conversion.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "89f8b25c3471cc7ec62c742f447052e76652e876718c8786d243a755992dfb7e"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 14
+    },
+    "objects": 19,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Stiff Limits.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "6e49d8837c70b894ee5d39b86cfa45850ea1fbb09c1b7153f33c0adb85bd2327"
+  },
+  {
+    "externalGUIDs": 21,
+    "meshes": {
+      "Cube": 56
+    },
+    "objects": 60,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/BreakableJoints/BreakableJointsSubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 147,
+    "sha256": "11cbdb132ac10dfd3830dddd2e5456fc649723195b8b122843f055e9f0bb54c8"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Cube": 27
+    },
+    "objects": 28,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/ConfigurableJoint/ConfigurableJointConversionZooSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "bc99e580534d15e5667be374e76ade9e4d0febcb8293d0d49d96d8115e261711"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Hinge/HingeSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "7c3f050a09941dff7f2b10e1564af71df63ff299244cf5ad2b51746e69fcb5e9"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Cube": 6
+    },
+    "objects": 9,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Joint Collision Disabled/Joint Collision Disabled - SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 11,
+    "sha256": "0ce8404ad609c4eb1c400f7518c1600cd8180ded0a68d570dd89b8d420d88d99"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 33
+    },
+    "objects": 41,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Joint Conversion/Joint ConversionSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "cee33606fda38ca503571b61152afaafa12895d1da20cf735ffce9e64bc43aef"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/LimitedHinge/LimitedHingeSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "5b80d0ca2b13bed3f5379b2950101a69005393b4680daf6b3d3b234a618c483a"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 10,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Modify Joints/ModifyJointsSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 24,
+    "sha256": "565425f966dca9982a595b7f850c51c7c7f981b9aeae5abe25f1f5ad8032ca39"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 29
+    },
+    "objects": 31,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Motor Conversion/Motor ConversionSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 4,
+    "sha256": "f92b8834ddd6e0ba88132703f0cebd0db64ebe43a237c69a56ae4026a718a3a5"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Prismatic/PrismaticSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 10,
+    "sha256": "751523022e92f427048bc44b9ca7102f444e498950c1aba9a3c746401fe3bf0b"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 14
+    },
+    "objects": 20,
+    "path": "PhysicsSamples/Assets/Tests/JointTest/Stiff Limits/Stiff LimitsSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "ae037fe5be4dc65bf1dba5d4f901508b804be488c5def8d8b79b8ae3647b0f4f"
+  },
+  {
+    "externalGUIDs": 18,
+    "meshes": {
+      "Capsule": 4,
+      "Cube": 1,
+      "Sphere": 20
+    },
+    "objects": 36,
+    "path": "PhysicsSamples/Assets/Tests/MultipleWorlds/Animation/Animation/AnimationSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 91,
+    "sha256": "8d4c55fd0ec0b2b73211022e2c2ec468858ae4d2822430e776491ed426a5c528"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 18
+    },
+    "objects": 24,
+    "path": "PhysicsSamples/Assets/Tests/MultipleWorlds/CustomPhysicsGroup/CustomPhysicsGroup.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 40,
+    "sha256": "d0140beba8466d1269a6eea0e4856209b10f2e7011cfafbf413b23fb4b36027a"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 18
+    },
+    "objects": 22,
+    "path": "PhysicsSamples/Assets/Tests/MultipleWorlds/CustomPhysicsGroup/CustomPhysicsGroup/CustomPhysicsGroupSub.unity",
+    "prefabs": 4,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 41,
+    "sha256": "60e9d15fb5e51a59d0fa4298857be1b98a1d4258d74e65177dd3c3390f7d6807"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 18
+    },
+    "objects": 22,
+    "path": "PhysicsSamples/Assets/Tests/MultipleWorlds/CustomPhysicsGroup/MultiWorldMousePicker/MultiWorldMousePickerSub.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 41,
+    "sha256": "02fc5133087777cf8c5ab7a9ffa8b56259b297e4b1a987c63b44424225747b4c"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 63,
+      "Sphere": 3
+    },
+    "objects": 68,
+    "path": "PhysicsSamples/Assets/Tests/Performance/ChainTestWithMassPerformanceTest/ChainTestWithMass SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 130,
+    "sha256": "fdbd05fe4dd8e72bf90950e6b01fded4a3f32f7957b619a41f70cd876d3b2b0f"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Plane": 44
+    },
+    "objects": 32,
+    "path": "PhysicsSamples/Assets/Tests/Performance/DetailedStaticMeshCollisionDisablePerformanceTest/DetailedStaticMeshCollision - Disable - SubScene.unity",
+    "prefabs": 117,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "39d6d76d6fc4601ab8b7c2f4ffa1d626dfa45fad21bfb799f5f3ead382bf7142"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Plane": 44
+    },
+    "objects": 32,
+    "path": "PhysicsSamples/Assets/Tests/Performance/DetailedStaticMeshCollisionPerformanceTest/DetailedStaticMeshCollisionSubScene.unity",
+    "prefabs": 117,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 3,
+    "sha256": "98b1d8a5152c009b4ce8e06b26dc54aa72f25c8fe46f57556bf7678a66369186"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Sphere": 67
+    },
+    "objects": 68,
+    "path": "PhysicsSamples/Assets/Tests/Restitution/Bounce/BounceSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 138,
+    "sha256": "4ea0d1d1139d6966f2597795e51e743e8f0591f11f9b0c538e7fc8ed14f8303e"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 65
+    },
+    "objects": 67,
+    "path": "PhysicsSamples/Assets/Tests/Restitution/EnergyGain/EnergyGainSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 136,
+    "sha256": "21bb868338ff9e5c3e2cd7eb16eca03071fceba4f1b995a29fd60f533bb9b862"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 7,
+    "path": "PhysicsSamples/Assets/Tests/Restitution/RandomShapes/RandomShapesSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 11,
+    "sha256": "b86bc229324640942447e96fc1bb5791a773cf31b2c462e50ccbf29faf0baf22"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 8,
+      "Cube": 48,
+      "Sphere": 13
+    },
+    "objects": 218,
+    "path": "PhysicsSamples/Assets/Tests/RuntimeScale/Runtime scale query/RuntimeScaleQuerySub.unity",
+    "prefabs": 62,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 192,
+    "sha256": "58c8c7df5a225f546a13939a3baf91b9b68919dc332f93179778df07d89e45f6"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 9,
+      "Cube": 18,
+      "Cylinder": 9,
+      "Sphere": 9
+    },
+    "objects": 64,
+    "path": "PhysicsSamples/Assets/Tests/RuntimeScale/Runtime scale simulation/RuntimeScaleSimulationSub.unity",
+    "prefabs": 10,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 168,
+    "sha256": "3ceae06bf5011779e2507149030f2ea573355f9143408a36e0da38bb5010968e"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 4,
+      "Cylinder": 56,
+      "Sphere": 40
+    },
+    "objects": 119,
+    "path": "PhysicsSamples/Assets/Tests/Scale/BakedNonUniformScaleComparison/NonUniformScaleSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 41,
+    "sha256": "9386d395bb318c7e56626b8c462624a32d6e380efdcd0c48763492ac476017a0"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 4,
+      "Cube": 4,
+      "Cylinder": 2,
+      "Plane": 2,
+      "Sphere": 4
+    },
+    "objects": 33,
+    "path": "PhysicsSamples/Assets/Tests/Scale/BakedShearAndScale/BakedShearAndScaleSubscene.unity",
+    "prefabs": 2,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 32,
+    "sha256": "d5f117f79ffea31acb85058f837f7a227557cf8ec42f7557324d7ae5db2a843c"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/Scale/ColliderBakeTransform/ColliderBakeTransformSubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 29,
+    "sha256": "30662070b4f944790f7237649fc06185475b0d940d1afb64d57f55301cb96c57"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 5,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 10,
+    "path": "PhysicsSamples/Assets/Tests/SingleThreadedPhysics/SingleThreadedPhysics/SingleThreadedPhysicsSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 25,
+    "sha256": "cbe149eb1185ff9cae25afbac61fa3b6f4fd01e8cfaf6160935f545e86d54863"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Capsule": 10,
+      "Cube": 1
+    },
+    "objects": 14,
+    "path": "PhysicsSamples/Assets/Tests/SingleThreadedRagdoll/SingleThreadedRagdoll.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 21,
+    "sha256": "aea1e9c35570fe99b2753e9f351e1a872eacf6d99ab676e43fd6cb98fa28b84a"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Capsule": 5,
+      "Cube": 5,
+      "Cylinder": 5,
+      "Sphere": 5
+    },
+    "objects": 26,
+    "path": "PhysicsSamples/Assets/Tests/Stacking/BasicStacks/BasicStacksSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 45,
+    "sha256": "925e9154e830c83dfa8cdda2e23fdf2010b7c1583803cdeb12f0ee716b1ffa04"
+  },
+  {
+    "externalGUIDs": 16,
+    "meshes": {
+      "Cube": 13
+    },
+    "objects": 76,
+    "path": "PhysicsSamples/Assets/Tests/Stacking/ComplexStacking/ComplexStackingSub.unity",
+    "prefabs": 2217,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 31,
+    "sha256": "38f4029502f73c98de2ce3157caba979a18eeb6edc78c5147873e932e62d5f7d"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/StaticOptimize/StaticOptimize/NoStaticRoot.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "d7c6d072fbc439c0b9c9b309f1b52bdc266e28fb71406e760d3e0e04222fd38b"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/StaticOptimize/StaticOptimize/StaticOptimizeSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 1,
+    "sha256": "9351729f2962fb331a1ba63e45683f73e238d17452c39c11a2e61fb4a1ae78fd"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1,
+      "Sphere": 1
+    },
+    "objects": 3,
+    "path": "PhysicsSamples/Assets/Tests/StaticOptimize/StaticOptimize/StaticSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 0,
+    "sha256": "dd6b1c2a71a5879df869aa6cf4feedb63d18996d14ce020fe46163cfc7d7b864"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Sphere": 2
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/Tests/Substepping/BouncyCollisionEventDataUT/BouncyCollisionEventDataUTSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "c1ba237aaed48bee06b8585c8961664c35064a901855b00b3866c7f0e9c398f6"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 5,
+    "path": "PhysicsSamples/Assets/Tests/Substepping/Subscenes/AVM Test SubScene.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 11,
+    "sha256": "70b11787c89b9970831692cb77f4f3eceffa1f390c37887991065c990c1ef329"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 63
+    },
+    "objects": 65,
+    "path": "PhysicsSamples/Assets/Tests/Substepping/Subscenes/Chain Test SubScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 126,
+    "sha256": "6cb3c1347b27a657fb1ab9f509813dadbbfb441544d4b3c6eacf41159cde99fc"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 2,
+    "path": "PhysicsSamples/Assets/Tests/Substepping/Subscenes/Stacking Test Subscene.unity",
+    "prefabs": 9,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 5,
+    "sha256": "5875c56139a47d6fe7fb30fc5d842b6cbab7987baeb80c1246cd056703fb411d"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 4,
+    "path": "PhysicsSamples/Assets/Tests/SystemScheduling/SchedulingSample/SchedulingSampleSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 8,
+    "sha256": "b4334905f1246622fa49062000f8d0356ecdd361417726ad327039c4ee33151b"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Capsule": 2,
+      "Cube": 2,
+      "Cylinder": 2,
+      "Sphere": 2
+    },
+    "objects": 36,
+    "path": "PhysicsSamples/Assets/Tests/Terrain/Terrain_Compound/Terrain_CompoundSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 47,
+    "sha256": "61e8ff4e81441a5ae015087473565479c228196e14fa8e02486be3c0bdc0ba13"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 19,
+    "path": "PhysicsSamples/Assets/Tests/Terrain/Terrain_Triangles/Terrain_TrianglesSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 26,
+    "sha256": "996293dde51de2b9696876a6e3c80fc7362bb12cb91b127a137a5f37191da590"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1,
+      "Cylinder": 1,
+      "Sphere": 1
+    },
+    "objects": 19,
+    "path": "PhysicsSamples/Assets/Tests/Terrain/Terrain_VertexSamples/Terrain_VertexSamplesSub.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 26,
+    "sha256": "a9a621c0dd21adc2b6be007a4c28ae515d0b34b8725a6fa6560dcbe3edd9658f"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 81
+    },
+    "objects": 101,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/MultipleGridsTriggerEventsTest/MultipleGridsTriggerEventsTestSub.unity",
+    "prefabs": 18,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 167,
+    "sha256": "a7742f59236e89baff7de554d5e6adcb596b030a81d1398e0ead5656b4ec3c32"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Bodies become active/BodiesBecomeActiveSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 29,
+    "sha256": "f1362774d61987ef3ceebd1a1104ae9b70efa782ee612bb8928fa6ae2d0483c8"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Bodies deactivate/BodiesDeactivateSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 25,
+    "sha256": "d22e6d3806fccc1d1c919e0a061f3c32a64d11d8bdc61119102ab89a7360dcbf"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 10
+    },
+    "objects": 15,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Bodies enter and leave trigger volume/EnterLeaveTriggerVolumeSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 35,
+    "sha256": "9628cc408662be1ea2c3a2e1918cf4f0c47bc03f6b03a440ce1cbc2e66df718b"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 10
+    },
+    "objects": 15,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Bodies get destroyed while inactive/InactiveSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 37,
+    "sha256": "02bda73f99882c9dcb5064fbf931976356cf457fb8e123d4d3095fdabb1e1d22"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Dynamic bodies get converted to static inside a trigger/ConvertedStaticSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 29,
+    "sha256": "2b6f87530d4afd93592a942f930e1486add5a8a854c371e825b3ccdb80caf9b4"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Static bodies get converted into dynamic inside a trigger/ConvertedDynamicSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 29,
+    "sha256": "a780482c094bc5a27bc17a52db310d92010c868a2c1b293f2ea8ad8c0aa1cea8"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Cube": 8
+    },
+    "objects": 13,
+    "path": "PhysicsSamples/Assets/Tests/TriggerEvents/TriggersFromDeactivatedBodies/DeactivatedBodiesTriggerTest - Trigger volumes get destroyed/TriggerVolumesDestroyedSub.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 27,
+    "sha256": "f924e2efd01cb99cd0439568fd8c033da0084dc5ad60f374affbfb76fca8c588"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 5
+    },
+    "objects": 7,
+    "path": "PhysicsSamples/Assets/Tests/VelocityClipping/VelocityClippingStacking/VelocityClippingStackingSub.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/EntityComponentSystemSamples",
+    "scripts": 15,
+    "sha256": "b4c1a8f17fe33501b188e5397060f305c33c56e764a88dd3238faab4f32d8d86"
+  },
+  {
+    "externalGUIDs": 84,
+    "meshes": {
+      "Quad": 4
+    },
+    "objects": 203,
+    "path": "Assets/3DGamekit/Scenes/Start.unity",
+    "prefabs": 60,
+    "project": "Unity-Technologies/Gamekit3D",
+    "scripts": 85,
+    "sha256": "883ffa2845571193fac53e3a521571e5170b03088abb7ec45fbbbb658a441b8b"
+  },
+  {
+    "externalGUIDs": 250,
+    "meshes": {
+      "Plane": 2,
+      "Quad": 10
+    },
+    "objects": 279,
+    "path": "Assets/3DGamekit/Scenes/GamePlay/Level1.unity",
+    "prefabs": 9379,
+    "project": "Unity-Technologies/Gamekit3D",
+    "scripts": 78,
+    "sha256": "8ea01568befb8de1b51c76abc29ebf14dbf1ed5672574186e62a09b2a0abf6f6"
+  },
+  {
+    "externalGUIDs": 288,
+    "meshes": {
+      "Cylinder": 5,
+      "Plane": 4
+    },
+    "objects": 2440,
+    "path": "Assets/3DGamekit/Scenes/GamePlay/Level2.unity",
+    "prefabs": 1446,
+    "project": "Unity-Technologies/Gamekit3D",
+    "scripts": 763,
+    "sha256": "94cd555e86ba05f5df4d08aeaf9df68171cf612e44ddf9fbf61268ba57f16587"
+  },
+  {
+    "externalGUIDs": 19,
+    "meshes": {
+      "Cube": 2,
+      "Cylinder": 2
+    },
+    "objects": 31,
+    "path": "Assets/QA/Input_Test/GUITest.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 31,
+    "sha256": "217394a3ed652948164668951aa12da241a7a1e7b7fc1e3f6a1660a9811be7ad"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 4,
+    "path": "Assets/QA/MouseEvents/OnMouseEventsTestScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 2,
+    "sha256": "616a3d1a94cc651b411fcdb3b06219f66c412e4b5c19e189d7d2b3ab6238aa18"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 7,
+      "Sphere": 1
+    },
+    "objects": 16,
+    "path": "Assets/QA/Tests/Scratch.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 7,
+    "sha256": "74e8be2b351c197f3b1393e3ebc09a0809fc953ad856259964ef8960a44c1fd9"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "Assets/QA/Tests/DocsExamples/Scenes/Example with Actions Asset C# Wrapper.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 1,
+    "sha256": "9a2c0b3f32ecb8022dfa88468fa0842d7ee5ae3a90dc66a68260552d71227cae"
+  },
+  {
+    "externalGUIDs": 3,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "Assets/QA/Tests/DocsExamples/Scenes/Example with Actions Asset Reference.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 1,
+    "sha256": "2ce2de789dac9316f6d75526b953c53e745a9f3880d557295414742972f5b3b5"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 3,
+    "path": "Assets/QA/Tests/DocsExamples/Scenes/Example with PlayerInput component.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 2,
+    "sha256": "19472bcde8d21242bf47ff5e84b89b834c7dac5d42dc5aded358a2fb9f124e2b"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Capsule": 6,
+      "Cube": 6,
+      "Cylinder": 6,
+      "Plane": 18,
+      "Sphere": 6
+    },
+    "objects": 42,
+    "path": "Assets/QA/Tests/EditMode/EditModeTest.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 3,
+    "sha256": "c904eef99b13879ede4979b87d2ff1cf427b578eeb5e55cca8760d62b70115ad"
+  },
+  {
+    "externalGUIDs": 30,
+    "meshes": {
+      "Cube": 1,
+      "Cylinder": 1
+    },
+    "objects": 299,
+    "path": "Assets/QA/Tests/XRDeviceActions/MagicLeap/MLActions.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 285,
+    "sha256": "6db230899526f1ee0229a8bbffcc6b148793e1f0755f1246519b2d381eb782a2"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 21,
+      "Plane": 2
+    },
+    "objects": 27,
+    "path": "Assets/Samples/InGameHints/InGameHintsSampleScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 7,
+    "sha256": "683e1299b3e2ff560f87df3670981a4587ff1f2532fe3f1c6812fe0079a18906"
+  },
+  {
+    "externalGUIDs": 2,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 4,
+    "path": "Assets/Samples/ProjectWideActions/ProjectWideActionsSampleScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 1,
+    "sha256": "0c6e89538deabddedce2ee87358a8017c1839501922b6c8521ca2d77935d965e"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Cube": 23,
+      "Plane": 2
+    },
+    "objects": 26,
+    "path": "Assets/Samples/SimpleMultiplayer/SimpleMultiplayerDemo.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 1,
+    "sha256": "9536ad57508648369e697068a012ecd979ad4f3871c1af2e52f4a4336f5527cb"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 9,
+      "Plane": 2
+    },
+    "objects": 31,
+    "path": "Assets/Samples/UIvsGameInput/UIvsGameInput.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 28,
+    "sha256": "2856b292bc8840c74e570f98cabfdb8d960fb746d97f80e8228db1cefa092f4d"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 12,
+    "path": "Assets/Samples/UnityRemote/UnityRemoteTest.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 13,
+    "sha256": "2078168f47630e1e215f95317d718f581336d4c49af964a79ef3f0e8db999b9e"
+  },
+  {
+    "externalGUIDs": 66,
+    "meshes": {
+      "Quad": 1,
+      "Sphere": 1
+    },
+    "objects": 1032,
+    "path": "ExternalSampleProjects/InputDeviceTester/Assets/InputDeviceTester/InputDeviceTester.unity",
+    "prefabs": 28,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 450,
+    "sha256": "49c9b1122a538c6221a6bb1c940d83f4e67f0a3655f7659f8c1443625f40cd74"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Quad": 1
+    },
+    "objects": 29,
+    "path": "ExternalSampleProjects/TouchSamples/Assets/Demo/Scenes/Drawing.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 56,
+    "sha256": "5dff5ec7c7049a99203a431cc5e372fd33dea99a596a2bc8fa1a08d81ee7fd2a"
+  },
+  {
+    "externalGUIDs": 37,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 40,
+    "path": "ExternalSampleProjects/TouchSamples/Assets/Demo/Scenes/Rolling.unity",
+    "prefabs": 1,
+    "project": "Unity-Technologies/InputSystem",
+    "scripts": 47,
+    "sha256": "89a1f4891a5bac07f36ff54d2f5ac0bf95171ebe79dbe7a6bbd6c093fb55df84"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cube": 6,
+      "Cylinder": 2,
+      "Plane": 2
+    },
+    "objects": 14,
+    "path": "Assets/Examples/Scenes/1_multiple_agent_sizes.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 5,
+    "sha256": "f4d94d60df650bb5f5b7945f3da5f680eda40dc0466533edec00aaac763a64e2"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 8,
+      "Cylinder": 1
+    },
+    "objects": 15,
+    "path": "Assets/Examples/Scenes/2_drop_plank.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 12,
+    "sha256": "af32536e664fe210d9d6efea00fbf783316f8a9fceb96a5bef2c9549370c255f"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cylinder": 1,
+      "Plane": 2
+    },
+    "objects": 6,
+    "path": "Assets/Examples/Scenes/3_free_orientation.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 2,
+    "sha256": "0abf345badb9e34896d44265162014f4ceaf64109967c7c7eef9d1969126727d"
+  },
+  {
+    "externalGUIDs": 6,
+    "meshes": {
+      "Cylinder": 1
+    },
+    "objects": 7,
+    "path": "Assets/Examples/Scenes/4_sliding_window_infinite.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 4,
+    "sha256": "fdbf180ec58d2b50ecba76b11370d03be941fdafe18e188da6cf41f63abdf30e"
+  },
+  {
+    "externalGUIDs": 5,
+    "meshes": {
+      "Cylinder": 1
+    },
+    "objects": 6,
+    "path": "Assets/Examples/Scenes/5_sliding_window_terrain.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 3,
+    "sha256": "83031e4f7c38b0dc271bf1bde8462487c7777fd0822b2ddcff6b4baaaad2d9cb"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Cylinder": 6,
+      "Plane": 13
+    },
+    "objects": 21,
+    "path": "Assets/Examples/Scenes/6_modify_mesh.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 16,
+    "sha256": "3650046cff86134b12c3838406c130ca6963d56638c9c22e484571785a86d6fa"
+  },
+  {
+    "externalGUIDs": 20,
+    "meshes": {
+      "Capsule": 1
+    },
+    "objects": 5,
+    "path": "Assets/Examples/Scenes/7_dungeon.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/NavMeshComponents",
+    "scripts": 3,
+    "sha256": "16798582ace34927bbfb9c4dd685ea489bfb977baee79a5727d15394843df342"
+  },
+  {
+    "externalGUIDs": 30,
+    "meshes": {
+      "Capsule": 2,
+      "Cube": 25,
+      "Cylinder": 6
+    },
+    "objects": 85,
+    "path": "Assets/Scenes/VR.unity",
+    "prefabs": 4,
+    "project": "Unity-Technologies/Onslaught",
+    "scripts": 45,
+    "sha256": "b5aadedaf2cf1fdcd9f067e512db544681ee8d30f4c70a5da2d2de3545fff363"
+  },
+  {
+    "externalGUIDs": 77,
+    "meshes": {
+      "Plane": 4,
+      "Quad": 2
+    },
+    "objects": 60,
+    "path": "Assets/Scenes/Main.unity",
+    "prefabs": 526,
+    "project": "Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo",
+    "scripts": 57,
+    "sha256": "86adc7050a8d1dfc7df4cda6db81ab8d97593f28bc99a5d13ec88f222a1012c9"
+  },
+  {
+    "externalGUIDs": 26,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 18,
+    "path": "Assets/Scenes/AssetsShowcases/Character Animations.unity",
+    "prefabs": 22,
+    "project": "Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo",
+    "scripts": 3,
+    "sha256": "e4c434e0d2ebed332809dca686529adf43d9aeb26ea15d60dfb77943acbe59c5"
+  },
+  {
+    "externalGUIDs": 59,
+    "meshes": {
+      "Cube": 2,
+      "Quad": 12
+    },
+    "objects": 48,
+    "path": "Assets/Scenes/AssetsShowcases/VFX.unity",
+    "prefabs": 78,
+    "project": "Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo",
+    "scripts": 3,
+    "sha256": "264b5f3a8894eff8bb9c8ffb55ee912508322b95f4c74d8e06270feb32a14ea5"
+  },
+  {
+    "externalGUIDs": 252,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 94,
+    "path": "Assets/Scenes/Atrio.unity",
+    "prefabs": 2153,
+    "project": "Unity-Technologies/Unity-Atrio-Demo",
+    "scripts": 29,
+    "sha256": "a21513c4ccfea14e0257bc66e618d0aaf79be38fcb7bab8772ff63d7a7a93aaa"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Plane": 2,
+      "Sphere": 3
+    },
+    "objects": 10,
+    "path": "Assets/Graph/VFX/ElectricArk/ElectricArk.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "scripts": 7,
+    "sha256": "ae63a9dfa1c8a101b9837bdd681fcd647e057fa356fa35e756c7d3475aad590d"
+  },
+  {
+    "externalGUIDs": 19,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 13,
+    "path": "Assets/Graph/VFX/LiquidPour/PaticleEffect/TestData/TempScene.unity",
+    "prefabs": 6,
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "scripts": 10,
+    "sha256": "a2d36ebb619f4f4cb772a69a2388555badff1b1600b1d1af1c6271dc3a66ae93"
+  },
+  {
+    "externalGUIDs": 29,
+    "meshes": {
+      "Sphere": 3
+    },
+    "objects": 24,
+    "path": "Assets/Scene/Laboratory VR Lighting.unity",
+    "prefabs": 7,
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "scripts": 21,
+    "sha256": "f54ebb64f5d8e3b854b4465f02dfedf0afbf21ae090e061b9cd76c2947b3225e"
+  },
+  {
+    "externalGUIDs": 173,
+    "meshes": {
+      "Cube": 2
+    },
+    "objects": 182,
+    "path": "Assets/Scene/Laboratory.unity",
+    "prefabs": 443,
+    "project": "Unity-Technologies/VRAlchemyLab",
+    "scripts": 130,
+    "sha256": "35ace8e9367f671acc80df76b13b9e26d9ca0e8026ab3b343e65fd53682113e6"
+  },
+  {
+    "externalGUIDs": 35,
+    "meshes": {
+      "Cube": 5,
+      "Cylinder": 2,
+      "Sphere": 2
+    },
+    "objects": 55,
+    "path": "Assets/Samples/XR Interaction Toolkit/3.4.0/Starter Assets/DemoScene.unity",
+    "prefabs": 13,
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "scripts": 73,
+    "sha256": "7735f5a61db4aa950dd137e5c884820f27aa8728bfd276d5ab027be8c223b563"
+  },
+  {
+    "externalGUIDs": 12,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 6,
+    "path": "Assets/XRI_Examples/Scenes/Station_08_3D_UI_Isolated.unity",
+    "prefabs": 11,
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "scripts": 0,
+    "sha256": "31522e320ea268eb2529b9a07614ec776789e810783c6adcfe7008d97b08afbd"
+  },
+  {
+    "externalGUIDs": 153,
+    "meshes": {
+      "Cube": 56,
+      "Sphere": 2
+    },
+    "objects": 224,
+    "path": "Assets/XRI_Examples/Scenes/XRI_Examples_Main.unity",
+    "prefabs": 109,
+    "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+    "scripts": 197,
+    "sha256": "5702122dcac5497d96d4a508ebeba89b603c2b49636b36da1d25eff8d3edaa73"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Cylinder": 1,
+      "Plane": 2
+    },
+    "objects": 4,
+    "path": "Assets/Shaders/Testing/Shaders Test Bed.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/arfoundation-demos",
+    "scripts": 2,
+    "sha256": "cdd71bd38b2c998fcb742242b97d7ba63c9a3bc365b13e4c6a0ab6de017ca30e"
+  },
+  {
+    "externalGUIDs": 31,
+    "meshes": {
+      "Cube": 4
+    },
+    "objects": 16,
+    "path": "Basic/2DSpaceShooter/Assets/Scenes/network.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 11,
+    "sha256": "4c4b66345fc7d3e9733cf6fbc0c068297a892600b7e9130564ba9d1805907dba"
+  },
+  {
+    "externalGUIDs": 26,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 1
+    },
+    "objects": 16,
+    "path": "Basic/MultiplayerUseCases/Assets/UseCaseSamples/NetworkVariables/NetworkVariables.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 23,
+    "sha256": "6d5ae78fdcc702559fcebe0bd442800cffaf32d9f2b73c63985c2e0c5840ec11"
+  },
+  {
+    "externalGUIDs": 18,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 7,
+    "path": "Basic/MultiplayerUseCases/Assets/UseCaseSamples/ProximityChecks/ProximityChecks.unity",
+    "prefabs": 3,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 11,
+    "sha256": "bad56f273690e695cfcbfdafe4ef36424e449c85459ee2a3dd11c9b6a98cda90"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Sphere": 10
+    },
+    "objects": 15,
+    "path": "Experimental/Anticipation Sample/Assets/Scenes/SampleScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 8,
+    "sha256": "fa7985504e0a097e108ed30eb7ab7a48cbaa988a7422b45b036ee0b06cccefb9"
+  },
+  {
+    "externalGUIDs": 43,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 17,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/Asteroids.unity",
+    "prefabs": 10,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 25,
+    "sha256": "fbf4c2aded9ed4a1269f3b7d5a442141e752c586a1d3a115ca416f0864f02e3f"
+  },
+  {
+    "externalGUIDs": 36,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 28,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/DeferredDespawnDemo.unity",
+    "prefabs": 4,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 32,
+    "sha256": "28f6824fbacb7bd7c3e506f218b8734e7175cae2b3fe1446354ff239a4fef045"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 8,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/FirstScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 11,
+    "sha256": "2c3c53d05f34fc6ccf248d35b06a470d49d3e8a11552774b9c93dd9b8299e95d"
+  },
+  {
+    "externalGUIDs": 16,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 8,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/SecondScene.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 11,
+    "sha256": "e4d71b7c0aae4326fc3f224b9f7a3eda871edb44d94d484e72d3dd714f3ba0f2"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 1,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/TestScene1.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 0,
+    "sha256": "26700f0f5297adff25ae3b238e816a9ce585ee39e1f951424d6ae8a8c265a2aa"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 1,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/TestScene2.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 0,
+    "sha256": "95f82a0432db4d35b7e72df1dcae1692134a70abd443879c49dc27673361b1ec"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Capsule": 1
+    },
+    "objects": 1,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/TestScene3.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 0,
+    "sha256": "01760166b81165562d73891c0b283edf563c25f6bc4f40b37162bb097dee9873"
+  },
+  {
+    "externalGUIDs": 1,
+    "meshes": {
+      "Cylinder": 1
+    },
+    "objects": 1,
+    "path": "Experimental/Asteroids-CMB-NGO-Sample/Assets/Scenes/SmallDemos/SceneLoading/TestScene4.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+    "scripts": 0,
+    "sha256": "b6e8c668db5ebe5f69f8455b1b4491109db5fc186f9b8ade32d3447b8dc422a1"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 9,
+      "Plane": 1
+    },
+    "objects": 28,
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scenes/24 - Surface Shader Example.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/game-programming-patterns-demo",
+    "scripts": 12,
+    "sha256": "ab9a5656b3914249c0e806b2ca7f8349f38eb2b51e5910b182148e0effc4376d"
+  },
+  {
+    "externalGUIDs": 13,
+    "meshes": {
+      "Cube": 1,
+      "Plane": 2
+    },
+    "objects": 12,
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scenes/28 - HDRP Shader Example.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/game-programming-patterns-demo",
+    "scripts": 15,
+    "sha256": "7296949eef98770bba69da1cc4dd5016d6a31c963d406d3bcc41551968f83c7e"
+  },
+  {
+    "externalGUIDs": 4,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 4,
+    "path": "Assets/TextMesh Pro/Examples & Extras/Scenes/Benchmark (Floating Text).unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/game-programming-patterns-demo",
+    "scripts": 3,
+    "sha256": "fcb878e08ccd7df8361b9cb1a0c86fcf9d72547c3904b1d9247bd6bc9d5243d1"
+  },
+  {
+    "externalGUIDs": 14,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 16,
+    "path": "Assets/UnityTechnologies/_DesignPatterns/2_ObjectPool/Scripts/Pattern/ManualExample/ObjectPoolManual.unity",
+    "prefabs": 0,
+    "project": "Unity-Technologies/game-programming-patterns-demo",
+    "scripts": 10,
+    "sha256": "81383088228c8e856a6d7b5489eb0c800bf1156e23bf512272143fdccae15312"
+  },
+  {
+    "externalGUIDs": 101,
+    "meshes": {
+      "Sphere": 1
+    },
+    "objects": 502,
+    "path": "Assets/Scenes/Environment.unity",
+    "prefabs": 565,
+    "project": "UnityTechnologies/ATerribleKingdom",
+    "scripts": 87,
+    "sha256": "d6d9ddabdb953c3095be6bcae8a50f0078862963c5e4ad71bdc33b86243fb4ae"
+  },
+  {
+    "externalGUIDs": 106,
+    "meshes": {
+      "Capsule": 1,
+      "Cube": 117
+    },
+    "objects": 321,
+    "path": "AngryBots2_Project/Assets/Scenes/Scenes/_CompletedLevel.unity",
+    "prefabs": 306,
+    "project": "UnityTechnologies/AngryBots2",
+    "scripts": 44,
+    "sha256": "1e2ed4b1eefc9e647d51b84695ad70156c4c111d7a505254aba682fbbeb85b96"
+  },
+  {
+    "externalGUIDs": 21,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 11,
+    "path": "AngryDOTS/Assets/Scenes/ECS Shooter.unity",
+    "prefabs": 2,
+    "project": "UnityTechnologies/AngryBots_ECS",
+    "scripts": 12,
+    "sha256": "f87410eab66bd985b8f282773e432f8ca30915d6e873f40eb9aea5ad6e3ba3f7"
+  },
+  {
+    "externalGUIDs": 43,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 51,
+    "path": "InputSystem_Warriors_Project/Assets/Scenes/Scene_Example_Warriors.unity",
+    "prefabs": 9,
+    "project": "UnityTechnologies/InputSystem_Warriors",
+    "scripts": 51,
+    "sha256": "0ea1850ac79fe5ccbf174385ee994327f68c9cbfc44e9ca33fc49e18209423f5"
+  },
+  {
+    "externalGUIDs": 26,
+    "meshes": {
+      "Cube": 16,
+      "Cylinder": 1,
+      "Plane": 2,
+      "Sphere": 2
+    },
+    "objects": 34,
+    "path": "UOP1_Project/Assets/Scenes/Examples/AudioExample.unity",
+    "prefabs": 8,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 6,
+    "sha256": "ec2a8b71adcbc4e52565ed1572c359f6cfbc42115b6a348b81cdca3871972279"
+  },
+  {
+    "externalGUIDs": 25,
+    "meshes": {
+      "Cube": 15,
+      "Plane": 2
+    },
+    "objects": 30,
+    "path": "UOP1_Project/Assets/Scenes/Examples/CutsceneExample.unity",
+    "prefabs": 9,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 14,
+    "sha256": "894aa667bee79263783ab249132682a4ab136b7b731f9990f040388fbf1f9ccf"
+  },
+  {
+    "externalGUIDs": 27,
+    "meshes": {
+      "Cube": 17,
+      "Plane": 2
+    },
+    "objects": 35,
+    "path": "UOP1_Project/Assets/Scenes/Examples/InventoryScene.unity",
+    "prefabs": 5,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 15,
+    "sha256": "9e6c069c4c361ecb5e76e2f6204256ab7d48fc7d07900b92cf62fcc4c78344a9"
+  },
+  {
+    "externalGUIDs": 9,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 6,
+    "path": "UOP1_Project/Assets/Scenes/Locations/_EmptyLocation.unity",
+    "prefabs": 5,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 0,
+    "sha256": "f72473ffbd489c77f943bc48cf7eea8c4710ceb611066dcad1b255e185cbfa0e"
+  },
+  {
+    "externalGUIDs": 127,
+    "meshes": {
+      "Plane": 8
+    },
+    "objects": 26,
+    "path": "UOP1_Project/Assets/Scenes/WIP/ArtShowcase.unity",
+    "prefabs": 125,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 3,
+    "sha256": "f6b10d077705df3e5abc53d976d51b78d361b33ff79ae143ae0c0d9f74b8b9ea"
+  },
+  {
+    "externalGUIDs": 68,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 14,
+    "path": "UOP1_Project/Assets/Scenes/WIP/TestingGround.unity",
+    "prefabs": 720,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 4,
+    "sha256": "d90c8c6443e2287950bcbb3818d4c603a17c3c1d975b10aa176748fad35a2c1d"
+  },
+  {
+    "externalGUIDs": 23,
+    "meshes": {
+      "Cube": 19,
+      "Plane": 2
+    },
+    "objects": 27,
+    "path": "UOP1_Project/Assets/Scenes/WIP/TestingGround_Questline.unity",
+    "prefabs": 19,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 0,
+    "sha256": "466b1ebc4723f885edc541f7a4a74d6b6272b3de6f725a0ab03e22fe36f2795a"
+  },
+  {
+    "externalGUIDs": 11,
+    "meshes": {
+      "Cube": 26,
+      "Plane": 2
+    },
+    "objects": 34,
+    "path": "UOP1_Project/Assets/Scenes/WIP/TestingGround_Small.unity",
+    "prefabs": 15,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 0,
+    "sha256": "3fe05456a07aa8727d1afa8edb766179283c2f784e70ffcbab29884b8c45e559"
+  },
+  {
+    "externalGUIDs": 23,
+    "meshes": {
+      "Cube": 3,
+      "Plane": 1
+    },
+    "objects": 54,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/WhiteboxingMaster_v1.unity",
+    "prefabs": 226,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 36,
+    "sha256": "a5eccc77a4dd0ba2ff26c67ac390fc299f1bb60deab569092f7c388e1ad92b55"
+  },
+  {
+    "externalGUIDs": 49,
+    "meshes": {
+      "Cube": 5,
+      "Cylinder": 6,
+      "Plane": 2
+    },
+    "objects": 76,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/3. Town/Proposal_3/Town_Proposal_3.unity",
+    "prefabs": 201,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 36,
+    "sha256": "35dd46dd73b1a5318c7d0153d1bfea422b68ca562db6436567537a5e40f1d7f0"
+  },
+  {
+    "externalGUIDs": 71,
+    "meshes": {
+      "Cube": 60,
+      "Plane": 6
+    },
+    "objects": 156,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Forest/Proposal_3/Scene_FiniteForest/FiniteForest.unity",
+    "prefabs": 524,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 118,
+    "sha256": "317673b41365aaa3251ae0cf47e8ee7197ddce59a5b7f078950643cd53b9bd98"
+  },
+  {
+    "externalGUIDs": 26,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 8,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Forest/Proposal_3/Scene_InfiniteForest/InfiniteForest.unity",
+    "prefabs": 13,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 3,
+    "sha256": "c4236bd771f95768a947c4a389996d1a333e17364d30c986abf81ac8e10671e7"
+  },
+  {
+    "externalGUIDs": 60,
+    "meshes": {
+      "Cube": 33
+    },
+    "objects": 83,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Forest/Proposal_3/Scene_TransitionArea/TransitionArea.unity",
+    "prefabs": 283,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 41,
+    "sha256": "2b5dcaa9784f10d47da69bbfcbb5d12036a6042c9896dfecfc0a67a3c1e410cf"
+  },
+  {
+    "externalGUIDs": 45,
+    "meshes": {
+      "Cube": 30,
+      "Cylinder": 2,
+      "Plane": 2
+    },
+    "objects": 567,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMap/GeneralMap_Proposal 1.unity",
+    "prefabs": 235,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 677,
+    "sha256": "8ea444c379764162dbf0971d0055d3406b79138c888f5b746aa13dd810506378"
+  },
+  {
+    "externalGUIDs": 21,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 5,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/Farms.unity",
+    "prefabs": 19,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 1,
+    "sha256": "79891e599edfb22478792cba90294da291b25daef1645ba449492ce039a514a3"
+  },
+  {
+    "externalGUIDs": 7,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 1,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/Glade.unity",
+    "prefabs": 2,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 1,
+    "sha256": "945d1dae51b4181d210bb90b94640e13cbbc13f57a29a0f4dc12db85064ab41d"
+  },
+  {
+    "externalGUIDs": 10,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 3,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/RockyPath.unity",
+    "prefabs": 3,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 1,
+    "sha256": "a3cc41ad75cd03c9d6afd02ce8f3a51b0ee50b69673b66f25efd428e585fa80e"
+  },
+  {
+    "externalGUIDs": 24,
+    "meshes": {
+      "Plane": 1
+    },
+    "objects": 14,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/SpawnScene.unity",
+    "prefabs": 11,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 16,
+    "sha256": "59e7a9f9c08ee54cf7ecd438bacb90581ee2d9c2f7dc56571d9c3b71247c1944"
+  },
+  {
+    "externalGUIDs": 39,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 8,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapMediumMultipleScenes/Town.unity",
+    "prefabs": 67,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 1,
+    "sha256": "9ec70b35975908f45151b3867531d6ba4ff4a9643c87c62c0ce176cbe813f070"
+  },
+  {
+    "externalGUIDs": 15,
+    "meshes": {
+      "Plane": 2
+    },
+    "objects": 9,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/GeneralMapReduced/GeneralMapReduced.unity",
+    "prefabs": 32,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 4,
+    "sha256": "05ba9ba35aca66911f009c68b87ad19ca7e4722a98881d0f4850e328d746e977"
+  },
+  {
+    "externalGUIDs": 72,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 258,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Path_and_Cave/PathAndCave.unity",
+    "prefabs": 518,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 81,
+    "sha256": "ee9f9bad326b93870cf8d9c0c92cd21972c103915448999ebbd1e02cb542a4ad"
+  },
+  {
+    "externalGUIDs": 74,
+    "meshes": {
+      "Cube": 1
+    },
+    "objects": 233,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Path_and_Cave/PathAndCave_Reduced.unity",
+    "prefabs": 226,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 66,
+    "sha256": "cae54375d42ed514402024e87f0f854b68a766fd3ef62bc5588c8162b4344845"
+  },
+  {
+    "externalGUIDs": 8,
+    "meshes": {
+      "Cube": 3
+    },
+    "objects": 8,
+    "path": "UOP1_Project/Assets/Scenes/Whiteboxing/Community/Smurjo/Truffleton_whiteboxing.unity",
+    "prefabs": 5,
+    "project": "UnityTechnologies/open-project-1",
+    "scripts": 0,
+    "sha256": "9fac48a47f2ed4a96056e88aab82a229506eabc027805d8640c634a5808ac789"
+  }
+]

@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hand} from '../tools/hands.mjs';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import WebSocket from 'ws';
+import relay from '../tools/relay.cjs';
+import bundled from '../Playground/Packages/com.polyspecs.bridge/Tools~/relay.cjs';
+
+const secret=()=>randomBytes(24).toString('base64url');
+const editorKey=secret(),lensKey=secret();
+
+async function start(t,implementation=relay){
+    const service=implementation.start({port:0,editorKey,lensKey});
+    await once(service.server,'listening');
+    t.after(()=>service.close());
+    const url='ws://127.0.0.1:'+service.server.address().port;
+    return async function join(role,key=role==='lens'?lensKey:editorKey,options={}){
+        const ws=new WebSocket(url,options);
+        const queue=[],waiting=[];
+        function emit(data){
+            if(waiting.length)waiting.shift()(data);
+            else queue.push(data);
+        }
+        ws.on('message',data=>emit(JSON.parse(data.toString())));
+        ws.on('close',code=>emit({closed:code}));
+        const next=()=>queue.length?Promise.resolve(queue.shift()):new Promise(resolve=>waiting.push(resolve));
+        const send=obj=>ws.send(JSON.stringify({v:1,...obj}));
+        await once(ws,'open');
+        send({role,key,t:'join'});
+        return {next,send,ws};
+    };
+}
+test('Refuse accidental unencrypted LAN exposure, weak keys and identical role keys',()=>{
+    assert.throws(()=>relay.start({editorKey,lensKey,host:'0.0.0.0'}),/certificate/);
+    assert.throws(()=>relay.start({editorKey,lensKey:editorKey}),/keys/);
+    assert.throws(()=>relay.start({editorKey,lensKey:'123'}),/keys/);
+});
+for(const impl of [relay,bundled]){
+    test('Pair one Unity editor with visible and headless Preview, release orphaned pointer and recover after reload '+(impl===relay?'source':'UPM'),{timeout:4000},async t=>{
+        const join=await start(t,impl);
+        const u=await join('unity');
+        assert.equal((await u.next()).t,'waiting');
+        const a=await join('lens');assert.equal((await u.next()).t,'ready');assert.equal((await a.next()).t,'ready');
+        const b=await join('lens');assert.equal((await u.next()).t,'ready');assert.equal((await b.next()).t,'ready');
+        const snapshot={v:1,t:'chunk',i:0,n:1,e:1,data:'{"nodes":[]}'};
+        u.send(snapshot);
+        assert.deepEqual(await a.next(),snapshot);assert.deepEqual(await b.next(),snapshot);
+        a.send({t:'input',x:-1,y:3,held:true,id:12});
+        assert.deepEqual(await u.next(),{v:1,t:'input',x:0,y:1,held:true,id:12});
+        b.send({t:'input',x:.5,y:.5,held:false,id:1});
+        b.send({t:'message',topic:'echo',value:'x'});
+        assert.equal((await u.next()).t,'message');
+        a.ws.close();
+        assert.deepEqual(await u.next(),{v:1,t:'input',x:0,y:1,held:false,id:0});
+        u.ws.close();assert.equal((await b.next()).t,'waiting');
+        const again=await join('unity');assert.equal((await b.next()).t,'ready');
+        assert.equal((await again.next()).t,'ready');
+        b.send({t:'resync'});assert.equal((await again.next()).t,'resync');
+        b.ws.close();assert.equal((await again.next()).t,'waiting');
+    });
+}
+test('Reject role confusion, a duplicate editor, web origins and messages outside the protocol',{timeout:4000},async t=>{
+    const join=await start(t);
+    for(const [role,key] of [['lens',editorKey],['unity',lensKey],['spectator',lensKey]]){
+        const x=await join(role,key);assert.equal((await x.next()).closed,1008);
+    }
+    const web=await join('lens',lensKey,{origin:'http://example.invalid'});
+    assert.equal((await web.next()).closed,1008);
+    const u=await join('unity');await u.next();
+    const duplicate=await join('unity');assert.equal((await duplicate.next()).closed,1008);
+    const l=await join('lens');await u.next();await l.next();
+    l.send({t:'chunk',data:'untrusted'});
+    assert.equal((await l.next()).closed,1008);
+    assert.equal((await u.next()).t,'waiting');
+});
+for(const impl of [relay,bundled]){
+    test('Play to Lens keeps a hand per source through a two-way preview and releases it on disconnect '+(impl===relay?'source':'UPM'),{timeout:3500},async t=>{
+        const join=await start(t,impl);
+        const editor=await join('unity');await editor.next();
+        const left=await join('lens'),right=await join('lens');
+        await editor.next();await editor.next();await left.next();await right.next();
+        const a={t:'spatial',...hand(1,1,2,3,true)};
+        const b={t:'spatial',...hand(2,3,1,2,false)};
+        left.send(a);assert.deepEqual(await editor.next(),{...a,v:1});
+        right.send({...a,held:false});
+        right.send(b);assert.deepEqual(await editor.next(),{...b,v:1});
+        const room={v:1,t:'surface',hit:[1,2,3,0,1,0]};
+        right.send(room);assert.deepEqual(await editor.next(),room);
+        left.ws.close();
+        assert.deepEqual(await editor.next(),{v:1,t:'spatial',slot:1,cancel:true});
+        right.send({...a,x:2,strength:-.1});
+        assert.deepEqual(await editor.next(),{v:1,...a,x:1,strength:0});
+        right.send({t:'spatial',slot:1,cancel:true});
+        assert.deepEqual(await editor.next(),{v:1,t:'spatial',slot:1,cancel:true});
+        right.send({...b,joints:b.joints.slice(1)});
+        assert.equal((await right.next()).closed,1008);
+        assert.deepEqual(await editor.next(),{v:1,t:'spatial',slot:2,cancel:true});
+        assert.equal((await editor.next()).t,'waiting');
+    });
+}

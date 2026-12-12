@@ -1,0 +1,1 @@
+{"name":"PolySpecs.Editor","includePlatforms":["Editor"],"references":["PolySpecs","Unity.InputSystem","UnityEngine.UI","Unity.TextMeshPro"],"overrideReferences":true,"precompiledReferences":["Newtonsoft.Json.dll"]}

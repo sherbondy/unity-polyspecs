@@ -1,0 +1,16 @@
+{
+  "unity": "6000.2.6f2",
+  "sha256": "f3c5268514ee96e70aed4a737ed28e408a9a117b012e5d69ccd05fe9dd4ee4e9",
+  "frames": 256,
+  "comparisons": 6400,
+  "matchedShapes": 118,
+  "matchedPoses": 86,
+  "unsupportedValues": 0,
+  "mismatchedDecisions": 0,
+  "maxPosition": 4.203439066074573e-8,
+  "maxFullCurl": 0.0000023155144473336036,
+  "maxBaseCurl": 0.000009831384088733117,
+  "maxTipCurl": 0.0000072808588203847335,
+  "maxPinch": 5.61450961056309e-7,
+  "maxSpread": 0.00000844565355005017
+}

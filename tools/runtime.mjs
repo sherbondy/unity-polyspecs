@@ -1,0 +1,44 @@
+// Test driver for trusted, locally compiled exports. Never load project-supplied
+// programs from a socket or arbitrary path into this process.
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {Script,createContext} from 'node:vm';
+
+export const root=fileURLToPath(new URL('../',import.meta.url));
+export const pkg=resolve(root,'Playground/Packages/com.polyspecs.bridge');
+export const runtimeFiles=['math','codec','geometry','physics','visual','bindings','spatial','handshapes','interaction','input','ui','animator','engine'];
+export const runtimeSource=runtimeFiles.map(name=>readFileSync(resolve(pkg,'Runtime~',name+'.js'),'utf8')).join('\n');
+const realm=createContext({}, {codeGeneration:{strings:false,wasm:false}});
+export const {polyMath,polyScene,polyDecode}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode})',{filename:'PolySpecs.js'}).runInContext(realm);
+export const decode=def=>polyDecode(def,s=>Buffer.from(s,'base64'));
+export function loadExample(name) {
+  const path=resolve(root,'Examples',name);
+  const doc=JSON.parse(readFileSync(resolve(path,'scene.json'),'utf8'));
+  const functions=readFileSync(resolve(path,'methods.js'),'utf8');
+  const program=new Script('('+functions+')',{filename:name+'.js'}).runInContext(realm,{timeout:2500});
+  return {doc,program};
+}
+// Exercise the *emitted* Bridge.js, leaving out only its Lens host start call.
+// Deliberately restricted to locally built programs reviewed by the test author.
+export function fromProject(path){
+  const source=readFileSync(resolve(path,'Assets/Bridge.js'),'utf8');
+  const cut=source.lastIndexOf('\npolyHost(polyConfig,');
+  if(cut<0)throw Error('Unexpected generated source, missing Lens host call');
+  const local=createContext({}, {codeGeneration:{strings:false,wasm:false}});
+  const prelude='function requireAsset(name){return name}\n';
+  const exported=new Script(prelude+source.slice(0,cut)+'\n;({doc:polyConfig.data,program:polyConfig.program,polyScene})',{filename:'Bridge.js'})
+    .runInContext(local,{timeout:3000});
+  return play(null,new Map(),{},exported);
+}
+export function play(name,storage=new Map(),adapter={},exported=null) {
+  const {doc,program}=exported||loadExample(name);
+  const audio=[],messages=[],logs=[];
+  const store={getString:k=>storage.get(k),putString:(k,v)=>storage.set(k,v),has:k=>storage.has(k),remove:k=>storage.delete(k)};
+  const state=(exported?.polyScene||polyScene)(doc,program,{audio:(n,...a)=>audio.push([n.name,...a]),send:(...a)=>messages.push(a),log:m=>logs.push(m),store,...adapter});
+  function tick(count=1,dt=1/60){for(let i=0;i<count;i++)state.tick(dt)}
+  function tap(x=.5,y=.5,id=0) {state.pointer(x,y,true,id);tick();state.pointer(x,y,false);tick()}
+  const scripts=()=>state.nodes.filter(n=>!n.prefab).flatMap(n=>n.scripts);
+  const script=type=>scripts().find(s=>s.$type===type||s.$type.endsWith('.'+type));
+  return {state,doc,program,storage,tick,tap,script,scripts,audio,messages,logs};
+}

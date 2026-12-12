@@ -1,0 +1,26 @@
+{
+  "label": "cloud-post",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.post",
+  "packageSha256": "dc42b9fc6d1bccc7791f5d2b5438cf5eaf889790fc8d570875d5d49c398bf053",
+  "scriptSha256": "735df1673f56e2ae8fb67b6eda23424edf85b53c28880e8aa5b85491151524e8",
+  "packageBytes": 329568,
+  "signatureVerified": true,
+  "meshCount": 36,
+  "triangles": 3392,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 138,
+  "scripts": 8,
+  "methods": 30,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Cloud Post ready | 138 objects | 18 meshes | 30 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 138 objects"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "label": "tidepool",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tidepool",
+  "packageSha256": "bb862e0d39be2a43ccfb7d525ff5b4ab6a6c86153ec0fca0b05d673c82757bd1",
+  "scriptSha256": "181eb3bd35651d96c4382d7f60e89c928159a4956b9f4a6e16d3088d623ec647",
+  "packageBytes": 447382,
+  "signatureVerified": true,
+  "meshCount": 20,
+  "triangles": 422,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 89,
+  "scripts": 5,
+  "methods": 31,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Tidepool ready | 89 objects | 11 meshes | 31 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 89 objects"
+  ]
+}

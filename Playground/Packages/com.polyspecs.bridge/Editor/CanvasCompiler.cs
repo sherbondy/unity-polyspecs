@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Newtonsoft.Json.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    // Retain the layout produced by Unity. Interactive value changes and
+    // anchored positions are evaluated in this coordinate system on SPECS.
+    internal sealed partial class SceneCompiler
+    {
+        internal JArray Callbacks(string path,UnityEventBase signal,Component owner=null,string field=null)
+        {
+            var output=new JArray();
+            if(!Standalone||signal==null||signal.GetPersistentEventCount()==0)return output;
+            using var serialized=owner&&field!=null?new SerializedObject(owner):null;
+            var calls=serialized?.FindProperty(field)?.FindPropertyRelative("m_PersistentCalls.m_Calls");
+            var eventType=signal.GetType();
+            while(eventType!=null&&(!eventType.IsGenericType||eventType.GetGenericTypeDefinition()!=typeof(UnityEvent<>)))eventType=eventType.BaseType;
+            Type eventArgument=eventType?.GetGenericArguments()[0];
+            for(int i=0;i<signal.GetPersistentEventCount();i++)
+            {
+                if(signal.GetPersistentListenerState(i)==UnityEventCallState.Off)continue;
+                var name=signal.GetPersistentMethodName(i);
+                var target=signal.GetPersistentTarget(i);
+                if(!target||string.IsNullOrEmpty(name)){report.Warn("PS218",path,"Missing UnityEvent receiver.");continue;}
+                var call=calls!=null&&i<calls.arraySize?calls.GetArrayElementAtIndex(i):null;
+                var mode=call?.FindPropertyRelative("m_Mode")?.intValue??-1;
+                var args=call?.FindPropertyRelative("m_Arguments");
+                Type argument=eventArgument;
+                JToken constant=null;
+                if(mode==1)argument=null;
+                if(mode==2){
+                    var obj=args.FindPropertyRelative("m_ObjectArgument").objectReferenceValue;
+                    argument=Type.GetType(args.FindPropertyRelative("m_ObjectArgumentAssemblyTypeName").stringValue,false)??typeof(UnityEngine.Object);
+                    constant=Reference(obj,path);
+                }
+                if(mode==3){argument=typeof(int);constant=args.FindPropertyRelative("m_IntArgument").intValue;}
+                if(mode==4){argument=typeof(float);constant=args.FindPropertyRelative("m_FloatArgument").floatValue;}
+                if(mode==5){argument=typeof(string);constant=args.FindPropertyRelative("m_StringArgument").stringValue;}
+                if(mode==6){argument=typeof(bool);constant=args.FindPropertyRelative("m_BoolArgument").boolValue?1:0;}
+                var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+                var type=target.GetType();
+                var action=argument==null?null:type.GetMethod(name,flags,null,new[]{argument},null);
+                if(action==null&&(mode<0||argument==null))action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
+                if(action==null||action.ReturnType!=typeof(void))
+                {report.Error("PS219",path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
+                var record=new JObject{{"target",Reference(target,path)},{"args",action.GetParameters().Length}};
+                if(constant!=null)record["constant"]=constant;
+                if(target is GameObject&&name=="SetActive"||target is Behaviour&&name=="set_enabled"||
+                    target is Selectable&&name=="set_interactable"||target is Text&&name=="set_text"||target is TMP_Text&&name=="set_text")
+                    record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
+                else if(target is MonoBehaviour&&type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")record["method"]=scripts.RegisterCallback(action);
+                else {report.Error("PS219",path,"Unsupported event target "+type.Name+"."+name);continue;}
+                output.Add(record);
+            }
+            return output;
+        }
+        void CaptureUI(JObject node,GameObject go,string path)
+        {
+            if(!(go.transform is RectTransform rect))return;
+            var ui=new JObject();
+            int Key(Component c)=>c?Id(c.transform):0;
+            if(go.TryGetComponent<Canvas>(out var canvas))
+            {
+                ui["canvas"]=true;ui["enabled"]=canvas.enabled;ui["screen"]=canvas.renderMode!=RenderMode.WorldSpace;
+                ui["sorting"]=canvas.sortingOrder;
+            }
+            if(go.TryGetComponent<CanvasGroup>(out var group))
+            {
+                ui["group"]=new JObject{{"enabled",group.enabled},{"alpha",group.alpha},{"blocks",group.blocksRaycasts},
+                    {"interact",group.interactable},{"ignore",group.ignoreParentGroups}};
+            }
+            if(go.TryGetComponent<Graphic>(out var graphic)&&!(graphic is TextMeshPro))
+            {
+                ui["ray"]=graphic.raycastTarget;
+                node["visible"]=graphic.enabled;
+                // Unity's generated graphic mesh preserves slices, borders and packed sprite UVs.
+                if(graphic is Image image)
+                {
+                    ui["fill"]=image.fillAmount;
+                    if(image.type==Image.Type.Filled)
+                    {
+                        ui["fillMethod"]=(int)image.fillMethod;ui["fillOrigin"]=image.fillOrigin;
+                        if((int)image.fillMethod>1)report.Warn("PS111",path,"Radial image fill uses captured geometry.");
+                    }
+                    if(image.type==Image.Type.Sliced||image.type==Image.Type.Tiled||image.type==Image.Type.Filled&&(int)image.fillMethod>1)
+                    {
+                        var mesh=image.canvasRenderer.GetMesh();
+                        if(mesh&&mesh.vertexCount>=3)node["parts"]=assets.Graphic(mesh,image.color,image.mainTexture as Texture2D);
+                        else report.Warn("PS111",path,"No UI mesh at capture. Exported a quad.");
+                    }
+                }
+                if(graphic is RawImage raw)
+                {
+                    node["kind"]="UI.RawImage";
+                    node["parts"]=assets.RawImage(raw);
+                }
+                if(node["parts"] is JArray parts)foreach(var part in parts)part["transparent"]=true;
+                if(graphic is Text label)ui["alignment"]=(int)label.alignment;
+                if(graphic is TextMeshProUGUI tmp){
+                    string anchor=tmp.alignment.ToString();
+                    int row=anchor.Contains("Top")?0:anchor.Contains("Bottom")?2:1;
+                    ui["alignment"]=row*3+(anchor.Contains("Left")?0:anchor.Contains("Right")?2:1);
+                }
+            }
+            if(go.TryGetComponent<ToggleGroup>(out var groupToggle))ui["allowOff"]=groupToggle.allowSwitchOff;
+            if(!live&&go.TryGetComponent<Selectable>(out var selectable))
+            {
+                var control=new JObject{{"type",TypeKey(selectable.GetType())},{"enabled",selectable.enabled},
+                    {"interactable",selectable.interactable},{"target",Key(selectable.targetGraphic)}};
+                if(selectable.transition==Selectable.Transition.ColorTint)
+                {
+                    var colors=selectable.colors;
+                    control["fade"]=Mathf.Max(0,colors.fadeDuration);
+                    control["colors"]=new JArray(V(colors.normalColor*colors.colorMultiplier),V(colors.highlightedColor*colors.colorMultiplier),
+                        V(colors.pressedColor*colors.colorMultiplier),V(colors.disabledColor*colors.colorMultiplier));
+                }
+                else if(selectable.transition!=Selectable.Transition.None)
+                    report.Warn("PS220",path,"Use Color Tint or None for standalone UI transitions.");
+                var events=new JObject();
+                switch(selectable){
+                    case Button button:
+                        events["onClick"]=Callbacks(path,button.onClick,button,"m_OnClick");
+                        break;
+                    case Toggle toggle:
+                        control["value"]=toggle.isOn?1:0;control["graphic"]=Key(toggle.graphic);control["group"]=Key(toggle.group);
+                        events["onValueChanged"]=Callbacks(path,toggle.onValueChanged,toggle,"onValueChanged");
+                        break;
+                    case Slider slider:
+                        control["value"]=slider.value;control["min"]=slider.minValue;control["max"]=slider.maxValue;
+                        control["whole"]=slider.wholeNumbers;control["direction"]=(int)slider.direction;
+                        control["handle"]=Key(slider.handleRect);control["fill"]=Key(slider.fillRect);
+                        control["track"]=Key(slider.handleRect?slider.handleRect.parent:slider.fillRect?slider.fillRect.parent:rect);
+                        events["onValueChanged"]=Callbacks(path,slider.onValueChanged,slider,"m_OnValueChanged");
+                        break;
+                    case Scrollbar scrollbar:
+                        control["value"]=scrollbar.value;control["size"]=scrollbar.size;control["steps"]=scrollbar.numberOfSteps;
+                        control["min"]=0;control["max"]=1;control["direction"]=(int)scrollbar.direction;
+                        control["handle"]=Key(scrollbar.handleRect);control["track"]=Key(scrollbar.handleRect?scrollbar.handleRect.parent:rect);
+                        events["onValueChanged"]=Callbacks(path,scrollbar.onValueChanged,scrollbar,"m_OnValueChanged");
+                        break;
+                    case Dropdown dropdown:
+                        control["value"]=dropdown.value;control["caption"]=Key(dropdown.captionText);
+                        control["options"]=new JArray(dropdown.options.Select(o=>o.text));
+                        events["onValueChanged"]=Callbacks(path,dropdown.onValueChanged,dropdown,"m_OnValueChanged");
+                        break;
+                    case TMP_Dropdown tmpDropdown:
+                        control["value"]=tmpDropdown.value;control["caption"]=Key(tmpDropdown.captionText);
+                        control["options"]=new JArray(tmpDropdown.options.Select(o=>o.text));
+                        events["onValueChanged"]=Callbacks(path,tmpDropdown.onValueChanged,tmpDropdown,"m_OnValueChanged");
+                        break;
+                    default:
+                        report.Warn("PS221",path,selectable.GetType().Name+" is static in standalone. Use Play to Lens for its events.");
+                        control=null;break;
+                }
+                if(control!=null){
+                    if(control["options"]!=null)control["panel"]=assets.Quad(rect.rect,Color.white)[0]["mesh"].DeepClone();
+                    control["events"]=events;ui["control"]=control;
+                }
+            }
+            if(go.TryGetComponent<Mask>(out _)||go.TryGetComponent<RectMask2D>(out _))
+                report.Warn("PS222",path,"Canvas masks are not reproduced. Avoid overflow in exported panels.");
+            if(ui.HasValues||rect.GetComponentInParent<Canvas>(true))
+            {
+                ui["anchor"]=V(rect.anchoredPosition);ui["size"]=V(rect.sizeDelta);ui["pivot"]=V(rect.pivot);
+                node["ui"]=ui;
+                if(!string.IsNullOrEmpty((string)node["kind"]))node["order"]=1000+((JArray)data["nodes"]).Count;
+                if(Standalone||live)data["ui"]=true;
+            }
+        }
+    }
+}

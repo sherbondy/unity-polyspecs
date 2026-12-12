@@ -1,0 +1,27 @@
+{
+  "label": "world-hands",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.worldtrace",
+  "packageSha256": "b7c433c8adde8073f97cf8a1724fe4ad936b9f541b4f0099ad03fe2b846c9519",
+  "scriptSha256": "19fe2485375fa345e2c1b15843e2b0fe9fab411055ad5ec5125e08e2958d7470",
+  "packageBytes": 323999,
+  "signatureVerified": true,
+  "meshCount": 27,
+  "triangles": 5384,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 174,
+  "scripts": 5,
+  "methods": 24,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Orbit Foundry ready | 174 objects | 19 meshes | 24 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "Moving camera round trip 2 hands x 32 frames <0.1mm PASS",
+    "60 frames | 174 objects"
+  ]
+}

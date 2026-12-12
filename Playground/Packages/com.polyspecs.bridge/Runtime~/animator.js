@@ -1,0 +1,380 @@
+// Generic rig and sprite animation. State machines operate on authored
+// channels only. The Unity editor resolves paths and callback method IDs.
+function polyAnimation(M,S){
+    const {vec,copy,v,q,color,angles,euler,qnorm,slerp,mix,clamp,mul,sub,add,scale,product,inv}=M;
+    const hashCache=Object.create(null);
+    function hash(text){
+        if(!text)return 0;
+        if(hashCache[text]!==undefined)return hashCache[text];
+        let crc=-1;
+        function byte(b){
+            crc^=b;
+            for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+        }
+        for(let i=0;i<text.length;i++){
+            let cp=text.charCodeAt(i);
+            if(cp>=0xd800&&cp<0xdc00&&i+1<text.length){
+                const lo=text.charCodeAt(i+1);
+                if(lo>=0xdc00&&lo<0xe000){cp=65536+((cp-0xd800)<<10)+lo-0xdc00;i++}
+                else cp=0xfffd;
+            }else if(cp>=0xd800&&cp<0xe000)cp=0xfffd;
+            if(cp<=127)byte(cp);
+            else{
+                if(cp<=2047)byte(192|(cp>>6));
+                else{
+                    if(cp<=65535)byte(224|(cp>>12));
+                    else{byte(240|(cp>>18));byte(128|((cp>>12)&63))}
+                    byte(128|((cp>>6)&63));
+                }
+                byte(128|(cp&63));
+            }
+        }
+        return hashCache[text]=~crc;
+    }
+    const mode=v=>v==='Fixed'||v==='AnimatePhysics'?1:v==='UnscaledTime'?2:0;
+    function attach(n,data){
+        const c=n.animator=S.attach(n,data.legacy?'Animation':'Animator');
+        c.config=data;c.$enabled=data.enabled!==false;c.speed=data.speed===undefined?1:data.speed;
+        c.mode=mode(data.mode);c.fireEvents=1;c.playing=!data.legacy||!!data.play;
+        c.asset={$type:'RuntimeAnimatorController',name:data.name,clips:data.clips.map(a=>({
+            $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop
+        }))};
+    }
+    function rest(n,key){
+        if(key==='color')return copy(n.label?n.label.color:n.parts&&n.parts.length?n.parts[0].color:color());
+        if(key==='sprite')return n.sprite?n.sprite.index:-1;
+        if(key==='active'||key==='visible'||key==='flipX'||key==='flipY')return +!!n[key];
+        return copy(n[key]);
+    }
+    function assign(prop,value){
+        const n=prop.n,k=prop.key;
+        if(n.dead)return;
+        if(k==='active'){if(n.active!==!!value)S.enable(n,!!value);return}
+        if(k==='sprite'){if(n.parts)S.visual.sprite(n,value);return}
+        if(k==='color'){
+            if(n.label)n.label.color=copy(value);
+            else if(n.parts&&n.parts.length)n.parts[0].color=copy(value);
+        }else if(k==='p'||k==='s'||k==='q')n[k]=copy(value);
+        else n[k]=!!value;
+    }
+    function poseAt(clip,t,excluded){
+        const pose=Object.create(null);
+        for(const channel of clip.groups){
+            const p=channel.prop;
+            if(excluded[p.n.id])continue;
+            let value=channel.euler?angles(p.rest):copy(p.rest);
+            for(const track of channel.tracks){
+                const keys=track.values;
+                let sample;
+                if(track.times){
+                    const time=t*clip.time,times=track.times;
+                    let low=0,high=times.length;
+                    while(low+1<high){const mid=(low+high)>>1;if(times[mid]<=time)low=mid;else high=mid}
+                    sample=keys[low];
+                    if(track.tangents&&high<keys.length&&time>times[low]){
+                        const span=times[high]-times[low],f=clamp((time-times[low])/span);
+                        const m0=track.tangents[low*2+1]*span,m1=track.tangents[high*2]*span;
+                        const f2=f*f,f3=f2*f;
+                        sample=(2*f3-3*f2+1)*sample+(f3-2*f2+f)*m0+(-2*f3+3*f2)*keys[high]+(f3-f2)*m1;
+                    }
+                }else if(keys.length===1)sample=keys[0];
+                else {
+                    const pos=t*(keys.length-1),index=Math.floor(pos);
+                    sample=mix(keys[index],keys[Math.min(index+1,keys.length-1)],pos-index);
+                }
+                if(track.axis)value[track.axis]=sample;
+                else value=sample;
+            }
+            pose[p.id]=channel.euler?euler(value):p.key==='q'?qnorm(value):value;
+        }
+        return pose;
+    }
+    function prepare(c,remap){
+        const d=c.config;
+        const local=id=>remap&&remap[id]||id;
+        c.remap=remap;
+        c.parameters=Object.create(null);c.keys=Object.create(null);c.props=Object.create(null);
+        for(const p of d.parameters){c.parameters[p.name]=p.value;c.keys[p.hash]=p.name}
+        c.clips=d.clips.map(raw=>{
+            const groups=Object.create(null);
+            for(const track of raw.tracks){
+                const n=S.map[local(track.id)];
+                if(!n)continue;
+                const [kind,axis]=track.key.split('.'),key=kind==='e'?'q':kind;
+                const id=n.id+'_'+key;
+                const prop=c.props[id]||(c.props[id]={id,n,key,rest:rest(n,key)});
+                const group=groups[id]||(groups[id]={prop,euler:kind==='e',tracks:[]});
+                group.tracks.push({axis,times:track.times,values:track.values,tangents:track.tangents});
+            }
+            return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[]};
+        });
+        c.layers=d.layers.map((layer,i)=>{
+            const props=Object.create(null),excluded=Object.create(null);
+            for(const id of layer.excluded||[])excluded[local(id)]=true;
+            function collect(motion){
+                if(typeof motion==='number'){
+                    const clip=c.clips[motion];
+                    if(clip)for(const g of clip.groups)if(!excluded[g.prop.n.id])props[g.prop.id]=g.prop;
+                }else if(motion)for(const child of motion.children)collect(child.motion);
+            }
+            for(const state of layer.states)collect(state.motion);
+            return {layer,index:i,excluded,props:Object.values(props),weight:layer.weight,
+                current:layer.states[layer.initial]?entry(layer.states[layer.initial],layer.initial):null,blend:null};
+        });
+    }
+    function entry(state,id,t=0){return {state,id,t,first:true}}
+    function key(c,id){return typeof id==='number'?c.keys[id]:id}
+    function get(c,id){return c.parameters[key(c,id)]||0}
+    function set(c,id,value){const k=key(c,id);if(k!==undefined&&k in c.parameters)c.parameters[k]=value}
+    function motion(c,data,out,weight=1,speed=1,offset=0){
+        if(!weight)return;
+        if(typeof data==='number'){
+            if(c.clips[data])out.push({clip:c.clips[data],weight,speed,offset});
+            return;
+        }
+        const children=data.children,count=children.length;
+        if(!count)return;
+        const x=get(c,data.x),y=get(c,data.y),weights=new Array(count).fill(0);
+        if(data.type==='Simple1D'){
+            if(count===1||x<=children[0].threshold)weights[0]=1;
+            else if(x>=children[count-1].threshold)weights[count-1]=1;
+            else for(let i=1;i<count;i++)if(x<=children[i].threshold){
+                const lo=children[i-1].threshold,hi=children[i].threshold;
+                weights[i]=hi===lo?1:clamp((x-lo)/(hi-lo));weights[i-1]=1-weights[i];break;
+            }
+        }else{
+            let total=0;
+            for(let i=0;i<count;i++){
+                const child=children[i],dx=child.point[0]-x,dy=child.point[1]-y;
+                weights[i]=data.type==='Direct'?Math.max(0,get(c,child.direct)):1/Math.max(1e-10,dx*dx+dy*dy);
+                total+=weights[i];
+            }
+            if(total>0)for(let i=0;i<count;i++)weights[i]/=total;
+        }
+        for(let i=0;i<count;i++){
+            const child=children[i];
+            if(weights[i])motion(c,child.motion,out,weight*weights[i],speed*child.speed,offset+child.offset);
+        }
+    }
+    function sample(c,item){
+        const state=item.state,clips=[];
+        motion(c,state.motion,clips);
+        const length=clips.reduce((total,x)=>total+x.clip.time*x.weight/Math.max(1e-7,Math.abs(x.speed)),0)||1;
+        const loop=state.loop!==undefined?state.loop:clips.some(x=>x.clip.loop);
+        const mult=state.speedParam?get(c,state.speedParam):1;
+        const phase=state.cycleParam?get(c,state.cycleParam):state.cycle||0;
+        const speed=state.speed*mult;
+        return {state,clips,length,loop,speed,mult,phase};
+    }
+    function high(c,s){
+        const data=sample(c,s),state=s.state;
+        return {name:state.name,full:state.full,tag:state.tag||'',shortNameHash:hash(state.name),fullPathHash:hash(state.full),tagHash:hash(state.tag),
+            normalizedTime:s.t,length:data.length,speed:state.speed,speedMultiplier:data.mult,loop:+data.loop};
+    }
+    function tween(prop,a,b,t){
+        if(a===undefined||t>=1)return b;
+        if(b===undefined||t<=0)return a;
+        if(prop.key==='q')return slerp(a,b,t,true);
+        if(prop.key==='p'||prop.key==='s')return add(a,scale(sub(b,a),t));
+        if(prop.key==='color')return M.tint('Lerp',[a,b,t]);
+        return t<.5?a:b;
+    }
+    function events(c,k,from,to,loop,first){
+        if(!c.fireEvents||!k.events.length||to<from||k.time<=0)return;
+        const start=loop?Math.floor(from):0,last=loop?Math.min(start+8,Math.floor(to)):0;
+        for(let cycle=start;cycle<=last;cycle++)for(const evt of k.events){
+            const mark=cycle+evt.time/k.time;
+            if(mark>to+1e-8||mark<from-1e-8||!first&&mark<=from+1e-8)continue;
+            const receiver=S.component(c.$node,evt.type);
+            if(receiver&&receiver.$enabled)S.run(evt.method,[receiver,...evt.args]);
+        }
+    }
+    function advance(c,l,item,dt){
+        const data=sample(c,item),state=item.state;
+        let from=item.t;
+        const pose=Object.create(null);
+        if(item.seek){dt=0;item.seek=false}
+        item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(dt*data.speed/data.length));
+        const t=item.t+data.phase;
+        let sum=0,main=null;
+        for(const k of data.clips){
+            if(!main||main.weight<k.weight)main=k;
+            const u=t*(k.speed<0?-1:1)+k.offset;
+            const normalized=data.loop?u-Math.floor(u):clamp(u);
+            const frame=poseAt(k.clip,normalized,l.excluded);
+            sum+=k.weight;
+            for(const p of l.props){
+                let a=pose[p.id],b=frame[p.id];
+                if(b===undefined&&state.write)b=p.rest;
+                if(b!==undefined)pose[p.id]=tween(p,a,b,k.weight/sum);
+            }
+        }
+        if(state.write)for(const p of l.props)if(pose[p.id]===undefined)pose[p.id]=p.rest;
+        if(main)events(c,main.clip,from+data.phase+main.offset,t+main.offset,data.loop,item.first);
+        item.first=false;
+        return {pose,from,to:item.t,data};
+    }
+    function condition(c,op){
+        const [name,mode,threshold]=op,value=get(c,name);
+        switch(mode){
+            case 'If':return !!value;
+            case 'IfNot':return !value;
+            case 'Greater':return value>threshold;
+            case 'Less':return value<threshold;
+            case 'Equals':return value===threshold;
+            case 'NotEqual':return value!==threshold;
+            default:return false;
+        }
+    }
+    function stateIndex(layer,name){
+        const id=typeof name==='string'?hash(name):name;
+        return layer.states.findIndex(state=>hash(state.full)===id||hash(state.name)===id);
+    }
+    function fade(l,newId,duration,offset=0,transition=0,initial=0,explicit=false){
+        const state=l.layer.states[newId];if(!state)return;
+        const target=entry(state,newId,offset);target.seek=explicit;
+        if(duration<=1e-7||!l.current){l.current=target;l.blend=null}
+        else l.blend={target,duration,progress:clamp(transition),initial};
+    }
+    function check(c,l,previous){
+        const {from,to,data}=previous;
+        const candidates=l.layer.any.concat(l.current.state.transitions);
+        for(const tr of candidates){
+            if(!tr.self&&tr.to===l.current.id)continue;
+            let overshoot=0;
+            if(tr.exit>=0){
+                const threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
+                if(from>=threshold-1e-7&&!(tr.exit===0&&from===0)||to<threshold-1e-7)continue;
+                overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
+            }
+            if(!tr.conditions.every(test=>condition(c,test)))continue;
+            for(const [name] of tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
+            fade(l,tr.to,tr.fixed?tr.duration:tr.duration*data.length,tr.offset,0,overshoot);
+            return true;
+        }
+        return false;
+    }
+    function layerStep(c,l,dt){
+        if(!l.current)return;
+        const source=l.current;
+        let a=advance(c,l,source,dt);
+        if(l.current!==source)return; // a callback requested a different state
+        if(!l.blend&&check(c,l,a)&&l.current!==source)a=advance(c,l,l.current,0);
+        let b=null,fraction=0;
+        if(l.blend){
+            const blend=l.blend;
+            const delta=blend.initial==null?dt:blend.initial;blend.initial=null;
+            b=advance(c,l,blend.target,delta);
+            // The controller accumulates normalized single-precision progress.
+            blend.progress=Math.fround(blend.progress+Math.fround(Math.abs(delta)/blend.duration));
+            fraction=clamp(blend.progress);
+            if(fraction>=1&&l.blend===blend){l.current=blend.target;l.blend=null}
+        }
+        for(const p of l.props){
+            let value=a.pose[p.id];
+            if(b){
+                let next=b.pose[p.id];
+                if(value===undefined)value=rest(p.n,p.key);
+                if(next===undefined)next=value;
+                value=tween(p,value,next,fraction);
+            }
+            if(value===undefined||l.weight<=0)continue;
+            if(l.layer.additive){
+                const prev=rest(p.n,p.key);
+                if(p.key==='p'||p.key==='s')value=add(prev,scale(sub(value,p.rest),l.weight));
+                else if(p.key==='q')value=product(prev,slerp(q(),product(inv(p.rest),value),l.weight));
+                else value=tween(p,prev,value,l.weight);
+            }else if(l.weight<1)value=tween(p,rest(p.n,p.key),value,l.weight);
+            assign(p,value);
+        }
+        if(c.config.legacy&&!a.data.loop&&a.to>=1&&!l.blend&&l.current===source)c.playing=false;
+    }
+    function update(c,dt){
+        if(!c.playing||!c.$enabled)return;
+        for(const l of c.layers)layerStep(c,l,dt*c.speed);
+    }
+    function tick(fixed){
+        for(const n of S.nodes){
+            const c=n.animator;
+            if(!c||(c.mode===1)!==fixed||!S.active(n))continue;
+            update(c,c.mode===2?S.time.unscaledDeltaTime:S.time.deltaTime);
+        }
+    }
+    function invoke(c,name,args){
+        const [a,b,d,e,f]=args;
+        const layer=name.startsWith('CrossFade')?d:b;
+        const index=layer===undefined||layer<0?c.layers.findIndex(l=>a===0||stateIndex(l.layer,a)>=0):layer;
+        const l=c.layers[index];
+        if(!l)return false;
+        const state=a===0?l.current?.id:stateIndex(l.layer,a);
+        if(state==null||state<0)return false;
+        const duration=sample(c,entry(l.layer.states[state],state)).length;
+        const fixed=name.endsWith('InFixedTime');
+        const isFade=name.startsWith('CrossFade');
+        let t=isFade?e:d;
+        if(!Number.isFinite(t))t=l.current?.id===state?l.current.t:0;
+        else if(fixed)t/=Math.max(duration,.00001);
+        const span=isFade?b*(fixed||!l.current?1:sample(c,l.current).length):0;
+        fade(l,state,span,t,f||0,null,true);c.playing=true;
+        return true;
+    }
+    function call(type,name,c,args){
+        const [a,b,d,e]=args;
+        if(name==='StringToHash')return hash(a);
+        if(type==='AnimatorStateInfo'){
+            if(name==='IsName')return +(c.name===a||c.full===a&&!!a);
+            if(name==='IsTag')return +(c.tag===a);
+            return c[name.slice(4)]||0;
+        }
+        if(type==='RuntimeAnimatorController')return c.clips.slice();
+        if(type==='AnimationClip'||type==='Motion')return name==='get_isLooping'?+!!c.isLooping:c.length;
+        if(type==='Animation'){
+            const layer=c.layers[0],current=layer.current;
+            switch(name){
+                case 'Play':return +invoke(c,name,[a||layer.layer.states[layer.layer.initial]?.name,0,0]);
+                case 'CrossFade':return +invoke(c,'CrossFadeInFixedTime',[a,b===undefined?.3:b,0,0]);
+                case 'get_isPlaying':return +c.playing;
+                case 'IsPlaying':return +(c.playing&&current&&current.state.name===a);
+                case 'Stop':if(!a||current&&current.state.name===a){c.playing=false;if(current)current.t=0}return;
+                case 'Rewind':if(current&&(!a||current.state.name===a))current.t=0;return;
+                case 'GetClipCount':return c.asset.clips.length;
+                case 'GetClip':return c.asset.clips.find(x=>x.name===a)||null;
+                case 'get_clip':return c.asset.clips[layer.layer.states[layer.layer.initial]?.motion]||null;
+            }
+        }
+        switch(name){
+            case 'get_layerCount':return c.layers.length;
+            case 'get_parameterCount':return c.config.parameters.length;
+            case 'get_runtimeAnimatorController':return c.asset;
+            case 'get_speed':return c.speed;
+            case 'set_speed':c.speed=a;return;
+            case 'get_updateMode':return c.mode;
+            case 'set_updateMode':c.mode=a;return;
+            case 'get_fireEvents':return +!!c.fireEvents;
+            case 'set_fireEvents':c.fireEvents=!!a;return;
+            case 'get_isInitialized':return +!!c.layers;
+            case 'GetLayerIndex':return c.layers.findIndex(l=>l.layer.name===a);
+            case 'GetLayerName':return c.layers[a]?.layer.name||'';
+            case 'GetLayerWeight':return c.layers[a]?.weight||0;
+            case 'SetLayerWeight':if(a>0&&c.layers[a])c.layers[a].weight=clamp(b);return;
+            case 'GetFloat':case 'GetBool':case 'GetInteger':return get(c,a);
+            case 'SetFloat':return set(c,a,d>0?mix(get(c,a),b,1-Math.exp(-e/d)):b);
+            case 'SetBool':return set(c,a,+!!b);
+            case 'SetInteger':return set(c,a,b|0);
+            case 'SetTrigger':case 'ResetTrigger':return set(c,a,+(name==='SetTrigger'));
+            case 'HasState':return +(!!c.layers[a]&&stateIndex(c.layers[a].layer,b)>=0);
+            case 'Play':case 'PlayInFixedTime':case 'CrossFade':case 'CrossFadeInFixedTime':invoke(c,name,args);return;
+            case 'IsInTransition':return +!!c.layers[a]?.blend;
+            case 'GetCurrentAnimatorStateInfo':case 'GetNextAnimatorStateInfo':{
+                const item=name==='GetCurrentAnimatorStateInfo'?c.layers[a]?.current:c.layers[a]?.blend?.target;
+                return item?high(c,item):{};
+            }
+            case 'Rebind':
+                if(a!==0)for(const p of Object.values(c.props))assign(p,p.rest);
+                prepare(c,c.remap);return;
+            case 'Update':update(c,a);return;
+            default:throw Error(type+'.'+name);
+        }
+    }
+    return {attach,prepare,tick,call,hash};
+}

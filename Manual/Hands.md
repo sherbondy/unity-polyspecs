@@ -1,0 +1,50 @@
+# Hands, rays and direct touch
+
+Open **Orbit Foundry** for near and far selection or **Hand Lab** to exercise two native XR Poke Interactors. Both scenes are in `Playground/Assets/PolySpecs Arcade`. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. The Lens Studio preview also accepts touch input. A mouse drag exercises a different path from a tracked index finger.
+
+![Hand Lab in the Unity Editor](../docs/public/images/unity-hand-lab.png)
+
+## Set up a rig
+
+1. Start with one main camera. Add **Tools / PolySpecs / Add Scene Volume**. Set **Centimeters Per Unit** to 100 for real scale. A tabletop model can use smaller units. Position controls where a hand can reach them.
+2. Choose **Tools / PolySpecs / XR / Add hand rig**. This creates a `PolyHands` provider, left, right and touch interactors and pointer art. It reuses the scene’s XR Interaction Manager. For an existing PolySpecs rig, choose **Add pointer visuals** separately.
+3. Attach colliders to targets. Choose **Make selection grabbable** for a pickup. Check the physics layer, interactor mask and XRI interaction layer. Use an `XRSimpleInteractable` with `selectEntered` for a 3D button. For feedback, give `SpecsFocus` separate hover and press geometry. Moving its art leaves the collider stationary.
+4. Choose **Add hand skeletons** to see joints. In **Signal Garden** and **Hand Lab**, use the color of the markers to distinguish measurements from estimates. Hand Lab lets you hide inferred points and bones separately.
+
+For a ray test, select **Right**, **Tracked** and **Ray** in the simulator. Drag in the camera preview, then hold the pinch. Switch hands to leave the first one in place. Choose **Release both** to check cancellation. For near input, switch to **Fingertip**, align to a selected object, then advance the **Depth** slider from the camera side of its surface.
+
+![Hands Simulator](../docs/public/images/hands-sim.png)
+
+## Where the ray starts
+
+A visible beam starts between the tracked thumb and index tips. The targeting ring shows the hit selected by XRI. Snap's world-space aim ray drives targeting, so the line between your pinch and the hit can differ from the mathematical ray. Near a control, direct interaction takes priority and hides the beam. A valid aim with missing tip measurements shows only the ring. Tracking loss cancels input and hides the art.
+
+SPECS provides camera-relative attachments. Each ObjectTracking3D owner is a child of the tracked world camera. Read each attachment’s world transform, apply the inverse of the game volume and reflect Z once. The inverse volume includes the centimeter scale. GestureModule supplies world-space origin and direction directly. Applying the camera transform again makes the hit drift when you turn your head. Avoid compensating with a fixed offset, parenting the game volume to a hand, or editing the generated camera scale.
+
+A full hand exposes 26 XR Hands pose slots. The palm and four non-thumb metacarpals are estimates derived from neighboring points. Check `SpecsHands.TryGetPose` and the estimated mask when a feature needs measurements. Joint orientation, velocity, radius and provider calibration can differ from other XR systems. Missing joints remove only their incident bones. A ray is insufficient to infer a skeleton.
+
+## What the V sign does
+
+In Orbit Foundry, hold up your **right** index and middle fingers with the ring and little fingers folded. The thumb is free. The hold indicator fills for 0.21 s. Once recognized it toggles **Show paths**, the same action as pressing the 3D button. A dotted path identifies each planet’s matching socket. Open your hand for at least 0.25 s before repeating. A V toggles the guides once and never places a planet.
+
+The sample counts bending at the knuckles and pauses a pending hold for up to 75 ms of classification dropouts. Full loss resets the gesture. Check the cue below the game if a finger is hidden. For custom gestures choose **PolySpecs / Custom Gesture**, assign the source, extended and curled masks, pinch range, distance tests and timing. An assigned XR Hand Shape or XR Hand Pose replaces the masks. Pose orientation uses the tracking origin, camera and optional target.
+
+## Poke a Canvas
+
+1. Use a **World Space** Canvas, its event camera and one EventSystem. Select the Canvas and choose **Tools / PolySpecs / XR / Enable spatial UI on Canvas**. Check for `XRUIInputModule` and `TrackedDeviceGraphicRaycaster`. Ensure the front of the Canvas faces the player.
+2. For a dedicated XRI rig, add an `XRPokeInteractor` for each hand. Set **Handedness**, select that GameObject and choose **Drive selected XR Poke Interactor**. Check **UI Interaction**. Keep an independent near interactor from submitting duplicate clicks for that hand.
+3. Add a Unity Button, Toggle or Slider. Keep its target graphic raycastable. Put `SpecsUIFeedback` on the control, link the Selectable, an outline child and the accent graphics. Turn off **Raycast Target** on decorations. Feedback animates on pointer enter, down, up and exit without changing the hit rectangle. A short pulse keeps click-on-down visible.
+4. For a 3D target using stock poke, add a collider, an `XRSimpleInteractable` and `XRPokeFilter`. Check the local poke axis, depth and allowed approach angle. A Canvas does not need a physics collider per control.
+
+### Acceptance test in Hand Lab
+
+- Bring an index finger toward **Poke to count** from the front. Observe hover, contact and release. Holding should count once. Withdraw completely before repeating.
+- Press **Right UI ON**. A right poke on the Canvas now leaves the count unchanged. Left poke still increments. **Reset** is a 3D control and remains usable with either hand.
+- Move the weight slider. Turn wires and estimates off and on. Occlude one hand, then re-enter. No stale press or floating skeleton should remain.
+- On glasses, hold your hand still and turn your head. Verify both tip dots remain over their fingers. Repeat at two depths with both hands, then try a far target. Record which sample and build you used if reporting drift.
+
+Orbit Foundry’s Show paths and Reset are 3D interactables. Cloud Post and Hand Lab provide actual world-space Unity UI controls. See [feature coverage](Compatibility.md) for limits on native components and custom filters.
+
+## References
+
+[Unity XR Hands 1.10](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/index.html) · [XR Poke Interactor 3.7](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-poke-interactor.html) · [Poke and uGUI](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/poke-interactions-with-ugui-objects.html) · [Snap hand tracking](https://docs.lensstudio.com/develop/frameworks/interaction-kit/handtracking) · [Gesture Module](https://docs.lensstudio.com/develop/capabilities/interaction/gesture-module)

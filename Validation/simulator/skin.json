@@ -1,0 +1,25 @@
+{
+  "label": "skin",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.skin",
+  "packageSha256": "a15f475a07ec8b99b0922c41457004ac499fc128f06259b251f92c70ad44c82c",
+  "scriptSha256": "ae2acecd5e085348d18addf24944ce5662c45aa6acbb71663e1aee134489646b",
+  "packageBytes": 169509,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 1200,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 11,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 11 objects | 2 meshes | 0 methods | NDK",
+    "60 frames | 11 objects"
+  ]
+}

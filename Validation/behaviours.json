@@ -1,0 +1,434 @@
+{
+  "summary": {
+    "unity": "6000.2.6f2",
+    "frames": 120,
+    "subjects": 37,
+    "fixedSteps": 101,
+    "projects": 17,
+    "matched": 35,
+    "tested": 35,
+    "scripts": 36,
+    "methods": 66,
+    "packageBytes": 205453,
+    "accepted": true,
+    "signatureVerified": true,
+    "sha256": "5ce3d0152017a50def193a92156568a2210336fb2b6fab7b3a317c2e7f6c0bde"
+  },
+  "tolerance": {
+    "position": 0.0005,
+    "rotationDeg": 0.05,
+    "scale": 0.0001,
+    "velocity": 0.0005,
+    "angular": 0.001,
+    "order": 0,
+    "parameter": 0
+  },
+  "behaviours": [
+    {
+      "type": "PICO.SpatialDemo.RunnerController",
+      "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+      "errors": {
+        "position": 2.107e-7,
+        "rotationDeg": 0.000021734,
+        "scale": 1.6971e-7,
+        "parameter": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "TMPro.Examples.ObjectSpin",
+      "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.000029477,
+        "scale": 1.6971e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "PICO.SpatialDemo.BoundaryController",
+      "project": "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan",
+      "errors": {
+        "position": 1.8e-8,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "SnapToPixelPerfect",
+      "project": "Unity-Technologies/2d-gamedemo-robodash",
+      "errors": {
+        "position": 0.0000023164,
+        "rotationDeg": 0.000023722,
+        "scale": 1.6971e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "BasicCameraFollow",
+      "project": "Unity-Technologies/2d-techdemos",
+      "errors": {
+        "position": 3.6891e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Done_Mover",
+      "project": "Unity-Technologies/Addressables-Sample",
+      "errors": {
+        "position": 0.00000182,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Done_BGScroller",
+      "project": "Unity-Technologies/Addressables-Sample",
+      "errors": {
+        "position": 2.2625e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "GenericRotation",
+      "project": "Unity-Technologies/BoatAttack",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.00017402,
+        "scale": 3.6e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "SimpleCameraMotion",
+      "project": "Unity-Technologies/DOTS-Shmup3D-sample",
+      "errors": {
+        "position": 2.1824e-7,
+        "rotationDeg": 0.000014886,
+        "scale": 6.1188e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Tutorials.Jobs.Step1.Seeker",
+      "project": "Unity-Technologies/EntityComponentSystemSamples",
+      "errors": {
+        "position": 6.5457e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Tutorials.Jobs.Step1.Target",
+      "project": "Unity-Technologies/EntityComponentSystemSamples",
+      "errors": {
+        "position": 0.0000012552,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "CodeMonkey.MonoBehaviours.PositionRendererSorter",
+      "project": "Unity-Technologies/Game-Simulation-Match-3-Sample",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0,
+        "scale": 0,
+        "order": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Gamekit3D.SkyboxLookAt",
+      "project": "Unity-Technologies/Gamekit3D",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.000018549,
+        "scale": 1.8e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Gamekit3D.Spinner",
+      "project": "Unity-Technologies/Gamekit3D",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.0004044,
+        "scale": 6.1188e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Gamekit3D.TransformFollow",
+      "project": "Unity-Technologies/Gamekit3D",
+      "errors": {
+        "position": 7.3066e-7,
+        "rotationDeg": 0.000023722,
+        "scale": 1.6971e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Gamekit3D.FixedUpdateFollow",
+      "project": "Unity-Technologies/Gamekit3D",
+      "errors": {
+        "position": 7.3066e-7,
+        "rotationDeg": 0.000023722,
+        "scale": 1.6971e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Gamekit3D.RigidbodyDelayedForce",
+      "project": "Unity-Technologies/Gamekit3D",
+      "errors": {
+        "position": 0.0000016959,
+        "rotationDeg": 0.0017891,
+        "scale": 0.0000010242,
+        "velocity": 0,
+        "angular": 0.000059864
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Oscillator",
+      "project": "Unity-Technologies/NavMeshComponents",
+      "errors": {
+        "position": 4.6444e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Rigidbody2D_AddForceXY",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 7.4148e-7,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0.000001064,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "InitialVelocity",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 0.0000018903,
+        "rotationDeg": 0.0059457,
+        "scale": 6.7882e-7,
+        "velocity": 0,
+        "angular": 0.000098974
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Rigidbody2D_AddRelativeForceXY",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 0.0000038187,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0.0000028829,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Rigidbody2D_VelocityXY",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 0.0000018462,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "DynamicGravity",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 0.0000117,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0.000022,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Rigidbody2D_QuadraticDrag",
+      "project": "Unity-Technologies/PhysicsExamples2D",
+      "errors": {
+        "position": 0.000001492,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 4.2015e-7,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "GameplayIngredients.Rigs.RotationRig",
+      "project": "Unity-Technologies/VRAlchemyLab",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.00049538,
+        "scale": 2.9394e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "GameplayIngredients.Rigs.LookAtRig",
+      "project": "Unity-Technologies/VRAlchemyLab",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.000018549,
+        "scale": 1.8e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "FloatingRig",
+      "project": "Unity-Technologies/VRAlchemyLab",
+      "errors": {
+        "position": 8.2151e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "UnityEngine.XR.Content.Interaction.FlippyDoor",
+      "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.00035113,
+        "scale": 3.3941e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "UnityEngine.XR.Content.Interaction.UfoAbductionForce",
+      "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+      "errors": {
+        "position": 0.00000526,
+        "rotationDeg": 0,
+        "scale": 0,
+        "velocity": 0.00000126,
+        "angular": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "UnityEngine.XR.Interaction.Toolkit.Samples.SpatialKeyboard.KeyboardBatchFollow",
+      "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+      "errors": {
+        "position": 1.5439e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "UnityEngine.XR.Content.UI.Layout.LazyFollow",
+      "project": "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+      "errors": {
+        "position": 4.4523e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "SimpleRotate",
+      "project": "Unity-Technologies/com.unity.multiplayer.samples.bitesize",
+      "errors": {
+        "position": 0,
+        "rotationDeg": 0.000028776,
+        "scale": 2.0785e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Jiggler",
+      "project": "UnityTechnologies/2D_Platformer_Template_Multiplayer",
+      "errors": {
+        "position": 7.6542e-7,
+        "rotationDeg": 0.000045113,
+        "scale": 4.8257e-7
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "FollowObject",
+      "project": "UnityTechnologies/ATerribleKingdom",
+      "errors": {
+        "position": 7.5631e-7,
+        "rotationDeg": 0,
+        "scale": 0
+      },
+      "compiled": true,
+      "pass": true
+    },
+    {
+      "type": "Parallax",
+      "project": "UnityTechnologies/GalacticKittens",
+      "errors": {
+        "position": 0.0000018605,
+        "rotationDeg": 0,
+        "scale": 0,
+        "order": 0
+      },
+      "compiled": true,
+      "pass": true
+    }
+  ]
+}
