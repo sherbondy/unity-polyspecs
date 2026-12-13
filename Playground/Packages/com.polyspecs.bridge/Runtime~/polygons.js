@@ -72,22 +72,33 @@ function polyPolygons(M){
     }
     function build(w,source,axis,base){
         const pieces=source.pieces||source.paths;
-        const elements=source.pieces||source.lines?pieces:pieces.flatMap(slice);
+        const elements=source.custom||(source.pieces||source.lines?pieces:pieces.flatMap(slice));
         const output=[];
         const pad=(source.edge||0)*Math.max(Math.abs(w.s.x),Math.abs(w.s.y));
-        for(const piece of elements){
+        for(let index=0;index<elements.length;index++){
+            const item=elements[index],piece=source.custom?item.p:item;
             const points=[];
             for(let i=0;i<piece.length;i+=2){
                 const x=piece[i]*w.s.x,y=piece[i+1]*w.s.y;
                 points.push(v(base.x+axis[0].x*x+axis[1].x*y,base.y+axis[0].y*x+axis[1].y*y));
             }
-            if(source.lines){
+            const radius=source.custom?item.r:pad;
+            function emit(p,r,kind){
+                const part=cell(p,r);
+                part.index=index;part.ordinal=output.length;part.kind=kind;
+                output.push(part);
+            }
+            if(source.custom&&item.type<2){
+                // Circle radii scale along the largest axis. Custom
+                // capsules retain their authored world-space radius.
+                if(points.length)emit(points,item.type===0?radius*Math.max(Math.abs(w.s.x),Math.abs(w.s.y)):radius,item.type);
+            }else if(source.custom?item.type===3:source.lines){
                 if(source.closed&&!source.pieces&&points.length>2)points.push(points[0]);
                 for(let i=1;i<points.length;i++){
                     const a=points[i-1],b=points[i];
-                    if(a.x!==b.x||a.y!==b.y)output.push(cell([a,b],pad));
+                    if(a.x!==b.x||a.y!==b.y)emit([a,b],radius,3);
                 }
-            }else if(points.length>=3)output.push(cell(points));
+            }else if(points.length>=3)emit(points,source.custom?radius:0,2);
         }
         const tree=output.length?bounds(output):{parts:[],min:base,max:base};
         const h=scale(sub(tree.max,tree.min),.5),center=scale(add(tree.min,tree.max),.5);
@@ -149,6 +160,11 @@ function polyPolygons(M){
             return true;
         }
         for(const shape of [a,b])if(!shape.round)for(const d of shape.axes)if(!test(d))return null;
+        // A point or a segment swept by a radius needs a corner
+        // separation axis as well as the polygon face normals.
+        if(!a.round&&!b.round&&(a.padding>0||b.padding>0)){
+            for(const p of a.points)for(const q of b.points)if(!test(unit(sub(p,q))))return null;
+        }
         if(a.round||b.round){
             const round=a.round?a:b,polygon=a.round?b:a;
             const line=sub(round.b,round.a),d=dot(line,line);
@@ -194,6 +210,11 @@ function polyPolygons(M){
             return Math.max(0,dx?Math.min(l,r):0,dy?Math.min(t,b):0)<=Math.min(best,dx?Math.max(l,r):best,dy?Math.max(t,b):best)+epsilon;
         },c=>{
             const points=c.points;
+            if(points.length===1){
+                const hit=rayRound({a:points[0],r:c.padding},o,d);
+                if(hit&&hit.distance<=best){result=hit;best=hit.distance}
+                return;
+            }
             if(c.padding>0&&points.length===2){
                 const line=sub(points[1],points[0]),speed=dot(line,line);
                 const hit=rayRound({a:points[0],b:points[1],center:scale(add(points[0],points[1]),.5),
@@ -244,6 +265,7 @@ function polyPathMember(S,shape,method,a,b,buffer){
         while(next.length<i)next.push([]);
         next[i]=values;
         shape.pieces=null;shape.empty=false;
+        if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
         if(shape.merged)S.composites?.changed(shape);
     }
     switch(method){
@@ -255,6 +277,7 @@ function polyPathMember(S,shape,method,a,b,buffer){
             if(a<0||a>2048)throw S.exception('Invalid path count');
             shape.paths=paths.slice(0,a);shape.pieces=null;
             while(shape.paths.length<a)shape.paths.push([]);
+            if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
             if(shape.merged)S.composites?.changed(shape);
             return;
         }

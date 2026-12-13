@@ -1,0 +1,30 @@
+{
+  "label": "dynamics-delaunay",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics",
+  "packageSha256": "cd563a075d7337ecd0b261166942b02657a12065fbf8d82f25c5ca956ee1fe75",
+  "scriptSha256": "9e223419add79c517c1be85e759fa2937f4feadf19d66580d4362b0b984773e1",
+  "packageBytes": 390761,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 2,
+  "methods": 5,
+  "diagnostics": [
+    "PS003",
+    "PS103",
+    "PS103"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Collider2D_CreateMeshDelaunay ready | 8 objects | 0 meshes | 5 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 8 objects"
+  ]
+}

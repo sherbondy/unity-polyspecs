@@ -29,6 +29,10 @@ export function panelDemo(){
             <label>Viewport X <output data-x>0.68</output><input type="range" min="0" max="100" value="68" aria-label="Viewport X" /></label>
             <label>Viewport Y <output data-y>0.64</output><input type="range" min="0" max="100" value="64" aria-label="Viewport Y" /></label>
         </div>
-        <p class="mapping-tip">Move over the panel or adjust either axis. The yellow ray uses the same projection as the Lens.</p>
+        <div class="mapping-values">
+            <label>Distance <output data-depth>112 cm</output><input data-distance type="range" min="25" max="150" value="112" aria-label="Panel distance in centimetres" /></label>
+            <label>Tip gap <output data-gap>5 cm</output><input data-separation type="range" min="-1" max="5" step="0.1" value="5" aria-label="Tip gap in centimetres" /></label>
+        </div>
+        <p class="mapping-tip"><strong data-contact aria-live="polite">Ray</strong> · Move the pointer or adjust either axis. Decrease the gap to touch the panel. Pull back to release. The demo uses the Lens pointer code with a simulated index tip.</p>
     </section>`;
 }

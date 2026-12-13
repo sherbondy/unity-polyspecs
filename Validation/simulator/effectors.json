@@ -1,0 +1,26 @@
+{
+  "label": "effectors",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.effectors",
+  "packageSha256": "a914f9daf92df5fbd46024fbe5764bf73c9ed339b55485f35e1fb66f9dd4c830",
+  "scriptSha256": "d2919e99a8906df67ecc9672adc58fd7fd711248299bb43842373673a12c3a1c",
+  "packageBytes": 468082,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 27,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 27 objects | 0 meshes | 2 methods | NDK",
+    "2D effectors PASS",
+    "60 frames | 27 objects"
+  ]
+}

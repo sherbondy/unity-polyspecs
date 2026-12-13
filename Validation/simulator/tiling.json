@@ -1,0 +1,26 @@
+{
+  "label": "tiling",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tiling",
+  "packageSha256": "3b606a0bd0fc223ab5aae70276d0463b4abb500274ce33b7423157f433f01ebf",
+  "scriptSha256": "16d6a6a26111e442457478c9c980380d790844203bca930bfaa953bde8817516",
+  "packageBytes": 285948,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 1 methods | NDK",
+    "Auto-tiled colliders PASS",
+    "60 frames | 2 objects"
+  ]
+}

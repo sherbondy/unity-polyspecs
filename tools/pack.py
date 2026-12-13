@@ -20,6 +20,8 @@ REQUIRED = {
               "Tools~/verify.cjs", "Tools~/relay.cjs", "Tools~/ws-LICENSE.txt", "Tools~/lan.js",
               "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
               "Runtime~/lines.js", "Runtime~/xrRig.js", "Runtime~/liveHands.js", "Runtime~/live.js", "Runtime~/liveKeyboard.js", "Editor/LiveKeyboard.cs",
+              "Editor/MeshSurfaces.cs", "Runtime~/meshSurfaces.js", "Runtime~/sweeps.js", "Tools~/box2d-LICENSE.txt",
+              "Runtime~/boxCore.js", "Runtime~/queries2D.js", "Runtime~/joints2D.js", "Runtime~/shapes2D.js", "Runtime~/procedural.js", "Runtime~/colliderMeshes.js", "Editor/EditableMeshes.cs", "Runtime~/world2D.js", "Editor/Effectors.cs", "Runtime~/effectors2D.js", "Runtime~/imgui.js", "Editor/Joints.cs",
               "Runtime~/keyboard.js", "Runtime~/navigation.js", "Runtime~/textInput.js", "Runtime~/clipping.js", "Runtime~/scroll.js",
               "Editor/TilemapCompiler.cs", "Editor/VfxBaker.cs", "Editor/VfxRefraction.cs", "Runtime~/graphs.js", "Editor/SceneCatalog.cs", "Editor/VideoCompiler.cs",
               "Editor/LightCompiler.cs", "Editor/LightingCode.cs", "Runtime~/lights.js", "Runtime~/lightPass.js", "Runtime~/shadows.js", "Runtime~/turbulence.js",

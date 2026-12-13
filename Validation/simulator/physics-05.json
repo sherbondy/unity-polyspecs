@@ -1,0 +1,30 @@
+{
+  "label": "physics-05",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics5",
+  "packageSha256": "95ff5bf9ed4fd39f52abb9ed4e52a120fa31c291818e5473d632c71e588ad742",
+  "scriptSha256": "80535a5d672687ef0e7957a540ec3ac54d996024141d1ca300e1f8334f91b0f9",
+  "packageBytes": 701813,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 216,
+  "scripts": 66,
+  "methods": 25,
+  "diagnostics": [
+    "PS003",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BuoyancyEffector2D_Density ready | 216 objects | 0 meshes | 25 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 68 objects",
+    "8 scenes | 480 frames | 1 controls | physics catalog PASS"
+  ]
+}

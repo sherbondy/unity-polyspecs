@@ -66,3 +66,32 @@ test('Cloning, atlas windows, a live size update and a one-dimensional repeat bu
     s.slices.change(other,[2,2.25,1,1,.5]);
     assert.equal(s.call('SpriteRenderer','get_size',renderer,[]).x,2.25);
 });
+
+test('Auto-tiled collision agrees with Unity for 5,184 sample points and 36 shape counts',()=>{
+    const app=play('../Validation/Fixtures/tiling'),s=app.state,probe=app.script('TilingProbe');
+    const ref=JSON.parse(readFileSync('Validation/Fixtures/tiling/reference.json','utf8'));
+    app.tick(2);
+    assert.equal(probe.checks,ref.checks);assert.equal(probe.checks,4);
+    const box=(k,a)=>s.call('BoxCollider2D',k,probe.box,[a]);
+    const collider=(k,a)=>s.call('Collider2D',k,probe.box,[a]);
+    const sprite=(k,a)=>s.call('SpriteRenderer',k,probe.strip,[a]);
+    const normal=sprite('get_sprite');
+    assert.equal(ref.rows.length,36);
+    for(const row of ref.rows){
+        sprite('set_sprite',row.sprite==='Tile'?normal:probe.border);
+        sprite('set_drawMode',row.mode===0?1:2);sprite('set_tileMode',row.mode===2?1:0);
+        sprite('set_size',v2(row.width,1.5));box('set_autoTiling',1);
+        assert.equal(collider('get_shapeCount'),row.shapeCount);
+        const b=collider('get_bounds');
+        for(const [i,z] of [b.min.x,b.min.y,b.max.x,b.max.y].entries())assert(Math.abs(z-row.bounds[i])<.00001);
+        let hit='';
+        for(let i=0;i<16;i++)for(let j=0;j<9;j++){
+            const p=v2(((i+.41)/16-.3)*row.width,((j+.47)/9-.5)*1.5);
+            hit+=collider('OverlapPoint',p)?'1':'0';
+        }
+        assert.equal(hit,row.hit);
+    }
+    // A prior empty cell must not suppress a later re-enable.
+    collider('set_offset',v2(100,0));assert.equal(collider('get_shapeCount'),0);
+    collider('set_offset',v2(.2,0));assert(collider('get_shapeCount')>0);
+});

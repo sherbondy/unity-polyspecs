@@ -1,0 +1,367 @@
+// 2D casts and distance queries operate on convex pieces from the same
+// geometry snapshot as raycasts. Hull points preserve their source pair for
+// the two witness points, including off-centre casts and rounded targets.
+function polyQueries2D(M,S){
+    const P=S.physics,{v,v2,rad,deg,clamp,copy,euler}=M,skin=S.doc.skin2D??.01;
+    const length=p=>Math.hypot(p.x,p.y);
+    const dot=(a,b)=>a.x*b.x+a.y*b.y;
+    const point=(a,b,t=1)=>v2(a.x+b.x*t,a.y+b.y*t);
+    const minus=(a,b)=>v2(a.x-b.x,a.y-b.y);
+    const scale=(p,x)=>v2(p.x*x,p.y*x);
+    const unit=p=>{const d=length(p);return d>1e-10?scale(p,1/d):v2()};
+    const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    const at=(a,b,t)=>point(a,minus(b,a),t);
+    const emptyHit=()=>({normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null});
+    const shapeCache=new WeakMap();
+    function pieces(b){
+        if(shapeCache.has(b))return shapeCache.get(b);
+        const out=[];
+        if(b.tree){
+            function visit(t){
+                if(t.parts)for(const p of t.parts)out.push({points:p.points,r:p.kind<2?p.padding:Math.max(skin,p.padding||0)});
+                else{visit(t.left);visit(t.right)}
+            }
+            visit(b.tree);
+        }else if(b.round)out.push({points:b.span?[b.a,b.b]:[b.center],r:b.r});
+        else{
+            const x=scale(b.axis[0],b.half.x),y=scale(b.axis[1],b.half.y);
+            const l=minus(b.center,x),h=point(b.center,x);
+            out.push({points:[minus(l,y),minus(h,y),point(h,y),point(l,y)],r:Math.max(skin,b.source.edge||0)});
+        }
+        shapeCache.set(b,out);return out;
+    }
+    function hull(a,b){
+        const sorted=[];
+        for(const x of a.points)for(const y of b.points)
+            sorted.push({x:y.x-x.x,y:y.y-x.y,a:x,b:y});
+        if(sorted.length===1)return sorted;
+        sorted.sort((u,w)=>u.x-w.x||u.y-w.y);
+        const half=(start,end,step)=>{
+            const out=[];
+            for(let i=start;i!==end;i+=step){
+                const p=sorted[i];
+                while(out.length>1&&cross(out[out.length-2],out[out.length-1],p)<=1e-11)out.pop();
+                out.push(p);
+            }
+            out.pop();return out;
+        };
+        return half(0,sorted.length,1).concat(half(sorted.length-1,-1,-1));
+    }
+    function separation(h,offset,a,b){
+        let inside=h.length>=3,best=Infinity,i0=0,t0=0,delta;
+        for(let i=0;i<h.length;i++){
+            const p=h[i],q=h[(i+1)%h.length],e=minus(q,p),d=minus(offset,p);
+            if(inside&&cross(p,q,offset)<0)inside=false;
+            const t=clamp(dot(e,d)/(dot(e,e)||1)),f=point(d,e,-t),s=dot(f,f);
+            if(s<best){best=s;delta=f;t0=t;i0=i}
+        }
+        const p=h[i0],q=h[(i0+1)%h.length],radius=a.r+b.r;
+        const len=Math.sqrt(best),distance=(inside?-len:len)-radius;
+        let n=len>1e-8?scale(delta,(inside?-1:1)/len):unit(v2(q.y-p.y,p.x-q.x));
+        if(length(n)<.5)n=v2(1,0);
+        const pointA=point(point(at(p.a,q.a,t0),offset),n,-a.r),pointB=point(at(p.b,q.b,t0),n,b.r);
+        return {$struct:true,$type:'ColliderDistance2D',pointA,pointB,distance,normal:distance<0?scale(n,-1):n,
+            isValid:1,isOverlapped:+(distance<0),axis:n};
+    }
+    // Ray against the rounded difference hull. Test offset edges and their
+    // circular joins separately, without stepping or sampling the path.
+    function sweep(a,b,offset,dir,maxDistance){
+        const h=hull(a,b),radius=Math.max(skin*.5,a.r+b.r-skin*1.5);
+        const initial=separation(h,offset,a,b);
+        let best=Infinity;
+        if(initial.distance<=radius-a.r-b.r+1e-8)best=0;
+        else for(let i=0;i<h.length;i++){
+            const p=h[i],q=h[(i+1)%h.length],rel=minus(offset,p);
+            const along=dot(rel,dir),disc=along*along-dot(rel,rel)+radius*radius;
+            if(along<=0&&disc>=0){
+                const root=-along-Math.sqrt(disc);
+                if(root>=0&&root<best)best=root;
+            }
+            if(h.length===1)continue;
+            const edge=minus(q,p),normal=unit(v2(edge.y,-edge.x)),speed=dot(dir,normal);
+            if(speed>=-1e-10)continue;
+            const t=(radius-dot(rel,normal))/speed;
+            if(t<0||t>=best)continue;
+            const proj=dot(point(rel,dir,t),edge);
+            if(proj>=-1e-9&&proj<=dot(edge,edge)+1e-9)best=t;
+        }
+        if(!Number.isFinite(best)||best>maxDistance+1e-8)return null;
+        // Unity can return the last safe approach point on a rounded
+        // corner. Advance on separating planes up to its contact tolerance.
+        let hit=initial,t=0;
+        for(let i=0;i<20&&t<best;i++){
+            const gap=hit.distance+a.r+b.r-radius;
+            if(gap<=skin*.125)break;
+            const speed=-dot(dir,hit.axis);
+            t=speed<=1e-8?best:Math.min(best,t+gap/speed);
+            hit=separation(h,point(offset,dir,t),a,b);
+        }
+        return {distance:t,point:at(hit.pointA,hit.pointB,.5),normal:hit.axis};
+    }
+    function within(x,lo,hi,outside){
+        const inside=x>=Math.min(lo,hi)&&x<=Math.max(lo,hi);
+        return outside?!inside:inside;
+    }
+    function filterName(f,k,arg){
+        if(k==='Trigger')return !!arg.shape.trigger&&!f.useTriggers;
+        if(k==='LayerMask')return !!f.useLayerMask&&!(f.layerMask&(1<<arg.$node.layer));
+        if(k==='Depth')return !!f.useDepth&&!within(S.world(arg.$node).p.z,f.minDepth,f.maxDepth,f.useOutsideDepth);
+        if(!f.useNormalAngle)return false;
+        const angle=typeof arg==='number'?arg:Math.atan2(arg.y,arg.x)*deg;
+        return !within((angle%360+360)%360,f.minNormalAngle,f.maxNormalAngle,f.useOutsideNormalAngle);
+    }
+    function filter(layers=-1,low=-Infinity,high=Infinity){
+        return {$type:'ContactFilter2D',$struct:true,useTriggers:S.doc.queriesHitTriggers2D!==false,
+            layerMask:layers,useLayerMask:layers!==-1,minDepth:low,maxDepth:high,useDepth:low!==-Infinity||high!==Infinity,
+            minNormalAngle:0,maxNormalAngle:359.9999};
+    }
+    function filterCall(f,name,a,b){
+        if(name==='get_noFilter'||name==='NoFilter')return {...filter(),useTriggers:1};
+        if(name==='get_isFiltering')return +!!(!f.useTriggers||f.useDepth||f.useLayerMask||f.useNormalAngle);
+        if(name.startsWith('IsFiltering'))return +filterName(f,name.slice(11),a);
+        if(name.startsWith('Clear')){f['use'+name.slice(5)]=0;return}
+        if(name==='SetLayerMask'){f.useLayerMask=1;f.layerMask=a;return}
+        const key=name.slice(3);
+        if(key==='NormalAngle'){a=clamp(a,0,359.9999);b=clamp(b,0,359.9999)}
+        f['use'+key]=1;f['min'+key]=Math.min(a,b);f['max'+key]=Math.max(a,b);
+    }
+    const accepted=(item,f)=>!filterName(f,'Trigger',item)&&!filterName(f,'LayerMask',item)&&!filterName(f,'Depth',item);
+    const mask=f=>f.useLayerMask?f.layerMask:-1;
+    function output(buffer,items,flags){
+        if(!buffer)return 0;
+        if(flags&1){buffer.length=0;buffer.$version=(buffer.$version||0)+1;for(const x of items)buffer.push(x);return items.length}
+        const size=Math.min(buffer.length,items.length);
+        for(let i=0;i<size;i++)buffer[i]=items[i];
+        return size;
+    }
+    function sources(obj,position,rotation,selected,includeTriggers=true){
+        let src;
+        if(obj.shape){
+            const b=P.shape(obj.$node,obj.shape);
+            src=b.empty?[]:[b];
+        }else src=P.all(true).filter(b=>b.owner===obj.$node);
+        if(selected||!includeTriggers)src=src.filter(b=>(!selected||b.source.component===selected)&&(includeTriggers||!b.source.trigger));
+        if(position){
+            const w=S.world(obj.$node),a=rotation*rad-2*Math.atan2(w.q.z,w.q.w),c=Math.cos(a),s=Math.sin(a);
+            const rotate=p=>{
+                const x=p.x-w.p.x,y=p.y-w.p.y;
+                return v2(position.x+c*x-s*y,position.y+s*x+c*y);
+            };
+            src=src.map(b=>({...b,center:rotate(b.center),custom:pieces(b).map(p=>({r:p.r,points:p.points.map(rotate)}))}));
+        }
+        return src;
+    }
+    const parts=b=>b.custom||pieces(b);
+    function distance(a,b){
+        let best=null;
+        for(const first of a)for(const second of b)for(const u of parts(first))for(const w of parts(second)){
+            const result=separation(hull(u,w),v2(),u,w);
+            if(!best||result.distance<best.distance)best=result;
+        }
+        return best||{$struct:true,$type:'ColliderDistance2D',pointA:v2(),pointB:v2(),distance:0,normal:v2(),isValid:0,isOverlapped:0};
+    }
+    function scan(src,offset,direction,limit,f,siblings=true,slide=false){
+        const dir=direction&&unit(direction);
+        const found=[];
+        if(dir&&(length(dir)<.5||limit<0))return found;
+        let x=Infinity,y=Infinity,x1=-Infinity,y1=-Infinity;
+        for(const b of src)for(const a of parts(b))for(const p of a.points){
+            x=Math.min(x,p.x+offset.x-a.r);x1=Math.max(x1,p.x+offset.x+a.r);
+            y=Math.min(y,p.y+offset.y-a.r);y1=Math.max(y1,p.y+offset.y+a.r);
+        }
+        if(dir){
+            const dx=dir.x?dir.x*limit:0,dy=dir.y?dir.y*limit:0;
+            x+=Math.min(0,dx);y+=Math.min(0,dy);x1+=Math.max(0,dx);y1+=Math.max(0,dy);
+        }
+        for(const box of P.all(true,mask(f))){
+            const item=box.source.component;
+            if(!accepted(item,f))continue;
+            const margin=Math.max(skin,box.source.edge||0);
+            if(box.max.x+margin<x||box.max.y+margin<y||box.min.x-margin>x1||box.min.y-margin>y1)continue;
+            let closest=null;
+            for(const b of src){
+                if(b.source===box.source||siblings&&b.owner&&b.owner===box.owner)continue;
+                if(slide&&b.n&&!P.allowed(b,box))continue;
+                for(const a of parts(b))for(const target of parts(box)){
+                    if(!dir){
+                        if(separation(hull(a,target),offset,a,target).distance<=1e-8)closest=item;
+                        continue;
+                    }
+                    const h=sweep(a,target,offset,dir,closest?closest.distance:limit);
+                    if(!h||filterName(f,'NormalAngle',h.normal)||slide&&dot(dir,h.normal)>=-1e-8)continue;
+                    if(!closest||h.distance<closest.distance){
+                        closest={...h,centroid:point(point(b.center,offset),dir,h.distance),
+                            fraction:limit>0?h.distance/limit:0,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
+                            transform:S.component(box.owner||box.n,'Transform')};
+                    }
+                }
+            }
+            if(closest)found.push(closest);
+        }
+        return found.sort(dir?(a,b)=>a.distance-b.distance:(a,b)=>S.world(a.$node).p.z-S.world(b.$node).p.z);
+    }
+    function query(name,args,flags){
+        const overlap=name.startsWith('Overlap'),line=name.startsWith('Linecast'),ray=line||name.startsWith('Raycast');
+        const box=name.includes('Box'),cap=name.includes('Capsule'),area=name.includes('Area'),pt=name.includes('Point');
+        let p=args[0],i=pt?1:cap?4:box?3:2,size=args[1],rotation=cap?args[3]:box?args[2]:0;
+        if(area){p=at(args[0],args[1],.5);size=v2(Math.abs(args[0].x-args[1].x),Math.abs(args[0].y-args[1].y))}
+        const direction=overlap?null:line?minus(args[1],p):ray?args[1]:args[i++];
+        const custom=args[i]?.$type==='ContactFilter2D';
+        const f=custom?args[i++]:null;
+        const buffer=Array.isArray(args[i])?args[i++]:null;
+        const distance=overlap?0:line?length(direction):args[i++]??Infinity;
+        const check=f||filter(args[i]??-5,args[i+1],args[i+2]);
+        let hits=[];
+        if(ray){
+            hits=P.cast({origin:p,direction},distance,mask(check),check.useTriggers?2:1,true)
+                .filter(h=>accepted(h.collider,check)&&!filterName(check,'NormalAngle',h.normal));
+        }else{
+            const round=!box&&!area&&!cap,r=pt?0:size;
+            const raw={size:round?v(r*2,r*2,1):v(size.x,size.y,1),center:v(),sphere:round,d2:true};
+            if(cap)raw.capsule=args[2]===0?1:0;
+            const shape=P.capsule({p:v(p.x,p.y),s:v(1,1,1),q:euler(0,0,rotation)},raw);
+            if(!round||r>0||pt)hits=scan([shape],v2(),direction,distance,check);
+        }
+        if(buffer)return output(buffer,hits,flags);
+        return name.endsWith('All')?hits:hits[0]||(overlap?null:emptyHit());
+    }
+    function contacts(obj,name,args,flags){
+        const k=args.find(a=>a?.$type==='ContactFilter2D')||filter(name==='IsTouchingLayers'?args[0]:-1);
+        const other=args.find(a=>a?.shape);
+        const matches=(b,c)=>c.shape?b.source.component===c:b.owner===c.$node;
+        const hits=[];
+        for(const pair of P.pairs2D()){
+            const invert=matches(pair.b,obj);
+            if(!invert&&!matches(pair.a,obj))continue;
+            const a=invert?pair.b:pair.a,b=invert?pair.a:pair.b;
+            const collider=b.source.component;
+            if(other&&!matches(b,other)||!accepted(collider,k)||!((a.source.capture??-1)&(1<<b.n.layer)))continue;
+            const sign=invert?-1:1,normal=scale(pair.normal,sign);
+            if(filterName(k,'NormalAngle',normal))continue;
+            if(name!=='GetContacts')return 1;
+            if(flags&2){if(!hits.includes(collider))hits.push(collider);continue}
+            if(a.source.trigger||b.source.trigger)continue;
+            for(const hit of pair.contacts||[{point:pair.point,normal:pair.normal}])
+                hits.push({...hit,normal:scale(hit.normal,sign),collider,otherCollider:a.source.component,
+                    enabled:1,relativeVelocity:scale(pair.relative||v2(),sign),
+                    rigidbody:S.component(b.owner,'Rigidbody2D'),otherRigidbody:S.component(a.owner,'Rigidbody2D')});
+        }
+        return name==='GetContacts'?output(args.find(Array.isArray),hits,flags):0;
+    }
+    function attached(obj,name,args,flags){
+        if(name==='GetContacts'||name.startsWith('IsTouching'))return contacts(obj,name,args,flags);
+        if(name==='Distance')return args.length===1?distance(sources(obj),sources(args[0])):
+            distance(sources(obj,args[0],args[1]),sources(args[2],args[3],args[4]));
+        if(name==='ClosestPoint'){
+            let best=args[0],d=Infinity;
+            for(const b of sources(obj)){
+                const p=P.closest(b,v(args[0].x,args[0].y)),m=length(minus(p,args[0]));
+                if(m<d){best=v2(p.x,p.y);d=m}
+            }
+            return best;
+        }
+        if(name==='OverlapPoint')return +sources(obj).some(b=>P.overlapPoint(b.n,b.source,args[0]));
+        const cast=name==='Cast'||name==='Raycast',placed=typeof args[1]==='number'&&args[0]?.x!==undefined;
+        let i=placed?2:0;
+        const direction=cast?args[i++]:null;
+        const f=args[i]?.$type==='ContactFilter2D'?args[i++]:null;
+        const buffer=args[i++],limit=args[i++]??Infinity;
+        if(name==='Raycast'){
+            const w=S.world(obj.$node),test=f||filter(args[i]??-5,args[i+1],args[i+2]);
+            const hits=P.cast({origin:w.p,direction},limit,mask(test),test.useTriggers?2:1,true)
+                .filter(h=>h.collider!==obj&&accepted(h.collider,test)&&!filterName(test,'NormalAngle',h.normal));
+            return output(buffer,hits,flags);
+        }
+        const src=sources(obj,placed?args[0]:null,placed?args[1]:0);
+        const result=scan(src,v2(),direction,limit,f||filter(),args[i]===undefined||!!args[i]);
+        return output(buffer,result,flags);
+    }
+    function movement(){
+        return {$type:'Rigidbody2D+SlideMovement',$struct:true,maxIterations:3,surfaceSlideAngle:90,gravitySlipAngle:90,
+            surfaceUp:v2(0,1),surfaceAnchor:v2(0,-1),gravity:v2(0,-9.81),startPosition:v2(),selectedCollider:null,
+            layerMask:-1,useLayerMask:0,useStartPosition:0,useNoMove:0,useSimulationMove:0,useAttachedTriggers:0};
+    }
+    function slide(body,velocity,dt,m){
+        const node=body.$node,w=S.world(node),base=v2(w.p.x,w.p.y);
+        let pos=m.useStartPosition?copy(m.startPosition):base;
+        const f=filter(m.useLayerMask?m.layerMask:-1);f.useTriggers=false;
+        const src=sources(body,null,0,m.selectedCollider,!!m.useAttachedTriggers);
+        const up=unit(m.surfaceUp||v2()),slope=normal=>length(up)?Math.acos(clamp(dot(normal,up),-1,1))*deg:0;
+        const result={$type:'Rigidbody2D+SlideResults',$struct:true,position:pos,iterationsUsed:0,remainingVelocity:v2(),
+            slideHit:emptyHit(),surfaceHit:emptyHit()};
+        const sweepBy=delta=>scan(src,minus(pos,base),delta,length(delta),f,true,true)[0];
+        function travel(delta,gravity){
+            let remain=delta;
+            const max=clamp(m.maxIterations|0,1,128);
+            for(let i=0;i<max;i++){
+                const dist=length(remain);
+                if(!gravity)result.iterationsUsed++;
+                if(dist<=1e-7)return;
+                const h=sweepBy(remain);
+                if(!h){pos=point(pos,remain);return}
+                if(gravity)result.surfaceHit=h;
+                else result.slideHit=h;
+                const angle=slope(h.normal);
+                if(!gravity&&angle>m.surfaceSlideAngle+.00001)return;
+                const t=clamp((h.distance-skin)/dist);
+                pos=point(pos,remain,t);
+                if(gravity&&length(up)&&angle<=m.gravitySlipAngle)return;
+                remain=scale(point(remain,h.normal,-dot(remain,h.normal)),1-t);
+                if(length(remain)<1e-7)return;
+            }
+            if(!gravity)result.remainingVelocity=dt>0?scale(remain,1/dt):v2();
+        }
+        if(dt>0){
+            travel(scale(velocity,dt),false);
+            if(m.gravity&&length(m.gravity)>1e-7)travel(scale(m.gravity,dt),true);
+            if(m.surfaceAnchor&&length(m.surfaceAnchor)>1e-7){
+                const hit=sweepBy(m.surfaceAnchor);
+                if(hit){
+                    result.surfaceHit=hit;
+                    pos=point(pos,unit(m.surfaceAnchor),Math.max(0,hit.distance-skin));
+                }
+            }
+            if(!m.useNoMove){
+                if(m.useSimulationMove&&P.planar)node.body.moveTo=copy(pos);
+                else S.move(node,v(pos.x,pos.y,w.p.z));
+            }
+        }
+        result.position=pos;
+        return result;
+    }
+    function handles(type,name,args){
+        if(type==='ContactFilter2D'||type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide'))return true;
+        if(type!=='Rigidbody2D'&&type!=='Collider2D'&&type!=='Physics2D')return false;
+        if(name.startsWith('IsTouching')||name==='Distance'||name==='Cast'||name==='GetContacts'||name==='OverlapCollider'||name==='Overlap')return true;
+        if(type==='Rigidbody2D')return name==='Slide'||name==='ClosestPoint'||name==='OverlapPoint';
+        if(type==='Collider2D')return name==='Raycast';
+        return name==='ClosestPoint'||name.startsWith('BoxCast')||name.startsWith('CircleCast')||
+            name.startsWith('CapsuleCast')||name.startsWith('OverlapCapsule')||name.startsWith('OverlapArea')||
+            args.some(a=>a?.$type==='ContactFilter2D'||Array.isArray(a));
+    }
+    function call(type,name,target,args,flags){
+        const obj=S.get(target),[a,b,c]=args;
+        if(type==='ContactFilter2D')return filterCall(obj,name,a,b);
+        if(type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide')){
+            if(name==='.ctor'){
+                const m=movement();
+                if(target?.$ref)S.write(target,m);
+                else if(obj)Object.assign(obj,m);
+                return m;
+            }
+            if(name==='SetLayerMask'){obj.layerMask=a;obj.useLayerMask=1;return}
+            if(name==='SetStartPosition'){obj.startPosition=copy(a);obj.useStartPosition=1;return}
+            if(name.startsWith('set_')){obj[name.slice(4)]=copy(a);return}
+            return copy(obj[name.slice(4)]??0);
+        }
+        if(name==='Slide')return slide(obj,a,b,c);
+        if(type!=='Physics2D')return attached(obj,name,args,flags);
+        if(name==='Distance')return args.length===2?distance(sources(a),sources(b)):
+            distance(sources(a,b,c),sources(args[3],args[4],args[5]));
+        if(name==='ClosestPoint')return attached(b,name,[a],flags);
+        if(name==='OverlapCollider'||name==='GetContacts'||name.startsWith('IsTouching'))
+            return attached(a,name,args.slice(1),flags);
+        return query(name,args,flags);
+    }
+    return {call,handles,scan,slide,distance,pieces,sources,movement,filter};
+}

@@ -19,6 +19,14 @@ function polyCharacters(M,S){
         let best=null;
         for(const b of boxes){
             if(!near(original,b,move))continue;
+            if(b.surface&&S.physics.sweeps){
+                const distance=len(move);
+                if(distance<1e-9)continue;
+                const hit=S.physics.sweeps.single(original,b,unit(move),distance,true);
+                if(hit&&dot(move,hit.normal)< -1e-9&&(!best||hit.distance<best.f*distance))
+                    best={...hit,b,f:clamp(hit.distance/distance)};
+                continue;
+            }
             let f=0,shape=original;
             for(let j=0;j<14;j++){
                 const d=S.physics.clearance(shape,b),inward=-dot(move,d.normal);

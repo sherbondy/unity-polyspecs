@@ -69,6 +69,8 @@ The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build ma
 
 Add `-polyStrict` for a warning-free gate. Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
 
+For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
+
 ## Platform resources
 
 [Snap project settings](https://docs.lensstudio.com/publish/project-settings-and-store-listing/configuring-project-info) · [Specs NDK first build](https://docs.lensstudio.com/develop/specs-ndk/get-started/first-build)

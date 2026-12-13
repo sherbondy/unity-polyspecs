@@ -1,0 +1,26 @@
+{
+  "label": "meshes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.meshes",
+  "packageSha256": "569bf826bb098a6fd8000cfdb8dbca463f527081ea4e14e1f368fb2d94b9da55",
+  "scriptSha256": "88f025238cd0b2fa9844ab7e112a87ed813a509f41c5f91571257f89a2e0e960",
+  "packageBytes": 330888,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 2 methods | NDK",
+    "Mutable meshes and custom colliders PASS",
+    "60 frames | 5 objects"
+  ]
+}

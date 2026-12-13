@@ -18,9 +18,9 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly string[] Hooks = {
-            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
+            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
-            "OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
+            "OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
             "OnParticleSystemStopped","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
         };
         static readonly Dictionary<short,OpCode> Ops=typeof(OpCodes).GetFields(BindingFlags.Public|BindingFlags.Static)
@@ -35,6 +35,13 @@ namespace PolySpecs.Editor
         internal bool UsesInt64 {get;private set;}
         internal bool UsesToolkit {get;private set;}
         internal bool UsesCollections {get;private set;}
+        internal bool UsesColliderMeshes {get;private set;}
+        internal bool UsesIMGUI {get;private set;}
+        internal bool UsesGUIText {get;private set;}
+        internal bool UsesMeshes {get;private set;}
+        internal bool ReadsFilters {get;private set;}
+        internal bool UsesShapes2D {get;private set;}
+        internal bool UsesQueries2D {get;private set;}
         internal bool UsesCharacters {get;private set;}
         internal bool UsesValues {get;private set;}
         internal bool UsesReaders {get;private set;}
@@ -120,7 +127,10 @@ namespace PolySpecs.Editor
             for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)).OrderBy(m=>m.MetadataToken))
-                    if(hooks[m.Name]==null) hooks[m.Name]=Id(m);
+                    if(hooks[m.Name]==null){
+                        hooks[m.Name]=Id(m);
+                        if(m.Name=="OnGUI")UsesIMGUI=true;
+                    }
             AfterDeserialize(t,hooks);
             if(typeof(UnityEngine.Tilemaps.TileBase).IsAssignableFrom(t)){
                 foreach(var m in t.GetMethods(Instance)){
@@ -640,6 +650,11 @@ namespace PolySpecs.Editor
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name))
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
+            if(type=="Event"||type.StartsWith("GUI",StringComparison.Ordinal)){
+                UsesIMGUI=true;
+                if((type=="GUI"||type=="GUILayout")&&(name=="TextField"||name=="TextArea"))UsesGUIText=true;
+                if(type=="GUI"&&name=="DrawTexture"&&pars.Length>5)throw new NotSupportedException("Use DrawTexture without material borders.");
+            }
             if(type=="Texture2D"&&ctor&&pars.Length>2&&(pars[2].ParameterType!=typeof(TextureFormat)||
                pars.Length>3&&pars[3].ParameterType!=typeof(bool)))
                 throw new NotSupportedException("Use an uncompressed TextureFormat and a boolean mipChain setting.");
@@ -682,12 +697,34 @@ namespace PolySpecs.Editor
             if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");
             if(type=="Input" && name.StartsWith("GetKey",StringComparison.Ordinal) && pars[0].ParameterType!=typeof(KeyCode))
                 throw new NotSupportedException("Input.GetKey needs a KeyCode.");
-            if(type=="Physics2D"&&pars.Any(p=>p.ParameterType==typeof(ContactFilter2D)||p.ParameterType.IsArray||p.ParameterType.IsGenericType))
-                throw new NotSupportedException("Use the Physics2D overload that returns a hit, collider or array.");
+            if(type=="Mesh"||type=="MeshFilter"||type=="Collider2D"&&name=="CreateMesh"||
+               type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&(m.GetGenericArguments()[0]==typeof(MeshFilter)||m.GetGenericArguments()[0]==typeof(MeshRenderer))){
+                UsesMeshes=true;
+                if(type=="Collider2D")UsesColliderMeshes=true;
+                if(type=="MeshFilter"&&name.StartsWith("get_",StringComparison.Ordinal))ReadsFilters=true;
+                if(pars.Any(p=>p.ParameterType.Name.StartsWith("NativeArray",StringComparison.Ordinal)||p.Name=="meshLod"))
+                    throw new NotSupportedException("Use managed mesh arrays or lists and the default LOD.");
+            }
+            if(type=="PhysicsShapeGroup2D"||type=="PhysicsShape2D"||type=="CustomCollider2D"||
+               type=="Collider2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix"||name=="CreateMesh")){
+                if(pars.Any(p=>p.ParameterType.Name.StartsWith("NativeArray",StringComparison.Ordinal)))
+                    throw new NotSupportedException("Use PhysicsShapeGroup2D and managed vertex lists for portable geometry.");
+                UsesShapes2D=true;
+            }
+            bool planar=type=="Physics2D"||type=="Collider2D"||type=="Rigidbody2D";
+            bool queryBuffer=planar&&pars.Any(p=>p.ParameterType.IsArray||p.ParameterType.IsGenericType);
+            if(type=="ContactFilter2D"||type=="ColliderDistance2D"||type.StartsWith("Rigidbody2D+Slide",StringComparison.Ordinal)||
+               queryBuffer||planar&&(name=="Cast"||name=="Slide"||name=="Distance"||name.StartsWith("IsTouching",StringComparison.Ordinal)||
+               name.StartsWith("BoxCast",StringComparison.Ordinal)||name.StartsWith("CircleCast",StringComparison.Ordinal)||
+               name.StartsWith("CapsuleCast",StringComparison.Ordinal)||name.StartsWith("OverlapCapsule",StringComparison.Ordinal)||name.StartsWith("OverlapArea",StringComparison.Ordinal)||
+               type!="Collider2D"&&(name=="ClosestPoint"||name=="OverlapPoint"&&type=="Rigidbody2D")))
+                UsesQueries2D=true;
             if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
-            if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D",
+            if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D","MeshFilter","MeshRenderer",
+                "AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D","PlatformEffector2D","ConstantForce2D",
+                "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D","SpringJoint2D","TargetJoint2D","WheelJoint2D",
                 "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
-                throw new NotSupportedException("AddComponent supports primitive colliders, rigidbodies, LineRenderer and XR hand events, skeletons and mesh controllers.");
+                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors and joints, LineRenderer and XR hand events, skeletons and mesh controllers.");
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
@@ -705,6 +742,25 @@ namespace PolySpecs.Editor
             }
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
             string second=pars.Length>1&&type=="Transform"&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            if(type=="Mesh"){
+                int flags=pars.Any(p=>p.Name=="trianglesStart"||p.Name=="indicesStart"||p.Name=="start")?1:0;
+                foreach(var p in pars){
+                    var entry=p.ParameterType;
+                    if(entry.IsArray)entry=entry.GetElementType();
+                    if(entry.IsGenericType)entry=entry.GetGenericArguments()[0];
+                    if(entry==typeof(Color32))flags|=2;
+                    if(entry==typeof(Vector3))flags|=4;
+                    if(entry==typeof(Vector4))flags|=8;
+                }
+                if(flags!=0)second=","+flags;
+            }
+            if(queryBuffer)
+            {
+                int flags=pars.Any(p=>p.ParameterType.IsGenericType)?1:0;
+                if(name=="GetContacts"&&pars.Any(p=>p.ParameterType==typeof(Collider2D[])||p.ParameterType==typeof(List<Collider2D>)))flags|=2;
+                second=","+flags;
+            }
+            if(((type=="Collision2D"&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
             if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
             // Inline the most common pure math and value-type access paths.
             // Everything else goes through the exact same allow-listed binding.

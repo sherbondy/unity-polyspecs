@@ -10,3 +10,11 @@
 .ray-info{font-variant-numeric:tabular-nums;column-gap:1rem}
 .ray-foot{padding-block:.75rem;border-top:1px solid var(--bound);color:var(--dim);justify-content:space-between}
 @media(max-width:540px){.ray-viewer .mapping-top,.ray-info,.ray-foot{padding:.85rem}.ray-viewer .mapping-ratios button{padding-inline:.55rem}.ray-viewer text{font-size:21px}}
+
+.cast-lab .ray-info{padding-top:0;justify-content:space-between;font-size:.9rem}
+.cast-lab .ray-info strong{font-weight:500;font-family:var(--mono);color:var(--text)}
+.cast-lab .mapping-values label{display:grid;cursor:auto}
+.cast-lab .mapping-values label input{display:block}
+.cast-lab .ray-foot button{color:var(--link);min-height:2rem}
+.cast-lab .ray-foot button:hover{text-decoration:underline}
+@media(max-width:34rem){.cast-lab .mapping-values{gap:.45rem}.cast-lab .mapping-values label{gap:.25rem}.cast-lab output{font-size:.74rem}.cast-lab .ray-info{gap:.4rem 1rem}.cast-lab .ray-info span{display:flex;flex-direction:column;font-size:.8rem}.cast-lab .ray-foot{gap:.25rem}}

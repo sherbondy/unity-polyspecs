@@ -95,6 +95,7 @@ namespace PolySpecs.Editor
             Placement(data,scene,volume,camera);
             data["gravity"]=V(Physics.gravity);data["gravity2D"]=V(Physics2D.gravity);
             if(!Physics.queriesHitTriggers)data["queriesHitTriggers"]=false;
+            if(Physics.queriesHitBackfaces)data["queriesHitBackfaces"]=true;
             data["skin2D"]=Physics2D.defaultContactOffset;
             if(!Physics2D.queriesHitTriggers)data["queriesHitTriggers2D"]=false;
             if(!Physics2D.queriesStartInColliders)data["queriesStartInColliders"]=false;
@@ -145,6 +146,12 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.Storage!=null)data["storage"]=scripts.Storage;
                 if(scripts.UsesCollections)data["collections"]=true;
+                if(scripts.UsesQueries2D)data["queries2D"]=true;
+                if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
+                    data["polygons"]=true;
+                    data["shapes2D"]=true;
+                    data["values"]=true;
+                }
                 if(scripts.UsesCharacters)data["characters"]=true;
                 if(scripts.UsesValues)data["values"]=true;
                 if(scripts.UsesReaders)data["readers"]=true;
@@ -169,6 +176,9 @@ namespace PolySpecs.Editor
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
                 if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\""))data["polygons"]=true;
+                if(program.Contains("_autoTiling\"")){data["polygons"]=true;data["slices"]=true;}
+                if(program.Contains("\"SphereCast")||program.Contains("\"CapsuleCast")||
+                    program.Contains("\"BoxCast")||program.Contains("\"SweepTest"))data["sweeps"]=true;
                 if(scripts.UsesTiles)Tiles();
                 if(program.Contains("get_composite")||program.Contains("UsedByComposite")||program.Contains("usedByComposite")||program.Contains("set_composite"))
                     data["composites"]=true;
@@ -189,19 +199,35 @@ namespace PolySpecs.Editor
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
+                if(scripts.UsesIMGUI){
+                    data["imgui"]=assets.Quad(new Rect(-.5f,-.5f,1f,1f),Color.white)[0];
+                    data["ui"]=true;data["values"]=true;
+                    if(scripts.UsesGUIText)data["keyboard"]=true;
+                    report.Warn("PS231",scene.name,"OnGUI runs once per frame with portable controls. Pixel layout, event passes, text metrics and skin appearance can differ.");
+                }
+                if(scripts.UsesColliderMeshes)data["colliderMeshes"]=true;
+                if(scripts.UsesMeshes||editableMeshes.Count>0)EditableFilters(nodes);
                 if(scripts.types["$primitive"]!=null)
                 {
                     var primitives=new JObject();
                     foreach(PrimitiveType shape in Enum.GetValues(typeof(PrimitiveType)))
                     {
                         var go=GameObject.CreatePrimitive(shape);
-                        try{primitives[((int)shape).ToString()]=assets.MeshParts(go.GetComponent<MeshFilter>().sharedMesh,Array.Empty<Material>(),shape.ToString());}
+                        try{
+                            var mesh=go.GetComponent<MeshFilter>().sharedMesh;
+                            primitives[((int)shape).ToString()]=assets.MeshParts(mesh,Array.Empty<Material>(),shape.ToString());
+                            if(scripts.ReadsFilters){
+                                data["primitiveMeshes"]??=new JObject();
+                                data["primitiveMeshes"][((int)shape).ToString()]=EditableId(mesh,shape.ToString());
+                            }
+                        }
                         finally{Object.DestroyImmediate(go);}
                     }
                     data["primitives"]=primitives;
                 }
             }
             FinishTemplates();
+            if(Standalone)SelectSolver2D();
             SceneData(scene);
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
@@ -233,6 +259,11 @@ namespace PolySpecs.Editor
             if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
             if(data["slices"]!=null)assets.SpriteRects();
             if(data["toolkit"]!=null)assets.PanelSprites();
+            if(data["hasDisplay"]!=null){
+                if(options.screenDistance>0)data["screenDistance"]=options.screenDistance*100;
+                if(options.screenWidth>0)data["screenWidth"]=options.screenWidth*100;
+                if(!options.screenPoke)data["screenPoke"]=false;
+            }
             if(Standalone&&data["hasDisplay"]!=null)
             {
                 bool axes=(program.Contains("\"GetAxis\"")||program.Contains("\"GetAxisRaw\""))&&
@@ -345,6 +376,7 @@ namespace PolySpecs.Editor
                 report.Warn("PS110",path,"Screen canvas baked as a one-unit world panel. Prefer a world-space Canvas.");
             }
             CaptureSorting(go,n);
+            if(Standalone&&go.TryGetComponent<MeshFilter>(out _))n["filter"]=true;
             if(go.TryGetComponent<Renderer>(out var renderer))
             {
                 if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
@@ -419,7 +451,15 @@ namespace PolySpecs.Editor
             else if(renderer is MeshRenderer mr&&go.TryGetComponent<MeshFilter>(out var mf))
             {
                 n["kind"]="MeshRenderer";
-                n["parts"]=assets.MeshParts(mf.sharedMesh,mr.sharedMaterials,path);
+                if(!mf.sharedMesh&&Standalone){
+                    // A procedural author often assigns the mesh in Start.
+                    var materials=mr.sharedMaterials;
+                    var parts=new JArray();
+                    foreach(var mat in materials)parts.Add(assets.Surface(mat,path));
+                    if(parts.Count==0)parts.Add(assets.Surface(null,path));
+                    n["parts"]=parts;
+                }
+                else n["parts"]=assets.MeshParts(mf.sharedMesh,mr.sharedMaterials,path);
             }
             else if(renderer is LineRenderer line)
             {
@@ -474,6 +514,7 @@ namespace PolySpecs.Editor
             }
             CaptureUI(n,go,path);
             PhysicsState(n,go,path);
+            if(Standalone)Effectors(n,go);
             AnimationState(n,go,path);
             foreach(var c in go.GetComponents<Component>())
             {
@@ -497,7 +538,7 @@ namespace PolySpecs.Editor
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
-                if(c is Terrain||c is Joint||c is Joint2D||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
+                if(c is Terrain||c is Joint||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
                 // Preserve authored button subclasses (including their own
                 // EventSystem overrides). The uGUI layer owns the base state.
@@ -562,7 +603,10 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Rigidbody>(out var b))
                 n["body"]=new JObject{{"mass",b.mass},{"maxAngularVelocity",b.maxAngularVelocity},{"kinematic",b.isKinematic},{"detect",b.detectCollisions},{"continuous",b.collisionDetectionMode!=CollisionDetectionMode.Discrete},{"gravity",b.useGravity?1:0},{"drag",b.linearDamping},{"angularDrag",b.angularDamping},{"constraints",(int)b.constraints}};
             else if(go.TryGetComponent<Rigidbody2D>(out var b2))
+            {
                 n["body"]=new JObject{{"mass",b2.mass},{"kinematic",b2.bodyType!=RigidbodyType2D.Dynamic},{"bodyType",(int)b2.bodyType},{"simulated",b2.simulated},{"continuous",b2.collisionDetectionMode==CollisionDetectionMode2D.Continuous},{"gravity",b2.gravityScale},{"drag",b2.linearDamping},{"angularDrag",b2.angularDamping},{"d2",true},{"constraints",(int)b2.constraints}};
+                if(Standalone)Dynamics2D(n,b2,path);
+            }
             var shapes=new JArray();
             foreach(var c in go.GetComponents<Collider>())
             {
@@ -571,10 +615,11 @@ namespace PolySpecs.Editor
                 else if(c is SphereCollider ball){center=ball.center;size=Vector3.one*ball.radius*2;sphere=true;}
                 else if(c is CapsuleCollider cap){center=cap.center;size=Vector3.one*cap.radius*2;size[cap.direction]=cap.height;}
                 else if(c is CharacterController motor){center=motor.center;size=new Vector3(motor.radius*2,motor.height,motor.radius*2);}
-                else if(c is MeshCollider mc&&mc.sharedMesh){center=mc.sharedMesh.bounds.center;size=mc.sharedMesh.bounds.size;report.Warn("PS121",path,"Mesh collider uses its bounds.");}
+                else if(c is MeshCollider mc&&mc.sharedMesh){center=mc.sharedMesh.bounds.center;size=mc.sharedMesh.bounds.size;}
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
+                if(c is MeshCollider surface)MeshSurface(shape,surface,path);
                 if(c is CapsuleCollider capsule)shape["capsule"]=capsule.direction;
                 if(c is CharacterController controller){
                     data["characters"]=true;
@@ -597,6 +642,23 @@ namespace PolySpecs.Editor
                 else if(SupportedShape(c))size=Vector2.zero;
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(c.offset,new Vector3(size.x,size.y,1),c is CircleCollider2D,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,true);
+                if(Standalone){
+                    if(c.usedByEffector)shape["effector"]=true;
+                    if(c.sharedMaterial)shape["material2D"]=ContactMaterial(c.sharedMaterial);
+                    shape["friction"]=c.friction;
+                    shape["bounce"]=c.bounciness;
+                    if(c.density!=1)shape["density"]=c.density;
+                    if(c.frictionCombine!=PhysicsMaterialCombine2D.Mean)shape["frictionCombine"]=(int)c.frictionCombine;
+                    if(c.bounceCombine!=PhysicsMaterialCombine2D.Maximum)shape["bounceCombine"]=(int)c.bounceCombine;
+                    if(c.includeLayers.value!=0||c.excludeLayers.value!=0){
+                        shape["include"]=c.includeLayers.value;shape["exclude"]=c.excludeLayers.value;
+                        shape["priority"]=c.layerOverridePriority;
+                    }
+                    if(c.forceSendLayers.value!=-1)shape["send"]=c.forceSendLayers.value;
+                    if(c.forceReceiveLayers.value!=-1)shape["receive"]=c.forceReceiveLayers.value;
+                    if(c.contactCaptureLayers.value!=-1)shape["capture"]=c.contactCaptureLayers.value;
+                    if(c.callbackLayers.value!=-1)shape["callbacks"]=c.callbackLayers.value;
+                }
                 shape["kind"]=c is UnityEngine.Tilemaps.TilemapCollider2D?"Tilemaps.TilemapCollider2D":c.GetType().Name;
                 if(Standalone&&c.compositeCapable){
                     shape["compositeOperation"]=(int)c.compositeOperation;
@@ -605,10 +667,14 @@ namespace PolySpecs.Editor
                     if(target)shape["compositeId"]=Id(target.transform);
                 }
                 if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)shape["merged"]=true;
-                if(c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is UnityEngine.Tilemaps.TilemapCollider2D)
+                bool tiled=c is BoxCollider2D tiledBox&&tiledBox.autoTiling||
+                    c is PolygonCollider2D tiledPolygon&&tiledPolygon.autoTiling;
+                if(tiled)shape["autoTiling"]=true;
+                if(tiled||c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is UnityEngine.Tilemaps.TilemapCollider2D)
                     CapturePaths(shape,c,path);
                 if(c is BoxCollider2D rounded&&rounded.edgeRadius>0){
-                    shape["edge"]=rounded.edgeRadius;report.Warn("PS125",path,"Rounded box edges apply to closest-point queries only.");
+                    shape["edge"]=rounded.edgeRadius;
+                    report.Warn("PS125",path,"Rounded box edges affect Box2D contacts and closest-point queries. Raycasts use the box faces.");
                 }
                 if(c is CapsuleCollider2D capsule)shape["capsule"]=capsule.direction==CapsuleDirection2D.Horizontal?0:1;
                 shapes.Add(shape);
@@ -627,6 +693,8 @@ namespace PolySpecs.Editor
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};
+            if(o is PhysicsMaterial2D physicsMaterial)return ContactMaterial(physicsMaterial);
+            if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
             if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
             if(o is ScriptableObject asset&&Standalone)return ScriptableReference(asset,path);
             var go=o is Component c?c.gameObject:o as GameObject;
@@ -642,6 +710,8 @@ namespace PolySpecs.Editor
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o.GetType().FullName=="PolySpecs.XR.SpecsGesture")
                 token["$gesture"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
+            if(o is Joint2D joint)
+                token["$joint"]=Array.IndexOf(go.GetComponents<Joint2D>(),joint);
             if(o is Collider||o is Collider2D)
             {
                 var colliders=go.GetComponents<Collider>().Where(c=>c is BoxCollider||c is SphereCollider||
@@ -667,6 +737,17 @@ namespace PolySpecs.Editor
             if(value is AnimationCurve curve){data["curves"]=true;return CurveData.Curve(curve);}
             if(value is Gradient gradient){data["curves"]=true;return CurveData.Ramp(gradient);}
             if(value is LayerMask mask)return mask.value;
+            if(value is ContactFilter2D filter){
+                data["queries2D"]=true;
+                return new JObject{{"$type","ContactFilter2D"},{"$struct",true},
+                    {"useTriggers",filter.useTriggers},{"useLayerMask",filter.useLayerMask},{"layerMask",filter.layerMask.value},
+                    {"useDepth",filter.useDepth},{"useOutsideDepth",filter.useOutsideDepth},
+                    {"minDepth",float.IsFinite(filter.minDepth)?filter.minDepth:float.MinValue},
+                    {"maxDepth",float.IsFinite(filter.maxDepth)?filter.maxDepth:float.MaxValue},
+                    {"useNormalAngle",filter.useNormalAngle},{"useOutsideNormalAngle",filter.useOutsideNormalAngle},
+                    {"minNormalAngle",filter.minNormalAngle},{"maxNormalAngle",filter.maxNormalAngle}};
+            }
+            if(JointValue(value) is JObject jointValue)return jointValue;
             if(value is ParticleSystem.Particle||value is ParticleSystem.MinMaxCurve||value is ParticleSystem.MinMaxGradient)
                 return ParticleValue(value);
             JToken Struct(params object[] fields)

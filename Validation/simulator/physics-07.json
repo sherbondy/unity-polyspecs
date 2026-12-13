@@ -1,0 +1,29 @@
+{
+  "label": "physics-07",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics7",
+  "packageSha256": "a35c74d1fa9dca8e9b4b94c7372277fd1f737d02c75e95761ea0e6233d3ad79f",
+  "scriptSha256": "7bf26ae4da5f9ebdfdb7bf6439ed844110cf8f28323100124b21a57633963e8b",
+  "packageBytes": 630992,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 239,
+  "scripts": 32,
+  "methods": 20,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FrictionJoint2D_AngularFriction ready | 239 objects | 0 meshes | 20 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 32 objects",
+    "8 scenes | 480 frames | 0 controls | physics catalog PASS"
+  ]
+}

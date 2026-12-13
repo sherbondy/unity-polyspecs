@@ -14,6 +14,16 @@ An orthographic game can stay in its own world. PolySpecs draws it on a panel, l
 
 The standard panel sits 112 cm away and fits inside 60 by 52 cm. Its aspect matches the game. The lower left corner maps to viewport `(0, 0)`. The upper right maps to `(1, 1)`. A moving Cinemachine camera changes the world position behind the pointer.
 
+## Put the panel within reach
+
+Try **Screen distance (m)** at `0.5` with **Screen width (m)** at `0` and **Screen poke** on. At 16:9 the automatic panel is about 26.8 cm wide at this distance. To make it larger, try `0.38` for width. Check that the corners are still reachable. The controls accept metres. `0` restores the automatic value, including the default distance of 1.12 m.
+
+- Begin with your index tip a few centimetres in front of the panel. The standard pointer turns yellow for near hover within 3.5 cm. Approach from at least 1.25 cm away to arm the touch.
+- Press to within 5.5 mm. The standard pointer shrinks and turns orange. Drag while pressed. Pull back at least 1.65 cm to release.
+- Move beyond the edge or lose tracking while touching to cancel. A pinch already dragging a control keeps its ray until it ends. Disable **Screen poke** if the game relies on pinch alone.
+
+This works in panel coordinates before the game camera transforms the input. A measured index tip is required. It is separate from [world-space XRI UI Interaction](UI.md). See the [control trace](/reports/immediate.json) for an example with a ray pointing away from the touched control.
+
 ## Choose a control scheme
 
 | Setting | Left hand | Right hand |
@@ -35,6 +45,8 @@ Keep the original sprite pivot, pixels per unit, sorting layers and SortingGroup
 Each tilemap keeps logical cells separately from its render batches. The renderer groups nearby tiles by texture. `SetTile`, block edits, fills and matrix changes rebuild affected chunks. A changed RuleTile can refresh its neighbors. Random artwork choices for edited cells use a stable cell hash. The original choice is preserved on import. Large empty bounds can make the Unity scan costly. Compress sparse maps before exporting.
 
 ![Lens Studio Preview of an editable tilemap. One amber tile and gaps mark changes made by a C# script.](../docs/public/images/tiles-panel.jpg)
+
+For automatic tiling, enable **Auto Tiling** on a BoxCollider2D or PolygonCollider2D and test the SpriteRenderer’s draw mode, border and dimensions together. A [36-case tiling test](/reports/tiling.json) compares changes across sliced and tiled sprites. See [Physics and casts](Physics.md) for solver selection, contact filters and moving mechanisms.
 
 ### Update collisions after a tile edit
 

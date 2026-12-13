@@ -2,6 +2,31 @@
 
 Start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, **[Beacon Atlas](Text.md)** for scrolling and text entry, or **Orbit Foundry** for collider-based 3D buttons. Each scene is editable.
 
+## Immediate mode controls
+
+If a project already draws controls in `OnGUI`, start with its original C# methods. The standalone compiler recognizes a portable set of `GUI` and `GUILayout` calls. Build an orthographic scene with a [reachable panel](Panels.md#put-the-panel-within-reach). Check the same control with a ray and a fingertip.
+
+```csharp
+using UnityEngine;
+
+public class ScoreStrip : MonoBehaviour
+{
+    public bool show;
+    public int score;
+
+    void OnGUI()
+    {
+        show = GUI.Toggle(new Rect(40, 40, 240, 72), show, "Show score");
+        if (show)
+            GUI.Label(new Rect(40, 128, 240, 72), score.ToString());
+        if (GUI.Button(new Rect(300, 40, 180, 72), "Reset"))
+            score = 0;
+    }
+}
+```
+
+Button, Toggle, Label, Box, Toolbar, text entry, horizontal and vertical sliders, selected style values, areas and row groups use portable drawing and hit testing. Keep calls in a stable order. PS231 flags a single pass per frame. Avoid relying on separate layout and repaint events, exact font metrics, custom skins or Editor GUI APIs. The [control replay](/reports/immediate.json) checks button release, dragging and text edits. Use the world-space Canvas path below for XRI interactor filters.
+
 ## Choose the target
 
 | Target | Required setup | Example |

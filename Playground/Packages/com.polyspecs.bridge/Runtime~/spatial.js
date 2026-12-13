@@ -114,6 +114,7 @@ function polySpatial(M,S){
         const source=data.slot||0,p=slots[source];
         if(!p)return;
         if(S.panel?.route(source,data))data={cancel:true};
+        p.screenDirect=!!data.screenDirect;
         if(data.cancel){
             p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
             if(p.Held)p.Up=1;

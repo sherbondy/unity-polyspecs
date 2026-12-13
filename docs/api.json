@@ -719,14 +719,34 @@
           "signature": "string pairingKey"
         },
         {
+          "name": "physics2D",
+          "kind": "Field",
+          "signature": "PhysicsBackend2D physics2D"
+        },
+        {
           "name": "screenControls",
           "kind": "Field",
           "signature": "ScreenControls screenControls"
         },
         {
+          "name": "screenDistance",
+          "kind": "Field",
+          "signature": "float screenDistance"
+        },
+        {
           "name": "screenKeys",
           "kind": "Field",
           "signature": "string screenKeys"
+        },
+        {
+          "name": "screenPoke",
+          "kind": "Field",
+          "signature": "bool screenPoke"
+        },
+        {
+          "name": "screenWidth",
+          "kind": "Field",
+          "signature": "float screenWidth"
         },
         {
           "name": "textureLimit",
@@ -939,6 +959,30 @@
           "name": "Inspect",
           "kind": "Method",
           "signature": "static BuildReport Inspect(string file, BuildOptions options)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "PhysicsBackend2D",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Adaptive",
+          "kind": "Value",
+          "signature": "Adaptive = 0"
+        },
+        {
+          "name": "Box2D",
+          "kind": "Value",
+          "signature": "Box2D = 1"
+        },
+        {
+          "name": "Compact",
+          "kind": "Value",
+          "signature": "Compact = 2"
         }
       ]
     },

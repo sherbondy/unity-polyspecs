@@ -12,6 +12,17 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
+    /// <summary>Standalone two-dimensional physics solver policy.</summary>
+    public enum PhysicsBackend2D
+    {
+        /// <summary>Include Box2D for dynamic or scripted bodies and joints.</summary>
+        Adaptive,
+        /// <summary>Always include the full planar solver.</summary>
+        Box2D,
+        /// <summary>Use the small contact solver. Incompatible with joints.</summary>
+        Compact
+    }
+
     /// <summary>Control layout for a standalone orthographic game panel.</summary>
     public enum ScreenControls
     {
@@ -30,6 +41,8 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
+        public PhysicsBackend2D physics2D;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
@@ -45,7 +58,7 @@ namespace PolySpecs.Editor
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.6.0";
+        public string version = "0.7.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";
@@ -54,6 +67,12 @@ namespace PolySpecs.Editor
         public int textureLimit = 512;
         /// <summary>Width divided by height for an orthographic screen. Zero follows the camera or player defaults.</summary>
         public float displayAspect;
+        /// <summary>Physical distance to the orthographic game screen, in metres. Zero uses 1.12 m.</summary>
+        public float screenDistance;
+        /// <summary>Physical screen width, in metres. Zero fits the panel at the selected distance.</summary>
+        public float screenWidth;
+        /// <summary>Allow either tracked index tip to press the physical game screen.</summary>
+        public bool screenPoke = true;
         /// <summary>Choose whether to reserve a hand for movement on a flat screen.</summary>
         public ScreenControls screenControls;
         /// <summary>Optional extra buttons below the game panel. Up to six space-separated keys, for example Q E F5 F9. Empty detects keyboard actions.</summary>

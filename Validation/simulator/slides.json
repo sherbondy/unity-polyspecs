@@ -1,0 +1,26 @@
+{
+  "label": "slides",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.slides",
+  "packageSha256": "2d1a962ecca3c44e59a47c724989714f9fa2df9cbe05b7d3be284b387627ce66",
+  "scriptSha256": "b6ae5b70e87042fae7007cfd5c409cbb49690d11ab04763db779b25acbca761c",
+  "packageBytes": 508608,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 0 meshes | 1 methods | NDK",
+    "2D casts, distance, filters and sliding PASS",
+    "60 frames | 9 objects"
+  ]
+}

@@ -1,4 +1,4 @@
-for(const box of document.querySelectorAll('.ray-viewer')){
+for(const box of document.querySelectorAll('[data-ray-lab]')){
     const buttons=box.querySelectorAll('[data-curve]');
     const aim=box.querySelector('[data-aim]');
     const dots=box.querySelector('[data-points]');

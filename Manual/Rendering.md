@@ -1,4 +1,4 @@
-# Rendering and physics
+# Art and geometry
 
 Use a small representative scene to compare scale, silhouettes, interaction and timing between the Editor and the Lens. Device rendering and a desktop Game view can differ even when gameplay agrees.
 
@@ -7,6 +7,43 @@ Use a small representative scene to compare scale, silhouettes, interaction and 
 Choose a triangle mesh and one material per submesh. For a predictable color start with URP Unlit. Use a supported Lit material for selected metallic and smoothness values. Bake procedural shading and lighting details into textures if they matter to gameplay. Inspect transparency against a real background.
 
 Geometry is stored with 16-bit position and UV components inside each mesh’s bounds. Normals use signed bytes. The decoder reflects the Z axis and converts winding for the Lens host. Splitting large geometry into local pieces can improve precision. Mesh deduplication helps repeated props.
+
+## Change a mesh at runtime
+
+Attach a MeshFilter, a MeshRenderer and a readable triangle mesh. For an instance edit, get [MeshFilter.mesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MeshFilter-mesh.html) once. A first read creates a copy. Editing `sharedMesh` instead changes the data for other objects using that asset.
+
+```csharp
+using UnityEngine;
+
+public class BoardRipple : MonoBehaviour
+{
+    public MeshFilter surface;
+    Mesh wave;
+    Vector3[] points;
+
+    void Start()
+    {
+        wave = surface.mesh;
+        wave.MarkDynamic();
+        points = wave.vertices;
+    }
+
+    void Update()
+    {
+        for (var i = 0; i < points.Length; i++)
+            points[i].y = .02f * Mathf.Sin(8 * points[i].x + Time.time);
+        wave.vertices = points;
+        wave.RecalculateNormals();
+        wave.RecalculateBounds();
+    }
+}
+```
+
+Use this on a subdivided horizontal surface. Cache the array to avoid allocating a copy on every frame. Triangles, indices, colors, normals, UVs and tangents have selected array and list bindings. Keep one entry per vertex for each populated attribute. For shared assets, the exporter keeps a separate CPU copy when scripts need the original vertex numbering. Inspect the size report before including large meshes.
+
+**Limits.** A single editable mesh can have up to 262,144 vertices, 524,288 triangles and 1,024 submeshes. The renderer can split larger index ranges into smaller batches for [Lens MeshIndexType](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.MeshIndexType.html). Changing a visible mesh can rebuild its render buffers. This does not recook an exported MeshCollider. Keep collision shapes separate. Compare a small animated region before deforming an entire scene.
+
+The [mesh replay](/reports/meshes.json) checks asset sharing, a generated wave and a mesh built from a CustomCollider2D. For authored contact surfaces, see [3D mesh collisions](Physics.md#use-a-3d-mesh-surface).
 
 ## Draw lines and rays
 
@@ -64,7 +101,7 @@ Position, rotation, scale, parent, aim and look-at constraints use their exporte
 
 Use primitive shapes for intentional interaction. The portable runtime has fixed steps, collision queries, triggers and bodies in two and three dimensions. It implements a subset of Unity physics. Shape agreement alone does not imply identical trajectories for dense stacks, fast impacts or complex constraints.
 
-Start at 50 simulation ticks per second. Check the fastest object against the thinnest trigger. Reduce speed, increase trigger width or test a higher tick rate if necessary. Separate visual geometry from its contact volume. Use a box or sphere trigger for an XRI socket. A mesh collider uses its bounds.
+Start at 50 simulation ticks per second. Check the fastest object against the thinnest trigger. Reduce speed, increase trigger width or test a higher tick rate if necessary. Separate visual geometry from its contact volume. Use a box or sphere trigger for an XRI socket. A MeshCollider uses triangle surfaces or a convex hull unless PS121 reports a fallback to bounds. See [Physics and casts](Physics.md) for solver choices and measured differences.
 
 ## Sprites
 

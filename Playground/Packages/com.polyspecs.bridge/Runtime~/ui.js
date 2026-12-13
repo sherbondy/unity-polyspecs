@@ -430,8 +430,8 @@ function polyUI(M,S){
         const up=(p.held||down)&&!held;
         const owner=candidate&&panelOf(candidate.n);
         if(owner?.space&&owner.$node.target&&S.doc.xr?.toolkit!==false)candidate.panelTarget=owner.$node.target;
-        p.hit=candidate;p.hover=usable(target)?target:null;p.direct=!!near;
-        p.held=held;p.poke=poke;
+        p.hit=candidate;p.hover=usable(target)?target:null;p.direct=!!near||input.screenDirect;
+        p.held=held;p.poke=poke||!!input.screenDirect&&held;
         if(down){
             if(text&&target)text.blurExcept(target);
             if(menu&&target!==menu.owner&&target?.owner!==menu.owner)hide();

@@ -30,9 +30,13 @@ namespace PolySpecs.Editor
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
+            if(!Enum.IsDefined(typeof(PhysicsBackend2D),options.physics2D))report.Error("PS306","Build","Unknown 2D physics backend.");
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
             if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
                 report.Error("PS311","Display","Use 0 for automatic aspect, or a width-to-height ratio from 0.1 to 10.");
+            if(!float.IsFinite(options.screenDistance)||options.screenDistance!=0&&(options.screenDistance<.25f||options.screenDistance>5f)||
+               !float.IsFinite(options.screenWidth)||options.screenWidth!=0&&(options.screenWidth<.1f||options.screenWidth>3f))
+                report.Error("PS314","Display","Use 0 for automatic values, 0.25–5 m for screen distance or 0.1–3 m for screen width.");
             if(!Enum.IsDefined(typeof(ScreenControls),options.screenControls)||options.PanelKeys.Length>6||
                options.PanelKeys.Any(k=>!Regex.IsMatch(k,@"\A(?:[a-z0-9]|f(?:[1-9]|1[0-2])|esc|tab|shift|ctrl|alt)\z")))
                 report.Error("PS312","Display","Choose a screen control mode and up to six space-separated keys. Use A–Z, 0–9, F1–F12, Esc, Tab, Shift, Ctrl or Alt.");
@@ -488,7 +492,7 @@ namespace PolySpecs.Editor
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
             }
-            if(live||litPanel||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            if(live||litPanel||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
@@ -496,6 +500,16 @@ namespace PolySpecs.Editor
             }
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
+            if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
+            if(scene?.data["world2D"]!=null){
+                js.AppendLine(Source("boxCore.js"));
+                js.AppendLine(Source("joints2D.js"));
+                if(scene.data["effectors2D"]!=null)js.AppendLine(Source("effectors2D.js"));
+                js.AppendLine(Source("world2D.js"));
+            }
+            if(scene?.data["sweeps"]!=null||scene?.data["characters"]!=null||scene?.data["xr"]?["rig"]!=null)
+                js.AppendLine(Source("sweeps.js"));
+            if(live||scene?.data["collisionMeshes"]!=null)js.AppendLine(Source("meshSurfaces.js"));
             if(live||scene?.data["polygons"]!=null||scene?.data["light2D"]!=null)js.AppendLine(Source("polygons.js"));
             if(live||scene?.data["hasDisplay"]!=null)js.AppendLine(Source("display.js"));
             if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
@@ -533,10 +547,12 @@ namespace PolySpecs.Editor
             if(scene?.data["tileCollision"]!=null)js.AppendLine(Source("tileCollision.js"));
             if(scene?.data["shadow2D"]!=null)js.AppendLine(Source("shadows.js"));
             if(scene?.data["turbulence"]!=null)js.AppendLine(Source("turbulence.js"));
-            if(scene?.data["composites"]!=null){
-                js.AppendLine(Source("contours.js"));
-                js.AppendLine(Source("composites.js"));
-            }
+            if(scene?.data["composites"]!=null||scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("contours.js"));
+            if(scene?.data["composites"]!=null)js.AppendLine(Source("composites.js"));
+            if(scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("colliderMeshes.js"));
+            if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
+            if(scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
+            if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
@@ -630,6 +646,10 @@ namespace PolySpecs.Editor
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);
+            opts.screenDistance=float.Parse(Option("-polyScreenDistance","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.screenWidth=float.Parse(Option("-polyScreenWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.screenPoke=bool.Parse(Option("-polyScreenPoke","true"));
             opts.screenControls=(ScreenControls)Enum.Parse(typeof(ScreenControls),Option("-polyControls","Adaptive"),true);
             opts.screenKeys=Option("-polyKeys","");
             opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));

@@ -1,0 +1,29 @@
+{
+  "label": "physics-04",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics4",
+  "packageSha256": "0fbf4bff5f6e40afc0ffee5a4f173a9fb493c2a599f2977446178e3e2f749812",
+  "scriptSha256": "d68f634ece765ac523a42ccfd0c87e8fefa34e1ca4188dab7674b6a3ae5401ff",
+  "packageBytes": 642901,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 286,
+  "scripts": 82,
+  "methods": 19,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AreaEffector2D_Drag ready | 286 objects | 0 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 81 objects",
+    "8 scenes | 480 frames | 0 controls | physics catalog PASS"
+  ]
+}

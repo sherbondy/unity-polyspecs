@@ -4,13 +4,14 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
         static bool SupportedShape(Collider2D c)=>c is BoxCollider2D||c is CircleCollider2D||c is CapsuleCollider2D||
-            c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is TilemapCollider2D;
+            c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is TilemapCollider2D;
 
         // GetShapes supplies the actual convex decomposition and outline
         // chains used by Unity. Preserve the independent authored paths for
@@ -28,6 +29,30 @@ namespace PolySpecs.Editor
                     result.Add(p.x);result.Add(p.y);
                 }
                 return result;
+            }
+            if(c is CustomCollider2D custom){
+                // GetCustomShapes keeps the local geometry even on disabled
+                // components. GetShapes has already applied the transform.
+                var groupLocal=new PhysicsShapeGroup2D();
+                int shapes=custom.GetCustomShapes(groupLocal);
+                if(groupLocal.vertexCount>262144){
+                    report.Error("PS129",path,"Split this CustomCollider2D into fewer than 262,144 vertices per component.");
+                    return;
+                }
+                var records=new JArray();
+                var pointsLocal=new List<Vector2>();
+                for(int i=0;i<shapes;i++){
+                    var shape=groupLocal.GetShape(i);
+                    groupLocal.GetShapeVertices(i,pointsLocal);
+                    var record=new JObject{{"type",(int)shape.shapeType},{"r",shape.radius},{"p",Pack(pointsLocal)}};
+                    if(shape.useAdjacentStart)record["start"]=V(shape.adjacentStart);
+                    if(shape.useAdjacentEnd)record["end"]=V(shape.adjacentEnd);
+                    records.Add(record);
+                }
+                output["paths"]=paths;
+                output["custom"]=records;
+                if(shapes==0)output["empty"]=true;
+                return;
             }
             if(c is PolygonCollider2D polygon)
                 for(int i=0;i<polygon.pathCount;i++)paths.Add(Pack(polygon.GetPath(i)));

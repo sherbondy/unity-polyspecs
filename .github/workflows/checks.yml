@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: node tools/bundle-physics.mjs
+      - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
       - run: npm test
       - run: node tools/bundle-relay.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Tools~

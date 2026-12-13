@@ -52,7 +52,7 @@ export function rayDemo(){
     const {strokes}=JSON.parse(readFileSync('Validation/Fixtures/rays/reference.json','utf8'));
     assert.equal(strokes.length,9);
     assert.equal(strokes.filter(s=>s.collided).length,6);
-    return `<div class="ray-viewer">
+    return `<div class="ray-viewer" data-ray-lab>
         <div class="mapping-top">
           <div class="mapping-ratios" role="group" aria-label="Line type">${types.map((n,i)=>'<button type="button" aria-pressed="'+(i===1)+'" data-curve="'+i+'">'+n+'</button>').join('')}</div>
           <label>Aim <select data-aim>${aims.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select></label>

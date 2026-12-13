@@ -48,6 +48,8 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 
 ## Test an existing project
 
+[Compare Unity and PolySpecs physics](https://polyspecs.dev/physics/) with an interactive set of 1,080 casts. Start with Adaptive for planar dynamics. In the [94-scene study](Validation/mechanisms.json), 39 of 54 script-free scenes with dynamic bodies kept every sampled pose within 1 cm and 1°. See [deep contacts and solver limits](Manual/Physics.md) before relying on a precise result.
+
 The [2D guide](https://polyspecs.dev/2d/) shows how an orthographic scene becomes an interactive panel. Use [XRI sample rigs](https://polyspecs.dev/rigs/) for spatial scenes and [inspect input actions and curved rays](https://polyspecs.dev/input/). The [project guide](Manual/Projects.md) includes an Editor build example and the import settings used in the private trials.
 
 Six Unity package demos and two multi-scene Asset Store projects produced signed standalone Lenses. The [simulator traces](https://polyspecs.dev/validation/#original-unity-projects) include a grab, keyboard input, world-space UI, video seeking, a board swipe and a harvest. The two 2D builds excluded audio. Graphics, input and hardware gaps remain. Unity’s original sample assets are separate downloads.
@@ -62,6 +64,7 @@ The default budget is **23,000,000 bytes**. If an export is too large, the build
 
 ```sh
 npm ci
+node tools/bundle-physics.mjs
 npm test
 node tools/bundle-relay.mjs
 npm run build:docs

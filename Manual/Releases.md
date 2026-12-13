@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.7.0 · Physics and touchable panels
+
+[Compare a cast](Physics.md#compare-a-cast), [touch a 2D panel](Panels.md#put-the-panel-within-reach) or inspect [94 Unity physics scenes](Physics.md#what-happened-on-unity-s-own-examples). Rebuild the scene after upgrading all three packages. **Adaptive** can include the larger Box2D module and change contact behavior. Rerun movement and package-size checks.
+
+- Added triangle and convex MeshCollider queries, 3D shape sweeps, rigidbody sweeps and selected penetration corrections. PS121 now flags bounds fallback. Deep box contact directions can differ appreciably.
+- Added nine Joint2D types, five effectors, manual steps, contact masks and filters, casts and Rigidbody2D.Slide. Of 54 examples with dynamic bodies in the script-free comparison, 39 met the position and rotation tolerances throughout.
+- Added [editable meshes](Rendering.md#change-a-mesh-at-runtime), custom collider shapes, generated 2D meshes and box and polygon collider updates for auto-tiled sprites.
+- Added [OnGUI controls](UI.md#immediate-mode-controls), screen distance and width settings, and panel presses and drags with a tracked index finger. These paths have Simulator coverage. Test tracking and performance on glasses.
+
 ## 0.6.0 · Input actions and XRI rigs
 
 [Inspect a ray](Input.md#inspect-a-ray) from the Unity test scene or [check an existing rig](Rig.md) without adding a second set of hands. The six XR audit scenes no longer emit PS407. They still have other warnings. Review [the full matrix](Compatibility.md) and the [signed simulator traces](/validation/#original-unity-projects).

@@ -1,0 +1,29 @@
+{
+  "label": "dynamics-simulated",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics",
+  "packageSha256": "4616a62e1eede48d42370263e8b7b511edc296d5a878f581214a8395993fe639",
+  "scriptSha256": "f62e78cec2d24a714d865134f5b615c9dc25e4c43abfc66f92c81ac8f6bfa696",
+  "packageBytes": 664587,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 21,
+  "scripts": 3,
+  "methods": 13,
+  "diagnostics": [
+    "PS003",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Rigidbody2D_Simulated ready | 21 objects | 0 meshes | 13 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 27 objects"
+  ]
+}

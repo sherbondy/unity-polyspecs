@@ -31,6 +31,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.ImmediateChecks.OffscreenPanelDeliversMouseToNativeControls",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.InputValueChecks.RecordInputSystemAndXriSectorReference",
       "result": "Passed"
     },

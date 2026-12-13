@@ -62,6 +62,33 @@ for(const sample of samples)assert(routes.has('/samples/'+sample.slug+'/'),sampl
 assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length);
 const panel=get('/2d/index.html');
 assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
+assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
+assert(get('/input/index.html').includes('data-ray-lab'));
+assert(get('/physics/index.html').includes('data-cast-lab'));
+const casts=json('/reports/casts.json'),physics=json('/reports/physics.json');
+assert.equal(casts.targets.length,6);
+assert.equal(casts.rows.length,360);
+const deltas=casts.rows.flatMap(row=>row.hits.filter(Boolean).map(hit=>Math.abs(hit.unity-hit.portable)*1000));
+const worst=casts.rows[casts.largest.i].hits[casts.largest.shape];
+assert.equal(Math.max(...deltas),Math.abs(worst.unity-worst.portable)*1000);
+assert.equal(deltas.length,Object.values(physics.casts2D).reduce((s,item)=>s+item.hits,0));
+assert.equal(deltas.filter(x=>x<=1).length,Object.values(physics.casts2D).reduce((s,item)=>s+item.distancesWithin1mm,0));
+const study=json('/reports/mechanisms.json');
+assert.equal(study.behaviours.compiled,study.scenes);
+assert.equal(study.behaviours.ran,study.scenes);
+assert.equal(study.reference.compared+study.reference.withoutDynamicBody,study.scenes);
+assert.deepEqual(study.behaviours.failures,[]);
+let sceneCount=0,controlCount=0;
+for(const [i,label] of study.simulator.labels.entries()){
+    assert.equal(label,'physics-'+String(i+1).padStart(2,'0'));
+    const record=json('/reports/'+label+'.json');
+    assert(record.signatureVerified&&record.packageBytes<=25000000&&record.errors===0,label);
+    const marker=record.checkpoints.at(-1).match(/^(\d+) scenes \| (\d+) frames \| (\d+) controls \| physics catalog PASS$/);
+    assert(marker&&Number(marker[1])*60===Number(marker[2]),label);
+    sceneCount+=Number(marker[1]);controlCount+=Number(marker[3]);
+}
+assert.equal(sceneCount,study.scenes);assert.equal(sceneCount*60,study.simulator.frames);
+assert.equal(controlCount,study.simulator.controls);
 for(const key of ['lights','normals','shadows']){
     assert.ok(panel.includes('data-chart="'+key+'"')&&panel.includes('data-chapter="'+key+'"'),key);
     for(const image of ['unity.png','simulator.jpg']){

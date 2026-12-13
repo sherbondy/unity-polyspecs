@@ -1,0 +1,29 @@
+{
+  "label": "physics-09",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.dynamics9",
+  "packageSha256": "e18f662e481b62a0cc1db85c9cd67260de4fc34eb63cba7dfecc613dcabcd859",
+  "scriptSha256": "032baaba38de53ef504bfb23f23377dae6600dbed80f9da6eeb48a6e23dadae2",
+  "packageBytes": 696878,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 222,
+  "scripts": 30,
+  "methods": 35,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "TargetJoint2D_MouseFollow ready | 222 objects | 0 meshes | 35 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 81 objects",
+    "8 scenes | 480 frames | 0 controls | physics catalog PASS"
+  ]
+}

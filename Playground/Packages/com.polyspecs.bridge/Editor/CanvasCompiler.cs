@@ -67,7 +67,9 @@ namespace PolySpecs.Editor
                     (target?BindingFlags.Instance:BindingFlags.Default);
                 var action=argument==null?null:type.GetMethod(name,flags,null,new[]{argument},null);
                 if(action==null&&(mode<0||argument==null))action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
-                if(action==null&&!target){Missing();continue;}
+                // Unity skips serialized listeners whose method has since
+                // been removed. Keep signature mismatches as export errors.
+                if(action==null&&(!target||!type.GetMethods(flags).Any(method=>method.Name==name))){Missing();continue;}
                 if(action==null||action.ReturnType!=typeof(void))
                 {report.Error(eventCode,path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
                 var record=new JObject{{"target",action.IsStatic?null:Reference(target,path)},{"args",action.GetParameters().Length}};

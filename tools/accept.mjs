@@ -8,12 +8,14 @@ import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const [folder,label,marker,waitFor]=process.argv.slice(2);
+const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
+const windowMs=Number(windowArg||(waitFor?55000:15000));
+if(!Number.isInteger(windowMs)||windowMs<1000||windowMs>600000)throw Error('Use a 1–600 second log window in milliseconds.');
 if(!folder||!label||!/^[\w-]+$/.test(label))throw Error('Usage: node tools/accept.mjs <Project directory> <test-name> ["required text"]');
 const preview=fileURLToPath(new URL('./lens-preview.mjs',import.meta.url));
 function tool(name,args={}){
     return JSON.parse(execFileSync(process.execPath,[preview,folder,name,JSON.stringify(args)],
-        {encoding:'utf8',timeout:100000,maxBuffer:8*1024*1024}));
+        {encoding:'utf8',timeout:Math.max(100000,windowMs+65000),maxBuffer:8*1024*1024}));
 }
 const logs=opts=>tool('RunAndCollectLogsTool',{previewName:'Simulator',...opts});
 const parent=resolve(folder,'..');
@@ -27,7 +29,7 @@ assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
-const result=logs({mode:'refresh',maxWindowMs:waitFor?55000:15000,untilText:waitFor||'60 frames |'});
+const result=logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
 try{
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));

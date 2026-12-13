@@ -167,9 +167,14 @@ namespace PolySpecs.Editor
             using(new EditorGUI.DisabledScope(options.warningsAsErrors))
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
+            if(options.mode==BuildMode.Standalone)
+                options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
             options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
             if(options.mode==BuildMode.Standalone){
                 options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
+                options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
+                options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 scales with the distance and aspect."),options.screenWidth);
+                options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);
                 options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive shows a stick for active movement bindings. Pointer Only keeps both hands for pointing."),options.screenControls);
                 if(options.screenControls!=ScreenControls.PointerOnly)
                     options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);

@@ -13,3 +13,7 @@
 .panel-demo output{font:500 .85rem var(--mono);color:var(--text)}
 .panel-demo p.mapping-tip{font-size:.84rem;line-height:1.55;padding:0 1.25rem 1.1rem;color:var(--dim);margin:0}
 @media(max-width:34rem){.mapping-plane text{font-size:3.15px}.mapping-values input{min-height:1.5rem}.mapping-top,.mapping-values{gap:.8rem;padding:.8rem}.mapping-ratios button{padding:.22rem .4rem}.mapping-values label{font-size:.78rem}.panel-demo p.mapping-tip{padding-inline:.8rem}}
+
+.panel-demo .mapping-values+.mapping-values{padding-top:.35rem}
+.panel-demo .mapping-tip strong{color:var(--text)}
+@media(max-width:25rem){.panel-demo .mapping-values label{font-size:.74rem;gap:.35rem}.panel-demo .mapping-values{gap:.55rem}.panel-demo output{font-size:.73rem}}

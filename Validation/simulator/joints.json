@@ -1,0 +1,26 @@
+{
+  "label": "joints",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.joints",
+  "packageSha256": "57f72e6498cb1486c5e36345e345afc2c4a43261b3fe4698e94750a5c327937f",
+  "scriptSha256": "fdb0b0bc682655f0de8ad442bdbed4c876d10730c8dc7632bbb723e9486328e5",
+  "packageBytes": 460052,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 21,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 21 objects | 0 meshes | 3 methods | NDK",
+    "Planar motors, constraints and joint break PASS",
+    "60 frames | 21 objects"
+  ]
+}

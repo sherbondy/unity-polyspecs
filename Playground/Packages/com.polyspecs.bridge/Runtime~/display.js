@@ -1,7 +1,8 @@
 // Convert a physical pointer in the stage's centimeter space into Unity's
 // bottom-left viewport. The virtual camera can move independently of the panel.
-function polyScreenMapping(aspect,distance=112){
-    const width=Math.min(60,52*aspect),height=width/aspect;
+function polyScreenMapping(aspect,distance=112,span=0,poke=true){
+    const width=span||Math.min(60,52*aspect)*Math.min(1,distance/112),height=width/aspect;
+    const pointers=[{},{},{}];
     function map(ray,extend=false){
         if(!ray||ray.length!==6||ray[5]<=1e-6)return null;
         const t=(distance-ray[2])/ray[5];
@@ -10,7 +11,43 @@ function polyScreenMapping(aspect,distance=112){
         if(!Number.isFinite(x+y)||!extend&&(x<0||x>1||y<0||y>1))return null;
         return {x,y};
     }
-    return {width,height,distance,map};
+    // The display is measured in stage centimetres. Its game camera may
+    // use arbitrary units, so crossing is evaluated before ray remapping.
+    function pointer(data,extend=false){
+        const slot=data.slot||0,p=pointers[slot];
+        if(!p)return null;
+        if(data.cancel){pointers[slot]={};return null}
+        const held=!!data.held;
+        if(p.suppress){p.suppress=held;return null}
+        function cancel(){
+            pointers[slot]={suppress:held};return null;
+        }
+        const down=p.pressed;
+        const j=data.joints;
+        if(slot&&poke&&!p.far&&j?.length===182&&((data.mask&~data.estimated)&(1<<10))&&
+            Number.isFinite(j[70]+j[71]+j[72])){
+            const x=.5+j[70]/width,y=.5+j[71]/height,gap=distance-j[72];
+            const inside=x>=0&&x<=1&&y>=0&&y<=1;
+            if(inside&&gap>=1.25)p.armed=true;
+            if(!inside)p.armed=false;
+            // Losing the fingertip, going around the edge or entering
+            // from the back never synthesizes a successful button release.
+            if(down&&(!inside||gap< -5))return cancel();
+            if(inside&&(down||gap>=-2&&gap<=3.5)){
+                const pressed=down?gap<1.65:!!p.armed&&gap<=.55;
+                p.pressed=pressed;
+                if(pressed)p.armed=false;
+                if(down&&!pressed&&held)p.suppress=true;
+                return {x,y,direct:true,gap,held:pressed,strength:Math.max(0,Math.min(1,(3.5-gap)/3))};
+            }
+        }else p.armed=false;
+        if(down)return cancel();
+        const hit=map(data.ray,extend);
+        if(!hit)return cancel();
+        p.far=held;
+        return {...hit,held,strength:data.strength};
+    }
+    return {width,height,distance,map,pointer};
 }
 
 // A separate capture per hand lets movement and a game pointer coexist.
@@ -97,7 +134,7 @@ function polyScreenPad(M,S){
         const profile=on&&S.actions?.profile();
         const stick=!!(on&&(cfg.mode==='Movement'||cfg.axes||profile?.movement));
         const extras=on?(cfg.keys?.length?cfg.keys:(profile?.keys||'')):'';
-        const id=[S.doc.aspect,S.doc.camera,stick,extras].join('/');
+        const id=[S.doc.aspect,S.doc.camera,S.doc.screenDistance,S.doc.screenWidth,stick,extras].join('/');
         if(id===layout)return;
         layout=id;
         for(let slot=0;slot<3;slot++){
@@ -106,7 +143,7 @@ function polyScreenPad(M,S){
         }
         pad.buttons=[];pad.movement=stick;pad.enabled=stick||!!extras;
         if(!pad.enabled)return;
-        screen=polyScreenMapping(S.doc.aspect);
+        screen=polyScreenMapping(S.doc.aspect,S.doc.screenDistance,S.doc.screenWidth);
         const row=(stick?['']:[]).concat([...new Set(extras)].slice(0,6));
         const width=Math.min(56,Math.max(22,screen.width));
         const step=Math.min(7.2,width/row.length);
@@ -331,12 +368,14 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         inputScreen=state.screen;config=doc;
         let next=0,dirty=false;
         const aspect=doc.display?doc.aspect||1.5:0;
-        if(aspect&&(!panel||panel.aspect!==aspect)){
-            board=polyScreenMapping(aspect);
+        if(aspect&&(!panel||panel.aspect!==aspect||panel.distance!==doc.screenDistance||
+            panel.span!==doc.screenWidth||panel.poke!==doc.screenPoke)){
+            board=polyScreenMapping(aspect,doc.screenDistance,doc.screenWidth,doc.screenPoke);
             const texture=renderTexture(1024,1024/aspect);
             if(!panel)panel=surface('Game view',texture,new vec4(1,1,1,1));
             else panel.pass.baseTex=texture;
             panel.texture=texture;panel.aspect=aspect;
+            panel.distance=doc.screenDistance;panel.span=doc.screenWidth;panel.poke=doc.screenPoke;
             panel.t.setLocalPosition(new vec3(0,0,-board.distance));
             panel.t.setLocalScale(new vec3(board.width,board.height,1));
             dirty=true;
@@ -348,7 +387,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         if(panel){
             panel.obj.enabled=!!aspect;
-            if(aspect&&!board)board=polyScreenMapping(aspect);
+            if(aspect&&!board)board=polyScreenMapping(aspect,doc.screenDistance,doc.screenWidth,doc.screenPoke);
         }
         function drive(n,tex,order,capture=false){
             if(!n||!n.projection||!state.active(n)||!n.components.Camera.$enabled||!tex)return;
@@ -416,7 +455,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     }
     function pointer(data){
         const slot=data.slot||0;
-        let hit=data.cancel?null:board.map(data.ray,!!pad);
+        let hit=board.pointer(data,!!pad);
         const button=hit&&pad?.buttonAt(hit.x,hit.y);
         if(hit&&!button&&!pad?.steering(slot)&&(hit.x<0||hit.x>1||hit.y<0||hit.y>1))hit=null;
         if(images[slot])images[slot].obj.enabled=false;
@@ -424,7 +463,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(!hit){
             return {slot,cancel:true,x:.5,y:.5,held:false,id:0};
         }
-        const result={slot,mode:data.mode||0,x:hit.x,y:hit.y,held:data.held,strength:data.strength,id:0};
+        const result={slot,mode:data.mode||0,x:hit.x,y:hit.y,held:hit.held,strength:hit.strength,id:0,screenDirect:!!hit.direct};
         const steering=pad?.movement&&slot===1;
         if(pad?.steering(slot)||inputScreen?.visible===false&&!button&&!steering)return result;
         const asset=!steering&&!button&&inputScreen?.cursor;
@@ -441,15 +480,15 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             icon.t.setLocalPosition(new vec3((hit.x-.5)*board.width+(w*.5-hot.x)*px,
                 (hit.y-.5)*board.height+(hot.y-h*.5)*px,-board.distance+.3));
             icon.t.setLocalScale(new vec3(w*px,h*px,1));
-            icon.pass.baseColor=data.held?new vec4(1,.72,.29,1):new vec4(1,1,1,1);
+            icon.pass.baseColor=hit.held?new vec4(1,.72,.29,1):new vec4(1,1,1,1);
             return result;
         }
         let cursor=cursors[slot];
         if(!cursor)cursor=cursors[slot]=surface('Pointer',null,new vec4(.4,1,.8,1),true);
         cursor.obj.enabled=true;
         cursor.visual.setRenderOrder(100012);
-        const size=data.held?1.05:1.5;
-        cursor.pass.baseColor=data.held?new vec4(1,.65,.12,1):steering?new vec4(.42,.82,1,1):new vec4(.3,1,.8,1);
+        const size=hit.direct?(hit.held?.78:1.06+hit.strength*.5):(hit.held?1.05:1.5)*Math.min(1,board.distance/112);
+        cursor.pass.baseColor=hit.held?new vec4(1,.65,.12,1):hit.direct?new vec4(.96,1,.26,1):steering?new vec4(.42,.82,1,1):new vec4(.3,1,.8,1);
         cursor.t.setLocalPosition(new vec3((hit.x-.5)*board.width,(hit.y-.5)*board.height,-board.distance+.3));
         cursor.t.setLocalScale(new vec3(size,size,1));
         return result;

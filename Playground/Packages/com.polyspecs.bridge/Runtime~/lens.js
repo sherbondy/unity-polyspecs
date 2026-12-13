@@ -86,6 +86,29 @@ function polyHost(config,library,tracks,extension,handAssets) {
         builder.updateMesh();if(!dynamic)meshes[key]=builder;
         return builder;
     }
+    function editableSurface(state,item,draw){
+        const {mesh,part,data}=draw,colors=!!mesh.colors.length;
+        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv)return;
+        let builder=item.editable;
+        if(!builder||item.colors!==colors){
+            const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
+            if(colors)layout.push({name:'color',components:4});
+            builder=item.editable=new MeshBuilder(layout);
+            builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
+            item.colors=colors;item.batch=null;
+        }
+        const topology=item.batch!==data;
+        if(topology&&builder.getIndicesCount())builder.eraseIndices(0,builder.getIndicesCount());
+        if(builder.getVerticesCount())builder.eraseVertices(0,builder.getVerticesCount());
+        builder.appendVerticesInterleaved(state.meshes.interleaved(draw));
+        if(topology){
+            builder.appendIndices(data.indices);
+            if(!builder.isValid())throw Error('Invalid procedural mesh '+mesh.name);
+        }
+        builder.updateMesh();
+        if(topology)item.visual.mesh=builder.getMesh();
+        item.stream=mesh;item.revision=mesh.revision;item.batch=data;item.uv=part.uv;
+    }
     function sliceSurface(state,item,slice,uv){
         if(item.slice===slice&&item.uv===uv)return;
         item.slice=slice;item.uv=uv;item.mesh=null;
@@ -276,7 +299,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             if(swap||item.metallic!==part.metallic)pass.metallic=item.metallic=part.metallic;
             if(swap||item.roughness!==part.roughness)pass.roughness=item.roughness=part.roughness;
         }
-        if(line)return;
+        if(line||n?.drawMesh)return;
         const uv=part.uv;
         if(part.slice)return sliceSurface(state,item,part.slice,uv);
         item.slice=null;
@@ -548,11 +571,21 @@ function polyHost(config,library,tracks,extension,handAssets) {
             item.visual.enabled=visible;
             item.visual.setRenderOrder(drawOrder(n));
         }
-        if(n.line&&!e.visuals.length)e.visuals.push({materials:Object.create(null),
+        const draws=n.drawMesh?state.meshes.draws(n):null;
+        const required=draws?draws.length:n.line?1:0;
+        while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
-            const item=e.visuals[i],part=n.parts[i];
-            applySurface(state,item,part,!!n.line,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:n.parts[i];
+            if(!part||!draw&&!part.mesh&&!part.slice&&!n.line){item.visual.enabled=false;continue}
+            applySurface(state,item,part,!!n.line||!!draw?.mesh.colors.length,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            if(draw){
+                if(visible)editableSurface(state,item,draw);
+                item.visual.enabled=visible;
+                if(order||item.drawPass!==i){
+                    item.visual.setRenderOrder(drawOrder(n)+(part.pass||0));item.drawPass=i;
+                }
+            }
             if(state.spriteMasks)stencil(item,n);
             if(n.line){
                 if(order)item.visual.setRenderOrder(drawOrder(n));
@@ -747,7 +780,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
+        world=polyScene(doc,program,{bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         const generated=world.nodes.length-(world.scenes?.initial.length??doc.nodes.length);
         log(doc.name+' ready | '+doc.nodes.length+' objects | '+Object.keys(meshes).length+' meshes | '+program.length+

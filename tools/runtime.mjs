@@ -7,7 +7,7 @@ import {Script,createContext} from 'node:vm';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 export const pkg=resolve(root,'Playground/Packages/com.polyspecs.bridge');
-export const runtimeFiles=['math','int64','values','collections','tracking','codec','polygons','geometry','physics','visual','curves','particles','lines','bindings','spatial','handshapes','xrPaths','xrManipulation','xrFollow','xrRig','xrGrabs','haptics','interaction','actionPipeline','actionDevices','actionPhases','input','clipping','scroll','textInput','navigation','ui','toolkit','scenes','libraries','grid','tiles','display','ik','storage','pixels','graphs','cinema','lights','sorting','constraints','locomotion','reactive','feedback','readers','characters','movement','morphs','affordances','comfort','video','layout','particleApi','slices','spriteMasks','tileCollision','shadows','turbulence','contours','composites','animator','engine'];
+export const runtimeFiles=['math','int64','values','collections','tracking','codec','polygons','meshSurfaces','sweeps','queries2D','boxCore','joints2D','effectors2D','world2D','geometry','physics','visual','curves','particles','lines','bindings','spatial','handshapes','xrPaths','xrManipulation','xrFollow','xrRig','xrGrabs','haptics','interaction','actionPipeline','actionDevices','actionPhases','input','clipping','scroll','textInput','navigation','ui','toolkit','scenes','libraries','grid','tiles','display','ik','storage','pixels','graphs','cinema','lights','sorting','constraints','locomotion','reactive','feedback','readers','characters','movement','morphs','affordances','comfort','video','layout','particleApi','slices','spriteMasks','tileCollision','shadows','turbulence','contours','composites','shapes2D','colliderMeshes','procedural','imgui','animator','engine'];
 export const runtimeSource=runtimeFiles.map(name=>readFileSync(resolve(pkg,'Runtime~',name+'.js'),'utf8')).join('\n');
 const realm=createContext({}, {codeGeneration:{strings:false,wasm:false}});
 export const {polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping,polyContourUnion}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping,polyContourUnion})',{filename:'PolySpecs.js'}).runInContext(realm);
@@ -35,7 +35,7 @@ export function play(name,storage=new Map(),adapter={},exported=null) {
   const {doc,program}=exported||loadExample(name);
   const audio=[],messages=[],logs=[];
   const store={getString:k=>storage.get(k),putString:(k,v)=>storage.set(k,v),has:k=>storage.has(k),remove:k=>storage.delete(k)};
-  const state=(exported?.polyScene||polyScene)(doc,program,{shadowMesh:id=>decode(doc.meshes[id]),audio:(n,...a)=>audio.push([n.name,...a]),send:(...a)=>messages.push(a),log:m=>logs.push(m),store,...adapter});
+  const state=(exported?.polyScene||polyScene)(doc,program,{bytes:s=>Buffer.from(s,'base64'),shadowMesh:id=>decode(doc.meshes[id]),audio:(n,...a)=>audio.push([n.name,...a]),send:(...a)=>messages.push(a),log:m=>logs.push(m),store,...adapter});
   function tick(count=1,dt=1/60){for(let i=0;i<count;i++)state.tick(dt)}
   function tap(x=.5,y=.5,id=0) {state.pointer(x,y,true,id);tick();state.pointer(x,y,false);tick()}
   const scripts=()=>state.nodes.filter(n=>!n.prefab).flatMap(n=>n.scripts);

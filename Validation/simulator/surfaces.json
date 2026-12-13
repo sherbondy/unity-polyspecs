@@ -1,0 +1,26 @@
+{
+  "label": "surfaces",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.surfaces",
+  "packageSha256": "b57fb5e180fecaa37f6613cc11c61cf9f6ec3b4b367f2cca7b5e5ee2f12e9c49",
+  "scriptSha256": "f5600984f316f273823c5e607a972ae3b4df0d118e744749552ea2ff5ca3a6a2",
+  "packageBytes": 273048,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 1 methods | NDK",
+    "Mesh ray, UV, capsule and contact PASS",
+    "60 frames | 7 objects"
+  ]
+}

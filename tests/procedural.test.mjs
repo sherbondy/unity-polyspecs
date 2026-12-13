@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {polyScene,play,polyMath} from '../tools/runtime.mjs';
+
+const demo='../Validation/Fixtures/meshes';
+const ref=JSON.parse(readFileSync('Validation/Fixtures/meshes/reference.json','utf8'));
+const {v,v2,euler}=polyMath();
+const near=(a,b,eps=1e-6)=>assert(Math.abs(a-b)<eps,a+' != '+b);
+function area(m){
+    const ix=m.parts[0].indices;
+    let sum=0;
+    for(let i=0;i<ix.length;i+=3){
+        const [a,b,c]=ix.slice(i,i+3).map(j=>m.vertices[j]);
+        const t=((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))*.5;
+        assert(t<0,'all triangles must face -Z');
+        sum+=t;
+    }
+    return sum;
+}
+test('Procedural filter, copy, shape groups and tangent checks run through generated C#',()=>{
+    for(const rate of [15,24,30,60,90,120]){
+        const app=play(demo),s=app.state,probe=app.script('MeshProbe');
+        app.tick(1,1/rate);
+        assert.equal(probe.passed,ref.passed);assert.equal(ref.passed,14);
+        const contour=probe.outline.$node.drawMesh.mesh;
+        near(area(contour),ref.area,1e-5);
+        near(contour.bounds.size.x,ref.size[0],.0001);
+        near(contour.bounds.size.y,ref.size[1],.0001);
+        const n=probe.editable.$node,draw=s.meshes.draws(n)[0],m=draw.mesh;
+        assert.equal(m.vertexCount,ref.vertexCount);
+        const data=s.meshes.interleaved(draw);
+        for(const {i,point,normal,tangent,color,uv} of ref.samples){
+            near(data[i*12],point[0]);
+            const channels=[...normal.slice(0,2),-normal[2],...uv.slice(0,2),...color];
+            for(let k=0;k<channels.length;k++)near(data[i*12+3+k],channels[k]);
+            for(let k=0;k<3;k++)near(m.tangents[i]['xyz'[k]],tangent[k]);
+        }
+        const old=m.revision;
+        app.tick(46,1/rate);
+        assert.deepEqual(app.messages,[['mesh.ready','14'],['mesh.frames','14']]);
+        assert.equal(m.revision,old+46);
+        const after=s.meshes.draws(n)[0];
+        assert.equal(after.data,draw.data);
+        assert.notEqual(s.meshes.interleaved(after)[13],data[13]);
+        assert.equal(probe.shared.$node.drawMesh.mesh.vertexCount,4);
+    }
+});
+test('MeshFilter instances detach on edit, shared writes reach siblings, destroying a mesh releases all users',()=>{
+    const app=play(demo),s=app.state;
+    const filter=i=>s.component(s.map[i],'MeshFilter');
+    const get=(i,k='sharedMesh')=>s.call('MeshFilter','get_'+k,filter(i),[]);
+    const source=get(3);
+    assert.equal(source,get(4));
+    const points=s.call('Mesh','get_vertices',source,[]);points[1].x=2;
+    assert.notEqual(source.vertices[1].x,2);
+    s.call('Mesh','set_vertices',source,[points]);s.call('Mesh','RecalculateBounds',source,[]);
+    assert.equal(get(4).vertices[1].x,2);near(s.map[3].bounds.size[0],2.15);
+    const instance=get(3,'mesh');assert.notEqual(instance,source);assert.equal(instance,get(3));
+    const clone=s.call('Object','Instantiate',null,[filter(3).$node.components.GameObject]);
+    assert.equal(clone.$node.drawMesh.mesh,instance);
+    s.call('Object','Destroy',null,[instance]);
+    for(const n of [s.map[3],clone.$node]){assert.equal(n.drawMesh.mesh,null);assert(!n.dead)}
+    assert.equal(get(4),source);
+});
+test('Wide procedural meshes split at triangle boundaries and retain source baseVertex',()=>{
+    const s=polyScene({v:1,mutableMeshes:[],nodes:[{id:1,kind:'MeshRenderer',filter:true}]},[]);
+    const n=s.map[1],m=s.call('MeshFilter','get_mesh',s.component(n,'MeshFilter'),[]);
+    const call=(k,...a)=>s.call('Mesh',k,m,a);
+    call('set_indexFormat',1);
+    const points=Array.from({length:65544},(_,i)=>v(i,0,1));
+    call('SetVertices',points);
+    call('SetTriangles',points.slice(3).map((_,i)=>i),0,1,3);
+    assert.equal(call('GetBaseVertex',0),3);
+    const batches=s.meshes.draws(n);assert.equal(batches.length,2);
+    let i=3;
+    for(const draw of batches){
+        const {indices,source}=draw.data;
+        assert(source.length<=65535&&indices.length%3===0);
+        const data=s.meshes.interleaved(draw);
+        for(const j of indices)assert.equal(data[8*j],i++);
+    }
+    assert.equal(i,points.length);
+    call('Clear');assert.equal(s.meshes.draws(n).length,0);
+    call('set_vertices',points.slice(0,4));call('SetIndices',[0,1,2,3],2,0);
+    assert.deepEqual(Array.from(call('get_triangles')),[0,1,2,0,2,3]);
+    call('UploadMeshData',true);assert.equal(call('get_isReadable'),0);
+    assert.throws(()=>call('get_vertices'));
+    assert.equal(s.meshes.draws(n).length,1);
+});
+test('CustomCollider2D updates rebuild spatial queries and copy local records in body coordinates',()=>{
+    const s=polyScene({v:1,shapes2D:true,mutableMeshes:[],values:true,polygons:true,world2D:{},nodes:[
+        {id:1,p:[2,3,0],s:[2,3,1],q:Object.values(euler(0,0,90)),body:{d2:true,bodyType:2,kinematic:true},
+            shapes:[{kind:'CustomCollider2D',d2:true,paths:[],custom:[],empty:true,center:[1,0,0]}]}]},[]);
+    const c=s.component(s.map[1],'Collider2D'),g=s.call('PhysicsShapeGroup2D','.ctor',null,[]);
+    const group=(k,...a)=>s.call('PhysicsShapeGroup2D',k,g,a);
+    const set=(k,...a)=>s.call('CustomCollider2D',k,c,a);
+    group('AddCircle',v2(1,0),.2);group('AddCapsule',v2(),v2(0,1),.3);
+    set('SetCustomShapes',g);group('Clear');s.physics.step(.02);
+    assert.equal(s.call('Collider2D','GetShapes',c,[g]),2);
+    near(group('GetShape',0).radius,.6);
+    near(group('GetShape',1).radius,.3);
+    near(group('GetShapeVertex',0,0).x,4);near(group('GetShapeVertex',1,1).y,3);
+    const ray=()=>s.call('Physics2D','Raycast',null,[v2(-2,7),v2(1,0),10]);
+    near(ray().distance,3.4);
+    set('ClearCustomShapes',0,1);
+    assert.equal(ray().collider,null);
+    set('ClearCustomShapes');
+    assert.equal(set('get_customShapeCount'),0);
+    assert.equal(s.call('Collider2D','CreateMesh',c,[0,0,1]),null);
+});
+test('Collider mesh uses rigidbody origin flags and keeps holes across both tessellation modes',()=>{
+    const s=polyScene({v:1,mutableMeshes:[],nodes:[]},[]);
+    const frame={pos:v(2,3),q:euler(0,0,90)},rect=(x,y,u,w)=>({p:[x,y,u,y,u,w,x,w],type:2,r:0});
+    const records=[rect(-2,-2,2,-1),rect(-2,1,2,2),rect(-2,-1,-1,1),rect(1,-1,2,1)];
+    for(const mode of [0,1]){
+        const m=s.meshes.collider(records,frame,[0,0,mode]);
+        near(area(m),-12);
+        for(const p of [0,1])for(const r of [0,1]){
+            const box=s.meshes.collider([rect(.5,-.5,1.5,.5)],frame,[p,r,mode]);
+            near(box.bounds.center.x,2*p+1-r);near(box.bounds.center.y,3*p+r);
+            assert.equal(box.vertexCount,4);near(area(box),-1);
+        }
+    }
+});

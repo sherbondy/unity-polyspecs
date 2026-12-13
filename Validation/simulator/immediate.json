@@ -1,0 +1,30 @@
+{
+  "label": "immediate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.immediate",
+  "packageSha256": "808983fc6fdc2e59794c6c5b562e97e7755a568d45e39a8a101526f3926b0204",
+  "scriptSha256": "873d9491bedefe5ce1d2fe9a752988350e70ded0d1a867dda744d165f990f699",
+  "packageBytes": 402317,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [
+    "PS003",
+    "PS231"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "IMGUI panel ray and poke PASS",
+    "60 frames | 16 objects"
+  ]
+}

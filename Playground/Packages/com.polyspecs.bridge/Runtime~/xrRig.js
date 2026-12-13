@@ -288,6 +288,10 @@ function polyXRRig(M,S){
         const slope=c.cast===2?Math.tan(Math.min(80,Math.max(0,c.coneAngle||0))*M.rad):0;
         const radius=c.cast===1?Math.max(0,c.sphereRadius||0):0;
         if(!radius&&!slope)return direct;
+        if(radius&&S.physics.sweeps){
+            const sweeps=S.physics.sweeps,shape=sweeps.capsule(ray.origin,ray.origin,radius);
+            return sweeps.cast(shape,ray.direction,distance,c.mask,trigger,false,boxes)[0]||null;
+        }
         const dir=unit(ray.direction);
         let best=direct,limit=best?best.distance:distance;
         for(const b of boxes){

@@ -11,7 +11,7 @@ This directory separates measured tests from compatibility estimates. Results us
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
 | [Editor policy](edit-mode.json) | 17 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.6.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.7.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
 | [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
@@ -84,6 +84,26 @@ In 0.5.0, two early launches of the full XRI Hands Interaction Demo reached a Le
 Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project>` or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
 
 [Terrain](simulator/terrain.json) compares 1,120 point queries after tile changes, including negative cell coordinates, negative scale, rotated maps, offsets, disabled components and an attached body. [Stencil](stencil.json) compares samples inside, outside and beyond sprite masks. [Motion](simulator/motion.json), [layout](simulator/layout.json), [blend shapes](simulator/morphs.json) and [particle buffers](simulator/drag.json) have separate focused runs.
+
+### Dynamics, geometry and screen controls
+
+[Physics](physics.json) compares the portable runtime to isolated Unity Edit Mode simulations. Regenerate the summary with `node tools/compare-physics.mjs --write` after running the corresponding [Editor captures](Editor). Use [the manual](../Manual/Physics.md) to inspect the inputs and limitations.
+
+| Trial | Recorded result | Boundary |
+| --- | --- | --- |
+| [Mesh surfaces](simulator/surfaces.json) | 792 ray and 1,188 overlap decisions agree | Deep box correction differed by more than 2 mm or 3° on 50 of 185 hits |
+| [3D sweeps](simulator/sweeps.json) | 1,620 decisions agree. 1,063 of 1,068 distances within 1 mm | Isolated sweeps, no high-speed integration test |
+| [2D casts and slides](simulator/slides.json) | 1,080 cast decisions agree, one hit distance differs by more than 1 mm. 56 wall slides agree within 1 mm | Simple slide geometry |
+| [Joints](simulator/joints.json) and [effectors](simulator/effectors.json) | 1,900 and 840 recorded poses within 1 mm and 1° | Purpose-built mechanisms |
+| [Mutable meshes](simulator/meshes.json) | Copies, shared assets, generated geometry and custom collider shapes | Dynamic triangles, selected channels |
+| [Tiled shapes](simulator/tiling.json) | 5,184 point queries across 36 cases | Auto-tiled boxes and polygons, bordered test sprite |
+| [IMGUI](simulator/immediate.json) | Ray, direct touch and drag controls | Synthetic poses. The separate Play Mode test injects UI events into the control drawing code. |
+
+#### PhysicsExamples2D
+
+The [94-scene report](mechanisms.json) covers the OldPhysics2D folder from the pinned Unity repository. The individual scripted exports ran for 11,280 frames locally and the 12 [Simulator batches](simulator/physics-01.json) completed 5,640 frames. The larger cases took longer than the default log window. A passing batch checks finite values, scene changes and specific mesh or UI actions. It provides no minimum frame rate. In the script-free run, 39 of 54 scenes with dynamic bodies met both pose tolerances at all samples. Follow the listed exceptions when comparing your own game.
+
+For a new local capture, use the pinned checkout in [projects.lock.json](projects.lock.json). Review its scripts first. Run `python3 tools/mechanisms.py` and `python3 tools/mechanisms.py --scripts` to stage two private projects. Keep their source, scene data, simulator captures and builds out of Git. With the bridge installed, evaluate [MechanismTrials](Editor/MechanismTrials.cs) in the data-only project, then [DynamicsTrials](Editor/DynamicsTrials.cs) and [DynamicsBundles](Editor/DynamicsBundles.cs) in the scripted one. Use [the trace](Interop/DynamicsTrace.js) and verify the 12 Simulator checkpoints and package signatures before running `node tools/compare-mechanisms.mjs --write`. The script verifies hashes and scene ordering before releasing aggregate results.
 
 ### 2D visual comparisons and editable terrain
 

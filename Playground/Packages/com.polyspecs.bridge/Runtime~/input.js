@@ -288,7 +288,7 @@ function polyActions(M,S){
         if(name==='get_path')return x.path;
         if(name==='get_device')return device(x.deviceLayout||x.device,x.side);
         if(x&&x.path){
-            if(name==='ReadValue'||name==='ReadValueAsObject'||name==='ReadUnprocessedValue')return read(x);
+            if(name==='get_value'||name==='ReadValue'||name==='ReadValueAsObject'||name==='ReadUnprocessedValue')return read(x);
             if(name==='get_isPressed'){read(x);return +x.pressed}
             if(name==='get_wasPressedThisFrame'){read(x);return +(x.down===frame())}
             if(name==='get_wasReleasedThisFrame'){read(x);return +(x.up===frame())}

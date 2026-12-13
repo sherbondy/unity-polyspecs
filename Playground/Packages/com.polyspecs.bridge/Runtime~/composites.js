@@ -67,7 +67,7 @@ function polyComposites(M,S){
     }
     function paths(c,root,target){
         const n=c.component.$node,body=S.world(root),iq=inv(body.q),o=target.center;
-        const input=c.tileChanges?c.pieces:c.paths;
+        const input=c.tileChanges||c.autoTiling&&c.pieces?c.pieces:c.paths;
         const tile=!!c.tileChanges;
         let raw=input;
         if(!raw&&c.kind==='BoxCollider2D'){

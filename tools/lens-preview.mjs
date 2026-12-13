@@ -16,7 +16,12 @@ try {
   else if(name==='help') console.log(JSON.stringify(tools.filter(t=>t.name.toLowerCase().includes(json.toLowerCase())),null,1));
   else {
     if(!tools.some(t=>t.name===name)) throw Error('Tool unavailable: '+name);
-    const result=await client.callTool({name,arguments:JSON.parse(json)});
+    const args=JSON.parse(json);
+    // Multi-scene Simulator checks can run past the SDK's one-minute
+    // request timeout. Keep short commands on the regular deadline.
+    const options=name==='RunAndCollectLogsTool'&&Number(args.maxWindowMs)>30000?
+        {timeout:Math.min(660000,Number(args.maxWindowMs)+60000)}:undefined;
+    const result=await client.callTool({name,arguments:args},undefined,options);
     for (const part of result.content) {
       if (part.type==='image' && output) await writeFile(output,Buffer.from(part.data,'base64'));
       else if(part.type==='text') console.log(part.text);

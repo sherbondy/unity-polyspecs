@@ -55,18 +55,108 @@ function polySlices(M,S){
         }
         return {vertices,indices};
     }
+    // Clip each authored convex cell against the same source bands used
+    // to draw the sprite. Partial repetitions keep their own bounds and
+    // never fill the gaps left by an inset box or polygon.
+    let polygons;
+    function retile(n,shape){
+        const box=shape.kind==='BoxCollider2D';
+        const sprite=n.sprite,d=n.parts?.[0]?.slice;
+        shape.empty=false;
+        if(!shape.autoTiling||!sprite||!d){
+            shape.pieces=null;
+            if(box)shape.paths=null;
+            if(shape.merged)S.composites?.changed(shape);
+            return;
+        }
+        if(box)shape.paths=[];
+        const paths=shape.pieces=[],center=shape.center;
+        const hx=shape.size.x*.5,hy=shape.size.y*.5;
+        const source=box?[[-hx,-hy,hx,-hy,hx,hy,-hx,hy]]:shape.paths.flatMap(p=>(polygons||(polygons=polyPolygons(M))).slice(p));
+        const [cx,cy]=limits(d.x.count,d.y.count),cols=bands(d.x,cx),rows=bands(d.y,cy);
+        const w=sprite.rect[2],h=sprite.rect[3],ppu=sprite.ppu;
+        const ux=sprite.pivot[0]/w,uy=sprite.pivot[1]/h;
+        const coordinates=source.map(ring=>{
+            const out=[];
+            for(let i=0;i<ring.length;i+=2)
+                out.push(v2((ring[i]+center.x)*ppu/w+ux,(ring[i+1]+center.y)*ppu/h+uy));
+            return out;
+        });
+        if(box){
+            // Merge adjacent border spans before taking the Cartesian
+            // product. Borderless repetitions keep independent fixtures.
+            function intervals(bands,lo,hi,merge){
+                const ranges=[];
+                for(const [from,to,u,t] of bands){
+                    const l=Math.max(lo,u),h=Math.min(hi,t);
+                    if(l>=h-1e-7)continue;
+                    const ratio=(to-from)/(t-u);
+                    const a=from+(l-u)*ratio,b=from+(h-u)*ratio;
+                    const last=ranges[ranges.length-1];
+                    if(merge&&last&&Math.abs(last[1]-a)<1e-6)last[1]=b;
+                    else ranges.push([a,b]);
+                }
+                return ranges;
+            }
+            const left=coordinates[0][0],right=coordinates[0][2];
+            const xs=intervals(cols,left.x,right.x,d.x.u>0||d.x.t>0);
+            const ys=intervals(rows,left.y,right.y,d.y.u>0||d.y.t>0);
+            for(const [l,h] of xs)for(const [a,b] of ys){
+                const x=l-center.x,u=h-center.x,y=a-center.y,w=b-center.y;
+                paths.push([x,y,u,y,u,w,x,w]);
+            }
+            shape.empty=!paths.length;
+            if(shape.merged)S.composites?.changed(shape);
+            return;
+        }
+        function clip(points,k,x,sign){
+            const out=[];
+            let a=points[points.length-1];
+            for(const b of points){
+                const inside=(b[k]-x)*sign>=0;
+                if(inside!==((a[k]-x)*sign>=0)){
+                    const t=(x-a[k])/(b[k]-a[k]);
+                    out.push(v2(a.x+t*(b.x-a.x),a.y+t*(b.y-a.y)));
+                }
+                if(inside)out.push(b);
+                a=b;
+            }
+            return out;
+        }
+        if(cols.length*rows.length*coordinates.length>65536)throw S.exception('Auto-tiled collider is too complex');
+        for(const [x,x2,u,u2] of cols)for(const [y,y2,t,t2] of rows){
+            if(u2<=u||t2<=t)continue;
+            for(const input of coordinates){
+                const p=clip(clip(clip(clip(input,'x',u,1),'x',u2,-1),'y',t,1),'y',t2,-1);
+                if(p.length<3)continue;
+                const path=[];let area=0,a=p[p.length-1];
+                for(const b of p){
+                    area+=a.x*b.y-b.x*a.y;a=b;
+                    path.push(x+(x2-x)*(b.x-u)/(u2-u)-center.x,y+(y2-y)*(b.y-t)/(t2-t)-center.y);
+                }
+                if(Math.abs(area)>1e-10)paths.push(path);
+                if(paths.length>16384)throw S.exception('Too many tiled collider shapes');
+            }
+        }
+        shape.empty=paths.length===0;
+        if(shape.merged)S.composites?.changed(shape);
+    }
+    function changed(n){
+        for(const shape of n.shapes||[])if(shape.autoTiling)retile(n,shape);
+    }
     function build(n){
         const image=n.sprite,a=n.slice,part=n.parts?.[0];
         if(!part||!image)return;
         if(!a?.[0]||n.skin){
             part.slice=null;
-            n.bounds={center:image.center,size:image.size};return;
+            n.bounds={center:image.center,size:image.size};changed(n);return;
         }
         const b=image.border||[0,0,0,0],r=image.rect;
         const x=axis(r[2],image.ppu,image.pivot[0],b[0],b[2],a[1],a[0],a[3],a[4]);
         const y=axis(r[3],image.ppu,image.pivot[1],b[1],b[3],a[2],a[0],a[3],a[4]);
         part.slice={x,y,uv:image.uv||[1,1,0,0]};
         n.bounds={center:[x.start+x.span*.5,y.start+y.span*.5,0],size:[x.span,y.span,image.size[2]]};
+        changed(n);
     }
     function change(n,values){
         if(n.slice&&values.every((v,i)=>n.slice[i]===v))return;
@@ -83,5 +173,5 @@ function polySlices(M,S){
         else b[index]=index===4?clamp(value):value;
         change(n,b);
     }
-    return {build,geometry,call,change};
+    return {build,geometry,call,change,retile};
 }

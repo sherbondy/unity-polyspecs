@@ -1,0 +1,230 @@
+{
+  "project": "Unity-Technologies/PhysicsExamples2D",
+  "commit": "d6fec18b943393031e54c0473e4fcfcb1d66373a",
+  "unity": "6000.2.6f2",
+  "subset": "OldPhysics2D",
+  "scenes": 94,
+  "inputs": "Scenes, prefabs, physics materials and 48 example C# files. No third-party visual assets, audio or project settings. No visual parity or hardware claim.",
+  "reference": {
+    "scope": "Serialized physics only. No scripts, renderers, initial velocities from gameplay or player input. 100 steps at 20 ms. Compare step 1 and every tenth step. A scene passes when every active dynamic body stays within both limits.",
+    "compared": 54,
+    "withoutDynamicBody": 40,
+    "within1cmAnd1deg": 39,
+    "first": {
+      "samples": 351,
+      "within1mmAnd1deg": 347,
+      "within1cmAnd1deg": 349,
+      "maxPositionErrorMm": 12.5981,
+      "maxAngleErrorDegrees": 0.3663
+    },
+    "dynamic": {
+      "samples": 3861,
+      "within1mmAnd1deg": 3459,
+      "within1cmAnd1deg": 3648,
+      "maxPositionErrorMm": 3613.2406,
+      "maxAngleErrorDegrees": 171.1788
+    },
+    "all": {
+      "samples": 4994,
+      "within1mmAnd1deg": 4592,
+      "within1cmAnd1deg": 4781,
+      "maxPositionErrorMm": 3613.2406,
+      "maxAngleErrorDegrees": 171.1788
+    },
+    "groups": {
+      "Colliders": {
+        "scenes": 23,
+        "compared": 15,
+        "within1cmAnd1deg": 7,
+        "dynamic": {
+          "samples": 968,
+          "within1mmAnd1deg": 736,
+          "within1cmAnd1deg": 858,
+          "maxPositionErrorMm": 366.8131,
+          "maxAngleErrorDegrees": 50.9607
+        }
+      },
+      "Effectors": {
+        "scenes": 21,
+        "compared": 0,
+        "within1cmAnd1deg": 0,
+        "dynamic": {
+          "samples": 0,
+          "within1mmAnd1deg": 0,
+          "within1cmAnd1deg": 0,
+          "maxPositionErrorMm": 0,
+          "maxAngleErrorDegrees": 0
+        }
+      },
+      "Joints": {
+        "scenes": 22,
+        "compared": 20,
+        "within1cmAnd1deg": 14,
+        "dynamic": {
+          "samples": 1969,
+          "within1mmAnd1deg": 1802,
+          "within1cmAnd1deg": 1867,
+          "maxPositionErrorMm": 3613.2406,
+          "maxAngleErrorDegrees": 171.1788
+        }
+      },
+      "Materials": {
+        "scenes": 3,
+        "compared": 2,
+        "within1cmAnd1deg": 2,
+        "dynamic": {
+          "samples": 220,
+          "within1mmAnd1deg": 220,
+          "within1cmAnd1deg": 220,
+          "maxPositionErrorMm": 0.0026,
+          "maxAngleErrorDegrees": 0
+        }
+      },
+      "Miscellaneous": {
+        "scenes": 7,
+        "compared": 4,
+        "within1cmAnd1deg": 3,
+        "dynamic": {
+          "samples": 121,
+          "within1mmAnd1deg": 118,
+          "within1cmAnd1deg": 120,
+          "maxPositionErrorMm": 12.5981,
+          "maxAngleErrorDegrees": 0.1103
+        }
+      },
+      "Physics2D": {
+        "scenes": 1,
+        "compared": 1,
+        "within1cmAnd1deg": 1,
+        "dynamic": {
+          "samples": 66,
+          "within1mmAnd1deg": 66,
+          "within1cmAnd1deg": 66,
+          "maxPositionErrorMm": 0.2402,
+          "maxAngleErrorDegrees": 0
+        }
+      },
+      "Rigidbody": {
+        "scenes": 17,
+        "compared": 12,
+        "within1cmAnd1deg": 12,
+        "dynamic": {
+          "samples": 517,
+          "within1mmAnd1deg": 517,
+          "within1cmAnd1deg": 517,
+          "maxPositionErrorMm": 0.0313,
+          "maxAngleErrorDegrees": 0
+        }
+      }
+    },
+    "misses": [
+      {
+        "scene": "BoxCollider2D",
+        "maxPositionErrorMm": 68.4673,
+        "maxAngleErrorDegrees": 3.6065
+      },
+      {
+        "scene": "CapsuleCollider2D",
+        "maxPositionErrorMm": 13.9526,
+        "maxAngleErrorDegrees": 0.0899
+      },
+      {
+        "scene": "CircleCollider2D",
+        "maxPositionErrorMm": 23.8408,
+        "maxAngleErrorDegrees": 1.5978
+      },
+      {
+        "scene": "CompositeCollider2D_NewOperations",
+        "maxPositionErrorMm": 366.8131,
+        "maxAngleErrorDegrees": 50.9607
+      },
+      {
+        "scene": "CompositeCollider2D_Outlines",
+        "maxPositionErrorMm": 90.489,
+        "maxAngleErrorDegrees": 0.016
+      },
+      {
+        "scene": "CompositeCollider2D_Stacked",
+        "maxPositionErrorMm": 75.1414,
+        "maxAngleErrorDegrees": 0.6337
+      },
+      {
+        "scene": "CustomCollider2D_Logo",
+        "maxPositionErrorMm": 10.5745,
+        "maxAngleErrorDegrees": 0.8734
+      },
+      {
+        "scene": "EdgeCollider2D",
+        "maxPositionErrorMm": 10.1102,
+        "maxAngleErrorDegrees": 0.1241
+      },
+      {
+        "scene": "DistanceJoint2D_MaxDistanceOnly_Chain",
+        "maxPositionErrorMm": 13.1786,
+        "maxAngleErrorDegrees": 3.2192
+      },
+      {
+        "scene": "FrictionJoint2D_LinearFriction",
+        "maxPositionErrorMm": 12.8916,
+        "maxAngleErrorDegrees": 0
+      },
+      {
+        "scene": "HingeJoint2D_Limits",
+        "maxPositionErrorMm": 353.2389,
+        "maxAngleErrorDegrees": 105.1408
+      },
+      {
+        "scene": "HingeJoint2D_UseConnectedAnchor",
+        "maxPositionErrorMm": 4.7348,
+        "maxAngleErrorDegrees": 1.1963
+      },
+      {
+        "scene": "RelativeJoint2D_AngularOffset",
+        "maxPositionErrorMm": 3613.2406,
+        "maxAngleErrorDegrees": 171.1788
+      },
+      {
+        "scene": "WheelJoint2D_Truck",
+        "maxPositionErrorMm": 46.0663,
+        "maxAngleErrorDegrees": 6.9783
+      },
+      {
+        "scene": "SeeSaw",
+        "maxPositionErrorMm": 12.5981,
+        "maxAngleErrorDegrees": 0.1103
+      }
+    ]
+  },
+  "behaviours": {
+    "scope": "Independent generated Bridge.js programs. Original behaviours and prefabs. 120 frames at 60 Hz in the local JS runner. No renderer or input. Successful runs require finite active rigidbody motion and no thrown exception.",
+    "compiled": 94,
+    "ran": 94,
+    "frames": 11280,
+    "peakObjects": 827,
+    "scenesWithMotion": 76,
+    "immediate": 3,
+    "failures": []
+  },
+  "simulator": {
+    "scope": "Lens Studio Simulator. Multi-scene builds at 16:9 with the macOS native module. 60 frames per scene, finite active body checks, three IMGUI edits and generated mesh counts. Signed SPKs verified separately.",
+    "labels": [
+      "physics-01",
+      "physics-02",
+      "physics-03",
+      "physics-04",
+      "physics-05",
+      "physics-06",
+      "physics-07",
+      "physics-08",
+      "physics-09",
+      "physics-10",
+      "physics-11",
+      "physics-12"
+    ],
+    "scenes": 94,
+    "frames": 5640,
+    "controls": 3,
+    "smallestBytes": 601824,
+    "largestBytes": 762813
+  }
+}
