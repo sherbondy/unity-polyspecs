@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Public documentation](https://polyspecs.sherbondy.chatgpt.site/) • [Download the SDK](https://polyspecs.sherbondy.chatgpt.site/install/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all eight scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -12,7 +12,7 @@ Build small spatial games in the Unity Editor, then play them as native Snap SPE
 
 ## Run a sample
 
-1. Clone this repository. In Unity Hub, add the **Playground** directory. Use Unity **6000.2.6f2** for the tested configuration. Allow the Package Manager to resolve the dependencies.
+1. Extract [PolySpecs Arcade](https://polyspecs.dev/arcade/) and add **PolySpecsArcade** in Unity Hub. For a source checkout, add **Playground**. Use Unity **6000.2.6f2** for the tested configuration. Allow the Package Manager to resolve the dependencies.
 2. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Use **Tools / PolySpecs / XR / Hands Simulator** in Play Mode. Choose a hand, aim at a planet and pinch. Move to the orbit with the matching color, then release.
 3. Exit Play Mode. Install **Lens Studio 5.25.2** and Node.js **22.12+**. Open **Tools / PolySpecs / Build and Preview**. Select **Analyze**, address any errors, then **Build SPK**. The macOS exporter uses the Lens Studio command-line interface. Set `POLYSPECS_NODE` if Unity cannot find Node.
 4. Open the generated **Project/PolySpecs.esproj** in Lens Studio. Set the preview device to **SPECS 27**. Drag the planets into the rings. For glasses, follow Snap’s [connection](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) and [send](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) instructions.
@@ -41,6 +41,7 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | Hand Lab | Poke native UI and 3D controls, toggle right-hand UI and compare tracked and estimated XR Hands joints. |
 | Lantern Trail | Guide a fox over six floating islands. Watch the skinned tail and camera follow. |
 | Signal Garden | Echo the order in which five flowers light up. Compare inferred and tracked hand joints. |
+| [Beacon Atlas](Manual/UI.md) | Scroll a station chart, poke a row or type a call sign with the SPECS keyboard, and light three beacons. |
 | Cloud Post | Set up a flight with a world-space panel, a slider and dropdown choices. |
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
 | Prism Relay | Time a primary press inside a moving gate and save your best score. |

@@ -35,6 +35,48 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     const lenses=new Set();
     let unity=null,owner=null,last=null,lastResync=0;
     const owners=[null,null,null];
+    // A keyboard request is private to the paired client that initiated
+    // input. Never fan it out to background Studio previews. Scene changes
+    // (including visible labels) are still shared with all paired clients.
+    let nextPeer=0,keyboard=null;
+    const keyboardLayouts=new Set(['Text','Num','Url','Email','Phone']);
+    function stamp(ws,event){
+        if(unity?.textInput&&ws.textInput&&ws.mounted&&ws.mounted===unity.epoch){
+            event.peer=ws.peer;event.e=ws.mounted;
+        }
+        return event;
+    }
+    function dismissKeyboard(disconnect=false){
+        if(!keyboard)return;
+        const {lens,e,request}=keyboard;
+        keyboard=null;
+        if(disconnect)send(unity,JSON.stringify({v:1,t:'text',op:'lost',e,request,peer:lens.peer}));
+        else send(lens,JSON.stringify({v:1,t:'text',op:'close',e,request}));
+    }
+    function textCommand(obj){
+        const {op,e,request,peer,layout,value,revision,selectAll}=obj;
+        if(!unity.textInput||!unity.epoch||unity.epoch!==e||!id(request)||request<1)return;
+        if(op==='open'){
+            const lens=Array.from(lenses).find(p=>p.peer===peer&&p.textInput&&p.mounted===e);
+            if(!lens||!keyboardLayouts.has(layout)||typeof value!=='string'||value.length>1024)return;
+            dismissKeyboard();
+            keyboard={lens,e,request,revision:0};
+            send(lens,JSON.stringify({v:1,t:'text',op,e,request,layout,value,selectAll:!!selectAll}));
+        }else if(keyboard&&keyboard.request===request&&keyboard.lens.peer===peer){
+            if(op==='close')dismissKeyboard();
+            else if(op==='sync'&&typeof value==='string'&&value.length<=1024&&revision===keyboard.revision)
+                send(keyboard.lens,JSON.stringify({v:1,t:'text',op,e,request,revision,value}));
+        }
+    }
+    function textEdit(ws,obj){
+        const {op,e,request,revision,value}=obj;
+        if(!keyboard||keyboard.lens!==ws||keyboard.request!==request||keyboard.e!==e)return;
+        if(!['change','submit','dismiss'].includes(op)||!id(revision)||revision!==keyboard.revision+1||
+            typeof value!=='string'||value.length>1024)return ws.close(1008);
+        keyboard.revision=revision;
+        send(unity,JSON.stringify({v:1,t:'text',op,e,request,revision,peer:ws.peer,value}));
+        if(op!=='change')keyboard=null;
+    }
     const bounded=(xs,n)=>Array.isArray(xs)&&xs.length===n&&xs.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6);
     const id=x=>Number.isInteger(x)&&x>=-2147483648&&x<=2147483647;
     const unit=x=>Math.max(0,Math.min(x,1));
@@ -56,7 +98,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
             result.mask=obj.mask;result.estimated=obj.estimated;result.joints=obj.joints;
         }
         owners[slot]=held||slot!==0?ws:null;
-        send(unity,JSON.stringify(result));
+        send(unity,JSON.stringify(stamp(ws,result)));
     }
     const sockets=new WebSocketServer({server,maxPayload:256*1024,perMessageDeflate:false,clientTracking:true});
     const local=lanHost?http.createServer((_,res)=>{res.writeHead(404);res.end()}):null;
@@ -89,9 +131,10 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     }
     function clear(ws) {
         if(ws===unity){
-            unity=null;owner=last=null;owners.fill(null);
+            dismissKeyboard();unity=null;owner=last=null;owners.fill(null);
             for(const lens of lenses)send(lens,waiting);
         }else if(lenses.delete(ws)){
+            if(keyboard?.lens===ws)dismissKeyboard(true);
             if(owner===ws){
                 owner=null;
                 if(last)send(unity,JSON.stringify({...last,held:false,id:0}));
@@ -146,12 +189,13 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                 ws.role=obj.role;
                 if(ws.role==='unity'){
                     if(unity&&unity.readyState===WebSocket.OPEN)return ws.close(1008,'Editor already paired');
-                    unity=ws;ws.monitor=obj.monitor===true;
+                    unity=ws;ws.monitor=obj.monitor===true;ws.textInput=ws.monitor&&obj.textInput===true;
                     for(const lens of lenses)lensReady(lens);
                     if(lenses.size)peers('ready');else send(ws,waiting);
                 }else{
                     ws.client=obj.client==='studio'||obj.client==='specs'?obj.client:'other';
                     ws.report=obj.report===true;
+                    ws.peer=++nextPeer;ws.textInput=ws.report&&obj.textInput===true;
                     lenses.add(ws);report("paired");
                     if(unity){lensReady(ws);peers('ready')}else send(ws,waiting);
                 }
@@ -167,6 +211,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                     }
                     return;
                 }
+                if(obj.t==='text'&&ws.textInput)return textEdit(ws,obj);
                 if(obj.t==='spatial')return spatial(ws,obj);
                 if(obj.t==='surface'){
                     if(obj.hit!==null&&!bounded(obj.hit,6))return ws.close(1008);
@@ -176,15 +221,17 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                     if(!unity||owner&&owner!==ws)return;
                     owner=obj.held?ws:null;
                     last={v:1,t:'input',x:Math.max(0,Math.min(obj.x,1)),y:Math.max(0,Math.min(obj.y,1)),held:obj.held,id:obj.id};
-                    send(unity,JSON.stringify(last));
+                    send(unity,JSON.stringify(stamp(ws,last)));
                 } else if(obj.t==='message'&&typeof obj.topic==='string'&&typeof obj.value==='string'&&obj.topic.length<=64&&obj.value.length<=4096){
                     send(unity,JSON.stringify({v:1,t:'message',topic:obj.topic,value:obj.value}));
                 } else if(obj.t==='resync'){
                     if(Date.now()-lastResync>150){send(unity,'{"v":1,"t":"resync"}');lastResync=Date.now()}
                 }
                 else ws.close(1008);
-            } else if(['chunk','frame','message','idle'].includes(obj.t)){
+            } else if(obj.t==='text'&&ws.textInput)textCommand(obj);
+            else if(['chunk','frame','message','idle'].includes(obj.t)){
                 if(obj.t==='idle'||obj.t==='chunk'&&obj.i===0){
+                    dismissKeyboard();
                     ws.epoch=obj.t==='idle'?0:obj.e;
                     for(const lens of lenses)lens.mounted=0;
                     peers();

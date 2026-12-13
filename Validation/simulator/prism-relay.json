@@ -1,0 +1,25 @@
+{
+  "label": "prism-relay",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.prism",
+  "packageSha256": "2f15db87b8e703225e4f6942f0f58025cc6c3848be7cffd3b597825ffacd71ca",
+  "scriptSha256": "94e361769066cbd571144f7eab3c5dc22ee37d4072cc452c40178b316f32b148",
+  "packageBytes": 227998,
+  "signatureVerified": true,
+  "meshCount": 10,
+  "triangles": 1408,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 113,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Prism Relay ready | 113 objects | 10 meshes | 6 methods | NDK",
+    "60 frames | 113 objects"
+  ]
+}

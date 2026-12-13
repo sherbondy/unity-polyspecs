@@ -63,7 +63,7 @@ namespace PolySpecs.Editor
                     timeout.CancelAfter(5000);
                     await ws.ConnectAsync(url,timeout.Token);
                     Status="Waiting for Lens";
-                    await Write(ws,new JObject{{"v",1},{"role","unity"},{"t","join"},{"key",key},{"monitor",true}}.ToString(Formatting.None),token);
+                    await Write(ws,new JObject{{"v",1},{"role","unity"},{"t","join"},{"key",key},{"monitor",true},{"textInput",true}}.ToString(Formatting.None),token);
                     var reader=ReadLoop(ws,connection.Token);
                     var writer=WriteLoop(ws,connection.Token);
                     await await Task.WhenAny(reader,writer);

@@ -1,0 +1,26 @@
+{
+  "label": "beacon-atlas",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.beacon",
+  "packageSha256": "9b90a222870e25cb1a779465f0a03a7a67a61563f09e284c0306a519bee26526",
+  "scriptSha256": "0e87f6b9b904941527627cb76d3e3c7c369844e62ad31494767ba20e3df393b7",
+  "packageBytes": 290335,
+  "signatureVerified": true,
+  "meshCount": 27,
+  "triangles": 1236,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 170,
+  "scripts": 14,
+  "methods": 27,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Beacon Atlas ready | 170 objects | 11 meshes | 27 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 170 objects"
+  ]
+}

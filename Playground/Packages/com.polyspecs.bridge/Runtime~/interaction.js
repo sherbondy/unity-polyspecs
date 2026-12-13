@@ -262,7 +262,7 @@ function polyInteraction(M,S){
         const uiOwner=c.ui!==false&&ui&&ui.owner===p;
         uiHover(p,uiOwner&&ui.hit?ui.hit.n:null);
         p.uiNear=!!(uiOwner&&ui.direct);
-        if(!p.selected&&c.ui!==false&&ui&&(ui.capture||ui.hit)){
+        if(!p.selected&&c.ui!==false&&ui&&(ui.capture||ui.scroll||ui.hit)){
             if(c.nativePoke&&tip){
                 const follow=S.map[p.attach]||p.$node;
                 S.move(follow,tip.position);S.turn(follow,tip.rotation);

@@ -121,3 +121,69 @@ for(const impl of [relay,bundled]){
         assert.equal((await editor.next()).t,'waiting');
     });
 }
+for(const [name,implementation] of [['source',relay],['UPM',bundled]]){
+    test(name+' routes the keyboard only to the mounted peer that pressed the control',{timeout:3500},async t=>{
+        const join=await start(t,implementation);
+        const editor=await join('unity',editorKey,{},{monitor:true,textInput:true});
+        assert.equal((await editor.next()).t,'waiting');
+        const attach=async client=>{
+            const lens=await join('lens',lensKey,{},{client,report:true,textInput:true});
+            assert.equal((await lens.next()).report,true);
+            assert.equal((await editor.next()).t,'ready');
+            return lens;
+        };
+        const host=await attach('specs'),other=await attach('studio');
+        const snapshot=e=>editor.send({t:'chunk',i:0,e,n:1,data:'{}'});
+        snapshot(4);
+        assert.equal((await editor.next()).e,4);
+        assert.equal((await host.next()).e,4);
+        assert.equal((await other.next()).e,4);
+        const pointer={t:'input',x:.25,y:.6,held:false,id:0,peer:9999,e:4};
+        host.send(pointer);
+        assert.equal((await editor.next()).peer,undefined,'An unmounted peer cannot access live text');
+        for(const lens of [other,host]){
+            lens.send({t:'mounted',e:4});
+            assert.equal((await editor.next()).t,'peers');
+        }
+        const handData={...hand(2,0,.3,.1,false),t:'spatial',peer:9999,e:4};
+        host.send(handData);
+        const event=await editor.next();
+        assert.equal(event.e,4);
+        assert.ok(event.peer>0&&event.peer!==9999);
+        const peer=event.peer;
+        const open={t:'text',op:'open',request:1,e:4,layout:'Text',value:'',selectAll:true,peer};
+        editor.send({...open,layout:'Password'});
+        editor.send(open);
+        editor.send({t:'frame',e:4,s:1,changes:[]});
+        assert.deepEqual(await host.next(),{v:1,t:'text',op:'open',request:1,e:4,layout:'Text',value:'',selectAll:true});
+        assert.equal((await host.next()).t,'frame');
+        assert.equal((await other.next()).t,'frame','No keyboard request should reach other paired clients');
+        const change={t:'text',op:'change',request:1,e:4,revision:1,value:'ok'};
+        other.send({...change,peer,value:'wrong sender'});
+        other.send(pointer);
+        const marker=await editor.next();
+        assert.equal(marker.t,'input');assert.notEqual(marker.peer,peer);
+        host.send({...change,e:3,value:'old scene'});
+        host.send({...change,request:22,value:'old request'});
+        host.send(change);
+        assert.deepEqual(await editor.next(),{v:1,...change,peer});
+        editor.send({...change,op:'sync',peer,revision:0,value:'stale'});
+        editor.send({...change,op:'sync',peer,value:'OK'});
+        assert.deepEqual(await host.next(),{v:1,...change,op:'sync',value:'OK'});
+        snapshot(5);
+        assert.equal((await host.next()).op,'close');
+        assert.equal((await host.next()).e,5);
+        assert.equal((await other.next()).e,5);
+        assert.equal((await editor.next()).e,5);
+        host.send({...change,op:'submit',revision:2});
+        host.send({t:'mounted',e:5});
+        assert.equal((await editor.next()).t,'peers');
+        editor.send({...open,request:2,e:5});
+        assert.equal((await host.next()).request,2);
+        host.send({...change,request:2,e:5,revision:2});
+        assert.equal((await host.next()).closed,1008,'A skipped revision must close the session');
+        assert.deepEqual(await editor.next(),{v:1,t:'text',op:'lost',peer,request:2,e:5});
+        assert.equal((await editor.next()).cancel,true);
+        assert.equal((await editor.next()).clients,1);
+    });
+}

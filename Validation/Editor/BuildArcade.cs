@@ -19,7 +19,8 @@ var samples=new Dictionary<string,string>{
     {"Signal Garden","garden"},
     {"Tidepool","tidepool"},
     {"Prism Relay","prism"},
-    {"Hand Lab","handlab"}
+    {"Hand Lab","handlab"},
+    {"Beacon Atlas","beacon"}
 };
 var dir=Path.GetFullPath("Builds/Arcade-"+Guid.NewGuid().ToString("N"));
 var report=new List<object>();

@@ -1,0 +1,27 @@
+{
+  "label": "beacon-trace",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.beacontrace",
+  "packageSha256": "4d53b0a4b6b0052338f176752fcc9d119ea57209853cd72f044f475a460bfee0",
+  "scriptSha256": "f907c764730d5f3a419c0d7005b7fb8dd6af0993ff223bcf40bd6d656a7a240e",
+  "packageBytes": 284032,
+  "signatureVerified": true,
+  "meshCount": 27,
+  "triangles": 1236,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 170,
+  "scripts": 14,
+  "methods": 27,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Beacon Atlas ready | 170 objects | 11 meshes | 27 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "Beacon Atlas | keyboard requested, injected edit, 17 clipped frames, drag, win, replay PASS",
+    "60 frames | 170 objects"
+  ]
+}

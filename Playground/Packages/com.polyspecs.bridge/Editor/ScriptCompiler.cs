@@ -68,7 +68,9 @@ namespace PolySpecs.Editor
                 for(int i=0;i<map.InterfaceMethods.Length;i++){
                     var method=map.InterfaceMethods[i];
                     var args=method.GetParameters();
-                    if(args.Length==1&&args[0].ParameterType==typeof(UnityEngine.EventSystems.PointerEventData))
+                    if(args.Length==1&&(args[0].ParameterType==typeof(UnityEngine.EventSystems.PointerEventData)||
+                        args[0].ParameterType==typeof(UnityEngine.EventSystems.BaseEventData)||
+                        args[0].ParameterType==typeof(UnityEngine.EventSystems.AxisEventData)))
                         hooks[method.Name]=Id(map.TargetMethods[i]);
                 }
             }

@@ -1,0 +1,163 @@
+// EventSystem selection and spatial navigation. Keep selection independent
+// from the individual hover/press states of both hands.
+function polyNavigation(M,S,controls,slots,usable,text){
+    const {v,rotate,inv,dot,unit,add,mul,sub}=M;
+    const systems=[],directions=['Left','Up','Right','Down'];
+    const axes=[v(-1),v(0,1),v(1),v(0,-1)];
+    const game=n=>S.component(n,'GameObject');
+    const current=()=>systems.find(x=>x.$enabled&&S.active(x.$node))||null;
+    const valid=c=>c.$enabled&&S.active(c.$node);
+    const base=()=>({$type:'EventSystems.BaseEventData',used:0});
+    function attach(n,raw){
+        if(!raw.events)return;
+        const c=S.attach(n,'EventSystems.EventSystem');
+        const source=raw.events;
+        c.$enabled=source.enabled!==false;
+        c.pixelDragThreshold=source.threshold??10;
+        c.sendNavigationEvents=source.navigate!==false;
+        c.currentSelectedGameObject=null;
+        systems.push(c);
+    }
+    function hydrate(n,map){
+        const system=n.components['EventSystems.EventSystem'];
+        if(system)system.firstSelectedGameObject=game(S.map[map(n.raw.events.first)]);
+        const c=n.control;
+        if(!c)return;
+        const config=c.config.nav,links=config?.links||[];
+        c.nav={$type:'UI.Navigation',mode:config?.mode??3,wrapAround:!!config?.wrap};
+        for(let i=0;i<4;i++)c.nav['selectOn'+directions[i]]=S.map[map(links[i])]?.control||null;
+    }
+    function choose(system,object,data,activate){
+        if(!system||system.alreadySelecting)return;
+        const last=system.currentSelectedGameObject,next=object?.$node||null;
+        if(next?.dead)return;
+        if(last===object){
+            if(activate&&next?.control?.edit)text.open(next.control);
+            return;
+        }
+        // A script has already made a selection, even if it clears
+        // that selection again before the module processes its first tick.
+        system.started=true;
+        if(!data)data=base();
+        system.alreadySelecting=true;
+        try{
+            if(text)text.blurExcept(next?.control);
+            if(last?.$node&&!last.$node.dead)S.hook(last.$node,'OnDeselect',[data]);
+            system.currentSelectedGameObject=next&&!next.dead?object:null;
+            if(system.currentSelectedGameObject&&S.active(next)){
+                S.hook(next,'OnSelect',[data]);
+                if(activate&&next.control?.edit)text.open(next.control);
+            }
+        }finally{system.alreadySelecting=false}
+    }
+    function select(c,data,activate=true){
+        const system=current();
+        if(!system){
+            if(text){
+                text.blurExcept(c);
+                if(activate&&c?.edit)text.open(c);
+            }
+            return;
+        }
+        choose(system,game(c?.$node),data,activate);
+    }
+    function press(nodes,data){
+        const target=nodes.find(n=>n.control||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.OnSelect!==undefined));
+        const c=target?.control;
+        if(c&&usable(c)&&c.nav.mode!==0)select(c,data,false);
+        else if(current()?.currentSelectedGameObject!==game(target))select(null,data,false);
+    }
+    function check(tick=false){
+        const sys=current();
+        if(!sys)return;
+        if(!sys.started&&tick){
+            sys.started=true;
+            if(!sys.currentSelectedGameObject&&sys.firstSelectedGameObject)
+                choose(sys,sys.firstSelectedGameObject,null,true);
+        }
+        const n=sys.currentSelectedGameObject?.$node;
+        if(!n)return;
+        if(!S.active(n)||n.control&&!usable(n.control))choose(sys,null,null,false);
+        else if(tick)S.hook(n,'OnUpdateSelected',[base()]);
+    }
+    function dispose(n){
+        const i=systems.findIndex(x=>x.$node===n);
+        if(i!==-1)systems.splice(i,1);
+        for(const s of systems){
+            if(s.currentSelectedGameObject?.$node===n)s.currentSelectedGameObject=null;
+            if(s.firstSelectedGameObject?.$node===n)s.firstSelectedGameObject=null;
+        }
+    }
+    // Unity scores candidate centres from the edge of the current rect.
+    // Use world-space distances so rotated panels have the same neighbours.
+    function location(n,dir){
+        const w=S.world(n),r=n.rect;
+        if(!r)return w.p;
+        const p=v(r[0]+r[2]*.5,r[1]+r[3]*.5);
+        if(dir){
+            const d=rotate(inv(w.q),dir),scale=Math.max(Math.abs(d.x),Math.abs(d.y));
+            if(scale>0){p.x+=r[2]*.5*d.x/scale;p.y+=r[3]*.5*d.y/scale}
+        }
+        return add(w.p,rotate(w.q,mul(w.s,p)));
+    }
+    function nearest(c,dir){
+        dir=unit(dir);
+        const edge=location(c.$node,dir),wrap=c.nav.wrapAround&&(c.nav.mode===1||c.nav.mode===2);
+        let best=null,score=0,last=null,farthest=0;
+        for(const other of controls){
+            if(other===c||!usable(other)||!other.nav.mode)continue;
+            const line=sub(location(other.$node),edge),along=dot(dir,line),squared=dot(line,line);
+            if(along>0&&along/squared>score){best=other;score=along/squared}
+            if(wrap&&-along*squared>farthest){last=other;farthest=-along*squared}
+        }
+        return best||last;
+    }
+    function neighbour(c,direction){
+        if(c.nav.mode===4)return c.nav['selectOn'+direction]||null;
+        const i=directions.indexOf(direction);
+        if(i===-1||!(c.nav.mode&(i%2?2:1)))return null;
+        return nearest(c,rotate(S.world(c.$node).q,axes[i]));
+    }
+    function call(type,name,x,args){
+        const [a,b]=args,key=name.slice(4);
+        if(type==='EventSystems.EventSystem'){
+            if(name==='get_current')return current();
+            if(name==='SetSelectedGameObject')return choose(x,a,b,true);
+            if(name==='IsPointerOverGameObject'){
+                const i=a??-1;
+                return +!!slots[i===-1?0:i]?.hit;
+            }
+            if(name==='get_alreadySelecting')return +!!x.alreadySelecting;
+            if(name==='get_sendNavigationEvents')return +!!x.sendNavigationEvents;
+            if(name.startsWith('get_'))return x[key]??null;
+            if(name.startsWith('set_')){x[key]=a;return}
+        }
+        if(name==='get_selectedObject')return current()?.currentSelectedGameObject||null;
+        if(name==='set_selectedObject')return choose(current(),a,x,true);
+        if(type==='UI.Navigation'){
+            if(name==='get_defaultNavigation')return {$type:type,mode:3,wrapAround:false};
+            if(name.startsWith('get_'))return key==='mode'?x.mode||0:key==='wrapAround'?+!!x[key]:x[key]||null;
+            if(name.startsWith('set_')){x.$type=type;x[key]=a;return}
+        }
+        if(name==='get_allSelectablesArray')return controls.filter(valid);
+        if(name==='get_allSelectableCount')return controls.filter(valid).length;
+        if(name==='AllSelectablesNoAlloc'){
+            let count=0;
+            for(const c of controls)if(valid(c)&&count<a.length)a[count++]=c;
+            return count;
+        }
+        const c=x?.$node?.control;
+        if(!c)return null;
+        if(name==='Select')return select(c);
+        if(name==='get_navigation')return {...c.nav};
+        if(name==='set_navigation'){c.nav={...a};return}
+        if(name==='get_targetGraphic'||name==='get_image')return S.component(S.map[c.target],name==='get_image'?'UI.Image':'UI.Graphic');
+        if(name==='set_targetGraphic'||name==='set_image'){c.target=a?.$node?.id||0;return}
+        if(name==='FindSelectable')return nearest(c,a);
+        if(name.startsWith('FindSelectableOn'))return neighbour(c,name.slice(16));
+        throw Error('Unsupported navigation API '+type+'.'+name);
+    }
+    return {attach,hydrate,press,dispose,check,select,call,
+        threshold:()=>current()?.pixelDragThreshold??5,
+        selected:c=>current()?.currentSelectedGameObject?.$node===c.$node};
+}

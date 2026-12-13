@@ -256,6 +256,9 @@ namespace PolySpecs.Editor
                 if(ActionButton("Forget keys"))Try(PlayToLens.RotateKeys);
             }
             Heading("Development Lens");
+            bool typing=EditorGUILayout.Toggle("XR text input",PlayToLens.TextInput);
+            if(typing!=PlayToLens.TextInput)PlayToLens.TextInput=typing;
+            if(typing)EditorGUILayout.HelpBox("Rebuild the host to enable the SPECS keyboard. Use non-sensitive test text only. Other paired previews see scene text. Password fields are excluded.",MessageType.Warning);
             Options.extension=FileField("Lens extension",Options.extension,false,"js");
             EditorGUILayout.HelpBox("Build once per session. Open the project in Lens Studio and start Unity Play Mode. Pairing data is embedded in these files. Keep them private.",MessageType.Info);
             using(new EditorGUILayout.HorizontalScope())

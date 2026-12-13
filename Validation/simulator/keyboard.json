@@ -1,0 +1,23 @@
+{
+  "scene": "Beacon Atlas",
+  "runner": "Lens Studio 5.25.2, SPECS 27 Preview 1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.keyboard",
+  "packageBytes": 274110,
+  "signatureVerified": true,
+  "packageSha256": "489737d2aff6dd27726bf61b4963fb6f849af829826399f0fe6c3d82dcf1c6bd",
+  "nativeBytes": 0,
+  "automaticStimulus": "KeyboardPreview.js sent a press and release toward the call sign field.",
+  "keyboard": "Lens Studio hardware keyboard simulation",
+  "submit": "Return",
+  "checkpoints": [
+    "Keyboard Simulation visible",
+    "Entered the three-letter code for Fern",
+    "Keyboard dismissed",
+    "Keyboard first station PASS"
+  ],
+  "limitations": [
+    "One station via simulated keyboard. No on-device keyboard result.",
+    "Separate from the injected full run in beacon-trace.json."
+  ]
+}

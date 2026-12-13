@@ -1,0 +1,42 @@
+{
+  "scene": "Beacon Atlas",
+  "runner": "Unity 6000.2.6f2 Play Mode with Lens Studio 5.25.2 on one Mac",
+  "mode": "Live",
+  "transport": "Application encryption on loopback",
+  "packageBytes": 277286,
+  "nativeBytes": 21792,
+  "signatureVerified": true,
+  "emulation": {
+    "script": "tools/live-check.mjs <development-project> keyboard",
+    "keyboard": "Mock driver on an encrypted client with synthetic right index contact. Actual Unity UI and XRI run in Play Mode.",
+    "freshStartSnapshots": 1,
+    "opened": 3,
+    "closed": 3,
+    "linked": 3,
+    "validated": true,
+    "replay": true
+  },
+  "preview": {
+    "keyboard": "Native Lens Studio keyboard simulation in Preview 1",
+    "clients": 2,
+    "stimulus": "Preview touch start and end, followed by typing and Return. Two codes included an invalid character.",
+    "stationsAfterSubmit": [
+      1,
+      2,
+      3
+    ],
+    "replayResult": 0,
+    "scroll": {
+      "direction": "up",
+      "steps": 15,
+      "normalizedStart": 1,
+      "normalizedEnd": 0,
+      "selectedRow": false
+    }
+  },
+  "limitations": [
+    "This does not verify the keyboard on physical SPECS.",
+    "Lens Studio can retain raw punctuation in the simulated keyboard. The Unity field filtered it and accepted the three valid letters.",
+    "Scene text is visible across paired previews. Never use sensitive text."
+  ]
+}

@@ -3,6 +3,7 @@ function polyLive(config,mount,log,send) {
     const internet=require('LensStudio:InternetModule'),M=polyMath();
     let socket,secure=null,joined=false,closed=false,retry=0,elapsed=0,delay=1,state=null,pending=null,epoch=0,sequence=0;
     let localHands=null,dirty=false,report=false;
+    const keyboard=typeof polyLiveKeyboard==='function'?polyLiveKeyboard(transmit,polyKeyboard):null;
     const badge=global.scene.createSceneObject('Play to Lens');
     badge.setParent(script.getSceneObject());badge.getTransform().setLocalPosition(new vec3(0,0,-85));
     const text=badge.createComponent('Component.Text');text.size=68;text.textFill.color=new vec4(.45,1,.84,1);
@@ -18,9 +19,10 @@ function polyLive(config,mount,log,send) {
         joined=true;
         const info=global.deviceInfoSystem;
         const client=info&&info.isEditor()?'studio':info&&info.isSpectacles()?'specs':'other';
-        transmit({t:'join',role:'lens',client,report:true,key:secure?undefined:config.key});
+        transmit({t:'join',role:'lens',client,report:true,textInput:keyboard?true:undefined,key:secure?undefined:config.key});
     }
     function detach(){
+        if(keyboard)keyboard.close();
         if(localHands){
             localHands.clear();
             if(localHands.draw(0,dirty))state.adapter.sync(state);
@@ -33,8 +35,13 @@ function polyLive(config,mount,log,send) {
         if(message.v!==1)throw Error('Protocol mismatch');
         if(message.t==='waiting'||message.t==='idle'){detach();status('Waiting for Unity');return}
         if(message.t==='ready'){report=message.report===true;status('Receiving scene');return}
+        if(message.t==='text'){
+            if(keyboard&&state&&!pending&&message.e===epoch)keyboard.apply(message);
+            return;
+        }
         if(message.t==='message'){send(message.topic,message.value);return}
         if(message.t==='chunk'){
+            if(message.i===0&&keyboard)keyboard.close();
             if(message.i===0)pending={epoch:message.e,n:message.n,parts:[],bytes:0};
             if(!pending||message.i!==pending.parts.length||pending.epoch!==message.e||message.n!==pending.n||pending.n>1024||typeof message.data!=='string')return resync();
             pending.bytes+=message.data.length;
@@ -44,7 +51,7 @@ function polyLive(config,mount,log,send) {
                 const doc=JSON.parse(pending.parts.join(''));
                 if(doc.types||doc.init||doc.symbols||!Array.isArray(doc.nodes)||doc.nodes.some(n=>n.scripts||n.clip))throw Error('Unexpected executable scene data');
                 epoch=pending.epoch;sequence=0;pending=null;
-                state=mount(doc,[]);dirty=false;
+                state=mount(doc,[]);dirty=true;
                 localHands=polyLiveHands(M,state);
                 if(report)transmit({t:'mounted',e:epoch});
                 status('');log('Live scene received #'+epoch+(localHands?' | local hands':''));
@@ -69,7 +76,22 @@ function polyLive(config,mount,log,send) {
             if(row[15]&&node.ui){
                 const r=row[15];
                 node.rect=r.slice(0,4);node.ui.fill=r[4];
-                if(node.ui.group){node.ui.group.alpha=r[5];node.components.CanvasGroup.$enabled=true}
+                const u=node.ui,flags=r[8]??7;
+                if(r[7])u.tint=r[7];
+                if(u.group){
+                    u.group.alpha=r[5];node.components.CanvasGroup.$enabled=!!(flags&1);
+                    if(r.length>8){
+                        u.group.interact=!!(flags&2);u.group.blocks=!!(flags&4);u.group.ignore=!!(flags&8);
+                    }
+                }
+                if(r.length>8){
+                    if(u.mask?.component){
+                        u.mask.component.$enabled=!!(flags&16);
+                        if(u.mask.rectOnly)u.mask.show=!!(flags&32);
+                        if(r[9])u.mask.padding=r[9];
+                    }
+                    if(u.ray!==undefined){u.ray=!!(flags&64);u.maskable=!(flags&128)}
+                }
                 if(node.ui.canvas)node.components.Canvas.$enabled=r[6];
             }
             if(row[16]&&node.parts&&node.parts[0])node.parts[0].uv=row[16];

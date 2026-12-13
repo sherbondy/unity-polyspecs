@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.2.0 · World-space forms
+
+[Download the complete Unity project](Arcade.md) or [install the current kit](Install.md) and generate [Beacon Atlas](Text.md). The eighth sample uses a scrollable chart and a three-letter call sign field. You can play it with a fingertip, a ray or a keyboard.
+
+- Added uGUI and TMP text fields, built-in validation, change and submission callbacks and character limits. The live player requires explicit keyboard opt-in.
+- Added ScrollRect drag capture, linked scrollbars, inertia, rectangular clipping and nested hit tests. A drag cancels a pending row click.
+- Added selection callbacks, EventSystem queries and directional navigation lookups. Live snapshots now include CanvasRenderer tints, raycast flags and mask changes.
+- Fixed an unexpected scene refresh when Unity created its first input helper. Requests from a previous scene or a different preview cannot edit the active field.
+
+Upgrade all three packages together. Rebuild private players and update any separately hosted relay to use the new keyboard protocol. The earlier [0.1.0 kit](/downloads/polyspecs-0.1.0.zip) remains available with its [published checksum](/downloads/SHA256SUMS.txt).
+
 ## 0.1.0 · Developer preview
 
 The first PolySpecs kit includes three Unity packages, a Lens Studio runtime, native helpers for device and simulator and seven editable sample scenes. The supported workflow targets Unity 6000.2.6f2, XR Interaction Toolkit 3.7, XR Hands 1.10, Lens Studio 5.25.2 and SPECS 27.

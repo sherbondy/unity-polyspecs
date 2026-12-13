@@ -5,8 +5,13 @@ function polyUI(M,S){
     const graphics=[],controls=[],interactors=[],slots=[{},{},{}];
     let menu=null,order=0,lastRay=null;
     const at=id=>S.map[id];
+    const text=S.doc.keyboard&&typeof polyTextInput!=='undefined'?polyTextInput(S,usable):null;
+    const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
+    const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
+    const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local):null;
     function attach(n,raw){
         if(raw.interactor&&!raw.interactor.socket)interactors.push(n.pointer);
+        if(navigation)navigation.attach(n,raw);
         if(!raw.ui)return;
         const u=n.ui=Object.assign({},raw.ui);
         n.rect=(raw.rect||[0,0,0,0]).slice();
@@ -14,6 +19,8 @@ function polyUI(M,S){
         u.size=vec(u.size||[n.rect[2],n.rect[3]]);u.anchor=vec(u.anchor||[0,0]);
         u.pivot=vec(u.pivot||[.5,.5]);u.offset=sub(n.p,u.anchor);
         u.order=++order;
+        if(u.scroll&&scrolling)scrolling.attach(n,u.scroll);
+        if(u.mask&&clipping)clipping.attach(n,u);
         if(u.canvas)S.attach(n,'Canvas').$enabled=u.enabled!==false;
         if(u.group){
             u.group=Object.assign({},u.group);
@@ -33,10 +40,7 @@ function polyUI(M,S){
             controls.push(c);
         }
     }
-    function hydrate(n,remap){
-        const c=n.control;if(!c)return;
-        const map=id=>remap&&remap[id]||id;
-        for(const key of ['target','track','group','handle','fill','graphic','caption'])c[key]=map(c.config[key]);
+    function listeners(c,remap){
         for(const key of Object.keys(c.config.events||{})){
             c.events[key]=c.config.events[key].map(e=>{
                 const item={id:e.method,receiver:S.decode(e.target,remap),args:e.args,persistent:true,builtin:e.builtin};
@@ -44,6 +48,15 @@ function polyUI(M,S){
                 return item;
             });
         }
+    }
+    function hydrate(n,remap){
+        const map=id=>remap&&remap[id]||id;
+        if(navigation)navigation.hydrate(n,map);
+        if(n.scroll){listeners(n.scroll,remap);scrolling.hydrate(n.scroll,map)}
+        const c=n.control;if(!c)return;
+        for(const key of ['target','track','group','handle','fill','graphic','caption'])c[key]=map(c.config[key]);
+        listeners(c,remap);
+        if(text&&c.config.edit)text.setup(c,map);
         update(c);
     }
     function parentControl(n){
@@ -98,7 +111,7 @@ function polyUI(M,S){
             if(label&&label.label)label.label.text=c.options[c.value]||'';
         }
     }
-    function set(c,value,notify=true){
+    function set(c,value,notify=true,fromScroll=false){
         const old=c.value;
         if(c.$type==='UI.Toggle'){
             value=+!!value;
@@ -116,6 +129,7 @@ function polyUI(M,S){
         }else if(c.options)value=clamp(Math.floor(value),0,Math.max(0,c.options.length-1));
         if(old===value)return;
         c.value=value;update(c);
+        if(c.scroll&&!fromScroll&&notify)scrolling.setAxis(c.scroll,c.axis,value);
         if(notify)S.signal(c,'onValueChanged',[value]);
     }
     function hide(){
@@ -133,12 +147,17 @@ function polyUI(M,S){
                 order:25000+i*2,rect:r.slice(),ui:{ray:true,control:{type:'UI.Option'}},
                 parts:[{mesh:base,transparent:true,color:i===c.value?[.08,.35,.43,1]:[.1,.14,.2,1]}],
                 label:{text:c.options[i],size:Math.abs(h)*.41,color:[1,1,1,1]}});
+            hydrate(item);
             item.control.owner=c;item.control.index=i;menu.rows.push(item);
         }
     }
     function click(c){
         if(!usable(c))return;
-        if(c.$type==='UI.Button')S.signal(c,'onClick');
+        if(c.edit){
+            if(navigation)navigation.select(c);
+            else text.open(c);
+        }
+        else if(c.$type==='UI.Button')S.signal(c,'onClick');
         else if(c.$type==='UI.Toggle')set(c,!c.value);
         else if(c.options){if(menu&&menu.owner===c)hide();else show(c)}
         else if(c.owner){const owner=c.owner;hide();set(owner,c.index)}
@@ -174,6 +193,7 @@ function polyUI(M,S){
             if(!p||p.depth>range+.00001)continue;
             const atPoint=local(n,p.point),r=n.rect;
             if(atPoint.x<r[0]||atPoint.y<r[1]||atPoint.x>=r[0]+r[2]||atPoint.y>=r[1]+r[3])continue;
+            if(clipping&&!clipping.contains(n,p.point))continue;
             if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner)continue;
             if(!best||p.depth<best.depth-.00001||Math.abs(p.depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
                 best={n,depth:p.depth,point:p.point,signed:p.signed,normal:p.normal,control:parentControl(n)};
@@ -213,6 +233,7 @@ function polyUI(M,S){
         const data=p.data;
         if(!data)return;
         if(canceled)data.eligibleForClick=0;
+        if(p.scroll)scrolling.end(p,canceled);
         const press=p.press,drag=p.drag;
         p.press=p.drag=null;
         route(press,'OnPointerUp',data);
@@ -227,7 +248,7 @@ function polyUI(M,S){
         p.hit=p.hover=p.capture=p.prevTip=p.data=p.owner=p.armed=p.clickOwner=null;
         p.direct=p.held=p.poke=false;
     }
-    function dispatchPointer(p,index,input,hit,down,up){
+    function dispatchPointer(p,index,input,hit,down,up,ray,tip){
         const data=p.data||(p.data={$type:'EventSystems.PointerEventData',button:0,pointerId:index,
             pressPosition:v2(),scrollDelta:v2(),clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,
             pointerEnter:null,pointerPress:null,pointerDrag:null,rawPointerPress:null,pointerClick:null,
@@ -245,27 +266,42 @@ function polyUI(M,S){
             const clickTarget=handler(next,'OnPointerClick',true);
             p.press=handler(next,'OnPointerDown',true)||clickTarget;
             p.clickOwner=clickTarget;p.drag=handler(next,'OnDrag');
+            if(scrolling&&!(p.capture&&slider(p.capture))){
+                const viewport=next.find(n=>n.scroll&&scrolling.ready(n.scroll));
+                if(viewport&&(!p.drag||next.indexOf(viewport)<=next.indexOf(p.drag))){
+                    scrolling.begin(p,viewport.scroll,ray,tip);
+                    if(p.scroll)p.drag=viewport;
+                }
+            }
             data.clickCount=p.last===p.press&&S.time.unscaledTime-data.clickTime<.3?data.clickCount+1:1;
             p.last=p.press;data.clickTime=S.time.unscaledTime;
             data.pressPosition=xy;data.pointerPressRaycast=data.pointerCurrentRaycast;
             data.pointerPress=gameObject(p.press);data.pointerClick=gameObject(clickTarget);
             data.rawPointerPress=gameObject(next[0]);data.pointerDrag=gameObject(p.drag);
             data.useDragThreshold=1;data.dragging=0;data.eligibleForClick=1;
+            if(navigation)navigation.press(next,data);
             route(p.press,'OnPointerDown',data);
             route(p.drag,'OnInitializePotentialDrag',data);
         }
-        if(p.drag&&(data.delta.x||data.delta.y)){
-            if(!data.dragging&&(!data.useDragThreshold||M.len(sub(data.position,data.pressPosition))>=5)){
+        if(p.scroll&&p.scroll.c.$node!==p.drag)scrolling.end(p,true);
+        if(p.drag&&!down&&(data.delta.x||data.delta.y||p.scroll)){
+            if(!data.dragging&&(!data.useDragThreshold||M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold()??5))){
                 route(p.drag,'OnBeginDrag',data);
                 data.dragging=1;
                 if(p.press!==p.drag){route(p.press,'OnPointerUp',data);p.press=null;data.pointerPress=null;data.eligibleForClick=0}
+                if(p.scroll){data.eligibleForClick=0;p.capture=null}
             }
-            if(data.dragging)route(p.drag,'OnDrag',data);
+            if(data.dragging){
+                if(p.scroll)scrolling.drag(p,ray,tip);
+                route(p.drag,'OnDrag',data);
+            }
         }
         if(up){
             const owner=p.clickOwner;
             clearPress(p,false);
-            if(data.eligibleForClick&&owner===handler(next,'OnPointerClick',true))route(owner,'OnPointerClick',data);
+            const clicked=data.eligibleForClick&&owner===handler(next,'OnPointerClick',true);
+            if(clicked)route(owner,'OnPointerClick',data);
+            else p.capture=null;
             p.clickOwner=null;data.eligibleForClick=0;data.pointerClick=null;
         }
     }
@@ -282,12 +318,12 @@ function polyUI(M,S){
         let a=null,near=null;
         if(tip)for(const item of active){
             const cfg=item.config;
-            if(cfg.mode===2||p.capture&&p.owner!==item)continue;
+            if(cfg.mode===2||(p.capture||p.scroll)&&p.owner!==item)continue;
             const h=hit(ray,tip,cfg.nativePoke?cfg.depth:cfg.radius??.035,cfg.mask??-5,!!cfg.nativePoke);
             if(h&&(!near||h.depth<near.depth)){a=item;near=h}
         }
         if(!candidates.length&&tip)near=hit(ray,tip,.035,-5);
-        if(!a)a=p.capture&&active.includes(p.owner)?p.owner:active.find(x=>x.config.mode===0||x.config.mode===2)||active[0];
+        if(!a)a=(p.capture||p.scroll)&&active.includes(p.owner)?p.owner:active.find(x=>x.config.mode===0||x.config.mode===2)||active[0];
         if(a!==p.owner&&p.owner)cancel(p);
         p.owner=a;
         const cfg=a?a.config:{},mask=cfg.mask??-5;
@@ -310,6 +346,7 @@ function polyUI(M,S){
             poke=!!(near&&p.armed===surface&&near.signed<cfg.depth*.025);
             if(p.poke&&!poke)p.armed=null;
         }
+        if(p.scroll?.direct&&p.poke)poke=scrolling.contact(p,tip,cfg);
         p.prevTip=tip;
         const selection=a&&a.selectGesture?a.selectGesture.recognized:input.Held;
         const held=!!(cfg.select!==false&&(poke||cfg.mode!==3&&selection));
@@ -318,6 +355,7 @@ function polyUI(M,S){
         p.hit=candidate;p.hover=usable(target)?target:null;p.direct=!!near;
         p.held=held;p.poke=poke;
         if(down){
+            if(text&&target)text.blurExcept(target);
             if(menu&&target!==menu.owner&&target?.owner!==menu.owner)hide();
             p.capture=p.hover;
         }
@@ -328,13 +366,15 @@ function polyUI(M,S){
         const immediate=down&&cfg.clickDown&&p.capture&&
             ['UI.Button','UI.Toggle','UI.Dropdown','UI.Option','TMPro.TMP_Dropdown','UI.InputField','TMPro.TMP_InputField'].includes(p.capture.$type);
         const release=immediate||up;
-        dispatchPointer(p,index,input,candidate,down,release);
+        dispatchPointer(p,index,input,candidate,down,release,ray,near||p.scroll?.direct?tip:null);
         if(release){
             const prev=p.capture;p.capture=null;
             if(prev&&p.hover===prev)click(prev);
         }
     }
     function tick(){
+        if(navigation)navigation.check(true);
+        if(text)text.tick();
         if(!graphics.length)return;
         if(menu&&!usable(menu.owner))hide();
         if(S.spatial)for(let i=0;i<3;i++)sample(i,S.spatial.slots[i]);
@@ -363,12 +403,19 @@ function polyUI(M,S){
             const sx=r[2]*(u.fillMethod===0?u.fill:1)/(base[2]||1),sy=r[3]*(u.fillMethod===1?u.fill:1)/(base[3]||1);
             u.draw=[sx,sy,r[0]-base[0]*sx+dx,r[1]-base[1]*sy+dy,alpha];
         }
+        if(clipping&&!clipping.display(n)){
+            if(n.label)n.label.displayColor.a=0;
+            if(u.draw)u.draw[4]=0;
+        }
     }
     function refresh(){
+        if(navigation)navigation.check();
+        if(text)text.check();
+        if(scrolling)scrolling.layout();
         for(const c of controls){
             const n=at(c.target);
             if(!n||!n.ui||!c.config.colors)continue;
-            const state=!usable(c)?3:slots.some(p=>p.capture===c)?2:slots.some(p=>p.hover===c)?1:0;
+            const state=!usable(c)?3:slots.some(p=>p.capture===c)?2:navigation?.selected(c)&&c.config.colors[4]?4:slots.some(p=>p.hover===c)||text&&text.focused(c)?1:0;
             const target=c.config.colors[state];
             if(!c.config.fade||!n.ui.tint)n.ui.tint=target;
             else {
@@ -380,7 +427,13 @@ function polyUI(M,S){
         for(const n of graphics)if(S.active(n))display(n);
     }
     function dispose(n){
+        if(navigation)navigation.dispose(n);
+        if(n.scroll){
+            for(const p of slots)if(p.scroll?.c===n.scroll)cancel(p);
+            scrolling.dispose(n.scroll);
+        }
         if(n.control){
+            if(text)text.dispose(n.control);
             controls.splice(controls.indexOf(n.control),1);
             if(menu&&menu.owner===n.control)hide();
             for(const p of slots)if(p.hover===n.control||p.capture===n.control)cancel(p);
@@ -391,6 +444,15 @@ function polyUI(M,S){
     }
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
+        if(type==='UI.ScrollRect')return scrolling.call(x,name,a);
+        if(type==='UI.RectMask2D'){
+            if(name==='get_padding')return vec(u.mask.padding);
+            u.mask.padding=[a.x,a.y,a.z,a.w];return;
+        }
+        if(type==='UI.Mask'){
+            if(name==='get_showMaskGraphic')return +u.mask.show;
+            u.mask.show=!!a;return;
+        }
         if(type==='RectTransform'){
             const r=n.rect;
             if(name==='get_rect')return {x:r[0],y:r[1],width:r[2],height:r[3]};
@@ -409,11 +471,14 @@ function polyUI(M,S){
             u.group[key]=key==='alpha'?clamp(a):!!a;return;
         }
         if(name==='get_rectTransform')return S.component(n,'Transform');
+        if(navigation&&(name==='Select'||name==='ActivateInputField'))return navigation.select(c);
+        if(c&&c.edit&&(type==='UI.InputField'||type==='TMPro.TMP_InputField'||name==='Select'))return text.call(c,name,a);
+        if(name==='Select'){if(text&&c)text.blurExcept(c);return}
         if(name==='get_fillAmount')return u.fill;
         if(name==='set_fillAmount'){u.fill=clamp(a);return}
         if(name==='get_onClick'||name==='get_onValueChanged')return {signals:c.events,key:name.slice(4)};
         if(name==='get_interactable')return +c.interactable;
-        if(name==='set_interactable'){c.interactable=!!a;return}
+        if(name==='set_interactable'){c.interactable=!!a;if(navigation)navigation.check();if(text)text.check();return}
         if(name==='IsInteractable')return +usable(c);
         if(name==='get_isOn'||name==='get_value')return c.value;
         if(name==='get_normalizedValue')return normalized(c);
@@ -430,5 +495,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,tick,refresh,call,dispose,slots,hit,reset:()=>slots.forEach(cancel),ray:data=>{lastRay=data}};
+    return {attach,hydrate,tick,refresh,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

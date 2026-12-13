@@ -213,7 +213,7 @@ namespace PolySpecs.Editor
                 Label(n,ui.text,ui.color,ui.fontSize,"UI.Text");
             else if(go.TryGetComponent<Image>(out var image))
             {
-                n["parts"]=assets.Quad(image.rectTransform.rect,image.color,image.sprite);
+                n["parts"]=assets.Quad(image.rectTransform.rect,image.color,live?image.overrideSprite:image.sprite);
                 n["kind"]="UI.Image";n["visible"]=image.enabled;
 
             }

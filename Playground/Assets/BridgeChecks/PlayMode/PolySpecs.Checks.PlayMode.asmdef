@@ -1,6 +1,6 @@
 {
   "name":"PolySpecs.Checks.PlayMode",
-  "references":["PolySpecs","PolySpecs.XR","PolySpecs.XR.Visuals","PolySpecs.Arcade","PolySpecs.Checks","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","UnityEngine.UI","Unity.Collections","Unity.InputSystem","Unity.XR.CoreUtils"],
+  "references":["PolySpecs","PolySpecs.XR","PolySpecs.XR.Visuals","PolySpecs.Arcade","PolySpecs.Checks","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","UnityEngine.UI","Unity.TextMeshPro","Unity.Collections","Unity.InputSystem","Unity.XR.CoreUtils"],
   "optionalUnityReferences":["TestAssemblies"],
   "autoReferenced":false
 }

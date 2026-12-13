@@ -3,6 +3,14 @@
   "mode": "Play Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.BeaconChecks.InputFieldReceivesXRFocusAndSubmission",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.BeaconChecks.ScrollWithoutClickingThenChooseByRayAndPoke",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.CloudPostChecks.CompleteFourFlightsUsingTrackedXRUIThenReplay",
       "result": "Passed"
     },
@@ -28,6 +36,10 @@
     },
     {
       "name": "PolySpecs.Checks.NativePokeChecks.UiInteractionGateIsPerHandAndLeaves3DPokesActive",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.SelectionChecks.NavigationSelectionEventsAndText",
       "result": "Passed"
     },
     {

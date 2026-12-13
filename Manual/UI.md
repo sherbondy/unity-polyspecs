@@ -1,6 +1,6 @@
 # Poke and Unity UI
 
-Start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, or **Orbit Foundry** for collider-based 3D buttons. All three are editable scenes in the samples package.
+Start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, **[Beacon Atlas](Text.md)** for scrolling and text entry, or **Orbit Foundry** for collider-based 3D buttons. Each scene is editable.
 
 ## Choose the target
 
@@ -37,7 +37,34 @@ Open **Cloud Post**. Change a dropdown, drag the slider and toggle the lamps bef
 
 ![Cloud Post in Unity with its world-space controls](../docs/public/images/post-unity.png)
 
-The standalone UI path covers a subset of uGUI, including common Selectables and text. Check [feature coverage](Compatibility.md) and the [binding list](/bindings/) before depending on a particular member. Complex layouts, custom input modules, UI Toolkit and platform keyboards require separate validation.
+The standalone UI path covers a subset of uGUI, including common Selectables and text. Check [feature coverage](Compatibility.md) and the [binding list](/bindings/) before depending on a particular member. Test complex layouts with the target game. Custom input modules and UI Toolkit panels need separate integration.
+
+## Focus and selection
+
+Use one enabled EventSystem. Hover shows what each hand can press. Selection is shared by both hands. For a keyboard field, selecting a different control ends editing. A scroll cancels the pending row click.
+
+A standalone scene can read `EventSystem.current.currentSelectedGameObject`, call `Selectable.Select()`, or change focus with `SetSelectedGameObject`. The bridge dispatches `ISelectHandler`, `IDeselectHandler` and `IUpdateSelectedHandler`. Directional search supports automatic, horizontal, vertical and explicit links. The lookup methods need a caller to drive focus. The portable runtime does not copy the complete Input Module navigation action map.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class NextControl : MonoBehaviour
+{
+    public Selectable first;
+
+    public void MoveRight()
+    {
+        var next = first.FindSelectableOnRight();
+        if (next != null && next.IsInteractable())
+            next.Select();
+    }
+}
+```
+
+In Unity, connect **MoveRight** to a button's **On Click**. Disable a nearby automatic target and check that the next active control receives focus. For **Explicit** links, the method returns your assigned control. Check its active and interactable state before selecting it.
+
+Read [Scrolling and text input](Text.md) for nested rectangular masks, drag capture and the SPECS keyboard.
 
 ## Further reading
 

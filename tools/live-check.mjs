@@ -21,9 +21,19 @@ const io={createWebSocket(url){
     return new WebSocket(url);
 }};
 const Base64={encode:a=>Buffer.from(a).toString('base64'),decode:a=>new Uint8Array(Buffer.from(a,'base64'))};
+let keyboard=null,opened=0,closed=0;
+const TextInputSystem={
+    KeyboardOptions:class{},TextUpdate:class{},
+    KeyboardType:{Text:'Text',Num:'Num'},ReturnKeyType:{Done:'Done'}
+};
+const textInputSystem={
+    requestKeyboard(opts){keyboard=opts;opened++},
+    updateText(u){if(keyboard)keyboard.corrected=u.text},
+    dismissKeyboard(){keyboard=null;closed++}
+};
 const {polyLive,config,polyScene}=runInNewContext(bundle.slice(0,cutoff)+'\n;({polyLive,config:polyConfig,polyScene})',
-    {global:{scene},script:{getSceneObject(){},createEvent(){return {bind(){}}}},isNull:()=>false,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
-    TextEncoder,TextDecoder,Base64,crypto:webcrypto,requireAsset(){},require:m=>{assert.equal(m,'LensStudio:InternetModule');return io}},
+    {global:{scene,textInputSystem},TextInputSystem,vec2:class{constructor(x,y){this.x=x;this.y=y}},script:{getSceneObject(){},createEvent(){return {bind(){}}}},isNull:()=>false,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
+    TextEncoder,TextDecoder,Base64,crypto:webcrypto,requireAsset(){},require:m=>{if(m==='LensStudio:TextInputModule')return {};assert.equal(m,'LensStudio:InternetModule');return io}},
     {timeout:3000,filename:'Player.js'});
 let sceneCount=0,updates=0,state;
 const messages=[];
@@ -42,6 +52,56 @@ async function until(check,title,ms=5000){
 }
 try{
     await until(()=>!!state,'Unity snapshot',8000);
+    if(process.argv[3]==='keyboard')await testKeyboard();
+    else await testOrbit();
+}finally{clearInterval(timer);bridge.close()}
+
+async function testKeyboard(){
+    assert.equal(state.doc.name,'Beacon Atlas');
+    const node=name=>state.nodes.find(n=>n.name===name);
+    const step=()=>node('Stations').label.text;
+    await until(()=>step()==='0 / 3','new game');
+    assert.equal(node('Value').ui.plain,true);
+    const p=state.world(node('Call sign')).p;
+    const touch=async depth=>{
+        bridge.spatial(hand(2,p.x,p.y,p.z-depth,false));
+        await delay(190);
+    };
+    await touch(.05);
+    assert.equal(keyboard,null);
+    for(const [index,code] of ['lef','bay','pne'].entries()){
+        await touch(.001);await touch(.05);
+        await until(()=>keyboard,'keyboard request '+index);
+        const session=keyboard;
+        assert.equal(session.initialText,'');
+        assert.equal(session.keyboardType,'Text');
+        session.onTextChanged(code[0]+'#',{x:2,y:2});
+        await until(()=>session.corrected===code[0],'character validation');
+        // A simulator can keep rejected symbols inside its own text
+        // buffer even after updateText. The following edit must still work.
+        session.onTextChanged(code[0]+'#'+code.slice(1)+'9',{x:5,y:5});
+        await until(()=>session.corrected===code,'character limit');
+        await until(()=>node('Value').label.text===code,'visible value');
+        session.onReturnKeyPressed();
+        session.onTextChanged('bad',{x:3,y:3});
+        await until(()=>step()===(index+1)+' / 3','station '+index);
+        assert.equal(keyboard,null);
+        assert.equal(node('Value').label.text,'');
+    }
+    assert.equal(opened,3);assert.equal(closed,3);
+    assert.equal(sceneCount,1,'Focusing an input must not reload the scene');
+    const replay=state.world(node('Transmit')).p;
+    for(const depth of [.06,0,.06]){
+        bridge.spatial(hand(2,replay.x,replay.y,replay.z-depth,false));
+        await delay(190);
+    }
+    await until(()=>step()==='0 / 3','replay');
+    bridge.spatial({slot:2,cancel:true});
+    const passed={encrypted:!!config.lan,sceneCount,updates,opened,closed,validated:true,linked:3,replay:true};
+    console.log(JSON.stringify(passed));
+}
+
+async function testOrbit(){
     if(state.doc.name!=='Orbit Foundry')throw Error('Run Orbit Foundry in Play Mode');
     const count=()=>state.nodes.find(n=>n.name==='Count').label.text;
     await until(()=>count()==='0 / 3','clean round');
@@ -89,4 +149,4 @@ try{
     await until(()=>count()==='0 / 3','reset from direct poke');
     assert.ok(updates>sceneCount);
     console.log(JSON.stringify({encrypted:!!config.lan,sceneCount,updates,localFrames,guide:true,docked:3,reset:true,won:true}));
-}finally{clearInterval(timer);bridge.close()}
+}

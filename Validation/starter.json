@@ -1,0 +1,91 @@
+{
+  "file": "polyspecs-arcade-0.2.0.zip",
+  "sha256": "1fe5b4f6488c74b4e0613af53e8fe325f4fa9972c4478f6da4c4d2c2138ec499",
+  "bytes": 1483370,
+  "unity": "6000.2.6f2",
+  "packages": [
+    {
+      "name": "com.polyspecs.bridge",
+      "version": "0.2.0",
+      "source": "Embedded"
+    },
+    {
+      "name": "com.polyspecs.samples",
+      "version": "0.2.0",
+      "source": "Embedded"
+    },
+    {
+      "name": "com.polyspecs.xr",
+      "version": "0.2.0",
+      "source": "Embedded"
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "Orbit Foundry",
+      "objects": 174,
+      "methods": 24,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Lantern Trail",
+      "objects": 408,
+      "methods": 29,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Cloud Post",
+      "objects": 138,
+      "methods": 30,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Signal Garden",
+      "objects": 241,
+      "methods": 37,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Tidepool",
+      "objects": 89,
+      "methods": 31,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Prism Relay",
+      "objects": 113,
+      "methods": 6,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Hand Lab",
+      "objects": 182,
+      "methods": 29,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Beacon Atlas",
+      "objects": 170,
+      "methods": 27,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    }
+  ],
+  "exported": "Orbit Foundry",
+  "simulation": "kit-starter.json"
+}

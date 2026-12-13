@@ -19,12 +19,14 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
+        public bool liveTextInput;
         public bool warningsAsErrors;
         /// <summary>Retry oversized builds with smaller texture limits, down to 64 pixels.</summary>
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.1.0";
+        public string version = "0.2.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";

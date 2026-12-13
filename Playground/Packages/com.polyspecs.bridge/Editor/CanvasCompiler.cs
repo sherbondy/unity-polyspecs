@@ -55,7 +55,8 @@ namespace PolySpecs.Editor
                 var record=new JObject{{"target",Reference(target,path)},{"args",action.GetParameters().Length}};
                 if(constant!=null)record["constant"]=constant;
                 if(target is GameObject&&name=="SetActive"||target is Behaviour&&name=="set_enabled"||
-                    target is Selectable&&name=="set_interactable"||target is Text&&name=="set_text"||target is TMP_Text&&name=="set_text")
+                    target is Selectable&&name=="set_interactable"||
+                    (target is Text||target is TMP_Text||target is InputField||target is TMP_InputField)&&name=="set_text")
                     record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
                 else if(target is MonoBehaviour&&type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")record["method"]=scripts.RegisterCallback(action);
                 else {report.Error("PS219",path,"Unsupported event target "+type.Name+"."+name);continue;}
@@ -63,8 +64,73 @@ namespace PolySpecs.Editor
             }
             return output;
         }
+        internal static string KeyboardLayout(bool secret,string validation,TouchScreenKeyboardType keyboard)
+        {
+            if(secret)return validation=="Digit"||validation=="Integer"?"Pin":"Password";
+            if(validation=="EmailAddress"||keyboard==TouchScreenKeyboardType.EmailAddress)return "Email";
+            if(keyboard==TouchScreenKeyboardType.URL)return "Url";
+            if(keyboard==TouchScreenKeyboardType.PhonePad)return "Phone";
+            if(validation=="Digit"||validation=="Integer"||validation=="Decimal"||
+                keyboard==TouchScreenKeyboardType.NumberPad||keyboard==TouchScreenKeyboardType.NumbersAndPunctuation||
+                keyboard==TouchScreenKeyboardType.DecimalPad)return "Num";
+            return "Text";
+        }
+
+        // An editable field needs the Text Input permission only for a standalone
+        // Lens. Keep the keyboard module out of projects with no text entry.
+        void TextField(string path,JObject control,JObject events,Selectable field,Graphic label,Graphic placeholder,
+            string value,int limit,bool readOnly,string validation,string line,TouchScreenKeyboardType keyboard,
+            bool secret,char mask,bool selectAll,UnityEventBase changed,UnityEventBase submitted,UnityEventBase ended)
+        {
+            if(!label)report.Error("PS223",path,"Assign a Text Component before exporting an editable field.");
+            if(secret&&!string.IsNullOrEmpty(value))
+                report.Error("PS223",path,"Clear the starting value on a masked input field before export.");
+            if(validation=="Regex"||validation=="CustomValidator")
+                report.Error("PS224",path,"Custom TMP input validation cannot run in the portable keyboard.");
+            if(line!="SingleLine")
+                report.Warn("PS224",path,"SPECS uses Return to submit the field. Multiline editing is unavailable.");
+            if(validation=="Name"||validation=="EmailAddress")
+                report.Warn("PS224",path,"The standalone character filter approximates Unity's "+validation+" checks. Validate the submitted value in your game.");
+            string layout=KeyboardLayout(secret,validation,keyboard);
+            data["keyboard"]=true;
+            control["edit"]=new JObject{
+                {"label",label?Id(label.transform):0},{"placeholder",placeholder?Id(placeholder.transform):0},
+                {"text",secret?"":value??""},{"limit",limit},{"readOnly",readOnly},{"validation",validation},
+                {"layout",layout},{"mask",secret?mask.ToString():""},{"selectAll",selectAll}};
+            events["onValueChanged"]=Callbacks(path,changed,field,"m_OnValueChanged");
+            events["onSubmit"]=Callbacks(path,submitted,field,"m_OnSubmit");
+            events["onEndEdit"]=Callbacks(path,ended,field,field is InputField?"m_OnDidEndEdit":"m_OnEndEdit");
+        }
+        static readonly MethodInfo PopulateImage=typeof(Image).GetMethod("OnPopulateMesh",
+            BindingFlags.NonPublic|BindingFlags.Instance,null,new[]{typeof(VertexHelper)},null);
+
+        JArray ImageMesh(Image image)
+        {
+            var current=image.canvasRenderer.GetMesh();
+            if(current&&current.vertexCount>=3)
+                return assets.Graphic(current,image.color,image.mainTexture as Texture2D);
+            // Rows outside a viewport can be culled before uGUI generates a
+            // mesh. Ask the Image to populate an isolated buffer without
+            // changing the scene, toggling masks or scrolling the viewport.
+            if(PopulateImage==null||image.GetType()!=typeof(Image))return null;
+            using var buffer=new VertexHelper();
+            PopulateImage.Invoke(image,new object[]{buffer});
+            if(buffer.currentVertCount<3)return null;
+            var generated=new Mesh{name="UI "+image.name};
+            try{
+                buffer.FillMesh(generated);
+                return assets.Graphic(generated,image.color,image.mainTexture as Texture2D);
+            }finally{UnityEngine.Object.DestroyImmediate(generated);}
+        }
         void CaptureUI(JObject node,GameObject go,string path)
         {
+            if(Standalone&&go.TryGetComponent<UnityEngine.EventSystems.EventSystem>(out var system))
+            {
+                data["ui"]=true;
+                node["events"]=new JObject{{"enabled",system.enabled},
+                    {"first",system.firstSelectedGameObject?Id(system.firstSelectedGameObject.transform):0},
+                    {"threshold",system.pixelDragThreshold},{"navigate",system.sendNavigationEvents}};
+            }
             if(!(go.transform is RectTransform rect))return;
             var ui=new JObject();
             int Key(Component c)=>c?Id(c.transform):0;
@@ -81,6 +147,8 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Graphic>(out var graphic)&&!(graphic is TextMeshPro))
             {
                 ui["ray"]=graphic.raycastTarget;
+                if(live)ui["tint"]=V(graphic.canvasRenderer.GetColor());
+                if(graphic is MaskableGraphic masked&&!masked.maskable)ui["maskable"]=false;
                 node["visible"]=graphic.enabled;
                 // Unity's generated graphic mesh preserves slices, borders and packed sprite UVs.
                 if(graphic is Image image)
@@ -93,8 +161,8 @@ namespace PolySpecs.Editor
                     }
                     if(image.type==Image.Type.Sliced||image.type==Image.Type.Tiled||image.type==Image.Type.Filled&&(int)image.fillMethod>1)
                     {
-                        var mesh=image.canvasRenderer.GetMesh();
-                        if(mesh&&mesh.vertexCount>=3)node["parts"]=assets.Graphic(mesh,image.color,image.mainTexture as Texture2D);
+                        var mesh=ImageMesh(image);
+                        if(mesh!=null)node["parts"]=mesh;
                         else report.Warn("PS111",path,"No UI mesh at capture. Exported a quad.");
                     }
                 }
@@ -104,24 +172,34 @@ namespace PolySpecs.Editor
                     node["parts"]=assets.RawImage(raw);
                 }
                 if(node["parts"] is JArray parts)foreach(var part in parts)part["transparent"]=true;
-                if(graphic is Text label)ui["alignment"]=(int)label.alignment;
+                if(graphic is Text label){
+                    ui["alignment"]=(int)label.alignment;
+                    var owner=label.GetComponentInParent<InputField>(true);
+                    if(!label.supportRichText||owner&&owner.textComponent==label)ui["plain"]=true;
+                }
                 if(graphic is TextMeshProUGUI tmp){
+                    var owner=tmp.GetComponentInParent<TMP_InputField>(true);
+                    if(!tmp.richText||owner&&owner.textComponent==tmp)ui["plain"]=true;
                     string anchor=tmp.alignment.ToString();
                     int row=anchor.Contains("Top")?0:anchor.Contains("Bottom")?2:1;
                     ui["alignment"]=row*3+(anchor.Contains("Left")?0:anchor.Contains("Right")?2:1);
                 }
             }
             if(go.TryGetComponent<ToggleGroup>(out var groupToggle))ui["allowOff"]=groupToggle.allowSwitchOff;
-            if(!live&&go.TryGetComponent<Selectable>(out var selectable))
+            if(Standalone&&go.TryGetComponent<Selectable>(out var selectable))
             {
                 var control=new JObject{{"type",TypeKey(selectable.GetType())},{"enabled",selectable.enabled},
                     {"interactable",selectable.interactable},{"target",Key(selectable.targetGraphic)}};
+                var nav=selectable.navigation;
+                if(nav.mode!=Navigation.Mode.Automatic||nav.wrapAround)
+                    control["nav"]=new JObject{{"mode",(int)nav.mode},{"wrap",nav.wrapAround},
+                        {"links",new JArray(Key(nav.selectOnLeft),Key(nav.selectOnUp),Key(nav.selectOnRight),Key(nav.selectOnDown))}};
                 if(selectable.transition==Selectable.Transition.ColorTint)
                 {
                     var colors=selectable.colors;
                     control["fade"]=Mathf.Max(0,colors.fadeDuration);
                     control["colors"]=new JArray(V(colors.normalColor*colors.colorMultiplier),V(colors.highlightedColor*colors.colorMultiplier),
-                        V(colors.pressedColor*colors.colorMultiplier),V(colors.disabledColor*colors.colorMultiplier));
+                        V(colors.pressedColor*colors.colorMultiplier),V(colors.disabledColor*colors.colorMultiplier),V(colors.selectedColor*colors.colorMultiplier));
                 }
                 else if(selectable.transition!=Selectable.Transition.None)
                     report.Warn("PS220",path,"Use Color Tint or None for standalone UI transitions.");
@@ -147,6 +225,20 @@ namespace PolySpecs.Editor
                         control["handle"]=Key(scrollbar.handleRect);control["track"]=Key(scrollbar.handleRect?scrollbar.handleRect.parent:rect);
                         events["onValueChanged"]=Callbacks(path,scrollbar.onValueChanged,scrollbar,"m_OnValueChanged");
                         break;
+                    case InputField input:
+                        TextField(path,control,events,input,input.textComponent,input.placeholder,input.text,input.characterLimit,
+                            input.readOnly,input.characterValidation.ToString(),input.lineType.ToString(),input.keyboardType,
+                            input.inputType==InputField.InputType.Password,input.asteriskChar,true,
+                            input.onValueChanged,input.onSubmit,input.onEndEdit);
+                        break;
+                    case TMP_InputField tmpInput:
+                        TextField(path,control,events,tmpInput,tmpInput.textComponent,tmpInput.placeholder,tmpInput.text,tmpInput.characterLimit,
+                            tmpInput.readOnly,tmpInput.characterValidation.ToString(),tmpInput.lineType.ToString(),tmpInput.keyboardType,
+                            tmpInput.inputType==TMP_InputField.InputType.Password,tmpInput.asteriskChar,tmpInput.onFocusSelectAll,
+                            tmpInput.onValueChanged,tmpInput.onSubmit,tmpInput.onEndEdit);
+                        events["onSelect"]=Callbacks(path,tmpInput.onSelect,tmpInput,"m_OnSelect");
+                        events["onDeselect"]=Callbacks(path,tmpInput.onDeselect,tmpInput,"m_OnDeselect");
+                        break;
                     case Dropdown dropdown:
                         control["value"]=dropdown.value;control["caption"]=Key(dropdown.captionText);
                         control["options"]=new JArray(dropdown.options.Select(o=>o.text));
@@ -166,8 +258,41 @@ namespace PolySpecs.Editor
                     control["events"]=events;ui["control"]=control;
                 }
             }
-            if(go.TryGetComponent<Mask>(out _)||go.TryGetComponent<RectMask2D>(out _))
-                report.Warn("PS222",path,"Canvas masks are not reproduced. Avoid overflow in exported panels.");
+            if(go.TryGetComponent<RectMask2D>(out var clip))
+            {
+                var p=clip.padding;
+                ui["mask"]=new JObject{{"enabled",clip.enabled},{"padding",new JArray(p.x,p.y,p.z,p.w)}};
+                if(clip.softness!=Vector2Int.zero)report.Warn("PS222",path,"RectMask2D uses a hard edge in Lens Studio.");
+                data["clip"]=true;
+            }
+            if(go.TryGetComponent<Mask>(out var mask))
+            {
+                ui["mask"]=new JObject{{"enabled",mask.enabled},{"rectOnly",true},{"show",mask.showMaskGraphic}};
+                if(mask.graphic is not Image maskImage||maskImage.sprite)
+                    report.Warn("PS222",path,"The stencil mask uses its rectangular bounds on SPECS. Use RectMask2D for rectangular viewports.");
+                data["clip"]=true;
+            }
+            if(Standalone&&go.TryGetComponent<ScrollRect>(out var scroll))
+            {
+                if(!scroll.content||Key(scroll.content)==0)
+                    report.Warn("PS225",path,"ScrollRect needs a content RectTransform in the exported hierarchy.");
+                else{
+                    var view=scroll.viewport?scroll.viewport:rect;
+                    if(Key(view)==0||scroll.content.parent!=view||scroll.content.localRotation!=Quaternion.identity||
+                        scroll.content.localScale!=Vector3.one)
+                        report.Warn("PS225",path,"Use a direct child of the viewport with identity rotation and unit scale for scrolling.");
+                    if((scroll.verticalScrollbar&&scroll.verticalScrollbarVisibility!=ScrollRect.ScrollbarVisibility.Permanent)||
+                        (scroll.horizontalScrollbar&&scroll.horizontalScrollbarVisibility!=ScrollRect.ScrollbarVisibility.Permanent))
+                        report.Warn("PS225",path,"Scrollbar auto-layout uses captured visibility and bounds.");
+                    ui["scroll"]=new JObject{
+                        {"enabled",scroll.enabled},{"content",Key(scroll.content)},{"viewport",Key(view)},
+                        {"horizontal",scroll.horizontal},{"vertical",scroll.vertical},{"bars",new JArray(Key(scroll.horizontalScrollbar),Key(scroll.verticalScrollbar))},
+                        {"movementType",(int)scroll.movementType},{"elasticity",scroll.elasticity},
+                        {"inertia",scroll.inertia},{"decelerationRate",scroll.decelerationRate},{"scrollSensitivity",scroll.scrollSensitivity},
+                        {"events",new JObject{{"onValueChanged",Callbacks(path,scroll.onValueChanged,scroll,"m_OnValueChanged")}}}};
+                    data["scroll"]=true;
+                }
+            }
             if(ui.HasValues||rect.GetComponentInParent<Canvas>(true))
             {
                 ui["anchor"]=V(rect.anchoredPosition);ui["size"]=V(rect.sizeDelta);ui["pivot"]=V(rect.pivot);

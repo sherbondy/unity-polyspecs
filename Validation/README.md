@@ -4,13 +4,16 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record seven signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record eight signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
 [Unity Play Mode](play-mode.json) exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry from three local 0.1.0 tarballs in a separate project. A verified 320,128-byte SPK and 60 Lens Studio frames | macOS Editor plus Lens Studio Simulator with native helpers |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry and [Beacon Atlas](simulator/kit-beacon.json) from three local 0.2.0 tarballs in a separate project. Verified 322,085-byte and 290,392-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported at 322,073 bytes | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Standalone text entry](simulator/keyboard.json) | Actual Lens Studio keyboard simulation, one submitted code | [Separate full-round trace](simulator/beacon-trace.json) uses injected text events |
+| [Live text entry](live-ui.json) | 3/3, Replay and a row drag with two paired Studio previews | No physical keyboard test |
 | [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
 | [Physical live game](play-to-device.json) | Orbit Foundry win and reset | One WSS tunnel run, user reported lag on the original pointers |
 | [Updated player on SPECS](play-to-device-local.json) | 3/3 with three grabs, paths toggled, both pointers and planet reported responsive | One physical session over WSS with local hand drawing |
@@ -26,6 +29,12 @@ This directory separates measured tests from compatibility estimates. Results us
 
 The [project inventory](survey.json) records lexical matches in 41 [pinned repositories](projects.lock.json). [Scene inventory](scenes.json) records serialized dependencies. These are migration aids. No coverage percentage or full-game claim can be inferred from them. See [compatibility](../Manual/Compatibility.md).
 
+## Check the project download
+
+Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene with warnings treated as errors. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
+
+The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
+
 ## Repeat local checks
 
 Use Node.js 22.12+, Python 3.10+, CMake and a C++20 compiler at the repository root.
@@ -40,6 +49,8 @@ ctest --test-dir .work/native-tests --output-on-failure
 ```
 
 For device and macOS simulator binaries set `SPECS_NDK` to the directory containing the toolchain files and run `sh Playground/Packages/com.polyspecs.bridge/Native~/build.sh`. Compare the resulting libraries to `Native~/prebuilt` before updating them.
+
+For a keyboard round trip, open Beacon Atlas in Play Mode with a **private** host built with XR text input enabled. Restrict the host to loopback. Run `node tools/live-check.mjs <private-player-project> keyboard` against your own local output. The harness runs generated code in Node, simulates a right-hand poke and keyboard driver, checks validation and replay, and rejects a full scene refresh during typing. For the native keyboard simulation follow the [UI guide](../Manual/Text.md). To regenerate the navigation fixture, run `SelectionTrials.cs`. Check the C# result, then copy only `scene.json` and `methods.js` from the directory listed in `Playground/Builds/latest-selection.txt` into `Validation/Fixtures/selection`.
 
 Open **Playground**. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
 

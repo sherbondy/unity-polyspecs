@@ -40,6 +40,16 @@ export const samples = [
         api:['SpecsCanvas','SpecsInteractor','SpecsUIFeedback'],related:'/ui/',caption:'The final waybill in Lens Studio after four deliveries.'
     },
     {
+        slug:'beacon-atlas',type:'BeaconAtlas',name:'Beacon Atlas',area:'Interface',accent:'#ac97fb',
+        summary:'Find a station on a scrolling chart and type the code to light its beacon.',
+        focus:'ScrollRect and the SPECS keyboard',unity:'beacon-unity.png',lens:'beacon-start.jpg',extra:'beacon-submitted.jpg',
+        intro:'The island has three stations to reach. Look up the name under the lighthouse, then enter the code in the field or touch a chart row. Each correct transmission lights another receiver.',
+        steps:['Find Fern on the chart. Press the three-letter code field, type LEF and confirm with Return. The first lamp should turn green.','To find Reef, drag a row up and release. Confirm that the field stays empty after a drag. Select Reef and press Send, or type BAY.','Use PNE for Juniper. After all three lamps turn green, select Replay. The chart should return to the top.'],
+        experiment:'Try this with a ray, then a fingertip. Check the mask at the top and bottom of the chart. Pinch in the middle of a row and move it before letting go. A drag should scroll without sending a code.',
+        code:'Each row is a Button inside a ScrollRect. Choose fills the InputField, Changed enables Send, and Submit checks the three-letter code. NextStation clears the field with SetTextWithoutNotify to avoid firing an extra event.',
+        api:['SpecsCanvas','SpecsUIFeedback','PlayToLens'],related:'/text-input/',caption:'After the first accepted code, the SPECS preview asks for Reef.'
+    },
+    {
         slug:'signal-garden',type:'SignalGarden',name:'Signal Garden',area:'Interaction',accent:'#d4adfc',
         summary:'Repeat a five-flower pattern and inspect hand tracking.',
         focus:'Joint poses and surface queries',unity:'garden-unity.png',lens:'garden-start.jpg',extra:'garden-joints.png',
@@ -72,8 +82,8 @@ export const samples = [
 ];
 
 export const guideGroups=[
-    ['Getting started',[['/start/','Your first Lens'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/ui/','Poke and Unity UI'],['/rendering/','Art and physics'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
+    ['Development',[['/hands/','Hands and rays'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/rendering/','Art and physics'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

@@ -36,6 +36,16 @@ namespace PolySpecs.Editor
         static readonly HashSet<int> members=new HashSet<int>();
         static readonly List<GameObject> roots=new List<GameObject>();
         static bool snapshot;
+        static readonly LiveKeyboard keyboard=new LiveKeyboard();
+        /// <summary>Allow non-sensitive single-line XR text input during Play Mode. Off by default. Rebuild the host after enabling.</summary>
+        public static bool TextInput
+        {
+            get=>SessionState.GetBool(Prefix+"textInput",false);
+            set{
+                SessionState.SetBool(Prefix+"textInput",value);
+                if(!value)keyboard.Reset(connection);
+            }
+        }
         static string problem;
         /// <summary>The active endpoint. Plain WebSocket is restricted to loopback.</summary>
         public static string Endpoint=>SessionState.GetString(Prefix+"url",Local);
@@ -149,7 +159,7 @@ namespace PolySpecs.Editor
         public static BuildReport BuildHost(string outputDirectory,bool package=true,string lensStudio=null,bool native=true,string extension=null)
         {
             if(!Enabled)throw new InvalidOperationException("Start a Play to Lens session before building its host.");
-            var options=new BuildOptions{mode=BuildMode.Live,packageId="dev.polyspecs.player",endpoint=LensEndpoint,encryptedLan=WiFi,pairingKey=WiFi?LanKey:LensKey,native=native,extension=extension??""};
+            var options=new BuildOptions{mode=BuildMode.Live,liveTextInput=TextInput,packageId="dev.polyspecs.player",endpoint=LensEndpoint,encryptedLan=WiFi,pairingKey=WiFi?LanKey:LensKey,native=native,extension=extension??""};
             if(!string.IsNullOrEmpty(lensStudio))options.lensStudio=lensStudio;
             return LensBuild.Build(outputDirectory,options,package);
         }
@@ -192,13 +202,14 @@ namespace PolySpecs.Editor
         /// <summary>Stop any connection, invalidate both keys and require a new development Lens.</summary>
         public static void RotateKeys()
         {
-            Stop();Forget();
+            Stop();TextInput=false;Forget();
         }
         static void Forget(){
             foreach(var key in new[]{"lens","unity","lanKey","lanHost","gateway"})SessionState.EraseString(Prefix+key);
         }
         static void Shutdown()
         {
+            keyboard.Reset(connection);
             connection?.Dispose();connection=null;
             LensBridge.OnSend-=Send;
             SpatialInput.Reset();tracked=null;
@@ -259,14 +270,15 @@ namespace PolySpecs.Editor
                 switch((string)m["t"])
                 {
                     case "ready":case "resync":Resync();break;
-                    case "waiting":SpatialInput.Reset();break;
+                    case "waiting":keyboard.Reset(connection);SpatialInput.Reset();break;
+                    case "text":if(keyboard.Receive(m,connection))Inputs++;break;
                     case "message":LensBridge.Receive((string)m["topic"],(string)m["value"]);break;
                     case "surface":
                         if(m["hit"] is JArray hit&&hit.Count==6)SpecsSurface.Submit(Point(hit),Point(hit,3));
                         else SpecsSurface.Clear();
                         break;
                     case "spatial":
-                        if(Application.isPlaying&&!EditorApplication.isPaused){Spatial(m);Inputs++;}
+                        if(Application.isPlaying&&!EditorApplication.isPaused){keyboard.Observe(m,epoch);Spatial(m);Inputs++;}
                         break;
                     case "input":
                         if(!Application.isPlaying||EditorApplication.isPaused)break;
@@ -319,6 +331,7 @@ namespace PolySpecs.Editor
             try
             {
                 if(snapshot||tracked==null){Snapshot();return;}
+                keyboard.Tick(connection,epoch,members);
                 bool audit=now>=nextAudit;
                 if(audit)nextAudit=now+.5;
                 if(treeChanged||audit)
@@ -364,6 +377,7 @@ namespace PolySpecs.Editor
         }
         static void Snapshot()
         {
+            keyboard.Reset(connection);
             snapshot=false;
             var report=new BuildReport();
             var scene=new SceneCompiler(new BuildOptions{mode=BuildMode.Live,textureLimit=256},report);
@@ -403,6 +417,12 @@ namespace PolySpecs.Editor
             readonly Canvas canvas;
             readonly Graphic graphic;
             readonly RawImage raw;
+            readonly Texture rawSource;
+            readonly RectMask2D clip;
+            readonly Mask mask;
+            Color crossFade=Color.white;
+            Vector4 padding;
+            int uiFlags;
             Rect lastRect,lastUv;
             float alpha=1,fill=1;
             bool canvasEnabled=true;
@@ -417,20 +437,31 @@ namespace PolySpecs.Editor
             string label; Color tint,lightColor;float intensity;
             readonly Func<JArray> readOptions;
             JArray visualOptions;
+            // BaseInputModule lazily creates a plain BaseInput when a
+            // text field first asks for IME state. This composition-only
+            // helper has no visual. Resnapshotting it dismisses the keyboard.
+            static int ComponentCount(GameObject go)
+            {
+                int count=go.GetComponentCount();
+                if(go.TryGetComponent<UnityEngine.EventSystems.BaseInput>(out var input)&&
+                    input.GetType()==typeof(UnityEngine.EventSystems.BaseInput))count--;
+                return count;
+            }
             internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog,Dictionary<int,Func<JArray>> options)
             {
                 sprites=spriteCatalog;
                 rect=t as RectTransform;group=t.GetComponent<CanvasGroup>();canvas=t.GetComponent<Canvas>();
-                graphic=t.GetComponent<Graphic>();raw=graphic as RawImage;
-                this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=t.gameObject.GetComponentCount();parent=t.parent;
+                graphic=t.GetComponent<Graphic>();raw=graphic as RawImage;rawSource=raw?raw.texture:null;
+                clip=t.GetComponent<RectMask2D>();mask=t.GetComponent<Mask>();
+                this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
-                sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.sprite:null;
+                sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.overrideSprite:null;
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
                 options.TryGetValue(id,out readOptions);
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
-                audit&&(t.gameObject.GetComponentCount()!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.sprite!=source);
+                audit&&(ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.overrideSprite!=source||raw&&raw.texture!=rawSource);
             internal JArray Change()
             {
                 var pos=t.localPosition;var scale=t.localScale;var rot=t.localRotation;
@@ -444,6 +475,17 @@ namespace PolySpecs.Editor
                 {
                     float nextAlpha=group&&group.enabled?group.alpha:1;
                     float nextFill=image?image.fillAmount:1;
+                    // Selectable transitions and Toggle fades change the
+                    // CanvasRenderer separately from Graphic.color.
+                    var nextTint=graphic?graphic.canvasRenderer.GetColor():Color.white;
+                    var nextPadding=clip?clip.padding:default;
+                    int flags=(group&&group.enabled?1:0)|(group&&group.interactable?2:0)|
+                        (group&&group.blocksRaycasts?4:0)|(group&&group.ignoreParentGroups?8:0)|
+                        ((mask?mask.enabled:clip&&clip.enabled)?16:0)|(mask&&mask.showMaskGraphic?32:0)|
+                        (graphic&&graphic.raycastTarget?64:0)|(graphic is MaskableGraphic mg&&!mg.maskable?128:0);
+                    if(nextTint!=crossFade||flags!=uiFlags||padding!=nextPadding){
+                        dirty=true;crossFade=nextTint;uiFlags=flags;padding=nextPadding;
+                    }
                     Rect nextUv=raw?raw.uvRect:default;
                     bool nextCanvas=!canvas||canvas.enabled;
                     if(lastRect!=rect.rect||alpha!=nextAlpha||fill!=nextFill||lastUv!=nextUv||canvasEnabled!=nextCanvas)
@@ -481,7 +523,8 @@ namespace PolySpecs.Editor
                 return new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
                     light?V(lightColor):null,intensity,lit,fx,fy,
                     sprite?new JArray(imageId,order):null,
-                    rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled):null,
+                    rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
+                        graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null):null,
                     raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions);
             }
         }

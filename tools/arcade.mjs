@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {fromProject} from './runtime.mjs';
 const folder=readFileSync('Playground/Builds/latest-arcade.txt','utf8').trim();
-const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab'];
+const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas'];
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex');
 const results=[];
 for(const slug of samples){

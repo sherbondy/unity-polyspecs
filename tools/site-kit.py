@@ -4,6 +4,10 @@ from hashlib import sha256
 import json
 import zipfile
 import shutil
+import sys
+
+sys.dont_write_bytecode = True
+from starter import bundle as bundle_starter
 
 ROOT = Path(__file__).resolve().parents[1]
 site = ROOT / "docs" / "dist" / "downloads"
@@ -32,7 +36,30 @@ with zipfile.ZipFile(bundle, "w") as output:
         info.create_system = 3
         output.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 digest = sha256(bundle.read_bytes()).hexdigest()
-(site / 'SHA256SUMS.txt').write_text(f"{digest}  {bundle.name}\n" + (source / "SHA256SUMS").read_text())
+checksums = f"{digest}  {bundle.name}\n" + (source / "SHA256SUMS").read_text()
+starter = bundle_starter(site, release, packages)
+checksums += f"{starter['sha256']}  {starter['file']}\n"
+# Retain the exact, already published zip and tarballs. Never re-pack or
+# overwrite a versioned URL when its build tools or manual have changed.
+previous = json.loads((ROOT / "docs" / "releases" / "archives.json").read_text())
+for version, expected in previous.items():
+    if version == release or len(version.split('.')) != 3 or not all(part.isdigit() for part in version.split('.')):
+        raise ValueError("Version collision or invalid archive")
+    old = ROOT / "docs" / "releases" / f"polyspecs-{version}.zip"
+    if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
+        raise ValueError("Unexpected published SDK archive")
+    shutil.copyfile(old, site / old.name)
+    checksums += f"{expected}  {old.name}\n"
+    with zipfile.ZipFile(old) as released:
+        sums = {line.split()[1]: line.split()[0] for line in released.read("SHA256SUMS").decode().splitlines()}
+        for package in packages:
+            name = f"{package['name']}-{version}.tgz"
+            payload = released.read(name)
+            if sha256(payload).hexdigest() != sums[name]:
+                raise ValueError("Unexpected archived package")
+            (site / name).write_bytes(payload)
+            checksums += f"{sums[name]}  {name}\n"
+(site / 'SHA256SUMS.txt').write_text(checksums)
 (site / 'packages.json').write_text(json.dumps(dict(version=release, bundle=bundle.name, bytes=bundle.stat().st_size,
-                                             sha256=digest, packages=packages), indent=2) + "\n")
+                                             sha256=digest, packages=packages, starter=starter), indent=2) + "\n")
 print("Published assets staged", bundle.name, bundle.stat().st_size)

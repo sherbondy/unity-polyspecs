@@ -1,0 +1,62 @@
+{
+  "ProjectSettings": [
+    26,
+    "f648c23c0ee9bb9d29193b5397de96d47b1d941918f72422bfc854c513abbbae"
+  ],
+  "Packages/manifest.json": [
+    1,
+    "1d27ba6fb0ecc09ed5a7ec37eb719f02e14f23903975b16d801b89a81e44d057"
+  ],
+  "Packages/packages-lock.json": [
+    1,
+    "3b4cdd52cc8a4a4f6a98b983f65d61164680932d4ff09b0bd3a8602690a9f44d"
+  ],
+  "Assets/InputSystem_Actions.inputactions": [
+    2,
+    "b91660dfe29b1404290954de884d5ed2bc5b4ecbda093fc4943041761c162038"
+  ],
+  "Assets/Settings": [
+    15,
+    "c7471f1d13629b2fe8e4143ae9cf216076d9603bf8a47b5dd3bfe4b755d508e6"
+  ],
+  "Assets/XRI": [
+    11,
+    "0e1d269a6b2afa2f8f65da0fcd59f22c4bf7685a46bf9a3180f5e303241ab4a8"
+  ],
+  "Assets/PolySpecs Arcade/Orbit Foundry": [
+    93,
+    "022598308a4a4be87bb9d9d9fdc5cb954fc8c227b6513effb1a8e3bc7550bf6c"
+  ],
+  "Assets/PolySpecs Arcade/Lantern Trail": [
+    93,
+    "18f82a9a2ee9de3ad7438fa7d4623332ee5df0ca8e51607fb7926b96e390af77"
+  ],
+  "Assets/PolySpecs Arcade/Cloud Post": [
+    37,
+    "b0ae7c0affafb3feaa1a30b32c07185dd88af914a6eb3300db77a5d55c162163"
+  ],
+  "Assets/PolySpecs Arcade/Signal Garden": [
+    57,
+    "ea3f7788b9ad88c8859e61c526843433bc29dfb26cdd2f5b3f74919b92a4ba2f"
+  ],
+  "Assets/PolySpecs Arcade/Tidepool": [
+    49,
+    "7749a1615b85f937396138850214bb279105e1fb96e9345f3fc222c345bbbf0c"
+  ],
+  "Assets/PolySpecs Arcade/Prism Relay": [
+    41,
+    "2aa7bbe88aa2903a4dd354a427cd6d5b6ff549391a2791836e55159e9bb4e743"
+  ],
+  "Assets/PolySpecs Arcade/Hand Lab": [
+    13,
+    "8d62fc5db088fca8fc412d3065ffb80baaa0c650aa6d91e5c8dbedf0e6f1a011"
+  ],
+  "Assets/PolySpecs Arcade/Beacon Atlas": [
+    27,
+    "637d87a0942d152b35a5f6b2da0cfbd95948c29712f65184b4a392d1c5726cfe"
+  ],
+  "Assets/PolySpecs Arcade.meta": [
+    1,
+    "fa077d45084a3d12dac240d92566a34b56041deda38c7a368381ac64590d563f"
+  ]
+}

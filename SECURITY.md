@@ -9,6 +9,7 @@ PolySpecs is an experimental local developer tool. Treat a Unity project, Editor
 - A WSS tunnel is a temporary public route to the **device-only** listener on 127.0.0.1 port 7569. The provider sees traffic metadata. Application frames remain encrypted between the Lens and the local relay. Keep port 7568 local, stop the tunnel before releasing its port and forget the keys. Client counts are self-reported diagnostics and provide no identity proof.
 - A separate WSS relay server is a trusted endpoint. Use TLS with valid certificates and independent high-entropy credentials. The Editor can forget a remote key locally. Revocation requires rotating the server credentials too.
 - Live traffic can include geometry, material and UI data, hand poses, world hits and named messages. Use synthetic input for shared traces. Keep user recordings, session URLs, keys and tracking data out of issue reports.
+- Live XR text input is off by default. Enable it only for non-sensitive UI tests. Keyboard requests are routed to the client whose XRI pointer pressed the field. All clients in the session can still see visible text and other scene data. A password mask does not protect information copied into a label, script, asset, message or log.
 - **Stop** preserves the session for reconnecting. **Forget keys** clears local pairing credentials. Delete the host files and remove the development Lens when finished. Build a standalone Lens for distribution.
 
 ## Artifact verification

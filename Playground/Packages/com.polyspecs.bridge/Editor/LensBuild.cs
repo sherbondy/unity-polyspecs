@@ -158,6 +158,10 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source(file));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
+            if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
+            if(live||scene?.data["clip"]!=null)js.AppendLine(Source("clipping.js"));
+            if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
+            if(scene?.data["keyboard"]!=null)js.AppendLine(Source("textInput.js")).AppendLine(Source("keyboard.js"));
             if(scene?.data["input"]!=null)js.AppendLine(Source("input.js"));
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
@@ -167,6 +171,7 @@ namespace PolySpecs.Editor
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");
             }
             if(live&&options.encryptedLan)js.AppendLine(File.ReadAllText(Path.Combine(source,"Tools~","lan.js")));
+            if(live&&options.liveTextInput)js.AppendLine(Source("keyboard.js")).AppendLine(Source("liveKeyboard.js"));
             if(live)js.AppendLine(Source("liveHands.js")).AppendLine(Source("live.js"));
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
             string library="null";

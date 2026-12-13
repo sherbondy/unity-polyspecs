@@ -1,0 +1,102 @@
+"""Package the eight reviewed Unity scenes and the exact released UPM source.
+
+Do not publish a developer checkout, manager caches or a private player.
+The scene and settings fingerprints are checked before every public build.
+"""
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
+import io
+import json
+import re
+import sys
+import tarfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = ROOT / "Playground"
+INDEX = ROOT / "tools" / "starter-files.json"
+SAMPLES = json.loads((ROOT / "Validation" / "arcade.json").read_text())
+BASE = "PolySpecsArcade/"
+EXTENSIONS = {".anim", ".asset", ".controller", ".inputactions", ".json", ".mat",
+              ".meta", ".png", ".txt", ".unity", ".wav"}
+RESTRICTED = (b"-----BEGIN PRIVATE KEY", b".trycloudflare.com", b"/Users/", b'"pairingKey":"',
+              b"POLYSPECS_LAN_KEY=", b"file:/", b"Bearer ", b"Authorization: Basic ")
+
+def allow(name, data):
+    if any(marker in data for marker in RESTRICTED):
+        raise ValueError("Unexpected local data in " + name)
+    if any(part.startswith(".") for part in PurePosixPath(name).parts) or name.startswith("/") or "\\" in name:
+        raise ValueError("Unexpected name " + name)
+    if name.endswith(".asset") and re.search(
+        rb"^\s*[\w_]*(?:password|secret|token|key|projectid|organizationid|username|keystorename|keyaliasname):[ \t]*\S",
+        data, re.I | re.M):
+        raise ValueError("Review settings for " + name)
+
+def scan():
+    files, groups = {}, {}
+    locations = ["ProjectSettings", "Packages/manifest.json", "Packages/packages-lock.json",
+                 "Assets/InputSystem_Actions.inputactions", "Assets/Settings", "Assets/XRI"]
+    locations += ["Assets/PolySpecs Arcade/" + r["scene"] for r in SAMPLES]
+    locations += ["Assets/PolySpecs Arcade.meta"]
+    for location in locations:
+        path = PROJECT / location
+        if path.is_symlink() or not path.exists():
+            raise ValueError("Invalid project path " + location)
+        items = list(path.rglob("*")) if path.is_dir() else [path]
+        if location.startswith("Assets/") and path.suffix != ".meta":
+            items.append(PROJECT / (location + ".meta"))
+        hasher, count = sha256(), 0
+        for p in sorted(items):
+            if p.is_symlink():
+                raise ValueError("Unexpected symlink " + str(p))
+            if p.is_dir() or p.name == ".DS_Store":
+                continue
+            name = p.relative_to(PROJECT).as_posix()
+            if p.suffix not in EXTENSIONS or name in files:
+                raise ValueError("Unexpected project file " + name)
+            data = p.read_bytes()
+            allow(name, data)
+            hasher.update(name.encode() + b"\0" + sha256(data).digest())
+            files[name] = data
+            count += 1
+        groups[location] = [count, hasher.hexdigest()]
+    for record in SAMPLES:
+        scene = record['scene']
+        if f"Assets/PolySpecs Arcade/{scene}/{scene}.unity" not in files:
+            raise ValueError("Missing scene " + scene)
+    return files, groups
+
+def bundle(destination, release, packages):
+    files, groups = scan()
+    expected = json.loads(INDEX.read_text())
+    if groups != expected:
+        diff = [k for k in sorted(groups.keys() | expected.keys()) if groups.get(k) != expected.get(k)]
+        raise ValueError("Review changed Unity inputs before publishing the starter: " + ", ".join(diff))
+    for pkg in packages:
+        with tarfile.open(fileobj=io.BytesIO((destination / pkg["file"]).read_bytes())) as tar:
+            for m in tar:
+                path = PurePosixPath(m.name)
+                if not m.isfile() or path.parts[0] != "package" or ".." in path.parts:
+                    raise ValueError("Unexpected archive entry " + m.name)
+                name = "Packages/" + pkg["name"] + "/" + str(path.relative_to("package"))
+                if name in files or name.lower().endswith((".spk", ".key", ".pfx", ".pem", ".log")):
+                    raise ValueError("Unexpected package file " + name)
+                files[name] = tar.extractfile(m).read()
+                allow(name, files[name])
+    for name in ["LICENSE", "THIRD_PARTY_NOTICES.md", "SECURITY.md"]:
+        files[name] = (ROOT / name).read_bytes().replace(b"](Playground/Packages/", b"](Packages/")
+    files["README.md"] = (ROOT / "Manual" / "Arcade.md").read_bytes()
+    filename = destination / f"polyspecs-arcade-{release}.zip"
+    with zipfile.ZipFile(filename, "w") as output:
+        for name, data in sorted(files.items()):
+            info = zipfile.ZipInfo(BASE + name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            output.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    return dict(file=filename.name, sha256=sha256(filename.read_bytes()).hexdigest(),
+                bytes=filename.stat().st_size, scenes=[r["scene"] for r in SAMPLES])
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--fingerprints"]:
+        raise SystemExit("Inspect the inputs then use --fingerprints. Build from tools/site-kit.py.")
+    print(json.dumps(scan()[1], indent=2))

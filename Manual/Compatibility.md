@@ -27,7 +27,10 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 | Skinning | Partial | Four largest normalized influences with Unity bind poses. Blend shape and cloth deformation require baking. |
 | Physics | Partial | Portable fixed-step collision queries and contacts for supported 2D and 3D boxes, spheres, circles and capsules. Mesh colliders use bounds. Dynamic stacking, continuous collision, mass and friction behavior can differ from PhysX and Box2D. No general joint solver. |
 | Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
-| UI | Partial | TextMesh, TMP text and world-space uGUI controls including Buttons, sliders, toggles, dropdowns and scrollbars. Check fonts and layout. No general UI Toolkit, text input or nested clipping support. |
+| UI | Partial | TextMesh, TMP text, world-space uGUI Button, Toggle, ToggleGroup, Slider, Dropdown, TMP_Dropdown and Scrollbar. Captured layout, portable dropdown artwork and font substitutions. UI Toolkit needs a separate port. |
+| [Focus and navigation](UI.md) | Partial | One active EventSystem, select and deselect events, explicit links and directional lookups. No general input module or automatic gamepad navigation. |
+| [Scrolling](Text.md) | Partial | ScrollRect drag, velocity, inertia, elasticity and permanent scrollbar links. Nested hard RectMask2D bounds clip graphics. Partly clipped text is hidden. Mask uses a rectangle. Auto-layout and stencil silhouettes differ. |
+| [Text input](Text.md) | Partial | Single-line uGUI and TMP fields, built-in filters, changes, submit and end edit. A Play to Lens build needs explicit opt-in. No live password fields. Custom validation, composition, caret rendering and device keyboards need separate checks. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
 | Input System | Partial | Common hand device controls, InputAction maps and selected built-in interactions. Unsupported composites, processors, rebinding and OpenXR controls need adapters. |

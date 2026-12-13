@@ -32,8 +32,9 @@ function document(name='orbit-foundry'){
     for(const key of ['types','init','symbols','assets','statics'])delete doc[key];
     return doc;
 }
-function client(name,studio=false){
+function client(name,studio=false,transform=null){
     const doc=document(name),sent=[],logs=[],renders=[];
+    if(transform)transform(doc);
     const socket={readyState:1,send:data=>sent.push(JSON.parse(data)),close(){this.readyState=3}};
     const scene={createSceneObject:()=>({setParent(){},getTransform:()=>({setLocalPosition(){}}),createComponent:()=>({textFill:{}}),destroy(){}})};
     const factory=runInNewContext(live+'\npolyLive',{polyMath,vec3:class{},vec4:class{},HorizontalAlignment:{},VerticalAlignment:{},
@@ -143,4 +144,38 @@ test('Wire rounding stays within 0.5 micro-units and leaves full precision avail
     assert.ok(payload.joints.every((x,i)=>Math.abs(original[i]-x)<=.000000501));
     assert.deepEqual(p.joints,original);
     assert.equal(c.state.world(c.state.map[d.index]).p.x,original[70]);
+});
+test('Live graphics mirror separate CanvasRenderer tints, masks, hit flags and group changes',()=>{
+    const c=client('beacon-atlas',true,doc=>{
+        for(const n of doc.nodes)if(n.ui){
+            delete n.ui.control;delete n.ui.scroll;
+            if(n.name==='Chart')n.ui.group={alpha:1,enabled:true,blocks:true,ignore:false,interact:true};
+        }
+        delete doc.keyboard;delete doc.scroll;
+    });
+    const {state:s}=c,node=s.find('Station Fern'),chart=s.find('Chart'),view=s.find('View');
+    const change=(n,tint,flags,padding=null)=>{
+        const row=c.change(n.id,n.p);row[3]=ar(n.s);row[2]=ar(n.q);
+        row[15]=[...n.rect,1,.5,true,tint,flags,padding];
+        return row;
+    };
+    const color=node.parts[0].color;
+    c.delta(change(node,[.6,.7,.8,.9],192),change(chart,[1,1,1,1],65),change(view,null,16,[0,2,3,4]));
+    c.frame();
+    assert.equal(node.ui.ray,true);
+    assert.equal(node.ui.maskable,false);
+    assert.equal(chart.ui.group.blocks,false);
+    assert.equal(chart.ui.group.interact,false);
+    assert.equal(view.ui.mask.component.$enabled,true);
+    assert.deepEqual(Array.from(view.ui.mask.padding),[0,2,3,4]);
+    assert.ok(Math.abs(node.parts[0].displayColor.r-.6*color.r)<1e-6);
+    assert.ok(Math.abs(node.parts[0].displayColor.a-.45*color.a)<1e-6);
+    c.delta(change(node,[1,1,1,1],0),change(chart,[1,1,1,1],78),change(view,null,0));
+    c.frame();
+    assert.equal(node.ui.ray,false);assert.equal(node.ui.maskable,true);
+    assert.equal(view.ui.mask.component.$enabled,false);
+    assert.equal(chart.components.CanvasGroup.$enabled,false);
+    assert.equal(chart.ui.group.ignore,true);
+    assert.equal(node.parts[0].displayColor.a,color.a);
+    c.bridge.close();
 });

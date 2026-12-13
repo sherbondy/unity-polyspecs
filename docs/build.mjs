@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {runtimeSource} from '../tools/runtime.mjs';
 import {guideGroups} from './content.mjs';
-import {layout,mark,home,esc,pill,icon} from './design.mjs';
+import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
 
@@ -45,8 +45,13 @@ function page(path,title,description,category,raw,wide=false){
     for(const [id,heading] of toc)index(heading,title,path+'#'+id);
     save(path,layout({path,title,description:description.slice(0,230),category,toc,body,wide}));
 }
+function starterDownload(){
+    const s=kit.starter;
+    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Eight scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
+        `<details><summary>Verify the download</summary><p>Compare the SHA-256 with the <a href="/downloads/SHA256SUMS.txt">checksum list</a>.</p>${code('shasum -a 256 '+s.file,'bash')}</details>`;
+}
 function downloads(){
-    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the seven editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
+    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the eight editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
     const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
     return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
 }
@@ -54,11 +59,16 @@ const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
-    if(path==='/install/')body=body.replace('</p>','</p>'+downloads());
-    if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/samples/','Browse samples')+'</div>');
+    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eight scenes ready to edit.</p>');
+    if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
+        .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
+        .replace('</ol>','</ol>'+figure('orbit-unity.png','Orbit Foundry in the Unity Editor. Select an object in the hierarchy to inspect the scene.')+
+            '<h2>Compare your preview</h2>'+figure('orbit-start.jpg','The three planets and their sockets in Lens Studio Preview.')+
+            '<p>All eight scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
+    if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/arcade/','Open the starter')+'</div>');
     page(path,title,description,categories[path],body);
 }
-catalogPages(page,index);
+catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
@@ -72,7 +82,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers'])licenses.push([n,'Playgroun
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install']){
+for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui']){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);

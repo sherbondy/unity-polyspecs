@@ -669,6 +669,11 @@
           "signature": "string lensStudio"
         },
         {
+          "name": "liveTextInput",
+          "kind": "Field",
+          "signature": "bool liveTextInput"
+        },
+        {
           "name": "mode",
           "kind": "Field",
           "signature": "BuildMode mode"
@@ -1003,6 +1008,11 @@
           "name": "Stop",
           "kind": "Method",
           "signature": "static void Stop()"
+        },
+        {
+          "name": "TextInput",
+          "kind": "Property",
+          "signature": "static bool TextInput { get; set; }"
         },
         {
           "name": "Tunnel",
@@ -2102,6 +2112,141 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "BeaconAtlas",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Choose",
+          "kind": "Method",
+          "signature": "void Choose(int row)"
+        },
+        {
+          "name": "ResetAtlas",
+          "kind": "Method",
+          "signature": "void ResetAtlas()"
+        },
+        {
+          "name": "Transmit",
+          "kind": "Method",
+          "signature": "void Transmit()"
+        },
+        {
+          "name": "action",
+          "kind": "Field",
+          "signature": "Text action"
+        },
+        {
+          "name": "active",
+          "kind": "Field",
+          "signature": "Color active"
+        },
+        {
+          "name": "chart",
+          "kind": "Field",
+          "signature": "ScrollRect chart"
+        },
+        {
+          "name": "codes",
+          "kind": "Field",
+          "signature": "string[] codes"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "entry",
+          "kind": "Field",
+          "signature": "InputField entry"
+        },
+        {
+          "name": "idle",
+          "kind": "Field",
+          "signature": "Color idle"
+        },
+        {
+          "name": "island",
+          "kind": "Field",
+          "signature": "Transform island"
+        },
+        {
+          "name": "lights",
+          "kind": "Field",
+          "signature": "GameObject[] lights"
+        },
+        {
+          "name": "linked",
+          "kind": "Field",
+          "signature": "int linked"
+        },
+        {
+          "name": "markers",
+          "kind": "Field",
+          "signature": "GameObject[] markers"
+        },
+        {
+          "name": "misses",
+          "kind": "Field",
+          "signature": "int misses"
+        },
+        {
+          "name": "names",
+          "kind": "Field",
+          "signature": "string[] names"
+        },
+        {
+          "name": "paper",
+          "kind": "Field",
+          "signature": "Color paper"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "Text prompt"
+        },
+        {
+          "name": "send",
+          "kind": "Field",
+          "signature": "Button send"
+        },
+        {
+          "name": "stamps",
+          "kind": "Field",
+          "signature": "Image[] stamps"
+        },
+        {
+          "name": "stations",
+          "kind": "Field",
+          "signature": "int[] stations"
+        },
+        {
+          "name": "status",
+          "kind": "Field",
+          "signature": "Text status"
+        },
+        {
+          "name": "step",
+          "kind": "Field",
+          "signature": "Text step"
+        },
+        {
+          "name": "sweep",
+          "kind": "Field",
+          "signature": "Transform sweep"
+        },
+        {
+          "name": "warning",
+          "kind": "Field",
+          "signature": "Color warning"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "CloudPost",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -3186,6 +3331,11 @@
       "family": "static class",
       "interfaces": [],
       "members": [
+        {
+          "name": "Beacon",
+          "kind": "Method",
+          "signature": "static string Beacon()"
+        },
         {
           "name": "Garden",
           "kind": "Method",

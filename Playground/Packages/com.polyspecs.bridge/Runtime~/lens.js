@@ -137,6 +137,32 @@ function polyHost(config,library,tracks,extension,handAssets) {
             }
         }
     }
+    function clipGraphic(doc,item,part,planes){
+        if(!planes){
+            if(item.clip){
+                item.visual.mesh=(item.dynamic||geometry(doc,part.mesh,part.uv)).getMesh();
+                item.clip=null;
+            }
+            return true;
+        }
+        const old=item.clip;
+        const changed=!old||old.mesh!==part.mesh||old.uv!==part.uv;
+        if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6))
+            return old.visible;
+        const source=changed?vertices(doc,part.mesh,part.uv):old.source;
+        const clipped=polyClipMesh(source,planes);
+        const info=item.clip={source,planes,mesh:part.mesh,uv:part.uv,builder:old?.builder,visible:!!clipped};
+        if(!clipped)return false;
+        const b=info.builder||(info.builder=new MeshBuilder([
+            {name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]));
+        b.topology=MeshTopology.Triangles;b.indexType=MeshIndexType.UInt16;
+        if(b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
+        if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
+        b.appendVerticesInterleaved(clipped.vertices);b.appendIndices(clipped.indices);
+        if(!b.isValid()){info.visible=false;return false}
+        b.updateMesh();item.visual.mesh=b.getMesh();
+        return true;
+    }
     function create(n,doc){
         const obj=child(root,n.name),e={obj,t:obj.getTransform(),visuals:[],parent:null,last:[]};
         entries[n.id]=e;
@@ -156,7 +182,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             e.text.size=32;
             e.text.twoSided=true;
             e.text.depthTest=true;
-            e.text.enableRichText=true;
+            e.text.enableRichText=!n.ui?.plain;
             const k=Math.max(1e-6,n.label.size*43.886/32);
             if(n.raw.ui&&n.rect){
                 const r=n.rect;
@@ -233,7 +259,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
                     item.t.setLocalPosition(new vec3(d[2],d[3],0));
                     item.last[6]=d[2];item.last[7]=d[3];
                 }
-                const enabled=n.visible&&d[4]>0&&Math.abs(d[0]*d[1])>1e-8;
+                const enabled=n.visible&&d[4]>0&&Math.abs(d[0]*d[1])>1e-8&&
+                    (!n.ui.planes&&!item.clip||clipGraphic(doc,item,part,n.ui.planes));
                 if(changed(item.last,8,enabled))item.visual.enabled=enabled;
             }else if(vis)item.visual.enabled=visible;
             const tint=part.displayColor||part.color;
@@ -285,6 +312,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const preserve=stage&&!isNull(stage)&&world&&world.doc.name===doc.name;
         const previous=preserve&&stage.getTransform();
         const oldPosition=previous&&previous.getWorldPosition(),oldRotation=previous&&previous.getWorldRotation();
+        if(world&&world.ui)world.ui.close();
         if(stage&&!isNull(stage))stage.destroy();
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);
         stage=child(null,'PolySpecs • '+doc.name);
@@ -298,7 +326,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         t.setLocalPosition(xyz(position));t.setLocalRotation(rot(view));t.setLocalScale(new vec3(doc.scale,doc.scale,doc.scale));
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{log,sync,destroy,audio,send,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
+        world=polyScene(doc,program,{log,sync,destroy,audio,send,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         log(doc.name+' ready | '+world.nodes.length+' objects | '+Object.keys(meshes).length+' meshes | '+program.length+' methods | '+(native?'NDK':'portable'));
         failed=false;return world;
     }
@@ -370,6 +398,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     event('OnResumeEvent',()=>{if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
         disposed=true;if(tracking)tracking.close();if(bridge)bridge.close();
+        if(world&&world.ui)world.ui.close();
         if(stage&&!isNull(stage))stage.destroy();
     });
     let frames=0,placementFrames=0;

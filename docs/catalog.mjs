@@ -27,6 +27,12 @@ public class TipMarker : MonoBehaviour
 }`;
 const examples={
     SpecsHands:poseExample,
+    BeaconAtlas:`// Use the same route as a tap on the Fern row.
+if (!atlas.complete && atlas.linked == 0)
+{
+    atlas.Choose(2);
+    atlas.Transmit();
+}`,
     LensBridge:`// In Update, send only when the score changes.
 LensBridge.Send("game.score", score.ToString());
 string state = LensBridge.Read("panel.state", "closed");`,
@@ -77,7 +83,7 @@ const byTitle=(a,b)=>a[0].localeCompare(b[0]);
 const groups=Object.entries(bindings).sort(byTitle);
 const typeLabel=t=>t.example?'Sample':t.editor?'Editor':t.assembly.includes('.XR')?'XR':'Runtime';
 
-export function catalogPages(page,index){
+export function catalogPages(page,index,kit){
     assert.equal(apiGroups.flatMap(([,list])=>list).length,catalog.types.length);
     assert.deepEqual(Object.keys(fixes).sort(),diagnosticIds);
     const apiTitle='C# API reference';
@@ -141,17 +147,17 @@ export function catalogPages(page,index){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Seven editable games and interaction tests. Install the samples package, then choose a scene from Tools / PolySpecs / Samples.';
-    page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/install/','Get the samples','primary')}<a href="/start/">Run your first Lens</a></div>`+
+    const sl='Sample projects',intro='Download eight editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
     for(const s of samples){
         const report=reports.find(r=>r.slug===s.slug);
         assert.ok(report?.signatureVerified,s.name);
         const body=heading(s.name,s.intro)+
-            `<div class="actions">${pill('/install/','Install samples','primary')}<a href="${apiPath(s.type)}">${s.type} API</a></div>`+
+            `<div class="actions">${pill('/arcade/','Get the project','primary')}<a href="${apiPath(s.type)}">${s.type} API</a></div>`+
             figure(s.lens,s.name+' in Lens Studio Preview.')+
-            `<h2>Open in Unity</h2><p>Save your active scene. Choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong>. Inspect the generated hierarchy and enter Play Mode.</p>`+
+            `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
             (s.extra?figure(s.extra,s.caption):'')+
@@ -166,8 +172,10 @@ export function catalogPages(page,index){
 export function validation(){
     const mode=data('play-mode'),stats=data('matrix').totals,raw=data('raw').totals,examples=data('behaviours').summary;
     const results=[
-        ['SDK installation','3 local packages','Rebuilt Orbit Foundry in a second Unity project from the public kit. Verified a 320,128-byte SPK. Lens Studio ran 60 frames with no warnings or errors.'],
+        ['SDK installation','3 local packages','Rebuilt Orbit Foundry and Beacon Atlas in a separate Unity project from the three released tarballs. Both signed packages passed verification and ran for 60 frames in Lens Studio with no warnings or errors.'],
+        ['Starter project','8 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
+        ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
         ['Physical live session','Orbit Foundry, 3/3 in three grabs','The wearer reported responsive pointers and planet motion after local rendering. No instrumented latency figure.'],
         ['Synthetic motion','64 alternating poses','Lens Studio rendered fingertip and beam positions before a server response. Separate camera-space tests exercised 32 frames.'],
@@ -178,8 +186,8 @@ export function validation(){
     ];
     const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
     const body=heading(h,summary)+
-        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and <a href="/reports/kit-install.json">installation test results</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
-        <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. Each ran for 60 scripted frames in the portable runtime. Lens Studio runs use a separate simulator binary. The package signature verifies integrity, and each test applies only to that build.</p>`+
+        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-beacon.json">Beacon Atlas</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. For each sample, a separate test ran 60 frames in the portable runtime and 60 frames in Lens Studio Simulator. The simulator uses the desktop library. See the <a href="/reports/live-ui.json">live keyboard check</a> and <a href="/reports/beacon-trace.json">standalone trace</a>. The package signature verifies integrity, and each test applies only to that build.</p>`+
         table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+
         `<p><a href="/reports/arcade.json">Download the recorded sizes and SHA-256 hashes</a>.</p>
         <h2>Upstream comparisons</h2><p>We surveyed ${survey.length} pinned repositories and indexed ${format(scenes.length)} serialized scenes. We selected a subset for isolated tests. No complete upstream game is certified by these tests.</p>`+

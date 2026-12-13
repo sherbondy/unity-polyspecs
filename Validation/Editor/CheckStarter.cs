@@ -1,0 +1,50 @@
+// Run through the Unity Pipeline in a fresh copy of the unpacked Arcade starter.
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+using System.Linq;
+using System.Collections.Generic;
+using PolySpecs.Editor;
+using BuildOptions=PolySpecs.Editor.BuildOptions;
+if(EditorApplication.isPlaying||EditorApplication.isCompiling||EditorUtility.scriptCompilationFailed||
+   SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty)
+    throw new System.Exception("Start in Edit Mode with one clean scene.");
+var packages=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
+    .Where(p=>p.name.StartsWith("com.polyspecs.")).OrderBy(p=>p.name)
+    .Select(p=>new {p.name,p.version,source=p.source.ToString()}).ToArray();
+if(packages.Length!=3||packages.Any(p=>p.source!="Embedded")||packages.Select(p=>p.version).Distinct().Count()!=1)
+    throw new System.Exception("Expected three embedded PolySpecs packages of one version.");
+var scenes=new List<object>();
+var original=SceneManager.GetActiveScene().path;
+try
+{
+    foreach(var item in EditorBuildSettings.scenes)
+    {
+        var scene=EditorSceneManager.OpenScene(item.path);
+        var go=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<Transform>(true)).ToArray();
+        var missing=go.Sum(v=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(v.gameObject));
+        var broken=new List<string>();
+        foreach(var tr in go)
+        foreach(var c in tr.GetComponents<Component>())
+        {
+            if(!c)continue;
+            using(var obj=new SerializedObject(c))
+            using(var prop=obj.GetIterator())
+                while(prop.Next(true))
+                    if(prop.propertyType==SerializedPropertyType.ObjectReference&&
+                       prop.objectReferenceValue==null&&prop.objectReferenceInstanceIDValue!=0)
+                        broken.Add(tr.name+"."+c.GetType().Name+"."+prop.propertyPath);
+        }
+        var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter",warningsAsErrors=true});
+        if(report.Failed||scene.isDirty||missing!=0||broken.Count!=0)
+            throw new System.Exception(report.scene+" "+missing+" missing scripts. "+string.Join(", ",broken.Take(15))+" "+string.Join(", ",report.issues.Select(i=>i.code)));
+        scenes.Add(new{report.scene,report.objects,report.methods,missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count});
+    }
+    return new {unity=Application.unityVersion,packages,scenes};
+}
+finally
+{
+    if(!string.IsNullOrEmpty(original)&&!SceneManager.GetActiveScene().isDirty)
+        EditorSceneManager.OpenScene(original);
+}

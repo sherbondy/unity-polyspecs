@@ -50,6 +50,19 @@ The glasses draw **SpecsPointerVisual** and **SpecsHandVisual** from each local 
 
 Unity evaluates gameplay, gesture events, XRI selection, the actual grab, UI actions, scoring and physics. A local indicator can briefly disagree with a moving target, custom filter, custom selection gesture or collider changed in the Editor. A distant relay can make a dragged planet trail the pointer. Play to Lens sends continuous pose updates at up to 30 Hz, with separate press, release and cancellation events. It draws local feedback independently of that send rate. Measure standalone performance separately.
 
+## Enable XR text input
+
+The development host leaves keyboard input off by default. Start the session, then enable **XR text input** under **Development Lens** and build a new host. In an editor script, set `PlayToLens.TextInput = true` before `BuildHost`. Use the relay from the same kit.
+
+1. Open [Beacon Atlas](Text.md). Confirm the active EventSystem uses `XRUIInputModule`.
+2. Enter Play Mode. Press the call sign field from the Lens. Selecting the field in the Unity Inspector cannot start a remote keyboard session.
+3. Type the code and submit it. The active client gets the keyboard. Unity checks the focused field, applies the change and sends the updated scene to paired clients.
+4. Uncheck **XR text input** or choose **Forget keys** when finished. The latter also stops the session and invalidates credentials.
+
+Use only non-sensitive test text. Other previews see all visible scene labels. The player rejects live edits to password and read-only fields, multiline fields and custom TMP regex or validator fields. Input is limited to 1,024 UTF-16 code units per field. A reconnect or complete scene resync ends the keyboard request. Press the field again to resume.
+
+![Three successful transmissions in a live Lens Studio preview with Unity running the game](../docs/public/images/beacon-live.jpg)
+
 ## Optional TLS relay
 
 Use **WSS relay** with a trusted server and a valid TLS certificate. The bundled Node entry point is `Playground/Packages/com.polyspecs.bridge/Tools~/relay.cjs`. Provide different random 24–128 character base64url keys for the Lens and Editor via `POLYSPECS_KEY` and `POLYSPECS_EDITOR_KEY`. Use `--host`, `--port`, `--cert` and `--key` for the listening address, port, certificate chain and private key path. In Unity enter the wss URL and the matching keys, then build a fresh host. Use short-lived credentials. The TLS relay reads session data. Rotate both credentials on the server when done.
@@ -66,6 +79,7 @@ Use **WSS relay** with a trusted server and a valid TLS certificate. The bundled
 | Connected with zero scenes | Enter Play Mode. Inspect the Unity Console for export errors. Click Resync and check the Lens logs. |
 | Paired but no input | Enter Play Mode, resume if paused and close the Hands Simulator if it drives the same hand. Confirm the rig and input module. |
 | Old geometry or materials | Try Resync. A fresh snapshot recompiles scene data. A new Lens runtime or extension requires a new host. |
+| No keyboard | Check XR text input, rebuild the host, and use the Lens to press a supported field. Check Input Framework (Text) in the project permissions. |
 | Repeated resync | Reduce scene complexity and textures. A live snapshot has a 32 MiB receiver guard. Network transfer, rendering and Editor simulation share the frame budget. |
 | Faster in standalone | Editor simulation adds network round trips. Keep latency-sensitive trials separate. Audio in live mode plays in Unity. |
 

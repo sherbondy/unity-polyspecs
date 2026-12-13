@@ -15,6 +15,7 @@ function polyMath() {
     const ar=a=>a.r!==undefined?[a.r,a.g,a.b,a.a]:a.w!==undefined?[a.x,a.y,a.z,a.w]:a.z!==undefined?[a.x,a.y,a.z]:[a.x,a.y];
     const copy=a=>{
         if(!a||typeof a!=='object'||a.$node||a.$asset)return a;
+        if(a.$type==='UI.Navigation')return {...a};
         if(a.position&&a.rotation&&!a.$type)return {position:copy(a.position),rotation:copy(a.rotation)};
         if(a.origin&&a.direction)return {origin:copy(a.origin),direction:copy(a.direction)};
         if((a.x!==undefined&&a.y!==undefined)||(a.r!==undefined&&a.g!==undefined))return Object.assign({},a);

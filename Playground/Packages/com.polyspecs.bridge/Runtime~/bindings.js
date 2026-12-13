@@ -206,7 +206,19 @@ function polyBindings(M,S) {
             type==='SpriteRenderer'&&name.endsWith('_sprite')||
             type==='Renderer'&&(name.includes('aterial')||name.includes('PropertyBlock')))
             return S.visual.call(type,name,x,args);
+        if(type==='EventSystems.EventSystem'||type==='UI.Navigation'||type==='EventSystems.BaseEventData'&&name!=='.ctor'||
+            type==='UI.Selectable'&&!['get_interactable','set_interactable','IsInteractable','Select'].includes(name)){
+            if(!S.ui?.navigation){
+                if(name==='get_current')return null;
+                if(name==='get_allSelectablesArray')return [];
+                if(name==='get_defaultNavigation')return {$type:'UI.Navigation',mode:3};
+                return 0;
+            }
+            return S.ui.navigation.call(type,name,x,args);
+        }
         if(type.startsWith('EventSystems.')){
+            if(name==='.ctor')return {$type:type,moveVector:v2(),moveDir:4,used:0};
+            if(name==='Reset'){x.used=0;return}
             if(name==='Use'){x.used=1;return}
             if(name==='IsPointerMoving')return +(x.delta.x!==0||x.delta.y!==0);
             if(name==='IsScrolling')return +(x.scrollDelta.x!==0||x.scrollDelta.y!==0);
@@ -215,9 +227,9 @@ function polyBindings(M,S) {
             if(name.startsWith('set_')){x[key]=a;return}
             return copy(x[key]);
         }
-        if(S.ui&&(type==='CanvasGroup'||type==='RectTransform'||
+        if(S.ui&&(type==='UI.ScrollRect'||type==='UI.RectMask2D'||type==='UI.Mask'||type==='CanvasGroup'||type==='RectTransform'||
             type==='UI.Button'||type==='UI.Selectable'||type==='UI.Toggle'||type==='UI.Slider'||type==='UI.Scrollbar'||
-            type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'&&name.includes('fillAmount')||name==='get_rectTransform'))
+            type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'&&name.includes('fillAmount')||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
             return S.actions.call(type,name,x,args,generic);

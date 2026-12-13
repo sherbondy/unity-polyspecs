@@ -61,8 +61,17 @@ for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),cod
 for(const sample of samples)assert(routes.has('/samples/'+sample.slug+'/'),sample.slug);
 assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length);
 const kit=json('/downloads/packages.json');
+const verified=new Set();
+for(const line of get('/downloads/SHA256SUMS.txt').trim().split('\n')){
+    const [digest,path]=line.split(/\s+/);
+    assert(/^[\w.-]+\.(tgz|zip)$/.test(path)&&!verified.has(path));
+    assert.equal(createHash('sha256').update(readFileSync(join(base,'downloads',path))).digest('hex'),digest,path);
+    verified.add(path);
+}
+for(const name of files)if(name.match(/\.(tgz|zip)$/))assert.ok(verified.has(name.slice(11)),name);
 assert.equal(kit.packages.length,3);
-for(const item of [kit,...kit.packages]){
+assert.deepEqual([...kit.starter.scenes].sort(),samples.map(s=>s.name).sort());
+for(const item of [kit,kit.starter,...kit.packages]){
     const path=join(base,'downloads',item.file||item.bundle),buf=readFileSync(path);
     assert.equal(createHash('sha256').update(buf).digest('hex'),item.sha256,path);
     assert.equal(buf.length,item.bytes);
@@ -71,7 +80,25 @@ execFileSync('python3',['-c',`
 from pathlib import Path
 import sys, io, zipfile, tarfile, json, hashlib
 folder=Path(sys.argv[1]); meta=json.loads((folder / 'packages.json').read_text())
-with zipfile.ZipFile(folder / meta['bundle']) as z:
+base='PolySpecsArcade/'
+sys.path.insert(0,'tools')
+sys.dont_write_bytecode=True
+from starter import scan, allow
+files, groups=scan()
+assert groups==json.loads(Path('tools/starter-files.json').read_text())
+with zipfile.ZipFile(folder / meta['starter']['file']) as starter, zipfile.ZipFile(folder / meta['bundle']) as z:
+    assert starter.testzip() is None
+    names=starter.namelist()
+    assert len(set(names))==len(names)
+    assert all(n.startswith(base) for n in names)
+    expected={base+f for f in files}|{base+f for f in ['LICENSE','README.md','SECURITY.md','THIRD_PARTY_NOTICES.md']}
+    for f, content in files.items():
+        assert starter.read(base+f)==content, f
+    for n in names:
+        assert not any(part.startswith('.') or part in ('Library','UserSettings','Builds','Logs') for part in Path(n).parts),n
+        assert not n.endswith(('.pem','.key','.spk','.pfx','.log')),n
+    for scene in meta['starter']['scenes']:
+        assert base+'Assets/PolySpecs Arcade/'+scene+'/'+scene+'.unity' in names,scene
     assert z.testzip() is None
     assert set(z.namelist())=={'LICENSE','README.md','SECURITY.md','THIRD_PARTY_NOTICES.md','SHA256SUMS'}|{i['file'] for i in meta['packages']}
     for item in meta['packages']:
@@ -82,6 +109,11 @@ with zipfile.ZipFile(folder / meta['bundle']) as z:
                 path=Path(f.name)
                 assert f.isfile() and path.parts[0]=='package' and '..' not in path.parts and f.name.endswith(('.spk','.pem','.log','.key','.pfx')) is False
                 data=tar.extractfile(f).read()
+                public=base+'Packages/'+item['name']+'/'+str(path.relative_to('package'))
+                expected.add(public)
+                assert starter.read(public)==data,public
+                allow(public,data)
                 assert not any(marker in data for marker in (b'-----BEGIN PRIVATE KEY',b'.trycloudflare.com',b'/Users/',b'"pairingKey":"')),f.name
+    assert expected==set(names),set(names)^expected
 `,join(base,'downloads')]);
 console.log('Verified',htmlCount-1,'pages plus 404,',links.length,'references,',screenshots,'image uses,',search.length,'search results,',files.size,'static files and all SDK hashes.');
