@@ -1,0 +1,26 @@
+{
+  "label": "canvas-space",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.canvasspace",
+  "packageSha256": "f67af7035c4dcb171611ae3620a390956bade19e795d50ad7b578b9300334b3b",
+  "scriptSha256": "032471eccdcad414eddd2bb7d27dd1d78aae5d8ad0db4a334c087e727d54f23b",
+  "packageBytes": 348048,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 2 meshes | 6 methods | NDK",
+    "Canvas utilities, event cameras and native drag outside board PASS",
+    "60 frames | 6 objects"
+  ]
+}

@@ -8,6 +8,11 @@ function polyUI(M,S){
         if(on)graphics.add(n);else graphics.delete(n);
         if(on&&n.ui.ray)rayTargets.add(n);else rayTargets.delete(n);
     }
+    function target(n,on){
+        if(!n?.ui||n.ui.ray===!!on)return;
+        n.ui.ray=!!on;
+        if(on&&S.active(n))rayTargets.add(n);else rayTargets.delete(n);
+    }
     let menu=null,order=0,lastRay=null;
     const at=id=>S.map[id];
     const text=S.doc.keyboard&&typeof polyTextInput!=='undefined'?polyTextInput(S,usable):null;
@@ -54,6 +59,7 @@ function polyUI(M,S){
             S.attach(n,'CanvasGroup').$enabled=u.group.enabled!==false;
         }
         if(u.allowOff!==undefined)S.attach(n,'UI.ToggleGroup');
+        if((u.ray!==undefined||u.renderer)&&!n.components.CanvasRenderer)S.attach(n,'CanvasRenderer');
         if(u.ray!==undefined){
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
@@ -74,6 +80,7 @@ function polyUI(M,S){
     }
     function hydrate(n,remap){
         const map=id=>remap&&remap[id]||id;
+        if(n.ui?.eventCamera)n.ui.eventCamera=map(n.ui.eventCamera);
         if(navigation)navigation.hydrate(n,map);
         if(n.scroll){listeners(n.scroll,remap);scrolling.hydrate(n.scroll,map)}
         const c=n.control;if(!c)return;
@@ -94,13 +101,14 @@ function polyUI(M,S){
         return null;
     }
     function allowed(n,key){
+        let ignore=false;
         for(let p=n;p;p=at(p.parent)){
             if(!p.ui)continue;
             if(p.ui.canvas&&!p.components.Canvas.$enabled)return false;
             const group=p.ui.group;
-            if(group&&p.components.CanvasGroup.$enabled){
+            if(!ignore&&group&&p.components.CanvasGroup.$enabled){
                 if(!group[key])return false;
-                if(group.ignore)break;
+                if(group.ignore)ignore=true;
             }
         }
         return true;
@@ -196,9 +204,36 @@ function polyUI(M,S){
         else if(c.options){if(menu&&menu.owner===c)hide();else show(c)}
         else if(c.owner){const owner=c.owner;hide();set(owner,c.index)}
     }
-    function local(n,point){const w=S.world(n);return w.nonuniform?S.project(n,point,true):div(rotate(inv(w.q),sub(point,w.p)),w.s)}
+    // Build a dual basis from the actual surface. Inverting TRS from
+    // lossyScale loses shear, and localScale.z may be zero on a valid UI quad.
+    // Keep this snapshot only while all local and ancestor transforms match.
+    function hitPlane(n,w){
+        const cached=n.hitPlane;
+        if(cached&&cached.world===w)return cached;
+        let normal=rotate(w.q,v(0,0,1)),x,y;
+        if(w.nonuniform){
+            const a=S.project(n,v(1,0,0),false,true),b=S.project(n,v(0,1,0),false,true);
+            const area=M.cross(a,b),squared=dot(area,area);
+            if(!(squared>0))return n.hitPlane={world:w,empty:true};
+            x=scale(M.cross(b,area),1/squared);
+            y=scale(M.cross(area,a),1/squared);
+            normal=scale(area,(dot(area,normal)<0?-1:1)/Math.sqrt(squared));
+        }else{
+            if(!w.s.x)return n.hitPlane={world:w,empty:true};
+            x=rotate(w.q,v(1/w.s.x,0,0));y=rotate(w.q,v(0,1/w.s.y,0));
+        }
+        return n.hitPlane={world:w,normal,x,y};
+    }
+    function local(n,point){
+        const w=S.world(n),plane=hitPlane(n,w);
+        if(plane.empty)return v(Infinity,Infinity,0);
+        const p=sub(point,w.p);
+        return v(dot(p,plane.x),dot(p,plane.y),dot(p,plane.normal));
+    }
     function project(n,ray,tip){
-        const w=S.world(n),normal=rotate(w.q,v(0,0,1));
+        const w=S.world(n),plane=hitPlane(n,w);
+        if(plane.empty)return null;
+        const normal=plane.normal;
         if(tip){
             const d=dot(normal,sub(w.p,tip));
             return {point:add(tip,scale(normal,d)),depth:Math.abs(d),signed:d,normal};
@@ -226,19 +261,37 @@ function polyUI(M,S){
     }
     function intersect(ray,tip,range,mask,trackedOnly){
         let best=null;
+        const origin=tip||ray.origin,direction=ray?.direction;
         for(const n of rayTargets){
-            if(!n.ui.ray||!n.visible||!(mask&(1<<n.layer))||!allowed(n,'blocks'))continue;
-            if(trackedOnly&&!trackedCanvas(n))continue;
-            const p=project(n,ray,tip);
-            if(!p||p.depth>range+.00001)continue;
+            if(!n.ui.ray||!n.visible||n.ui.cull||!(mask&(1<<n.layer)))continue;
+            const w=S.world(n),plane=hitPlane(n,w);
+            if(plane.empty)continue;
+            const k=plane.normal;
+            const denominator=tip?1:direction.x*k.x+direction.y*k.y+direction.z*k.z;
+            if(denominator<=.00001)continue;
+            const ox=origin.x-w.p.x,oy=origin.y-w.p.y,oz=origin.z-w.p.z;
+            const d=-(ox*k.x+oy*k.y+oz*k.z)/denominator;
+            if(!tip&&d<0)continue;
+            const depth=tip?Math.abs(d):d;
+            if(!Number.isFinite(depth)||depth>range+.00001||best&&depth>best.depth+.00001)continue;
+            const axis=tip?k:direction;
+            const px=ox+d*axis.x,py=oy+d*axis.y,pz=oz+d*axis.z;
+            const r=n.rect,pad=n.ui.hitPadding;
+            // Boundaries are inclusive. Allow only roundoff in local units.
+            const x=plane.x,lx=x.x*px+x.y*py+x.z*pz,ex=1e-9*(1+Math.abs(r[2]));
+            if(lx<r[0]+(pad?pad[0]:0)-ex||lx>r[0]+r[2]-(pad?pad[2]:0)+ex)continue;
+            const y=plane.y,ly=y.x*px+y.y*py+y.z*pz,ey=1e-9*(1+Math.abs(r[3]));
+            if(ly<r[1]+(pad?pad[1]:0)-ey||ly>r[1]+r[3]-(pad?pad[3]:0)+ey)continue;
+            // Most graphics miss. Canvas groups, event ownership and nested
+            // mask checks only affect a point inside the padded rectangle.
+            if(!allowed(n,'blocks')||trackedOnly&&!trackedCanvas(n))continue;
             const filter=panelOf(n)?.space&&S.doc.panelInput;
-            if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||p.depth>filter.range))continue;
-            const atPoint=local(n,p.point),r=n.rect;
-            if(atPoint.x<r[0]||atPoint.y<r[1]||atPoint.x>=r[0]+r[2]||atPoint.y>=r[1]+r[3])continue;
-            if(clipping&&!clipping.contains(n,p.point))continue;
+            if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||depth>filter.range))continue;
+            const point=v(w.p.x+px,w.p.y+py,w.p.z+pz);
+            if(clipping&&!clipping.contains(n,point))continue;
             if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner)continue;
-            if(!best||p.depth<best.depth-.00001||Math.abs(p.depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
-                best={n,depth:p.depth,point:p.point,signed:p.signed,normal:p.normal,control:parentControl(n)};
+            if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
+                best={n,depth,point,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
         }
         return best;
     }
@@ -295,8 +348,12 @@ function polyUI(M,S){
             pressPosition:v2(),scrollDelta:v2(),clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,
             pointerEnter:null,pointerPress:null,pointerDrag:null,rawPointerPress:null,pointerClick:null,
             pointerPressRaycast:{gameObject:null,worldPosition:v(),worldNormal:v(),screenPosition:v2(),distance:0}});
-        const next=path(hit?.n),cam=at(S.doc.camera);
-        const projected=hit&&cam?S.call('Camera','WorldToScreenPoint',S.component(cam,'Camera'),[hit.point]):null;
+        const next=path(hit?.n),cam=at(S.doc.camera),space=S.canvasSpace;
+        const plane=hit?.n||p.drag;
+        const point=hit?.point||space&&p.drag&&(ray||tip)&&project(p.drag,ray,tip)?.point;
+        data.enterEventCamera=hit&&space?space.eventCamera(hit.n):null;
+        const projected=point&&space?space.pointer(plane,point,hit?data.enterEventCamera:data.pressEventCamera):
+            hit&&cam?S.call('Camera','WorldToScreenPoint',S.component(cam,'Camera'),[hit.point]):null;
         const xy=projected?v2(projected.x,projected.y):input.Viewport?
             v2(input.Viewport.x*S.call('Screen','get_width',null,[]),input.Viewport.y*S.call('Screen','get_height',null,[])):data.position||v2();
         data.delta=data.position?v2(xy.x-data.position.x,xy.y-data.position.y):v2();
@@ -328,6 +385,7 @@ function polyUI(M,S){
             data.clickCount=p.last===p.press&&S.time.unscaledTime-data.clickTime<.3?data.clickCount+1:1;
             p.last=p.press;data.clickTime=S.time.unscaledTime;
             data.pressPosition=xy;data.pointerPressRaycast=data.pointerCurrentRaycast;
+            data.pressEventCamera=data.enterEventCamera;
             data.pointerPress=gameObject(p.press);data.pointerClick=gameObject(clickTarget);
             data.rawPointerPress=gameObject(next[0]);data.pointerDrag=gameObject(p.drag);
             data.useDragThreshold=1;data.dragging=0;data.eligibleForClick=1;
@@ -465,26 +523,75 @@ function polyUI(M,S){
             }
         }
     }
-    function display(n){
-        const u=n.ui,r=n.rect,base=u.base||r;
-        let tint=u.tint||[1,1,1,1],alpha=u.checked===false?0:tint[3];
-        for(let p=n;p;p=at(p.parent))if(p.ui){
-            if(p.ui.canvas&&!p.components.Canvas.$enabled)alpha=0;
-            if(p.ui.group&&p.components.CanvasGroup.$enabled)alpha*=p.ui.group.alpha;
+    const white=[1,1,1,1],fades=new Set();
+    let paintPass=0;
+    // Group opacity is independent of Graphic.color and of the renderer
+    // tint. Share it between siblings for one read-only canvas refresh.
+    function hierarchy(n){
+        if(!n)return 1;
+        if(n.paintPass===paintPass)return n.paintAlpha;
+        const u=n.ui,group=u?.group,enabled=group&&n.components.CanvasGroup.$enabled;
+        const parent=at(n.parent);
+        let opacity=hierarchy(parent);
+        if(clipping)n.clipAncestor=parent?.ui?.mask?.component.$enabled?parent:parent?.clipAncestor;
+        if(opacity<0||u?.canvas&&!n.components.Canvas.$enabled)opacity=-1;
+        else if(enabled)opacity=group.ignore?group.alpha:group.alpha*opacity;
+        n.paintPass=paintPass;
+        return n.paintAlpha=opacity;
+    }
+    function inherited(n){
+        let value=1;
+        for(let p=n;p;p=at(p.parent)){
+            const g=p.ui?.group;
+            if(g&&p.components.CanvasGroup.$enabled){
+                value*=g.alpha;
+                if(g.ignore)break;
+            }
         }
-        const mix=c=>color(c.r*tint[0],c.g*tint[1],c.b*tint[2],c.a*alpha);
-        if(n.label)n.label.displayColor=mix(n.label.color);
-        if(n.parts)for(const part of n.parts)part.displayColor=mix(part.color);
+        return value;
+    }
+    function animateTint(n){
+        const u=n.ui,f=u.transition;
+        if(!f||n.dead||!S.active(n)){
+            fades.delete(n);u.transition=null;return;
+        }
+        if(f.frame===S.time.frameCount)return;
+        f.frame=S.time.frameCount;
+        f.elapsed+=f.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime;
+        const t=clamp(f.elapsed/f.duration);
+        if(t>=1){u.tint=f.to;u.transition=null;fades.delete(n);return}
+        u.tint=f.from.map((x,i)=>x+(f.to[i]-x)*t);
+    }
+    function fade(n,to,duration,unscaled){
+        const u=n.ui,from=u.tint||white;
+        if(!(duration>0)||!S.active(n)||from.every((v,i)=>v===to[i])){
+            u.tint=to;u.transition=null;fades.delete(n);return;
+        }
+        u.transition={from,to,duration,elapsed:0,unscaled,frame:-1};
+        fades.add(n);animateTint(n);
+    }
+    function tintGraphic(item,tint,alpha){
+        const raw=item.color,prior=item.displayColor;
+        const r=raw.r*tint[0],g=raw.g*tint[1],b=raw.b*tint[2],a=raw.a*alpha;
+        if(!prior||prior.r!==r||prior.g!==g||prior.b!==b||prior.a!==a)item.displayColor=color(r,g,b,a);
+    }
+    function display(n){
+        const u=n.ui,r=n.rect,base=u.base||r,tint=u.tint||white;
+        const opacity=hierarchy(n);
+        let alpha=u.checked===false||u.cull?0:tint[3]*Math.max(0,opacity);
         if(n.parts){
             const dx=u.fillMethod===0&&u.fillOrigin===1?r[2]*(1-u.fill):0;
             const dy=u.fillMethod===1&&u.fillOrigin===1?r[3]*(1-u.fill):0;
             const sx=r[2]*(u.fillMethod===0?u.fill:1)/(base[2]||1),sy=r[3]*(u.fillMethod===1?u.fill:1)/(base[3]||1);
-            u.draw=[sx,sy,r[0]-base[0]*sx+dx,r[1]-base[1]*sy+dy,alpha];
+            const d=u.draw||(u.draw=[]);
+            d[0]=sx;d[1]=sy;d[2]=r[0]-base[0]*sx+dx;d[3]=r[1]-base[1]*sy+dy;d[4]=alpha;
         }
         if(clipping&&!clipping.display(n)){
-            if(n.label)n.label.displayColor.a=0;
+            alpha=0;
             if(u.draw)u.draw[4]=0;
         }
+        if(n.label)tintGraphic(n.label,tint,alpha);
+        if(n.parts)for(const part of n.parts)tintGraphic(part,tint,alpha);
     }
     function refresh(){
         if(S.layout)S.layout.flush();
@@ -495,14 +602,13 @@ function polyUI(M,S){
             const n=at(c.target);
             if(!n||!n.ui||!c.config.colors)continue;
             const state=!usable(c)?3:slots.some(p=>p.capture===c)?2:navigation?.selected(c)&&c.config.colors[4]?4:slots.some(p=>p.hover===c)||text&&text.focused(c)?1:0;
-            const target=c.config.colors[state];
-            if(!c.config.fade||!n.ui.tint)n.ui.tint=target;
-            else {
-                if(c.colorState!==state){c.colorState=state;c.fromTint=n.ui.tint;c.fade=0}
-                c.fade=clamp((c.fade||0)+S.time.unscaledDeltaTime/c.config.fade);
-                n.ui.tint=c.fade===1?target:target.map((k,i)=>c.fromTint[i]+(k-c.fromTint[i])*c.fade);
-            }
+            if(c.colorState===state&&c.tintTarget===n)continue;
+            const prior=c.colorState;
+            c.colorState=state;c.tintTarget=n;
+            fade(n,c.config.colors[state],prior==null?0:c.config.fade,true);
         }
+        for(const n of fades)animateTint(n);
+        paintPass++;
         S.readSpace(displayAll);
     }
     function displayAll(){
@@ -520,11 +626,46 @@ function polyUI(M,S){
             if(menu&&menu.owner===n.control)hide();
             for(const p of slots)if(p.hover===n.control||p.capture===n.control)cancel(p);
         }
-        graphics.delete(n);rayTargets.delete(n);
+        graphics.delete(n);rayTargets.delete(n);fades.delete(n);
         const i=interactors.indexOf(n.pointer);if(i!==-1)interactors.splice(i,1);
     }
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
+        if(type==='CanvasRenderer'){
+            const tint=u.tint||white;
+            switch(name){
+                case 'get_cull':return +!!u.cull;
+                case 'set_cull':u.cull=!!a;return;
+                case 'GetColor':return color(tint[0],tint[1],tint[2],tint[3]);
+                case 'SetColor':u.tint=args.length===4?args.slice():M.ar(a);return;
+                case 'GetAlpha':return tint[3];
+                case 'SetAlpha':u.tint=[tint[0],tint[1],tint[2],a];return;
+                case 'GetInheritedAlpha':return inherited(n);
+            }
+        }
+        if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
+            if(name==='get_canvasRenderer')return n.components.CanvasRenderer||null;
+            if(name==='GetPixelAdjustedRect')return S.canvasSpace?S.canvasSpace.pixelRect(n):{x:n.rect[0],y:n.rect[1],width:n.rect[2],height:n.rect[3]};
+            if(name==='CrossFadeColor'||name==='CrossFadeAlpha'){
+                const current=u.tint||white,alpha=name==='CrossFadeAlpha'||args[3];
+                const rgb=name==='CrossFadeColor'&&(args.length<5||args[4]);
+                if(!alpha&&!rgb)return;
+                const to=rgb?M.ar(a):current.slice();
+                to[3]=alpha?(name==='CrossFadeAlpha'?a:a.a):current[3];
+                fade(n,to,args[1],args[2]);
+                return;
+            }
+            if(name==='get_canvas'){
+                for(let p=n;p;p=at(p.parent))if(p.ui?.canvas&&p.components.Canvas.$enabled)return p.components.Canvas;
+                return null;
+            }
+            if(name==='get_raycastTarget')return +!!u.ray;
+            if(name==='set_raycastTarget')return target(n,a);
+            if(name==='get_raycastPadding')return u.hitPadding?vec(u.hitPadding):M.q(0,0,0,0);
+            if(name==='set_raycastPadding'){u.hitPadding=[a.x,a.y,a.z,a.w];return}
+            if(name==='get_maskable')return +(u.maskable!==false);
+            if(name==='set_maskable'){u.maskable=!!a;return}
+        }
         if(type==='UI.ColorBlock'){
             if(name==='get_defaultColorBlock')return colorBlock(null);
             const key=name.slice(4);
@@ -599,5 +740,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,tick,refresh,visibility,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {attach,hydrate,tick,refresh,visibility,target,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

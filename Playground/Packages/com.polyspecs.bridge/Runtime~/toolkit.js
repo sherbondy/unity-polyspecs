@@ -755,7 +755,7 @@ function polyToolkit(M,S){
             case 'get_visible':return +!read(x,'visibility');
             case 'set_visible':return write(x,'visibility',+!a);
             case 'get_pickingMode':return +x.ignore;
-            case 'set_pickingMode':x.ignore=!!a;if(x.node)x.node.ui.ray=!!x.node.control&&!x.ignore;dirty(x);return;
+            case 'set_pickingMode':x.ignore=!!a;if(x.node)S.ui.target(x.node,!!x.node.control&&!x.ignore);dirty(x);return;
             case 'AddToClassList':case 'RemoveFromClassList':case 'ToggleInClassList':case 'EnableInClassList':{
                 const add=name==='AddToClassList'||name==='ToggleInClassList'&&!x.classes.has(a)||name==='EnableInClassList'&&b;
                 if(add)x.classes.add(a);else x.classes.delete(a);

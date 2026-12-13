@@ -49,4 +49,12 @@ A simulator cannot judge comfort or physical safety. For a first device session,
 
 The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](/reports/xr-hand-visualizer.json) with the [Gestures replay](/reports/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) record the user-observed improvement in the smaller mesh test. The full Gestures scene still needs performance work on glasses.
 
+### Compare hand update costs
+
+The same two scripted hands open, curl and recover after one hand briefly disappears. In three alternating runs per version, the median time per translated frame fell from **24.8 to 17.8 ms** in Gestures and **11.2 to 7.3 ms** in HandVisualizer. Each run measured 120 ticks on the same Mac. The chart reports the middle result of three medians and the middle result of three 95th percentiles.
+
+Both builds kept 50 visible joint lines. Gestures retained 690 active objects, 219 enabled mesh visuals and 68 text elements at the checkpoint. Each build ran both phases of XR Hands. The new runtime shares read-only joint calculations, redraws straight links with fewer intermediate values, and reuses canvas projections until a transform changes. [Inspect all 12 runs](/reports/hand-frames.json).
+
+These are CPU measurements inside the translated scene tick in Lens Studio Simulator. They include synchronous drawing calls. They exclude acquiring the camera image, generating sensor poses, GPU completion and display latency. The original full scene felt slow to a wearer. The updated full scene still needs an on-device test. Use **Hand Lab** to check physical alignment before enabling extensive debug UI.
+
 The SPECS input path supplies 21 tracked landmarks per hand. PolySpecs estimates the palm and four metacarpals to populate 26 XR Hands slots. Use **Estimates** in Hand Lab to inspect those positions and check tracking flags before using the joints in a custom gesture.

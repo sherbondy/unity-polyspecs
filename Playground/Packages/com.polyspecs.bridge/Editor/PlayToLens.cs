@@ -434,7 +434,7 @@ namespace PolySpecs.Editor
             readonly RectMask2D clip;
             readonly Mask mask;
             Color crossFade=Color.white;
-            Vector4 padding;
+            Vector4 padding,hitPadding;
             int uiFlags;
             Rect lastRect,lastUv;
             float alpha=1,fill=1;
@@ -505,12 +505,14 @@ namespace PolySpecs.Editor
                     // CanvasRenderer separately from Graphic.color.
                     var nextTint=graphic?graphic.canvasRenderer.GetColor():Color.white;
                     var nextPadding=clip?clip.padding:default;
+                    var nextHitPadding=graphic?graphic.raycastPadding:default;
                     int flags=(group&&group.enabled?1:0)|(group&&group.interactable?2:0)|
                         (group&&group.blocksRaycasts?4:0)|(group&&group.ignoreParentGroups?8:0)|
                         ((mask?mask.enabled:clip&&clip.enabled)?16:0)|(mask&&mask.showMaskGraphic?32:0)|
-                        (graphic&&graphic.raycastTarget?64:0)|(graphic is MaskableGraphic mg&&!mg.maskable?128:0);
-                    if(nextTint!=crossFade||flags!=uiFlags||padding!=nextPadding){
-                        dirty=true;crossFade=nextTint;uiFlags=flags;padding=nextPadding;
+                        (graphic&&graphic.raycastTarget?64:0)|(graphic is MaskableGraphic mg&&!mg.maskable?128:0)|
+                        (graphic&&graphic.canvasRenderer.cull?256:0);
+                    if(nextTint!=crossFade||flags!=uiFlags||padding!=nextPadding||hitPadding!=nextHitPadding){
+                        dirty=true;crossFade=nextTint;uiFlags=flags;padding=nextPadding;hitPadding=nextHitPadding;
                     }
                     Rect nextUv=raw?raw.uvRect:default;
                     bool nextCanvas=!canvas||canvas.enabled;
@@ -572,7 +574,8 @@ namespace PolySpecs.Editor
                     light?V(lightColor):null,intensity,lit,fx,fy,
                     sprite?new JArray(imageId,order,deform,(int)drawMode,spriteSize.x,spriteSize.y,(int)tileMode,threshold):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
-                        graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null):null,
+                        graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null,
+                        graphic&&hitPadding!=Vector4.zero?new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w):null):null,
                     raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState,particleState,blendWeights==null?null:new JArray(blendWeights));
             }
         }

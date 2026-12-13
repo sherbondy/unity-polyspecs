@@ -649,14 +649,15 @@ function polyInteraction(M,S){
         if(tracked?m.show:m.hide)m.renderer.$node.visible=tracked;
     }
     function applySkeleton(rig,source){
-        const wrist=S.spatial.trackingPose(source,0);
-        if(!wrist)return;
+        const hand=S.spatial.readHand(source);
+        if(!hand)return;
+        const wrist=hand[0];
         let base=wrist;
         // Palm and each metacarpal start a chain at the wrist. Missing input
         // joints leave their transform untouched, as in XRHandSkeletonDriver.
         for(let id=0;id<26;id++){
             if(id===1||id===2||id%5===1)base=wrist;
-            const t=S.spatial.trackingPose(source,id);
+            const t=hand[id];
             if(!t)continue;
             const node=rig.joints[id];
             if(node&&!node.dead){

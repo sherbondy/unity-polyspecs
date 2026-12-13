@@ -13,11 +13,18 @@ function polyHandShapes(M,S) {
         if(dot(cross(before,after),rotate(b.rotation,v(1)))<0)return 180;
         return 180-angle(before,after);
     }
-    function calculate(side,finger,requested){
+    // The debug UI and gesture recognizers can ask for the same calibrated
+    // shape in Dynamic and BeforeRender. A new pose array, calibration or
+    // requested bit mask always gets a fresh calculation.
+    const prior=[null,[],[]];
+    function sample(side,finger,requested){
+        const hand=S.spatial.readHand(side),limits=xr.limits?.[finger];
+        if(!hand||!limits)return {types:0,values:[0,0,0,0,0]};
+        const last=prior[side][finger];
+        if(last&&last.hand===hand&&last.limits===limits&&last.requested===requested)return last.result;
         const result={types:0,values:[0,0,0,0,0]};
-        if(!S.spatial.tracked(side)||!xr.limits||!xr.limits[finger])return result;
-        const limits=xr.limits[finger];
-        const read=id=>S.spatial.trackingPose(side,id);
+        prior[side][finger]={hand,limits,requested,result};
+        const read=id=>hand[id];
         const set=(i,value)=>{
             if(!Number.isFinite(value))return;
             result.types|=1<<i;result.values[i]=clamp(value);
@@ -59,6 +66,10 @@ function polyHandShapes(M,S) {
         }
         return result;
     }
+    function calculate(side,finger,requested){
+        const r=sample(side,finger,requested);
+        return {types:r.types,values:r.values.slice()};
+    }
     // Serialized inline gesture fields use Unity's m_ names. Imported
     // XRHandShape/XRHandPose assets use compact data from HandAssetCompiler.
     const field=(obj,k)=>k in obj?obj[k]:obj['m_'+k[0].toUpperCase()+k.slice(1)];
@@ -66,7 +77,7 @@ function polyHandShapes(M,S) {
         const targets=rule.targets||(rule.m_Targets||[]).map(t=>({shapeType:t.m_ShapeType,
             desired:t.m_Desired,lowerTolerance:t.m_LowerTolerance,upperTolerance:t.m_UpperTolerance}));
         const request=targets.reduce((mask,r)=>mask|1<<r.shapeType,0);
-        const data=calculate(side,field(rule,'fingerID'),request);
+        const data=sample(side,field(rule,'fingerID'),request);
         return targets.every(r=>{
             const x=data.values[r.shapeType];
             return !!(data.types&1<<r.shapeType)&&x>=r.desired-r.lowerTolerance&&x<=r.desired+r.upperTolerance;
@@ -101,7 +112,7 @@ function polyHandShapes(M,S) {
     }
     function matches(asset,side,override=null){
         if(!S.spatial.tracked(side)||!asset)return false;
-        if(asset.handShape)return matches(asset.handShape,side)&&orientation(asset.relativeOrientation,S.spatial.trackingPose(side,0),side,override);
+        if(asset.handShape)return matches(asset.handShape,side)&&orientation(asset.relativeOrientation,S.spatial.readHand(side)?.[0],side,override);
         return !!asset.fingerShapeConditions&&asset.fingerShapeConditions.every(c=>condition(c,side));
     }
     function call(type,name,x,args){

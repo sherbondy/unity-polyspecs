@@ -216,10 +216,10 @@ function polyLayout(M,S){
         if(name==='get_rect')return {x:r[0],y:r[1],width:r[2],height:r[3]};
         if(name==='GetLocalCorners'||name==='GetWorldCorners'){
             if(!a||a.length<4)return;
-            const world=name==='GetWorldCorners'?S.world(n):null;
+            const world=name==='GetWorldCorners';
             for(let i=0;i<4;i++){
                 const p=v(r[0]+(i>=2?r[2]:0),r[1]+(i===1||i===2?r[3]:0),0);
-                a[i]=world?add(world.p,rotate(world.q,mul(world.s,p))):p;
+                a[i]=world?S.project(n,p):p;
             }
             return;
         }

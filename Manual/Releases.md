@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.10.0 · XR Hands and Unity UI
+
+**When upgrading**, rebuild standalone projects and Play to Lens together. The player now carries hit padding and renderer culling. Camera rays start at the near clipping plane. Recheck custom distance limits, especially where an object sits close to the camera.
+
+- [Compare both XR Hands samples](Rig.md#compare-hand-update-costs) over 1,440 measured ticks. In Lens Studio Simulator, Gestures used 28% less median CPU time and HandVisualizer used 35% less. Physical performance still needs a new test.
+- [Drag a marker outside its panel](UI.md#drag-beyond-a-button) using the translated C# event handlers. This release adds RectTransformUtility queries, pixel adjustment, layout flips, press and hover cameras, and signed raycast padding. Tilted and scaled panels keep their own local coordinate system.
+- Added [renderer opacity, culling and independent fades](UI.md#keep-feedback-visible). Scaled fades pause with gameplay. A nested CanvasGroup can ignore ancestor opacity.
+- The compiler now distinguishes reference loads from value copies. The runtime revisits dormant `Start` callbacks on creation and activation, shares pose calculations during a hand update and draws two-point ribbons with fewer calculations. No reduction in update phases is required.
+
 ## 0.9.0 · Wheel suspension, contact rules and Dusk Rally
 
 **When upgrading**, rebuild standalone Lenses and rerun timed interactions. The default fixed step now preserves Unity’s project value when the volume requests the same frequency. An exact-threshold timer can move by one tick. Existing overrides at different rates still apply.

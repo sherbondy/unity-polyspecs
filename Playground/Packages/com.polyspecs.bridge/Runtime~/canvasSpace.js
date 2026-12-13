@@ -1,0 +1,168 @@
+// RectTransformUtility and Canvas. XR hit points occupy Unity world space.
+// An overlay instead reports pixel coordinates even though its Lens surface
+// is a world panel. Convert at the API boundary, never in the tracked rig.
+function polyCanvasSpace(M,S){
+    const {v,v2,add,sub,scale,dot,rotate}=M;
+    const parent=n=>S.map[n.parent],cam=n=>n?.components.Camera||null;
+    const size=()=>v2(S.screen.width,Math.round(S.screen.width/(S.doc.aspect||1.5)));
+    function nearest(n,top=false){
+        let found=null;
+        for(;n;n=parent(n))if(n.ui?.canvas&&n.components.Canvas.$enabled){
+            found=n;
+            if(!top)return n;
+        }
+        return found;
+    }
+    function eventCamera(n){
+        const root=nearest(n,true);
+        if(root?.ui.screen&&!root.ui.screenCamera)return null;
+        if(root?.ui.eventCamera)return cam(S.map[root.ui.eventCamera]);
+        return cam(S.map[S.doc.camera]);
+    }
+    function canvas(n,name,value){
+        const root=nearest(n,true)||n,u=root.ui;
+        const local=n.ui;
+        switch(name){
+            case 'get_rootCanvas':return root.components.Canvas;
+            case 'get_isRootCanvas':return +(root===n);
+            case 'get_renderMode':return u.screen?u.screenCamera?1:0:2;
+            case 'get_worldCamera':return cam(S.map[local.eventCamera]);
+            case 'set_worldCamera':local.eventCamera=value?.$node?.id||0;return;
+            case 'get_targetDisplay':return u.targetDisplay||0;
+            case 'get_pixelRect':{
+                const view=size();
+                return {x:0,y:0,width:view.x,height:view.y};
+            }
+            case 'get_renderingDisplaySize':return u.screen?size():v2(root.rect[2],root.rect[3]);
+            case 'get_scaleFactor':return u.scaleFactor??1;
+            case 'get_referencePixelsPerUnit':return u.referencePixels??100;
+            case 'get_planeDistance':return u.distance??100;
+            case 'get_pixelPerfect':return +(local.pixelOverride?!!local.pixelPerfect:!!u.pixelPerfect);
+            case 'get_overridePixelPerfect':return +!!local.pixelOverride;
+            case 'get_overrideSorting':return +!!local.overrideSorting;
+            case 'get_sortingOrder':return local.sorting||0;
+        }
+        throw Error('Unsupported Canvas API '+name);
+    }
+    function ray(c,p){
+        return c?S.call('Camera','ScreenPointToRay',c,[v(p.x,p.y)]):
+            {origin:v(p.x,p.y,-100),direction:v(0,0,1)};
+    }
+    function screen(c,point){
+        const p=c?S.call('Camera','WorldToScreenPoint',c,[point]):point;
+        return v2(p.x,p.y);
+    }
+    // The render panel may be in front of the player or scaled to fit a
+    // texture. A zero-camera query still uses Unity's virtual game view.
+    function toScreen(root,point){
+        const p=S.project(root,point,true),r=root.rect,view=size();
+        return v((p.x-r[0])*view.x/r[2],(p.y-r[1])*view.y/r[3],p.z*(root.ui.scaleFactor||1));
+    }
+    function fromScreen(root,point){
+        const r=root.rect,view=size();
+        return S.project(root,v(r[0]+point.x*r[2]/view.x,r[1]+point.y*r[3]/view.y,(point.z||0)/(root.ui.scaleFactor||1)));
+    }
+    function pointer(n,point,c){
+        const root=c?null:nearest(n,true);
+        return root?.ui.screen?toScreen(root,point):screen(c,point);
+    }
+    function intersect(n,p,c){
+        const root=c?null:nearest(n,true);
+        const overlay=root?.ui.screen&&root.raw.screenCanvas;
+        const shot=ray(c,p),w=S.world(n);
+        let origin=shot.origin,direction=shot.direction;
+        if(overlay){
+            origin=fromScreen(root,origin);
+            direction=sub(fromScreen(root,v(p.x,p.y,0)),origin);
+        }
+        const k=rotate(w.q,v(0,0,1)),d=dot(k,direction);
+        if(Math.abs(d)<1e-9)return null;
+        const t=dot(sub(w.p,origin),k)/d;
+        if(t<0)return null;
+        const hit=add(origin,scale(direction,t));
+        return {point:overlay?toScreen(root,hit):hit,local:S.project(n,hit,true)};
+    }
+    function pixelPoint(p,n,owner){
+        const root=owner&&nearest(owner,true);
+        if(!root?.ui.screen||!canvas(owner,'get_pixelPerfect')||!root.rect[2]||!root.rect[3])return v2(p.x,p.y);
+        const device=toScreen(root,S.project(n,v(p.x,p.y)));
+        device.x=Math.round(device.x);device.y=Math.round(device.y);
+        const rounded=S.project(n,fromScreen(root,device),true);
+        return v2(rounded.x,rounded.y);
+    }
+    function pixelRect(n,owner){
+        const r=n.rect,lo=pixelPoint(v2(r[0],r[1]),n,owner),hi=pixelPoint(v2(r[0]+r[2],r[1]+r[3]),n,owner);
+        return {x:lo.x,y:lo.y,width:hi.x-lo.x,height:hi.y-lo.y};
+    }
+    function bounds(root,child){
+        const lo=v(Infinity,Infinity,Infinity),hi=v(-Infinity,-Infinity,-Infinity);
+        function visit(n){
+            if(!n||n.dead||n!==child&&!S.active(n))return;
+            if(n.rect){
+                const r=n.rect;
+                for(let i=0;i<4;i++){
+                    const corner=v(r[0]+(i&1?r[2]:0),r[1]+(i&2?r[3]:0));
+                    const p=n===root?corner:S.project(root,S.project(n,corner),true);
+                    lo.x=Math.min(lo.x,p.x);lo.y=Math.min(lo.y,p.y);lo.z=Math.min(lo.z,p.z);
+                    hi.x=Math.max(hi.x,p.x);hi.y=Math.max(hi.y,p.y);hi.z=Math.max(hi.z,p.z);
+                }
+            }
+            for(const c of S.childNodes(n))visit(c);
+        }
+        visit(child);
+        if(!Number.isFinite(lo.x))return {center:v(),size:v(),extents:v(),min:v(),max:v()};
+        const size=sub(hi,lo);
+        return {center:scale(add(lo,hi),.5),size,extents:scale(size,.5),min:lo,max:hi};
+    }
+    function flip(n,axis,keep,recurse){
+        if(!n?.rect||!n.ui)return;
+        if(recurse)for(const child of S.childNodes(n))flip(child,axis,false,true);
+        const get=name=>S.layout.call('RectTransform','get_'+name,n.components.Transform,[]);
+        const set=(name,value)=>S.layout.call('RectTransform','set_'+name,n.components.Transform,[value]);
+        const swap=p=>v2(p.y,p.x);
+        const pivot=get('pivot'),pos=get('anchoredPosition'),min=get('anchorMin'),max=get('anchorMax');
+        if(axis===null){
+            set('pivot',swap(pivot));set('sizeDelta',swap(get('sizeDelta')));
+            if(!keep){
+                set('anchorMin',swap(min));set('anchorMax',swap(max));set('anchoredPosition',swap(pos));
+            }
+        }else{
+            const k=axis?'y':'x';
+            pivot[k]=1-pivot[k];set('pivot',pivot);
+            if(!keep){
+                pos[k]=-pos[k];
+                const low=min[k];
+                min[k]=1-max[k];max[k]=1-low;
+                set('anchorMin',min);set('anchorMax',max);set('anchoredPosition',pos);
+            }
+        }
+    }
+    function call(type,name,x,args){
+        const [a,b,c,d]=args;
+        if(type==='Canvas')return canvas(x.$node,name,a);
+        const n=a?.$node;
+        switch(name){
+            case 'ScreenPointToRay':return ray(a,b);
+            case 'WorldToScreenPoint':return screen(a,b);
+            case 'RectangleContainsScreenPoint':{
+                const hit=intersect(n,b,c);if(!hit)return 0;
+                const r=n.rect,p=hit.local;
+                return +(p.x>=r[0]+(d?.x||0)&&p.y>=r[1]+(d?.y||0)&&
+                    p.x<=r[0]+r[2]-(d?.z||0)&&p.y<=r[1]+r[3]-(d?.w||0));
+            }
+            case 'ScreenPointToWorldPointInRectangle':
+            case 'ScreenPointToLocalPointInRectangle':{
+                const hit=intersect(n,b,c);
+                S.write(d,name.includes('World')?hit?.point||v():hit?v2(hit.local.x,hit.local.y):v2());
+                return +!!hit;
+            }
+            case 'CalculateRelativeRectTransformBounds':return bounds(n,b?.$node||n);
+            case 'FlipLayoutOnAxis':return flip(n,b,c,d);
+            case 'FlipLayoutAxes':return flip(n,null,b,c);
+            case 'PixelAdjustPoint':return pixelPoint(a,b.$node,c?.$node);
+            case 'PixelAdjustRect':return pixelRect(n,b?.$node);
+        }
+        throw Error('Unsupported RectTransformUtility API '+name);
+    }
+    return {call,eventCamera,pointer,pixelRect:n=>pixelRect(n,nearest(n))};
+}

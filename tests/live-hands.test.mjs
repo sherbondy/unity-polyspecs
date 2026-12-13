@@ -154,25 +154,31 @@ test('Live graphics mirror separate CanvasRenderer tints, masks, hit flags and g
         delete doc.keyboard;delete doc.scroll;
     });
     const {state:s}=c,node=s.find('Station Fern'),chart=s.find('Chart'),view=s.find('View');
-    const change=(n,tint,flags,padding=null)=>{
+    const change=(n,tint,flags,padding=null,hitPadding=null)=>{
         const row=c.change(n.id,n.p);row[3]=ar(n.s);row[2]=ar(n.q);
-        row[15]=[...n.rect,1,.5,true,tint,flags,padding];
+        row[15]=[...n.rect,1,.5,true,tint,flags,padding,hitPadding];
         return row;
     };
     const color=node.parts[0].color;
-    c.delta(change(node,[.6,.7,.8,.9],192),change(chart,[1,1,1,1],65),change(view,null,16,[0,2,3,4]));
+    c.delta(change(node,[.6,.7,.8,.9],192,null,[4,3,-2,-1]),change(chart,[1,1,1,1],65),change(view,null,16,[0,2,3,4]));
     c.frame();
     assert.equal(node.ui.ray,true);
     assert.equal(node.ui.maskable,false);
+    assert.deepEqual(Array.from(node.ui.hitPadding),[4,3,-2,-1]);
     assert.equal(chart.ui.group.blocks,false);
     assert.equal(chart.ui.group.interact,false);
     assert.equal(view.ui.mask.component.$enabled,true);
     assert.deepEqual(Array.from(view.ui.mask.padding),[0,2,3,4]);
     assert.ok(Math.abs(node.parts[0].displayColor.r-.6*color.r)<1e-6);
     assert.ok(Math.abs(node.parts[0].displayColor.a-.45*color.a)<1e-6);
+    c.delta(change(node,[1,1,1,1],320));
+    c.frame();
+    assert.equal(node.ui.hitPadding,null);
+    assert.equal(node.ui.cull,true);
+    assert.equal(node.parts[0].displayColor.a,0);
     c.delta(change(node,[1,1,1,1],0),change(chart,[1,1,1,1],78),change(view,null,0));
     c.frame();
-    assert.equal(node.ui.ray,false);assert.equal(node.ui.maskable,true);
+    assert.equal(node.ui.ray,false);assert.equal(node.ui.maskable,true);assert.equal(node.ui.cull,false);
     assert.equal(view.ui.mask.component.$enabled,false);
     assert.equal(chart.components.CanvasGroup.$enabled,false);
     assert.equal(chart.ui.group.ignore,true);

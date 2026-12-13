@@ -374,8 +374,9 @@ namespace PolySpecs.Editor
                 if(height>=size)throw new InvalidProgramException("Evaluation stack overflow");
                 Emit(Slot(height++)+"="+value+";");
             }
-            static string Value(string expression,Type type)=>type.IsValueType&&!type.IsPrimitive&&!type.IsEnum||
-                type.IsGenericParameter||type==typeof(object)?"R.val("+expression+")":expression;
+            static bool NeedsCopy(Type type)=>type.IsValueType&&!type.IsPrimitive&&!type.IsEnum||
+                type.IsGenericParameter||type==typeof(object);
+            static string Value(string expression,Type type)=>NeedsCopy(type)?"R.val("+expression+")":expression;
             var parameters=method.GetParameters();
             for(int index=0;index<il.Count;index++)
             {
@@ -419,7 +420,11 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 if(op=="ldelema"){Emit("y="+Pop()+";");Push("R.ref("+Pop()+",y)");continue;}
-                if(op.StartsWith("ldelem",StringComparison.Ordinal)){Emit("y="+Pop()+";");Push("R.at("+Pop()+",y)");continue;}
+                if(op.StartsWith("ldelem",StringComparison.Ordinal)){
+                    Emit("y="+Pop()+";");
+                    Push((op=="ldelem.ref"?"R.element(":"R.at(")+Pop()+",y)");
+                    continue;
+                }
                 if(op.StartsWith("stelem",StringComparison.Ordinal)){Emit("z="+Pop()+";y="+Pop()+";R.put("+Pop()+",y,z);");continue;}
                 if(op.StartsWith("ldind",StringComparison.Ordinal)||op=="ldobj"){Push("R.val(R.get("+Pop()+"))");continue;}
                 if(op.StartsWith("stind",StringComparison.Ordinal)||op=="stobj"){Emit("y="+Pop()+";R.write("+Pop()+",y);");continue;}
@@ -508,7 +513,7 @@ namespace PolySpecs.Editor
                         string receiver=field.IsStatic?"R.statics":field.DeclaringType.IsValueType?"R.get("+Pop()+")":Pop();
                         if(storing)Emit("R.set("+receiver+","+Quote(key)+","+assigned+");");
                         else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
-                        else Push("R.field("+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
+                        else Push((NeedsCopy(field.FieldType)?"R.field(":"R.member(")+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
                         break;
                     case "call":case "callvirt":case "newobj":
                         var callee=(MethodBase)v;
@@ -780,12 +785,15 @@ namespace PolySpecs.Editor
             }
             if(type=="Behaviour"&&name=="set_enabled")return "R.enabled(\"Behaviour\","+self+","+args[0]+")";
             if(type=="Renderer"&&name=="set_enabled")return self+".$node.visible=!!"+args[0];
+            if(type=="RectTransform")return "R.layout.call(\"RectTransform\","+Quote(name)+","+self+","+arguments+")";
             if(type=="UI.Graphic"&&name=="set_color")return "R.graphicColor("+self+","+args[0]+")";
             if((type=="TMPro.TMP_Text"||type=="UI.Text")&&name=="set_text")return self+".$node.label.text="+args[0]+"||\"\"";
             if(type=="XR.Hands.XRHandJointIDUtility"){
                 if(name=="ToIndex")return args[0]+"-1";
                 if(name=="FromIndex")return args[0]+"+1";
             }
+            if(t==typeof(LineRenderer)&&(name=="SetPositions"||name=="GetPositions"||name=="SetPosition"||name=="GetPosition"))
+                return "R.lines.call("+self+".$node,"+Quote(name)+","+arguments+")";
             if(type=="XR.Hands.XRHandJoint"&&name=="get_id")return "R.get("+self+").index+1";
             if(type.StartsWith("XR.Hands.",StringComparison.Ordinal)&&type!="XR.Hands.XRHandDevice"){
                 var receiver=m.IsStatic?"null":t.IsValueType?"R.get("+self+")":self;
@@ -799,6 +807,7 @@ namespace PolySpecs.Editor
                 string member=name.EndsWith("localScale",StringComparison.Ordinal)?"s":
                     name.EndsWith("localRotation",StringComparison.Ordinal)?"q":name.EndsWith("localPosition",StringComparison.Ordinal)?"p":null;
                 if(member!=null&&name.StartsWith("get_",StringComparison.Ordinal))return "R.val("+self+".$node."+member+")";
+                if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return self+".$node."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.world("+self+".$node)."+(name=="get_position"?"p":"q")+")";
             }

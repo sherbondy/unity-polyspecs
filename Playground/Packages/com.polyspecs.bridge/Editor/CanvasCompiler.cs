@@ -183,6 +183,15 @@ namespace PolySpecs.Editor
             {
                 ui["canvas"]=true;ui["enabled"]=canvas.enabled;ui["screen"]=canvas.renderMode!=RenderMode.WorldSpace;
                 ui["sorting"]=canvas.sortingOrder;
+                if(canvas.renderMode==RenderMode.ScreenSpaceCamera)ui["screenCamera"]=true;
+                if(canvas.worldCamera)ui["eventCamera"]=Key(canvas.worldCamera);
+                if(canvas.scaleFactor!=1)ui["scaleFactor"]=canvas.scaleFactor;
+                if(canvas.referencePixelsPerUnit!=100)ui["referencePixels"]=canvas.referencePixelsPerUnit;
+                if(canvas.pixelPerfect)ui["pixelPerfect"]=true;
+                if(canvas.overridePixelPerfect)ui["pixelOverride"]=true;
+                if(canvas.planeDistance!=100)ui["distance"]=canvas.planeDistance;
+                if(canvas.overrideSorting)ui["overrideSorting"]=true;
+                if(canvas.targetDisplay!=0)ui["targetDisplay"]=canvas.targetDisplay;
             }
             if(go.TryGetComponent<CanvasGroup>(out var group))
             {
@@ -192,7 +201,12 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Graphic>(out var graphic)&&!(graphic is TextMeshPro))
             {
                 ui["ray"]=graphic.raycastTarget;
-                if(live)ui["tint"]=V(graphic.canvasRenderer.GetColor());
+                var hitPadding=graphic.raycastPadding;
+                if(hitPadding!=Vector4.zero)ui["hitPadding"]=new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w);
+                if(live){
+                    ui["tint"]=V(graphic.canvasRenderer.GetColor());
+                    if(graphic.canvasRenderer.cull)ui["cull"]=true;
+                }
                 if(graphic is MaskableGraphic masked&&!masked.maskable)ui["maskable"]=false;
                 node["visible"]=graphic.enabled;
                 // Unity's generated graphic mesh preserves slices, borders and packed sprite UVs.
@@ -231,6 +245,7 @@ namespace PolySpecs.Editor
                     ui["alignment"]=row*3+(anchor.Contains("Left")?0:anchor.Contains("Right")?2:1);
                 }
             }
+            if(!graphic&&go.GetComponent<CanvasRenderer>())ui["renderer"]=true;
             if(go.TryGetComponent<ToggleGroup>(out var groupToggle))ui["allowOff"]=groupToggle.allowSwitchOff;
             if(Standalone&&go.TryGetComponent<Selectable>(out var selectable))
             {

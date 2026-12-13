@@ -17,7 +17,7 @@ function polySpatial(M,S){
     const connected=source=>source.node===3||!!source.node&&tracked(source.node-3);
     const deviceEvents={};
     const processors=[],processed=[null,null,null];
-    const localCache=[null,[],[]];
+    const localCache=[null,null,null];
     // Processor changes apply to XR Hands for one update only. Do not
     // mutate the SPECS source poses used by aim, direct poke or replay.
     function processor(add,instance){
@@ -33,10 +33,11 @@ function polySpatial(M,S){
     function setRoot(hand,target){
         const side=hand?.side;
         if(side!==1&&side!==2)throw Error('Invalid XR hand');
-        const base=trackingPose(side,0);if(!base)return;
+        const input=readHand(side);if(!input)return;
+        const base=input[0];
         const rotation=product(target.rotation,inv(base.rotation)),next=[];
         for(let i=0;i<26;i++){
-            const pose=trackingPose(side,i);
+            const pose=input[i];
             if(pose)next[i]={position:add(target.position,rotate(rotation,sub(pose.position,base.position))),
                 rotation:product(rotation,pose.rotation)};
         }
@@ -82,20 +83,24 @@ function polySpatial(M,S){
         return data.poses[joint];
     }
     function tracked(side){return !!pose(side,0)}
-    function trackingPose(side,joint) {
+    // These arrays are read-only inside the runtime. Each submission,
+    // rebase or processor root change supplies a new array. A moved tracking
+    // origin changes the world snapshot even within a single update phase.
+    // Only value copies may cross the public pose/accessor boundary.
+    function readHand(side){
         if(!subsystem.running||!tracked(side))return null;
-        if(processed[side])return M.copy(processed[side][joint]||null);
-        const raw=pose(side,joint);
-        if(!raw)return null;
-        const origin=S.map[S.doc.xr?.origin??S.doc.xr?.trackingSpace];
-        if(!origin)return M.copy(raw);
-        const w=S.world(origin),last=localCache[side][joint];
-        // Gestures, the skeleton and debug UI read the same joint in a
-        // single tick. Cache the conversion but never expose a mutable pose.
-        if(last&&last.raw===raw&&last.space===w)return M.copy(last.value);
-        const value=relativePose(raw,w);
-        localCache[side][joint]={raw,space:w,value};
-        return M.copy(value);
+        if(processed[side])return processed[side];
+        const raw=hands[side].poses,origin=S.map[S.doc.xr?.origin??S.doc.xr?.trackingSpace];
+        if(!origin)return raw;
+        const space=S.world(origin),last=localCache[side];
+        if(last&&last.raw===raw&&last.space===space)return last.values;
+        const values=new Array(26),inverse=inv(space.q);
+        for(let i=0;i<26;i++)if(raw[i])values[i]=relativePose(raw[i],space,inverse);
+        localCache[side]={raw,space,values};
+        return values;
+    }
+    function trackingPose(side,joint) {
+        return M.copy(readHand(side)?.[joint]||null);
     }
     function localPose(raw){
         const origin=S.map[S.doc.xr?.origin??S.doc.xr?.trackingSpace];
@@ -106,8 +111,7 @@ function polySpatial(M,S){
         const parent=S.map[rig.root?.$node?.parent];
         rig.shift=parent?rotate(inv(S.world(parent).q),worldOffset):M.copy(worldOffset);
     }
-    function relativePose(raw,w){
-        const inverse=inv(w.q);
+    function relativePose(raw,w,inverse=inv(w.q)){
         return {position:div(rotate(inverse,sub(raw.position,w.p)),w.s),rotation:product(inverse,raw.rotation)};
     }
     function update(data){
@@ -143,6 +147,7 @@ function polySpatial(M,S){
             const frame=hands[source];
             frame.mask=data.joints&&data.joints.length===182?(data.mask&67108863):0;
             frame.estimated=(data.estimated||0)&frame.mask;
+            frame.poses=new Array(26);
             for(let i=0;i<26;i++)if(frame.mask&(1<<i)){
                 const k=i*7,a=data.joints;
                 frame.poses[i]={position:v(a[k],a[k+1],a[k+2]),rotation:M.qnorm(q(a[k+3],a[k+4],a[k+5],a[k+6]))};
@@ -173,10 +178,13 @@ function polySpatial(M,S){
         }
         for(let i=1;i<=2;i++){
             const data=hands[i];
+            if(!data.mask)continue;
+            const poses=new Array(26);
             for(let j=0;j<26;j++)if(data.mask&(1<<j)){
                 const raw=data.poses[j];
-                data.poses[j]={position:point(raw.position),rotation:product(delta,raw.rotation)};
+                poses[j]={position:point(raw.position),rotation:product(delta,raw.rotation)};
             }
+            data.poses=poses;
         }
         if(terrain.until>=S.time.realtimeSinceStartup){
             terrain.point=point(terrain.point);terrain.normal=direction(terrain.normal);
@@ -404,9 +412,13 @@ function polySpatial(M,S){
         if(type==='XR.Hands.XRHandJoint'){
             if(name==='get_id')return x.index+1;
             if(name==='get_handedness')return x.side;
-            const value=trackingPose(x.side,x.index);
-            if(name==='get_trackingState')return value?2:0;
-            if(name==='TryGetPose'){S.write(a,value||emptyPose());return +!!value}
+            if(name==='get_trackingState'||name==='TryGetPose'){
+                const value=readHand(x.side)?.[x.index];
+                if(name==='get_trackingState')return value?2:0;
+                // S.write owns the value copy for the caller's out parameter.
+                S.write(a,value||emptyPose());
+                return +!!value;
+            }
             // The provider exposes pose only. Unknown sensor properties follow
             // XRHandJoint.TryGet* conventions, including the false return value.
             if(name==='TryGetRadius'){S.write(a,0);return 0}
@@ -414,5 +426,5 @@ function polySpatial(M,S){
         }
         throw Error('Unsupported spatial operation '+type+'.'+name);
     }
-    return {slots,managers,setRunning,rebase,offset,pose,tracked,trackingPose,localPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
+    return {slots,managers,setRunning,rebase,offset,pose,tracked,readHand,trackingPose,localPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
 }

@@ -2,6 +2,55 @@
 
 Start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, **[Beacon Atlas](Text.md)** for scrolling and text entry, or **Orbit Foundry** for collider-based 3D buttons. Each scene is editable.
 
+## Drag beyond a button
+
+The blue board is a 140 × 90 Unity Image. Start inside the dashed hit area and drag the yellow marker past the edge. The marker should keep moving until release. Change the hit padding and try starting the same drag again.
+
+Positive `Graphic.raycastPadding` shrinks the hit area. Negative padding extends it without stretching the art. Values follow **left, bottom, right, top** in the graphic’s local units. A parent mask or a blocking CanvasGroup can still exclude a point. Avoid overlapping expanded targets.
+
+```csharp
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public sealed class MoveMarker : MonoBehaviour, IDragHandler
+{
+    public Image board;
+    public RectTransform marker;
+
+    void Start()
+    {
+        // Give the left and right edges eight extra units of reach.
+        board.raycastPadding = new Vector4(-8, 0, -8, 0);
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            board.rectTransform, e.position, e.pressEventCamera, out var point))
+            marker.anchoredPosition = point;
+    }
+}
+```
+
+Attach this script to the board. Give the board a centered pivot. Parent the marker directly under it, center its anchors and clear its **Raycast Target** box.
+
+Use `pressEventCamera` throughout a drag. The event camera under the pointer can change when a hand leaves the control. A true return value from [ScreenPointToLocalPointInRectangle](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RectTransformUtility.ScreenPointToLocalPointInRectangle.html) means the ray hit the plane. Use `RectangleContainsScreenPoint` for an explicit bounds test. A screen-space overlay uses a null camera. A spatial panel should use its assigned camera.
+
+The browser demo runs the translated [C# drag probe](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/Runtime/CanvasSpaceProbe.cs) against the exported transforms with a diagram for display. A [separate Lens Studio test](/reports/canvas-space.json) reads the marker position from the native scene after a drag to **(110, 22)**. Test physical reach and tracking loss on glasses.
+
+### Keep feedback visible
+
+Set `Graphic.color` for the source color. `CrossFadeColor` and `CrossFadeAlpha` change a separate tint on `CanvasRenderer`. A Selectable can also animate the same tint, so give a custom pulse its own child Image. Set **Raycast Target** off on that Image.
+
+```csharp
+pulse.CrossFadeAlpha(0.25f, 0.12f, true);
+float parentAlpha = pulse.canvasRenderer.GetInheritedAlpha();
+float opacity = pulse.color.a * pulse.canvasRenderer.GetAlpha() * parentAlpha;
+```
+
+The last argument keeps this fade moving when gameplay is paused. An enabled CanvasGroup multiplies opacity. **Ignore Parent Groups** stops that multiplication above the group. A disabled canvas, renderer culling or rectangular clipping can still hide the result. Transparent UI may still intercept input. Disable **Blocks Raycasts** or **Raycast Target** to let a hand pass through. [Inspect the renderer checks](/reports/graphics.json).
+
 ## Immediate mode controls
 
 If a project already draws controls in `OnGUI`, start with its original C# methods. The standalone compiler recognizes a portable set of `GUI` and `GUILayout` calls. Build an orthographic scene with a [reachable panel](Panels.md#put-the-panel-within-reach). Check the same control with a ray and a fingertip.

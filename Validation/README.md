@@ -6,7 +6,7 @@ This directory separates measured tests from compatibility estimates. Results us
 
 [Arcade build reports](arcade.json) record ten signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 33 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 35 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -15,6 +15,9 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Editor policy](edit-mode.json) | 28 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
 | [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json) and [Dusk Rally](simulator/kit-rally.json) from three local 0.9.0 tarballs in a separate project. Verified all four signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Starter project](starter.json) | Clean extraction, all ten scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
+| [UI coordinates](simulator/canvas-space.json) | Native marker position after a captured drag outside the original hit area | Two camera modes, 360 numerical samples, five bounds and 14 layout snapshots checked offline. |
+| [XR Hands CPU timings](hand-frames.json) | 12 runs, two full sample scenes and two runtime versions. Gestures median fell 28% and HandVisualizer 35%. | Synchronous translated tick in Simulator. Excludes camera capture, sensor processing, GPU completion and display latency. |
 | [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
 | [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
 | [XRI manipulation](simulator/manipulation.json) | Axis changes, simulated haptic request and release. 400 offline comparisons across five rates | Selected transformer operations |
@@ -155,3 +158,22 @@ The private imports were compared with the downloaded Asset Store archives using
 1. Review each upstream license and pin. `python3 tools/upstream.py Pico-Developer/Unity-Spatial-Samples-ForProjectSwan` fetches one sparse pinned source. Omit the repository argument for the full set. `python3 tools/survey.py` inventories the checkouts.
 2. Use `python3 tools/fixtures.py` for filtered, numeric data. Keep the resulting sandbox outside packages. The Editor probes `VerifyPrimitives.cs` and `VerifyScenes.cs` run in a separate disposable project under `.work/SampleLab` with the PolySpecs packages installed. See their guards for input requirements. Run `node tools/matrix.mjs` on the results.
 3. Only after reviewing the [exact scripts](behaviours.lock.json), run `python3 tools/behaviours.py` with that disposable project closed. Open it to compile, decline automatic edits to those scripts and use `--check` to verify hashes again. The `VerifyBehaviours.cs` probe and `node tools/behaviours.mjs` compare recorded output. Do not distribute upstream source, generated code or assets as part of a PolySpecs package.
+
+## Reproduce the XR Hands timing comparison
+
+Use a private copy of the original XR Hands 1.10.0 HandVisualizer and Gestures samples in Unity 6000.2.6f2. Install each version of PolySpecs in turn. Keep the device disconnected. Copy [HandFrameTrace.js](Interop/HandFrameTrace.js) into the isolated project's AgentScripts folder as both `Trace-gestures.js` and `Trace-visualizer.js`. Put `gestures+ visualizer+` in `Builds/xr-selection.txt`, then run [BuildSamplesXR.cs](Editor/BuildSamplesXR.cs). Each signed build gets a new directory containing the package, scene, program and Project folder.
+
+Use Lens Studio Simulator on the same Mac. Open the project's generated Project directory. With the local Lens Studio integration connected, save the result of each run separately.
+
+```sh
+node tools/lens-preview.mjs "$project" RunAndCollectLogsTool \
+  '{"mode":"refresh","previewName":"Simulator","maxWindowMs":150000,"untilText":"Two-hand timing 120 frames PASS"}' > "$log"
+node tools/lens-preview.mjs "$project" RunAndCollectLogsTool \
+  '{"mode":"close","previewName":"Simulator"}'
+```
+
+Alternate old and new builds, reversing their order on each repetition. Keep all raw logs and project files private. The timing hook samples 120 translated ticks from update 24 through 143. It uses [Lens real-time counters](https://developers.snap.com/lens-studio/api/lens-scripting/documents/Global_Methods_and_Properties). Each tick includes two XR Hands phases. UI and pointer work is reported for Gestures. A displayed 95th percentile is the middle of the three per-run values. These figures cannot predict a physical frame rate.
+
+A capture manifest has `baseline` and `candidate` version strings and two keys in `scenes`, `gestures` and `visualizer`. Each scene has a `before` and an `after`. Each of those contains `dir`, the build directory above Project, and `logs`, the three log paths for that build. Run `node tools/compare-hands.mjs --capture path/to/manifest.json`. Use `--write` to refresh the checked-in aggregates after review. Run without flags to verify the published records on another machine.
+
+The checker matches the timing hook, signature report, package digest, translated scene input, visible mesh, line and text counts, and expected pass markers. The scene hash ignores the bare CanvasRenderer declaration added in 0.10.0 on 208 Gestures nodes without a Graphic. No rendering work is removed for that comparison.

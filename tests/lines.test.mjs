@@ -70,3 +70,60 @@ test('Ribbon handling stays within the UInt16 budget and survives folds, duplica
     assert.ok(mesh.indices.every(k=>k>=0&&k<count));
     assert.throws(()=>s.lines.call(n,'set_positionCount',[16385]));
 });
+
+test('Two-point ribbons match a general strip with a repeated knot over 320 view, texture and space combinations',()=>{
+    const s=fixture().state,n=s.find('Path 5'),l=n.line;
+    const {euler,unit}=polyMath();
+    n.p=v(.16,-.4,.5);n.q=euler(-28,47,9);n.s=v(.6,1.2,.9);
+    l.caps=0;l.corners=5;l.samples=0;l.loop=false;l.texScale=[2.2,1.3];
+    const uv=[.25,.6,.1,.4];
+    let trials=0;
+    for(const world of [false,true])for(const localZ of [false,true])for(let mode=0;mode<5;mode++){
+        l.localZ=localZ;l.mapping=mode;l.world=world;
+        for(let i=0;i<16;i++){
+            const view=i===0?back:unit(v(Math.sin(i),.4,Math.cos(i)));
+            const a=v(.17,.03,.5),b=i===0?v(.17,.03,-.2):v(.6-i*.04,i*.016,-i*.11);
+            l.points=[a,b];
+            const quick=s.lines.geometry(n,view,uv);
+            l.points=[a,a,b]; // the general path drops the zero-length edge
+            const reference=s.lines.geometry(n,view,uv);
+            assert.deepEqual(Array.from(quick.indices),Array.from(reference.indices));
+            assert.equal(quick.vertices.length,48);
+            for(let j=0;j<48;j++)close(quick.vertices[j],reference.vertices[j],1e-10);
+            trials++;
+        }
+    }
+    assert.equal(trials,320);
+    l.points=[v(),v()];assert.equal(s.lines.geometry(n,back),null);
+    l.points=[v(),v(Infinity)];assert.throws(()=>s.lines.geometry(n,back),/Invalid line point/);
+});
+
+test('Cached straight segments react to endpoint, profile and material-space changes without redundant point uploads',()=>{
+    const s=fixture().state,n=s.find('Path 0');
+    const config={points:[[0,0,0],[1,0,0]],colors:[[1,1,1,1],[1,1,1,1]],widths:[.2,.2],width:1,
+        localZ:true,world:false,activeColor:false};
+    s.lines.load(n,config);
+    const draw=()=>s.lines.geometry(n,back).vertices;
+    const put=(name,...args)=>s.lines.call(n,name,args);
+    const revision=n.line.revision;
+    close(Math.abs(draw()[1]),.1);
+    put('SetPositions',[v(),v(1)]);
+    assert.equal(n.line.revision,revision);
+    put('SetPosition',1,v(2));
+    assert(n.line.revision>revision);close(draw()[24],2);
+    put('set_startWidth',.6);close(Math.abs(draw()[1]),.3);
+    put('set_endWidth',.8);close(Math.abs(draw()[25]),.4);
+    put('set_startColor',polyMath().color(1,.5,0,.25));
+    close(draw()[9],128/255);close(draw()[11],64/255);
+    const gradient=put('get_colorGradient'),curve=put('get_widthCurve');
+    gradient.colorKeys[0].color.r=0;curve.keys[0].value=.08;
+    close(draw()[8],1);close(Math.abs(draw()[1]),.3);
+    put('set_colorGradient',gradient);put('set_widthCurve',curve);
+    close(draw()[8],0);close(Math.abs(draw()[1]),.04);
+    s.doc.linearLines=true;put('set_applyActiveColorSpace',1);
+    assert(draw()[9]<.3);
+    const other=s.find('Path 1');
+    s.lines.load(other,JSON.parse(JSON.stringify(s.lines.serialize(n))));
+    assert.deepEqual(s.lines.geometry(other,back),s.lines.geometry(n,back));
+    assert(!JSON.stringify(s.lines.serialize(n)).includes('endpoints'));
+});

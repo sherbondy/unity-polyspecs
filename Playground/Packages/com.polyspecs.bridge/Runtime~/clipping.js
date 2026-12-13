@@ -28,8 +28,9 @@ function polyClipping(M,S,local){
         if(u.maskable===false)return true;
         let w,axisX,axisY,planes=null;
         const dx=u.draw?.[0]??1,dy=u.draw?.[1]??1,ox=u.draw?.[2]||0,oy=u.draw?.[3]||0;
-        for(let t=at(n.parent);t;t=at(t.parent)){
-            if(!t.ui?.mask?.component.$enabled)continue;
+        // UI refresh resolves the nearest active ancestor mask once for
+        // all siblings. Pointer queries still follow the live hierarchy.
+        for(let t=n.clipAncestor;t;t=t.clipAncestor){
             if(!w){
                 w=S.world(n);
                 axisX=rotate(w.q,v(w.s.x,0,0));axisY=rotate(w.q,v(0,w.s.y,0));

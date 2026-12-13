@@ -171,6 +171,11 @@ namespace PolySpecs.Editor
                         foreach(var pair in disabledNoise)ParticleNoise(pair.emitter,pair.system);
                     }
                 }
+                if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||
+                    program.Contains("\"get_pressEventCamera\"")||program.Contains("\"get_enterEventCamera\"")||
+                    program.Contains("\"GetPixelAdjustedRect\"")){
+                    data["canvasApi"]=true;data["layout"]=true;data["ui"]=true;
+                }
                 if(program.Contains("\"RectTransform\"")||program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
                     data["layout"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");

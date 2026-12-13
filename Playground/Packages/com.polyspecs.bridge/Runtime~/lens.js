@@ -332,14 +332,14 @@ function polyHost(config,library,tracks,extension,handAssets) {
     function lineSurface(state,item,n,part,back){
         const l=n.line,pose=state.world(n);
         const fixed=l.localZ,view=item.ribbonView;
-        if(!n.raw.shader)item.mat.mainPass.baseColor=rgba(part.color);
-        else item.mat.mainPass.baseColor=new vec4(1,1,1,1);
+        if(n.raw.shader)item.pass.baseColor=new vec4(1,1,1,1);
+        else if(colorChanged(item.last,part.color))item.pass.baseColor=rgba(part.color);
         if(item.line===l&&item.lineRevision===l.revision&&item.lineUV===part.uv&&
             (fixed&&!l.world||pose===item.linePose)&&
             (fixed||view&&view.x===back.x&&view.y===back.y&&view.z===back.z))return item.lineDraws;
         item.line=l;item.lineRevision=l.revision;item.linePose=pose;
         item.lineUV=part.uv;item.ribbonView=back;
-        const data=state.lines.geometry(n,back,part.uv);
+        const data=state.lines.geometry(n,back,part.uv,pose);
         item.lineDraws=!!data;
         if(!data)return false;
         if(!item.ribbon){
@@ -590,7 +590,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
             if(state.spriteMasks)stencil(item,n);
             if(n.line){
                 if(order)item.visual.setRenderOrder(drawOrder(n));
-                item.visual.enabled=visible&&lineSurface(state,item,n,part,back);
+                const on=visible&&lineSurface(state,item,n,part,back);
+                if(changed(item.last,8,on))item.visual.enabled=on;
                 continue;
             }
             if(n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);

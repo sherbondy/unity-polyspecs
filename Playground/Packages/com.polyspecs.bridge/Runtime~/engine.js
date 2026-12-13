@@ -8,7 +8,7 @@ function polyScene(doc,program,adapter={},native=null) {
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0};
     const S={nodes,map,world,move,turn,active,hook,component,input,time,native,doc,adapter,
-        v,v2,q,color,clamp:M.clamp,
+        v,v2,q,color,clamp:M.clamp,setLocalScale,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
         statics:Object.assign(Object.create(null),doc.statics),inbox:Object.create(null),
         decode,makeNode,loadNodes,prune,duplicate,dispose,enable,detach,childNodes,reorder,find,delay,coroutine,stopTasks,reset,receive};
@@ -16,7 +16,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // Sets retain creation order and tolerate additions during callbacks.
     const phases={OnGUI:new Set(),FixedUpdate:new Set(),Update:new Set(),LateUpdate:new Set()};
     const scripted=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
-    let orderSerial=0,ordered=0;
+    let orderSerial=0,ordered=0,startsPending=false;
     const byOrder=(a,b)=>a.$order-b.$order||a.$serial-b.$serial;
     function addScript(set,s){set.add(s);set.sorted=null}
     function sequence(set){
@@ -182,6 +182,9 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function write(r,value){if(!r||!r.$ref)throw Error('Expected reference');set(r.owner,r.key,value)}
     function field(owner,key,fallback){if(!owner)throw Error('Null reference at '+key);return own(owner,key)?copy(owner[key]):fallback}
+    // Typed references and primitive fields require no value-type clone.
+    // Keep null and own-property behavior identical to the generic path.
+    function member(owner,key,fallback){if(!owner)throw Error('Null reference at '+key);return own(owner,key)?owner[key]:fallback}
     function own(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
     function truth(x){return x!==null&&x!==undefined&&x!==0&&x!==false}
     function divide(x,y,unsigned,remainder){
@@ -198,8 +201,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(count<0||count>1000000||!Number.isInteger(count))throw Error('Array length out of range');
         return Array.from({length:count},()=>copy(def));
     }
-    function at(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return copy(arr[k])}
-    function put(arr,k,value){at(arr,k);arr[k]=copy(value)}
+    function element(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return arr[k]}
+    function at(arr,k){return copy(element(arr,k))}
+    function put(arr,k,value){element(arr,k);arr[k]=copy(value)}
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
@@ -214,7 +218,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const key=get(value),table=hooks.$enums?.[type];
         return table&&own(table,key)?table[key]:String(key);
     }
-    Object.assign(S,{exception,catchable,enumName,step,run,method,matches,make,zero,truth,divide,initializeArray,get,set,ref,write,field,array,at,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,enumName,step,run,method,matches,make,zero,truth,divide,initializeArray,get,set,ref,write,field,member,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
     if(typeof polyXRRig!=='undefined'&&S.spatial&&doc.xr.rig)S.rig=polyXRRig(M,S);
@@ -252,6 +256,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyProcedural!=='undefined'&&doc.mutableMeshes)S.meshes=polyProcedural(M,S);
     if(typeof polyIMGUI!=='undefined'&&doc.imgui)S.imgui=polyIMGUI(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
+    if(typeof polyCanvasSpace!=='undefined'&&doc.canvasApi)S.canvasSpace=polyCanvasSpace(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
     if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
@@ -378,6 +383,14 @@ function polyScene(doc,program,adapter={},native=null) {
         n.worldCache={parent:w,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z,value};
         return value;
     }
+    // Scale writes are common in feedback, debug bars and selectors.
+    // Keep layout invalidation on the compiled and generic binding paths.
+    function setLocalScale(n,value){
+        const s=n.s;
+        if(s.x===value.x&&s.y===value.y&&s.z===value.z)return;
+        n.s=v(value.x,value.y,value.z);
+        if(n.ui&&S.layout)S.layout.mark(n);
+    }
     function move(n,p){
         if(!map[n.parent]){n.p=copy(p);return}
         n.p=project(map[n.parent],p,true);
@@ -457,7 +470,7 @@ function polyScene(doc,program,adapter={},native=null) {
             type=n.kind;
         }
         if(type==='UI.Selectable')return n.control||null;
-        if(type==='UI.Graphic'){
+        if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
             if(!['UI.Image','UI.RawImage','UI.Text','TMPro.TMP_Text'].includes(n.kind))return null;
             type=n.kind;
         }
@@ -589,8 +602,9 @@ function polyScene(doc,program,adapter={},native=null) {
             script.$enabled=record.enabled;
             script.$order=record.order||0;script.$serial=orderSerial++;
             if(script.$order)ordered++;
-            n.scripts.push(script);addScript(scripted,script);
+            n.scripts.push(script);
             const table=hooks[record.type];
+            if(Number.isInteger(table?.Start)){addScript(scripted,script);startsPending=true}
             if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],script);
         }
         if(!loading)indexVisibility(n,active(n));
@@ -732,6 +746,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function activateScript(s,on){
         if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
         const should=on&&s.$enabled&&active(s.$node);
+        if(should&&!s.$started&&scripted.has(s))startsPending=true;
         if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
     }
     function activate(n,defer) {
@@ -931,7 +946,15 @@ function polyScene(doc,program,adapter={},native=null) {
         time.deltaTime=time.timeScale*time.unscaledDeltaTime;time.time+=time.deltaTime;
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
-        for(const s of sequence(scripted))if(!s.$started&&s.$enabled&&active(s.$node)){s.$started=true;invoke(s,'Start')}
+        // An inactive prefab may contain thousands of dormant behaviours.
+        // Revisit Start in execution order only on creation or activation.
+        // Start callbacks can enable another script, including an earlier one.
+        if(startsPending){
+            startsPending=false;
+            for(const s of sequence(scripted))if(!s.$started&&s.$enabled&&active(s.$node)){
+                s.$started=true;invoke(s,'Start');
+            }
+        }
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
         alignScreens();

@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "runner": "Lens Studio Simulator",
+  "traceSha256": "f46e5573bd18a93e41d811b6929adf0cfcbacfee019bcfece35c9d8279348d1a",
+  "baseline": "0.9.0",
+  "candidate": "0.10.0",
+  "scenes": {
+    "gestures": {
+      "scene": "HandGestures",
+      "objects": 4224,
+      "methods": 67,
+      "active": 690,
+      "meshes": 219,
+      "lines": 50,
+      "text": 68,
+      "before": {
+        "unity": "6000.2.6f2",
+        "packageSha256": "92eaab2dde03b84588dabb196753ff2bf221e64e1fa1486c73b5651af6ba22a8",
+        "packageBytes": 1984798,
+        "sceneSha256": "e87b4d25699b390bfd63df75f13e029737f666f5427b6e1b73aef85084cd9269",
+        "programSha256": "962af02f691b1e69fb8539043b4e66186bfbdb597996e84f2f6e813993c98680",
+        "scriptSha256": "a83824f1dbda20b1754d4af7183f9fb3b443a47b90c08bfd87fd7a9fb1efb091",
+        "bareRenderers": 0,
+        "runs": [
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 25.285,
+              "p95Ms": 30.263,
+              "meanMs": 25.139
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 5.935,
+              "p95Ms": 7.897,
+              "meanMs": 6.016
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.234,
+              "p95Ms": 5.677,
+              "meanMs": 2.548
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 2.02,
+              "p95Ms": 2.834,
+              "meanMs": 1.988
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 3.723,
+              "p95Ms": 4.889,
+              "meanMs": 3.648
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 24.551,
+              "p95Ms": 27.973,
+              "meanMs": 24.285
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 5.824,
+              "p95Ms": 7.309,
+              "meanMs": 5.728
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.412,
+              "p95Ms": 5.165,
+              "meanMs": 2.459
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 1.89,
+              "p95Ms": 2.774,
+              "meanMs": 1.973
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 3.609,
+              "p95Ms": 4.764,
+              "meanMs": 3.503
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 24.766,
+              "p95Ms": 28.581,
+              "meanMs": 24.648
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 6.002,
+              "p95Ms": 7.575,
+              "meanMs": 5.987
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.455,
+              "p95Ms": 5.087,
+              "meanMs": 2.466
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 1.943,
+              "p95Ms": 2.748,
+              "meanMs": 1.981
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 3.625,
+              "p95Ms": 5.011,
+              "meanMs": 3.547
+            }
+          }
+        ]
+      },
+      "after": {
+        "unity": "6000.2.6f2",
+        "packageSha256": "1884343df1ce03ae5601844a47cd4873bf20d892a18d5a0fd7b81c500309cfc4",
+        "packageBytes": 1994435,
+        "sceneSha256": "e87b4d25699b390bfd63df75f13e029737f666f5427b6e1b73aef85084cd9269",
+        "programSha256": "82089554a09fe29b33795cc384b9cb3c6aef7e588ecf0dbb18af67da5d9fb2af",
+        "scriptSha256": "f6af8f0cbb8fd8cb73512d7482957eb8ee54b0be212fc3c66c4a4610d96ba244",
+        "bareRenderers": 208,
+        "runs": [
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 19.314,
+              "p95Ms": 23.52,
+              "meanMs": 19.375
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 5.293,
+              "p95Ms": 7.183,
+              "meanMs": 5.421
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 1.528,
+              "p95Ms": 4.386,
+              "meanMs": 1.981
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 1.366,
+              "p95Ms": 2.09,
+              "meanMs": 1.423
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 1.369,
+              "p95Ms": 1.937,
+              "meanMs": 1.34
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 17.796,
+              "p95Ms": 22.426,
+              "meanMs": 17.984
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 4.767,
+              "p95Ms": 6.441,
+              "meanMs": 4.818
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 1.542,
+              "p95Ms": 4.229,
+              "meanMs": 1.914
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 1.229,
+              "p95Ms": 1.995,
+              "meanMs": 1.311
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 1.281,
+              "p95Ms": 1.852,
+              "meanMs": 1.27
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 17.621,
+              "p95Ms": 22.682,
+              "meanMs": 17.578
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 4.769,
+              "p95Ms": 6.622,
+              "meanMs": 4.793
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 1.83,
+              "p95Ms": 4.226,
+              "meanMs": 1.893
+            },
+            "ui": {
+              "count": 120,
+              "medianMs": 1.217,
+              "p95Ms": 2.16,
+              "meanMs": 1.28
+            },
+            "pointer": {
+              "count": 120,
+              "medianMs": 1.175,
+              "p95Ms": 1.885,
+              "meanMs": 1.195
+            }
+          }
+        ]
+      }
+    },
+    "visualizer": {
+      "scene": "HandVisualizer",
+      "objects": 136,
+      "methods": 33,
+      "active": 219,
+      "meshes": 104,
+      "lines": 50,
+      "text": 0,
+      "before": {
+        "unity": "6000.2.6f2",
+        "packageSha256": "332c4e4fed538ec5fec28c8a7c5f9dab31e126058653e5ca3ff293aece05d44c",
+        "packageBytes": 806989,
+        "sceneSha256": "b86fe7170f0b25673e01e2f842e3f2d9b3b74cda687c0065fa6ccc0986214c6a",
+        "programSha256": "9a9bb6fd98cb3db1f3ce0c258a1e7f9cb04841d67cb9a40b6bbb7157415f2c3f",
+        "scriptSha256": "53419a09d5294272024baefc4b4a1bbed0ada9b5b28276280c2c00c4759f70e1",
+        "bareRenderers": 0,
+        "runs": [
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 11.317,
+              "p95Ms": 14.514,
+              "meanMs": 11.237
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 4.583,
+              "p95Ms": 6.507,
+              "meanMs": 4.76
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.945,
+              "p95Ms": 6.739,
+              "meanMs": 3.142
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 11.167,
+              "p95Ms": 15.502,
+              "meanMs": 11.353
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 4.557,
+              "p95Ms": 7.066,
+              "meanMs": 4.65
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.825,
+              "p95Ms": 6.717,
+              "meanMs": 3.265
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 10.947,
+              "p95Ms": 16.287,
+              "meanMs": 11.371
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 4.577,
+              "p95Ms": 8.256,
+              "meanMs": 4.75
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.707,
+              "p95Ms": 6.836,
+              "meanMs": 3.21
+            }
+          }
+        ]
+      },
+      "after": {
+        "unity": "6000.2.6f2",
+        "packageSha256": "932208d797b557ec753a4d323db24b305221b42f1fa10bdb0723392b789d2e2b",
+        "packageBytes": 811669,
+        "sceneSha256": "b86fe7170f0b25673e01e2f842e3f2d9b3b74cda687c0065fa6ccc0986214c6a",
+        "programSha256": "63e1fb819caaed25e9c60b1b496e7be3733c9de800fc841142c90f607c778552",
+        "scriptSha256": "c4d3e4aa3f465b13da0a5d1f14b6d6f06f1a880e23eb6c7c6f4379f7831f1ee7",
+        "bareRenderers": 0,
+        "runs": [
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 6.438,
+              "p95Ms": 8.422,
+              "meanMs": 6.502
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 2.587,
+              "p95Ms": 3.767,
+              "meanMs": 2.646
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 1.307,
+              "p95Ms": 4.057,
+              "meanMs": 1.873
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 7.506,
+              "p95Ms": 10.304,
+              "meanMs": 7.508
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 3.113,
+              "p95Ms": 4.347,
+              "meanMs": 3.137
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 2.051,
+              "p95Ms": 4.552,
+              "meanMs": 2.129
+            }
+          },
+          {
+            "game": {
+              "count": 120,
+              "medianMs": 7.303,
+              "p95Ms": 10.316,
+              "meanMs": 7.341
+            },
+            "draw": {
+              "count": 120,
+              "medianMs": 3.107,
+              "p95Ms": 4.193,
+              "meanMs": 3.167
+            },
+            "hands": {
+              "count": 240,
+              "medianMs": 1.756,
+              "p95Ms": 4.307,
+              "meanMs": 2.029
+            }
+          }
+        ]
+      }
+    }
+  }
+}

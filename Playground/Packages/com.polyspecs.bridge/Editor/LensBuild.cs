@@ -547,6 +547,7 @@ namespace PolySpecs.Editor
             if(scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
+            if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));
             if(scene?.data["particleApi"]!=null)js.AppendLine(Source("particleApi.js"));
             if(live||scene?.data["slices"]!=null)js.AppendLine(Source("slices.js"));
             if(live||scene?.data["spriteMasks"]!=null)js.AppendLine(Source("spriteMasks.js"));

@@ -107,3 +107,26 @@ test('Safe failure on malformed scene versions, hierarchy cycles, runaway script
   assert.equal(s.receive('constructor','v'),true);
   assert.equal(s.inbox.constructor,'v');
 });
+
+test('Dormant Start callbacks wake on late activation, sibling enable and reparent in execution order',()=>{
+  const events=[];
+  const s=scene([
+    {id:1,active:false,scripts:[{type:'Probe',order:-1,enabled:true,fields:{}}]},
+    {id:2,scripts:[{type:'Probe',order:1,enabled:false,fields:{}}]},
+    {id:3,active:false},
+    {id:4,parent:3,scripts:[{type:'Probe',order:2,enabled:true,fields:{}}]},
+    {id:5,active:false,scripts:[{type:'Probe',order:3,enabled:true,fields:{}}]}
+  ],{types:{Probe:{Start:0}}},[(r,[self])=>{
+    const id=self.$node.id;events.push(id);
+    if(id===2)r.enable(r.map[1],true);
+    if(id===4)r.enable(r.map[5],true);
+  }]);
+  for(let i=0;i<30;i++)s.tick(.01);
+  assert.deepEqual(events,[]);
+  s.call('Behaviour','set_enabled',s.map[2].scripts[0],[true]);
+  s.detach(s.map[4],null,false);
+  s.tick(.01);assert.deepEqual(events,[2,4,5]);
+  s.tick(.01);assert.deepEqual(events,[2,4,5,1]);
+  for(const n of s.nodes){s.enable(n,false);s.enable(n,true)}
+  s.tick(.01);assert.deepEqual(events,[2,4,5,1]);
+});

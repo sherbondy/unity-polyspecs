@@ -78,6 +78,25 @@ const panel=get('/2d/index.html');
 assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
 assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
 assert(get('/input/index.html').includes('data-ray-lab'));
+assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/ui/index.html').includes('/assets/canvas.js'));
+assert(!get('/rigs/index.html').includes('/assets/canvas.js'));
+assert(get('/rigs/index.html').includes('class="time-study"'));
+const handFrames=json('/reports/hand-frames.json');
+for(const scene of Object.values(handFrames.scenes)){
+    const {before,after}=scene;
+    assert.equal(before.sceneSha256,after.sceneSha256);
+    assert.equal(before.runs.length,3);
+    assert.equal(after.runs.length,3);
+    for(const entry of [...before.runs,...after.runs]){
+        assert.equal(entry.game.count,120);
+        assert.equal(entry.hands.count,240);
+    }
+}
+for(const [name,marker] of [['graphics','nested canvas alpha PASS'],['canvas-space','native drag outside board PASS']]){
+    const report=json('/reports/'+name+'.json');
+    assert(report.signatureVerified&&report.checkpoints.some(line=>line.includes(marker)));
+}
 assert(get('/physics/index.html').includes('data-cast-lab'));
 assert(get('/physics/index.html').includes('data-port-replay'));
 assert(get('/physics/index.html').includes('data-rally'));

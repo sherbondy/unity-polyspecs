@@ -73,7 +73,7 @@ function polyBindings(M,S) {
             case 'get_localRotation':return copy(n.q);
             case 'set_localRotation':n.q=copy(a);return;
             case 'get_localScale':return copy(n.s);
-            case 'set_localScale':n.s=copy(a);if(S.layout)S.layout.mark(n);return;
+            case 'set_localScale':return S.setLocalScale(n,a);
             case 'get_lossyScale':return copy(w.s);
             case 'get_eulerAngles':return angles(w.q);
             case 'set_eulerAngles':return S.turn(n,euler(a));
@@ -139,6 +139,10 @@ function polyBindings(M,S) {
         const view=n.projection,aspect=view.aspect||1.5,ortho=view.ortho?view.size:0;
         const screenWidth=view.target?doc.textureInfo[view.target].width:width;
         const screenHeight=view.target?doc.textureInfo[view.target].height:screenWidth/aspect;
+        if(name==='ScreenToViewportPoint')return v(a.x/screenWidth,a.y/screenHeight,a.z);
+        if(name==='ViewportToScreenPoint')return v(a.x*screenWidth,a.y*screenHeight,a.z);
+        if(name==='get_pixelRect')return {x:0,y:0,width:screenWidth,height:screenHeight};
+        if(name==='get_rect')return {x:0,y:0,width:1,height:1};
         if(name==='get_usePhysicalProperties')return +!!view.physical;
         if(name==='get_pixelWidth'||name==='get_pixelHeight')return Math.round(name==='get_pixelWidth'?screenWidth:screenHeight);
         if(name.startsWith('get_')||name.startsWith('set_')){
@@ -163,7 +167,14 @@ function polyBindings(M,S) {
             return v((.5+p.x/(aspect*k))*(screen?screenWidth:1),(.5+p.y/k)*(screen?screenHeight:1),p.z);
         }
         const xy=v((a.x/(screen?screenWidth:1)-.5)*2*aspect,(a.y/(screen?screenHeight:1)-.5)*2,0);
-        if(name.endsWith('Ray'))return {origin:add(w.p,rotate(w.q,scale(xy,ortho))),direction:rotate(w.q,unit(add(scale(xy,ortho?0:t),v(0,0,1))))};
+        if(name.endsWith('Ray')){
+            // Camera.ScreenPointToRay and ViewportPointToRay start on the
+            // near plane, including for off-axis perspective shots.
+            const near=view.near??0;
+            const direction=unit(add(scale(xy,ortho?0:t),v(0,0,1)));
+            const origin=add(scale(xy,ortho||near*t),v(0,0,near));
+            return {origin:add(w.p,rotate(w.q,origin)),direction:rotate(w.q,direction)};
+        }
         return add(w.p,rotate(w.q,add(scale(xy,ortho||t*a.z),v(0,0,a.z))));
     }
     function body2D(n,name,args,second){
@@ -708,6 +719,11 @@ function polyBindings(M,S) {
             type==='UI.LayoutElement'||type==='UI.LayoutUtility'||type==='UI.ContentSizeFitter'||
             type==='UI.AspectRatioFitter'||type.endsWith('LayoutGroup')))return S.layout.call(type,name,x,args);
         if(type==='Canvas'&&name==='ForceUpdateCanvases')return S.ui?.refresh();
+        if(type==='RectTransformUtility'||type==='Canvas')return S.canvasSpace.call(type,name,x,args);
+        if(S.ui&&(type==='CanvasRenderer'||(type==='UI.Graphic'||type==='UI.MaskableGraphic')&&
+            (name.endsWith('_raycastTarget')||name.endsWith('_raycastPadding')||name.endsWith('_maskable')||
+            name==='get_canvas'||name==='get_canvasRenderer'||name==='CrossFadeColor'||name==='CrossFadeAlpha'||name==='GetPixelAdjustedRect')))
+            return S.ui.call(type,name,x,args);
         if(type==='TMPro.TMP_Text'){
             if(name==='set_alpha'){n.label.color.a=a;return}
             if(name==='get_alpha')return n.label.color.a;

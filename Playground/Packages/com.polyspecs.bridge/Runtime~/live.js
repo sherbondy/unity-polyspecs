@@ -92,7 +92,12 @@ function polyLive(config,mount,log,send) {
                         if(u.mask.rectOnly)u.mask.show=!!(flags&32);
                         if(r[9])u.mask.padding=r[9];
                     }
-                    if(u.ray!==undefined){u.ray=!!(flags&64);u.maskable=!(flags&128)}
+                    if(u.ray!==undefined){
+                        state.ui.target(node,!!(flags&64));
+                        u.maskable=!(flags&128);
+                        u.cull=!!(flags&256);
+                        if(r.length>10)u.hitPadding=r[10]||null;
+                    }
                 }
                 if(node.ui.canvas)node.components.Canvas.$enabled=r[6];
             }

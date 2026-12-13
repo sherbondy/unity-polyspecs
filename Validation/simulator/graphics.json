@@ -1,0 +1,26 @@
+{
+  "label": "graphics",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.graphics",
+  "packageSha256": "4e0b8f18178027a329d9984a8e9ab878ccd1ab69869814d2e6086b0fdd1f1615",
+  "scriptSha256": "eb6c8bb84abcdf8597dd34ec5d2c573dad7ee2fdb0af72dad85e6ef51653ca83",
+  "packageBytes": 346927,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 2 meshes | 2 methods | NDK",
+    "Padded Graphics, renderer tint and nested canvas alpha PASS",
+    "60 frames | 8 objects"
+  ]
+}

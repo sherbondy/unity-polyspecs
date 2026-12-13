@@ -26,7 +26,11 @@ function polyLines(M,S){
         profile(n.line,d);
         n.line.samples=d.samples||0;
     }
+    // Point animation does not invalidate sampled width or color keys.
+    // Do not retain disposed lines or serialize per-render caches.
+    const endpoints=new WeakMap();
     function profile(l,d,style){
+        endpoints.delete(l);
         l.curve=style?.widths||!d.curve?null:S.curves.decode(d.curve);
         l.ramp=style?.colors||!d.ramp?null:S.curves.decode(d.ramp);
         l.samples=style?.colors?.length||0;
@@ -97,6 +101,7 @@ function polyLines(M,S){
             case 'set_widthMultiplier':l.width=a;break;
             case 'get_startWidth':case 'get_endWidth':return width(l,t)*l.width;
             case 'set_startWidth':case 'set_endWidth':{
+                endpoints.delete(l);
                 const keys=editableCurve(l).keys;
                 if(!keys.length||!first&&keys.length===1)keys.push({$type:'Keyframe',time:t,value:0,
                     inTangent:0,outTangent:0,inWeight:0,outWeight:0,weightedMode:0});
@@ -105,6 +110,7 @@ function polyLines(M,S){
             }
             case 'get_startColor':case 'get_endColor':return tint(l,t);
             case 'set_startColor':case 'set_endColor':{
+                endpoints.delete(l);
                 const g=editableRamp(l);
                 g.colorKeys[first?0:g.colorKeys.length-1].color=color(a.r,a.g,a.b);
                 g.alphaKeys[first?0:g.alphaKeys.length-1].alpha=a.a;
@@ -113,9 +119,9 @@ function polyLines(M,S){
             case 'get_widthCurve':return cloneCurve(editableCurve(l));
             case 'set_widthCurve':
                 if(a.keys.length>limit)throw Error('Too many LineRenderer width keys');
-                l.curve=cloneCurve(a);l.widths=[width(l,0),width(l,1)];break;
+                endpoints.delete(l);l.curve=cloneCurve(a);l.widths=[width(l,0),width(l,1)];break;
             case 'get_colorGradient':return cloneRamp(editableRamp(l));
-            case 'set_colorGradient':l.ramp=cloneRamp(a);l.colors=[tint(l,0),tint(l,1)];break;
+            case 'set_colorGradient':endpoints.delete(l);l.ramp=cloneRamp(a);l.colors=[tint(l,0),tint(l,1)];break;
             case 'get_alignment':return +l.localZ;
             case 'set_alignment':l.localZ=a===1;break;
             case 'get_textureMode':return l.mapping;
@@ -140,12 +146,19 @@ function polyLines(M,S){
             case 'SetPosition':case 'GetPosition':
                 if(!Number.isInteger(a)||a<0||a>=points.length)throw Error('LineRenderer point outside range');
                 if(name==='GetPosition')return copy(points[a]);
+                if(points[a].x===b.x&&points[a].y===b.y&&points[a].z===b.z)return;
                 points[a]=copy(b);break;
             case 'GetPositions':case 'SetPositions':{
                 const take=Math.min(points.length,a.length);
                 const read=name==='GetPositions';
-                for(let i=0;i<take;i++)if(read)a[i]=copy(points[i]);else points[i]=copy(a[i]);
+                let changed=false;
+                for(let i=0;i<take;i++){
+                    const p=points[i],t=a[i];
+                    if(read)a[i]=copy(p);
+                    else if(p.x!==t.x||p.y!==t.y||p.z!==t.z){points[i]=copy(t);changed=true}
+                }
                 if(read)return take;
+                if(!changed)return;
                 break;
             }
             default:throw Error('Unsupported line operation '+name);
@@ -154,14 +167,58 @@ function polyLines(M,S){
     }
     const srgb=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
     const unorm=x=>Math.round(255*clamp(x))/255;
-    function geometry(n,back,uv){
+    // A common joint link or straight pointer is just two end sections.
+    // Avoid creating a polyline, cumulative distances, joins and arc sectors
+    // for every bone, while using the same gradient and curve evaluators.
+    function segment(l,normal,view,toLocal,world,uv){
+        const local=l.localZ;
+        let start=l.points[0],end=l.points[1];
+        if(local&&l.world){start=toLocal(start);end=toLocal(end)}
+        if(!local&&!l.world){start=world(start);end=world(end)}
+        if(!Number.isFinite(start.x+start.y+start.z)||!Number.isFinite(end.x+end.y+end.z))
+            throw Error('Invalid line point');
+        const delta=sub(end,start),length=len(delta);
+        if(length<1e-7)return null;
+        let side=cross(delta,view);
+        if(len(side)<1e-7*length)side=cross(delta,Math.abs(delta.y)<.98*length?v(0,1):v(1));
+        side=unit(side);
+        const convert=l.activeColor&&S.doc.linearLines;
+        let style=endpoints.get(l);
+        if(!style||style.convert!==convert||style.widths!==l.widths||style.colors!==l.colors){
+            const ink=t=>{
+                const c=tint(l,t);
+                return [unorm(convert?srgb(c.r):c.r),unorm(convert?srgb(c.g):c.g),unorm(convert?srgb(c.b):c.b),unorm(c.a)];
+            };
+            style={convert,widths:l.widths,colors:l.colors,first:width(l,0),last:width(l,1),start:ink(0),end:ink(1)};
+            endpoints.set(l,style);
+        }
+        const h0=.5*Math.max(0,l.width*style.first),h1=.5*Math.max(0,l.width*style.last);
+        if(!h0&&!h1)return null;
+        const ux=l.texScale[0]*(uv?uv[0]:1)*(l.mapping===1||l.mapping===4?length:1);
+        const uy=l.texScale[1]*(uv?uv[1]:1);
+        const ox=uv?uv[2]:0,oy=(uv?uv[3]:0)+.5*((uv?uv[1]:1)-uy);
+        const vertices=[];
+        for(let i=0;i<2;i++){
+            const ink=i?style.end:style.start,u=ox+ux*i;
+            const r=ink[0],g=ink[1],b=ink[2],a=ink[3];
+            const center=i?end:start,offset=scale(side,i?h1:h0);
+            const low=sub(center,offset),high=add(center,offset);
+            const p=local?low:toLocal(low),q=local?high:toLocal(high);
+            vertices.push(p.x,p.y,-p.z,normal.x,normal.y,-normal.z,u,uy+oy,r,g,b,a,
+                q.x,q.y,-q.z,normal.x,normal.y,-normal.z,u,oy,r,g,b,a);
+        }
+        return {vertices,indices:[0,2,1,1,2,3]};
+    }
+    function geometry(n,back,uv,pose){
         const l=n.line;
         if(l.points.length<2||!l.width)return null;
-        const w=S.world(n),qinv=inv(w.q);
+        const w=pose||S.world(n),qinv=inv(w.q);
         const toLocal=p=>div(rotate(qinv,sub(p,w.p)),w.s);
         const world=p=>add(w.p,rotate(w.q,mul(w.s,p)));
         const view=l.localZ?v(0,0,-1):back;
         const normal=l.localZ?view:unit(mul(rotate(qinv,view),w.s));
+        if(l.points.length===2&&!l.loop&&!l.caps&&!(l.samples>2))
+            return segment(l,normal,view,toLocal,world,uv);
         let source=l.points;
         // XRI can attach a many-stop profile to a two-point ray.
         if(l.samples>2&&source.length===2){

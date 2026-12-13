@@ -15,6 +15,17 @@ function polyMath() {
     const ar=a=>a.r!==undefined?[a.r,a.g,a.b,a.a]:a.w!==undefined?[a.x,a.y,a.z,a.w]:a.z!==undefined?[a.x,a.y,a.z]:[a.x,a.y];
     const copy=a=>{
         if(!a||typeof a!=='object'||a.$node||a.$asset)return a;
+        if(!a.$type&&!a.$struct){
+            if(a.x!==undefined&&a.y!==undefined&&a.width===undefined){
+                if(a.w!==undefined)return {x:a.x,y:a.y,z:a.z,w:a.w};
+                return a.z!==undefined?{x:a.x,y:a.y,z:a.z}:{x:a.x,y:a.y};
+            }
+            if(a.r!==undefined&&a.g!==undefined)return {r:a.r,g:a.g,b:a.b,a:a.a};
+            if(a.position?.z!==undefined&&a.rotation?.w!==undefined&&!a.center){
+                const p=a.position,r=a.rotation;
+                return {position:{x:p.x,y:p.y,z:p.z},rotation:{x:r.x,y:r.y,z:r.z,w:r.w}};
+            }
+        }
         if(a.$struct){
             const fields=Object.create(null);
             for(const key of Object.keys(a))fields[key]=copy(a[key]);
@@ -31,12 +42,7 @@ function polyMath() {
         if(a.$type)return a;
         if(a.position&&a.rotation)return {position:copy(a.position),rotation:copy(a.rotation)};
         if(a.origin&&a.direction)return {origin:copy(a.origin),direction:copy(a.direction)};
-        if(a.x!==undefined&&a.y!==undefined){
-            if(a.width!==undefined)return {...a};
-            if(a.w!==undefined)return {x:a.x,y:a.y,z:a.z,w:a.w};
-            return a.z!==undefined?{x:a.x,y:a.y,z:a.z}:{x:a.x,y:a.y};
-        }
-        if(a.r!==undefined&&a.g!==undefined)return {r:a.r,g:a.g,b:a.b,a:a.a};
+        if(a.x!==undefined&&a.y!==undefined&&a.width!==undefined)return {...a};
         return a;
     };
     const v3=a=>v(a.x,a.y,a.z);
