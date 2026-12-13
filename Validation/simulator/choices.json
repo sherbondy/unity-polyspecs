@@ -1,0 +1,27 @@
+{
+  "label": "choices",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.choices",
+  "packageSha256": "66f07d8fefd3665d9fafa70e9a777a959ef9b0be8702420e4e251ba8964e7415",
+  "scriptSha256": "3212163a9882f8d10ed3ff1bcf8ea917304f34faafe663564d9d84eed7212cf4",
+  "packageBytes": 462878,
+  "signatureVerified": true,
+  "meshCount": 8,
+  "triangles": 16,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 29,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 29 objects | 5 meshes | 4 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 55 objects",
+    "Toggle groups and two authored dropdowns with ray and poke PASS"
+  ]
+}

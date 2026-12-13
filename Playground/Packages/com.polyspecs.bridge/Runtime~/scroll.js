@@ -7,7 +7,9 @@ function polyScroll(M,S,local,project,set,update){
         const c=n.scroll=S.attach(n,'UI.ScrollRect');
         Object.assign(c,d);
         c.$enabled=d.enabled!==false;c.events=Object.create(null);c.config=d;
-        c.velocity=v2();c.bars=[];items.push(c);
+        c.velocity=v2();c.bars=[];
+        c.visibility=(d.visibility||[0,0]).slice();c.spacing=(d.spacing||[0,0]).slice();
+        items.push(c);
     }
     function hydrate(c,map){
         c.content=map(c.config.content);c.viewport=map(c.config.viewport)||c.$node.id;
@@ -28,9 +30,48 @@ function polyScroll(M,S,local,project,set,update){
         const high=b[i]-r[i]+Math.max(0,size-length)*t.ui.pivot[keys[i]];
         return {size,length,low:high-extent,high,extent};
     }
+    // With no scrolling range Unity still reports one of the endpoints.
+    // At a coincident edge the last bit of the world-to-local transformation
+    // decides which one. Match the float reciprocal estimate and two refinement
+    // steps observed on Unity's Arm editor, without rounding actual motion.
+    const f=Math.fround;
+    function reciprocal(x){
+        if(!x||!Number.isFinite(x))return 0;
+        if(Math.abs(x)===1)return x;
+        const b=2**(Math.floor(Math.log2(Math.abs(x)))+1);
+        const bucket=Math.floor(Math.abs(x)*512/b);
+        let result=Math.sign(x)*Math.round(131072/(bucket+.5))/(256*b);
+        result=f(result*f(2-x*result));
+        return f(result*f(2-x*result));
+    }
+    function axisFrame(n,i){
+        if(!n)return null;
+        const cache=n.scrollFrame||(n.scrollFrame=[]),world=S.world(n);
+        if(cache[i]?.world===world)return cache[i];
+        const k=keys[i],p=f(n.p[k]),s=f(n.s[k]),inv=reciprocal(s);
+        const parent=axisFrame(at(n.parent),i);
+        const aligned=!!s&&n.q.x===0&&n.q.y===0&&n.q.z===0&&(!parent||parent.aligned);
+        return cache[i]={world,aligned,
+            origin:parent?f(parent.origin+parent.scale*p):p,scale:parent?f(s*parent.scale):s,
+            inverse:parent?f(parent.inverse*inv):inv,offset:f(((parent?.offset||0)-p)*inv)};
+    }
+    function endpoint(c,i,delta){
+        const t=at(c.content),view=at(c.viewport);
+        const a=axisFrame(t,i),b=axisFrame(view,i);
+        if(!a.aligned||!b.aligned||t.parent!==view.id)return +(delta>.00001);
+        const project=x=>f(f(a.origin+f(x)*a.scale)*b.inverse+b.offset);
+        let lo=project(t.rect[i]),hi=project(t.rect[i]+t.rect[i+2]);
+        if(lo>hi)[lo,hi]=[hi,lo];
+        const length=f(hi-lo),size=f(view.rect[i+2]);
+        const center=f(lo+length*.5);
+        const slack=Math.max(0,f(size-length));
+        const adjusted=f(center-slack*(f(t.ui.pivot[keys[i]])-.5));
+        return +(f(view.rect[i])>f(adjusted-.5*Math.max(size,length)));
+    }
     function norm(c,i){
-        const {extent,high}=bounds(c,i),delta=high-at(c.content).p[keys[i]];
-        return extent>.00001?delta/extent:delta>.00001?1:0;
+        const {extent,high,size}=bounds(c,i),delta=high-at(c.content).p[keys[i]];
+        if(extent>Math.max(.00001,size*1e-6))return delta/extent;
+        return c.config.visibility?endpoint(c,i,delta):+(delta>.00001);
     }
     const position=c=>v2(norm(c,0),norm(c,1));
     function setAxis(c,i,value){
@@ -112,13 +153,60 @@ function polyScroll(M,S,local,project,set,update){
         if(canceled||!p.scroll.moved)stop(c);
         c.pointer=null;p.scroll=null;
     }
+    function link(c,i,bar){
+        const old=at(c.bars[i])?.control;
+        if(old&&old.scroll===c)old.scroll=null;
+        c.bars[i]=bar?.$node?.id||0;
+        if(bar){bar.scroll=c;bar.axis=i}
+        c.sizes=null;
+    }
+    // AutoHideAndExpandViewport first measures with both bars removed.
+    // A vertical bar can force wrapping and a horizontal bar can in turn
+    // make a formerly fitting row exceed the viewport height.
+    function fit(c){
+        if(!S.layout||!ready(c))return;
+        const view=at(c.viewport),t=at(c.content),p=c.$node;
+        const horizontal=at(c.bars[0]),vertical=at(c.bars[1]);
+        const size=(bar,i)=>bar?.rect?.[i+2]||0;
+        const over=i=>size(t,i)>size(view,i)+.01;
+        const direct=view.parent===p.id&&(!horizontal||horizontal.parent===p.id)&&(!vertical||vertical.parent===p.id);
+        const expandX=direct&&horizontal&&c.visibility[0]===2;
+        const expandY=direct&&vertical&&c.visibility[1]===2;
+        const sizes=()=>[size(p,0),size(p,1),size(t,0),size(t,1),size(view,0),size(view,1),
+            size(vertical,0),size(horizontal,1),t.ui.size.x,t.ui.size.y,view.ui.size.x,view.ui.size.y];
+        if(expandX||expandY){
+            if(!c.sizes||!sizes().every((x,i)=>x===c.sizes[i])){
+                const width=size(vertical,0)+c.spacing[1],height=size(horizontal,1)+c.spacing[0];
+                const stretch=(n,i,by)=>S.layout.anchors(n,i,0,1,-by,0);
+                stretch(view,0,0);stretch(view,1,0);
+                S.layout.rebuild(t);
+                let down=expandY&&over(1);
+                if(down){stretch(view,0,width);S.layout.rebuild(t)}
+                if(expandX&&over(0)){
+                    stretch(view,1,height);
+                    if(!down&&height>0&&expandY&&over(1))stretch(view,0,width);
+                }
+                if(expandY&&horizontal)stretch(horizontal,0,over(1)?width:0);
+                if(expandX&&vertical)stretch(vertical,1,over(0)?height:0);
+                c.sizes=sizes();
+            }
+        }else c.sizes=null;
+        for(let i=0;i<2;i++){
+            const bar=i?vertical:horizontal;
+            if(!bar||bar===p||bar===view||bar===t)continue;
+            const show=c.visibility[i]===0?!!c[fields[i]]:over(i);
+            if(bar.active!==show)S.enable(bar,show);
+        }
+    }
     function layout(){
-        const dt=S.time.unscaledDeltaTime;
         for(const c of items){
             if(!ready(c)){
                 if(c.pointer)end(c.pointer,true);
                 stop(c);continue;
             }
+            fit(c);
+            const dt=c.processed===S.time.frameCount?0:S.time.unscaledDeltaTime;
+            c.processed=S.time.frameCount;
             const t=at(c.content);
             for(let i=0;i<2;i++){
                 const k=keys[i];
@@ -161,11 +249,23 @@ function polyScroll(M,S,local,project,set,update){
     function call(c,name,a){
         switch(name){
             case 'StopMovement':return stop(c);
+            case 'get_layoutPriority':case 'get_minWidth':case 'get_minHeight':case 'get_preferredWidth':
+            case 'get_preferredHeight':case 'get_flexibleWidth':case 'get_flexibleHeight':return -1;
+            case 'CalculateLayoutInputVertical':case 'CalculateLayoutInputHorizontal':return;
+            case 'SetLayoutVertical':case 'SetLayoutHorizontal':c.sizes=null;return fit(c);
+            case 'set_viewport':case 'set_content':{
+                if(c.pointer)end(c.pointer,true);
+                const key=name.slice(4);
+                c[key]=a?.$node?.id||(key==='viewport'?c.$node.id:0);
+                c.sizes=null;c.prev=null;return;
+            }
+            case 'set_horizontalScrollbar':return link(c,0,a);
+            case 'set_verticalScrollbar':return link(c,1,a);
             case 'get_onValueChanged':return {signals:c.events,key:'onValueChanged'};
-            case 'get_normalizedPosition':return position(c);
+            case 'get_normalizedPosition':return at(c.content)?position(c):v2();
             case 'set_normalizedPosition':setAxis(c,0,a.x);return setAxis(c,1,a.y);
-            case 'get_horizontalNormalizedPosition':return norm(c,0);
-            case 'get_verticalNormalizedPosition':return norm(c,1);
+            case 'get_horizontalNormalizedPosition':return at(c.content)?norm(c,0):0;
+            case 'get_verticalNormalizedPosition':return at(c.content)?norm(c,1):0;
             case 'set_horizontalNormalizedPosition':return setAxis(c,0,a);
             case 'set_verticalNormalizedPosition':return setAxis(c,1,a);
             case 'get_content':case 'get_viewport':return S.component(at(c[name.slice(4)]),'RectTransform');
@@ -176,6 +276,11 @@ function polyScroll(M,S,local,project,set,update){
             case 'IsActive':return +ready(c);
         }
         const key=name.slice(4);
+        if(key.endsWith('ScrollbarSpacing')||key.endsWith('ScrollbarVisibility')){
+            const axis=+key.startsWith('vertical'),config=key.endsWith('Spacing')?c.spacing:c.visibility;
+            if(name.startsWith('get_'))return config[axis];
+            config[axis]=a;c.sizes=null;return;
+        }
         if(['horizontal','vertical','inertia','elasticity','decelerationRate','movementType','scrollSensitivity'].includes(key)){
             if(name.startsWith('get_'))return +c[key];
             c[key]=a;return;

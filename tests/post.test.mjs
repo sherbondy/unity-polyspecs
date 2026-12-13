@@ -35,9 +35,22 @@ test('Dispatch puzzle uses the dropdown, toggle, slider, button, disabled states
     click(g.send);assert.equal(g.mistakes,1);assert.equal(g.status.$node.label.text,'Check the destination');
     for(let i=0;i<4;i++){
         click(g.route);
-        assert.equal(s.nodes.length,original+3);
+        const menu=g.route.expanded;
+        assert.equal(menu.rows.length,3);
+        assert.equal(menu.root.name,'Dropdown List');
+        const descendants=n=>1+s.childNodes(n).reduce((count,child)=>count+descendants(child),0);
+        assert.equal(s.nodes.length,original+descendants(menu.root));
+        for(const [index,row] of menu.rows.entries()){
+            assert.equal(row.rect[3],105);
+            assert.equal(row.control.$type,'UI.Toggle');
+            assert.equal(row.control.value,+(index===g.route.value));
+            assert.equal(s.find('Route name',row).label.text,g.names[index]);
+            assert(s.find('Interaction frame',row)||s.childNodes(row).some(n=>n.name==='Interaction frame'));
+        }
         click(s.find('Option '+g.routes[i]));
         assert.equal(g.route.value,g.routes[i]);
+        tick(12);
+        assert(menu.root.dead);
         assert.equal(s.nodes.length,original);
         click(g.level,.09*(g.levels[i]-5));
         assert.equal(g.level.value,g.levels[i]);

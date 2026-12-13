@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.11.0.zip",
-  "sha256": "983a50d1e43350228e92419d6e67d066d18ccab0afe5b9e8954b620901973026",
-  "bytes": 5019450,
+  "file": "polyspecs-arcade-0.12.0.zip",
+  "sha256": "27a5a4f899597ce8be9083a2d2ae0f6516376aa16cfb47b9526c0bc6eacb4c9e",
+  "bytes": 5045171,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "source": "Embedded"
     }
   ],

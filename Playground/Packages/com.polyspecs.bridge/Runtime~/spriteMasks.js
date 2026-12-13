@@ -78,6 +78,7 @@ function polySpriteMasks(M,S){
             for(const band of bands)if(covers(n,band))bits|=band.bit;
             n.stencilRead=bits;
         }
+        return bands.length;
     }
     function clone(n,raw){
         if(n.stencil){

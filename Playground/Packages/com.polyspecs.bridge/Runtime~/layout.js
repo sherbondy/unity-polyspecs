@@ -70,6 +70,16 @@ function polyLayout(M,S){
         }
         mark(n);
     }
+    // Sliders and scroll views drive anchors but keep the authored
+    // pivot, inset and sizeDelta on axes they do not own.
+    function anchors(n,a,min,max,delta,position){
+        const u=n.ui,k=key[a],size=delta??u.size[k];
+        if(u.anchorMin[k]===min&&u.anchorMax[k]===max&&u.size[k]===size&&
+            (position===undefined||position===anchored(n,k)))return;
+        u.anchorMin[k]=min;u.anchorMax[k]=max;u.size[k]=size;
+        sync(n,a,position);
+        mark(n);
+    }
     function setSize(n,a,length){
         n.ui.size[key[a]]=length-span(n,a);
         sync(n,a);
@@ -296,5 +306,5 @@ function polyLayout(M,S){
         }
         rebuild(x.$node);
     }
-    return {attach,mark,flush,reparent,call};
+    return {attach,mark,flush,reparent,call,anchors,rebuild};
 }

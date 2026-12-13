@@ -15,19 +15,21 @@ assert.equal(createHash('sha256').update(binary).digest('hex'),report.sha256);
 assert.equal(binary.length,report.packageBytes);
 const result=json('Playground/Builds/live-surface-check.json');
 assert.equal(result.unnecessaryRestarts,0);
-assert.equal(result.assetSnapshots,2);
-assert(result.changedFrames>=4);
-assert.equal(result.acknowledged,7);
+assert.equal(result.assetSnapshots,3);
+assert(result.changedFrames>=9);
+assert.equal(result.acknowledged,13);
 const run=json(process.argv[2]);
 assert.equal(run.status,'success');
 assert.deepEqual(run.errors,[]);
 assert.equal(run.deviceAppsSeen.length,0);
 const messages=run.prints.map(l=>l.split('[PolySpecs] ')[1]||'');
 assert(messages.some(l=>l.includes('NDK')));
-const progress=messages.filter(l=>/^Live lit step [1-7] PASS$/.test(l));
-assert.deepEqual(progress,[1,2,3,4,5,6,7].map(i=>'Live lit step '+i+' PASS'));
-assert(messages.includes('Live material, indexed override, light and asset replacement PASS'));
-const labels=['Renderer override on the initial snapshot','Indexed override and spotlight','Remove indexed block and adjust point light','Replace the normal map','Remove the normal mapping keyword','Enable wrist fade and finger highlights through a block','Clear the fade and restore the authored thumb'];
+const progress=messages.filter(l=>/^Live lit step (?:[1-9]|1[0-3]) PASS$/.test(l));
+assert.deepEqual(progress,Array.from({length:13},(_,i)=>i+1).map(i=>'Live lit step '+i+' PASS'));
+assert(messages.includes('Live material, graphic, indexed override, light and asset replacement PASS'));
+const labels=['Renderer override on the initial snapshot','Indexed override and spotlight','Remove indexed block and adjust point light','Replace the normal map','Remove the normal mapping keyword','Enable wrist fade and finger highlights through a block','Clear the fade and restore the authored thumb',
+    'Change a radial fill','Hide an empty graphic','Tile the disabled button sprite','Switch to sliced borders',
+    'Restore the main sprite','Upload an uncached image'];
 const data={...result,runner:'Unity Play Mode and Lens Studio Simulator',transport:'Loopback',packageBytes:binary.length,
     signatureVerified:true,errors:0,steps:labels};
 if(process.argv.includes('--write'))writeFileSync('Validation/live-material.json',JSON.stringify(data,null,2)+'\n');

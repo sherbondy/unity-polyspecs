@@ -99,7 +99,11 @@ function polyLive(config,mount,log,send) {
                         if(r.length>10)u.hitPadding=r[10]||null;
                     }
                 }
-                if(node.ui.canvas)node.components.Canvas.$enabled=r[6];
+                if(r[11]&&state.ui.pictures)state.ui.pictures.live(node,r[11]);
+                if(node.ui.canvas){
+                    node.components.Canvas.$enabled=r[6];
+                    if(r[12]>0)u.referencePixels=r[12];
+                }
             }
             if(row[16]&&node.parts&&node.parts[0])node.parts[0].uv=row[16];
             if(row[17])node.liveOptions=row[17];

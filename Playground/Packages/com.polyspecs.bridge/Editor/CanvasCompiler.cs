@@ -216,13 +216,15 @@ namespace PolySpecs.Editor
                     if(image.type==Image.Type.Filled)
                     {
                         ui["fillMethod"]=(int)image.fillMethod;ui["fillOrigin"]=image.fillOrigin;
-                        if((int)image.fillMethod>1)report.Warn("PS111",path,"Radial image fill uses captured geometry.");
+                        if(!Standalone&&!live&&(int)image.fillMethod>1)report.Warn("PS111",path,"Radial image fill uses captured geometry in a preview.");
                     }
-                    if(image.type==Image.Type.Sliced||image.type==Image.Type.Tiled||image.type==Image.Type.Filled&&(int)image.fillMethod>1)
+                    if(image.type==Image.Type.Sliced||image.type==Image.Type.Tiled||image.type==Image.Type.Filled&&(int)image.fillMethod>1||
+                        image.type==Image.Type.Simple&&(image.preserveAspect||image.useSpriteMesh))
                     {
                         var mirror=rect==originalRect?image:rect.GetComponent<Image>();
                         var mesh=ImageMesh(mirror?mirror:image);
                         if(mesh!=null)node["parts"]=mesh;
+                        else if(Standalone||live)ui["rebuild"]=true;
                         else report.Warn("PS111",path,"No UI mesh at capture. Exported a quad.");
                     }
                 }
@@ -246,7 +248,11 @@ namespace PolySpecs.Editor
                 }
             }
             if(!graphic&&go.GetComponent<CanvasRenderer>())ui["renderer"]=true;
-            if(go.TryGetComponent<ToggleGroup>(out var groupToggle))ui["allowOff"]=groupToggle.allowSwitchOff;
+            if(go.TryGetComponent<ToggleGroup>(out var groupToggle)){
+                ui["allowOff"]=groupToggle.allowSwitchOff;
+                if(!groupToggle.enabled)ui["groupEnabled"]=false;
+                if(Standalone)data["choices"]=true;
+            }
             if(Standalone&&go.TryGetComponent<Selectable>(out var selectable))
             {
                 var control=new JObject{{"type",TypeKey(selectable is Button?typeof(Button):selectable.GetType())},{"enabled",selectable.enabled},
@@ -255,16 +261,7 @@ namespace PolySpecs.Editor
                 if(nav.mode!=Navigation.Mode.Automatic||nav.wrapAround)
                     control["nav"]=new JObject{{"mode",(int)nav.mode},{"wrap",nav.wrapAround},
                         {"links",new JArray(Key(nav.selectOnLeft),Key(nav.selectOnUp),Key(nav.selectOnRight),Key(nav.selectOnDown))}};
-                if(selectable.transition==Selectable.Transition.ColorTint)
-                {
-                    var colors=selectable.colors;
-                    if(colors.colorMultiplier!=1)control["multiplier"]=colors.colorMultiplier;
-                    control["fade"]=Mathf.Max(0,colors.fadeDuration);
-                    control["colors"]=new JArray(V(colors.normalColor*colors.colorMultiplier),V(colors.highlightedColor*colors.colorMultiplier),
-                        V(colors.pressedColor*colors.colorMultiplier),V(colors.disabledColor*colors.colorMultiplier),V(colors.selectedColor*colors.colorMultiplier));
-                }
-                else if(selectable.transition!=Selectable.Transition.None)
-                    report.Warn("PS220",path,"Use Color Tint or None for standalone UI transitions.");
+                CaptureTransition(control,selectable);
                 var events=new JObject();
                 switch(selectable){
                     case Button button:
@@ -272,10 +269,13 @@ namespace PolySpecs.Editor
                         events["onClick"]=Callbacks(path,button.onClick,button,"m_OnClick");
                         break;
                     case Toggle toggle:
+                        data["choices"]=true;
+                        control["toggleTransition"]=(int)toggle.toggleTransition;
                         control["value"]=toggle.isOn?1:0;control["graphic"]=Key(toggle.graphic);control["group"]=Key(toggle.group);
                         events["onValueChanged"]=Callbacks(path,toggle.onValueChanged,toggle,"onValueChanged");
                         break;
                     case Slider slider:
+                        data["layout"]=true;control["drive"]=true;
                         control["value"]=slider.value;control["min"]=slider.minValue;control["max"]=slider.maxValue;
                         control["whole"]=slider.wholeNumbers;control["direction"]=(int)slider.direction;
                         control["handle"]=Key(slider.handleRect);control["fill"]=Key(slider.fillRect);
@@ -283,6 +283,7 @@ namespace PolySpecs.Editor
                         events["onValueChanged"]=Callbacks(path,slider.onValueChanged,slider,"m_OnValueChanged");
                         break;
                     case Scrollbar scrollbar:
+                        data["layout"]=true;control["drive"]=true;
                         control["value"]=scrollbar.value;control["size"]=scrollbar.size;control["steps"]=scrollbar.numberOfSteps;
                         control["min"]=0;control["max"]=1;control["direction"]=(int)scrollbar.direction;
                         control["handle"]=Key(scrollbar.handleRect);control["track"]=Key(scrollbar.handleRect?scrollbar.handleRect.parent:rect);
@@ -306,12 +307,16 @@ namespace PolySpecs.Editor
                         break;
                     case Dropdown dropdown:
                         control["value"]=dropdown.value;control["caption"]=Key(dropdown.captionText);
-                        control["options"]=new JArray(dropdown.options.Select(o=>o.text));
+                        Choices(control,dropdown.template,dropdown.captionImage,dropdown.itemText,dropdown.itemImage,
+                            dropdown.alphaFadeSpeed,dropdown.options.Select(o=>Option(o.text,o.image,null)));
                         events["onValueChanged"]=Callbacks(path,dropdown.onValueChanged,dropdown,"m_OnValueChanged");
                         break;
                     case TMP_Dropdown tmpDropdown:
                         control["value"]=tmpDropdown.value;control["caption"]=Key(tmpDropdown.captionText);
-                        control["options"]=new JArray(tmpDropdown.options.Select(o=>o.text));
+                        Choices(control,tmpDropdown.template,tmpDropdown.captionImage,tmpDropdown.itemText,tmpDropdown.itemImage,
+                            tmpDropdown.alphaFadeSpeed,tmpDropdown.options.Select(o=>Option(o.text,o.image,o.color)));
+                        if(tmpDropdown.MultiSelect)control["multiple"]=true;
+                        if(tmpDropdown.placeholder)control["placeholder"]=Key(tmpDropdown.placeholder);
                         events["onValueChanged"]=Callbacks(path,tmpDropdown.onValueChanged,tmpDropdown,"m_OnValueChanged");
                         break;
                     default:
@@ -327,14 +332,18 @@ namespace PolySpecs.Editor
             {
                 var p=clip.padding;
                 ui["mask"]=new JObject{{"enabled",clip.enabled},{"padding",new JArray(p.x,p.y,p.z,p.w)}};
+                if(go.GetComponentInChildren<Text>(true)||go.GetComponentInChildren<TextMeshProUGUI>(true)){
+                    ui["mask"]["stencil"]=true;data["canvasMasks"]=true;
+                }
                 if(clip.softness!=Vector2Int.zero)report.Warn("PS222",path,"RectMask2D uses a hard edge in Lens Studio.");
                 data["clip"]=true;
             }
             if(go.TryGetComponent<Mask>(out var mask))
             {
                 ui["mask"]=new JObject{{"enabled",mask.enabled},{"rectOnly",true},{"show",mask.showMaskGraphic}};
-                if(mask.graphic is not Image maskImage||maskImage.sprite)
-                    report.Warn("PS222",path,"The stencil mask uses its rectangular bounds on SPECS. Use RectMask2D for rectangular viewports.");
+                if(mask.graphic is Image||mask.graphic is RawImage){
+                    ui["mask"]["stencil"]=true;data["canvasMasks"]=true;
+                }else report.Warn("PS222",path,"A stencil writer needs an Image or RawImage. Using the rectangular bounds.");
                 data["clip"]=true;
             }
             if(Standalone&&go.TryGetComponent<ScrollRect>(out var scroll))
@@ -346,12 +355,17 @@ namespace PolySpecs.Editor
                     if(Key(view)==0||scroll.content.parent!=view||scroll.content.localRotation!=Quaternion.identity||
                         scroll.content.localScale!=Vector3.one)
                         report.Warn("PS225",path,"Use a direct child of the viewport with identity rotation and unit scale for scrolling.");
-                    if((scroll.verticalScrollbar&&scroll.verticalScrollbarVisibility!=ScrollRect.ScrollbarVisibility.Permanent)||
-                        (scroll.horizontalScrollbar&&scroll.horizontalScrollbarVisibility!=ScrollRect.ScrollbarVisibility.Permanent))
-                        report.Warn("PS225",path,"Scrollbar auto-layout uses captured visibility and bounds.");
+                    var h=scroll.horizontalScrollbar;var v=scroll.verticalScrollbar;
+                    bool direct=view.parent==rect&&(!v||v.transform.parent==rect)&&(!h||h.transform.parent==rect);
+                    if(!direct&&(v&&scroll.verticalScrollbarVisibility==ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport||
+                        h&&scroll.horizontalScrollbarVisibility==ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport))
+                        report.Warn("PS225",path,"Viewport expansion requires the viewport and both scrollbars to be direct children of the ScrollRect.");
+                    data["layout"]=true;
                     ui["scroll"]=new JObject{
                         {"enabled",scroll.enabled},{"content",Key(scroll.content)},{"viewport",Key(view)},
                         {"horizontal",scroll.horizontal},{"vertical",scroll.vertical},{"bars",new JArray(Key(scroll.horizontalScrollbar),Key(scroll.verticalScrollbar))},
+                        {"visibility",new JArray((int)scroll.horizontalScrollbarVisibility,(int)scroll.verticalScrollbarVisibility)},
+                        {"spacing",new JArray(scroll.horizontalScrollbarSpacing,scroll.verticalScrollbarSpacing)},
                         {"movementType",(int)scroll.movementType},{"elasticity",scroll.elasticity},
                         {"inertia",scroll.inertia},{"decelerationRate",scroll.decelerationRate},{"scrollSensitivity",scroll.scrollSensitivity},
                         {"events",new JObject{{"onValueChanged",Callbacks(path,scroll.onValueChanged,scroll,"m_OnValueChanged")}}}};

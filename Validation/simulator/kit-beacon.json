@@ -4,12 +4,12 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "70db01fdb0bf36059c3be477ccb72eb33f5bc3dd507a259a71f3cf7d76352b73",
-  "scriptSha256": "e8141b0fb11012aecdca92fd34b51bff1d078ae21ff7961fd2cd4cc2491f192f",
-  "packageBytes": 462697,
+  "packageSha256": "6289ba4de2aaed0e73c063b09c1bc9b03aa42ab77009dbd8645655a22b316b21",
+  "scriptSha256": "4453b86e31668572f57ae6e1f8b2df44d144b56f71238a951da8eb79b611c240",
+  "packageBytes": 519579,
   "signatureVerified": true,
-  "meshCount": 27,
-  "triangles": 1236,
+  "meshCount": 28,
+  "triangles": 1242,
   "textures": 1,
   "nativeBytes": 21792,
   "objects": 170,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Beacon Atlas ready | 170 objects | 11 meshes | 30 methods | NDK",
+    "Beacon Atlas ready | 170 objects | 10 meshes | 30 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 170 objects"
   ]

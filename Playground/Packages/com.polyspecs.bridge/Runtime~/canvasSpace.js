@@ -164,5 +164,5 @@ function polyCanvasSpace(M,S){
         }
         throw Error('Unsupported RectTransformUtility API '+name);
     }
-    return {call,eventCamera,pointer,pixelRect:n=>pixelRect(n,nearest(n))};
+    return {call,eventCamera,pointer,intersect,pixelRect:n=>pixelRect(n,nearest(n))};
 }

@@ -17,6 +17,23 @@ namespace PolySpecs.Editor
             emit(alpha+"+=behind.a*(1.0-"+alpha+");");
         }
 
+        // uGUI stores a gamma-space vertex tint and a separate alpha.
+        // Apply the tint to the sampled sprite in the linear framebuffer.
+        static void GraphicSurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"graphicLayer",9430,(Texture,Emit)=>{
+                Emit("vec4 image=baseTexture.sample(system.getSurfaceUVCoord0());");
+                Emit("vec3 tint=clamp(colorInput1.rgb,vec3(0.0),vec3(1.0));");
+                Emit("image.rgb=mix(image.rgb/12.92,pow((image.rgb+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),image.rgb));");
+                Emit("tint=mix(tint/12.92,pow((tint+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),tint));");
+                Emit("float alpha=clamp(image.a*colorInput1.a,0.0,1.0);");
+                Emit("vec3 rgb=image.rgb*tint*alpha;");
+                Composite(Texture,Emit,"rgb","alpha");
+                Emit("rgb=mix(12.92*rgb,1.055*pow(max(rgb,vec3(0.0)),vec3(0.416666667))-0.055,step(vec3(0.0031308),rgb));");
+                Emit("result=vec4(rgb,alpha);");
+            });
+        }
+
         // Unity's built-in Default-Line uses premultiplied textures. Its
         // gradient alpha scales all four output channels, including alpha.
         // Vertex colors are already in the requested gradient space.

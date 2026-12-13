@@ -1,0 +1,26 @@
+{
+  "label": "scroll",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.scroll",
+  "packageSha256": "cb02c1e3405752787addd28dc15a457cba0a615b4258b31b86581ee617c37689",
+  "scriptSha256": "e22b66eba0e4a20f7a333e5fe012e249332f3f7ca8fc7832319a306a02a1829a",
+  "packageBytes": 376658,
+  "signatureVerified": true,
+  "meshCount": 10,
+  "triangles": 20,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 22,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 22 objects | 10 meshes | 2 methods | NDK",
+    "60 frames | 22 objects",
+    "ScrollRect, slider and scrollbar 2352 fields PASS"
+  ]
+}

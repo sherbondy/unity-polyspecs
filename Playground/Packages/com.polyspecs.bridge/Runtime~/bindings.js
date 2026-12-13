@@ -506,6 +506,7 @@ function polyBindings(M,S) {
             x.$enabled=!!a;
             if(n.control?.derived===x)n.control.$enabled=x.$enabled;
             else if(n.control===x&&x.derived)x.derived.$enabled=x.$enabled;
+            if(n.control&&(n.control===x||n.control.derived===x))S.ui.transition(n.control,true);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
             if(x===n.player&&S.actions)S.actions.activate(n);
@@ -720,7 +721,10 @@ function polyBindings(M,S) {
             const total=Math.trunc(x.ms/units[field]);
             return field==='Days'?total:total%size[field];
         }
-        if(type==='Texture2D')return S.pixels.call(name,x,args);
+        if(type==='Texture2D'){
+            if(!x&&name.startsWith('get_')&&doc.builtins?.[name.slice(4)])return S.visual.texture(doc.builtins[name.slice(4)]);
+            return S.pixels.call(name,x,args);
+        }
         if(type==='SpriteMask'||type==='SpriteRenderer'&&name.endsWith('_maskInteraction'))
             return S.spriteMasks.call(n,name,x,a);
         if(type==='SpriteRenderer'&&S.slices&&(name.endsWith('_size')||name.endsWith('Mode')||name.endsWith('Threshold')))
@@ -735,7 +739,7 @@ function polyBindings(M,S) {
         if(type==='Canvas'&&name==='ForceUpdateCanvases')return S.ui?.refresh();
         if(type==='RectTransformUtility'||type==='Canvas')return S.canvasSpace.call(type,name,x,args);
         if(S.ui&&(type==='CanvasRenderer'||(type==='UI.Graphic'||type==='UI.MaskableGraphic')&&
-            (name.endsWith('_raycastTarget')||name.endsWith('_raycastPadding')||name.endsWith('_maskable')||
+            (name==='RecalculateClipping'||name==='RecalculateMasking'||name==='SetNativeSize'||name==='get_mainTexture'||name.endsWith('_raycastTarget')||name.endsWith('_raycastPadding')||name.endsWith('_maskable')||
             name==='get_canvas'||name==='get_canvasRenderer'||name==='CrossFadeColor'||name==='CrossFadeAlpha'||name==='GetPixelAdjustedRect')))
             return S.ui.call(type,name,x,args);
         if(type==='TMPro.TMP_Text'){
@@ -745,7 +749,8 @@ function polyBindings(M,S) {
         if(type==='UI.Button'&&name==='.ctor'||type==='EventSystems.UIBehaviour')return;
         if(type==='UI.Selectable'&&(name==='OnPointerDown'||name==='OnPointerUp'||name==='OnDestroy'))return;
         if(type==='EventSystems.EventSystem'||type==='UI.Navigation'||type==='EventSystems.BaseEventData'&&name!=='.ctor'||
-            type==='UI.Selectable'&&!['get_interactable','set_interactable','IsInteractable','Select','get_targetGraphic','get_image','get_colors','set_colors'].includes(name)){
+            type==='UI.Selectable'&&(name.endsWith('_navigation')||name.startsWith('FindSelectable')||
+                name.startsWith('get_allSelectable')||name==='AllSelectablesNoAlloc')){
             if(!S.ui?.navigation){
                 if(name==='get_current')return null;
                 if(name==='get_allSelectablesArray')return [];
@@ -765,9 +770,9 @@ function polyBindings(M,S) {
             if(name.startsWith('set_')){x[key]=a;return}
             return copy(x[key]);
         }
-        if(S.ui&&(type==='UI.ScrollRect'||type==='UI.RectMask2D'||type==='UI.Mask'||type==='CanvasGroup'||type==='RectTransform'||
+        if(S.ui&&(type==='UI.ToggleGroup'||type.startsWith('UI.Dropdown+OptionData')||type.startsWith('TMPro.TMP_Dropdown+OptionData')||type==='UI.ScrollRect'||type==='UI.RectMask2D'||type==='UI.Mask'||type==='CanvasGroup'||type==='RectTransform'||
             type==='UI.Button'||type==='UI.Selectable'||type==='UI.Toggle'||type==='UI.Slider'||type==='UI.Scrollbar'||
-            type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'||type==='UI.ColorBlock'||name==='get_rectTransform'))
+            type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'||type==='UI.RawImage'||type==='UI.ColorBlock'||type==='UI.SpriteState'||type==='UI.AnimationTriggers'||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
             return S.actions.call(type,name,x,args,generic);

@@ -1,4 +1,4 @@
-// Run only the generated, reviewed material fixture. The secondary camera
+// Run only generated material and uGUI fixtures. The secondary camera
 // sees virtual objects on the chart layer. It never requests passthrough.
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -10,23 +10,27 @@ import assert from 'node:assert/strict';
 
 const preview=fileURLToPath(new URL('./lens-preview.mjs',import.meta.url));
 const layers=process.argv.includes('--layers');
-const tag=layers?'lit-layers':'lit';
+const pictures=process.argv.includes('--pictures');
+const masks=process.argv.includes('--masks');
+assert(!(masks&&pictures));
+const group=masks?'canvas-masks':pictures?'pictures':'lit';
+const tag=group+(layers?'-layers':'');
 const source=readFileSync('Playground/Builds/latest-'+tag+'.txt','utf8').trim();
-const references=readFileSync('Playground/Builds/latest-lit.txt','utf8').trim();
+const references=readFileSync('Playground/Builds/latest-'+group+'.txt','utf8').trim();
 const project=resolve(source,'Project');
-const dest='Validation/Fixtures/lit';
+const dest='Validation/Fixtures/'+group;
 const proof=JSON.parse(readFileSync('Validation/simulator/'+tag+'.json','utf8'));
-assert.equal(proof.packageId,layers?'dev.polyspecs.tests.litlayers':'dev.polyspecs.tests.lit');
-if(layers)assert(proof.checkpoints.some(line=>line.endsWith('Linear background sampling PASS')));
+assert.equal(proof.packageId,'dev.polyspecs.tests.'+group.replaceAll('-','')+(layers?'layers':''));
+if(layers&&!pictures&&!masks)assert(proof.checkpoints.some(line=>line.endsWith('Linear background sampling PASS')));
 assert.equal(proof.scriptSha256,createHash('sha256').update(readFileSync(join(project,'Assets/Bridge.js'))).digest('hex'));
 assert.ok(readFileSync(join(source,'scene.json')).equals(readFileSync(join(dest,'scene.json'))));
 function tool(opts){
     return JSON.parse(execFileSync(process.execPath,[preview,project,'RunAndCollectLogsTool',
         JSON.stringify({previewName:'Simulator',...opts})],{encoding:'utf8',maxBuffer:8*1024*1024,timeout:120000}));
 }
-const charts=['directional','point','spot'];
+const charts=masks?['nested','visible','moved']:pictures?['sweep','slice','tint']:['directional','point','spot'];
 try{
-    const run=tool({mode:'refresh',maxWindowMs:65000,untilText:'Three lighting captures PASS'});
+    const run=tool({mode:'refresh',maxWindowMs:65000,untilText:masks?'Three mask captures PASS':pictures?'Three graphic captures PASS':'Three lighting captures PASS'});
     assert.equal(run.status,'success',run.reason);
     assert.deepEqual(run.errors,[]);
     let lines=run.prints;
@@ -46,7 +50,8 @@ try{
     }
     const parts=charts.map(()=>[]);
     for(const line of lines){
-        const m=line.match(/\[LitChart\] ([012]) (\d+) ([a-zA-Z0-9+/]+=*)$/);
+        if(!line.includes(masks?'[MaskChart]':pictures?'[UGUIChart]':'[LitChart]'))continue;
+        const m=line.match(/\[(?:UGUI|Lit|Mask)Chart\] ([012]) (\d+) ([a-zA-Z0-9+/]+=*)$/);
         if(!m)continue;
         const list=parts[+m[1]];
         assert.equal(+m[2],list.length);

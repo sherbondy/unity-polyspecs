@@ -79,6 +79,22 @@ assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
 assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+const gallery=get('/ui/index.html');
+assert.equal((gallery.match(/data-chapter=/g)||[]).length,12);
+for(const name of ['pictures','canvas-masks'])for(const option of ['','-layers']){
+    const report=json('/reports/'+name+option+'.json');
+    assert.equal(report.linearTransparency,!!option);
+    const run=json('/reports/'+name+option+'-simulator.json');
+    assert(run.signatureVerified&&!run.errors&&run.checkpoints.some(line=>line.endsWith(' PASS')));
+    for(const chart of report.charts){
+        assert(gallery.includes('data-chapter="'+chart.name+'" data-layer="'+Number(!!option)+'"'));
+        assert(chart.regions.every(r=>r.coverageDisagreements===0));
+    }
+}
+for(const name of ['scroll','transitions','choices']){
+    const run=json('/reports/'+name+'.json');
+    assert(run.signatureVerified&&!run.errors&&run.checkpoints.some(line=>line.endsWith(' PASS')));
+}
 assert(get('/ui/index.html').includes('/assets/canvas.js'));
 assert(!get('/rigs/index.html').includes('/assets/canvas.js'));
 assert(get('/rigs/index.html').includes('class="time-study"'));

@@ -185,3 +185,41 @@ test('Live graphics mirror separate CanvasRenderer tints, masks, hit flags and g
     assert.equal(node.parts[0].displayColor.a,color.a);
     c.bridge.close();
 });
+
+test('Image deltas change sprite, borders, pivot, fill and scale without replacing the mounted scene',()=>{
+    const c=client('../Validation/Fixtures/pictures',true,doc=>{
+        for(const n of doc.nodes)if(n.ui)delete n.ui.control;
+    });
+    const s=c.state,panel=s.find('Profile'),board=s.find('Pictures');
+    const {badge,trim}=Object.fromEntries(s.visual.sprites.map(x=>[x.name.toLowerCase(),x.index]));
+    const mesh=()=>panel.parts[0].picture;
+    function push(id,shape,flags,fill=1){
+        const row=c.change(panel.id,panel.p);
+        row[15]=[-18,-14,36,28,fill,1,true,null,64,null,null,[id,shape,4,0,flags,1,.5,.5]];
+        c.delta(row);c.frame();
+        assert.equal(c.state,s);
+    }
+    push(badge,3,3,.625);
+    assert.equal(mesh().indices.length,15);
+    const first=mesh();
+    push(badge,3,3,.625);
+    assert.equal(mesh(),first);
+    push(badge,3,3,0);
+    assert.equal(mesh().indices.length,0);
+    push(trim,1,1);
+    assert.equal(mesh().indices.length,48);
+    assert.equal(panel.ui.sprite,trim);
+    assert.equal(panel.ui.pivot.x,.5);
+    const b=mesh();
+    const row=c.change(board.id,board.p);
+    row[15]=[...board.rect,1,1,true,null,64,null,null,null,200];
+    c.delta(row);c.frame();
+    assert.notEqual(mesh(),b);
+    assert.equal(board.ui.referencePixels,200);
+    push(trim,2,3);
+    assert(mesh().indices.length>=54);
+    push(badge,0,7);
+    assert.equal(mesh().indices.length,6);
+    assert.equal(c.sent.filter(r=>r.t==='mounted').length,1);
+    c.bridge.close();
+});

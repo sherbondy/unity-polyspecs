@@ -1,0 +1,26 @@
+{
+  "label": "canvas-masks",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.canvasmasks",
+  "packageSha256": "d6f4ac0154174a178e223e986ddd3c785af75dae9be60a2cda4f6f33aedcac7b",
+  "scriptSha256": "6b18400e5c5f4769794b6e47e15eb81ad5418d47493de4a9599e50bad9850853",
+  "packageBytes": 369484,
+  "signatureVerified": true,
+  "meshCount": 8,
+  "triangles": 16,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 13,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 13 objects | 6 meshes | 0 methods | NDK",
+    "Nested, sibling and text stencil state PASS",
+    "60 frames | 13 objects"
+  ]
+}

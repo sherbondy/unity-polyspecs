@@ -424,7 +424,18 @@ namespace PolySpecs.Editor
             readonly ParticleSystem.Particle[] particleBuffer;
             JArray particleState;
             readonly Image image;
-            readonly Sprite source;
+            // Resolve the active Sprite from the snapshot catalog so
+            // SpriteSwap, animation and script overrides share one delta.
+            (int sprite,int shape,int method,int origin,int flags,float multiplier,Vector2 pivot) picture;
+            float referencePixels;
+            (int,int,int,int,int,float,Vector2) ReadPicture()
+            {
+                var active=image.overrideSprite;
+                int index=-1;
+                if(active&&!sprites.TryGetValue(active,out index))Rebuild=true;
+                int flags=(image.fillClockwise?1:0)|(image.fillCenter?2:0)|(image.preserveAspect?4:0)|(image.useSpriteMesh?8:0);
+                return (index,(int)image.type,(int)image.fillMethod,image.fillOrigin,flags,image.pixelsPerUnitMultiplier,rect.pivot);
+            }
             readonly Dictionary<Sprite,int> sprites;
             readonly RectTransform rect;
             readonly CanvasGroup group;
@@ -485,14 +496,14 @@ namespace PolySpecs.Editor
                 if(spriteMask)initialMask=MaskState();
                 if(sprite)maskInteraction=sprite.maskInteraction;
                 spriteDriver=sprite?SceneCompiler.SpriteDriver(sprite):null;
-                image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.overrideSprite:null;
+                image=t.GetComponent<Image>();
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
                 options.TryGetValue(id,out readOptions);
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
                 audit&&(spriteMask&&initialMask!=MaskState()||sprite&&sprite.maskInteraction!=maskInteraction||
-                ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.overrideSprite!=source||raw&&raw.texture!=rawSource);
+                ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||raw&&raw.texture!=rawSource);
             internal JArray Change()
             {
                 JArray surfaceChange=null,lightChange=null;
@@ -508,6 +519,13 @@ namespace PolySpecs.Editor
                 {
                     float nextAlpha=group&&group.enabled?group.alpha:1;
                     float nextFill=image?image.fillAmount:1;
+                    if(image){
+                        var current=ReadPicture();
+                        if(current!=picture){picture=current;dirty=true;}
+                    }
+                    if(canvas&&referencePixels!=canvas.referencePixelsPerUnit){
+                        referencePixels=canvas.referencePixelsPerUnit;dirty=true;
+                    }
                     // Selectable transitions and Toggle fades change the
                     // CanvasRenderer separately from Graphic.color.
                     var nextTint=graphic?graphic.canvasRenderer.GetColor():Color.white;
@@ -620,7 +638,9 @@ namespace PolySpecs.Editor
                     sprite?new JArray(imageId,order,deform,(int)drawMode,spriteSize.x,spriteSize.y,(int)tileMode,threshold):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
                         graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null,
-                        graphic&&hitPadding!=Vector4.zero?new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w):null):null,
+                        graphic&&hitPadding!=Vector4.zero?new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w):null,
+                        image?new JArray(picture.sprite,picture.shape,picture.method,picture.origin,picture.flags,picture.multiplier,
+                            picture.pivot.x,picture.pivot.y):null,canvas?referencePixels:0):null,
                     raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState,particleState,blendWeights==null?null:new JArray(blendWeights));
                 if(surfaceChange!=null||lightChange!=null)row.Add(surfaceChange);
                 if(lightChange!=null)row.Add(lightChange);

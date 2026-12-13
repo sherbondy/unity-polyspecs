@@ -5,6 +5,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object=UnityEngine.Object;
 
 namespace PolySpecs.Measurements
@@ -17,8 +18,10 @@ namespace PolySpecs.Measurements
         static T Read<T>(string key)=>(T)Player.GetProperty(key).GetValue(null);
         static int Epoch=>Read<int>("Epoch");
         static void Snapshot()=>Player.GetMethod("Resync").Invoke(null,null);
-        GameObject card,source,eye,palm;
-        Texture2D original,replacement;
+        GameObject card,source,eye,palm,canvas;
+        Image graphic;
+        Sprite first,frame,unseen;
+        Texture2D original,replacement,large;
         Material paint,ink;
 
         static Texture2D Map(int size)
@@ -32,7 +35,7 @@ namespace PolySpecs.Measurements
 
         [TearDown] public void Close()
         {
-            foreach(var o in new Object[]{card,source,eye,palm,paint,ink,original,replacement})if(o)Object.Destroy(o);
+            foreach(var o in new Object[]{card,source,eye,palm,canvas,first,frame,unseen,paint,ink,original,replacement,large})if(o)Object.Destroy(o);
         }
 
         IEnumerator Verify(int step)
@@ -42,7 +45,7 @@ namespace PolySpecs.Measurements
             while(LensBridge.Read("finish.ack")!=token){
                 Assert.Less(Time.realtimeSinceStartup,end,"No native pass acknowledgement for step "+step+
                     ", "+Read<string>("Status")+" (last reply "+LensBridge.Read("finish.progress")+")");
-                LensBridge.Send("finish.check",step+" "+(step>=6?palm:card).GetInstanceID());
+                LensBridge.Send("finish.check",step+" "+(step>=8?graphic.gameObject:step>=6?palm:card).GetInstanceID());
                 yield return new WaitForSecondsRealtime(.16f);
             }
             yield return new WaitForSecondsRealtime(.25f);
@@ -79,6 +82,20 @@ namespace PolySpecs.Measurements
             ink.SetColor("_ThumbColor",new Color(.14f,.74f,.82f,1));
             ink.SetFloat("_FadeSize",0);
             hand.sharedMaterial=ink;
+            canvas=new GameObject("Control",typeof(RectTransform),typeof(Canvas));
+            canvas.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
+            canvas.transform.localScale=Vector3.one*.005f;
+            graphic=new GameObject("Live image",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+            graphic.rectTransform.SetParent(canvas.transform,false);
+            graphic.rectTransform.sizeDelta=new Vector2(36,28);
+            first=Sprite.Create(original,new Rect(0,0,8,8),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            frame=Sprite.Create(replacement,new Rect(0,0,12,12),new Vector2(.5f,.5f),100,0,
+                SpriteMeshType.FullRect,Vector4.one*2);
+            graphic.sprite=first;graphic.type=Image.Type.Filled;
+            var button=graphic.gameObject.AddComponent<Button>();
+            button.transition=Selectable.Transition.SpriteSwap;
+            button.targetGraphic=graphic;
+            button.spriteState=new SpriteState{disabledSprite=frame};
             Snapshot();
             yield return Verify(1);
             int before=Epoch;
@@ -118,14 +135,34 @@ namespace PolySpecs.Measurements
             ink.SetColor("_FingerColor_1",new Color(.73f,.76f,.4f,1));
             yield return Verify(7);
             Assert.AreEqual(skin,Epoch,"A wrist fade or finger color restarted the scene");
+            graphic.fillAmount=.625f;
+            yield return Verify(8);
+            graphic.fillAmount=0;
+            yield return Verify(9);
+            button.interactable=false;
+            graphic.type=Image.Type.Tiled;
+            yield return Verify(10);
+            graphic.type=Image.Type.Sliced;
+            graphic.fillCenter=false;
+            yield return Verify(11);
+            button.interactable=true;
+            graphic.type=Image.Type.Simple;
+            yield return Verify(12);
+            Assert.AreEqual(skin,Epoch,"An image control delta restarted the scene");
+            int known=Read<int>("Sequence");
+            large=Map(16);
+            unseen=Sprite.Create(large,new Rect(0,0,16,16),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+            graphic.sprite=unseen;
+            yield return Verify(13);
+            Assert.AreEqual(skin+1,Epoch,"A new sprite requires one snapshot");
             File.WriteAllText("Builds/live-surface-check.json",JsonUtility.ToJson(new Result{
-                changedFrames=frames+Read<int>("Sequence"),unnecessaryRestarts=values-before+Epoch-skin,assetSnapshots=Epoch-values
+                changedFrames=frames+known,unnecessaryRestarts=values-before+Epoch-skin-1,assetSnapshots=Epoch-values
             },true));
         }
         [Serializable] sealed class Result
         {
             public string unity=Application.unityVersion;
-            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=7;
+            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=13;
         }
     }
 }

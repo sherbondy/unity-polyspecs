@@ -581,7 +581,7 @@ namespace PolySpecs.Editor
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
             if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&name=="get_persistentDataPath")
                 StorageCall(m);
-            if(type=="Texture2D")UsesPixels=true;
+            if(type=="Texture2D"&&!(m.IsStatic&&name.StartsWith("get_",StringComparison.Ordinal)))UsesPixels=true;
             if(type=="RenderTexture"||type.StartsWith("Video.",StringComparison.Ordinal))UsesVideo=true;
             if(type=="CharacterController"||type=="ControllerColliderHit"||
                 type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(CharacterController))

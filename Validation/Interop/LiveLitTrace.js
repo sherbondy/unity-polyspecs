@@ -6,6 +6,19 @@ function polyExtension(topic,payload,post){
     const [step,id]=payload.split(" ").map(Number);
     const obj=global.PolySpecs.object(id);
     if(!obj||isNull(obj))return;
+    if(step>=8){
+        if(!obj.getChildrenCount())return;
+        const surface=obj.getChild(0).getComponent("Component.RenderMeshVisual");
+        if(!surface||!surface.mainMaterial||!surface.mesh)return;
+        const width=surface.mainMaterial.mainPass.baseTex?.getWidth();
+        const count=surface.mesh.getIndexBuffer().length;
+        const expected=[15,0,180,48,6,6][step-8];
+        const size=[8,8,12,12,8,16][step-8];
+        if((surface.enabled?count:0)!==expected||width!==size){
+            post("finish.progress",[step,count,width,+surface.enabled].join(" "));return;
+        }
+        accept(step,post);return;
+    }
     const visual=obj.getComponent("Component.RenderMeshVisual");
     if(!visual||!visual.mainMaterial)return;
     const p=visual.mainMaterial.mainPass;
@@ -34,7 +47,7 @@ function accept(step,post){
     if(step!==finishStep){
         finishStep=step;
         print('[PolySpecs] Live lit step '+step+' PASS');
-        if(step===7)print('[PolySpecs] Live material, indexed override, light and asset replacement PASS');
+        if(step===13)print('[PolySpecs] Live material, graphic, indexed override, light and asset replacement PASS');
     }
     post('finish.ack',String(step));
 }

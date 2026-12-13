@@ -1,12 +1,12 @@
 {
   "unity": "6000.2.6f2",
-  "changedFrames": 4,
+  "changedFrames": 9,
   "unnecessaryRestarts": 0,
-  "assetSnapshots": 2,
-  "acknowledged": 7,
+  "assetSnapshots": 3,
+  "acknowledged": 13,
   "runner": "Unity Play Mode and Lens Studio Simulator",
   "transport": "Loopback",
-  "packageBytes": 559364,
+  "packageBytes": 600130,
   "signatureVerified": true,
   "errors": 0,
   "steps": [
@@ -16,6 +16,12 @@
     "Replace the normal map",
     "Remove the normal mapping keyword",
     "Enable wrist fade and finger highlights through a block",
-    "Clear the fade and restore the authored thumb"
+    "Clear the fade and restore the authored thumb",
+    "Change a radial fill",
+    "Hide an empty graphic",
+    "Tile the disabled button sprite",
+    "Switch to sliced borders",
+    "Restore the main sprite",
+    "Upload an uncached image"
   ]
 }

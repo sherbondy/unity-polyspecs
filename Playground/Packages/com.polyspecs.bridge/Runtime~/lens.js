@@ -9,7 +9,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     const scene=global.scene;
     const white=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
     white.control.setPixels(0,0,1,1,new Uint8Array([255,255,255,255]));
-    let display=null,lightPass=null,forward=null,comfort=null,panelShader=null;
+    let display=null,lightPass=null,forward=null,comfort=null,panelShader=null,canvasStencil=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
     let layoutOnly=false;
     const log=value=>print('[PolySpecs] '+value);
@@ -338,8 +338,9 @@ function polyHost(config,library,tracks,extension,handAssets) {
             (part.material?.values||part.values)?.['@_BumpMap']);
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
-        const variant=writer?'stencil':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
-        let layer=!!(script.sceneColor&&(variant==='fingers'||detailed&&part.transparent&&script.paintedLayer));
+        const graphic=script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
+        const variant=writer?'stencil':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
+        let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
             // bone links. Those need no previous-layer dependency.
@@ -401,7 +402,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             if(swap||item.metallic!==part.metallic)pass.metallic=item.metallic=part.metallic;
             if(swap||item.roughness!==part.roughness)pass.roughness=item.roughness=part.roughness;
         }
-        if(line||n?.drawMesh)return;
+        if(line||n?.drawMesh||part.picture)return;
         const uv=part.uv;
         if(part.slice)return sliceSurface(state,item,part.slice,uv);
         item.slice=null;
@@ -463,22 +464,25 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(topology)item.visual.mesh=b.getMesh();
         return true;
     }
+    const noPlanes=[];
     function clipGraphic(doc,item,part,planes){
-        if(!planes){
+        if(!planes&&!part.picture){
             if(item.clip){
                 item.visual.mesh=(item.dynamic||geometry(doc,part.mesh,part.uv)).getMesh();
                 item.clip=null;
             }
             return true;
         }
+        planes=planes||noPlanes;
         const old=item.clip;
-        const changed=!old||old.mesh!==part.mesh||old.uv!==part.uv;
+        const changed=!old||old.mesh!==part.mesh||old.uv!==part.uv||old.picture!==part.picture;
         if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6))
             return old.visible;
-        const source=changed?vertices(doc,part.mesh,part.uv):old.source;
-        const clipped=polyClipMesh(source,planes);
-        const info=item.clip={source,planes,mesh:part.mesh,uv:part.uv,builder:old?.builder,visible:!!clipped};
-        if(!clipped)return false;
+        const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
+        const clipped=planes.length?polyClipMesh(source,planes):source;
+        const info=item.clip={source,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
+            builder:old?.builder,visible:!!clipped?.indices.length};
+        if(!info.visible)return false;
         const b=info.builder||(info.builder=new MeshBuilder([
             {name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]));
         b.topology=MeshTopology.Triangles;b.indexType=MeshIndexType.UInt16;
@@ -494,7 +498,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         // A shader doing its own linear composition has hardware blending
         // disabled. Lens otherwise classifies it with the opaque objects,
         // which can submit a farther background after the blended layer.
-        const queue=part.customQueue??(item.layer&&n.drawOrder===undefined?1000:0);
+        const queue=part.customQueue??(item.layer&&!n.ui&&n.drawOrder===undefined?1000:0);
         if(changed||item.queue!==queue||item.drawPass!==pass){
             item.visual.setRenderOrder(drawOrder(n)+(part.pass||0)+queue);
             item.queue=queue;item.drawPass=pass;
@@ -721,8 +725,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
                     item.last[6]=d[2];item.last[7]=d[3];
                 }
                 const enabled=n.visible&&d[4]>0&&Math.abs(d[0]*d[1])>1e-8&&
-                    (!n.ui.planes&&!item.clip||clipGraphic(doc,item,part,n.ui.planes));
-                if(changed(item.last,8,enabled))item.visual.enabled=enabled;
+                    (!n.ui.planes&&!item.clip&&!part.picture||clipGraphic(doc,item,part,n.ui.planes));
+                item.drawable=enabled;
+                const draw=enabled&&!(n.ui.mask?.bit&&n.ui.mask.show===false);
+                if(changed(item.last,8,draw))item.visual.enabled=draw;
             }else if(n.stencil){
                 const ready=!!textures[part.texture]?.asset&&!!n.stencilWrite;
                 if(changed(item.last,8,visible&&ready))item.visual.enabled=visible&&ready;
@@ -730,6 +736,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             const tint=part.displayColor||part.color;
             if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
+        if(canvasStencil&&n.ui)canvasStencil.update(e,n,doc,textures);
         if(e.text){
             const ink=n.label.displayColor||n.label.color;
             if(changed(l,15,n.visible&&ink.a>0))e.text.enabled=n.visible&&ink.a>0;
@@ -783,7 +790,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(display)display.update(state);
         if(state.visibility)state.visibility.prepare();
         if(state.sorting)state.sorting.update();
-        if(state.spriteMasks)state.spriteMasks.prepare();
+        if(state.spriteMasks&&!state.ui?.masks)state.spriteMasks.prepare();
         if(lightPass)lightPass.update(state);
         if(comfort)comfort.draw(state.comfort.effect());
         // Only virtual XR Origin travel changes the room transform. Inverting
@@ -881,12 +888,15 @@ function polyHost(config,library,tracks,extension,handAssets) {
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);
         display=lightPass=forward=null;
         stage=child(null,'PolySpecs • '+doc.name);
-        if(doc.spriteMasks&&Camera.depthStencilRenderTargetSupported()){
+        const canStencil=(doc.spriteMasks||doc.canvasMasks)&&Camera.depthStencilRenderTargetSupported();
+        if(canStencil){
             const stencil=camera.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
             stencil.stencilClearOption=StencilClearOption.CustomValue;
             stencil.clearStencilValue=0;
             camera.depthStencilRenderTarget=stencil;
         }
+        canvasStencil=doc.canvasMasks&&canStencil&&typeof polyCanvasStencil==='function'?polyCanvasStencil(child,texture):null;
+        if(doc.canvasMasks&&!canvasStencil)log('PS222 Native stencil unavailable. Using rectangular bounds.');
         root=child(stage,'Unity world');
         if(preserve){
             stage.getTransform().setWorldPosition(oldPosition);
@@ -900,7 +910,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.forward&&typeof polyForward==='function')forward=polyForward(M,doc.forward,(x,y,z,w)=>new vec4(x,y,z,w));
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{layoutOnly,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
+        world=polyScene(doc,program,{layoutOnly,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load the native 3D physics library.');

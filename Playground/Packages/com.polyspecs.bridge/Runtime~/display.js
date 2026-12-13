@@ -396,7 +396,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             if(entry.texture!==tex){entry.texture=tex;c.renderTarget=tex}
             c.renderOrder=order;
-            if(state.spriteMasks&&!entry.stencil&&Camera.depthStencilRenderTargetSupported()){
+            if((state.spriteMasks||state.ui?.masks)&&!entry.stencil&&Camera.depthStencilRenderTargetSupported()){
                 const stencil=c.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
                 stencil.stencilClearOption=StencilClearOption.CustomValue;
                 stencil.clearStencilValue=0;

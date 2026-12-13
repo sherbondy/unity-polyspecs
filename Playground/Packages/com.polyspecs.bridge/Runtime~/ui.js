@@ -4,6 +4,11 @@ function polyUI(M,S){
     const {v,v2,vec,copy,color,dot,rotate,inv,sub,add,scale,clamp,div}=M;
     const graphics=new Set(),rayTargets=new Set(),controls=[],interactors=[],slots=[{},{},{}];
     function visibility(n,on){
+        masks?.mark();
+        if(choices){
+            choices.visibility(n);
+            if(menu?.owner===n.control&&n.control&&(!on||!n.control.$enabled))hide();
+        }
         if(n.ui.ray===undefined)return;
         if(on)graphics.add(n);else graphics.delete(n);
         if(on&&n.ui.ray)rayTargets.add(n);else rayTargets.delete(n);
@@ -19,6 +24,9 @@ function polyUI(M,S){
     const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
     const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
     const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local):null;
+    const masks=S.doc.canvasMasks&&typeof polyCanvasMasks==='function'?polyCanvasMasks(S):null;
+    const pictures=S.doc.pictures&&typeof polyPictures==='function'?polyPictures(M,S):null;
+    const choices=S.doc.choices&&typeof polyChoices==='function'?polyChoices(M,S,controls,fade,pictures):null;
     function image(n,initial=false){
         const u=n.ui,p=n.parts?.[0];
         if(!p||initial&&u.swapQuad!==undefined)return;
@@ -33,12 +41,58 @@ function polyUI(M,S){
         const k=c?.config.multiplier??1;
         const cfg=c?.config;
         const block={$struct:true,$type:'UI.ColorBlock',colorMultiplier:k,fadeDuration:cfg?.fade??.1};
-        const defaults=[1,.96,.78,.78,.96];
+        const defaults=[255,245,200,200,245];
         tints.forEach((key,i)=>{
-            const d=defaults[i],t=cfg?.colors?.[i];
-            block[key]=t?color(...t.map(x=>x/(k||1))):color(d,d,d,i===3?.5:1);
+            const d=defaults[i]/255,t=cfg?.colors?.[i];
+            block[key]=cfg?.unscaled?color(...cfg.unscaled[i]):t?color(...t.map(x=>x/(k||1))):color(d,d,d,i===3?128/255:1);
         });
         return block;
+    }
+    const swapKeys=[null,'highlightedSprite','pressedSprite','disabledSprite','selectedSprite'];
+    const triggerKeys=['normalTrigger','highlightedTrigger','pressedTrigger','disabledTrigger','selectedTrigger'];
+    function triggers(names){
+        const obj={$type:'UI.AnimationTriggers'};
+        const defaults=['Normal','Highlighted','Pressed','Disabled','Selected'];
+        triggerKeys.forEach((key,i)=>obj[key]=(names||defaults)[i]);
+        return obj;
+    }
+    function spriteState(c){
+        const state=S.zero('UI.SpriteState');
+        for(let i=1;i<swapKeys.length;i++)state[swapKeys[i]]=S.visual.sprites[c.config.swaps?.[i]]||null;
+        return state;
+    }
+    function mode(c){return c.config.transition??(c.config.colors?1:0)}
+    // Selection is independent of hover. Releasing one hand preserves
+    // another hand's press. Disabling the component clears the visual,
+    // while an intact non-interactable control enters its disabled state.
+    function transition(c,instant=false,force=false){
+        const kind=mode(c);
+        if(!kind)return;
+        const n=at(c.target);
+        if(kind!==3&&(!n||!n.ui))return;
+        const clear=!c.$enabled||!S.active(c.$node);
+        const state=clear?-1:!usable(c)?3:slots.some(p=>p.capture===c)?2:
+            navigation?.selected(c)&&(kind!==1||!c.config.colors||c.config.colors[4])?4:
+            slots.some(p=>p.hover===c)||text&&text.focused(c)?1:0;
+        if(!force&&c.colorState===state&&c.tintTarget===n&&c.lastMode===kind)return;
+        instant=instant||c.colorState==null||c.colorState<0||clear;
+        c.colorState=state;c.tintTarget=n;c.lastMode=kind;
+        if(kind===1){
+            const palette=c.config.colors;
+            const to=clear?white:palette?.[state]||M.ar(colorBlock(c)[tints[state]]);
+            fade(n,to,instant?0:c.config.fade??.1,true);
+        }else if(kind===2){
+            const id=state>0?c.config.swaps?.[state]:-1;
+            pictures?.assign(n,S.visual.sprites[id],true);
+        }else if(kind===3){
+            const anim=c.$node.components.Animator;
+            if(!anim?.$enabled||!S.animation||!anim.parameters||!S.active(c.$node))return;
+            const names=c.animationTriggers||(c.animationTriggers=triggers(c.config.triggers));
+            const selected=names[triggerKeys[Math.max(state,0)]];
+            if(!selected)return;
+            for(const key of triggerKeys)if(names[key])S.animation.call('Animator','ResetTrigger',anim,[names[key]]);
+            S.animation.call('Animator','SetTrigger',anim,[selected]);
+        }
     }
     function attach(n,raw){
         if(raw.interactor&&!raw.interactor.socket)interactors.push(n.pointer);
@@ -53,25 +107,96 @@ function polyUI(M,S){
         u.order=++order;
         if(u.scroll&&scrolling)scrolling.attach(n,u.scroll);
         if(u.mask&&clipping)clipping.attach(n,u);
+        if(masks)masks.attach(n);
         if(u.canvas)S.attach(n,'Canvas').$enabled=u.enabled!==false;
         if(u.group){
             u.group=Object.assign({},u.group);
             S.attach(n,'CanvasGroup').$enabled=u.group.enabled!==false;
         }
-        if(u.allowOff!==undefined)S.attach(n,'UI.ToggleGroup');
+        if(u.allowOff!==undefined){
+            S.attach(n,'UI.ToggleGroup');
+            choices?.group(n);
+        }
         if((u.ray!==undefined||u.renderer)&&!n.components.CanvasRenderer)S.attach(n,'CanvasRenderer');
         if(u.ray!==undefined){
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
-        if(u.sprite!==undefined)image(n,true);
+        if(u.sprite!==undefined&&u.shape===undefined)image(n,true);
         if(u.control){
             const d=u.control,c=n.control=S.attach(n,d.type);
-            c.config={...d};c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
+            c.config={...d};c.rawValue=d.value;c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
             c.value=d.value;c.min=d.min;c.max=d.max;c.whole=d.whole;c.direction=d.direction||0;
             c.size=d.size||0;c.events=Object.create(null);c.options=d.options||null;
             c.onValueChanged={signals:c.events,key:'onValueChanged'};
             controls.push(c);
         }
+    }
+    // Instantiate serializes the component as it is now. Copy persistent
+    // settings and references and let hydrate wire them to the new subtree.
+    // Captures, animation state, runtime listeners, fades and generated
+    // mesh buffers are owned by one instance and never cross this boundary.
+    function snapshot(n,raw){
+        const u=n.ui,c=n.control;
+        if(!u||u.toolkit)return;
+        const d=raw.ui={...n.raw.ui,base:u.base,anchor:[n.p.x-u.offset.x,n.p.y-u.offset.y],
+            size:M.ar(u.size),pivot:M.ar(u.pivot)};
+        raw.visible=n.visible;raw.rect=n.rect.slice();
+        const fields=(out,source,keys)=>{
+            for(const key of keys)if(source[key]!==undefined)out[key]=source[key];
+        };
+        fields(d,u,['ray','hitPadding','maskable','plain','alignment','sprite','shape','fill','fillMethod',
+            'fillOrigin','clockwise','fillCenter','aspect','spriteMesh','multiplier','intrinsic','allowOff',
+            'sorting','overrideSorting','pixelPerfect','pixelOverride','referencePixels','distance','scaleFactor','eventCamera']);
+        if(n.label){
+            const {displayColor,...label}=n.label;
+            raw.label={...label,color:M.ar(label.color)};
+        }
+        if(u.shape!==undefined){
+            // overrideSprite and alphaHitTestMinimumThreshold aren't serialized.
+            delete d.overrideSprite;delete d.alphaThreshold;
+            const p=raw.parts?.[0];
+            if(p&&(p.picture||u.rebuild||u.overrideSprite!=null||d.sprite!==n.raw.ui.sprite)){
+                delete p.picture;d.rebuild=true;
+                p.texture=S.visual.sprites[d.sprite]?.texture||null;
+            }
+        }
+        if(u.canvas)d.enabled=n.components.Canvas.$enabled;
+        if(u.group)d.group={...u.group,enabled:n.components.CanvasGroup.$enabled};
+        if(u.allowOff!==undefined)d.groupEnabled=n.components['UI.ToggleGroup'].$enabled;
+        if(u.mask)d.mask={...d.mask,padding:u.mask.padding.slice(),show:u.mask.show,enabled:u.mask.component.$enabled};
+        if(S.layout){
+            d.anchorMin=M.ar(u.anchorMin);d.anchorMax=M.ar(u.anchorMax);
+            if(n.layout){
+                d.layout={};
+                for(const [role,component] of Object.entries(n.layout)){
+                    const config=d.layout[role]={enabled:component.$enabled};
+                    for(const k of Object.keys(u.layout[role])){
+                        if(k==='enabled')continue;
+                        const value=component[k];
+                        config[k]=k==='padding'?[value.left,value.right,value.top,value.bottom]:
+                            value?.x!==undefined?M.ar(value):value;
+                    }
+                }
+            }
+        }
+        if(n.scroll){
+            const s=n.scroll;
+            d.scroll={...s.config,enabled:s.$enabled,bars:s.bars.slice(),spacing:s.spacing.slice(),visibility:s.visibility.slice()};
+            fields(d.scroll,s,['content','viewport','horizontal','vertical','inertia','elasticity',
+                'decelerationRate','movementType','scrollSensitivity']);
+        }
+        if(!c)return;
+        const spec=d.control={...c.config,enabled:c.$enabled,interactable:c.interactable};
+        fields(spec,c,['min','max','value','whole','direction','size','target','track','group',
+            'handle','fill','caption','toggleTransition','template','item','itemText','itemImage',
+            'captionImage','placeholder','multiple','fadeSpeed']);
+        if(c.graphic)spec.graphic=c.graphic.$node?.id??c.graphic;
+        if(c.edit)spec.edit={...c.edit,text:c.value};
+        if(c.nav)spec.nav={mode:c.nav.mode,wrap:c.nav.wrapAround,links:['Left','Up','Right','Down']
+            .map(key=>c.nav['selectOn'+key]?.$node?.id||0)};
+        if(c.animationTriggers)spec.triggers=triggerKeys.map(key=>c.animationTriggers[key]);
+        if(c.choice&&c.options)spec.options=c.options.map(o=>({text:o.text,sprite:o.image?.index,
+            color:o.color?M.ar(o.color):null}));
     }
     function listeners(c,remap){
         for(const key of Object.keys(c.config.events||{})){
@@ -88,11 +213,13 @@ function polyUI(M,S){
         listeners(c,remap);
         if(c.config.derived)c.derived=S.component(n,c.config.derived);
         if(text&&c.config.edit)text.setup(c,map);
+        if(choices&&!n.element&&!n.ui.toolkit)choices.setup(c,map);
         update(c);
     }
     function parentControl(n){
         while(n){
             if(n.control)return n.control;
+            if(n.ui?.menuRoot)return null;
             // EventTrigger implements all pointer interfaces, even when
             // a particular event has no configured listeners.
             if(n.triggers?.some(c=>c.$enabled))return null;
@@ -104,6 +231,7 @@ function polyUI(M,S){
         let ignore=false;
         for(let p=n;p;p=at(p.parent)){
             if(!p.ui)continue;
+            if(p.ui.menuClosed&&key==='blocks')return false;
             if(p.ui.canvas&&!p.components.Canvas.$enabled)return false;
             const group=p.ui.group;
             if(!ignore&&group&&p.components.CanvasGroup.$enabled){
@@ -122,6 +250,7 @@ function polyUI(M,S){
         n.rect[axis==='x'?0:1]=-u.pivot[axis]*amount;
     }
     function update(c){
+        if(c.choice)return choices.update(c);
         if(c.$type==='UI.Toggle'){
             const check=at(c.graphic);
             if(check&&check.ui)check.ui.checked=!!c.value;
@@ -130,6 +259,22 @@ function polyUI(M,S){
             const t=normalized(c),amount=reverse?1-t:t;
             const handle=at(c.handle),fill=at(c.fill),track=at(c.track)||c.$node;
             if(!track.rect)return;
+            if(c.config.drive&&S.layout){
+                const drive=(item,lo,hi)=>{
+                    S.layout.anchors(item,1-axis,0,1);
+                    S.layout.anchors(item,axis,lo,hi);
+                };
+                if(handle?.ui){
+                    const lo=amount*(1-c.size);
+                    drive(handle,lo,lo+c.size);
+                }
+                if(fill?.ui){
+                    if(fill.ui.shape===3){
+                        fill.ui.fill=t;drive(fill,0,1);
+                    }else drive(fill,reverse?1-t:0,reverse?1:t);
+                }
+                return;
+            }
             if(handle&&handle.ui){
                 const r=track.rect;
                 if(c.$type==='UI.Scrollbar')resize(handle,k,r[axis+2]*c.size);
@@ -137,7 +282,7 @@ function polyUI(M,S){
                 handle.p[k]=r[axis]+r[axis+2]*ratio;
             }
             if(fill&&fill.ui){
-                if(fill.ui.fillMethod!==undefined)fill.ui.fill=t;
+                if(fill.ui.shape===3||fill.ui.shape===undefined&&fill.ui.fillMethod!==undefined)fill.ui.fill=t;
                 else{
                     const r=at(fill.parent)?.rect||track.rect,span=r[axis+2]*t;
                     resize(fill,k,span);
@@ -150,6 +295,7 @@ function polyUI(M,S){
         }
     }
     function set(c,value,notify=true,fromScroll=false){
+        if(c.choice)return c.options?choices.set(c,value,notify):choices.flip(c,value,notify);
         const old=c.value;
         if(c.$type==='UI.Toggle'){
             value=+!!value;
@@ -161,9 +307,10 @@ function polyUI(M,S){
                 }
             }
         }else if(slider(c)){
-            value=clamp(value,c.min,c.max);
+            if(c.$type==='UI.Slider')value=clamp(value,c.min,c.max);
+            c.rawValue=value;
             if(c.whole)value=M.scalar('Round',[value]);
-            if(c.config.steps>1)value=Math.round(value*(c.config.steps-1))/(c.config.steps-1);
+            if(c.config.steps>1)value=M.scalar('Round',[value*(c.config.steps-1)])/(c.config.steps-1);
         }else if(c.options)value=clamp(Math.floor(value),0,Math.max(0,c.options.length-1));
         if(old===value)return;
         c.value=value;update(c);
@@ -173,18 +320,23 @@ function polyUI(M,S){
     function hide(){
         if(!menu)return;
         const old=menu;menu=null;
-        for(const n of old.rows)S.dispose(n);
+        if(old.root)choices.close(old);
+        else for(const n of old.rows)S.dispose(n);
     }
     function show(c){
-        if(!usable(c)||!c.options.length)return;
+        if(!usable(c)||!c.options.length||menu?.owner===c)return;
         hide();
+        if(c.choice){
+            menu=choices.open(c);
+            if(menu)return;
+        }
         const n=c.$node,r=n.rect,h=r[3],base=c.config.panel;
         menu={owner:c,rows:[]};
         for(let i=0;i<c.options.length;i++){
             const item=S.makeNode({name:'Option '+i,parent:n.id,layer:n.layer,p:[0,-h*(i+1),-.02],kind:'UI.Image',
                 order:25000+i*2,rect:r.slice(),ui:{ray:true,base:n.ui.toolkit?[-.5,-.5,1,1]:undefined,control:{type:'UI.Option'}},
                 parts:[{mesh:base,transparent:true,color:i===c.value?[.08,.35,.43,1]:[.1,.14,.2,1]}],
-                label:{text:c.options[i],size:Math.abs(h)*.41,color:[1,1,1,1]}});
+                label:{text:c.choice?c.options[i]?.text||'':c.options[i],size:Math.abs(h)*.41,color:[1,1,1,1]}});
             hydrate(item);
             item.control.owner=c;item.control.index=i;menu.rows.push(item);
         }
@@ -200,9 +352,13 @@ function polyUI(M,S){
             // base call controls if and when the ordinary onClick fires.
             if(S.doc.types?.[c.config.derived]?.OnPointerClick==null)S.signal(c,'onClick');
         }
-        else if(c.$type==='UI.Toggle')set(c,!c.value);
+        else if(c.owner){
+            const owner=c.owner;
+            if(owner.choice&&menu?.root){
+                if(choices.pick(menu,c))hide();
+            }else{hide();set(owner,c.index)}
+        }else if(c.$type==='UI.Toggle')set(c,!c.value);
         else if(c.options){if(menu&&menu.owner===c)hide();else show(c)}
-        else if(c.owner){const owner=c.owner;hide();set(owner,c.index)}
     }
     // Build a dual basis from the actual surface. Inverting TRS from
     // lossyScale loses shear, and localScale.z may be zero on a valid UI quad.
@@ -289,7 +445,19 @@ function polyUI(M,S){
             if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||depth>filter.range))continue;
             const point=v(w.p.x+px,w.p.y+py,w.p.z+pz);
             if(clipping&&!clipping.contains(n,point))continue;
-            if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner)continue;
+            if(pictures&&S.doc.alphaHits){
+                let valid=true;
+                for(let t=n;t;t=at(t.parent)){
+                    if(t.ui?.alphaThreshold>0&&t.visible){
+                        const q=t===n?null:local(t,point);
+                        if(!pictures.hit(t,t===n?lx:q.x,t===n?ly:q.y)){valid=false;break}
+                    }
+                    if(t.ui?.canvas&&t.ui.overrideSorting)break;
+                }
+                if(!valid)continue;
+            }
+            if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner&&
+                !(menu.root&&choices.contains(menu,n)))continue;
             if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
                 best={n,depth,point,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
         }
@@ -492,7 +660,8 @@ function polyUI(M,S){
         p.held=held;p.poke=poke||!!input.screenDirect&&held;
         if(down){
             if(text&&target)text.blurExcept(target);
-            if(menu&&target!==menu.owner&&target?.owner!==menu.owner)hide();
+            if(menu&&target!==menu.owner&&target?.owner!==menu.owner&&
+                !(menu.root&&choices.contains(menu,candidate?.n)))hide();
             p.capture=p.hover;
         }
         if(p.capture&&!usable(p.capture))p.capture=null;
@@ -536,6 +705,7 @@ function polyUI(M,S){
         if(clipping)n.clipAncestor=parent?.ui?.mask?.component.$enabled?parent:parent?.clipAncestor;
         if(opacity<0||u?.canvas&&!n.components.Canvas.$enabled)opacity=-1;
         else if(enabled)opacity=group.ignore?group.alpha:group.alpha*opacity;
+        if(opacity>0&&u?.menuAlpha!==undefined)opacity*=u.menuAlpha;
         n.paintPass=paintPass;
         return n.paintAlpha=opacity;
     }
@@ -579,10 +749,14 @@ function polyUI(M,S){
         const u=n.ui,r=n.rect,base=u.base||r,tint=u.tint||white;
         const opacity=hierarchy(n);
         let alpha=u.checked===false||u.cull?0:tint[3]*Math.max(0,opacity);
-        if(n.parts){
-            const dx=u.fillMethod===0&&u.fillOrigin===1?r[2]*(1-u.fill):0;
-            const dy=u.fillMethod===1&&u.fillOrigin===1?r[3]*(1-u.fill):0;
-            const sx=r[2]*(u.fillMethod===0?u.fill:1)/(base[2]||1),sy=r[3]*(u.fillMethod===1?u.fill:1)/(base[3]||1);
+        if(n.parts&&pictures&&pictures.render(n)){
+            const d=u.draw||(u.draw=[]);
+            d[0]=d[1]=1;d[2]=d[3]=0;d[4]=alpha;
+        }else if(n.parts){
+            const dx=u.shape===undefined&&u.fillMethod===0&&u.fillOrigin===1?r[2]*(1-u.fill):0;
+            const dy=u.shape===undefined&&u.fillMethod===1&&u.fillOrigin===1?r[3]*(1-u.fill):0;
+            const sx=r[2]*(u.shape===undefined&&u.fillMethod===0?u.fill:1)/(base[2]||1);
+            const sy=r[3]*(u.shape===undefined&&u.fillMethod===1?u.fill:1)/(base[3]||1);
             const d=u.draw||(u.draw=[]);
             d[0]=sx;d[1]=sy;d[2]=r[0]-base[0]*sx+dx;d[3]=r[1]-base[1]*sy+dy;d[4]=alpha;
         }
@@ -594,20 +768,14 @@ function polyUI(M,S){
         if(n.parts)for(const part of n.parts)tintGraphic(part,tint,alpha);
     }
     function refresh(){
+        if(choices)choices.refresh();
         if(S.layout)S.layout.flush();
         if(navigation)navigation.check();
         if(text)text.check();
         if(scrolling)scrolling.layout();
-        for(const c of controls){
-            const n=at(c.target);
-            if(!n||!n.ui||!c.config.colors)continue;
-            const state=!usable(c)?3:slots.some(p=>p.capture===c)?2:navigation?.selected(c)&&c.config.colors[4]?4:slots.some(p=>p.hover===c)||text&&text.focused(c)?1:0;
-            if(c.colorState===state&&c.tintTarget===n)continue;
-            const prior=c.colorState;
-            c.colorState=state;c.tintTarget=n;
-            fade(n,c.config.colors[state],prior==null?0:c.config.fade,true);
-        }
+        for(const c of controls)transition(c);
         for(const n of fades)animateTint(n);
+        if(masks)masks.prepare();
         paintPass++;
         S.readSpace(displayAll);
     }
@@ -615,6 +783,8 @@ function polyUI(M,S){
         for(const n of graphics)if(n.visible)display(n);
     }
     function dispose(n){
+        if(choices)choices.dispose(n);
+        if(masks)masks.dispose(n);
         if(navigation)navigation.dispose(n);
         if(n.scroll){
             for(const p of slots)if(p.scroll?.c===n.scroll)cancel(p);
@@ -631,6 +801,19 @@ function polyUI(M,S){
     }
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
+        if(type==='UI.ToggleGroup')return choices.groupCall(x,name,args);
+        if(type.endsWith('+OptionData')||type.endsWith('+OptionDataList'))return choices.record(type,name,x,args);
+        if(c?.choice){
+            if(type==='UI.Toggle'&&['get_group','set_group','OnSubmit','OnPointerClick'].includes(name))return choices.toggle(c,name,a);
+            if(c.options&&type===c.$type){
+                if(name==='get_IsExpanded')return +!!(c.expanded||menu?.owner===c);
+                if(name==='Show'||name==='OnSubmit'||name==='OnPointerClick')return show(c);
+                if(name==='Hide'||name==='OnCancel'){if(menu?.owner===c)hide();return}
+                if(!['get_value','set_value','SetValueWithoutNotify','get_onValueChanged'].includes(name))return choices.dropdown(c,name,a);
+            }
+        }
+        if(name==='get_mainTexture'&&type==='UI.Graphic')return S.visual.texture(n.parts?.[0]?.texture||S.doc.builtins?.whiteTexture);
+        if(pictures&&(type==='UI.Image'||type==='UI.RawImage'||name==='SetNativeSize'&&n.parts))return pictures.call(n,name,args);
         if(type==='CanvasRenderer'){
             const tint=u.tint||white;
             switch(name){
@@ -644,6 +827,7 @@ function polyUI(M,S){
             }
         }
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
+            if(name==='RecalculateClipping'||name==='RecalculateMasking'){masks?.mark();return}
             if(name==='get_canvasRenderer')return n.components.CanvasRenderer||null;
             if(name==='GetPixelAdjustedRect')return S.canvasSpace?S.canvasSpace.pixelRect(n):{x:n.rect[0],y:n.rect[1],width:n.rect[2],height:n.rect[3]};
             if(name==='CrossFadeColor'||name==='CrossFadeAlpha'){
@@ -666,6 +850,13 @@ function polyUI(M,S){
             if(name==='get_maskable')return +(u.maskable!==false);
             if(name==='set_maskable'){u.maskable=!!a;return}
         }
+        if(type==='UI.AnimationTriggers'||type==='UI.SpriteState'){
+            if(name==='.ctor')return triggers();
+            if(name==='Equals')return +(!!a&&swapKeys.slice(1).every(k=>x[k]===a[k]));
+            const k=name.slice(4);
+            if(name.startsWith('get_'))return x[k]??null;
+            x[k]=a;return;
+        }
         if(type==='UI.ColorBlock'){
             if(name==='get_defaultColorBlock')return colorBlock(null);
             const key=name.slice(4);
@@ -673,11 +864,28 @@ function polyUI(M,S){
             x[key]=copy(a);return;
         }
         if(name==='get_targetGraphic'||name==='get_image')return S.component(at(c.target),name==='get_image'?'UI.Image':'UI.Graphic');
+        if(name==='set_targetGraphic'||name==='set_image'){
+            c.target=a?.$node?.id||0;transition(c);return;
+        }
+        if(name==='get_animator')return n.components.Animator||null;
+        if(name==='get_transition')return mode(c);
+        if(name==='set_transition'){
+            if(a!==mode(c)){c.config.transition=a;transition(c,false,true)}
+            return;
+        }
+        if(name==='get_animationTriggers')return c.animationTriggers||(c.animationTriggers=triggers(c.config.triggers));
+        if(name==='set_animationTriggers'){c.animationTriggers=a;transition(c,false,true);return}
+        if(name==='get_spriteState')return spriteState(c);
+        if(name==='set_spriteState'){
+            c.config.swaps=swapKeys.map(k=>a[k]?.index??-1);
+            transition(c,false,true);return;
+        }
         if(name==='get_colors')return colorBlock(c);
         if(name==='set_colors'){
             c.config.fade=a.fadeDuration;c.config.multiplier=a.colorMultiplier;
-            c.config.colors=tints.map(key=>M.ar(a[key]).map(v=>v*a.colorMultiplier));
-            c.colorState=null;return;
+            c.config.unscaled=tints.map(key=>M.ar(a[key]));
+            c.config.colors=c.config.unscaled.map(t=>t.map(v=>v*a.colorMultiplier));
+            transition(c,false,true);return;
         }
         if(type==='UI.Button'&&name==='OnPointerClick'){
             if(c&&usable(c)&&!a?.button)S.signal(c,'onClick');
@@ -723,8 +931,30 @@ function polyUI(M,S){
         if(name==='set_fillAmount'){u.fill=clamp(a);return}
         if(name==='get_onClick'||name==='get_onValueChanged')return {signals:c.events,key:name.slice(4)};
         if(name==='get_interactable')return +c.interactable;
-        if(name==='set_interactable'){c.interactable=!!a;if(navigation)navigation.check();if(text)text.check();return}
+        if(name==='set_interactable'){
+            c.interactable=!!a;if(navigation)navigation.check();if(text)text.check();transition(c);return;
+        }
         if(name==='IsInteractable')return +usable(c);
+        if(c&&slider(c)){
+            if(name==='get_numberOfSteps')return c.config.steps||0;
+            if(name==='set_numberOfSteps'){c.config.steps=a;set(c,c.rawValue??c.value);update(c);return}
+            if(name==='SetDirection'){
+                const old=c.direction;c.direction=a;
+                if(args[1]){
+                    const rt=n.components.Transform;
+                    if((old^a)&2)S.canvasSpace.call('RectTransformUtility','FlipLayoutAxes',null,[rt,true,true]);
+                    if((old^a)&1)S.canvasSpace.call('RectTransformUtility','FlipLayoutOnAxis',null,[rt,a>>1,true,true]);
+                }
+                update(c);return;
+            }
+            if(name.endsWith('_handleRect')||name.endsWith('_fillRect')){
+                const key=name.endsWith('_fillRect')?'fill':'handle';
+                if(name.startsWith('get_'))return S.component(at(c[key]),'RectTransform');
+                c[key]=a?.$node?.id||0;
+                c.track=at(c.handle)?.parent||at(c.fill)?.parent||n.id;
+                update(c);return;
+            }
+        }
         if(name==='get_isOn'||name==='get_value')return c.value;
         if(name==='get_normalizedValue')return normalized(c);
         if(name==='set_normalizedValue')return set(c,c.min+a*(c.max-c.min));
@@ -736,9 +966,11 @@ function polyUI(M,S){
         const field={minValue:'min',maxValue:'max',wholeNumbers:'whole',size:'size',direction:'direction'}[name.slice(4)];
         if(field){
             if(name.startsWith('get_'))return +c[field];
-            c[field]=a;set(c,c.value);update(c);return;
+            c[field]=field==='size'?clamp(a):a;
+            if(field!=='size'&&field!=='direction')set(c,c.value);
+            update(c);return;
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,tick,refresh,visibility,target,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {attach,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

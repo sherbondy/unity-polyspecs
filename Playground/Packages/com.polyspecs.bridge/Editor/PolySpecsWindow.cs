@@ -224,7 +224,7 @@ namespace PolySpecs.Editor
             if(advanced)
             {
                 options.warningsAsErrors=EditorGUILayout.Toggle("Warnings as errors",options.warningsAsErrors);
-                options.linearTransparency=EditorGUILayout.Toggle(new GUIContent("Linear transparency","Read the background for translucent Lit surfaces, wrist fades and default lines in linear projects. Profile overlapping layers on device."),options.linearTransparency);
+                options.linearTransparency=EditorGUILayout.Toggle(new GUIContent("Linear transparency","Read the background for translucent Lit surfaces, wrist fades, default lines and uGUI images in linear projects. Profile overlapping layers on device."),options.linearTransparency);
                 Settings.folder=FileField("Build folder",Settings.folder,true);
                 options.lensStudio=FileField("Lens Studio CLI",options.lensStudio);
                 if(Application.platform==RuntimePlatform.OSXEditor){

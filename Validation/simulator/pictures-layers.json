@@ -1,0 +1,26 @@
+{
+  "label": "pictures-layers",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pictureslayers",
+  "packageSha256": "dad890c1335cc6b87792a359d51086c0e9c51a3ea62abcd48d33d1b72fba43d2",
+  "scriptSha256": "4fa710f605b592e00b5f5a70e1b896015f9565beffc6d61f13ba64071b20a98c",
+  "packageBytes": 387844,
+  "signatureVerified": true,
+  "meshCount": 7,
+  "triangles": 32,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 2 meshes | 2 methods | NDK",
+    "Sprite swaps, fills and UV controls PASS",
+    "60 frames | 5 objects"
+  ]
+}

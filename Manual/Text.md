@@ -23,11 +23,21 @@ Start with a [registered world-space Canvas](UI.md#register-a-canvas). Attach a 
 | Row | Button and Image | Nine rows spaced 106 units apart. Child labels have Raycast Target off. |
 | Chart rail | Scrollbar | Bottom To Top, permanent, linked to Vertical Scrollbar |
 
-Keep the content at unit scale and zero local rotation. Set its top anchors together and its pivot to `(0.5, 1)`. Link **Viewport** to View and **Content** to Directory. Use a permanent scrollbar while testing. The portable runtime uses captured layout dimensions.
+Keep the content at unit scale and zero local rotation. Set its top anchors together and its pivot to `(0.5, 1)`. Link **Viewport** to View and **Content** to Directory. Start with permanent visibility. For **Auto Hide And Expand Viewport**, place the viewport and both scrollbars directly under the ScrollRect. Link each bar and set its spacing. Resize content so the vertical bar forces the horizontal one to appear. Shrink it again. Verify both bars disappear and the viewport regains its space.
+
+The [scroll replay](/reports/scroll.json) compares 48 layouts against Unity Play Mode, including two-axis overflow, inactive axes, permanent and automatic bars, spacing, stepped values and reverse handle directions. All 2,352 fields met the simulator tolerance of 0.002. The [offline test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/scroll.test.mjs) repeats the comparison at 15, 30, 60, 90 and 120 Hz.
 
 Try the chart from both distances. For a far drag, aim, pinch, move and release. For direct input, keep the index tip near the plane while sliding, then withdraw. Leave **Click UI On Down** off for rows inside a scrolling viewport. A click delivered at first contact cannot be undone when the drag begins.
 
 ![The scrolled chart in a live Lens Studio preview. Reef and Summit are visible and the field is still empty.](../docs/public/images/beacon-scroll.jpg)
+
+## Clip text and images
+
+For a rectangle, add **RectMask2D** to the viewport. Padding is measured from the left, bottom, right and top. You can update it when the panel changes size. Softness uses a hard edge.
+
+For a round window, put a circular **Image** and [Mask](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-Mask.html) on the same object. Parent the artwork and label to the window. Clear **Show Mask Graphic** to hide the writer while retaining its silhouette. Image and RawImage writers use the native stencil. Siblings can reuse bits after a masked subtree has drawn. A nested mask needs its own bit. The eight-bit buffer also serves SpriteMask bands.
+
+The Lens Studio Text2D material preset clips partial glyphs. A missing preset can hide the whole line at a boundary. A missing stencil buffer, unsupported writer or exhausted bit budget can fall back to rectangular clipping. PS222 describes the affected path. A masked visual can still accept hits at transparent corners. Set an alpha threshold on the Image if the hit region must follow the sprite. [Compare the actual mask and text captures](UI.md#compare-unity-ui-renders).
 
 ## Connect the field
 
@@ -98,9 +108,9 @@ The standalone bridge also accepts a `TMP_InputField` with an assigned text comp
 ## Limits and recovery
 
 - **A code contains punctuation.** The editor's simulated keyboard can display an unfiltered buffer. Use the in-game label to check the value actually accepted by Unity. Keep the final check in the game.
-- **A row suddenly disappears.** Nested rectangular bounds clip image triangles and their UVs. Standalone labels hide at a partial edge. Leave room for a complete line of text. Round stencils and soft edges use hard rectangular bounds.
+- **A row suddenly disappears.** Check the viewport padding, any overlapping masks and PS222. Verify that the Text2D preset is available for partial labels and that the row’s Maskable checkbox is set.
 - **No keyboard appears.** Check the field is active, editable and interactable, then check the module permission. In live mode, press from the Lens with an XR UI Input Module and a matching rebuilt player. After a scene resync, press again.
 - **A build reports PS223 or PS224.** Assign the text component, remove prefilled secrets and use a supported single-line filter. Name and email checks are approximations. The standalone mapping does not run custom TMP validators or regular expressions. Full IME composition, arbitrary font assets and Unity caret rendering are outside this preview.
-- **A build reports PS225.** Check the content parent, transform and scrollbar visibility. Use the chart hierarchy above as a reference.
+- **A build reports PS225.** Check the content parent, transform, viewport and placement of expanding scrollbars. Use the chart hierarchy above as a reference.
 
 See Snap’s [keyboard guide](https://docs.lensstudio.com/develop/capabilities/interaction/key-board), [TextInputModule](https://docs.lensstudio.com/api/lens-scripting/TextInputModule) and [permissions overview](https://docs.lensstudio.com/publish/permissions-and-privacy/permissions-overview). Review permission combinations again if you add networking or other Lens modules.

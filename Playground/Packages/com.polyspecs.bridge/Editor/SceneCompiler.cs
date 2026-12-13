@@ -171,7 +171,7 @@ namespace PolySpecs.Editor
                         foreach(var pair in disabledNoise)ParticleNoise(pair.emitter,pair.system);
                     }
                 }
-                if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||
+                if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||program.Contains("\"SetDirection\"")||
                     program.Contains("\"get_pressEventCamera\"")||program.Contains("\"get_enterEventCamera\"")||
                     program.Contains("\"GetPixelAdjustedRect\"")){
                     data["canvasApi"]=true;data["layout"]=true;data["ui"]=true;
@@ -246,25 +246,7 @@ namespace PolySpecs.Editor
             if(!live&&nodes.Where((n,i)=>n["prefab"]==null&&objects[i].gameObject.activeInHierarchy)
                 .Sum(n=>(n["shapes"] as JArray)?.Count(shape=>(bool?)shape["enabled"]!=false)??0)>1024)
                 report.Error("PS123",scene.name,"More than 1,024 active collision shapes. Split the scene or reduce the collider count.");
-            if(Standalone&&program.Contains("\"UI.Image\"")&&program.Contains("prite\""))
-            {
-                // Image.sprite references the same asset as game code. Swap
-                // the texture and atlas rect on a unit-UV quad at runtime.
-                for(int i=0;i<nodes.Count;i++)
-                {
-                    if((string)nodes[i]["kind"]!="UI.Image"||!objects[i].TryGetComponent<Image>(out var image))continue;
-                    var ui=nodes[i]["ui"];
-                    if(ui==null)continue;
-                    ui["sprite"]=assets.SpriteId(image.sprite);
-                    if(image.overrideSprite!=image.sprite)ui["overrideSprite"]=assets.SpriteId(image.overrideSprite);
-                    if(image.type!=Image.Type.Simple&&image.type!=Image.Type.Filled)
-                        ui["swapQuad"]=assets.Quad(Measured(image.rectTransform).rect,image.color)[0]["mesh"];
-                    else if(image.type!=Image.Type.Filled||(int)image.fillMethod<2)
-                        nodes[i]["parts"]=assets.Quad(Measured(image.rectTransform).rect,image.color);
-                    else ui["swapQuad"]=assets.Quad(Measured(image.rectTransform).rect,image.color)[0]["mesh"];
-                }
-                assets.SpriteRects();
-            }
+            if(Standalone||live)CaptureImages(nodes);
             if(Standalone&&(program.Contains("drawMode")||program.Contains("tileMode")||program.Contains("adaptiveModeThreshold")||
                 program.Contains("\"get_border\"")||program.Contains("\"SpriteRenderer\"")&&program.Contains("_size\"")))
                 data["slices"]=true;
@@ -424,7 +406,7 @@ namespace PolySpecs.Editor
                 Label(n,ui.text,ui.color,ui.fontSize,"UI.Text");
             else if(go.TryGetComponent<Image>(out var image))
             {
-                n["parts"]=assets.Quad(Measured(image.rectTransform).rect,image.color,live?image.overrideSprite:image.sprite);
+                n["parts"]=assets.Quad(Measured(image.rectTransform).rect,image.color,image.overrideSprite);
                 n["kind"]="UI.Image";n["visible"]=image.enabled;
 
             }
@@ -788,6 +770,7 @@ namespace PolySpecs.Editor
                     {"useNormalAngle",filter.useNormalAngle},{"useOutsideNormalAngle",filter.useOutsideNormalAngle},
                     {"minNormalAngle",filter.minNormalAngle},{"maxNormalAngle",filter.maxNormalAngle}};
             }
+            if(ChoiceValue(value,path,depth) is JObject choiceValue)return choiceValue;
             if(JointValue(value) is JObject jointValue)return jointValue;
             if(value is ParticleSystem.Particle||value is ParticleSystem.MinMaxCurve||value is ParticleSystem.MinMaxGradient)
                 return ParticleValue(value);

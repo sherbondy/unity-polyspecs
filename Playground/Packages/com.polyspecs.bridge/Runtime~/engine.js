@@ -170,6 +170,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='Color')return color(0,0,0,0);
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type==='UI.SpriteState')return {$type:type,$struct:true,highlightedSprite:null,pressedSprite:null,selectedSprite:null,disabledSprite:null};
+        if(type==='UI.ColorBlock')return {$type:type,$struct:true,normalColor:color(0,0,0,0),highlightedColor:color(0,0,0,0),
+            pressedColor:color(0,0,0,0),selectedColor:color(0,0,0,0),disabledColor:color(0,0,0,0),colorMultiplier:0,fadeDuration:0};
         if(type==='Keyframe'||type==='GradientAlphaKey'||type==='GradientColorKey')return S.curves.zero(type);
         return Object.create(null);
     }
@@ -434,6 +437,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(index===i)return;
         list.splice(i,1);
         list.splice(index,0,n);
+        S.ui?.masks?.mark();
         if(root){
             let k=0;
             for(let j=0;j<nodes.length;j++){
@@ -660,6 +664,7 @@ function polyScene(doc,program,adapter={},native=null) {
                     return Object.assign({},p,{color:ar(p.color)});
                 });
             }
+            if(n.ui)S.ui.snapshot(n,raw);
             if(n.light)raw.light={...n.light,color:ar(n.light.color)};
             if(S.libraries)S.libraries.clone(n,raw);
             if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);
@@ -720,7 +725,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(args[0]&&args[0].x!==undefined){move(root,args[0]);turn(root,args[1])}
         else if(!parent||args[1]){const w=world(original);move(root,w.p);turn(root,w.q)}
-        if(configure)configure(root);
+        if(configure)configure(root,remap);
         if(physics.joints3D)for(const n of created)if(n.joints3D)for(const c of n.joints3D)physics.joints3D.calibrate(c);
         activateGroup(created);
         return root;
@@ -734,6 +739,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.scenes&&!parent)n.destination=S.scenes.of(n);
         if(S.layout)S.layout.mark(map[n.parent]);
         unlink(n);n.parent=next;link(n);tree++;
+        S.ui?.masks?.mark();
         if(S.layout)S.layout.reparent(n,keep);
         if(keep){move(n,w.p);turn(n,w.q);n.s=parent?div(w.s,world(parent).s):w.s}
         if(S.libraries&&!n.library)S.libraries.refresh(n);

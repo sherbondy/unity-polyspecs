@@ -332,11 +332,19 @@ namespace PolySpecs.Editor
                 }
             }
         }
-        internal void SpriteRects()
+        internal void SpriteRects(bool graphics=false)
         {
             foreach(var pair in spriteCache){
                 var uv=UnityEngine.Sprites.DataUtility.GetOuterUV(pair.Key);
                 var b=pair.Key.border;
+                if(graphics){
+                    var pad=UnityEngine.Sprites.DataUtility.GetPadding(pair.Key);
+                    if(pad!=Vector4.zero)sprites[pair.Value]["padding"]=new JArray(pad.x,pad.y,pad.z,pad.w);
+                    if(b!=Vector4.zero){
+                        var inner=UnityEngine.Sprites.DataUtility.GetInnerUV(pair.Key);
+                        sprites[pair.Value]["inner"]=new JArray(inner.x,inner.y,inner.z,inner.w);
+                    }
+                }
                 if(b!=Vector4.zero)sprites[pair.Value]["border"]=new JArray(b.x,b.y,b.z,b.w);
                 sprites[pair.Value]["uv"]=new JArray(uv.z-uv.x,uv.w-uv.y,uv.x,uv.y);
             }

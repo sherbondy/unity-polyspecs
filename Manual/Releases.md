@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.12.0 · Unity UI graphics and interaction
+
+**When upgrading**, rebuild both your standalone Lens and Play to Lens host. Sprite identities, image parameters and mask passes have changed. Recheck hit areas and keep the Lens Studio Text2D preset available for clipped labels.
+
+- [Compare six UI scenes](UI.md#compare-unity-ui-renders) with the original Unity camera captures. Change filled, tiled and sliced Images, swap sprites or update RawImage UVs while playing. Use readable sprite alpha for ray and fingertip hits.
+- [Test focus and contact](UI.md#make-focus-and-contact-distinct) with Sprite Swap or an Animator controller. [Keep your dropdown template](UI.md#keep-your-dropdown-template) and edit menu options from C#. Duplicating a dropdown preserves its current options and links the copy to its own rows.
+- [Try automatic scrollbars](Text.md#set-up-the-scroll-area) and [clip labels or artwork](Text.md#clip-text-and-images) with nested masks. Inspect the hard-edge and stencil limits.
+- [Watch sprite and fill changes](Player.md#preview-a-material-edit) in Play to Lens. The Simulator confirmed 13 exchanges with Unity over loopback. The new UI features still need physical SPECS validation.
+
 ## 0.11.0 · Lit materials, wrist fades and live edits
 
 **When upgrading**, rebuild standalone Lenses and the development host. Mesh data can include tangents, and live frames carry lighting and material changes. Check your normal maps and transparency against the quality profile you use for mobile.

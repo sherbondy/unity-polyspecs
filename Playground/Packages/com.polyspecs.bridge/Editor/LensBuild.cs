@@ -478,18 +478,32 @@ namespace PolySpecs.Editor
             var js=new StringBuilder("// @input Asset.Material flat\n// @input Asset.Material surface\n// @input Asset.Material decal\n");
             bool live=options.mode==BuildMode.Live;
             bool litPanel=scene?.data["light2D"]!=null&&scene.data["hasDisplay"]!=null;
-            if(live||scene?.data["spriteMasks"]!=null){
+            if(live||scene?.data["spriteMasks"]!=null||scene?.data["canvasMasks"]!=null){
                 StencilSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material stencil");
             }
+            if(live||scene?.data["canvasMasks"]!=null){
+                var glyphPreset=Path.Combine(presets,"Text2DMaterial","Resources","text_2d.graphShader");
+                if(File.Exists(glyphPreset)){
+                    WriteCodeSurface(assets,"maskedText",9440,File.ReadAllText(glyphPreset));
+                    js.AppendLine("// @input Asset.Material maskedText");
+                }else if(!live)scene.Report.Warn("PS222","Canvas","Install the Text2D material preset to clip partial glyphs.");
+                js.AppendLine(Source("canvasMasks.js")).AppendLine(Source("canvasStencil.js"));
+            }
+            bool graphics=scene?.data["nodes"] is JArray list&&list.Any(n=>
+                (string)n["kind"]=="UI.Image"||(string)n["kind"]=="UI.RawImage");
             bool layers=!live&&options.linearTransparency&&QualitySettings.activeColorSpace==ColorSpace.Linear&&
-                (scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
+                (graphics||scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
             if(layers){
                 Copy(Path.Combine(source,"Screen~"),assets);
                 js.AppendLine("// @input Asset.Texture sceneColor");
                 string stage=Path.Combine(assets,"Stage.scene");
                 File.WriteAllText(stage,File.ReadAllText(stage).Replace("  ScriptTypes:",
                     "      sceneColor: !<reference.Texture> 9df4989e-fc47-41ac-a23e-768db40487d4\n  ScriptTypes:"));
+            }
+            if(layers&&graphics){
+                GraphicSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material graphicLayer");
             }
             if(live||scene?.data["forward"]!=null){
                 int count=live?4:(int)scene.data["forward"]["limit"];
@@ -627,6 +641,8 @@ namespace PolySpecs.Editor
             if(scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
+            if(live||scene?.data["pictures"]!=null)js.AppendLine(Source("pictures.js"));
+            if(scene?.data["choices"]!=null)js.AppendLine(Source("choices.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
             if(live||scene?.data["clip"]!=null)js.AppendLine(Source("clipping.js"));

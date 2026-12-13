@@ -4,12 +4,12 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.keys",
-  "packageSha256": "f95a19e73a662c979c6c2520eb92190de154a9062ed107aa7e26dce6fe9aafbb",
-  "scriptSha256": "27690a5490f991d3510aec092eb94bac8db2e2492150b09dd8e5264250da51b5",
-  "packageBytes": 5400793,
+  "packageSha256": "2e15c83400a7f8a665eabafc219653331e6e10e40ac35d1205041b235da4d528",
+  "scriptSha256": "c01d333f85ba638f9edbcc72efe1854f152e425711321d4f5d13e01fc5c45298",
+  "packageBytes": 5443259,
   "signatureVerified": true,
-  "meshCount": 86,
-  "triangles": 34565,
+  "meshCount": 81,
+  "triangles": 34555,
   "textures": 16,
   "nativeBytes": 21792,
   "objects": 968,
@@ -24,7 +24,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "KeyboardDemo ready | 968 objects | 34 meshes | 372 methods | NDK | 259 runtime objects",
+    "KeyboardDemo ready | 968 objects | 26 meshes | 372 methods | NDK | 259 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 1385 objects"
   ]

@@ -60,6 +60,8 @@ function polyAnimation(M,S){
         if(key==='groupEnabled')return +!!n.group?.$enabled;
         if(key==='groupRoot')return +!!n.group?.root;
         if(key.startsWith('blend:'))return n.morph?.weights[+key.slice(6)]||0;
+        if(key==='imageSprite')return n.ui?.sprite??-1;
+        if(key==='imageFill')return n.ui?.fill??1;
         if(key==='sprite')return n.sprite?n.sprite.index:-1;
         if(key==='active'||key==='visible'||key==='flipX'||key==='flipY')return +!!n[key];
         return copy(n[key]);
@@ -94,6 +96,8 @@ function polyAnimation(M,S){
         if(k==='active'){if(n.active!==!!value)S.enable(n,!!value);return}
         if(k==='ikSolverWeight'||k==='ikManagerWeight'){const solver=n[k.slice(0,-6)];if(solver)solver.weight=value;return}
         if(k==='spriteHash'){if(n.spriteHash!==value&&n.resolver?.$enabled)S.libraries.resolve(n,value);return}
+        if(k==='imageSprite'){S.ui?.pictures?.assign(n,S.visual.sprites[value]);return}
+        if(k==='imageFill'){if(n.ui)n.ui.fill=clamp(value);return}
         if(k==='sprite'){if(n.parts)S.visual.sprite(n,value);return}
         if(k==='color'){
             if(n.label)n.label.color=copy(value);
@@ -224,7 +228,7 @@ function polyAnimation(M,S){
     function tween(prop,a,b,t){
         if(a===undefined||t>=1)return b;
         if(b===undefined||t<=0)return a;
-        if(prop.key.startsWith('cw:')||prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||prop.key==='cineSize'||prop.key==='cineFov'||
+        if(prop.key==='imageFill'||prop.key.startsWith('cw:')||prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||prop.key==='cineSize'||prop.key==='cineFov'||
             prop.key.startsWith('scalar:')||lamps[prop.key]&&prop.key!=='lampColor'&&prop.key!=='lampEnabled'||
             lightKeys[prop.key]&&prop.key!=='planarColor'&&prop.key!=='planarEnabled')return mix(a,b,t);
         if(prop.key==='q')return slerp(a,b,t,true);

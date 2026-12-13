@@ -42,11 +42,13 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | Lantern Trail | Guide a fox over six floating islands. Watch the skinned tail and camera follow. |
 | Signal Garden | Echo the order in which five flowers light up. Compare inferred and tracked hand joints. |
 | [Beacon Atlas](Manual/UI.md) | Scroll a station chart, poke a row or type a call sign with the SPECS keyboard, and light three beacons. |
-| Cloud Post | Set up a flight with a world-space panel, a slider and dropdown choices. |
+| [Cloud Post](Manual/UI.md#keep-your-dropdown-template) | Set up a flight with a world-space panel, a slider and an authored dropdown. Test its menu with a ray or a fingertip. |
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
 | [Dusk Rally](Manual/Physics.md#park-at-a-checkpoint) | Drive a buggy over the pass. Work two wheel motors and park on all three strips using ray or poke. |
 | [Port Shift](Manual/Physics.md#time-a-crane-release) | Time a crane release with a ray or direct poke. A hinged load scores on contact with the right dock. |
 | Prism Relay | Time a primary press inside a moving gate and save your best score. |
+
+[Compare Unity UI and Lens Studio](https://polyspecs.dev/ui/#compare-unity-ui-renders) with six matching camera views. Drag the divider to inspect filled sprites, tile boundaries and nested masks. Try the optional linear transparency pass over the same artwork.
 
 ## Test an existing project
 

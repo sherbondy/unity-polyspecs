@@ -12,6 +12,7 @@ import {manual,markdown,headings,code,bytes,table} from './render.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,frameChart} from './canvas.mjs';
+import {pictureDemo} from './pictures.mjs';
 import {lightsDemo,surfaceDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
 
@@ -68,7 +69,8 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
     if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+frameChart());
-    if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard());
+    if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
+        .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
     if(path==='/rendering/')body=body.replace('<h2>Compare lit materials</h2>','<h2>Compare lit materials</h2>'+surfaceDemo(copy));
     if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
@@ -99,6 +101,7 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
     'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms',
     ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
@@ -111,7 +114,7 @@ for(const name of ['play-to-device','play-to-device-local','live-hands','play-to
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
 for(const sample of samples)copy('Validation/simulator/'+sample.slug+'.json','reports/arcade/'+sample.slug+'.json');
-for(const key of ['normals','shadows'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
+for(const key of ['normals','shadows','pictures','pictures-layers','canvas-masks','canvas-masks-layers'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));

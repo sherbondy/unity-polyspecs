@@ -215,6 +215,7 @@ namespace PolySpecs.Editor
                         if(p=="m_FlipX"||p=="m_FlipY")key=p=="m_FlipX"?"flipX":"flipY";
                         if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
                     }
+                    if(channel.type==typeof(UnityEngine.UI.Image)&&p=="m_FillAmount")key="imageFill";
                     if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material._",StringComparison.Ordinal)){
                         var property=p.Substring(9);
                         if(property.StartsWith("_EmissionColor.",StringComparison.Ordinal))key="tint:_EmissionColor."+property.Last();
@@ -297,12 +298,13 @@ namespace PolySpecs.Editor
                 foreach(var binding in AnimationUtility.GetObjectReferenceCurveBindings(clip))
                 {
                     var t=Node(binding);
-                    if(binding.type!=typeof(SpriteRenderer)||binding.propertyName!="m_Sprite"||!t||scene.Id(t)==0)
+                    bool image=binding.type==typeof(UnityEngine.UI.Image);
+                    if((binding.type!=typeof(SpriteRenderer)&&!image)||binding.propertyName!="m_Sprite"||!t||scene.Id(t)==0)
                     {omitted++;example=binding.propertyName;continue;}
                     var times=new JArray();var values=new JArray();
                     foreach(var key in AnimationUtility.GetObjectReferenceCurve(clip,binding))
                     {times.Add(key.time);values.Add(scene.assets.SpriteId(key.value as Sprite));}
-                    if(times.Count>0)tracks.Add(new JObject{{"id",scene.Id(t)},{"key","sprite"},{"times",times},{"values",values}});
+                    if(times.Count>0)tracks.Add(new JObject{{"id",scene.Id(t)},{"key",image?"imageSprite":"sprite"},{"times",times},{"values",values}});
                 }
                 if(omitted>0)Warn("PS118",clip.name+": skipped "+omitted+" unbound or unsupported channels, including "+example+".");
                 if(scene.Standalone)foreach(var signal in AnimationUtility.GetAnimationEvents(clip))

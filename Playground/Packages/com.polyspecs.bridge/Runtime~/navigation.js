@@ -44,7 +44,9 @@ function polyNavigation(M,S,controls,slots,usable,text){
             if(text)text.blurExcept(next?.control);
             if(last?.$node&&!last.$node.dead)S.hook(last.$node,'OnDeselect',[data]);
             system.currentSelectedGameObject=next&&!next.dead?object:null;
+            if(last?.$node?.control&&!last.$node.dead)S.ui.transition(last.$node.control);
             if(system.currentSelectedGameObject&&S.active(next)){
+                if(next.control)S.ui.transition(next.control);
                 S.hook(next,'OnSelect',[data]);
                 if(activate&&next.control?.edit)text.open(next.control);
             }
@@ -151,8 +153,6 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(name==='Select')return select(c);
         if(name==='get_navigation')return {...c.nav};
         if(name==='set_navigation'){c.nav={...a};return}
-        if(name==='get_targetGraphic'||name==='get_image')return S.component(S.map[c.target],name==='get_image'?'UI.Image':'UI.Graphic');
-        if(name==='set_targetGraphic'||name==='set_image'){c.target=a?.$node?.id||0;return}
         if(name==='FindSelectable')return nearest(c,a);
         if(name.startsWith('FindSelectableOn'))return neighbour(c,name.slice(16));
         throw Error('Unsupported navigation API '+type+'.'+name);

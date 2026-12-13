@@ -51,6 +51,62 @@ float opacity = pulse.color.a * pulse.canvasRenderer.GetAlpha() * parentAlpha;
 
 The last argument keeps this fade moving when gameplay is paused. An enabled CanvasGroup multiplies opacity. **Ignore Parent Groups** stops that multiplication above the group. A disabled canvas, renderer culling or rectangular clipping can still hide the result. Transparent UI may still intercept input. Disable **Blocks Raycasts** or **Raycast Target** to let a hand pass through. [Inspect the renderer checks](/reports/graphics.json).
 
+## Compare Unity UI renders
+
+Drag the yellow line to compare Unity’s mobile URP output on the left with Lens Studio Simulator on the right. Use the arrow keys for small adjustments. Try **Tint** with **Linear transparency** off and on. **Nest** and **Move** show how a mask changes when a game moves its children to a different panel.
+
+The six pairs are offscreen camera captures at 768 × 576. Coverage counts a pixel if any RGB channel differs from the background by more than two levels. The measurement includes the union of both foregrounds, so a missing shape counts against the result. The two text rows report their first and last visible horizontal pixels separately. Lens Studio font metrics differ from Unity’s.
+
+Across the first three views, all **94,578** foreground pixels had matching coverage. Mean absolute RGB error fell from **16.66 to 0.06** on an 8-bit scale with linear transparency enabled. Across the three mask views, **166,828** foreground pixels had matching coverage. Their shape colors matched exactly with linear transparency enabled. These comparisons cover the illustrated cases. They exclude stereoscopic display effects and device performance.
+
+### Animate a radial control
+
+Assign an atlas sprite and set **Image Type** to **Filled**. Keep an unfilled background as the raycast target if the control needs to remain interactive at zero. Turn off **Raycast Target** on the fill. This script preserves the source artwork as the visible area changes.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class HoldProgress : MonoBehaviour
+{
+    public Image progress;
+
+    void Awake()
+    {
+        progress.type = Image.Type.Filled;
+        progress.fillMethod = Image.FillMethod.Radial360;
+        progress.fillOrigin = (int)Image.Origin360.Bottom;
+        progress.fillClockwise = true;
+        progress.fillAmount = 0;
+    }
+
+    public void SetProgress(float fraction)
+    {
+        progress.fillAmount = Mathf.Clamp01(fraction);
+    }
+}
+```
+
+Set the fill method before its origin. A method change resets the origin. Connect a Slider’s **On Value Changed** to the dynamic float overload of **SetProgress** to test it. A [Unity mesh comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/pictures.test.mjs) checks 1,071 combinations of fill, orientation, aspect, border and size against 37,485 sample points. [Inspect the signed control test](/reports/pictures-simulator.json).
+
+| Graphic | What to check |
+| --- | --- |
+| Simple | Toggle **Preserve Aspect** or **Use Sprite Mesh**. Compare the pivot and empty margin after resizing. |
+| Filled | Try Horizontal, Vertical, Radial 90, 180 and 360 in both directions. A zero fill should leave no triangles. |
+| Sliced | Specify the sprite border. Turn **Fill Center** off to create a frame. Test at the smallest supported panel size. |
+| Tiled | Adjust **Pixels Per Unit Multiplier**. Extreme repeats use coarser tiles to stay below 65,000 vertices. |
+| RawImage | Edit `uvRect`, then call `SetNativeSize()`. The size uses the source texture dimensions and the UV span. |
+
+For a nonrectangular hit area, set `image.alphaHitTestMinimumThreshold = 0.3f` on an Image with a readable sprite. The build can include a compressed alpha plane. Check its cost in the size report. PS232 means the source texture could not supply a usable plane, for example if **Read/Write** was off or the source exceeded 16,777,216 pixels. Ray and poke fall back to the rectangle. The [input test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/pictures.test.mjs) checks both paths against 7,904 Unity queries. A partial fill alone does not trim the hit area.
+
+Use **Advanced settings / Linear transparency** for a closer match in a linear project. [Check the cost of additional render passes](Rendering.md#compare-lit-materials) before using it on large translucent panels. See [Unity Image](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Image.html) for the source settings.
+
+### Make focus and contact distinct
+
+Start with [Selectable transitions](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-SelectableTransition.html). Set **Transition** to **Sprite Swap** and assign separate Highlighted, Pressed, Selected and Disabled sprites. With **Animation**, keep the Animator next to the Selectable and match each trigger name to the controller. Animate `Image.fillAmount` or the sprite reference for a visible change. Release one hand while the other stays down. The second press should remain visible. A selected control can stay selected after hover ends.
+
+The [transition replay](/reports/transitions.json) follows the authored controller through 20 states with a ray and a tracked XRPokeInteractor. It checks the native image updates and the compiled controller. A controller must still fit the supported [animation subset](Compatibility.md).
+
 ## Immediate mode controls
 
 If a project already draws controls in `OnGUI`, start with its original C# methods. The standalone compiler recognizes a portable set of `GUI` and `GUILayout` calls. Build an orthographic scene with a [reachable panel](Panels.md#put-the-panel-within-reach). Check the same control with a ray and a fingertip.
@@ -112,6 +168,39 @@ Open **Cloud Post**. Change a dropdown, drag the slider and toggle the lamps bef
 ![Cloud Post in Unity with its world-space controls](../docs/public/images/post-unity.png)
 
 The standalone UI path covers a subset of uGUI, including common Selectables and text. Check [feature coverage](Compatibility.md) and the [binding list](/bindings/) before depending on a particular member. Test complex layouts with the target game. Custom input modules and UI Toolkit panels need separate integration.
+
+### Keep your dropdown template
+
+Use the standard **Dropdown** or **TMP Dropdown**. Keep **Template** inactive and provide a Toggle row under its content object. Link the caption and item labels, then link their Images if the options have icons. The standalone path copies this hierarchy for each row, remaps its references and releases the list after its closing fade. A small row template keeps opening a long list inexpensive.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class Routes : MonoBehaviour
+{
+    public Dropdown route;
+    public Sprite pier;
+
+    void Start()
+    {
+        route.ClearOptions();
+        route.AddOptions(new List<Dropdown.OptionData>
+        {
+            new Dropdown.OptionData("Harbor"),
+            new Dropdown.OptionData("Pier", pier)
+        });
+        route.SetValueWithoutNotify(1);
+        route.options[1].text = "East pier";
+        route.RefreshShownValue();
+    }
+}
+```
+
+Use `SetValueWithoutNotify` to restore a saved selection without running the gameplay listener. Call `RefreshShownValue` after editing an option in place. With TMP’s **Multi Select**, each option corresponds to a bit in the integer value. With **ToggleGroup**, leave **Allow Switch Off** unchecked to require a selection. Clicking the sole selected Toggle can send `true` again.
+
+The [menu replay](/reports/choices.json) checks 25 script conditions including a copy of an edited dropdown and a copy of that copy. It selects an option by poke, then combines, selects all and clears flags using both hands. Compare the [Unity test](/reports/play-mode.json). Test custom row scripts, complex nested layouts and fonts independently. A missing or invalid template can use generic rows in the portable runtime.
 
 ## Focus and selection
 

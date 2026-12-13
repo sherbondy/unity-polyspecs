@@ -54,9 +54,11 @@ Unity evaluates gameplay, gesture events, XRI selection, the actual grab, UI act
 
 Use a development Lens from the same kit as the Unity packages. Select a mesh with a [Lit surface](Rendering.md#change-a-material-from-c) and adjust **Smoothness** in Play Mode. Change a directional light to a spot, then adjust its cone. The live replica updates mesh colors, UV transforms, supported material values and light parameters in scene updates. [Finger colors and wrist falloff](Rig.md#check-the-wrist-fade) use the same path. Scripts can change these through a renderer-wide or indexed property block.
 
-Replacing a texture or changing the active map keywords requires a new asset snapshot. The preview may briefly show **Receiving scene**. A texture edited in place may keep the same Unity reference. Use **Resync** to capture it again. The live path limits textures to 256 pixels. Verify fine normal details, blend order and size in the final standalone build.
+Try a [radial Image](UI.md#animate-a-radial-control) on a world-space Canvas. Change **Fill Amount** down to zero and back. Swap to a cached sprite, adjust **Pixels Per Unit Multiplier**, then try a sliced border with **Fill Center** off. The player rebuilds the affected graphic in place. RawImage UV changes also travel with the frame.
 
-In the [seven-step loopback test](/reports/live-material.json), the Simulator inspected the actual values on the native render passes and acknowledged each change back to Unity. Four updates changed values alone. Two changes required a new asset snapshot. This exercise uses the local computer and does not measure Wi-Fi or device performance.
+A new sprite outside the current snapshot, replacing a material texture or changing the active map keywords requires a new asset snapshot. The preview may briefly show **Receiving scene**. A texture edited in place may keep the same Unity reference. Use **Resync** to capture it again. The live path limits textures to 256 pixels. Verify fine normal details, blend order and size in the final standalone build.
+
+In the [13-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, nine updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprite state and native geometry. The test runs on one computer and does not measure Wi-Fi or device performance.
 
 ## Enable XR text input
 

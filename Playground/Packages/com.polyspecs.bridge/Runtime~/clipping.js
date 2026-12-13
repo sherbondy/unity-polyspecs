@@ -14,23 +14,30 @@ function polyClipping(M,S,local){
         return [r[0]+p[0],r[1]+p[1],r[0]+r[2]-p[2],r[1]+r[3]-p[3]];
     }
     function contains(n,point){
+        if(n.ui.maskable===false||n.ui.overrideSorting)return true;
         for(let t=at(n.parent);t;t=at(t.parent)){
+            if(t.ui?.overrideSorting&&!t.ui.mask?.component.$enabled)break;
             if(!t.ui?.mask?.component.$enabled)continue;
             const p=local(t,point),b=bounds(t);
             if(p.x<b[0]||p.y<b[1]||p.x>b[2]||p.y>b[3])return false;
+            if(t.ui.overrideSorting)break;
         }
         return true;
     }
     function display(n){
         const u=n.ui,r=n.rect;
         u.planes=null;
-        if(u.mask?.component.$enabled&&u.mask.show===false)return false;
+        if(u.mask?.component.$enabled&&!u.mask.bit&&u.mask.show===false)return false;
         if(u.maskable===false)return true;
         let w,axisX,axisY,planes=null;
         const dx=u.draw?.[0]??1,dy=u.draw?.[1]??1,ox=u.draw?.[2]||0,oy=u.draw?.[3]||0;
         // UI refresh resolves the nearest active ancestor mask once for
         // all siblings. Pointer queries still follow the live hierarchy.
         for(let t=n.clipAncestor;t;t=t.clipAncestor){
+            // Keep the cheap reject for offscreen RectMask2D rows. Plane
+            // clipping also supports mesh readback on partially visible rows.
+            // Stencil handles curved image shapes and partial glyphs.
+            if(t.ui.mask.bit&&(n.label?S.adapter.maskedText!==false:t.ui.mask.rectOnly))continue;
             if(!w){
                 w=S.world(n);
                 axisX=rotate(w.q,v(w.s.x,0,0));axisY=rotate(w.q,v(0,w.s.y,0));
