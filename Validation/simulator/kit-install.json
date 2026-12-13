@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "281121f32a254e31fdc8a79eb79c4a91ee3f3a6880536a3e96735b4bfb78bc7c",
-  "scriptSha256": "87e4f0c835fc24b480489170b49a1a9228e456578c3c5146ab73b86813804172",
-  "packageBytes": 322085,
+  "packageSha256": "1aecce03948f8a861affee2a708c3ead342feb2348c6f523ad75eaf5db7ac309",
+  "scriptSha256": "61ac284208376022030a39452df46bfab2d2cceb255b118c427d1ff08f8ae722",
+  "packageBytes": 343049,
   "signatureVerified": true,
   "meshCount": 27,
   "triangles": 5384,
@@ -20,7 +20,7 @@
   "errors": 0,
   "checkpoints": [
     "Orbit Foundry ready | 174 objects | 19 meshes | 24 methods | NDK",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 174 objects"
   ]
 }

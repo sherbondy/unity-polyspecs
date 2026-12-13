@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "3b4cdd52cc8a4a4f6a98b983f65d61164680932d4ff09b0bd3a8602690a9f44d"
+    "e63a97baeffe7849665d9f5deeb067fc9c1fbb5bb9eaef45a6c543e24b18b03c"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -48,8 +48,8 @@
     "2aa7bbe88aa2903a4dd354a427cd6d5b6ff549391a2791836e55159e9bb4e743"
   ],
   "Assets/PolySpecs Arcade/Hand Lab": [
-    13,
-    "8d62fc5db088fca8fc412d3065ffb80baaa0c650aa6d91e5c8dbedf0e6f1a011"
+    21,
+    "59a3b0752bb468ee26465f5241992b85f8670ed56c9e7bdc17913a366b0a0a80"
   ],
   "Assets/PolySpecs Arcade/Beacon Atlas": [
     27,

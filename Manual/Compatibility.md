@@ -42,15 +42,21 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 
 See [Hands, rays and direct touch](Hands.md) for setup, coordinate conversion and tests on glasses. [Device observations](../Validation/device.md) cover the camera-relative tracking fix.
 
-Use an XRInteractionManager, PolyHands and SpecsInteractor for each source. **Tools / PolySpecs / XR / Add hand rig** creates them. Existing XRDirectInteractor, XRRayInteractor, XRPokeInteractor and near/far rigs map to portable targeting rules. Verify handedness and masks. More than one interactor for the same hand, unusual ray shapes, arbitrary custom filters, input groups and locomotion providers can change behavior.
+Use an XRInteractionManager, PolyHands and SpecsInteractor for each source. **Tools / PolySpecs / XR / Add hand rig** creates them. Existing XRDirectInteractor, XRRayInteractor, XRPokeInteractor and near/far rigs map to portable targeting rules. Verify handedness and masks. The standalone runtime reads XR Interaction Group order and same-target overrides, including nested groups. It maps hand pose drivers, selected sphere and curve casters, the input modality manager and hand ray visuals. Inspect unsupported filters, custom curves, controller-specific scripts and locomotion providers before deploying.
 
 - Index proximity has priority over the ray. Simple buttons accept a poke. Grabs use a pinch or a selection gesture. A second same-hand gesture can activate a selected object.
 - With a stock XR Poke Interactor, assign handedness and enable UI Interaction per hand. Hand Lab exercises native hover events, click-on-down, loss of the index tip and a 3D poke filter. The standalone implementation approximates approach, depth and angle, with a single active control per pointer. Multi-interactor arbitration and custom UI event modules need testing.
 - Keep colliders on the interactable or its children. Include disabled-at-start targets. Confirm Unity physics layers as well as XRI interaction layers.
 - Grabs support dynamic attach, two-hand scaling and rotation, sockets, hover, select, release and cancellation. Standalone movement follows the attach pose immediately. Play to Lens uses Unity’s XRI movement, transformers and smoothing.
 - XR Hands has 26 pose slots on each hand. A full SPECS input frame has 21 tracked landmarks plus five estimates for the palm and four metacarpals. Failed joints stay invalid. Radius and velocity are unavailable. A valid aim ray alone is insufficient to infer a hand skeleton.
+- XR Hand Mesh Controller toggles a renderer on tracking changes. XR Hand Skeleton Driver consumes joint poses in the tracking origin. Check your bind pose and local axes. Custom drivers, partial joint loss and remapped bone chains can diverge.
+- Unity’s HandVisualizer and HandGestures sample scenes passed signed standalone builds and simulator startup. Their tracking checks use injected landmarks. The larger Gestures scene still needs hardware performance work. These results do not establish compatibility with every XR Interaction Toolkit sample.
 - SpecsGesture accepts timed masks, pinch ranges and joint distances. It can use XRHandShape or XRHandPose assets with the installed provider calibration. Pose orientation needs an XR Origin and assigned camera. Use a consistent tracking space and verify pinch thresholds after changing physical scale.
 - For scene controls use a world-space Canvas, assign the event camera and select **Tools / PolySpecs / XR / Enable spatial UI on Canvas**. Verify both near and ray input. Unity UI interaction uses XRUIInputModule and TrackedDeviceGraphicRaycaster.
+
+## Original sample projects
+
+Read the [scene-by-scene validation results](/validation/#standalone-scene-analysis) before relying on a sample. The current standalone exporter encounters blocking diagnostics on XRI Starter Assets, Hands Interaction Demo, World Space UI and Spatial Keyboard. The [Gem Hunter Match](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) and [Happy Harvest](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) imports also need further compiler, 2D renderer and gameplay support. A change to hand input alone is insufficient to port either game.
 
 ## Budget and verification
 

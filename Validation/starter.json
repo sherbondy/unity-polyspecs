@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.2.0.zip",
-  "sha256": "1fe5b4f6488c74b4e0613af53e8fe325f4fa9972c4478f6da4c4d2c2138ec499",
-  "bytes": 1483370,
+  "file": "polyspecs-arcade-0.3.0.zip",
+  "sha256": "ce369ab3ac4ae5faa09bff6f64b07260b7b90a0d4c8366ccafe11d2d89814ea9",
+  "bytes": 2089976,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "Embedded"
     }
   ],
@@ -71,7 +71,7 @@
     },
     {
       "scene": "Hand Lab",
-      "objects": 182,
+      "objects": 247,
       "methods": 29,
       "missingScripts": 0,
       "brokenComponentReferences": 0,

@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.3.0 · Articulated hands
+
+[Hand Lab](Hands.md) now includes two original skinned gloves and independent **Mesh**, **Bones** and **Estimates** controls. Open the updated scene or generate a new one from **Tools / PolySpecs / Samples / Hand Lab**. Existing scenes keep their original layout.
+
+- Added **Tools / PolySpecs / XR / Add hand meshes**, 26-joint skeleton drivers and tracking-based mesh visibility.
+- Corrected finger and thumb rotations and opaque material depth handling. The Unity Hands Simulator and the Lens runtime now use the same palm frame.
+- Added standalone group ordering, near and far casting, hand pose drivers and line rendering for selected XRI rigs. Check warnings for unsupported filters and controller input.
+- Ran the stock XR Hands HandVisualizer and Gestures scenes in Lens Studio. A wearer checked the corrected mesh-only build. The full Gestures scene felt slow on glasses and still needs performance work.
+
+Upgrade all three packages together and regenerate your player. The previous [0.2.0 SDK](/downloads/polyspecs-0.2.0.zip) and [0.2.0 starter](/downloads/polyspecs-arcade-0.2.0.zip) remain available.
+
 ## 0.2.0 · World-space forms
 
 [Download the complete Unity project](Arcade.md) or [install the current kit](Install.md) and generate [Beacon Atlas](Text.md). The eighth sample uses a scrollable chart and a three-letter call sign field. You can play it with a fingertip, a ray or a keyboard.

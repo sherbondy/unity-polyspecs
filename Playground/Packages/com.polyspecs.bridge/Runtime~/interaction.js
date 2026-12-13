@@ -2,12 +2,14 @@
 // a tick. Hover, select and socket ownership are tracked independently.
 function polyInteraction(M,S){
     const {v,q,sub,add,scale,div,mul,unit,len,dot,cross,inv,product,rotate,clamp,axisAngle,deg,copy}=M;
-    const base='XR.Interaction.Toolkit.', targets=[],pointers=[],gestures=[],trackers=[],skeletons=[];
+    const base='XR.Interaction.Toolkit.', targets=[],pointers=[],gestures=[],trackers=[],skeletons=[],meshes=[];
     let manager=null;
     function nodeOf(c){return c&&c.$node}
     function live(c){return !!(c&&c.$enabled&&S.active(c.$node))}
     function component(n,type){
         if(type===base+'XRInteractionManager')return n.manager;
+        if(type===base+'Interactors.IXRGroupMember')return n.pointer||n.interactionGroup||null;
+        if(type===base+'Interactors.IXRInteractionGroup')return n.interactionGroup||null;
         if(type.startsWith(base+'Interactables.')&&n.target&&
            /\.(XRBaseInteractable|IXR[A-Za-z]*Interactable)$/.test(type))return n.target;
         if(type.startsWith(base+'Interactors.')&&n.pointer&&
@@ -28,6 +30,11 @@ function polyInteraction(M,S){
             const rig=n.skeleton=init(n,raw.skeleton);
             rig.shift=v();
             skeletons.push(rig);
+        }
+        if(raw.handMesh){
+            const mesh=n.handMesh=init(n,raw.handMesh);
+            mesh.show=raw.handMesh.show!==false;mesh.hide=raw.handMesh.hide!==false;
+            meshes.push(mesh);
         }
         if(raw.handEvents){
             const c=n.tracker=init(n,raw.handEvents);
@@ -56,7 +63,16 @@ function polyInteraction(M,S){
             s.root=S.decode(s.config.root,remap);
             s.tracker=S.decode(s.config.tracker,remap);
             s.joints=[];
-            for(const [i,id] of s.config.joints)s.joints[i]=S.map[map(id)];
+            s.refs=[];
+            for(const [i,id] of s.config.joints){
+                const joint=s.joints[i]=S.map[map(id)];
+                s.refs.push({xrHandJointID:i+1,jointTransform:S.component(joint,'Transform')});
+            }
+        }
+        if(n.handMesh){
+            const m=n.handMesh;
+            m.tracker=S.decode(m.config.tracker,remap);
+            m.renderer=S.decode(m.config.renderer,remap);
         }
         for(const c of [n.target,n.pointer,n.tracker,...(n.gestures||[])]){
             if(!c)continue;
@@ -73,7 +89,7 @@ function polyInteraction(M,S){
             c.activateGesture=S.decode(c.config.activateGesture,remap);
             c.colliderIds=(c.config.colliders||[]).map(map);
             for(const name of Object.keys(c.config.events||{})){
-                c.events[name]=(c.config.events[name]||[]).map(e=>({receiver:S.decode(e.target,remap),id:e.method,args:e.args,persistent:true}));
+                c.events[name]=S.listeners(c.config.events[name]||[],remap);
             }
         }
     }
@@ -231,19 +247,24 @@ function polyInteraction(M,S){
         if(!pressed&&p.selected===x)p.armed=null;
         return pressed;
     }
-    function nativePoke(p,boxes,tip){
-        const c=p.config;
-        if(!tip){release(p,true);return}
+    function nearTarget(p,boxes,point){
+        const c=p.config,mask=c.nearMask??c.mask,trigger=c.nearTriggers??c.triggers??2;
         let hit=null,x=null,nearest=Infinity;
         for(const b of boxes){
-            if(b.d2||!(c.mask&(1<<b.n.layer))||b.source.trigger&&(c.triggers===1||
-               c.triggers===0&&S.doc.queriesHitTriggers===false))continue;
+            if(b.d2||!(mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||
+               trigger===0&&S.doc.queriesHitTriggers===false))continue;
             const item=targetFor(p,b.n);
-            if(!item||c.needsFilter&&!item.filter)continue;
-            const d=distance(tip.position,b);
+            if(!item||c.needsFilter&&!item.filter||c.mode===3&&!c.nativePoke&&item.config.grab)continue;
+            const d=distance(point,b);
             if(d>c.radius||d>=nearest)continue;
             nearest=d;x=item;hit=b;
         }
+        return {x,hit,nearest};
+    }
+    function nativePoke(p,boxes,tip){
+        const c=p.config;
+        if(!tip){release(p,true);return}
+        const {x,hit}=nearTarget(p,boxes,tip.position);
         p.pose=copy(tip);
         const follow=S.map[p.attach]||p.$node;
         S.move(follow,tip.position);S.turn(follow,tip.rotation);
@@ -253,6 +274,34 @@ function polyInteraction(M,S){
         if(p.selected&&(p.selected!==x||!p.pressed))select(p,null);
         hover(p,c.hover===false?null:x);
         if(p.pressed&&!p.selected)select(p,x);
+    }
+    function pick(p,boxes,slot,tip,pinch){
+        const c=p.config;
+        if(tip&&c.mode!==2&&(!S.rig||S.rig.near(p))){
+            const result=nearTarget(p,boxes,c.nearFar?pinch:tip.position);
+            if(result.x){result.near=true;return result}
+        }
+        if((c.mode===0||c.mode===2)&&(!S.rig||S.rig.far(p))){
+            const hit=c.cast&&S.rig?S.rig.cast(p,slot.Ray,boxes):
+                S.physics.raycast(slot.Ray,c.distance,c.mask,c.triggers??2,boxes);
+            if(hit)return {x:targetFor(p,hit.collider.$node),hit};
+        }
+        return {x:null};
+    }
+    function canOverride(p,boxes,target){
+        if(!live(p))return false;
+        if(p.items)return p.items.some(c=>canOverride(c,boxes,target));
+        const c=p.config,slot=S.spatial.slots[c.source];
+        if(!slot||!slot.Tracked||slot.Canceled||c.select===false||c.socket)return false;
+        const tip=S.spatial.pose(c.source,10),thumb=S.spatial.pose(c.source,5);
+        const result=pick(p,boxes,slot,tip,tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position);
+        if(result.x!==target)return false;
+        if(c.nativePoke){
+            const armed=p.armed,pressed=nativeContact(p,target,result.hit,tip.position);
+            p.armed=armed;
+            return pressed;
+        }
+        return p.selectGesture?p.selectGesture.recognized:!!(slot.Down||slot.Held);
     }
     function sample(p,boxes){
         const c=p.config,slot=S.spatial.slots[c.source];
@@ -273,31 +322,30 @@ function polyInteraction(M,S){
         }
         if(c.nativePoke){nativePoke(p,boxes,tip);return}
         let x=p.selected,press=p.selectGesture?p.selectGesture.recognized:slot.Held||slot.Down;
+        const pinch=tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position;
+        p.hitPoint=null;
         if(x&&(!live(x)||p.near&&!tip)){release(p,true);return}
+        if(x&&c.keep===false){
+            const matched=pick(p,boxes,slot,tip,pinch);
+            if(matched.x!==x){select(p,null);x=null}
+        }
         if(x){
             if(p.poke)press=boxes.some(box=>x.colliderIds.includes(box.n.id)&&distance(tip.position,box)<=c.pokeRadius*1.45);
         }else{
             p.near=p.poke=false;
-            if(tip&&c.mode!==2){
-                let nearest=Infinity;
-                for(const b of boxes){
-                    if(b.d2||!(c.mask&(1<<b.n.layer)))continue;
-                    const item=targetFor(p,b.n);
-                    if(!item||c.mode===3&&item.config.grab)continue;
-                    const d=distance(tip.position,b);
-                    if(d<=c.radius&&d<nearest){nearest=d;x=item}
-                }
-                p.near=!!x;
-                p.poke=!!(x&&(c.poke||c.mode===3)&&!x.config.grab&&nearest<=c.pokeRadius);
+            const pickInfo=pick(p,boxes,slot,tip,pinch);
+            x=pickInfo.x;
+            if(pickInfo.near){
+                p.near=true;
+                p.poke=!!((c.poke||c.mode===3)&&!x.config.grab&&pickInfo.nearest<=c.pokeRadius);
                 if(p.poke||c.mode===3)press=p.poke;
-            }
-            if(!x&&(c.mode===0||c.mode===2)){
-                const hit=S.physics.raycast(slot.Ray,c.distance,c.mask,2,boxes);
-                if(hit){x=targetFor(p,hit.collider.$node);p.reach=hit.distance}
+            }else if(x){
+                p.reach=pickInfo.hit.distance;p.hitPoint=pickInfo.hit.point;
             }
         }
-        const at=p.near?(!p.poke&&thumb?scale(add(tip.position,thumb.position),.5):tip.position):
-            x?add(slot.Ray.origin,scale(slot.Ray.direction,p.reach)):slot.Point;
+        const snap=x&&!p.near&&press&&pinch&&(x.config.farAttach===1||!x.config.farAttach&&c.forceGrab);
+        const at=p.near?(p.poke?tip.position:pinch):snap?pinch:
+            x?p.hitPoint||add(slot.Ray.origin,scale(slot.Ray.direction,p.reach)):slot.Point;
         p.pose={position:copy(at),rotation:copy(p.near&&palm?palm.rotation:slot.Rotation)};
         const follow=S.map[p.attach]||p.$node;
         S.move(follow,p.pose.position);S.turn(follow,p.pose.rotation);
@@ -350,6 +398,23 @@ function polyInteraction(M,S){
         if(live(g)&&S.spatial.tracked(c.source)&&g.elapsed<(on?c.hold:c.release))return;
         g.recognized=on;g.elapsed=0;emit(g,on?'entered':'exited');
     }
+    function addHandComponent(n,type){
+        if(n.components[type])throw Error('Duplicate hand driver '+type);
+        if(type==='XR.Hands.XRHandTrackingEvents')attach(n,{handEvents:{type,side:0,phases:2}});
+        else if(type==='XR.Hands.XRHandSkeletonDriver'){
+            attach(n,{skeleton:{type,joints:[]}});
+            n.skeleton.joints=[];n.skeleton.refs=[];
+        }else if(type==='XR.Hands.XRHandMeshController')attach(n,{handMesh:{type}});
+        else throw Error('Unknown XR Hands component '+type);
+        return n.components[type];
+    }
+    function syncHandMesh(m){
+        if(!live(m)||!m.renderer||!m.renderer.$node||m.renderer.$node.dead)return;
+        const tracked=!!(live(m.tracker)&&S.spatial.tracked(m.tracker.config.side));
+        if(tracked===m.tracked)return;
+        m.tracked=tracked;
+        if(tracked?m.show:m.hide)m.renderer.$node.visible=tracked;
+    }
     function applySkeleton(rig,source){
         const wrist=S.spatial.trackingPose(source,0);
         if(!wrist)return;
@@ -389,19 +454,32 @@ function polyInteraction(M,S){
             emit(c,'jointsUpdated',{hand,subsystem:system});
             emit(c,'poseUpdated',S.spatial.trackingPose(source,0));
         }
+        for(const m of meshes)syncHandMesh(m);
     }
     function tick(){
         for(const g of gestures.slice())updateGesture(g);
         if(!pointers.length)return;
         const boxes=S.physics.all();
-        for(const p of pointers.slice())if(!p.config.socket)sample(p,boxes);
-        for(const p of pointers.slice())if(p.config.socket)socket(p,boxes);
+        if(S.rig){
+            // Grouped sockets participate in the same arbitration as rays
+            // and pokes. Standalone sockets get the remaining objects last.
+            const inputs=pointers.filter(p=>!p.config.socket||live(p.group));
+            S.rig.interact(inputs,p=>p.config.socket?socket(p,boxes):sample(p,boxes),p=>{
+                release(p,true);
+                // Keep approach history without pressing while a sibling owns
+                // the group. A hand already behind a button cannot arm it.
+                if(p.config.nativePoke)p.prevTip=copy(S.spatial.pose(p.config.source,10)?.position||null);
+            },(p,target)=>canOverride(p,boxes,target));
+        }else for(const p of pointers.slice())if(!p.config.socket)sample(p,boxes);
+        for(const p of pointers.slice())if(p.config.socket&&!live(p.group))socket(p,boxes);
         for(const x of targets)moveGrab(x);
     }
     // Setting a socket inactive then active within a callback must release
     // immediately. Waiting for the next tick keeps a stale grab transform.
     function deactivate(n,component=null){
+        if(S.rig)S.rig.deactivate(n,component);
         if(n.tracker&&(!component||component===n.tracker))n.tracker.tracked=null;
+        if(n.handMesh&&(!component||component===n.handMesh))n.handMesh.tracked=null;
         if(n.pointer&&(!component||component===n.pointer))release(n.pointer,true);
         if(n.target&&(!component||component===n.target)){
             for(const p of pointers.slice()){
@@ -420,21 +498,32 @@ function polyInteraction(M,S){
         if(n.pointer)remove(pointers,n.pointer);
         if(n.target)remove(targets,n.target);
         if(n.skeleton)remove(skeletons,n.skeleton);
+        if(n.handMesh)remove(meshes,n.handMesh);
         for(const g of n.gestures||[])remove(gestures,g);
     }
     const pointerOptions={enableUIInteraction:'ui',clickUIOnDown:'clickDown',pokeDepth:'depth',
         pokeWidth:'width',pokeSelectWidth:'selectWidth',pokeHoverRadius:'radius',
-        pokeInteractionOffset:'pokeRadius',requirePokeFilter:'needsFilter'};
+        pokeInteractionOffset:'pokeRadius',requirePokeFilter:'needsFilter',enableNearCasting:'near',enableFarCasting:'far',
+        blockUIOnInteractableSelection:'blockUI',allowHover:'hover',allowSelect:'select',keepSelectedTargetValid:'keep',
+        useForceGrab:'forceGrab',allowHoveredActivate:'hoverActivate'};
     function call(type,name,x,args){
         const option=pointerOptions[name.slice(4)];
         if(option&&x?.config){
-            const flag=option==='ui'||option==='clickDown'||option==='needsFilter';
+            const flag=!['depth','width','selectWidth','radius','pokeRadius'].includes(option);
             if(name.startsWith('set_')){
                 if(x.config===x.$node.raw.interactor)x.config=Object.assign({},x.config);
                 x.config[option]=flag?!!args[0]:args[0];return;
             }
             return flag?+!!x.config[option]:x.config[option];
         }
+        if(name==='get_activeInteractor')return x.active||null;
+        if(name==='get_containingGroup')return x.group||null;
+        if(name==='ContainsGroupMember')return +x.items.includes(args[0]);
+        if(name==='GetGroupMembers'){args[0].length=0;args[0].push(...x.items);return}
+        if(name==='get_nearInteractionCaster')return x.nearCaster||null;
+        if(name==='get_farInteractionCaster')return x.farCaster||null;
+        if(name==='get_farAttachMode')return x.config.forceGrab?0:1;
+        if(name==='set_farAttachMode'){x.config={...x.config,forceGrab:args[0]===0};return}
         if(name==='get_Subsystem')return S.spatial.subsystem;
         if(name==='SetActivation'){x.activationInput=!!args[0];return}
         if(name==='GetActivateTargets'){
@@ -480,5 +569,5 @@ function polyInteraction(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)];
         throw Error('Unsupported XRI operation '+type+'.'+name);
     }
-    return {component,attach,hydrate,tick,handEvents,deactivate,dispose,call};
+    return {component,attach,hydrate,tick,handEvents,addHandComponent,syncHandMesh,deactivate,dispose,call};
 }

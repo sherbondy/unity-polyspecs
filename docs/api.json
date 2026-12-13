@@ -1697,6 +1697,16 @@
           "name": "InstallSkeletons",
           "kind": "Method",
           "signature": "static void InstallSkeletons()"
+        },
+        {
+          "name": "InstallSkin",
+          "kind": "Method",
+          "signature": "static XRHandMeshController InstallSkin(PolyHands provider, Handedness side, Material material = null, string directory = null)"
+        },
+        {
+          "name": "InstallSkins",
+          "kind": "Method",
+          "signature": "static void InstallSkins()"
         }
       ]
     },
@@ -2493,6 +2503,11 @@
           "signature": "XRPokeInteractor leftPoke"
         },
         {
+          "name": "leftSkin",
+          "kind": "Field",
+          "signature": "GameObject leftSkin"
+        },
+        {
           "name": "level",
           "kind": "Field",
           "signature": "Text level"
@@ -2521,6 +2536,16 @@
           "name": "rightPoke",
           "kind": "Field",
           "signature": "XRPokeInteractor rightPoke"
+        },
+        {
+          "name": "rightSkin",
+          "kind": "Field",
+          "signature": "GameObject rightSkin"
+        },
+        {
+          "name": "skin",
+          "kind": "Field",
+          "signature": "Toggle skin"
         },
         {
           "name": "taps",

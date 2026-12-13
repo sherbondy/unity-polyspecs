@@ -18,7 +18,12 @@ function polyMath() {
         if(a.$type==='UI.Navigation')return {...a};
         if(a.position&&a.rotation&&!a.$type)return {position:copy(a.position),rotation:copy(a.rotation)};
         if(a.origin&&a.direction)return {origin:copy(a.origin),direction:copy(a.direction)};
-        if((a.x!==undefined&&a.y!==undefined)||(a.r!==undefined&&a.g!==undefined))return Object.assign({},a);
+        if(a.x!==undefined&&a.y!==undefined){
+            if(a.width!==undefined)return {...a};
+            if(a.w!==undefined)return {x:a.x,y:a.y,z:a.z,w:a.w};
+            return a.z!==undefined?{x:a.x,y:a.y,z:a.z}:{x:a.x,y:a.y};
+        }
+        if(a.r!==undefined&&a.g!==undefined)return {r:a.r,g:a.g,b:a.b,a:a.a};
         return a;
     };
     const v3=a=>v(a.x,a.y,a.z);
@@ -35,7 +40,12 @@ function polyMath() {
     const inv=a=>q(-a.x,-a.y,-a.z,a.w);
     const product=(a,b)=>q(a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y+a.y*b.w+a.z*b.x-a.x*b.z,
         a.w*b.z+a.z*b.w+a.x*b.y-a.y*b.x,a.w*b.w-dot(a,b));
-    const rotate=(a,b)=>{const t=scale(cross(a,b),2);return add(add(b,scale(t,a.w)),cross(a,t))};
+    // Quaternion-vector product without allocating four intermediate vectors.
+    const rotate=(a,b)=>{
+        const bx=b.x,by=b.y,bz=b.z||0,x=a.x,y=a.y,z=a.z,w=a.w;
+        const tx=2*(y*bz-z*by),ty=2*(z*bx-x*bz),tz=2*(x*by-y*bx);
+        return v(bx+w*tx+(y*tz-z*ty),by+w*ty+(z*tx-x*tz),bz+w*tz+(x*ty-y*tx));
+    };
     function axisAngle(d,axis) {
         const k=Math.sin(d*rad/2),a=unit(axis);
         return q(a.x*k,a.y*k,a.z*k,Math.cos(d*rad/2));
@@ -62,7 +72,7 @@ function polyMath() {
     function look(fwd,up=v(0,1,0)) {
         const f=unit(fwd);
         if(!len(f))return q();
-        const a=euler(-Math.asin(f.y)*deg,Math.atan2(f.x,f.z)*deg,0);
+        const a=euler(-Math.asin(clamp(f.y,-1,1))*deg,Math.atan2(f.x,f.z)*deg,0);
         const u=rotate(inv(a),up);
         return product(a,axisAngle(Math.atan2(-u.x,u.y)*deg,v(0,0,1)));
     }

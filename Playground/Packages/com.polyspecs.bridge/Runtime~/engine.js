@@ -7,16 +7,48 @@ function polyScene(doc,program,adapter={},native=null) {
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0};
     const S={nodes,map,world,move,turn,active,hook,component,input,time,native,doc,adapter,
+        v,v2,q,color,clamp:M.clamp,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
         statics:Object.assign(Object.create(null),doc.statics),inbox:Object.create(null),
         decode,makeNode,duplicate,dispose,enable,detach,childNodes,find,delay,coroutine,stopTasks,reset,receive};
+    // Keep infrequent hierarchy changes off the fixed/render update path.
+    // Sets retain creation order and tolerate additions during callbacks.
+    const phases={FixedUpdate:new Set(),Update:new Set(),LateUpdate:new Set()};
+    const scripted=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
+    const visible=new Set(),hidden=new Set();
+    let tree=0,removed=false,loading=true,stamp=0,reading=false;
+    function rawActive(n,on){if(n.active!==!!on){n.active=!!on;tree++}}
+    function indexVisibility(n,on){
+        if(on){
+            visible.add(n);hidden.delete(n);
+        }else if(visible.delete(n)&&adapter.sync)hidden.add(n);
+        if(S.ui&&n.ui)S.ui.visibility(n,on);
+    }
+    // A hit-test or clipping pass reads a consistent hierarchy. Never carry
+    // this shortcut past callbacks that can change a transform.
+    function readSpace(fn){
+        if(reading)return fn();
+        reading=true;stamp++;
+        try{return fn()}finally{reading=false}
+    }
+    Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical});
     const physics=polyPhysics(M,S);
     S.physics=physics;
     S.visual=polyVisual(M,S);
+    if(typeof polyLines==='function')S.lines=polyLines(M,S);
     S.primary=pointer;
     let accumulator=0,initialFixed=true,depth=0,budget=100000,serial=1,paused=false,restarting=false;
     let tasks=[],pending=[];
     function reset(){restarting=true}
+    // Never swallow platform limitations or the recursion / work budgets.
+    function exception(value){
+        if(value instanceof Error)return value;
+        const e=Error(value==null?'Null exception':String(value));e.managed=true;return e;
+    }
+    function catchable(e){
+        return !!e&&(e.managed===true||e instanceof TypeError||
+            /^(Null reference at |Array bounds |Array length out of range|Division by zero|Integer overflow|LineRenderer point outside range)/.test(e.managedMessage||e.message||''));
+    }
     function step(){if(--budget<0)throw Error('C# instruction budget exceeded')}
     function run(id,args) {
         if(id==null||!program[id])throw Error('Unknown C# method '+id);
@@ -26,6 +58,7 @@ function polyScene(doc,program,adapter={},native=null) {
         catch(error) {
             if(!error.polyMethod) {
                 error.polyMethod=doc.symbols&&doc.symbols[id]||String(id);
+                error.managedMessage=error.message;
                 error.message=error.polyMethod+': '+error.message;
             }
             throw error;
@@ -103,9 +136,14 @@ function polyScene(doc,program,adapter={},native=null) {
     function at(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return copy(arr[k])}
     function put(arr,k,value){at(arr,k);arr[k]=copy(value)}
     function as(obj,type){return !obj?null:obj.$type===type||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
-    Object.assign(S,{step,run,make,zero,truth,divide,initializeArray,get,set,ref,write,field,array,at,put,as,val:copy,call:polyBindings(M,S)});
+    function enumName(type,value){
+        const key=get(value),table=hooks.$enums?.[type];
+        return table&&own(table,key)?table[key]:String(key);
+    }
+    Object.assign(S,{exception,catchable,enumName,step,run,make,zero,truth,divide,initializeArray,get,set,ref,write,field,array,at,put,as,val:copy,call:polyBindings(M,S)});
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
+    if(typeof polyXRRig!=='undefined'&&S.spatial&&doc.xr.rig)S.rig=polyXRRig(M,S);
     if(typeof polyInteraction!=='undefined'&&S.spatial)S.interaction=polyInteraction(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
@@ -135,9 +173,18 @@ function polyScene(doc,program,adapter={},native=null) {
         invoke(item,'OnDisable');invoke(item,'OnDestroy');
     }
     Object.assign(S,{copyAsset,freeAsset});
+    function listeners(list,remap){
+        return list.map(e=>{
+            const entry={receiver:decode(e.target,remap),id:e.method,persistent:true,args:e.args,builtin:e.builtin};
+            if(own(e,'constant'))entry.constant=decode(e.constant,remap);
+            return entry;
+        });
+    }
+    S.listeners=listeners;
     function decode(value,remap) {
         if(value===null||typeof value!=='object')return value;
         if(value.$asset!==undefined)return assets[value.$asset];
+        if(value.$event)return {signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
         if(value.$action!==undefined)return S.actions.at(value.$action);
         if(value.$v)return vec(value.$v);
         if(value.$c)return color(...value.$c);
@@ -158,10 +205,20 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function world(n,level=0) {
         if(level>128)throw Error('Scene hierarchy depth or cycle');
-        const parent=map[n.parent];
-        if(!parent)return {p:n.p,q:n.q,s:n.s};
-        const w=world(parent,level+1);
-        return {p:add(w.p,rotate(w.q,mul(w.s,n.p))),q:product(w.q,n.q),s:mul(w.s,n.s)};
+        if(reading&&n.stamp===stamp)return n.worldCache.value;
+        // Animation tracks can write individual axes in place. Compare the
+        // numbers as well as the parent snapshot so a late pose change or
+        // a same-frame reparent can never reuse a stale world transform.
+        const parent=map[n.parent],w=parent?world(parent,level+1):null;
+        const p=n.p,q=n.q,s=n.s,c=n.worldCache;
+        if(reading)n.stamp=stamp;
+        if(c&&c.parent===w&&c.px===p.x&&c.py===p.y&&c.pz===p.z&&
+            c.qx===q.x&&c.qy===q.y&&c.qz===q.z&&c.qw===q.w&&
+            c.sx===s.x&&c.sy===s.y&&c.sz===s.z)return c.value;
+        const value=w?{p:add(w.p,rotate(w.q,mul(w.s,p))),q:product(w.q,q),s:mul(w.s,s)}:
+            {p:copy(p),q:copy(q),s:copy(s)};
+        n.worldCache={parent:w,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z,value};
+        return value;
     }
     function move(n,p){
         if(!map[n.parent]){n.p=copy(p);return}
@@ -169,11 +226,31 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function turn(n,q){n.q=map[n.parent]?product(inv(world(map[n.parent]).q),q):copy(q)}
     function active(n){
-        let hops=0;
-        while(n){if(!n.active||n.prefab||n.dead)return false;n=map[n.parent];if(++hops>128)throw Error('Scene cycle')}
-        return true;
+        if(!n)return true;
+        if(n.treeVersion===tree)return n.on;
+        let p=n,hops=0,on=true;
+        while(p){
+            if(p.treeVersion===tree){on=p.on;break}
+            if(!p.active||p.prefab||p.dead){on=false;break}
+            p=map[p.parent];if(++hops>128)throw Error('Scene cycle');
+        }
+        n.treeVersion=tree;n.on=on;
+        return on;
     }
-    function childNodes(n){return nodes.filter(x=>!x.dead&&x.parent===n.id)}
+    // A child can be added, reparented or destroyed inside an activation
+    // callback. Iterate snapshots so that callbacks cannot skip siblings.
+    const children=new Map();
+    function link(n){
+        if(!n.parent)return;
+        let bucket=children.get(n.parent);
+        if(!bucket)children.set(n.parent,bucket=new Set());
+        bucket.add(n);
+    }
+    function unlink(n){
+        const bucket=children.get(n.parent);if(!bucket)return;
+        bucket.delete(n);if(!bucket.size)children.delete(n.parent);
+    }
+    function childNodes(n){return Array.from(children.get(n.id)||[])}
     function find(path,root=null) {
         const parts=path.split('/').filter(Boolean);
         for(const part of parts) {
@@ -187,7 +264,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!n||n.dead)return null;
         if(type==='RectTransform')type='Transform';
         if(type==='Renderer'){
-            if(n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SkinnedMeshRenderer')return null;
+            if(n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SkinnedMeshRenderer'&&n.kind!=='LineRenderer')return null;
             type=n.kind;
         }
         if(type==='UI.Selectable')return n.control||null;
@@ -209,6 +286,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     S.attach=attach;
     function addShape(n,raw){
+        physical.add(n);
         const list=n.shapes||(n.shapes=[]);
         const value=Object.assign({enabled:true,trigger:false,bounce:0},raw,{index:list.length,
             center:vec(raw.center||[0,0,0]),size:vec(raw.size||[1,1,1])});
@@ -228,12 +306,16 @@ function polyScene(doc,program,adapter={},native=null) {
             p:vec(raw.p||[0,0,0]),q:vec(raw.q||[0,0,0,1]),s:vec(raw.s||[1,1,1]),
             active:raw.active!==false,visible:raw.visible!==false,kind:raw.kind,rect:raw.rect,order:raw.order||0,
             prefab:!!raw.prefab,components:Object.create(null),scripts:[],raw,flipX:raw.flipX,flipY:raw.flipY};
-        nodes.push(n);map[id]=n;
+        nodes.push(n);map[id]=n;link(n);tree++;
+        if(raw.clip)clips.add(n);
+        if(raw.animator)animated.add(n);
+        if(raw.body)physical.add(n);
         attach(n,'GameObject');attach(n,'Transform');
         if(raw.camera)attach(n,'Camera');
         if(raw.skin)n.skin=raw.skin;
         if(raw.parts)n.parts=raw.parts.map(p=>Object.assign({},p,{color:color(...p.color)}));
         S.visual.init(n,raw);
+        if(raw.line)S.lines.load(n,raw.line);
         if(raw.label)n.label=Object.assign({},raw.label,{color:color(...raw.label.color)});
         if(raw.kind)attach(n,raw.kind);
         if(raw.animator&&S.animation)S.animation.attach(n,raw.animator);
@@ -246,39 +328,41 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         for(const data of raw.shapes||[])addShape(n,data);
         if(S.interaction)S.interaction.attach(n,raw);
+        if(S.rig)S.rig.attach(n,raw);
         if(S.actions)S.actions.attach(n,raw);
         if(S.ui)S.ui.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts){
             const script=attach(n,record.type);script.$enabled=record.enabled;
-            n.scripts.push(script);
+            n.scripts.push(script);scripted.add(n);
+            const table=hooks[record.type];
+            if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)phases[key].add(n);
         }
+        if(!loading)indexVisibility(n,active(n));
         return n;
     }
     function hydrate(n,remap) {
         n.scripts.forEach((script,i)=>Object.assign(script,decode(n.raw.scripts[i].fields,remap)));
         if(n.animator)S.animation.prepare(n.animator,remap);
         if(S.interaction)S.interaction.hydrate(n,remap);
+        if(S.rig)S.rig.hydrate(n,remap);
         if(S.ui)S.ui.hydrate(n,remap);
         n.click=(n.raw.click||[]).map(c=>({target:decode(c.target,remap),method:c.method}));
     }
     function duplicate(original,args) {
         if(!original||original.dead)throw Error('Instantiate requires an existing object');
         const remap=Object.create(null),created=[];
-        // Snapshot source children before allocating to avoid recursive cloning if a
-        // caller instantiates a prefab underneath its own transform.
-        const originalChildren=new Map();
-        for(const n of nodes)if(n.parent&&!n.dead) {
-            if(!originalChildren.has(n.parent))originalChildren.set(n.parent,[]);
-            originalChildren.get(n.parent).push(n);
-        }
+        // Only traverse the original subtree. Newly allocated ids start
+        // at the watermark, including if we clone below our own child.
+        const watermark=serial;
         function clone(n,parent) {
             const raw=Object.assign({},n.raw,{id:serial++,parent,prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
             if(n.parts)raw.parts=n.parts.map(({material,source,overrides,...p})=>Object.assign({},p,{color:ar(p.color)}));
+            if(n.line)raw.line=S.lines.serialize(n);
             if(n.sprite!==undefined)raw.sprite=n.sprite?n.sprite.index:-1;
             if(n.shapes)raw.shapes=n.shapes.map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
             const child=makeNode(raw);created.push(child);
-            for(const sub of originalChildren.get(n.id)||[])clone(sub,child.id);
+            for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead)clone(sub,child.id);
             return child;
         }
         const parent=args.find(x=>x&&x.$type==='Transform');
@@ -297,8 +381,12 @@ function polyScene(doc,program,adapter={},native=null) {
     function detach(n,parent,keep) {
         for(let p=parent;p;p=map[p.parent])if(p===n)throw Error('Cannot parent an ancestor to a descendant');
         const w=world(n);
-        n.parent=parent?parent.id:0;
+        const next=parent?parent.id:0;
+        if(n.parent===next)return;
+        const wasActive=active(n);
+        unlink(n);n.parent=next;link(n);tree++;
         if(keep){move(n,w.p);turn(n,w.q);n.s=parent?div(w.s,world(parent).s):w.s}
+        if(wasActive!==active(n))refreshTree(n);
     }
     function invoke(script,name,args=[]) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
@@ -307,11 +395,12 @@ function polyScene(doc,program,adapter={},native=null) {
         if(name==='Start'&&result&&result.$next>=0)coroutine(script,result);
     }
     function hook(n,name,args) {
-        if(!active(n))return;
+        if(!n.scripts.length||!active(n))return;
         for(const s of n.scripts)if(s.$enabled)invoke(s,name,args);
     }
     function activate(n) {
         const on=active(n);
+        indexVisibility(n,on);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
         for(const s of n.scripts){
@@ -320,10 +409,15 @@ function polyScene(doc,program,adapter={},native=null) {
             if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
         }
     }
+    function refreshTree(n){
+        if(n.dead)return;
+        activate(n);
+        for(const child of childNodes(n))if(child.parent===n.id)refreshTree(child);
+    }
     function enable(n,on){
-        n.active=!!on;
-        function refresh(o){activate(o);for(const child of childNodes(o))refresh(child)}
-        refresh(n);
+        if(n.active===!!on)return;
+        rawActive(n,on);
+        refreshTree(n);
     }
     function dispose(n,seconds=0) {
         if(!n||n.dead||n.dying)return;
@@ -332,9 +426,13 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const child of childNodes(n))dispose(child);
         for(const s of n.scripts){if(s.$running)invoke(s,'OnDisable');if(s.$awake)invoke(s,'OnDestroy');stopTasks(s)}
         if(S.interaction)S.interaction.dispose(n);
+        if(S.rig)S.rig.dispose(n);
         if(S.ui)S.ui.dispose(n);
         S.visual.release(n);
-        n.dead=true;
+        n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
+        visible.delete(n);hidden.delete(n);
+        physical.delete(n);clips.delete(n);animated.delete(n);scripted.delete(n);
+        for(const phase of Object.values(phases))phase.delete(n);
         if(adapter.destroy)adapter.destroy(n);
         delete map[n.id];
     }
@@ -387,6 +485,7 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
         if(S.spatial&&paused){
             for(let slot=0;slot<3;slot++)S.spatial.update({slot,cancel:true});
+            if(S.rig)S.rig.modalitiesChanged();
             S.spatial.updateHands(0);
             if(S.interaction)S.interaction.tick();
             S.spatial.finish();
@@ -400,7 +499,8 @@ function polyScene(doc,program,adapter={},native=null) {
         time.frameCount++;
         time.unscaledDeltaTime=Math.min(.1,dt);time.unscaledTime+=time.unscaledDeltaTime;time.realtimeSinceStartup+=dt;
         time.deltaTime=time.timeScale*time.unscaledDeltaTime;time.time+=time.deltaTime;
-        for(const n of nodes)if(active(n))for(const s of n.scripts)if(s.$enabled&&!s.$started){s.$started=true;invoke(s,'Start')}
+        if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
+        for(const n of scripted)if(active(n))for(const s of n.scripts)if(s.$enabled&&!s.$started){s.$started=true;invoke(s,'Start')}
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
         if(S.actions)S.actions.tick();
@@ -426,28 +526,34 @@ function polyScene(doc,program,adapter={},native=null) {
             else {time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime}
             time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
-            for(const n of nodes)hook(n,'FixedUpdate');
+            for(const n of phases.FixedUpdate)hook(n,'FixedUpdate');
             if(S.animation)S.animation.tick(true);
             physics.step(time.fixedDeltaTime);
         }
         time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
-        for(const n of nodes)hook(n,'Update');
+        for(const n of phases.Update)hook(n,'Update');
         if(S.animation)S.animation.tick(false);
-        for(const n of nodes)if(n.raw.clip&&active(n))animate(n);
-        for(const n of nodes)hook(n,'LateUpdate');
+        for(const n of clips)if(active(n))animate(n);
+        for(const n of phases.LateUpdate)hook(n,'LateUpdate');
         input.down=input.up=false;
         if(S.spatial){S.spatial.updateHands(1);S.spatial.finish()}
-        for(let i=nodes.length-1;i>=0;i--)if(nodes[i].dead)nodes.splice(i,1);
+        if(S.rig)S.rig.draw();
+        if(removed){
+            for(let i=nodes.length-1;i>=0;i--)if(nodes[i].dead)nodes.splice(i,1);
+            removed=false;
+        }
         if(S.ui)S.ui.refresh();
         if(adapter.sync)adapter.sync(S);
         if(restarting&&adapter.restart)adapter.restart();
     }
     if(!(time.fixedDeltaTime>0&&time.fixedDeltaTime<=1))throw Error('Invalid fixed timestep');
     for(const raw of doc.nodes)makeNode(raw);
+    loading=false;
     records.forEach((a,i)=>Object.assign(assets[i],decode(a.fields)));
     for(const n of nodes)hydrate(n);
     for(const type of Object.keys(doc.init||{}))run(doc.init[type],[]);
     for(const asset of assets)invoke(asset,'OnEnable');
+    if(S.rig)S.rig.modalitiesChanged(true);
     for(const n of nodes)activate(n);
     if(S.ui)S.ui.refresh();
     if(adapter.sync)adapter.sync(S);

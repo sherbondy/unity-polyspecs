@@ -26,7 +26,7 @@ namespace PolySpecs.Editor
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.2.0";
+        public string version = "0.3.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";

@@ -15,7 +15,7 @@ function polyPhysics(M,S) {
     }
     function all(){
         const out=[];
-        for(const n of S.nodes)if(n.shapes&&S.active(n))
+        for(const n of S.physical)if(n.shapes&&S.active(n))
             for(const c of n.shapes)if(c.enabled){
                 const b=shape(n,c);
                 if(!b.owner||b.owner.body.simulated!==false&&b.owner.body.detect!==false)out.push(b);
@@ -82,7 +82,7 @@ function polyPhysics(M,S) {
         return !matrix||!!(matrix[a.n.layer]&(1<<b.n.layer));
     }
     function integrate(dt) {
-        for(const n of S.nodes){
+        for(const n of S.physical){
             const b=n.body;
             if(!b||b.kinematic||b.simulated===false||!S.active(n))continue;
             const w=S.world(n);
@@ -136,7 +136,7 @@ function polyPhysics(M,S) {
         const current=Object.create(null);
         let steps=1;
         // Conservative substeps for continuous bodies. This is not swept CCD.
-        for(const n of S.nodes)if(n.body&&n.body.continuous&&!n.body.kinematic&&S.active(n)){
+        for(const n of S.physical)if(n.body&&n.body.continuous&&!n.body.kinematic&&S.active(n)){
             let size=Infinity;
             for(const c of n.shapes||[]){
                 const h=shape(n,c).h;
@@ -144,7 +144,8 @@ function polyPhysics(M,S) {
             }
             if(size>1e-6)steps=Math.max(steps,Math.min(8,Math.ceil(len(n.body.velocity)*dt/size)));
         }
-        const sensors=S.nodes.some(n=>n.shapes&&n.shapes.some(c=>c.trigger&&c.enabled)&&S.active(n));
+        let sensors=false;
+        for(const n of S.physical)if(n.shapes&&n.shapes.some(c=>c.trigger&&c.enabled)&&S.active(n)){sensors=true;break}
         for(let i=0;i<steps;i++){
             // Discrete trigger pairs are observed at the start of the physics
             // phase, after FixedUpdate has moved any kinematic transforms.

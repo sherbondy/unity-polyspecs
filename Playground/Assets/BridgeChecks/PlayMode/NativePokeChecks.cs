@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.XR.Hands;
 using PolySpecs.Arcade;
 
 namespace PolySpecs.Checks
@@ -72,6 +73,35 @@ namespace PolySpecs.Checks
             yield return Press(Right,lab.reset);
             Assert.AreEqual(0,lab.taps,"3D input remains available with UI disabled");
             Assert.IsTrue(lab.rightPoke.enableUIInteraction);
+        }
+        [UnityTest] public IEnumerator HandMeshUsesTrackingAndSurvivesIndependentPokeToggles()
+        {
+            var left=lab.leftSkin.GetComponent<XRHandMeshController>();
+            var right=lab.rightSkin.GetComponent<XRHandMeshController>();
+            var model=(SkinnedMeshRenderer)right.handMeshRenderer;
+            Assert.AreEqual(Handedness.Right,right.handTrackingEvents.handedness);
+            Assert.AreEqual(Handedness.Left,left.handTrackingEvents.handedness);
+            Assert.AreEqual(26,model.bones.Length);
+            Assert.AreEqual(26,model.sharedMesh.bindposeCount);
+            Assert.AreSame(model.rootBone,right.GetComponent<XRHandSkeletonDriver>().rootTransform);
+            Assert.IsFalse(model.enabled||left.handMeshRenderer.enabled);
+            var point=new Vector3(.82f,.17f,-.4f);
+            Frame(Right,point,0);
+            yield return null;yield return null;yield return null;
+            Assert.IsTrue(model.enabled&&right.handIsTracked);
+            Assert.IsFalse(left.handMeshRenderer.enabled||left.handIsTracked);
+            Assert.Less(Vector3.Distance(model.bones[10].position,point),.0002f,"Right index end");
+            yield return Press(Left,lab.wires);
+            Assert.IsFalse(lab.wires.isOn||lab.right.showJoints||lab.right.showBones);
+            Assert.IsTrue(model.enabled&&lab.skin.isOn);
+            yield return Press(Left,lab.skin);
+            Assert.IsFalse(lab.skin.isOn||lab.rightSkin.activeSelf||lab.leftSkin.activeSelf);
+            Assert.IsTrue(lab.right.showJoints&&lab.right.joints[10].gameObject.activeSelf);
+            yield return Press(Left,lab.reset);
+            Assert.IsTrue(lab.skin.isOn&&lab.wires.isOn&&lab.rightSkin.activeSelf&&model.enabled);
+            SpatialInput.Cancel(Right);
+            yield return null;yield return null;yield return null;
+            Assert.IsFalse(model.enabled||left.handMeshRenderer.enabled);
         }
         [UnityTest] public IEnumerator MissingIndexTipDisablesTheNativePokeUntilReacquired()
         {

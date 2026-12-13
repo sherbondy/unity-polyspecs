@@ -287,6 +287,9 @@ namespace PolySpecs.Checks
         {
             var button=Panel();
             var grab=MakeGrab();grab.transform.position=center+Vector3.forward*.4f;
+            // The collider was instantiated on the UI plane. Flush the fixture's move
+            // before its first query, including in batch runs without a FixedUpdate.
+            Physics.SyncTransforms();
             int clicks=0;button.onClick.AddListener(()=>clicks++);
             Sample(R,center-Vector3.forward*.024f,false,center);
             yield return null;yield return null;yield return null;
@@ -299,6 +302,7 @@ namespace PolySpecs.Checks
             Assert.AreEqual(1,clicks);
             Sample(R,center*.25f,true,center);
             yield return null;yield return null;
+            Assert.AreSame(button.gameObject,right.UITarget,"Moving from poke to ray must retain the front canvas");
             Assert.IsFalse(grab.isSelected);
         }
         [UnityTest] public IEnumerator ActivationWithHoverRequiresOptInAndStopsWhenHoverEnds()

@@ -258,9 +258,18 @@ function polyActions(M,S){
         if(generic==='Quaternion')return value&&value.w!==undefined?copy(value):q(0,0,0,0);
         return copy(value);
     }
+    // Unity's optimized control flag is a managed performance hint. Track
+    // requested flag values locally. The Lens input source remains native.
+    const settings={$type:'InputSystem.InputSettings',flags:Object.create(null)};
     function call(type,name,x,args,generic){
         const [a,b,c]=args;
         const k=name.slice(4);
+        if(type==='InputSystem.InputSystem'&&name==='get_settings')return settings;
+        if(type==='InputSystem.InputSettings'){
+            const flag=String(a).toUpperCase();
+            if(name==='SetInternalFeatureFlag'){settings.flags[flag]=!!b;return}
+            if(name==='IsFeatureEnabled')return +!!settings.flags[flag];
+        }
         if(type==='XR.Hands.XRHandDevice'&&(!x||name==='get_leftHand'||name==='get_rightHand'))
             return handsAvailable?device('XRHandDevice',name==='get_leftHand'?1:2):null;
         if(type==='InputSystem.InputActionReference'||type==='InputSystem.InputActionProperty'){

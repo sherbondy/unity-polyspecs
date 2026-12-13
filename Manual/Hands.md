@@ -10,10 +10,36 @@ Open **Orbit Foundry** for near and far selection or **Hand Lab** to exercise tw
 2. Choose **Tools / PolySpecs / XR / Add hand rig**. This creates a `PolyHands` provider, left, right and touch interactors and pointer art. It reuses the scene’s XR Interaction Manager. For an existing PolySpecs rig, choose **Add pointer visuals** separately.
 3. Attach colliders to targets. Choose **Make selection grabbable** for a pickup. Check the physics layer, interactor mask and XRI interaction layer. Use an `XRSimpleInteractable` with `selectEntered` for a 3D button. For feedback, give `SpecsFocus` separate hover and press geometry. Moving its art leaves the collider stationary.
 4. Choose **Add hand skeletons** to see joints. In **Signal Garden** and **Hand Lab**, use the color of the markers to distinguish measurements from estimates. Hand Lab lets you hide inferred points and bones separately.
+5. Choose **Add hand meshes** for a pair of skinned gloves. Configure the scene volume first. Each installation uses the current scale and a uniform tracking origin. Run the command again to add a missing hand. Existing controllers are reused.
 
 For a ray test, select **Right**, **Tracked** and **Ray** in the simulator. Drag in the camera preview, then hold the pinch. Switch hands to leave the first one in place. Choose **Release both** to check cancellation. For near input, switch to **Fingertip**, align to a selected object, then advance the **Depth** slider from the camera side of its surface.
 
 ![Hands Simulator](../docs/public/images/hands-sim.png)
+
+## Inspect a skinned hand
+
+![Hand Lab in Lens Studio with a blue open hand and a mint fist. Amber dots mark estimated joints.](../docs/public/images/hand-lab-mesh.png)
+
+The image shows a synthetic pose in Lens Studio. Turn **Bones** off in Hand Lab to inspect the surface. Spread the fingers, curl them and roll the wrist. Look for a continuous palm and a stable web between the thumb and index finger. Turn **Mesh** off and **Bones** on to inspect the chains alone. Turning both off leaves joint markers. **Reset** restores all overlays and both UI interactors.
+
+For your own scene, the installer creates editable mesh and material assets in `Assets/PolySpecs Hands`. Each hand uses a standard `XRHandTrackingEvents`, `XRHandSkeletonDriver`, `XRHandMeshController` and `SkinnedMeshRenderer`. To reuse a project material, call this from an Editor script with your scene rig and material.
+
+```csharp
+using PolySpecs.XR;
+using PolySpecs.XR.Editor;
+using UnityEngine;
+using UnityEngine.XR.Hands;
+
+public static class GloveSetup
+{
+    public static XRHandMeshController AddRight(PolyHands rig, Material surface)
+        => VisualSetup.InstallSkin(rig, Handedness.Right, surface);
+}
+```
+
+Unity drives the generated hand during the Dynamic update. Each wrist is the root of five finger chains. The renderer follows tracking loss. A partial hand can hold a missing joint's previous transform. Check individual pose validity before using the fingertip as an input.
+
+SPECS attachment rotations use different axes from a Unity hand rig. The bridge derives the wrist from the knuckle span and the direction toward the middle finger. It points each joint’s local +Z down the finger and carries the dorsal axis through the bend. Thumb roll changes as the thumb reaches across the palm. This is an estimate. Compare the [mesh check](/reports/hand-skin.json) against your own rig before using custom bone axes.
 
 ## Where the ray starts
 

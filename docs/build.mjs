@@ -72,6 +72,8 @@ catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
+    .replace('simulator/xr-hand-mesh-only.json','/reports/xr-hand-mesh-only.json')
+    .replace('hand-skin.json','/reports/hand-skin.json').replace('hand-simulation.json','/reports/hand-simulation.json')
     .replace('../tests/hand-visuals.test.mjs','/validation/').replace('../Manual/Hands.md','Hands.md')
     .replace('../Manual/Player.md','Player.md').replace(/\]\((play-to-device(-local)?|live-hands)\.json\)/g,'](/reports/$1.json)');
 const device=markdown(deviceMD);
@@ -82,7 +84,9 @@ for(const n of ['ws','noble-hashes','noble-ciphers'])licenses.push([n,'Playgroun
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui']){
+for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
+    'simulator/xr-hand-visualizer','simulator/xr-gestures']){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);

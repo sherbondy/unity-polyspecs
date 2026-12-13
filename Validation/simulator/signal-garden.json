@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.garden",
-  "packageSha256": "78670e99662956f2838a407118532fd78da0be9581a6d52371e1a5ec49d73699",
-  "scriptSha256": "d59df111f4fa9c5b095d0b7a9dbe881da219cd415d70dd1c3c7e14a3b47f63d6",
-  "packageBytes": 304642,
+  "packageSha256": "ed12868d2be37de91298ff6cdbd6520d769f8a72ab813f823eba9b2f68d51800",
+  "scriptSha256": "1e3c0083a8cfcd9428d17ef958a919b5561a96017a50cfed972998b1c6e4d842",
+  "packageBytes": 326692,
   "signatureVerified": true,
   "meshCount": 11,
   "triangles": 1400,
@@ -20,7 +20,7 @@
   "errors": 0,
   "checkpoints": [
     "Signal Garden ready | 241 objects | 4 meshes | 37 methods | NDK",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 241 objects"
   ]
 }

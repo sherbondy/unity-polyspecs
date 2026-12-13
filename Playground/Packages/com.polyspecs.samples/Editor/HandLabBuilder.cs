@@ -40,6 +40,8 @@ namespace PolySpecs.Arcade.Editor
             lab.leftPoke=Poke(SpatialSource.Left);lab.rightPoke=Poke(SpatialSource.Right);
             lab.left=VisualSetup.InstallSkeleton(provider,Handedness.Left);
             lab.right=VisualSetup.InstallSkeleton(provider,Handedness.Right);
+            lab.leftSkin=VisualSetup.InstallSkin(provider,Handedness.Left,Paint("438EB6",true),dir).gameObject;
+            lab.rightSkin=VisualSetup.InstallSkin(provider,Handedness.Right,Paint("31A58B",true),dir).gameObject;
             var panel=Rect(root,"Instrument",0,0,1200,1200);
             var canvas=panel.gameObject.AddComponent<Canvas>();
             canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=Camera.main;
@@ -62,16 +64,17 @@ namespace PolySpecs.Arcade.Editor
             lab.action=Caption(pad.transform,"Taps","Poke to count",0,0,976,119,57,Mint);
             Toggle Setting(float x,string title,string color)
             {
-                var tile=Tile(panel,title,slate,x,-11,518,129,soft);
+                var tile=Tile(panel,title,slate,x,-11,336,129,soft);
                 var t=tile.gameObject.AddComponent<Toggle>();Style(t,tile);
-                Tile(tile.transform,"Socket",Ink,-175,0,59,59,soft,false);
-                t.graphic=Tile(tile.transform,"Check",color,-175,0,36,36,null,false);
+                Tile(tile.transform,"Socket",Ink,-119,0,49,49,soft,false);
+                t.graphic=Tile(tile.transform,"Check",color,-119,0,32,32,null,false);
                 t.isOn=true;
-                Caption(tile.transform,"Name",title,45,0,310,90,46,paper);
+                Caption(tile.transform,"Name",title,30,0,231,90,37,paper);
                 return t;
             }
-            lab.wires=Setting(-276,"Bones",blue);
-            lab.estimates=Setting(276,"Estimates",Gold);
+            lab.skin=Setting(-368,"Mesh",Mint);
+            lab.wires=Setting(0,"Bones",blue);
+            lab.estimates=Setting(368,"Estimates",Gold);
             lab.level=Caption(panel,"Thickness","Weight   100%",-352,-188,386,95,42,paper);
             var track=Tile(panel,"Line weight",teal,210,-188,643,125,soft);
             var rail=Rect(track.transform,"Rail",0,0,556,10);

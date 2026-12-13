@@ -35,7 +35,7 @@ test('Lens attachments in world centimetres round-trip through both exported Uni
                 assert.equal(this.trackingMode,attachment);
                 assert.equal(this.trackPosition,true);
                 assert.equal(this.attachmentModeInheritScale,false);
-                assert.equal(this.attachmentModeInheritRotation,true);
+                assert.equal(this.attachmentModeInheritRotation,false);
                 return {getTransform:()=>({getWorldPosition:()=>points[key],getWorldRotation:()=>rotation})};
             }
         };
@@ -68,7 +68,9 @@ test('Lens attachments in world centimetres round-trip through both exported Uni
             close(world(s.world(p.beam.$node).p),scale(add(poses['thumb-3'],poses['index-3']),.5));
             const wrist=s.spatial.pose(slot,0);
             close(world(wrist.position),poses.wrist);
-            assert.ok(Math.abs(wrist.rotation.w-1)<1e-5);
+            const wristAxis=rotate(wrist.rotation,v(0,0,1));
+            const middle=scale(add(flip(local(poses['index-0'])),flip(local(poses['pinky-0']))),.5);
+            close(wristAxis,M.unit(sub(add(scale(flip(local(poses['mid-0'])),.7),scale(middle,.3)),wrist.position)));
         }
     }
     trackers[2].onTrackingLost();input.tick(1/60,{hands:true});tick();

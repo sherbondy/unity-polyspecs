@@ -16,7 +16,7 @@ function polyLiveHands(M,S) {
         const n=map[id];
         if(n&&n.parts&&n.parts.length&&ink)n.parts[0].color=color(...ink);
     }
-    function on(id,show){if(map[id])map[id].active=!!show}
+    function on(id,show){if(map[id])S.enable(map[id],show)}
     function pose(id,pos,rotation,size){
         const n=map[id];if(!n)return;
         S.move(n,pos);S.turn(n,rotation);n.s=size;

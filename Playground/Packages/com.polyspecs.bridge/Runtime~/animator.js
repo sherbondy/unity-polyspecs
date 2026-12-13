@@ -294,7 +294,7 @@ function polyAnimation(M,S){
         for(const l of c.layers)layerStep(c,l,dt*c.speed);
     }
     function tick(fixed){
-        for(const n of S.nodes){
+        for(const n of S.animated){
             const c=n.animator;
             if(!c||(c.mode===1)!==fixed||!S.active(n))continue;
             update(c,c.mode===2?S.time.unscaledDeltaTime:S.time.deltaTime);

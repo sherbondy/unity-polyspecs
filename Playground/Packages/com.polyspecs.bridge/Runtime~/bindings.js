@@ -187,13 +187,54 @@ function polyBindings(M,S) {
         const b=S.physics.shape(n,c);
         return {center:b.center,size:scale(b.h,2),extents:b.h,min:b.min,max:b.max};
     }
+    // Common IL dispatch paths are shared by the fast and generic calls.
+    // Keep behaviour lifecycle callbacks here so inlining a setter never
+    // bypasses modality, selection or activation changes.
+    function enabled(type,x,a){
+        const n=x.$node;
+        if(type==='Renderer')n.visible=!!a;
+        else if(type==='Collider'||x.$type==='Collider2D')n.shapes[0].enabled=!!a;
+        else if(x.$type==='Light')n.light.enabled=!!a;
+        else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||x.$type==='TMPro.TMP_Text'){x.$enabled=!!a;n.visible=!!a}
+        else if(x.$enabled!==!!a){
+            x.$enabled=!!a;
+            if(!a&&S.interaction)S.interaction.deactivate(n,x);
+            if(x===n.player&&S.actions)S.actions.activate(n);
+            S.activate(n);
+        }
+    }
+    function nextItem(x){
+        if((x.values.$version||0)!==x.version)throw Error('Collection was modified during enumeration');
+        return +(++x.index<x.values.length);
+    }
+    function currentItem(x){return S.at(x.values,x.index)}
+    function graphicColor(x,value){
+        const n=x.$node;
+        (n.label||n.light||n.parts[0]).color=copy(value);
+    }
+    Object.assign(S,{enabled,nextItem,currentItem,graphicColor});
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='System.Exception'){
+            if(name==='.ctor')return S.exception(a??"Exception of type 'System.Exception' was thrown.");
+            if(name==='get_Message')return x.managedMessage??x.message;
+        }
+        if(type==='System.Object'&&name==='GetType'){
+            if(x==null)throw TypeError('Null reference at GetType');
+            return x.$type||({string:'System.String',boolean:'System.Boolean',number:'System.Double'})[typeof x]||'System.Object';
+        }
         if(name==='SmoothDamp'||name==='SmoothDampAngle')return damp(type,name,args);
         if(type==='PolySpecs.PolyVolume'&&name==='Recenter'){if(S.adapter.send)S.adapter.send('polyspecs.recenter','');return}
+        if(type==='GameObject'&&name==='get_scene')return {$type:'SceneManagement.Scene',valid:!!(n&&!n.dead&&!n.prefab)};
+        if(type==='SceneManagement.Scene'){
+            const valid=!!x?.valid;
+            if(name==='get_name')return valid?doc.name:'';
+            return +valid;
+        }
         if(type==='SubsystemsImplementation.SubsystemWithProvider'&&name==='get_running')return +!!(x&&x.running);
         if(S.animation&&(type==='Animator'||type==='Animation'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args);
+        if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='SkinnedMeshRenderer'){
             if(name==='get_bones')return n.skin?n.skin.bones.map(id=>component(map[id],'Transform')):[];
             if(name==='get_rootBone')return n.skin?component(map[n.skin.root],'Transform'):null;
@@ -295,6 +336,7 @@ function polyBindings(M,S) {
             return M.scalar(name,args);
         }
         if(type==='Time'){
+            if(name==='get_timeSinceLevelLoad')return time.time;
             if(name==='set_timeScale'){time.timeScale=clamp(a,0,100);return}
             return time[name.slice(4)];
         }
@@ -343,11 +385,8 @@ function polyBindings(M,S) {
             return S.reset();
         }
         if(type==='System.Collections.Generic.List`1+Enumerator'){
-            if(name==='MoveNext'){
-                if((x.values.$version||0)!==x.version)throw Error('Collection was modified during enumeration');
-                return +(++x.index<x.values.length);
-            }
-            if(name==='get_Current')return S.at(x.values,x.index);
+            if(name==='MoveNext')return nextItem(x);
+            if(name==='get_Current')return currentItem(x);
             return;
         }
         if(type==='System.Collections.Generic.List`1'||type==='System.Collections.Generic.Dictionary`2'){
@@ -525,18 +564,7 @@ function polyBindings(M,S) {
             case 'SetActive':return S.enable(n,a);
             case 'get_isActiveAndEnabled':return +(active(n)&&x.$enabled);
             case 'get_enabled':return +(type==='Renderer'?n.visible:type==='Collider'||x.$type==='Collider2D'?n.shapes[0].enabled:x.$type==='Light'?n.light.enabled:x.$enabled);
-            case 'set_enabled':
-                if(type==='Renderer')n.visible=!!a;
-                else if(type==='Collider'||x.$type==='Collider2D')n.shapes[0].enabled=!!a;
-                else if(x.$type==='Light')n.light.enabled=!!a;
-                else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||x.$type==='TMPro.TMP_Text'){x.$enabled=!!a;n.visible=!!a}
-                else {
-                    x.$enabled=!!a;
-                    if(!a&&S.interaction)S.interaction.deactivate(n,x);
-                    if(x===n.player&&S.actions)S.actions.activate(n);
-                    S.activate(n);
-                }
-                return;
+            case 'set_enabled':return enabled(type,x,a);
             case 'get_sortingOrder':return n.order;
             case 'set_sortingOrder':n.order=a<<16>>16;return;
             case 'get_bounds':return bounds(n);
@@ -549,8 +577,11 @@ function polyBindings(M,S) {
                 return name.startsWith('GetComponents')?hits:hits[0]||null;
             }
             case 'AddComponent':{
+                if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
+                if(generic==='LineRenderer')return S.lines.add(n);
                 const d2=generic.endsWith('2D');
                 if(generic==='Rigidbody'||generic==='Rigidbody2D'){
+                    S.physical.add(n);
                     n.body={d2,velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0};
                     return S.attach(n,generic);
                 }

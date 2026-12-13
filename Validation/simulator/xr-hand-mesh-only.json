@@ -1,0 +1,31 @@
+{
+  "label": "xr-hand-mesh-only",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.xrtest0",
+  "packageSha256": "d70edf941b52b8b37a11fcda969d9b478747ba8aee2a7456eaa0855a88868404",
+  "scriptSha256": "aee4e4b225f6f52029798dca5e4b57b586a09253d9e7d3ba2ac0c57d3237e2cc",
+  "packageBytes": 604875,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 22692,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 136,
+  "scripts": 3,
+  "methods": 32,
+  "diagnostics": [
+    "PS105",
+    "PS407",
+    "PS103",
+    "PS103"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "HandVisualizer ready | 136 objects | 0 meshes | 32 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 350 objects"
+  ]
+}

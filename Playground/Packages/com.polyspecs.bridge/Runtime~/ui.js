@@ -2,7 +2,12 @@
 // controls in local space. A pointer captures its press until release or loss.
 function polyUI(M,S){
     const {v,v2,vec,copy,color,dot,rotate,inv,sub,add,scale,clamp,div}=M;
-    const graphics=[],controls=[],interactors=[],slots=[{},{},{}];
+    const graphics=new Set(),rayTargets=new Set(),controls=[],interactors=[],slots=[{},{},{}];
+    function visibility(n,on){
+        if(n.ui.ray===undefined)return;
+        if(on)graphics.add(n);else graphics.delete(n);
+        if(on&&n.ui.ray)rayTargets.add(n);else rayTargets.delete(n);
+    }
     let menu=null,order=0,lastRay=null;
     const at=id=>S.map[id];
     const text=S.doc.keyboard&&typeof polyTextInput!=='undefined'?polyTextInput(S,usable):null;
@@ -28,7 +33,6 @@ function polyUI(M,S){
         }
         if(u.allowOff!==undefined)S.attach(n,'UI.ToggleGroup');
         if(u.ray!==undefined){
-            graphics.push(n);
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
         if(u.control){
@@ -42,11 +46,7 @@ function polyUI(M,S){
     }
     function listeners(c,remap){
         for(const key of Object.keys(c.config.events||{})){
-            c.events[key]=c.config.events[key].map(e=>{
-                const item={id:e.method,receiver:S.decode(e.target,remap),args:e.args,persistent:true,builtin:e.builtin};
-                if(e.constant!==undefined)item.constant=S.decode(e.constant,remap);
-                return item;
-            });
+            c.events[key]=S.listeners(c.config.events[key],remap);
         }
     }
     function hydrate(n,remap){
@@ -185,9 +185,12 @@ function polyUI(M,S){
         return false;
     }
     function hit(ray,tip,range,mask,trackedOnly=false){
+        return S.readSpace(()=>intersect(ray,tip,range,mask,trackedOnly));
+    }
+    function intersect(ray,tip,range,mask,trackedOnly){
         let best=null;
-        for(const n of graphics){
-            if(!n.ui.ray||!n.visible||!S.active(n)||!(mask&(1<<n.layer))||!allowed(n,'blocks'))continue;
+        for(const n of rayTargets){
+            if(!n.ui.ray||!n.visible||!(mask&(1<<n.layer))||!allowed(n,'blocks'))continue;
             if(trackedOnly&&!trackedCanvas(n))continue;
             const p=project(n,ray,tip);
             if(!p||p.depth>range+.00001)continue;
@@ -308,9 +311,11 @@ function polyUI(M,S){
     function sample(index,input){
         const p=slots[index];
         if(!input||!input.Tracked||input.Canceled){cancel(p);return}
-        const candidates=interactors.filter(x=>x&&x.config.source===index);
-        const active=candidates.filter(x=>S.active(x.$node)&&x.$enabled&&x.config.ui!==false);
-        if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected))){cancel(p);return}
+        const pair=interactors.filter(x=>x&&x.config.source===index);
+        const candidates=S.rig?S.rig.uiOrder(pair):pair;
+        const active=candidates.filter(x=>S.active(x.$node)&&x.$enabled&&x.config.ui!==false&&
+            (!x.config.nearFar||S.rig?.far(x)));
+        if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&x.config.blockUI!==false))){cancel(p);return}
         const ray=input.Ray,joint=index&&S.spatial.pose(index,10);
         const tip=joint?joint.position:null;
         // A near hit wins over a ray for the same hand. The active pointer owns
@@ -318,7 +323,9 @@ function polyUI(M,S){
         let a=null,near=null;
         if(tip)for(const item of active){
             const cfg=item.config;
-            if(cfg.mode===2||(p.capture||p.scroll)&&p.owner!==item)continue;
+            // NearFarInteractor sends a UI ray. Only its sibling poke
+            // interactor should press the canvas with a fingertip.
+            if(cfg.nearFar||cfg.mode===2||(p.capture||p.scroll)&&p.owner!==item)continue;
             const h=hit(ray,tip,cfg.nativePoke?cfg.depth:cfg.radius??.035,cfg.mask??-5,!!cfg.nativePoke);
             if(h&&(!near||h.depth<near.depth)){a=item;near=h}
         }
@@ -375,7 +382,7 @@ function polyUI(M,S){
     function tick(){
         if(navigation)navigation.check(true);
         if(text)text.tick();
-        if(!graphics.length)return;
+        if(!graphics.size){for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
         if(menu&&!usable(menu.owner))hide();
         if(S.spatial)for(let i=0;i<3;i++)sample(i,S.spatial.slots[i]);
         else{
@@ -424,7 +431,10 @@ function polyUI(M,S){
                 n.ui.tint=c.fade===1?target:target.map((k,i)=>c.fromTint[i]+(k-c.fromTint[i])*c.fade);
             }
         }
-        for(const n of graphics)if(S.active(n))display(n);
+        S.readSpace(displayAll);
+    }
+    function displayAll(){
+        for(const n of graphics)if(n.visible)display(n);
     }
     function dispose(n){
         if(navigation)navigation.dispose(n);
@@ -438,9 +448,8 @@ function polyUI(M,S){
             if(menu&&menu.owner===n.control)hide();
             for(const p of slots)if(p.hover===n.control||p.capture===n.control)cancel(p);
         }
-        for(const [list,obj] of [[graphics,n],[interactors,n.pointer]]){
-            const i=list.indexOf(obj);if(i!==-1)list.splice(i,1);
-        }
+        graphics.delete(n);rayTargets.delete(n);
+        const i=interactors.indexOf(n.pointer);if(i!==-1)interactors.splice(i,1);
     }
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
@@ -495,5 +504,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,tick,refresh,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {attach,hydrate,tick,refresh,visibility,call,dispose,slots,hit,navigation,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

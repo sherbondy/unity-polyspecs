@@ -3,10 +3,10 @@
   "runner": "Lens Studio Simulator",
   "unity": "6000.2.6f2",
   "mode": "Standalone",
-  "packageId": "dev.polyspecs.beaconconsumer",
-  "packageSha256": "becfad7a4e629e93de78befbc8c6a05609e84b8e99603484b532ed9c5f6f2f33",
-  "scriptSha256": "09c01c2611a46b950953ecaffd87535505dff6f8d0a17b4da69076ae62a10fb2",
-  "packageBytes": 290392,
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "8228fb587da34c0731142f97969b62987bf71d800963deff76d27af227456847",
+  "scriptSha256": "ca07524acec95d24bcea4b0a00609fe7151728573fb0de395ef5fef1f1f9d1d7",
+  "packageBytes": 310272,
   "signatureVerified": true,
   "meshCount": 27,
   "triangles": 1236,
@@ -20,7 +20,7 @@
   "errors": 0,
   "checkpoints": [
     "Beacon Atlas ready | 170 objects | 11 meshes | 27 methods | NDK",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 170 objects"
   ]
 }

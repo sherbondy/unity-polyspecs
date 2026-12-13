@@ -64,7 +64,7 @@ function polyLive(config,mount,log,send) {
         for(const row of message.changes){
             const node=state.map[row[0]];
             if(!node)return resync();
-            node.p=M.vec(row[1]);node.q=M.vec(row[2]);node.s=M.vec(row[3]);node.active=!!row[4];node.visible=!!row[5];
+            node.p=M.vec(row[1]);node.q=M.vec(row[2]);node.s=M.vec(row[3]);state.enable(node,row[4]);node.visible=!!row[5];
             if(row[6]!=null&&node.label){node.label.text=row[6];node.label.color=M.color(...row[7])}
             if(row[8]&&row[8].length&&node.parts)for(let j=0;j<node.parts.length;j++)
                 node.parts[j].color=M.color(...row[8][Math.min(j,row[8].length-1)]);
@@ -96,6 +96,7 @@ function polyLive(config,mount,log,send) {
             }
             if(row[16]&&node.parts&&node.parts[0])node.parts[0].uv=row[16];
             if(row[17])node.liveOptions=row[17];
+            if(row[18]&&node.line&&state.lines)state.lines.load(node,row[18]);
         }
         // Coalesce bursts and resolve local art once per display frame,
         // after tracking. An older Unity pose must never flash on screen.

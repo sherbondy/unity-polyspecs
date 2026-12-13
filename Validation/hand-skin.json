@@ -1,0 +1,20 @@
+{
+  "unit": "millimetres",
+  "reference": "Unity XR Hands HandVisualizer / SkinnedMeshRenderer.BakeMesh",
+  "poses": 40,
+  "source": "Synthetic joint flexion and wrist rotation. CPU reconstruction of exported weights.",
+  "suppliedPoses": {
+    "vertices": 64640,
+    "rms": 0.00148,
+    "p95": 0.00271,
+    "max": 0.0051,
+    "maxLandmarkError": 0.003943
+  },
+  "from21Positions": {
+    "vertices": 64640,
+    "rms": 1.25331,
+    "p95": 2.45281,
+    "max": 3.82641,
+    "maxLandmarkError": 0.003957
+  }
+}

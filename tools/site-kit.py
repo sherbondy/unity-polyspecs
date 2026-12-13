@@ -59,6 +59,14 @@ for version, expected in previous.items():
                 raise ValueError("Unexpected archived package")
             (site / name).write_bytes(payload)
             checksums += f"{sums[name]}  {name}\n"
+for version, expected in json.loads((ROOT / "docs" / "releases" / "starters.json").read_text()).items():
+    if version not in previous:
+        raise ValueError("Missing SDK for archived starter")
+    old = ROOT / "docs" / "releases" / f"polyspecs-arcade-{version}.zip"
+    if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
+        raise ValueError("Unexpected archived starter")
+    shutil.copyfile(old, site / old.name)
+    checksums += f"{expected}  {old.name}\n"
 (site / 'SHA256SUMS.txt').write_text(checksums)
 (site / 'packages.json').write_text(json.dumps(dict(version=release, bundle=bundle.name, bytes=bundle.stat().st_size,
                                              sha256=digest, packages=packages, starter=starter), indent=2) + "\n")

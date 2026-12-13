@@ -11,13 +11,13 @@ export const samples = [
     },
     {
         slug:'hand-lab',type:'HandLab',name:'Hand Lab',area:'Interaction',accent:'#70ecc5',
-        summary:'Inspect both skeletons and poke a native world-space Canvas.',
-        focus:'XR Hands, native poke and uGUI',unity:'unity-hand-lab.png',lens:'handlab-start.jpg',
+        summary:'Inspect two articulated hand meshes and poke a world-space Canvas.',
+        focus:'XR Hands, native poke and uGUI',unity:'unity-hand-lab.png',lens:'handlab-start.jpg',extra:'hand-lab-mesh.png',caption:'Two synthetic poses rendered by Lens Studio. The left hand is open and the right hand is making a fist.',
         intro:'Two stock XR Poke Interactors share a world-space Canvas. The 3D controls use an XR Poke Filter. Each hand has its own UI Interaction setting.',
-        steps:['Raise both hands. Blue marks the left hand, mint marks the right and amber identifies estimated joints.','Approach the count button from the front with one index finger. Hold still at contact, then withdraw. A complete poke increments the count once.','Turn off Right UI with a 3D poke. Repeat on the Canvas. The right finger should leave the counter unchanged. The left one should still work.','Adjust Weight, hide bones and estimates, then use Reset with either hand. The counter clears and both hands can operate the Canvas again.'],
+        steps:['Raise both hands. Blue marks the left hand, mint marks the right and amber identifies estimated joints.','Approach the count button from the front with one index finger. Hold still at contact, then withdraw. A complete poke increments the count once.','Turn off Right UI with a 3D poke. Repeat on the Canvas. The right finger should leave the counter unchanged. The left one should still work.','Hide Bones, curl a finger and check the mesh. Switch off Mesh and restore Bones. Adjust Weight and Estimates, then use Reset with either hand. The counter clears and both hands can operate the Canvas again.'],
         experiment:'Mask the right index tip in a test hand or move your hand outside the tracking area. Check that the tip and its incident bone disappear, then reacquire from the front. A stale contact must never press the button.',
         code:'SpecsPokeDriver moves the interactor attach transform to the index tip. On the Canvas, SpecsUIFeedback receives enter, down, up and exit events. The animation changes a decorative outline and preserves the hit area.',
-        api:['SpecsHandVisual','SpecsPokeDriver','SpecsUIFeedback','PolyHands'],related:'/hands/'
+        api:['SpecsHandVisual','SpecsPokeDriver','SpecsUIFeedback','PolyHands','VisualSetup'],related:'/hands/'
     },
     {
         slug:'lantern-trail',type:'LanternTrail',name:'Lantern Trail',area:'Animation',accent:'#f9ab68',

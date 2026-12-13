@@ -16,7 +16,8 @@ namespace PolySpecs.Arcade
         public XRPokeInteractor leftPoke,rightPoke;
         public XRSimpleInteractable reset,gate;
         public Button pad;
-        public Toggle wires,estimates;
+        public Toggle wires,estimates,skin;
+        public GameObject leftSkin,rightSkin;
         public Slider thickness;
         public Text leftLabel,rightLabel,action,level,feedback;
         public TextMesh gateLabel;
@@ -62,6 +63,7 @@ namespace PolySpecs.Arcade
         {
             taps=0;last=0;focus="";
             estimates.isOn=true;wires.isOn=true;thickness.value=1;
+            if(skin)skin.isOn=true;
             rightPoke.enableUIInteraction=true;
         }
         static string Joints(string title,SpecsHandVisual hand)
@@ -73,6 +75,10 @@ namespace PolySpecs.Arcade
         {
             leftLabel.text=Joints("L",left);
             rightLabel.text=Joints("R",right);
+            bool showSkin=skin&&skin.isOn;
+            if(leftSkin&&leftSkin.activeSelf!=showSkin)leftSkin.SetActive(showSkin);
+            if(rightSkin&&rightSkin.activeSelf!=showSkin)rightSkin.SetActive(showSkin);
+            left.showJoints=right.showJoints=!showSkin||wires.isOn;
             left.showBones=right.showBones=wires.isOn;
             left.showEstimates=right.showEstimates=estimates.isOn;
             left.thickness=right.thickness=thickness.value;

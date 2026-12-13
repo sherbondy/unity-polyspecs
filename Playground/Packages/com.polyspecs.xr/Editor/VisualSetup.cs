@@ -8,7 +8,7 @@ using Object=UnityEngine.Object;
 namespace PolySpecs.XR.Editor
 {
     /// <summary>Installs lightweight, collider-free feedback for each tracked hand in the active scene.</summary>
-    public static class VisualSetup
+    public static partial class VisualSetup
     {
         const string Art="Packages/com.polyspecs.xr/Runtime/Visuals/Art/";
         const string Action="Add SPECS pointer visuals";

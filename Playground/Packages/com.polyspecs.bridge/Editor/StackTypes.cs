@@ -52,6 +52,9 @@ namespace PolySpecs.Editor
             var visited=new HashSet<int>();
             var work=new Queue<(int,List<NumberKind>)>();
             work.Enqueue((0,new List<NumberKind>()));
+            foreach(var c in body.ExceptionHandlingClauses)
+                if(c.Flags==ExceptionHandlingClauseOptions.Clause)
+                    work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>{NumberKind.Other}));
             while(work.Count>0)
             {
                 var (index,stack)=work.Dequeue();
@@ -59,7 +62,8 @@ namespace PolySpecs.Editor
                 for(;index<code.Count&&visited.Add(index);index++)
                 {
                     var i=code[index];
-                    if(i.code=="ret")break;
+                    i.height=stack.Count;
+                    if(i.code=="ret"||i.code=="throw")break;
                     if(i.code=="dup"){stack.Add(stack[stack.Count-1]);continue;}
                     var op=i.opcode;
                     if(op==OpCodes.Newobj||op==OpCodes.Call||op==OpCodes.Callvirt)

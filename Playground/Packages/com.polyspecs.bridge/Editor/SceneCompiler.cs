@@ -141,6 +141,7 @@ namespace PolySpecs.Editor
             {
                 program=scripts.Compile();
                 if(scripts.UsesAnimator)data["animation"]=true;
+                if(scripts.UsesLines)data["lines"]=true;
                 data["types"]=scripts.types;
                 data["init"]=scripts.initializers;
                 data["statics"]=scripts.staticFields;
@@ -179,6 +180,24 @@ namespace PolySpecs.Editor
         static IEnumerable<Type> Owners(Type type)
         {
             for(var c=type;c!=typeof(MonoBehaviour)&&c!=null;c=c.BaseType)yield return c;
+        }
+        internal static JObject LineState(LineRenderer line)
+        {
+            if(line.positionCount>16384)throw new InvalidOperationException("LineRenderer exceeds 16384 points.");
+            var points=new Vector3[line.positionCount];line.GetPositions(points);
+            var widths=new JArray();var colors=new JArray();
+            var curve=line.widthCurve;var gradient=line.colorGradient;
+            // Keep a linear curve and two-stop gradient compact. Sample other
+            // profiles so the Lens has no dependency on Unity curve objects.
+            int steps=curve.length<=2&&curve.keys.All(k=>k.inTangent==0&&k.outTangent==0)&&line.startWidth==line.endWidth?1:32;
+            for(int i=0;i<=steps;i++)widths.Add(curve.Evaluate(i/(float)steps));
+            steps=gradient.colorKeys.Length<=2&&gradient.alphaKeys.Length<=2&&gradient.mode==GradientMode.Blend&&
+                gradient.colorKeys.First().time==0&&gradient.colorKeys.Last().time==1&&
+                gradient.alphaKeys.First().time==0&&gradient.alphaKeys.Last().time==1?1:32;
+            for(int i=0;i<=steps;i++)colors.Add(V(gradient.Evaluate(i/(float)steps)));
+            return new JObject{{"points",new JArray(points.Select(V))},{"widths",widths},{"colors",colors},
+                {"width",line.widthMultiplier},{"world",line.useWorldSpace},{"loop",line.loop},
+                {"localZ",line.alignment==LineAlignment.TransformZ},{"tile",line.textureMode==LineTextureMode.Tile}};
         }
         internal JObject Node(Transform t)
         {
@@ -231,12 +250,21 @@ namespace PolySpecs.Editor
                 n["kind"]="MeshRenderer";
                 n["parts"]=assets.MeshParts(mf.sharedMesh,mr.sharedMaterials,path);
             }
-            else if(renderer is LineRenderer line && camera && line.positionCount>1)
+            else if(renderer is LineRenderer line)
             {
-                var baked=new Mesh{name=line.name};
-                try{line.BakeMesh(baked,camera,false);n["parts"]=assets.MeshParts(baked,line.sharedMaterials,path,true);}
-                finally{Object.DestroyImmediate(baked);}
-                report.Warn("PS113",path,"Line geometry frozen at capture.");
+                if(line.positionCount>16384)
+                    report.Error("PS140",path,"Split the line into at most 16384 points per renderer.");
+                else {
+                    n["kind"]="LineRenderer";n["line"]=LineState(line);
+                    n["parts"]=new JArray(assets.Surface(line.sharedMaterial,path));
+                    data["lines"]=true;
+                    if(line.numCapVertices>0||line.numCornerVertices>0||line.sharedMaterials.Length>1||
+                       line.textureMode!=LineTextureMode.Stretch&&line.textureMode!=LineTextureMode.Tile||
+                       line.sharedMaterial&&line.startColor!=line.endColor&&
+                       (line.sharedMaterial.HasProperty("_BaseMap")&&line.sharedMaterial.GetTexture("_BaseMap")||
+                        line.sharedMaterial.HasProperty("_MainTex")&&line.sharedMaterial.GetTexture("_MainTex")))
+                        report.Warn("PS113",path,"Lines use one surface and a ribbon with square joins. Textured gradients use one tint. Check caps, corners and UVs.");
+                }
             }
             else if(renderer)report.Warn("PS114",path,renderer.GetType().Name+" has no visual binding.");
             if(go.TryGetComponent<Light>(out var light))
@@ -377,6 +405,8 @@ namespace PolySpecs.Editor
                value is UnityEngine.InputSystem.InputActionReference||value is UnityEngine.InputSystem.InputActionAsset||
                value is UnityEngine.InputSystem.InputActionMap)return inputs.Reference(value,path);
             if(value is Object obj)return Reference(obj,path);
+            if(value is UnityEngine.Events.UnityEventBase signal)
+                return new JObject{{"$event",Callbacks(path,signal)}};
             if(value is LayerMask mask)return mask.value;
             if(value is Vector3 v)return new JObject{{"$v",V(v)}};
             if(value is Vector2 v2)return new JObject{{"$v",V(v2)}};

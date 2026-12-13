@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Newtonsoft.Json.Linq;
 using PolySpecs.Editor;
 using UnityEngine;
@@ -26,41 +25,17 @@ namespace PolySpecs.XR.Editor
             if(scene.data["xr"]==null)scene.data["xr"]=new JObject{{"hands",true}};
             return (JObject)scene.data["xr"];
         }
-        static JArray Event(SceneCompiler scene,string path,string name,UnityEventBase signal)
-        {
-            var output=new JArray();
-            if(!scene.Standalone||signal==null)return output;
-            var eventType=signal.GetType();
-            while(eventType!=null&&(!eventType.IsGenericType||eventType.GetGenericTypeDefinition()!=typeof(UnityEvent<>)))eventType=eventType.BaseType;
-            Type argument=eventType?.GetGenericArguments()[0];
-            for(int i=0;i<signal.GetPersistentEventCount();i++)
-            {
-                if(signal.GetPersistentListenerState(i)==UnityEventCallState.Off)continue;
-                var method=signal.GetPersistentMethodName(i);
-                if(signal.GetPersistentTarget(i) is MonoBehaviour target&&!(target is XRBaseInteractable)&&!(target is XRBaseInteractor)&&!string.IsNullOrEmpty(method))
-                {
-                    var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
-                    Type type=target.GetType();
-                    var action=argument==null?null:type.GetMethod(method,flags,null,new[]{argument},null);
-                    if(action==null)action=type.GetMethod(method,flags,null,Type.EmptyTypes,null);
-                    if(action!=null&&action.ReturnType==typeof(void))
-                    {
-                        var targetRef=scene.Reference(target,path+"."+name);
-                        int id=scene.scripts.RegisterCallback(action);
-                        output.Add(new JObject{{"target",targetRef},{"method",id},{"args",action.GetParameters().Length}});
-                        continue;
-                    }
-                }
-                scene.Report.Error("PS411",path,name+" needs a parameterless game method or a matching XRI event argument.");
-            }
-            return output;
-        }
-        static JObject Signals(SceneCompiler scene,string path,params (string name,UnityEventBase signal)[] signals)
+        static JObject Signals(SceneCompiler scene,string path,Component owner,params (string name,UnityEventBase signal)[] signals)
         {
             var map=new JObject();
             foreach(var item in signals)
             {
-                var targets=Event(scene,path,item.name,item.signal);
+                // XRI serializes m_UIHoverEntered, m_SelectEntered, and so on.
+                // Custom SpecsGesture events use public fields instead.
+                var name=item.name;
+                var field=owner is SpecsGesture?name:name.StartsWith("ui",StringComparison.Ordinal)?
+                    "m_UI"+name.Substring(2):"m_"+char.ToUpperInvariant(name[0])+name.Substring(1);
+                var targets=scene.Callbacks(path+"."+name,item.signal,owner,field,"PS411");
                 if(targets.Count>0)map[item.name]=targets;
             }
             return map;
@@ -78,7 +53,7 @@ namespace PolySpecs.XR.Editor
             var value=new JObject{
                 {"type",TypeKey(x.GetType())},{"enabled",x.enabled},{"grab",grab},{"layers",x.interactionLayers.value},
                 {"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
-                {"events",Signals(scene,path,("hoverEntered",x.hoverEntered),("hoverExited",x.hoverExited),("selectEntered",x.selectEntered),
+                {"events",Signals(scene,path,x,("hoverEntered",x.hoverEntered),("hoverExited",x.hoverExited),("selectEntered",x.selectEntered),
                     ("selectExited",x.selectExited),("firstHoverEntered",x.firstHoverEntered),("lastHoverExited",x.lastHoverExited),
                     ("firstSelectEntered",x.firstSelectEntered),("lastSelectExited",x.lastSelectExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
@@ -99,7 +74,7 @@ namespace PolySpecs.XR.Editor
                 value["scale"]=g.trackScale&&general&&general.allowTwoHandedScaling;
                 value["dynamic"]=g.useDynamicAttach;value["attach"]=scene.Id(g.attachTransform);
                 value["throw"]=g.throwOnDetach;value["velocityScale"]=g.throwVelocityScale;
-                value["forceGravity"]=g.forceGravityOnDetach;
+                value["forceGravity"]=g.forceGravityOnDetach;value["farAttach"]=(int)g.farAttachMode;
                 if(general){
                     value["threshold"]=general.thresholdMoveRatioForScale;value["multiplier"]=general.scaleMultiplier;
                     if(general.clampScaling){value["minScale"]=general.minimumScaleRatio;value["maxScale"]=general.maximumScaleRatio;}
@@ -113,7 +88,7 @@ namespace PolySpecs.XR.Editor
         {
             var settings=new JObject{{"type",TypeKey(interactor.GetType())},{"layers",interactor.interactionLayers.value},
                 {"enabled",interactor.enabled},{"hover",interactor.allowHover},{"select",interactor.allowSelect},
-                {"attach",scene.Id(interactor.attachTransform)},{"events",Signals(scene,path,
+                {"attach",scene.Id(interactor.attachTransform)},{"events",Signals(scene,path,interactor,
                     ("selectEntered",interactor.selectEntered),("selectExited",interactor.selectExited),
                     ("hoverEntered",interactor.hoverEntered),("hoverExited",interactor.hoverExited))}};
             if(interactor is XRSocketInteractor socket)
@@ -149,10 +124,32 @@ namespace PolySpecs.XR.Editor
                 void HoverEvents(UIHoverEnterEvent enter,UIHoverExitEvent exit)
                 {
                     var events=(JObject)settings["events"];
-                    var extra=Signals(scene,path,("uiHoverEntered",enter),("uiHoverExited",exit));
+                    var extra=Signals(scene,path,interactor,("uiHoverEntered",enter),("uiHoverExited",exit));
                     foreach(var pair in extra)events[pair.Key]=pair.Value;
                 }
+                settings["keep"]=interactor.keepSelectedTargetValid;
+                if(interactor is XRBaseInputInteractor input)settings["hoverActivate"]=input.allowHoveredActivate;
+                if(interactor is NearFarInteractor nearFar){
+                    Casters(nearFar,settings,scene,path);
+                    HoverEvents(nearFar.uiHoverEntered,nearFar.uiHoverExited);
+                }
+                if(interactor is XRDirectInteractor direct){
+                    settings["ui"]=false;
+                    settings["mask"]=direct.physicsLayerMask.value;
+                    settings["nearTriggers"]=(int)direct.physicsTriggerInteraction;
+                    if(direct.TryGetComponent<SphereCollider>(out var trigger)){
+                        var scale=trigger.transform.lossyScale;
+                        settings["radius"]=trigger.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z));
+                    }
+                }
                 if(interactor is XRRayInteractor ray){
+                    if((int)ray.hitDetectionType!=0)Rig(scene);
+                    settings["cast"]=(int)ray.hitDetectionType;
+                    settings["sphereRadius"]=ray.sphereCastRadius;
+                    settings["coneAngle"]=ray.coneCastAngle;
+                    settings["triggers"]=(int)ray.raycastTriggerInteraction;
+                    settings["forceGrab"]=ray.useForceGrab;
+                    settings["blockUI"]=ray.blockUIOnInteractableSelection;
                     settings["distance"]=ray.maxRaycastDistance;settings["mask"]=ray.raycastMask.value;
                     settings["ui"]=ray.enableUIInteraction;
                     HoverEvents(ray.uiHoverEntered,ray.uiHoverExited);
@@ -177,7 +174,7 @@ namespace PolySpecs.XR.Editor
         public bool Capture(Component component,JObject node,SceneCompiler scene,string path)
         {
             if(scene.Live&&CaptureLiveVisual(component,node,scene))return true;
-            if(CaptureHands(component,node,scene,path))return true;
+            if(CaptureHands(component,node,scene,path)||CaptureRig(component,node,scene,path))return true;
             if(component is SpecsCanvas panel)
             {
                 Xr(scene);
@@ -218,7 +215,7 @@ namespace PolySpecs.XR.Editor
                 node["handEvents"]=new JObject{
                     {"type",TypeKey(tracker.GetType())},{"enabled",tracker.enabled},{"side",(int)tracker.handedness},
                     {"phases",(int)tracker.updateType},
-                    {"events",Signals(scene,path,("trackingAcquired",tracker.trackingAcquired),("trackingLost",tracker.trackingLost),
+                    {"events",Signals(scene,path,tracker,("trackingAcquired",tracker.trackingAcquired),("trackingLost",tracker.trackingLost),
                         ("trackingChanged",tracker.trackingChanged),("poseUpdated",tracker.poseUpdated),("jointsUpdated",tracker.jointsUpdated))}
                 };
                 return true;
@@ -243,7 +240,7 @@ namespace PolySpecs.XR.Editor
                     {"source",(int)gesture.source},{"enabled",gesture.enabled},{"extended",gesture.shapeOrPose?0:(int)gesture.extended},{"curled",gesture.shapeOrPose?0:(int)gesture.curled},
                     {"shape",scene.Standalone?scene.Reference(gesture.shapeOrPose,path+".shape"):null},{"reference",scene.Id(gesture.poseTarget)},
                     {"min",gesture.minPinch},{"max",gesture.maxPinch},{"tolerance",gesture.tolerance},{"knuckles",gesture.includeKnuckles},{"hold",gesture.holdSeconds},{"dropout",gesture.dropoutSeconds},
-                    {"distances",distances},{"release",gesture.releaseSeconds},{"events",Signals(scene,path,("entered",gesture.entered),("exited",gesture.exited))}
+                    {"distances",distances},{"release",gesture.releaseSeconds},{"events",Signals(scene,path,gesture,("entered",gesture.entered),("exited",gesture.exited))}
                 });
                 return true;
             }

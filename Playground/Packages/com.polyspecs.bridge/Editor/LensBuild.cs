@@ -156,6 +156,7 @@ namespace PolySpecs.Editor
             bool live=options.mode==BuildMode.Live;
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
+            if(live||scene?.data["lines"]!=null)js.AppendLine(Source("lines.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
@@ -166,6 +167,7 @@ namespace PolySpecs.Editor
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
                 Copy(Path.Combine(source,"XR~","Tracking"),Path.Combine(assets,"Tracking"));
+                if(!live&&scene?.data["xr"]?["rig"]!=null)js.AppendLine(Source("xrRig.js"));
                 if(scene?.data["xr"]?["limits"]!=null)js.AppendLine(Source("handshapes.js"));
                 js.AppendLine(Source("spatial.js")).AppendLine(Source("interaction.js")).AppendLine(Source("tracking.js"));
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");

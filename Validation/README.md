@@ -10,8 +10,8 @@ This directory separates measured tests from compatibility estimates. Results us
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry and [Beacon Atlas](simulator/kit-beacon.json) from three local 0.2.0 tarballs in a separate project. Verified 322,085-byte and 290,392-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported at 322,073 bytes | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.3.0 tarballs in a separate project. Verified 343,049-byte, 310,272-byte and 510,594-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported at 343,082 bytes | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Standalone text entry](simulator/keyboard.json) | Actual Lens Studio keyboard simulation, one submitted code | [Separate full-round trace](simulator/beacon-trace.json) uses injected text events |
 | [Live text entry](live-ui.json) | 3/3, Replay and a row drag with two paired Studio previews | No physical keyboard test |
 | [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
@@ -19,6 +19,10 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Updated player on SPECS](play-to-device-local.json) | 3/3 with three grabs, paths toggled, both pointers and planet reported responsive | One physical session over WSS with local hand drawing |
 | [Local hand presentation](live-hands.json) | 64 alternating tip and ray positions, then tracking loss | Injected motion in Studio. No physical latency measurement. |
 | [Moving head](simulator/world-hands.json) | Both hands, 32 frames, under 0.1 mm round-trip error | Injected local poses in the simulator. No sensor accuracy claim. |
+| [Articulated Hand Lab](simulator/hand-lab-skin.json) | 2,236 joint transforms, visual tracking loss and return | Synthetic motion in Lens Studio. Both mirrored meshes have closed, consistently wound surfaces. |
+| [XR Hands meshes](hand-skin.json) | 64,640 vertex comparisons across 40 poses. 1.25331 mm RMS from 21 input positions | CPU skinning against Unity BakeMesh, synthetic poses only |
+| [Simulator poses](hand-simulation.json) | 3,328 poses in 128 frames | Alignment of C# and JavaScript reconstruction |
+| [HandVisualizer](simulator/xr-hand-visualizer-clean.json) and [Gestures](simulator/xr-gestures-clean.json) | Stock sample launches and separate [visualizer](simulator/xr-hand-visualizer.json) and [gesture](simulator/xr-gestures.json) tracking runs | Unity XR Hands 1.10. [Hardware observations](device.md) cover different builds. |
 | [Curl and orientation](hand-shapes.json) | 6,400 values across 256 hand frames, zero decision differences | Synthetic poses, configured calibration and thresholds |
 | [Geometry](geometry.json) | 1,440 rays and 1,048 contact comparisons, no classification disagreements | Sampled supported shapes. Full dynamics can diverge. |
 | [Animation](animation.json) | 200 frames, including 40 blend frames, no state differences | Selected controller, parameters and tracks |
@@ -55,6 +59,14 @@ For a keyboard round trip, open Beacon Atlas in Play Mode with a **private** hos
 Open **Playground**. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
+
+## Original Unity scenes
+
+[Scene audits](sample-audits.json) record Edit Mode standalone diagnostics. The two XR Hands scenes also passed a simulator launch and a separate injected motion run. Four XRI scenes and the two 2D games still have blocking errors. Counts include each occurrence and are sensitive to traversal order, so removing one blocker can reveal more.
+
+Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
+
+The private imports were compared with the downloaded Asset Store archives using [verify-sample-import.py](../tools/verify-sample-import.py). The comparisons matched 449 of 453 and 949 of 959 asset payloads, including all inspected scripts, scenes and prefabs. Unity changed 12 materials and two URP settings across the two imports. The Gem Hunter Match test copy also required a Level1 build settings reference repair. No third-party project content is included in the SDK.
 
 ## Third-party trials
 

@@ -64,7 +64,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         return builder;
     }
     function texture(doc,id,item){
-        const pass=item.mat.mainPass;
+        const pass=item.pass||(item.pass=item.mat.mainPass);
         pass.baseTex=white;
         if(!id)return;
         const info=doc.textureInfo&&doc.textureInfo[id];
@@ -88,23 +88,27 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(t.asset)pass.baseTex=t.asset;
         else t.waiting.add(item);
     }
-    function applySurface(doc,item,part){
-        const variant=part.lit&&!part.transparent?'surface':part.texture||part.transparent?'decal':'flat';
+    function applySurface(doc,item,part,line=false){
+        const variant=line?'decal':part.lit&&!part.transparent?'surface':part.texture||part.transparent?'decal':'flat';
         const swap=variant!==item.variant;
         if(swap){
             item.variant=variant;
             if(!item.materials[variant])item.materials[variant]=script[variant].clone();
-            item.mat=item.materials[variant];
+            item.mat=item.materials[variant];item.pass=null;
             item.visual.mainMaterial=item.mat;
             item.last[0]=undefined;
         }
-        const pass=item.mat.mainPass;
+        const pass=item.pass||(item.pass=item.mat.mainPass);
         if(swap||item.tex!==part.texture){
             item.tex=part.texture;
             if(variant!=='flat')texture(doc,part.texture,item);
         }
         if(swap||item.alpha!==!!part.transparent||item.overlay!==!!part.overlay){
             item.alpha=!!part.transparent;item.overlay=!!part.overlay;
+            // Opaque URP materials can store zero alpha. The decal shader
+            // also serves textured opaque draws. Blending those at alpha
+            // zero writes invisible depth and cuts holes in later skins.
+            if(variant==='decal'&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
             pass.depthWrite=!item.alpha&&!item.overlay;
             pass.depthTest=!item.overlay;
         }
@@ -112,6 +116,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             if(swap||item.metallic!==part.metallic)pass.metallic=item.metallic=part.metallic;
             if(swap||item.roughness!==part.roughness)pass.roughness=item.roughness=part.roughness;
         }
+        if(line)return;
         const uv=part.uv;
         if(item.mesh!==part.mesh){
             item.mesh=part.mesh;item.uv=uv;item.dynamic=null;
@@ -136,6 +141,48 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 builder.updateMesh();
             }
         }
+    }
+    // Share a builder between frames of one line. A zero-length segment
+    // hides its renderer without replacing or leaking a mesh.
+    function lineSurface(state,item,n,part,eye){
+        const data=state.lines.geometry(n,eye);
+        if(!data)return false;
+        const b=item.ribbon||(item.ribbon=new MeshBuilder([
+            {name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]));
+        const topology=b.getIndicesCount()!==data.indices.length;
+        if(topology){
+            b.topology=MeshTopology.Triangles;b.indexType=MeshIndexType.UInt16;
+            if(b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
+        }
+        if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
+        b.appendVerticesInterleaved(data.vertices);
+        if(topology)b.appendIndices(data.indices);
+        if(topology&&!b.isValid())throw Error('Invalid line geometry');
+        b.updateMesh();
+        if(topology)item.visual.mesh=b.getMesh();
+        const l=n.line,tint=part.color;
+        if(!part.texture&&!l.tile){
+            if(item.gradientLine!==l||item.grad!==l.revision||!item.gradient){
+                item.gradientLine=l;item.grad=l.revision;
+                const ink=item.gradient||(item.gradient=ProceduralTextureProvider.createWithFormat(32,1,TextureFormat.RGBA8Unorm));
+                const pixels=new Uint8Array(128);
+                for(let i=0;i<32;i++){
+                    const c=ar(state.lines.tint(l,i/31));
+                    for(let j=0;j<4;j++)pixels[4*i+j]=Math.round(255*M.clamp(c[j]));
+                }
+                ink.control.setPixels(0,0,32,1,pixels);
+                item.mat.mainPass.baseTex=ink;
+                const sampler=item.mat.mainPass.samplers?.baseTex;
+                if(sampler)sampler.wrap=WrapMode.ClampToEdge;
+            }
+            item.mat.mainPass.baseColor=rgba(tint);
+        }else{
+            if(!part.texture)item.mat.mainPass.baseTex=white;
+            const c=state.lines.tint(l,.5);
+            item.mat.mainPass.baseColor=new vec4(tint.r*c.r,tint.g*c.g,tint.b*c.b,tint.a*c.a);
+            item.grad=-1;
+        }
+        return true;
     }
     function clipGraphic(doc,item,part,planes){
         if(!planes){
@@ -221,7 +268,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(last[0]===c.r&&last[1]===c.g&&last[2]===c.b&&last[3]===c.a)return false;
         last[0]=c.r;last[1]=c.g;last[2]=c.b;last[3]=c.a;return true;
     }
-    function update(e,n,enabled,doc){
+    function update(e,n,enabled,doc,state,eye){
         if(e.parent!==n.parent){
             e.obj.setParent(entries[n.parent]?entries[n.parent].obj:root);
             e.parent=n.parent;e.last=[];
@@ -239,14 +286,21 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(n.skin&&!e.skin){
             e.skin=e.obj.createComponent('Component.Skin');
             for(let i=0;i<n.skin.bones.length;i++){
-                const bone=entries[n.skin.bones[i]];
+                const bone=ensure(state,state.map[n.skin.bones[i]]);
                 if(!bone)throw Error('Missing bone '+i+' in '+n.name);
                 e.skin.setSkinBone('Joint'+i,bone.obj);
             }
         }
+        if(n.line&&!e.visuals.length)e.visuals.push({materials:Object.create(null),
+            visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],part=n.parts[i];
-            applySurface(doc,item,part);
+            applySurface(doc,item,part,!!n.line);
+            if(n.line){
+                if(order)item.visual.setRenderOrder(n.order);
+                item.visual.enabled=visible&&lineSurface(state,item,n,part,eye);
+                continue;
+            }
             if(e.skin&&item.skin!==e.skin){item.visual.setSkin(e.skin);item.skin=e.skin}
             if(order)item.visual.setRenderOrder(n.order);
             if(item.t&&n.ui&&n.ui.draw){
@@ -264,7 +318,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 if(changed(item.last,8,enabled))item.visual.enabled=enabled;
             }else if(vis)item.visual.enabled=visible;
             const tint=part.displayColor||part.color;
-            if(colorChanged(item.last,tint))item.mat.mainPass.baseColor=rgba(tint);
+            if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
         if(e.text){
             const ink=n.label.displayColor||n.label.color;
@@ -287,14 +341,39 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         if(e.audio)n.sound.playing=e.audio.isPlaying();
     }
+    // Dormant sample menus can contain thousands of graphics. Delay native
+    // allocation until first use. Keep parents and non-visible skin bones
+    // addressable even when they precede their renderer in a different tree.
+    function ensure(state,n){
+        if(!n||n.dead||n.prefab)return null;
+        if(entries[n.id])return entries[n.id];
+        const e=create(n,state.doc);
+        const parent=ensure(state,state.map[n.parent]);
+        if(parent)e.obj.setParent(parent.obj);
+        e.parent=n.parent;
+        if(!state.active(n)){e.obj.enabled=false;e.last[0]=false}
+        return e;
+    }
+    function object(id){
+        if(!world||!entries)return null;
+        const entry=ensure(world,world.map[id]);
+        return entry?entry.obj:null;
+    }
     function sync(state){
         if(state.doc.followCamera&&state.map[state.doc.camera]){
             const frame=state.world(state.map[state.doc.camera]),view=inv(frame.q);
             root.getTransform().setLocalPosition(xyz(add(scale(rotate(view,frame.p),-state.doc.scale),scale(vec(state.doc.offset),100))));
             root.getTransform().setLocalRotation(rot(view));
         }
-        for(const n of state.nodes)if(!n.dead&&!n.prefab&&!entries[n.id])create(n,state.doc);
-        for(const n of state.nodes)if(!n.dead&&!n.prefab)update(entries[n.id],n,state.active(n),state.doc);
+        for(const n of state.hidden)if(entries[n.id])update(entries[n.id],n,false,state.doc,state,null);
+        state.hidden.clear();
+        let eye=null;
+        for(const n of state.visible){
+            const e=ensure(state,n);
+            if(n.parent!==e.parent)ensure(state,state.map[n.parent]);
+            if(n.visible&&n.line&&!eye)eye=un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition()));
+            update(e,n,true,state.doc,state,eye);
+        }
     }
     function destroy(n){
         if(entries[n.id]){if(!isNull(entries[n.id].obj))entries[n.id].obj.destroy();delete entries[n.id]}
@@ -411,6 +490,17 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 stage.getTransform().setWorldRotation(viewer.getWorldRotation());
                 if(placementFrames>0)placementFrames--;
             }
+            if(world&&!bridge&&world.doc.xr&&world.doc.xr.trackedCamera!==undefined&&!world.doc.followCamera){
+                const view=world.map[world.doc.camera];
+                if(view&&world.active(view)){
+                    const t=root.getTransform(),viewer=camera.getTransform(),mode=world.doc.xr.trackedCamera;
+                    if(mode!==1)world.move(view,un(t.getInvertedWorldTransform().multiplyPoint(viewer.getWorldPosition())));
+                    if(mode!==2){
+                        const r=t.getWorldRotation().invert().multiply(viewer.getWorldRotation());
+                        world.turn(view,q(-r.x,-r.y,r.z,r.w));
+                    }
+                }
+            }
             if(tracking&&world)tracking.tick(getDeltaTime(),world.doc.xr);
             if(bridge)bridge.tick(getDeltaTime());
             else if(world){
@@ -428,7 +518,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     function startScene(){
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
-        global.PolySpecs={receive,submit,surface,recenter:()=>{placementFrames=1},object:id=>entries&&entries[id]?entries[id].obj:null};
+        global.PolySpecs={receive,submit,surface,recenter:()=>{placementFrames=1},object};
     }
     if(library)library.load().then(module=>{
         if(module.version===1)native=module;

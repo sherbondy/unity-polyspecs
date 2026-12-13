@@ -19,7 +19,7 @@ REQUIRED = {
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
               "Tools~/verify.cjs", "Tools~/relay.cjs", "Tools~/ws-LICENSE.txt", "Tools~/lan.js",
               "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
-              "Runtime~/liveHands.js", "Runtime~/live.js", "Runtime~/liveKeyboard.js", "Editor/LiveKeyboard.cs",
+              "Runtime~/lines.js", "Runtime~/xrRig.js", "Runtime~/liveHands.js", "Runtime~/live.js", "Runtime~/liveKeyboard.js", "Editor/LiveKeyboard.cs",
               "Runtime~/keyboard.js", "Runtime~/navigation.js", "Runtime~/textInput.js", "Runtime~/clipping.js", "Runtime~/scroll.js",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs"],

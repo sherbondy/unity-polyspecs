@@ -14,7 +14,7 @@ PS106:'Assign a material with a supported shader. The fallback is an unlit white
 PS110:'Convert a screen-space Canvas to world space and set its physical dimensions.',
 PS111:'Force a Canvas layout and check captured UI geometry. A missing mesh uses a quad and radial fill is captured at build time.',
 PS112:'Check the skinned renderer’s bones, bind poses and weights. Its captured pose is the fallback.',
-PS113:'The line uses captured geometry. Bake static paths or replace changing lines with transformed segments.',
+PS113:'Review line caps, corners, textures and gradients. The ribbon uses a single surface and supports Stretch or Tile UVs.',
 PS114:'The renderer lacks a visual binding. Use triangle meshes or supported sprites.',
 PS115:'Listen on the Unity host for audio in Play to Lens.',
 PS117:'Replace or bake the unsupported component named in the report.',
@@ -34,6 +34,7 @@ PS136:'Review simplified Animator transitions, layers and callbacks. Use direct 
 PS137:'Check diagonal poses. The 2D blend tree uses normalized distance weights.',
 PS138:'Use a clip event method with zero arguments or one supported float, int or string.',
 PS139:'The state has time but no usable tracks or events. Bind the clip to exported objects.',
+PS140:'Split the Line Renderer into segments with at most 16,384 points each.',
 PS200:'Repair a missing component script or remove the empty component.',
 PS201:'Choose Standalone to include gameplay. Geometry Only omits behaviours.',
 PS202:'Check the reported field and use a supported serialized type or a simpler reference.',
@@ -86,5 +87,9 @@ PS423:'Use a mapped Press, Hold or Tap interaction.',
 PS424:'Assign an InputActionAsset to PlayerInput.',
 PS425:'Use action callbacks for messages and check action map switching. Verify local multiplayer separately.',
 PS426:'Set Handedness to Left or Right on the XR Poke Interactor. Screen touch has no index joint.',
-PS427:'Assign the poke collider and threshold data on the XR Poke Filter.'
+PS427:'Assign the poke collider and threshold data on the XR Poke Filter.',
+PS428:'Use SPECS hand poses to drive objects outside the main camera. Check tracked pose drivers independently.',
+PS429:'Assign a renderer and XR Hand Tracking Events to the hand mesh controller.',
+PS430:'Give each starting member one group. Assign a unique exported interactor or nested group.',
+PS431:'Assign a Sphere Interaction Caster for near selection and a Curve Interaction Caster for far selection.'
 };

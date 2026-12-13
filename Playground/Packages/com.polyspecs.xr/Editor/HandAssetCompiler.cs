@@ -63,12 +63,41 @@ namespace PolySpecs.XR.Editor
 
         static bool CaptureHands(Component c,JObject node,SceneCompiler scene,string path)
         {
+            var full=c.GetType().FullName;
+            if(full=="UnityEngine.SpatialTracking.TrackedPoseDriver"||full=="UnityEngine.InputSystem.XR.TrackedPoseDriver"){
+                var xr=Xr(scene);
+                // Both TrackedPoseDriver implementations serialize RotationAndPosition,
+                // RotationOnly, PositionOnly in that order. Lens supplies the viewer.
+                using var serialized=new UnityEditor.SerializedObject(c);
+                int trackingType=serialized.FindProperty("m_TrackingType")?.intValue??0;
+                if(scene.Id(c.transform)!=(int?)scene.data["camera"]){
+                    if(!HandPoseDriver(c,node,scene,trackingType))
+                        scene.Report.Warn("PS428",path,"Tracked Pose Driver on a non-camera object needs a SPECS hand or pose source.");
+                }else if(scene.Standalone&&c is Behaviour driver&&driver.enabled)xr["trackedCamera"]=trackingType;
+                return true;
+            }
+            if(c is XRHandMeshController mesh){
+                if(!scene.Standalone)return true;
+                Xr(scene);
+                if(!mesh.handTrackingEvents||!mesh.handMeshRenderer){
+                    scene.Report.Error("PS429",path,"Assign a renderer and XR Hand Tracking Events to the mesh controller.");
+                    return true;
+                }
+                node["handMesh"]=new JObject{{"type",TypeKey(typeof(XRHandMeshController))},{"enabled",mesh.enabled},
+                    {"show",mesh.showMeshWhenTrackingIsAcquired},{"hide",mesh.hideMeshWhenTrackingIsLost},
+                    {"tracker",scene.Reference(mesh.handTrackingEvents,path+".handTrackingEvents")},
+                    {"renderer",scene.Reference(mesh.handMeshRenderer,path+".handMeshRenderer")}};
+                return true;
+            }
             if(c is XROrigin space)
             {
                 var xr=Xr(scene);
                 int id=scene.Id(space.Origin?space.Origin.transform:space.transform);
                 if(xr["space"]!=null)scene.Report.Warn("PS415",path,"Use one XR Origin per standalone scene.");
                 xr["space"]=id;
+                // Unity joints are relative to the XR tracking space under the
+                // floor offset. A PolyHands source may override this explicitly.
+                xr["trackingSpace"]=space.CameraFloorOffsetObject?scene.Id(space.CameraFloorOffsetObject.transform):id;
                 xr["head"]=space.Camera?scene.Id(space.Camera.transform):0;
                 node["xrSpace"]=true;
                 return true;

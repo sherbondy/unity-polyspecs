@@ -60,7 +60,12 @@ namespace PolySpecs.Editor
                     if((field.IsInitOnly||!serialized)&&!list&&!field.FieldType.IsValueType&&field.FieldType!=typeof(string))continue;
                     var at=path+"."+field.Name;
                     if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
-                    try{fields[field.Name]=Value(field.GetValue(instance),at,0);}
+                    try{
+                        var value=field.GetValue(instance);
+                        if(value is UnityEngine.Events.UnityEventBase signal)
+                            fields[field.Name]=new JObject{{"$event",Callbacks(at,signal,instance as UnityEngine.Object,field.Name)}};
+                        else fields[field.Name]=Value(value,at,0);
+                    }
                     catch(Exception ex){report.Error("PS202",at,ex.Message);}
                 }
             return fields;

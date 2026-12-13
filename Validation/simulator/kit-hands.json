@@ -1,0 +1,26 @@
+{
+  "label": "kit-hands",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "4924d8c4c3442629dd5b8da55b592702a4d1e1e4d75ecdb11db00e3d0eee4e3e",
+  "scriptSha256": "5cd516016d951f865f4c13521415bbb07756b05951520a66c32191d46d1b1403",
+  "packageBytes": 510594,
+  "signatureVerified": true,
+  "meshCount": 28,
+  "triangles": 21038,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 247,
+  "scripts": 10,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Hand Lab ready | 247 objects | 13 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 247 objects"
+  ]
+}

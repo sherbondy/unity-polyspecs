@@ -22,6 +22,7 @@ const notes={
     BeaconAtlas:'Find named stations in a scrollable directory and submit three-letter codes. This sample uses a uGUI InputField, ScrollRect, linked Scrollbar and ordinary buttons.',
     PlayToLens:'Run C# in Unity and send snapshots and deltas to a development Lens. Pairing data is private to a session. Switching transports requires a matching host.',
     SpecsInput:'Read one primary pointer and press state. Use SpatialInput when a left hand, right hand and touch must act independently.',
+    VisualSetup:'Create pointer graphics, joint markers and articulated hand meshes for a scene rig. Each installer returns a reference to the existing visual on repeated calls.',
     SpecsHandVisual:'Render XR Hands joints and the connecting bones. A missing joint hides every link that touches it. Estimated joints have a separate material.',
     SpecsFocus:'Use separate artwork for hover and press states on a 3D XRI target. Visual scale changes leave the target collider in place.',
     SpecsPointerVisual:'Render the hovered point and draw a beam from tracked tips during far interaction. A ring remains possible with aim-only data.',
@@ -40,6 +41,11 @@ const notes={
     PolySpecsWindow:'Open the Unity Editor panel for analysis, export, size inspection and live preview.'
 };
 const extra={
+    'VisualSetup.InstallSkin':'Create a 26-joint glove at the volume scale with XR Hands tracking, a skeleton driver and a mesh controller. Pass an existing folder under Assets to choose where Unity stores the mesh.',
+    'VisualSetup.InstallSkins':'Install both skinned hands on the active rig. The XR menu also exposes this action as Add hand meshes.',
+    'HandLab.skin':'Toggle both glove surfaces. Bones and Estimates are separate controls.',
+    'HandLab.leftSkin':'Root of the left XR Hands controller, skeleton and renderer.',
+    'HandLab.rightSkin':'Root of the right XR Hands controller, skeleton and renderer.',
     'BuildOptions.native':'Include the prebuilt Specs NDK module. Disable it to use the portable decoder.',
     'BuildOptions.packageId':'Lowercase reverse-DNS identifier with at least three segments. Each segment begins with a letter.',
     'BuildOptions.mode':'Defaults to Standalone. GeometryOnly drops gameplay. Live expects a paired session.',
@@ -50,7 +56,7 @@ const extra={
     'BuildOptions.warningsAsErrors':'Fail on reported warnings. Strict builds skip automatic texture retries.',
     'BuildOptions.extension':'Local JavaScript file declaring polyExtension. Review the code before including it.',
     'BuildOptions.textureLimit':'Maximum image dimension before encoding. Valid range is 32 to 2048 pixels.',
-    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.2.0.',
+    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.3.0.',
     'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
     'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
     'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',

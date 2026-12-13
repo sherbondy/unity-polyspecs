@@ -1,0 +1,234 @@
+// Optional XRI rig. A group owns at most one active interactor. Input poses
+// refer to the XR tracking space; casts and visual positions use world space.
+function polyXRRig(M,S){
+    const {v,add,sub,scale,dot,len,unit,copy,look,color}=M;
+    const groups=[],modalities=[],drivers=[],visuals=[];
+    const lists={interactionGroup:groups,modality:modalities,poseDriver:drivers,interactorVisual:visuals};
+    const live=c=>!!(c&&c.$enabled&&S.active(c.$node));
+    function attach(n,raw){
+        for(const key of ['sphereCaster','curveCaster',...Object.keys(lists)]){
+            const data=raw[key];if(!data)continue;
+            const c=n[key]=S.attach(n,data.type);
+            c.config=data;c.$enabled=data.enabled!==false;c.events=Object.create(null);
+            if(lists[key])lists[key].push(c);
+        }
+    }
+    function hydrate(n,remap){
+        const node=id=>S.map[remap&&remap[id]||id],g=n.interactionGroup,m=n.modality;
+        if(n.pointer){
+            const p=n.pointer;
+            p.nearCaster=node(p.config.nearCaster)?.sphereCaster;
+            p.farCaster=node(p.config.farCaster)?.curveCaster;
+        }
+        if(g){
+            g.items=[];g.overrides=[];g.active=null;
+            for(const [id,group] of g.config.members){
+                const member=node(id)?.[group?'interactionGroup':'pointer'];
+                if(!member||member.group||member===g)continue;
+                for(let p=g;p;p=p.group)if(p===member)throw Error('Cycle in XR interaction groups');
+                g.items.push(member);member.group=g;
+            }
+            for(const [from,to] of g.config.overrides||[]){
+                const a=node(from),b=node(to);
+                if(a&&b)g.overrides.push([a,b]);
+            }
+        }
+        if(m){
+            m.hands=m.config.hands.map(node);m.controllers=m.config.controllers.map(node);
+            m.state=-1;
+            for(const name of Object.keys(m.config.events||{}))
+                m.events[name]=S.listeners(m.config.events[name],remap);
+        }
+        const visual=n.interactorVisual;
+        if(visual){
+            visual.pointer=node(visual.config.pointer)?.pointer;
+            visual.target=node(visual.config.line);
+        }
+    }
+    function modalitiesChanged(initial=false){
+        for(const c of modalities){
+            if(!live(c))continue;
+            let state=0;
+            for(let i=0;i<2;i++){
+                const slot=S.spatial.slots[i+1];
+                if(slot.Tracked&&!slot.Canceled)state|=1<<i;
+            }
+            if(state===c.state)continue;
+            const old=c.state;c.state=state;
+            function show(n,on){
+                if(!n||n.dead||n===c.$node)return;
+                if(initial)S.rawActive(n,on);
+                else S.enable(n,on);
+            }
+            for(let i=0;i<2;i++){
+                const tracked=!!(state&(1<<i));
+                show(c.controllers[i],tracked&&!c.hands[i]);
+                show(c.hands[i],tracked);
+            }
+            if(old<=0&&state)S.signal(c,'trackedHandModeStarted');
+            else if(old>0&&!state)S.signal(c,'trackedHandModeEnded');
+        }
+    }
+    function pose(side,role){
+        if(!role)return null;
+        const raw=i=>S.spatial.pose(side,i);
+        if(role==='wrist')return raw(0);
+        if(role==='poke')return raw(10);
+        if(role==='grip')return raw(1);
+        if(role==='pinch'){
+            const a=raw(5),b=raw(10);
+            return a&&b?{position:scale(add(a.position,b.position),.5),rotation:b.rotation}:null;
+        }
+        const slot=S.spatial.slots[side];
+        return slot.Tracked?{position:slot.Ray.origin,rotation:look(slot.Ray.direction)}:null;
+    }
+    function poses(){
+        for(const c of drivers)if(live(c)){
+            const cfg=c.config,p=pose(cfg.source,cfg.position),r=pose(cfg.source,cfg.rotation);
+            if(p)S.move(c.$node,p.position);
+            if(r)S.turn(c.$node,r.rotation);
+        }
+    }
+    function near(p){return p.config.near!==false&&(!p.nearCaster||live(p.nearCaster))}
+    function far(p){return p.config.far!==false&&(!p.farCaster||live(p.farCaster))}
+    function owner(p){return live(p.group)?p.group:null}
+    function root(p){
+        let c=p;
+        while(owner(c))c=c.group;
+        return c;
+    }
+    function uiOrder(items){
+        if(!groups.length)return items;
+        const ordered=[],seen=new Set();
+        function walk(member){
+            if(member.items){if(live(member))for(const child of member.items)walk(child)}
+            else if(items.includes(member))ordered.push(member);
+        }
+        for(const p of items){
+            const top=root(p);
+            if(!seen.has(top)){seen.add(top);walk(top)}
+        }
+        return ordered;
+    }
+    function selected(member){
+        const p=member.active||member;
+        if(!live(p)||!p.config||p.items)return false;
+        if(p.config.socket)return !!(p.config.active&&p.selected);
+        const slot=S.spatial.slots[p.config.source];
+        return !!(slot&&slot.Tracked&&!slot.Canceled&&(p.selected||p.hovered&&
+            (p.selectGesture?p.selectGesture.recognized:slot.Held||slot.Down)));
+    }
+    function interact(pointers,run,cancel,canOverride){
+        const visited=new Set();
+        function visit(c,blocked){
+            if(!c.items){
+                c.blocked=blocked;
+                if(blocked)cancel(c);
+                else run(c);
+                return !blocked&&(c.selected||c.hovered||c.uiTarget)?c:null;
+            }
+            const items=c.items.slice();
+            const previous=c.active;
+            let preferred=previous&&items.find(child=>(child===previous||child.active===previous)&&selected(child));
+            const target=previous&&(previous.selected||previous.hovered);
+            if(!blocked&&target&&c.overrides.length){
+                const last=items.find(child=>child===previous||child.active===previous);
+                const preempt=items.find(child=>c.overrides.some(pair=>pair[0]===last?.$node&&pair[1]===child.$node)&&
+                    canOverride(child,target));
+                if(preempt){
+                    if(previous)cancel(previous);
+                    preferred=preempt;
+                }
+            }
+            if(preferred&&items[0]!==preferred)items.unshift(items.splice(items.indexOf(preferred),1)[0]);
+            let current=null;
+            for(const child of items){
+                if(child.$node.dead||owner(child)!==c)continue;
+                const hit=visit(child,blocked||!!current);
+                if(hit&&!current)current=hit;
+            }
+            c.active=current;
+            return current;
+        }
+        for(const p of pointers){
+            const top=root(p);
+            if(visited.has(top))continue;
+            visited.add(top);visit(top,false);
+        }
+    }
+    // Conservative advancement against the same oriented geometry as raycasts.
+    // A cone uses a radius that increases with distance. Always prefer a
+    // straight hit and never acquire a target behind a direct occluder.
+    function cast(p,ray,boxes){
+        const c=p.config,trigger=c.triggers??2;
+        const direct=S.physics.raycast(ray,c.distance,c.mask,trigger,boxes);
+        if(!c.cast||direct&&c.cast===2)return direct;
+        const slope=c.cast===2?Math.tan(Math.min(80,Math.max(0,c.coneAngle||0))*M.rad):0;
+        const radius=c.cast===1?Math.max(0,c.sphereRadius||0):0;
+        if(!radius&&!slope)return direct;
+        const dir=unit(ray.direction);
+        let best=direct,limit=best?best.distance:c.distance;
+        for(const b of boxes){
+            if(b.d2||!(c.mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||!trigger&&S.doc.queriesHitTriggers===false))continue;
+            const delta=sub(b.center,ray.origin),depth=dot(delta,dir),bound=len(b.h)+radius;
+            if(depth+bound<0||depth-bound>limit||len(sub(delta,scale(dir,depth)))>bound+limit*slope)continue;
+            let d=0;
+            for(let i=0;i<28&&d<=limit;i++){
+                const center=add(ray.origin,scale(dir,d)),point=S.physics.closest(b,center);
+                const gap=len(sub(center,point))-radius-slope*d;
+                if(gap<1e-5){
+                    if(d>0&&(!best||d<limit)){
+                        limit=d;best={point,distance:d,collider:b.source.component,normal:unit(sub(center,point))};
+                    }
+                    break;
+                }
+                d+=gap/(1+slope);
+            }
+        }
+        return best;
+    }
+    function draw(){
+        for(const visual of visuals){
+            const p=visual.pointer,n=visual.target;
+            if(!n||!n.line||n.dead)continue;
+            const slot=p&&S.spatial.slots[p.config.source];
+            const shown=live(visual)&&live(p)&&!p.blocked&&slot&&slot.Tracked&&!slot.Canceled&&!p.near&&!p.uiNear&&far(p);
+            if(!shown){n.visible=false;continue}
+            const cfg=visual.config,origin=slot.Ray.origin;
+            const aim=p.uiTarget?S.ui?.slots[p.config.source]?.hit?.point:p.hovered||p.selected?p.pose.position:null;
+            const max=cfg.length||p.config.distance||10;
+            const end=aim||add(origin,scale(slot.Ray.direction,cfg.extend?max:Math.min(max,cfg.rest??.3)));
+            const diff=sub(end,origin),span=Math.min(max,len(diff)),dir=unit(diff);
+            const start=Math.max(0,cfg.start||0),finish=span-Math.max(0,cfg.end||0);
+            if(finish<=start){n.visible=false;continue}
+            const line=n.line;
+            line.world=true;line.loop=false;line.localZ=false;
+            line.points=[add(origin,scale(dir,start)),add(origin,scale(dir,finish))];n.visible=true;
+            const key=p.uiTarget?(p.pressed?'press':'ui'):p.selected?'select':p.hovered?'hover':'idle';
+            if(key===visual.key)continue;
+            visual.key=key;
+            const style=cfg[key],base=n.raw.line;
+            line.colors=(style?.colors||base.colors).map(a=>color(...a));
+            line.widths=style?.widths||base.widths;
+            line.width=style?.widths?1:base.width;
+            line.revision++;
+        }
+    }
+    function deactivate(n,component){
+        const g=n.interactionGroup;
+        if(g&&(!component||component===g))g.active=null;
+        if(n.pointer)for(let group=n.pointer.group;group;group=group.group)
+            if(group.active===n.pointer)group.active=null;
+        if(n.modality&&(!component||n.modality===component))n.modality.state=-1;
+    }
+    function dispose(n){
+        for(const c of [n.pointer,n.interactionGroup])if(c){
+            if(c.group)c.group.items=c.group.items.filter(child=>child!==c);
+            if(c.items)for(const child of c.items)child.group=null;
+        }
+        for(const [key,items] of Object.entries(lists)){
+            const index=items.indexOf(n[key]);if(index>=0)items.splice(index,1);
+        }
+    }
+    return {attach,hydrate,modalitiesChanged,poses,near,far,uiOrder,interact,cast,draw,deactivate,dispose};
+}

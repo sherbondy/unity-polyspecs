@@ -170,15 +170,17 @@ export function catalogPages(page,index,kit){
     }
 }
 export function validation(){
-    const mode=data('play-mode'),stats=data('matrix').totals,raw=data('raw').totals,examples=data('behaviours').summary;
+    const audits=data('sample-audits'),mode=data('play-mode'),stats=data('matrix').totals,raw=data('raw').totals,examples=data('behaviours').summary;
     const results=[
-        ['SDK installation','3 local packages','Rebuilt Orbit Foundry and Beacon Atlas in a separate Unity project from the three released tarballs. Both signed packages passed verification and ran for 60 frames in Lens Studio with no warnings or errors.'],
+        ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas and Hand Lab in a separate Unity project from the three released tarballs. All three signed packages passed verification and ran for 60 frames in Lens Studio.'],
         ['Starter project','8 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
         ['Physical live session','Orbit Foundry, 3/3 in three grabs','The wearer reported responsive pointers and planet motion after local rendering. No instrumented latency figure.'],
         ['Synthetic motion','64 alternating poses','Lens Studio rendered fingertip and beam positions before a server response. Separate camera-space tests exercised 32 frames.'],
+        ['Hand Lab','2,236 positions','A Lens Studio replay checked all 26 joints, independent tracking loss and mesh visibility on return.'],
+        ['Unity hand rigs','64,640 vertex comparisons','Forty synthetic poses from the XR Hands sample. Estimating rotations from 21 positions gave 1.25 mm RMS error against Unity BakeMesh. This excludes sensor error.'],
         ['Hand shapes','6,400 comparisons','No decision differences in 256 synthetic hand frames with the tested calibration.'],
         ['Collisions','1,440 rays and 1,048 contacts','Matching decisions on sampled geometry. Dynamics can still diverge.'],
         ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
@@ -186,10 +188,14 @@ export function validation(){
     ];
     const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
     const body=heading(h,summary)+
-        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-beacon.json">Beacon Atlas</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a> and <a href="/reports/kit-hands.json">Hand Lab</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        <h2>XR Hands</h2><p>Inspect the <a href="/reports/hand-lab-skin.json">Hand Lab simulator trace</a>, <a href="/reports/hand-simulation.json">pose comparison</a> and <a href="/reports/hand-skin.json">skin comparison</a>. The original <a href="/reports/xr-hand-visualizer-clean.json">HandVisualizer</a> and <a href="/reports/xr-gestures-clean.json">Gestures</a> samples launched in the simulator. Separate runs replayed synthetic hand motion in <a href="/reports/xr-hand-visualizer.json">HandVisualizer</a> and <a href="/reports/xr-gestures.json">Gestures</a>. The full Gestures scene felt slow during a physical test.</p>
         <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. For each sample, a separate test ran 60 frames in the portable runtime and 60 frames in Lens Studio Simulator. The simulator uses the desktop library. See the <a href="/reports/live-ui.json">live keyboard check</a> and <a href="/reports/beacon-trace.json">standalone trace</a>. The package signature verifies integrity, and each test applies only to that build.</p>`+
         table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+
         `<p><a href="/reports/arcade.json">Download the recorded sizes and SHA-256 hashes</a>.</p>
+        <h2>Standalone scene analysis</h2><p>PolySpecs ${esc(audits.release)} inspected ${audits.rows.length} scenes in Unity ${esc(audits.unity)}. An error blocks export. Repeated diagnostics count separately, so one missing API can account for many errors. A zero still needs a playthrough. <a href="/reports/sample-audits.json">Inspect counts by diagnostic code</a>.</p>`+
+        table(['Sample','Scene','Errors','Warnings'],audits.rows.map(r=>[esc(r.sample),esc(r.scene),format(r.errors),format(r.warnings)]))+
+        `<p>The 2D projects used URP ${esc(audits.urp)}. Their scenes, prefabs and scripts matched the downloaded packages. Unity upgraded some material and pipeline settings. One build list reference to Level1 was repaired in the Gem Hunter Match test copy. Neither 2D game has passed a standalone build.</p>
         <h2>Upstream comparisons</h2><p>We surveyed ${survey.length} pinned repositories and indexed ${format(scenes.length)} serialized scenes. We selected a subset for isolated tests. No complete upstream game is certified by these tests.</p>`+
         table(['Test','Scale','What ran'],[
             ['Numeric fixtures',stats.fixtures+' from '+stats.projects+' projects','Serialized transforms, built-in geometry and physics values, assembled in isolation.'],

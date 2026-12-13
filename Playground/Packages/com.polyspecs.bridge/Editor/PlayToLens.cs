@@ -409,6 +409,8 @@ namespace PolySpecs.Editor
             readonly Mesh original;
             readonly SkinnedMeshRenderer skin;
             readonly SpriteRenderer sprite;
+            readonly LineRenderer line;
+            JObject lineState;
             readonly Image image;
             readonly Sprite source;
             readonly Dictionary<Sprite,int> sprites;
@@ -455,6 +457,7 @@ namespace PolySpecs.Editor
                 clip=t.GetComponent<RectMask2D>();mask=t.GetComponent<Mask>();
                 this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
+                line=renderer as LineRenderer;
                 sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.overrideSprite:null;
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
                 options.TryGetValue(id,out readOptions);
@@ -515,6 +518,10 @@ namespace PolySpecs.Editor
                 }
                 if(light&&(lightColor!=light.color||intensity!=light.intensity||lit!=light.enabled))
                 {lightColor=light.color;intensity=light.intensity;lit=light.enabled;dirty=true;}
+                if(line){
+                    var nextLine=SceneCompiler.LineState(line);
+                    if(!JToken.DeepEquals(lineState,nextLine)){lineState=nextLine;dirty=true;}
+                }
                 if(readOptions!=null){
                     var next=readOptions();
                     if(!JToken.DeepEquals(next,visualOptions)){visualOptions=next;dirty=true;}
@@ -525,7 +532,7 @@ namespace PolySpecs.Editor
                     sprite?new JArray(imageId,order):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
                         graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null):null,
-                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions);
+                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState);
             }
         }
     }

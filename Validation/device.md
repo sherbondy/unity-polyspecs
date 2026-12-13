@@ -10,6 +10,14 @@ The tester confirmed improved reliability and expected operation after the chang
 
 The [Simulator trace](simulator/world-hands.json) injects camera-local poses into both attachment hierarchies and verifies the rendered tip and beam bases while moving the camera. The [runtime tests](../tests/hand-visuals.test.mjs) exercise independently moving stages, camera transforms, native world rays, tracking loss and hands without joint data. See [the manual test](../Manual/Hands.md#acceptance-test-in-hand-lab).
 
+## December 2026 · XR Hands sample meshes
+
+The stock XR Hands 1.10 Gestures scene tracked both hands on SPECS but felt very slow to the wearer. HandVisualizer rendered at a more usable rate. Its first version showed a separate rendering defect. With open hands, the thumbs pulled away from the joint lines. During a fist the palm folded in and visible gaps opened.
+
+The corrected HandVisualizer **MeshOnly 03** build used the same two skinned meshes with the sample's debug joint display turned off. It reconstructed joint rotations from the 21 measured points, kept the palm frame independent of finger flexion and corrected alpha handling for opaque debug materials. The wearer reported that both hands looked right while spreading fingers, making fists, pinching and rolling wrists. The scene was sent with Preview Lens. The [simulator record](simulator/xr-hand-mesh-only.json) identifies the companion local build. No device frame times or physical distance errors were measured. The captures remain private.
+
+Later changes refine palm width, the roll of the little finger and thumb opposition. The [mesh comparison](hand-skin.json) measures synthetic Unity poses, including the effects of estimating five positions. The [simulator comparison](hand-simulation.json) checks whether Play Mode and Lens use consistent axes. Neither is a measurement of sensor accuracy.
+
 ## December 2026 · Play to Lens
 
 The [physical preview run](play-to-device.json) used a private host, Unity Play Mode and a temporary WSS tunnel with application encryption. Orbit Foundry mounted on the glasses, accepted hand input, showed the paths, reached 3/3 and reset. The tester reported pointer lag. On that network, the direct Wi-Fi path failed before the Mac received a TCP connection. The two local Studio clients had made the earlier "Paired" label misleading.

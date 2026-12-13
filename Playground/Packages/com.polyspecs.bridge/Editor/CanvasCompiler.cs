@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
     // anchored positions are evaluated in this coordinate system on SPECS.
     internal sealed partial class SceneCompiler
     {
-        internal JArray Callbacks(string path,UnityEventBase signal,Component owner=null,string field=null)
+        internal JArray Callbacks(string path,UnityEventBase signal,UnityEngine.Object owner=null,string field=null,string eventCode="PS219")
         {
             var output=new JArray();
             if(!Standalone||signal==null||signal.GetPersistentEventCount()==0)return output;
@@ -51,15 +51,19 @@ namespace PolySpecs.Editor
                 var action=argument==null?null:type.GetMethod(name,flags,null,new[]{argument},null);
                 if(action==null&&(mode<0||argument==null))action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
                 if(action==null||action.ReturnType!=typeof(void))
-                {report.Error("PS219",path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
+                {report.Error(eventCode,path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
                 var record=new JObject{{"target",Reference(target,path)},{"args",action.GetParameters().Length}};
                 if(constant!=null)record["constant"]=constant;
                 if(target is GameObject&&name=="SetActive"||target is Behaviour&&name=="set_enabled"||
                     target is Selectable&&name=="set_interactable"||
                     (target is Text||target is TMP_Text||target is InputField||target is TMP_InputField)&&name=="set_text")
                     record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
-                else if(target is MonoBehaviour&&type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")record["method"]=scripts.RegisterCallback(action);
-                else {report.Error("PS219",path,"Unsupported event target "+type.Name+"."+name);continue;}
+                else if(target is MonoBehaviour receiver&&((type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")||
+                    AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(receiver)).StartsWith("Assets/",StringComparison.Ordinal)))
+                    record["method"]=scripts.RegisterCallback(action);
+                else if(target is ScriptableObject data&&AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(data)).StartsWith("Assets/",StringComparison.Ordinal))
+                    record["method"]=scripts.RegisterCallback(action);
+                else {report.Error(eventCode,path,"Unsupported event target "+type.Name+"."+name);continue;}
                 output.Add(record);
             }
             return output;

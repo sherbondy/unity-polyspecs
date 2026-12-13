@@ -1,0 +1,27 @@
+{
+  "label": "hand-lab-skin",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.handlab",
+  "packageSha256": "0b1cc33e947d36e570ef1b15b6ea127a5b1491b467bbfa2a1b5e8d43201ae17f",
+  "scriptSha256": "2d0511fe44764ecad86783eefb37076f3be40a56d4969fac90e3ce164830d1cd",
+  "packageBytes": 516257,
+  "signatureVerified": true,
+  "meshCount": 28,
+  "triangles": 21038,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 247,
+  "scripts": 10,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Hand Lab ready | 247 objects | 13 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Hand Lab verified 2236 joint positions, glove loss + return, max 0.00001 cm PASS",
+    "60 frames | 247 objects"
+  ]
+}

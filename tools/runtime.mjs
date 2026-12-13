@@ -7,10 +7,10 @@ import {Script,createContext} from 'node:vm';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 export const pkg=resolve(root,'Playground/Packages/com.polyspecs.bridge');
-export const runtimeFiles=['math','codec','geometry','physics','visual','bindings','spatial','handshapes','interaction','input','clipping','scroll','textInput','navigation','ui','animator','engine'];
+export const runtimeFiles=['math','tracking','codec','geometry','physics','visual','lines','bindings','spatial','handshapes','xrRig','interaction','input','clipping','scroll','textInput','navigation','ui','animator','engine'];
 export const runtimeSource=runtimeFiles.map(name=>readFileSync(resolve(pkg,'Runtime~',name+'.js'),'utf8')).join('\n');
 const realm=createContext({}, {codeGeneration:{strings:false,wasm:false}});
-export const {polyMath,polyScene,polyDecode,polyClipMesh}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyClipMesh})',{filename:'PolySpecs.js'}).runInContext(realm);
+export const {polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose})',{filename:'PolySpecs.js'}).runInContext(realm);
 export const decode=def=>polyDecode(def,s=>Buffer.from(s,'base64'));
 export function loadExample(name) {
   const path=resolve(root,'Examples',name);

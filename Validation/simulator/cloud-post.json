@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.post",
-  "packageSha256": "2c49633318b1c4026b28ffd55d6a1e71bec8c3b1dc786571cccd68fbd7e73218",
-  "scriptSha256": "90d76d285259f039d6942e3fdb260a3acc25637a47845dbf492d374da6dd4818",
-  "packageBytes": 339456,
+  "packageSha256": "04661d5f7593da223034bf91c4ca093ec33c309e95713d657db297dda9e11fbf",
+  "scriptSha256": "7693e457d25c7ff3107c19ea84c14b7cb2b8d3c0f6cc9796bd2ef76c1259f419",
+  "packageBytes": 359133,
   "signatureVerified": true,
   "meshCount": 36,
   "triangles": 3392,
@@ -20,7 +20,7 @@
   "errors": 0,
   "checkpoints": [
     "Cloud Post ready | 138 objects | 18 meshes | 30 methods | NDK",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 138 objects"
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "reference": "HandSimulation.Submit (Unity) and polyHandPose (Lens runtime)",
+  "frames": 128,
+  "poses": 3328,
+  "maxMm": 0.0005988386992052768,
+  "maxDegrees": 0.0021400520660800576
+}
