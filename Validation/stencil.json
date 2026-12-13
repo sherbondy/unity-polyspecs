@@ -1,0 +1,9 @@
+{
+  "clipped" : 35,
+  "inside" : 12,
+  "mismatches" : 0,
+  "outside" : 23,
+  "probe" : "SpriteMask alpha cutoff, two sorting groups, visible inside and outside",
+  "runner" : "Unity Camera.Render against the Lens Studio Simulator game panel, 3 by 3 pixel averages",
+  "samples" : 70
+}

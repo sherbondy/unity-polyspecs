@@ -105,7 +105,7 @@ function polyTextInput(S,usable){
         c.anchor=c.edit.selectAll?0:c.value.length;c.focus=c.value.length;
         if(c.$type==='TMPro.TMP_InputField')S.signal(c,'onSelect',[c.value]);
         check();
-        if(session!==entry||!S.adapter.keyboard)return;
+        if(session!==entry||c.edit.hideKeyboard||!S.adapter.keyboard)return;
         const enqueue=(kind,value,start,end)=>{
             if(session!==entry)return;
             const q=entry.pending;
@@ -147,6 +147,11 @@ function polyTextInput(S,usable){
             case 'get_isFocused':return +focused(c);
             case 'ActivateInputField':case 'Select':return open(c);
             case 'DeactivateInputField':return close(c);
+            case 'ReleaseSelection':c.anchor=c.focus;push(c);return;
+            case 'get_resetOnDeActivation':return +(e.reset!==false);
+            case 'set_resetOnDeActivation':e.reset=!!a;return;
+            case 'get_shouldHideSoftKeyboard':return +!!e.hideKeyboard;
+            case 'set_shouldHideSoftKeyboard':e.hideKeyboard=!!a;return;
             case 'ForceLabelUpdate':return paint(c);
             case 'get_readOnly':return +e.readOnly;
             case 'set_readOnly':e.readOnly=!!a;check();return;
@@ -154,11 +159,11 @@ function polyTextInput(S,usable){
             case 'set_characterLimit':e.limit=Math.max(0,a|0);return;
             case 'get_textComponent':return S.component(at(e.label),c.$type==='TMPro.TMP_InputField'?'TMPro.TMP_Text':'UI.Text');
             case 'get_placeholder':return S.component(at(e.placeholder),'UI.Graphic');
-            case 'get_caretPosition':case 'get_selectionFocusPosition':return c.focus;
-            case 'get_selectionAnchorPosition':return c.anchor;
-            case 'set_caretPosition':c.anchor=c.focus=boundary(c.value,a);return push(c);
-            case 'set_selectionAnchorPosition':c.anchor=boundary(c.value,a);return push(c);
-            case 'set_selectionFocusPosition':c.focus=boundary(c.value,a);return push(c);
+            case 'get_stringPosition':case 'get_selectionStringFocusPosition':case 'get_caretPosition':case 'get_selectionFocusPosition':return c.focus;
+            case 'get_selectionStringAnchorPosition':case 'get_selectionAnchorPosition':return c.anchor;
+            case 'set_stringPosition':case 'set_caretPosition':c.anchor=c.focus=boundary(c.value,a);return push(c);
+            case 'set_selectionStringAnchorPosition':case 'set_selectionAnchorPosition':c.anchor=boundary(c.value,a);return push(c);
+            case 'set_selectionStringFocusPosition':case 'set_selectionFocusPosition':c.focus=boundary(c.value,a);return push(c);
             case 'MoveTextEnd':c.focus=c.value.length;if(!a)c.anchor=c.focus;return push(c);
             case 'MoveTextStart':c.focus=0;if(!a)c.anchor=0;return push(c);
             case 'get_onSubmit':case 'get_onEndEdit':case 'get_onSelect':case 'get_onDeselect':

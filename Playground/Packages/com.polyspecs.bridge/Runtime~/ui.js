@@ -14,6 +14,27 @@ function polyUI(M,S){
     const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
     const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
     const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local):null;
+    function image(n,initial=false){
+        const u=n.ui,p=n.parts?.[0];
+        if(!p||initial&&u.swapQuad!==undefined)return;
+        if(u.swapQuad!==undefined)p.mesh=u.swapQuad;
+        const sprite=S.visual.sprites[u.overrideSprite??u.sprite];
+        p.texture=sprite?.texture||null;
+        p.uv=sprite?.uv||null;
+        p.transparent=true;
+    }
+    const tints=['normalColor','highlightedColor','pressedColor','disabledColor','selectedColor'];
+    function colorBlock(c){
+        const k=c?.config.multiplier??1;
+        const cfg=c?.config;
+        const block={$struct:true,$type:'UI.ColorBlock',colorMultiplier:k,fadeDuration:cfg?.fade??.1};
+        const defaults=[1,.96,.78,.78,.96];
+        tints.forEach((key,i)=>{
+            const d=defaults[i],t=cfg?.colors?.[i];
+            block[key]=t?color(...t.map(x=>x/(k||1))):color(d,d,d,i===3?.5:1);
+        });
+        return block;
+    }
     function attach(n,raw){
         if(raw.interactor&&!raw.interactor.socket)interactors.push(n.pointer);
         if(navigation)navigation.attach(n,raw);
@@ -23,6 +44,7 @@ function polyUI(M,S){
         u.base=raw.ui.base||raw.rect;u.original=raw.rect;
         u.size=vec(u.size||[n.rect[2],n.rect[3]]);u.anchor=vec(u.anchor||[0,0]);
         u.pivot=vec(u.pivot||[.5,.5]);u.offset=sub(n.p,u.anchor);
+        if(S.layout)S.layout.attach(n);
         u.order=++order;
         if(u.scroll&&scrolling)scrolling.attach(n,u.scroll);
         if(u.mask&&clipping)clipping.attach(n,u);
@@ -35,9 +57,10 @@ function polyUI(M,S){
         if(u.ray!==undefined){
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
+        if(u.sprite!==undefined)image(n,true);
         if(u.control){
             const d=u.control,c=n.control=S.attach(n,d.type);
-            c.config=d;c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
+            c.config={...d};c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
             c.value=d.value;c.min=d.min;c.max=d.max;c.whole=d.whole;c.direction=d.direction||0;
             c.size=d.size||0;c.events=Object.create(null);c.options=d.options||null;
             c.onValueChanged={signals:c.events,key:'onValueChanged'};
@@ -56,11 +79,18 @@ function polyUI(M,S){
         const c=n.control;if(!c)return;
         for(const key of ['target','track','group','handle','fill','graphic','caption'])c[key]=map(c.config[key]);
         listeners(c,remap);
+        if(c.config.derived)c.derived=S.component(n,c.config.derived);
         if(text&&c.config.edit)text.setup(c,map);
         update(c);
     }
     function parentControl(n){
-        while(n){if(n.control)return n.control;n=at(n.parent)}
+        while(n){
+            if(n.control)return n.control;
+            // EventTrigger implements all pointer interfaces, even when
+            // a particular event has no configured listeners.
+            if(n.triggers?.some(c=>c.$enabled))return null;
+            n=at(n.parent);
+        }
         return null;
     }
     function allowed(n,key){
@@ -143,8 +173,8 @@ function polyUI(M,S){
         const n=c.$node,r=n.rect,h=r[3],base=c.config.panel;
         menu={owner:c,rows:[]};
         for(let i=0;i<c.options.length;i++){
-            const item=S.makeNode({name:'Option '+i,parent:n.id,p:[0,-h*(i+1),-.02],kind:'UI.Image',
-                order:25000+i*2,rect:r.slice(),ui:{ray:true,control:{type:'UI.Option'}},
+            const item=S.makeNode({name:'Option '+i,parent:n.id,layer:n.layer,p:[0,-h*(i+1),-.02],kind:'UI.Image',
+                order:25000+i*2,rect:r.slice(),ui:{ray:true,base:n.ui.toolkit?[-.5,-.5,1,1]:undefined,control:{type:'UI.Option'}},
                 parts:[{mesh:base,transparent:true,color:i===c.value?[.08,.35,.43,1]:[.1,.14,.2,1]}],
                 label:{text:c.options[i],size:Math.abs(h)*.41,color:[1,1,1,1]}});
             hydrate(item);
@@ -157,12 +187,16 @@ function polyUI(M,S){
             if(navigation)navigation.select(c);
             else text.open(c);
         }
-        else if(c.$type==='UI.Button')S.signal(c,'onClick');
+        else if(c.$type==='UI.Button'){
+            // A derived OnPointerClick has already run via EventSystem. Its
+            // base call controls if and when the ordinary onClick fires.
+            if(S.doc.types?.[c.config.derived]?.OnPointerClick==null)S.signal(c,'onClick');
+        }
         else if(c.$type==='UI.Toggle')set(c,!c.value);
         else if(c.options){if(menu&&menu.owner===c)hide();else show(c)}
         else if(c.owner){const owner=c.owner;hide();set(owner,c.index)}
     }
-    function local(n,point){const w=S.world(n);return div(rotate(inv(w.q),sub(point,w.p)),w.s)}
+    function local(n,point){const w=S.world(n);return w.nonuniform?S.project(n,point,true):div(rotate(inv(w.q),sub(point,w.p)),w.s)}
     function project(n,ray,tip){
         const w=S.world(n),normal=rotate(w.q,v(0,0,1));
         if(tip){
@@ -174,7 +208,10 @@ function polyUI(M,S){
         const d=dot(normal,sub(w.p,ray.origin))/denominator;
         return d<0?null:{point:add(ray.origin,scale(ray.direction,d)),depth:d};
     }
+    const panelOf=n=>(n.element||n.control?.owner?.$node.element)?.panel?.document;
     function trackedCanvas(n){
+        const panel=panelOf(n);
+        if(panel?.space&&S.doc.xr?.toolkit!==false&&panel.$node.target)return true;
         for(let t=n;t;t=at(t.parent)){
             if(t.ui&&t.ui.canvas){
                 if(t.ui.screen)return false;
@@ -194,6 +231,8 @@ function polyUI(M,S){
             if(trackedOnly&&!trackedCanvas(n))continue;
             const p=project(n,ray,tip);
             if(!p||p.depth>range+.00001)continue;
+            const filter=panelOf(n)?.space&&S.doc.panelInput;
+            if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||p.depth>filter.range))continue;
             const atPoint=local(n,p.point),r=n.rect;
             if(atPoint.x<r[0]||atPoint.y<r[1]||atPoint.x>=r[0]+r[2]||atPoint.y>=r[1]+r[3])continue;
             if(clipping&&!clipping.contains(n,p.point))continue;
@@ -221,7 +260,7 @@ function polyUI(M,S){
         return list;
     }
     function handler(nodes,name,control=false){
-        return nodes.find(n=>control&&n.control||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
+        return nodes.find(n=>control&&n.control||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
     }
     function route(n,name,data){if(n&&!n.dead)S.hook(n,name,[data])}
     function hoverPath(p,next){
@@ -337,7 +376,17 @@ function polyUI(M,S){
         let candidate=near||null;
         if(!near&&cfg.mode!==1&&cfg.mode!==3){
             candidate=hit(ray,null,cfg.distance||12,mask);
-            if(candidate&&candidate.depth>.0001&&S.physics.raycast(ray,candidate.depth-.0001,mask,2))candidate=null;
+            if(candidate&&candidate.depth>.0001){
+                // A world-space UIDocument's own interactable collider
+                // provides XRI focus. Ignore that collider only, even when
+                // it belongs to a grabbable parent Rigidbody. A closer prop
+                // still occludes the panel.
+                const doc=panelOf(candidate.n);
+                const owner=doc?.space&&S.doc.xr?.toolkit!==false&&doc.$node.target?doc.$node:null;
+                const blocked=owner?S.physics.cast(ray,candidate.depth-.0001,mask,2).some(hit=>hit.collider.$node!==owner):
+                    S.physics.raycast(ray,candidate.depth-.0001,mask,2);
+                if(blocked)candidate=null;
+            }
         }
         const target=candidate&&candidate.control;
         let poke=!!(near&&(cfg.poke!==false||cfg.mode===3)&&near.depth<=(cfg.pokeRadius??.008)*(p.poke?1.45:1));
@@ -416,6 +465,7 @@ function polyUI(M,S){
         }
     }
     function refresh(){
+        if(S.layout)S.layout.flush();
         if(navigation)navigation.check();
         if(text)text.check();
         if(scrolling)scrolling.layout();
@@ -453,6 +503,29 @@ function polyUI(M,S){
     }
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
+        if(type==='UI.ColorBlock'){
+            if(name==='get_defaultColorBlock')return colorBlock(null);
+            const key=name.slice(4);
+            if(name.startsWith('get_'))return copy(x[key]);
+            x[key]=copy(a);return;
+        }
+        if(name==='get_targetGraphic'||name==='get_image')return S.component(at(c.target),name==='get_image'?'UI.Image':'UI.Graphic');
+        if(name==='get_colors')return colorBlock(c);
+        if(name==='set_colors'){
+            c.config.fade=a.fadeDuration;c.config.multiplier=a.colorMultiplier;
+            c.config.colors=tints.map(key=>M.ar(a[key]).map(v=>v*a.colorMultiplier));
+            c.colorState=null;return;
+        }
+        if(type==='UI.Button'&&name==='OnPointerClick'){
+            if(c&&usable(c)&&!a?.button)S.signal(c,'onClick');
+            return;
+        }
+        if(type==='UI.Image'&&name.endsWith('prite')){
+            const key=name.slice(4);
+            if(name.startsWith('get_'))return S.visual.sprites[u[key]??u.sprite]||null;
+            u[key]=a?a.index:key==='sprite'?-1:null;
+            image(n);return;
+        }
         if(type==='UI.ScrollRect')return scrolling.call(x,name,a);
         if(type==='UI.RectMask2D'){
             if(name==='get_padding')return vec(u.mask.padding);

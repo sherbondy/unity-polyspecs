@@ -1,0 +1,26 @@
+{
+  "label": "highlights",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.highlights",
+  "packageSha256": "9a2568dcb8d1dbf8f488d6ce1c65710742e4a7c896095c72f9ee2c46ba9bb458",
+  "scriptSha256": "ffcbff42304ad1c58d7fcbf4ad4d4cc524d8297da3b4171245fe4f9939ae7676",
+  "packageBytes": 220389,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 0 methods | NDK",
+    "Depth, edge and five-digit hand mask PASS",
+    "60 frames | 2 objects"
+  ]
+}

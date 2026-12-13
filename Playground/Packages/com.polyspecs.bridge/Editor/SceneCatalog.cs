@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class SceneCompiler
+    {
+        readonly List<Scene> previewScenes=new List<Scene>();
+        readonly Dictionary<Scene,int> sceneIndices=new Dictionary<Scene,int>();
+        readonly Dictionary<Scene,Camera> sceneCameras=new Dictionary<Scene,Camera>();
+        readonly JArray catalog=new JArray();
+        int enabledCount;
+        bool Bundled=>options.includeBuildScenes||options.additionalScenes?.Length>0;
+
+        internal void Capture()
+        {
+            try{CaptureLoaded();}
+            finally{
+                ReleaseLayouts();
+                // Never change the user's active scene or close a scene they
+                // opened. Preview scenes are isolated read-only source copies.
+                for(int i=previewScenes.Count-1;i>=0;i--)
+                    if(previewScenes[i].IsValid())EditorSceneManager.ClosePreviewScene(previewScenes[i]);
+                previewScenes.Clear();
+            }
+        }
+        void CollectScenes(Scene active)
+        {
+            var paths=EditorBuildSettings.scenes.Where(item=>item.enabled).Select(item=>item.path).ToList();
+            enabledCount=paths.Count;
+            var first=paths.IndexOf(active.path);
+            if(first<0)first=Bundled?paths.Count:Math.Max(0,active.buildIndex);
+            sceneIndices[active]=first;
+            sceneCameras[active]=camera;
+            if(!Bundled)return;
+            if(!Standalone||EditorApplication.isPlayingOrWillChangePlaymode){
+                report.Error("PS227",active.name,"Compile additional scenes in Edit Mode with a standalone build.");return;
+            }
+            var requested=(options.includeBuildScenes?paths.ToArray():Array.Empty<string>())
+                .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+            if(requested.Length>64){report.Error("PS227",active.name,"Split the build into at most 64 additional scenes.");return;}
+            int next=Math.Max(paths.Count,first+1);
+            foreach(var path in requested)
+            {
+                if(string.IsNullOrWhiteSpace(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||
+                   path.Contains("\\")||path.Split('/').Any(k=>k==""||k=="."||k=="..")||
+                   !path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path)){
+                    report.Error("PS227",path??"Scene","Provide a Unity scene under Assets/ that exists in this project.");continue;
+                }
+                if(path==active.path)continue;
+                var open=SceneManager.GetSceneByPath(path);
+                if(open.IsValid()&&open.isDirty){
+                    report.Error("PS227",path,"Save the other open scene before including its on-disk copy.");continue;
+                }
+                var scene=EditorSceneManager.OpenPreviewScene(path);
+                previewScenes.Add(scene);
+                if(!scene.IsValid()||!scene.isLoaded){report.Error("PS227",path,"Could not open this scene for measurement.");continue;}
+                int index=paths.IndexOf(path);
+                sceneIndices[scene]=index<0?next++:index;
+                var roots=scene.GetRootGameObjects();
+                foreach(var root in roots)Visit(root.transform);
+                var cameras=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Where(c=>c.isActiveAndEnabled)
+                    .OrderByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth);
+                sceneCameras[scene]=cameras.FirstOrDefault();
+            }
+        }
+        float ScreenAspect(Camera source,PolyVolume spatial=null)
+        {
+            float fallback=source?source.aspect:1.5f;
+            if(spatial||source&&(!source.orthographic||source.targetTexture))return fallback;
+            if(options.displayAspect>0)return options.displayAspect;
+            // Batch Editor cameras inherit a placeholder Game view. Preserve an
+            // explicit camera ratio, otherwise use the project's player shape.
+            var view=Screen.width/(float)Mathf.Max(1,Screen.height);
+            if(source&&Mathf.Abs(fallback-view)>.001f)return fallback;
+            if(!source&&!sceneCameras.Values.Any(cam=>cam&&cam.orthographic))return fallback;
+            int w=PlayerSettings.defaultScreenWidth,h=PlayerSettings.defaultScreenHeight;
+            return w>0&&h>0?Mathf.Clamp(w/(float)h,.1f,10f):fallback;
+        }
+        void Placement(JObject entry,Scene scene,PolyVolume volume,Camera camera)
+        {
+            if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
+                report.Error("PS005",volume.name,"Choose positive physical scale and 15–120 simulation ticks per second.");
+            if(!camera)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
+            bool align=camera&&(!volume||volume.alignCamera);
+            float scale=volume?volume.centimetersPerUnit:100;
+            var origin=align?camera.transform.position:new Vector3(0,0,-200/scale);
+            var rotation=align?camera.transform.rotation:Quaternion.identity;
+            if(camera&&camera.orthographic&&align)
+            {
+                if(!volume){
+                    // Preserve the Unity camera's view. The board has its own
+                    // physical size, independent of the level extents.
+                    entry["display"]=true;
+                    data["hasDisplay"]=true;
+                    if(data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
+                    report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyVolume to place objects directly in the room.");
+                }else{
+                    float target=Mathf.Max(.01f,camera.orthographicSize)*3;
+                    origin=camera.transform.position+camera.transform.forward*(Mathf.Abs(Vector3.Dot(camera.transform.forward,-camera.transform.position))-target);
+                    report.Warn("PS003",camera.name,"PolyVolume places orthographic content directly in perspective space.");
+                }
+            }
+            if(align&&!volume&&!camera.orthographic&&!live){
+                float closest=float.PositiveInfinity;
+                foreach(var root in scene.GetRootGameObjects())
+                    foreach(var renderer in root.GetComponentsInChildren<Renderer>()){
+                        if(!renderer.enabled)continue;
+                        var box=renderer.bounds;
+                        var p=camera.transform.InverseTransformPoint(box.center);
+                        if(p.z<=0)continue;
+                        closest=Mathf.Min(closest,p.z-box.extents.magnitude);
+                    }
+                if(float.IsFinite(closest)&&closest>95){
+                    scale=Mathf.Max(.1f,200f/closest);
+                    report.Warn("PS150",camera.name,"Content outside the Lens camera range was scaled toward two meters. Add PolyVolume to set an explicit scale.");
+                }
+            }
+            if(volume&&!volume.alignCamera)origin=Vector3.zero;
+            entry["name"]=scene.name;entry["scale"]=scale;entry["offset"]=V(volume?volume.offset:Vector3.zero);
+            entry["followCamera"]=volume&&volume.followCamera&&align&&camera&&!camera.orthographic;
+            entry["followViewer"]=volume&&volume.followViewer;
+            entry["origin"]=V(origin);entry["rotation"]=V(rotation);
+            entry["dt"]=volume?1f/volume.ticksPerSecond:Time.fixedDeltaTime;
+            entry["camera"]=camera?Id(camera.transform):0;
+            entry["fov"]=camera?camera.fieldOfView:40f;
+            entry["aspect"]=ScreenAspect(camera,volume);
+            entry["ortho"]=camera&&camera.orthographic?camera.orthographicSize:0;
+        }
+        void SceneData(Scene first)
+        {
+            if(live||!Standalone||!Bundled&&!scripts.UsesScenes)return;
+            foreach(var scene in new[]{first}.Concat(previewScenes)){
+                if(!sceneIndices.TryGetValue(scene,out var index))continue;
+                var entry=new JObject{{"index",index},{"path",scene.path}};
+                if(scene==first){
+                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","camera","fov","aspect","ortho","display"})
+                        if(data[key]!=null)entry[key]=data[key];
+                }else{
+                    var volumes=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PolyVolume>())
+                        .Where(c=>c.enabled).ToArray();
+                    if(volumes.Length>1)report.Error("PS001",scene.name,"Only one active PolyVolume is allowed.");
+                    Placement(entry,scene,volumes.FirstOrDefault(),sceneCameras[scene]);
+                }
+                catalog.Add(entry);
+            }
+            if(scripts.LoadsScenes&&enabledCount>catalog.Count)
+                report.Warn("PS228",first.name,"Only bundled destinations can load. Include build scenes or provide additionalScenes before switching levels.");
+            data["scenes"]=catalog;
+        }
+    }
+}

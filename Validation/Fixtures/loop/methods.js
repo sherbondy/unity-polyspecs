@@ -1,0 +1,2 @@
+[function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"begins",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"begins",r1);r0=a[0];r1=1;R.set(r0,"busy",r1);return;},
+function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"ends",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"ends",r1);r0=a[0];r1=0;R.set(r0,"busy",r1);return;}]

@@ -1,0 +1,30 @@
+{
+  "label": "panels",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.panels",
+  "packageSha256": "035c1e686db964df994dae7012b4aa0b1e0d9cb0462f97437405eb3b7569044c",
+  "scriptSha256": "ef52ea9fef3bb594720f2045b934e43e4aeb9260cff1cabec316fb6e6a0384f2",
+  "packageBytes": 349987,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 2,
+  "methods": 8,
+  "diagnostics": [
+    "PS146",
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 8 methods | NDK | 22 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "World-space panels ray and poke PASS",
+    "60 frames | 33 objects"
+  ]
+}

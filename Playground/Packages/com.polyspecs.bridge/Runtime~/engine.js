@@ -1,6 +1,7 @@
 // The scene document is data only. The method table comes from the local
 // export, never from a preview socket. A tick budget catches runaway scripts.
 function polyScene(doc,program,adapter={},native=null) {
+    if(doc.scenes)doc={...doc};
     if(doc.v!==1)throw Error('PolySpecs protocol version mismatch');
     const M=polyMath();
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
@@ -10,19 +11,35 @@ function polyScene(doc,program,adapter={},native=null) {
         v,v2,q,color,clamp:M.clamp,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
         statics:Object.assign(Object.create(null),doc.statics),inbox:Object.create(null),
-        decode,makeNode,duplicate,dispose,enable,detach,childNodes,find,delay,coroutine,stopTasks,reset,receive};
+        decode,makeNode,loadNodes,prune,duplicate,dispose,enable,detach,childNodes,reorder,find,delay,coroutine,stopTasks,reset,receive};
     // Keep infrequent hierarchy changes off the fixed/render update path.
     // Sets retain creation order and tolerate additions during callbacks.
     const phases={FixedUpdate:new Set(),Update:new Set(),LateUpdate:new Set()};
     const scripted=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
-    const visible=new Set(),hidden=new Set();
+    let orderSerial=0,ordered=0;
+    const byOrder=(a,b)=>a.$order-b.$order||a.$serial-b.$serial;
+    function addScript(set,s){set.add(s);set.sorted=null}
+    function sequence(set){
+        if(!ordered)return set;
+        return set.sorted||(set.sorted=Array.from(set).sort(byOrder));
+    }
+    function phase(name){
+        for(const s of sequence(phases[name]))if(s.$enabled&&active(s.$node))invoke(s,name);
+    }
+    const visible=new Set(),hidden=new Set(),screens=new Set();
     let tree=0,removed=false,loading=true,stamp=0,reading=false;
     function rawActive(n,on){if(n.active!==!!on){n.active=!!on;tree++}}
     function indexVisibility(n,on){
         if(on){
             visible.add(n);hidden.delete(n);
         }else if(visible.delete(n)&&adapter.sync)hidden.add(n);
-        if(S.ui&&n.ui)S.ui.visibility(n,on);
+        if(S.ui&&n.ui){
+            S.ui.visibility(n,on);
+            if(S.layout&&n.layoutVisible!==on){
+                n.layoutVisible=on;
+                S.layout.mark(n);
+            }
+        }
     }
     // A hit-test or clipping pass reads a consistent hierarchy. Never carry
     // this shortcut past callbacks that can change a transform.
@@ -35,10 +52,20 @@ function polyScene(doc,program,adapter={},native=null) {
     const physics=polyPhysics(M,S);
     S.physics=physics;
     S.visual=polyVisual(M,S);
+    if(typeof polyInt64==='function')S.i64=polyInt64();
+    if(typeof polyCollections==='function')S.collections=polyCollections(M,S);
+    if(typeof polyValues==='function')S.values=polyValues(M,S);
+    if(typeof polyCurves==='function')S.curves=polyCurves(M,S);
+    if(typeof polyParticles==='function'&&doc.particles)S.particles=polyParticles(M,S);
     if(typeof polyLines==='function')S.lines=polyLines(M,S);
     S.primary=pointer;
-    let accumulator=0,initialFixed=true,depth=0,budget=100000,serial=1,paused=false,restarting=false;
-    let tasks=[],pending=[];
+    // Count emitted basic blocks, including calls. A large 2D board can
+    // legitimately use 300k blocks during a single match scan. Cap work
+    // across all callbacks, including nested calls and scene transitions.
+    const workLimit=1000000;
+    let accumulator=0,initialFixed=true,depth=0,budget=workLimit,serial=1,paused=false,restarting=false;
+    let tasks=[],pending=[],instance=0;
+    const routines=new Set();
     function reset(){restarting=true}
     // Never swallow platform limitations or the recursion / work budgets.
     function exception(value){
@@ -80,7 +107,7 @@ function polyScene(doc,program,adapter={},native=null) {
         let result;
         for(const entry of methods(fn)){
             const owner=entry.receiver;
-            if(owner&&owner.$node&&owner.$node.dead)continue;
+            if(entry.missing||owner&&owner.$node&&owner.$node.dead)continue;
             const list=owner?[owner]:[];
             const values=entry.constant!==undefined?[entry.constant]:entry.args!==0?args:[];
             if(entry.builtin)result=S.call(entry.builtin[0],entry.builtin[1],owner,values);
@@ -89,6 +116,7 @@ function polyScene(doc,program,adapter={},native=null) {
         return result;
     }
     function signal(source,key,args=[]){
+        if(source.element&&S.toolkit)S.toolkit.control(source,key,args);
         const list=source.events&&source.events[key];
         if(list)for(const entry of list.slice())broadcast(entry,args);
     }
@@ -100,21 +128,42 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!list[i].persistent&&(name==='RemoveAllListeners'||same(list[i],args[0])))list.splice(i,1);
     }
     Object.assign(S,{combine,broadcast,signal,listen});
+    function method(slot,receiver){
+        const obj=get(receiver);
+        if(obj==null)throw exception("Null reference in virtual call");
+        const id=hooks.$dispatch?.[slot]?.[obj.$type];
+        if(!Number.isInteger(id))throw Error('Unresolved dispatch slot '+slot+' for '+obj.$type);
+        return id;
+    }
     function make(type,id,args,next) {
         const obj=Object.create(null);obj.$type=type;obj.$next=next;
+        if(hooks.$structs?.[type])obj.$struct=true;
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
+        if(S.values?.has(type))return S.values.zero(type);
+        if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
         if(type==='Pose')return {position:v(),rotation:q(0,0,0,0)};
+        if(type==='Unity.Mathematics.float2')return v2();
+        if(type==='Unity.Mathematics.float3')return v();
+        if(type==='Unity.Mathematics.float4')return q(0,0,0,0);
         if(type==='Vector2')return v2();
         if(type==='Vector3')return v();
         if(type==='Quaternion')return q(0,0,0,0);
         if(type==='Color')return color(0,0,0,0);
+        if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
+        if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type==='Keyframe'||type==='GradientAlphaKey'||type==='GradientColorKey')return S.curves.zero(type);
         return Object.create(null);
     }
     function get(x){return x&&x.$ref?x.owner[x.key]:x}
     function set(owner,key,value){if(!owner)throw Error('Null reference at '+key);owner[key]=copy(value)}
-    function ref(owner,key){return {$ref:true,owner,key}}
+    function ref(owner,key,fallback){
+        if(owner==null)throw exception('Null reference at '+key);
+        if(fallback!==undefined&&!own(owner,key))owner[key]=fallback;
+        return {$ref:true,owner,key};
+    }
     function write(r,value){if(!r||!r.$ref)throw Error('Expected reference');set(r.owner,r.key,value)}
     function field(owner,key,fallback){if(!owner)throw Error('Null reference at '+key);return own(owner,key)?copy(owner[key]):fallback}
     function own(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
@@ -135,27 +184,72 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function at(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return copy(arr[k])}
     function put(arr,k,value){at(arr,k);arr[k]=copy(value)}
-    function as(obj,type){return !obj?null:obj.$type===type||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
+    S.release=target=>{
+        const x=get(target),id=hooks.$dispose?.[x?.$type];
+        if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$pool)return S.collections.pool(x.$type,'Dispose',x,[]);
+        if(x?.$tween&&S.reactive)return S.reactive.complete(x);
+        if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
+        throw Error('No compiled Dispose method for '+(x?.$type||'null'));
+    };
+    function matches(obj,type){return type==='System.IDisposable'&&obj.$enumerator||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
+    function as(obj,type){return !obj?null:matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
         return table&&own(table,key)?table[key]:String(key);
     }
-    Object.assign(S,{exception,catchable,enumName,step,run,make,zero,truth,divide,initializeArray,get,set,ref,write,field,array,at,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,enumName,step,run,method,matches,make,zero,truth,divide,initializeArray,get,set,ref,write,field,array,at,put,as,val:copy,call:polyBindings(M,S)});
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
     if(typeof polyXRRig!=='undefined'&&S.spatial&&doc.xr.rig)S.rig=polyXRRig(M,S);
     if(typeof polyInteraction!=='undefined'&&S.spatial)S.interaction=polyInteraction(M,S);
+    if(typeof polyLibraries!=='undefined'&&doc.libraries)S.libraries=polyLibraries(M,S);
+    if(typeof polyGrid!=='undefined'&&doc.grid)S.grid=polyGrid(M,S);
+    if(typeof polyTiles!=='undefined'&&doc.tiles)S.tiles=polyTiles(M,S);
+    if(typeof polyIK!=='undefined'&&doc.ik)S.ik=polyIK(M,S);
+    if(typeof polyStorage!=='undefined'&&doc.storage)S.storage=polyStorage(M,S);
+    if(typeof polyPixels!=='undefined'&&doc.pixels)S.pixels=polyPixels(M,S);
+    if(typeof polyGraphs!=='undefined'&&doc.graphs)S.graphs=polyGraphs(M,S);
+    if(typeof polyCinema!=='undefined'&&doc.cinema)S.cinema=polyCinema(M,S);
+    if(typeof polyLights!=='undefined'&&doc.light2D)S.light2D=polyLights(M,S);
+    if(typeof polySorting!=='undefined'&&doc.sorting)S.sorting=polySorting(M,S);
+    if(typeof polyConstraints!=='undefined'&&doc.constraints)S.constraints=polyConstraints(M,S);
+    if(typeof polyLocomotion!=='undefined'&&doc.locomotion)S.locomotion=polyLocomotion(M,S);
+    if(typeof polyReactive!=='undefined'&&doc.reactive)S.reactive=polyReactive(M,S);
+    if(typeof polyXRFeedback!=='undefined'&&doc.feedback)S.feedback=polyXRFeedback(M,S);
+    if(typeof polyXRReaders!=='undefined'&&doc.readers)S.readers=polyXRReaders(M,S);
+    if(typeof polyCharacters!=='undefined'&&doc.characters)S.characters=polyCharacters(M,S);
+    if(typeof polyMovement!=='undefined'&&doc.movement)S.movement=polyMovement(M,S);
+    if(typeof polyMorphs!=='undefined'&&doc.morphs)S.morphs=polyMorphs(M,S);
+    if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
+    if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
+    if(typeof polyVideo!=='undefined'&&doc.video)S.video=polyVideo(M,S);
+    if(typeof polyLayout!=='undefined'&&doc.layout)S.layout=polyLayout(M,S);
+    if(typeof polyParticleApi!=='undefined'&&doc.particleApi)S.particleApi=polyParticleApi(M,S);
+    if(typeof polySlices!=='undefined'&&doc.slices)S.slices=polySlices(M,S);
+    if(typeof polySpriteMasks!=='undefined'&&doc.spriteMasks)S.spriteMasks=polySpriteMasks(M,S);
+    if(typeof polyTileCollision!=='undefined'&&doc.tileCollision)S.tileCollision=polyTileCollision(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
+    if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
+    if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
+    if(typeof polyScreenPad==='function'&&doc.panelInput)S.panel=polyScreenPad(M,S);
     if(typeof polyActions!=='undefined'&&doc.input)S.actions=polyActions(M,S);
+    if(doc.scenes&&typeof polyScenes==='function'){
+        S.scenes=polyScenes(M,S);
+        // Reserve authored IDs for as-yet unloaded scenes.
+        for(const raw of doc.nodes)serial=Math.max(serial,raw.id+1);
+    }
     const records=doc.assets||[];
+    const mixers=(doc.mixers||[]).map(m=>({$asset:true,$type:'Audio.AudioMixer',name:m.name,defaults:m.values,
+        values:Object.assign(Object.create(null),m.values)}));
     const assets=records.map(a=>Object.assign(Object.create(null),{$asset:true,$type:a.type,name:a.name}));
     S.assets=assets;
     function copyAsset(original){
         if(original.$dead)throw Error('Cannot clone destroyed asset');
         const clone=Object.assign(Object.create(null),{$asset:true,$type:original.$type,name:original.name+'(Clone)',$clone:true});
         const copyValue=item=>{
-            if(!item||typeof item!=='object'||item.$node||item.$asset||item.$type)return item;
+            if(!item||typeof item!=='object'||item.$node||item.$asset||item.$type&&!item.$struct)return item;
             if(Array.isArray(item))return item.map(copyValue);
             const result=Object.create(null);
             for(const key of Object.keys(item))result[key]=copyValue(item[key]);
@@ -176,6 +270,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function listeners(list,remap){
         return list.map(e=>{
             const entry={receiver:decode(e.target,remap),id:e.method,persistent:true,args:e.args,builtin:e.builtin};
+            if(e.target&&!entry.receiver)entry.missing=true;
             if(own(e,'constant'))entry.constant=decode(e.constant,remap);
             return entry;
         });
@@ -183,13 +278,20 @@ function polyScene(doc,program,adapter={},native=null) {
     S.listeners=listeners;
     function decode(value,remap) {
         if(value===null||typeof value!=='object')return value;
+        if(value.$mixer!==undefined)return mixers[value.$mixer];
         if(value.$asset!==undefined)return assets[value.$asset];
+        if(value.$curve||value.$gradient)return S.curves.decode(value);
+        if(value.$particle||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
         if(value.$event)return {signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
         if(value.$action!==undefined)return S.actions.at(value.$action);
+        if(value.$i64)return S.i64.make(value.$i64[0],value.$i64[1]);
+        if(value.$collection)return S.collections.create(value.$collection,decode(value.items,remap),true);
+        if(value.$value)return S.values.decode(value.$value,value.data);
         if(value.$v)return vec(value.$v);
         if(value.$c)return color(...value.$c);
         if(value.$id!==undefined){
             const node=map[remap&&remap[value.$id]||value.$id];
+            if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
             if(value.$gesture!==undefined&&node&&node.gestures)return node.gestures[value.$gesture]||null;
             if(value.$shape!==undefined&&node&&node.shapes&&node.shapes[value.$shape])return node.shapes[value.$shape].component;
             return component(node,value.kind);
@@ -197,12 +299,40 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
-        if(value.$sound)return value.$sound;
+        if(value.$sound!==undefined)return value.$sound;
         if(Array.isArray(value))return value.map(x=>decode(x,remap));
         const result=Object.create(null);
+        const schema=value.$type&&hooks.$data?.[value.$type];
+        if(schema?.ctor!=null){
+            result.$type=value.$type;
+            run(schema.ctor,[result]);
+        }
         for(const k of Object.keys(value))result[k]=decode(value[k],remap);
+        if(schema?.$after!=null)run(schema.$after,[result]);
         return result;
     }
+    // Repeated rotation and nonuniform scale can shear the world basis.
+    // Compose local transforms directly for points, vectors and matrices.
+    function project(n,p,inverse=false,vector=false,depth=0){
+        if(depth>128)throw Error('Scene hierarchy depth or cycle');
+        const parent=map[n.parent];
+        if(inverse){
+            if(parent)p=project(parent,p,true,vector,depth+1);
+            return div(rotate(inv(n.q),vector?p:sub(p,n.p)),n.s);
+        }
+        p=rotate(n.q,mul(n.s,p));
+        if(!vector)p=add(n.p,p);
+        return parent?project(parent,p,false,vector,depth+1):p;
+    }
+    S.project=project;
+    // A reflection in an ancestor reverses rotations about the other axes.
+    // Conjugating by the parent's scale signs is its own inverse.
+    function relativeRotation(s,r){
+        if(s.x>=0&&s.y>=0&&s.z>=0)return r;
+        const x=s.x<0?-1:1,y=s.y<0?-1:1,z=s.z<0?-1:1;
+        return q(r.x*y*z,r.y*x*z,r.z*x*y,r.w);
+    }
+    S.relativeRotation=relativeRotation;
     function world(n,level=0) {
         if(level>128)throw Error('Scene hierarchy depth or cycle');
         if(reading&&n.stamp===stamp)return n.worldCache.value;
@@ -215,16 +345,20 @@ function polyScene(doc,program,adapter={},native=null) {
         if(c&&c.parent===w&&c.px===p.x&&c.py===p.y&&c.pz===p.z&&
             c.qx===q.x&&c.qy===q.y&&c.qz===q.z&&c.qw===q.w&&
             c.sx===s.x&&c.sy===s.y&&c.sz===s.z)return c.value;
-        const value=w?{p:add(w.p,rotate(w.q,mul(w.s,p))),q:product(w.q,q),s:mul(w.s,s)}:
+        const value=w?{p:w.nonuniform?project(parent,p):add(w.p,rotate(w.q,mul(w.s,p))),q:product(w.q,relativeRotation(w.s,q)),s:mul(w.s,s)}:
             {p:copy(p),q:copy(q),s:copy(s)};
+        if(w?.nonuniform||s.x!==s.y||s.x!==s.z)value.nonuniform=true;
         n.worldCache={parent:w,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z,value};
         return value;
     }
     function move(n,p){
         if(!map[n.parent]){n.p=copy(p);return}
-        const w=world(map[n.parent]);n.p=div(rotate(inv(w.q),sub(p,w.p)),w.s);
+        n.p=project(map[n.parent],p,true);
     }
-    function turn(n,q){n.q=map[n.parent]?product(inv(world(map[n.parent]).q),q):copy(q)}
+    function turn(n,q){
+        const parent=map[n.parent],w=parent&&world(parent);
+        n.q=w?relativeRotation(w.s,product(inv(w.q),q)):copy(q);
+    }
     function active(n){
         if(!n)return true;
         if(n.treeVersion===tree)return n.on;
@@ -251,6 +385,26 @@ function polyScene(doc,program,adapter={},native=null) {
         bucket.delete(n);if(!bucket.size)children.delete(n.parent);
     }
     function childNodes(n){return Array.from(children.get(n.id)||[])}
+    function reorder(n,index){
+        const root=!n.parent;
+        const list=root?nodes.filter(p=>!p.parent&&!p.prefab&&!p.generated&&!p.dead):childNodes(map[n.parent]);
+        const i=list.indexOf(n);
+        if(i<0)return;
+        index=M.clamp(index,0,list.length-1);
+        if(index===i)return;
+        list.splice(i,1);
+        list.splice(index,0,n);
+        if(root){
+            let k=0;
+            for(let j=0;j<nodes.length;j++){
+                const p=nodes[j];
+                if(!p.parent&&!p.prefab&&!p.generated&&!p.dead)nodes[j]=list[k++];
+            }
+        }else{
+            children.set(n.parent,new Set(list));
+            if(S.layout)S.layout.mark(n);
+        }
+    }
     function find(path,root=null) {
         const parts=path.split('/').filter(Boolean);
         for(const part of parts) {
@@ -262,9 +416,17 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function component(n,type){
         if(!n||n.dead)return null;
-        if(type==='RectTransform')type='Transform';
+        if(type==='Unity.Cinemachine.CinemachineVirtualCameraBase'||type==='Unity.Cinemachine.ICinemachineCamera')return n.cameraRig?.virtual||null;
+        if(type==='U2D.IK.Solver2D')return n.ikSolver||null;
+        if(type==='GridLayout')return n.grid||n.tilemap||null;
+        if(type==='RectTransform'){
+            if(!n.raw.rect&&!n.rect)return null;
+            type='Transform';
+        }
+        if(type==='UI.LayoutGroup')return n.layout?.group||null;
+        if(type==='UI.HorizontalOrVerticalLayoutGroup')return n.layout?.group?.axis<2?n.layout.group:null;
         if(type==='Renderer'){
-            if(n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SkinnedMeshRenderer'&&n.kind!=='LineRenderer')return null;
+            if(n.kind!=='Tilemaps.TilemapRenderer'&&n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SpriteMask'&&n.kind!=='SkinnedMeshRenderer'&&n.kind!=='LineRenderer'&&n.kind!=='VFX.VFXRenderer'&&n.kind!=='ParticleSystemRenderer')return null;
             type=n.kind;
         }
         if(type==='UI.Selectable')return n.control||null;
@@ -273,13 +435,17 @@ function polyScene(doc,program,adapter={},native=null) {
             type=n.kind;
         }
         if(type==='TMPro.TextMeshProUGUI'||type==='TMPro.TextMeshPro')type='TMPro.TMP_Text';
+        if(type==='CharacterController')return n.character||null;
         if(n.shapes&&type&&type.includes('Collider')){
             const hit=n.shapes.find(c=>c.kind===type||(c.d2?'Collider2D':'Collider')===type);
             return hit?hit.component:null;
         }
         if(!type)return null;
+        if(type==='XR.Interaction.Toolkit.Locomotion.LocomotionProvider')return n.motion?.find(c=>c.locomotionState!==undefined)||null;
+        if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.BaseTeleportationInteractable')return n.target?.config.teleport?n.target:null;
+        if(type==='Animations.IConstraint')return n.constraints?.[0]||null;
         if(S.interaction&&S.interaction.component(n,type))return S.interaction.component(n,type);
-        return n.components[type]||null;
+        return n.components[type]||n.scripts?.find(s=>matches(s,type))||null;
     }
     function attach(n,type) {
         const c=Object.create(null);c.$node=n;c.$type=type;c.$enabled=true;n.components[type]=c;return c;
@@ -294,6 +460,12 @@ function polyScene(doc,program,adapter={},native=null) {
             raw.sphere?'SphereCollider':raw.capsule!==undefined?'CapsuleCollider':'BoxCollider');
         const c=value.component=Object.create(null);
         c.$node=n;c.$type=value.kind;c.shape=value;c.$enabled=!!value.enabled;
+        if(c.$type==='CharacterController'){
+            n.character=c;
+            c.velocity=v();c.collisionFlags=0;c.fall=0;
+            for(const [key,initial] of Object.entries({slopeLimit:45,stepOffset:.3,skinWidth:.08,minMoveDistance:0,
+                enableOverlapRecovery:true,detectCollisions:true}))if(value[key]===undefined)value[key]=initial;
+        }
         list.push(value);
         return c;
     }
@@ -302,53 +474,104 @@ function polyScene(doc,program,adapter={},native=null) {
         const id=raw.id!==undefined?raw.id:serial++;
         if(id===0||map[id]||nodes.length>=16384)throw Error('Invalid or duplicate object id '+id);
         serial=Math.max(serial,id+1);
-        const n={id,parent:raw.parent||0,name:raw.name||'GameObject',tag:raw.tag||'Untagged',layer:raw.layer||0,
+        const n={id,instance:++instance,generated:!!raw.generated,parent:raw.parent||0,name:raw.name||'GameObject',tag:raw.tag||'Untagged',layer:raw.layer||0,
             p:vec(raw.p||[0,0,0]),q:vec(raw.q||[0,0,0,1]),s:vec(raw.s||[1,1,1]),
+            sortLayer:raw.sortLayer||0,sortPivot:!!raw.sortPivot,
             active:raw.active!==false,visible:raw.visible!==false,kind:raw.kind,rect:raw.rect,order:raw.order||0,
             prefab:!!raw.prefab,components:Object.create(null),scripts:[],raw,flipX:raw.flipX,flipY:raw.flipY};
+        if(S.scenes)n.destination=S.scenes.destination();
         nodes.push(n);map[id]=n;link(n);tree++;
         if(raw.clip)clips.add(n);
         if(raw.animator)animated.add(n);
         if(raw.body)physical.add(n);
         attach(n,'GameObject');attach(n,'Transform');
-        if(raw.camera)attach(n,'Camera');
+        if(raw.sortingGroup)S.sorting.attach(n,raw.sortingGroup);
+        if(raw.light2D)S.light2D.attach(n,raw.light2D);
+        if(raw.cameraRig)S.cinema.attach(n,raw);
+        if(raw.constraints)S.constraints.attach(n,raw.constraints);
+        if(raw.ikManager||raw.ikSolver)S.ik.attach(n,raw);
+        if(raw.grid)S.grid.attach(n,raw.grid);
+        if(raw.tiles)S.tiles.attach(n,raw.tiles);
+        if(raw.camera){
+            const camera=attach(n,'Camera');
+            n.projection=Object.assign({aspect:doc.aspect||1.5,fov:doc.fov||40,ortho:!!doc.ortho,size:doc.ortho||5,
+                near:.3,far:1000,mask:-1,clear:[0,0,0,0]},raw.projection);
+            camera.$enabled=n.projection.enabled!==false;
+        }
+        if(raw.screenCanvas)screens.add(n);
         if(raw.skin)n.skin=raw.skin;
         if(raw.parts)n.parts=raw.parts.map(p=>Object.assign({},p,{color:color(...p.color)}));
         S.visual.init(n,raw);
+        if(raw.morph&&S.morphs)S.morphs.attach(n,raw.morph);
+        if(raw.meshInfo)n.meshInfo={$type:'Mesh',...raw.meshInfo,names:[],frames:[]};
+        if(S.libraries)S.libraries.attach(n,raw);
         if(raw.line)S.lines.load(n,raw.line);
         if(raw.label)n.label=Object.assign({},raw.label,{color:color(...raw.label.color)});
         if(raw.kind)attach(n,raw.kind);
+        if(S.spriteMasks)S.spriteMasks.attach(n,raw);
+        if(raw.particles)S.particles.attach(n,raw.particles);
+        if(raw.graph)S.graphs.attach(n,raw.graph);
+        if(raw.video)S.video.attach(n,raw.video);
         if(raw.animator&&S.animation)S.animation.attach(n,raw.animator);
+        if(raw.triggers)n.triggers=raw.triggers.map((raw,i)=>{
+            const type='EventSystems.EventTrigger';
+            const c=i?{$type:type,$node:n}:attach(n,type);
+            c.$enabled=raw.enabled!==false;c.events=Object.create(null);
+            return c;
+        });
         if(raw.button!==undefined){attach(n,'UI.Button');n.button=raw.button}
         if(raw.light){attach(n,'Light');n.light=Object.assign({},raw.light,{color:color(...raw.light.color)})}
-        if(raw.sound){attach(n,'AudioSource');n.sound=Object.assign({playing:false},raw.sound)}
+        if(raw.sound){attach(n,'AudioSource');n.sound=Object.assign({playing:false,spatialBlend:0},raw.sound,{mixer:decode(raw.sound.mixer)})}
         if(raw.body){
             attach(n,raw.body.d2?'Rigidbody2D':'Rigidbody');
             n.body=Object.assign({velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0},raw.body);
         }
         for(const data of raw.shapes||[])addShape(n,data);
         if(S.interaction)S.interaction.attach(n,raw);
+        if(S.locomotion)S.locomotion.attach(n,raw);
         if(S.rig)S.rig.attach(n,raw);
         if(S.actions)S.actions.attach(n,raw);
         if(S.ui)S.ui.attach(n,raw);
+        if(raw.responses)S.affordances.attach(n,raw.responses);
+        if(raw.document)S.toolkit.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts){
-            const script=attach(n,record.type);script.$enabled=record.enabled;
-            n.scripts.push(script);scripted.add(n);
+            const script=record.extension&&n.components[record.type]||attach(n,record.type);
+            if(record.extension&&!n.components[record.extension])n.components[record.extension]=script;
+            script.$enabled=record.enabled;
+            script.$order=record.order||0;script.$serial=orderSerial++;
+            if(script.$order)ordered++;
+            n.scripts.push(script);addScript(scripted,script);
             const table=hooks[record.type];
-            if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)phases[key].add(n);
+            if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],script);
         }
         if(!loading)indexVisibility(n,active(n));
         return n;
     }
     function hydrate(n,remap) {
-        n.scripts.forEach((script,i)=>Object.assign(script,decode(n.raw.scripts[i].fields,remap)));
+        n.scripts.forEach((script,i)=>{
+            invoke(script,'$init');
+            Object.assign(script,decode(n.raw.scripts[i].fields,remap));
+            invoke(script,'$after');
+        });
+        if(n.cameraRig)S.cinema.hydrate(n,remap);
+        if(n.constraints)S.constraints.hydrate(n,remap);
+        if(n.ikManager||n.ikSolver)S.ik.hydrate(n,remap);
+        if(n.tilemap)S.tiles.hydrate(n.tilemap,remap);
+        if(n.video)S.video.hydrate(n,remap);
         if(n.animator)S.animation.prepare(n.animator,remap);
         if(S.interaction)S.interaction.hydrate(n,remap);
+        if(S.locomotion)S.locomotion.hydrate(n,remap);
+        if(n.responses)S.affordances.hydrate(n,remap);
         if(S.rig)S.rig.hydrate(n,remap);
         if(S.ui)S.ui.hydrate(n,remap);
+        if(n.document)S.toolkit.hydrate(n);
+        if(n.triggers)n.triggers.forEach((c,i)=>{
+            const events=n.raw.triggers[i].events;
+            for(const key in events)c.events[key]=listeners(events[key],remap);
+        });
         n.click=(n.raw.click||[]).map(c=>({target:decode(c.target,remap),method:c.method}));
     }
-    function duplicate(original,args) {
+    function duplicate(original,args,configure) {
         if(!original||original.dead)throw Error('Instantiate requires an existing object');
         const remap=Object.create(null),created=[];
         // Only traverse the original subtree. Newly allocated ids start
@@ -356,13 +579,23 @@ function polyScene(doc,program,adapter={},native=null) {
         const watermark=serial;
         function clone(n,parent) {
             const raw=Object.assign({},n.raw,{id:serial++,parent,prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
-            if(n.parts)raw.parts=n.parts.map(({material,source,overrides,...p})=>Object.assign({},p,{color:ar(p.color)}));
+            if(n.parts)raw.parts=n.parts.map(({material,source,overrides,localBlock,...p})=>Object.assign({},p,{color:ar(p.color)}));
+            if(S.libraries)S.libraries.clone(n,raw);
+            if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);
+            if(n.grid)raw.grid=S.grid.serialize(n.grid);
             if(n.line)raw.line=S.lines.serialize(n);
-            if(n.sprite!==undefined)raw.sprite=n.sprite?n.sprite.index:-1;
+            if(n.morph)raw.morph={mesh:n.raw.morph.mesh,weights:n.morph.weights.slice()};
+            if(n.triggers)raw.triggers=n.triggers.map((c,i)=>({enabled:c.$enabled,events:n.raw.triggers[i].events}));
+            if(n.slice)raw.slice=n.slice.slice();
+            if(S.spriteMasks)S.spriteMasks.clone(n,raw);
+            if(n.sprite!==undefined){
+                raw.sprite=n.sprite?n.sprite.index:-1;raw.flipX=n.flipX;raw.flipY=n.flipY;
+                if(n.spriteRig)raw.spriteRig=Object.assign({},n.spriteRig,{enabled:n.components['U2D.Animation.SpriteSkin'].$enabled});
+            }
             if(n.shapes)raw.shapes=n.shapes.map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
             const child=makeNode(raw);created.push(child);
-            for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead)clone(sub,child.id);
+            for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
             return child;
         }
         const parent=args.find(x=>x&&x.$type==='Transform');
@@ -370,12 +603,18 @@ function polyScene(doc,program,adapter={},native=null) {
         root.name+='(Clone)';
         for(const n of created){
             if(n.raw.clip)n.raw.clip=Object.assign({},n.raw.clip,{tracks:n.raw.clip.tracks.map(t=>Object.assign({},t,{id:remap[t.id]||t.id}))});
-            if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
+            if(n.spriteRig){
+                n.spriteRig.bones=n.spriteRig.bones.map(id=>remap[id]||id);
+                n.spriteRig.root=remap[n.spriteRig.root]||n.spriteRig.root;
+                S.visual.bindSprite(n);
+            }
+            else if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
             hydrate(n,remap);
         }
         if(args[0]&&args[0].x!==undefined){move(root,args[0]);turn(root,args[1])}
         else if(!parent||args[1]){const w=world(original);move(root,w.p);turn(root,w.q)}
-        for(const n of created)activate(n);
+        if(configure)configure(root);
+        activateGroup(created);
         return root;
     }
     function detach(n,parent,keep) {
@@ -384,29 +623,52 @@ function polyScene(doc,program,adapter={},native=null) {
         const next=parent?parent.id:0;
         if(n.parent===next)return;
         const wasActive=active(n);
+        if(S.scenes&&!parent)n.destination=S.scenes.of(n);
+        if(S.layout)S.layout.mark(map[n.parent]);
         unlink(n);n.parent=next;link(n);tree++;
+        if(S.layout)S.layout.reparent(n,keep);
         if(keep){move(n,w.p);turn(n,w.q);n.s=parent?div(w.s,world(parent).s):w.s}
+        if(S.libraries&&!n.library)S.libraries.refresh(n);
         if(wasActive!==active(n))refreshTree(n);
     }
     function invoke(script,name,args=[]) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
-        if(method===undefined)return;
+        if(!Number.isInteger(method))return;
         const result=run(method,[script].concat(args));
         if(name==='Start'&&result&&result.$next>=0)coroutine(script,result);
+        return result;
     }
     function hook(n,name,args) {
-        if(!n.scripts.length||!active(n))return;
+        if(n.element&&S.toolkit&&active(n))S.toolkit.pointer(n.element,name,args?.[0]);
+        if((!n.scripts.length&&!n.triggers)||!active(n))return;
+        if(n.triggers)for(const c of n.triggers)if(c.$enabled)signal(c,name,args);
         for(const s of n.scripts)if(s.$enabled)invoke(s,name,args);
     }
-    function activate(n) {
+    function activateGroup(group){
+        if(!ordered){for(const n of group)if(!n.dead)activate(n);return}
+        const list=[];
+        for(const n of group)if(!n.dead)activate(n,list);
+        list.sort(byOrder);
+        for(const s of list)if(!s.$node.dead)activateScript(s,active(s.$node));
+    }
+    function activateScript(s,on){
+        if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
+        const should=on&&s.$enabled&&active(s.$node);
+        if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
+    }
+    function activate(n,defer) {
         const on=active(n);
         indexVisibility(n,on);
+        if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);
+        if(on&&n.tilemap?.cellEdits)S.tileCollision.flush(n.tilemap);
+        if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
+        if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
+        if(!on)for(const script of n.scripts)stopRoutines(script);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
         for(const s of n.scripts){
-            if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
-            const should=on&&s.$enabled&&active(n);
-            if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
+            if(defer)defer.push(s);
+            else activateScript(s,on);
         }
     }
     function refreshTree(n){
@@ -424,31 +686,99 @@ function polyScene(doc,program,adapter={},native=null) {
         if(seconds>0){delay(null,()=>dispose(n),seconds);return}
         n.dying=true;
         for(const child of childNodes(n))dispose(child);
-        for(const s of n.scripts){if(s.$running)invoke(s,'OnDisable');if(s.$awake)invoke(s,'OnDestroy');stopTasks(s)}
+        for(const s of n.scripts){if(s.$running)invoke(s,'OnDisable');if(s.$awake)invoke(s,'OnDestroy');stopTasks(s);stopRoutines(s)}
         if(S.interaction)S.interaction.dispose(n);
+        if(S.locomotion)S.locomotion.dispose(n);
+        if(n.responses)S.affordances.dispose(n);
+        if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
+        if(n.light2D)S.light2D.release(n);
+        if(n.cameraRig)S.cinema.release(n);
+        if(n.constraints)S.constraints.release(n);
+        if(n.ikManager)S.ik.release(n.ikManager);
+        if(n.tilemap)S.tiles.release(n.tilemap);
+        if(n.fx)(n.fx.graph?S.graphs:S.particles).release(n);
+        if(n.document)S.toolkit.release(n);
+        screens.delete(n);
+        if(S.layout&&n.ui)S.layout.mark(map[n.parent]);
         if(S.ui)S.ui.dispose(n);
+        if(S.spriteMasks)S.spriteMasks.dispose(n);
         S.visual.release(n);
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
+        if(S.actions)S.actions.activate(n);
+        if(input.target===n.id)input.target=0;
+        if(S.spatial)for(const slot of S.spatial.slots){
+            if(slot.Target?.$node===n)slot.Target=null;
+            if(slot.Captured?.$node===n)slot.Captured=null;
+        }
         visible.delete(n);hidden.delete(n);
-        physical.delete(n);clips.delete(n);animated.delete(n);scripted.delete(n);
-        for(const phase of Object.values(phases))phase.delete(n);
+        physical.delete(n);clips.delete(n);animated.delete(n);
+        for(const s of n.scripts){
+            if(s.$order)ordered--;
+            scripted.delete(s);scripted.sorted=null;
+            for(const set of Object.values(phases))if(set.delete(s))set.sorted=null;
+        }
         if(adapter.destroy)adapter.destroy(n);
         delete map[n.id];
     }
     function delay(owner,fn,seconds,label='') {
         const task={owner,fn,at:time.time+seconds,label};tasks.push(task);return task;
     }
-    function stopTasks(owner,label){tasks=tasks.filter(t=>t.owner!==owner||label!==undefined&&label!==t.label)}
-    function coroutine(owner,obj) {
-        function advance(){
-            if(run(obj.$next,[obj])){
-                const current=obj['<>2__current'];
-                delay(owner,advance,current&&current.seconds||0);
-            }
-        }
-        advance();return obj;
+    function stopTasks(owner,label){
+        for(const task of tasks)if(task.owner===owner&&(label===undefined||label===task.label))task.canceled=true;
+        tasks=tasks.filter(t=>!t.canceled);
     }
+    function schedule(owner,label,seconds,repeat=0){
+        if(repeat<0)throw S.exception('Invalid repeat time');
+        const task=delay(owner,()=>invoke(owner,label),seconds,label);task.repeat=repeat;
+    }
+    function stopRoutines(owner,which){
+        for(const r of routines)if(r.owner===owner&&(which===undefined||which===r||which===r.iterator||which===r.label)){
+            r.done=true;routines.delete(r);
+        }
+    }
+    function coroutine(owner,obj){
+        const label=typeof obj==='string'?obj:null;
+        if(label)obj=invoke(owner,label);
+        if(!obj||!(obj.$next>=0))throw S.exception('StartCoroutine requires a compiled iterator');
+        if(!active(owner.$node))return null;
+        if(routines.size>=8192)throw Error('Concurrent coroutine limit');
+        const routine={$type:'Coroutine',owner,iterator:obj,label,stack:[obj],done:false};
+        routines.add(routine);advance(routine);
+        return routine.done?null:routine;
+    }
+    function advance(r){
+        while(r.stack.length&&!r.done){
+            const it=r.stack[r.stack.length-1];
+            if(!(it.$nativeSequence?S.reactive.advance(it):run(it.$next,[it]))){r.stack.pop();continue}
+            if(r.done)return;
+            const wait=it['<>2__current'];
+            if(wait&&wait.$next>=0){
+                if(r.stack.length>=96||r.stack.includes(wait))throw Error('Nested coroutine limit');
+                r.stack.push(wait);continue;
+            }
+            r.wait=wait;
+            r.frame=time.frameCount+1;
+            r.phase=wait?.phase||'update';
+            r.at=time.time+Math.max(0,wait?.seconds||0);
+            r.wall=time.unscaledTime+Math.max(0,wait?.waitTime||0);
+            return;
+        }
+        routines.delete(r);r.done=true;
+    }
+    function resume(phase){
+        if(!routines.size)return;
+        for(const r of Array.from(routines)){
+            if(r.done||r.phase!==phase||phase==='update'&&time.frameCount<r.frame)continue;
+            if(!active(r.owner.$node)){r.done=true;routines.delete(r);continue}
+            const w=r.wait;
+            if(w?.seconds&&time.time+1e-9<r.at||w?.waitTime&&time.unscaledTime+1e-9<r.wall||
+               w?.$type==='AsyncOperation'&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
+            if(w?.predicate&&truth(broadcast(w.predicate,[]))===w.whileTrue)continue;
+            advance(r);
+        }
+    }
+    Object.assign(S,{stopRoutines,schedule,isInvoking:(owner,key)=>+tasks.some(t=>t.owner===owner&&(key===undefined||t.label===key))});
     function receive(topic,value) {
         if(typeof topic!=='string'||!topic||topic.length>64||typeof value!=='string'||value.length>4096)return false;
         if(!own(S.inbox,topic)&&Object.keys(S.inbox).length>=128)return false;
@@ -481,7 +811,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function pause(value){
         if(paused===value)return;
-        paused=value;budget=100000;
+        S.paused=paused=value;budget=workLimit;
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
         if(S.spatial&&paused){
             for(let slot=0;slot<3;slot++)S.spatial.update({slot,cancel:true});
@@ -493,19 +823,41 @@ function polyScene(doc,program,adapter={},native=null) {
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
     }
+    function alignScreens(){
+        if(!doc.display)return;
+        const node=map[doc.camera];
+        if(!node||node.dead)return;
+        const c=node.projection,w=world(node);
+        doc.origin=ar(w.p);doc.rotation=ar(w.q);doc.ortho=c.size;doc.aspect=c.aspect;
+        const depth=Math.max(.1,c.near+.4);
+        for(const n of screens){
+            const [width,height]=n.raw.screenCanvas;
+            const unit=Math.min(c.size*2/height,c.aspect*c.size*2/width);
+            move(n,add(w.p,rotate(w.q,v(0,0,depth))));
+            turn(n,w.q);n.s=v(unit,unit,unit);
+        }
+    }
     function tick(dt) {
         if(paused||!Number.isFinite(dt)||dt<0)return;
-        budget=100000;
+        budget=workLimit;
         time.frameCount++;
+        if(S.scenes)S.scenes.tick();
         time.unscaledDeltaTime=Math.min(.1,dt);time.unscaledTime+=time.unscaledDeltaTime;time.realtimeSinceStartup+=dt;
         time.deltaTime=time.timeScale*time.unscaledDeltaTime;time.time+=time.deltaTime;
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
-        for(const n of scripted)if(active(n))for(const s of n.scripts)if(s.$enabled&&!s.$started){s.$started=true;invoke(s,'Start')}
+        if(S.video)S.video.tick();
+        for(const s of sequence(scripted))if(!s.$started&&s.$enabled&&active(s.$node)){s.$started=true;invoke(s,'Start')}
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
+        alignScreens();
+        if(S.panel)S.panel.tick();
+        if(S.movement)S.movement.inputs();
         if(S.actions)S.actions.tick();
+        if(S.toolkit)S.toolkit.tick();
         if(S.ui)S.ui.tick();
         if(S.interaction)S.interaction.tick();
+        if(S.affordances)S.affordances.tick();
+        if(S.locomotion)S.locomotion.tick();
         if(input.down) {
             for(const n of nodes)hook(n,'OnLensTap',[input.point]);
             const hit=map[input.target];
@@ -515,8 +867,13 @@ function polyScene(doc,program,adapter={},native=null) {
             }
         }
         if(input.up&&map[input.target])hook(map[input.target],'OnMouseUp');
-        const due=tasks.filter(t=>t.at<=time.time);tasks=tasks.filter(t=>t.at>time.time);
-        for(const task of due)if(!task.owner||active(task.owner.$node))task.fn();
+        for(const task of tasks.filter(t=>t.at<=time.time)){
+            if(task.canceled)continue;
+            if(task.repeat>0)task.at=Math.max(time.time,task.at+task.repeat);
+            else task.canceled=true;
+            if(!task.owner||active(task.owner.$node))task.fn();
+        }
+        tasks=tasks.filter(t=>!t.canceled);
         accumulator=Math.min(accumulator+time.deltaTime,time.fixedDeltaTime*6);
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
@@ -524,37 +881,66 @@ function polyScene(doc,program,adapter={},native=null) {
         while((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime){
             if(initialFixed)initialFixed=false;
             else {time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime}
-            time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
+            time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
-            for(const n of phases.FixedUpdate)hook(n,'FixedUpdate');
+            phase('FixedUpdate');
             if(S.animation)S.animation.tick(true);
             physics.step(time.fixedDeltaTime);
+            resume('fixed');
         }
-        time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
-        for(const n of phases.Update)hook(n,'Update');
+        time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
+        phase('Update');
+        resume('update');
         if(S.animation)S.animation.tick(false);
+        if(S.tiles)S.tiles.tick();
+        if(S.particles)S.particles.tick();
+        if(S.graphs)S.graphs.tick();
         for(const n of clips)if(active(n))animate(n);
-        for(const n of phases.LateUpdate)hook(n,'LateUpdate');
+        if(S.constraints)S.constraints.tick();
+        if(S.ik)S.ik.tick();
+        phase('LateUpdate');
+        if(S.cinema)S.cinema.tick();
+        resume('end');
         input.down=input.up=false;
+        if(S.locomotion)S.locomotion.rebase();
         if(S.spatial){S.spatial.updateHands(1);S.spatial.finish()}
         if(S.rig)S.rig.draw();
-        if(removed){
-            for(let i=nodes.length-1;i>=0;i--)if(nodes[i].dead)nodes.splice(i,1);
-            removed=false;
-        }
+        prune();
+        alignScreens();
+        if(S.toolkit){S.toolkit.refresh();S.toolkit.feedback()}
         if(S.ui)S.ui.refresh();
         if(adapter.sync)adapter.sync(S);
+        S.lastWork=workLimit-budget;
         if(restarting&&adapter.restart)adapter.restart();
     }
     if(!(time.fixedDeltaTime>0&&time.fixedDeltaTime<=1))throw Error('Invalid fixed timestep');
-    for(const raw of doc.nodes)makeNode(raw);
+    function prune(){
+        if(!removed)return;
+        let write=0;
+        for(const node of nodes)if(!node.dead)nodes[write++]=node;
+        nodes.length=write;removed=false;
+    }
+    function loadNodes(raws){
+        const created=raws.map(raw=>makeNode(raw));
+        for(const node of created)hydrate(node);
+        activateGroup(created);
+    }
+    for(const raw of S.scenes?S.scenes.initial:doc.nodes)makeNode(raw);
     loading=false;
-    records.forEach((a,i)=>Object.assign(assets[i],decode(a.fields)));
-    for(const n of nodes)hydrate(n);
     for(const type of Object.keys(doc.init||{}))run(doc.init[type],[]);
+    records.forEach((a,i)=>{
+        invoke(assets[i],'$init');
+        Object.assign(assets[i],decode(a.fields));
+    });
+    for(const asset of assets)invoke(asset,'$after');
+    for(const n of nodes)hydrate(n);
+    if(S.locomotion)S.locomotion.start();
     for(const asset of assets)invoke(asset,'OnEnable');
     if(S.rig)S.rig.modalitiesChanged(true);
-    for(const n of nodes)activate(n);
+    activateGroup(nodes);
+    if(S.scenes)S.scenes.start();
+    alignScreens();
+    if(S.toolkit)S.toolkit.refresh();
     if(S.ui)S.ui.refresh();
     if(adapter.sync)adapter.sync(S);
     const screen=S.spatial?(x,y,held,id)=>S.spatial.update({slot:0,x,y,held,id}):pointer;

@@ -30,11 +30,13 @@ namespace PolySpecs.Editor
             try
             {
                 var fields=new JObject();
-                bool claimed=adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
+                bool claimed=TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
                 if(!claimed)
                 {
                     var assembly=type.Assembly.GetName().Name;
-                    if(assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
+                    var source=UnityEditor.MonoScript.FromScriptableObject(asset);
+                    var project=source&&UnityEditor.AssetDatabase.GetAssetPath(source).StartsWith("Assets/",StringComparison.Ordinal);
+                    if(!project&&assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
                        assembly.StartsWith("UnityEditor.",StringComparison.Ordinal)||asset is UnityEngine.Rendering.RenderPipelineAsset)
                         throw new NotSupportedException("No standalone asset adapter for "+type.FullName+".");
                     scripts.Register(type);
@@ -46,6 +48,17 @@ namespace PolySpecs.Editor
             finally{assetDepth--;}
         }
 
+        static string CollectionKind(Type type)
+        {
+            if(!type.IsGenericType)return null;
+            var def=type.GetGenericTypeDefinition();
+            if(def==typeof(Dictionary<,>))return "Dictionary";
+            if(def==typeof(Queue<>))return "Queue";
+            if(def==typeof(Stack<>))return "Stack";
+            if(def==typeof(HashSet<>))return "HashSet";
+            return null;
+        }
+
         JObject CaptureFields(object instance,Type boundary,string path)
         {
             var fields=new JObject();
@@ -54,7 +67,7 @@ namespace PolySpecs.Editor
                 {
                     if(field.IsLiteral||field.IsNotSerialized)continue;
                     // Preserve value initializers and scratch lists for Awake.
-                    bool list=typeof(IList).IsAssignableFrom(field.FieldType);
+                    bool list=typeof(IList).IsAssignableFrom(field.FieldType)||CollectionKind(field.FieldType)!=null;
                     bool serialized=field.IsPublic||field.IsDefined(typeof(SerializeField),true)||
                         field.IsDefined(typeof(SerializeReference),true);
                     if((field.IsInitOnly||!serialized)&&!list&&!field.FieldType.IsValueType&&field.FieldType!=typeof(string))continue;
@@ -62,9 +75,7 @@ namespace PolySpecs.Editor
                     if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
                     try{
                         var value=field.GetValue(instance);
-                        if(value is UnityEngine.Events.UnityEventBase signal)
-                            fields[field.Name]=new JObject{{"$event",Callbacks(at,signal,instance as UnityEngine.Object,field.Name)}};
-                        else fields[field.Name]=Value(value,at,0);
+                        fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name);
                     }
                     catch(Exception ex){report.Error("PS202",at,ex.Message);}
                 }

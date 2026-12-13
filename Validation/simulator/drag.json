@@ -1,0 +1,26 @@
+{
+  "label": "drag",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.drag",
+  "packageSha256": "831b5306b458cbbcf1e6ed0b7d8c58153e05d52840c65467c9aca4a95fb7534f",
+  "scriptSha256": "c94ab3d83968f14cd18d8608d8f5bd1f040eca6f95c6fe34494453efaba01158",
+  "packageBytes": 262472,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 5 methods | NDK",
+    "Particle buffers, three drag modes and axis limits PASS",
+    "60 frames | 7 objects"
+  ]
+}

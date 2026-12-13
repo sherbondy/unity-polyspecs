@@ -1,0 +1,26 @@
+{
+  "label": "layout",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.layout",
+  "packageSha256": "e900d09dbff892cd3769aa315e3355f085ea97f12383bc705adfa440c0ab9b36",
+  "scriptSha256": "73cde664c155c5913d3d10f3d279e56c74ab2a56f0d1cb9813825177960b2c46",
+  "packageBytes": 287463,
+  "signatureVerified": true,
+  "meshCount": 11,
+  "triangles": 22,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 26,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 26 objects | 9 meshes | 3 methods | NDK",
+    "Prefab, grid, stretch and native uGUI reflow PASS",
+    "60 frames | 29 objects"
+  ]
+}

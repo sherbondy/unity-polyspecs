@@ -1,0 +1,29 @@
+{
+  "label": "stencil",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.stencil",
+  "packageSha256": "600d44a6e5171a0390aca855e3a1b155836050edc80c1c75011fb0414e4ed5ed",
+  "scriptSha256": "2f7cdb3f93a7e20834e97d9f65b4dd8dbd059ba1d1efebf18d74ca09b3a9c9e1",
+  "packageBytes": 304920,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 1 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Sorting groups and inside/outside sprite masks PASS",
+    "60 frames | 7 objects"
+  ]
+}

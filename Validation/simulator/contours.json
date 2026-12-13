@@ -1,0 +1,28 @@
+{
+  "label": "contours",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.contours",
+  "packageSha256": "b705e0d71944b864c26184a976cb98e0f3285f143da09470ecb30485b4c0e8ac",
+  "scriptSha256": "4c93d5e9e19fd28dac4dfb34f4c97e1736b9a2cb8398fdc1444bf359bada0b11",
+  "packageBytes": 267092,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 19,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS127"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 19 objects | 0 meshes | 2 methods | NDK",
+    "Compound contours PASS",
+    "60 frames | 19 objects"
+  ]
+}

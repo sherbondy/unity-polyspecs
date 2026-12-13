@@ -71,7 +71,9 @@ function polyLive(config,mount,log,send) {
             if(row[9]&&node.light){node.light.color=M.color(...row[9]);node.light.intensity=row[10];node.light.enabled=!!row[11]}
             node.flipX=!!row[12];node.flipY=!!row[13];
             if(row[14]&&node.parts){
-                state.visual.sprite(node,row[14][0]);node.order=row[14][1];
+                const image=row[14];
+                if(image.length>=8&&state.slices)state.slices.change(node,image.slice(3,8));
+                state.visual.sprite(node,image[0],image[2]);node.order=image[1];
             }
             if(row[15]&&node.ui){
                 const r=row[15];
@@ -97,6 +99,8 @@ function polyLive(config,mount,log,send) {
             if(row[16]&&node.parts&&node.parts[0])node.parts[0].uv=row[16];
             if(row[17])node.liveOptions=row[17];
             if(row[18]&&node.line&&state.lines)state.lines.load(node,row[18]);
+            if(row[19]&&node.fx&&state.particles)state.particles.live(node,row[19]);
+            if(row[20]&&node.morph&&state.morphs)row[20].forEach((weight,i)=>state.morphs.set(node,i,weight));
         }
         // Coalesce bursts and resolve local art once per display frame,
         // after tracking. An older Unity pose must never flash on screen.

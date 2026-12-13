@@ -1,0 +1,26 @@
+{
+  "reference": "Unity SpriteResolver.SetCategoryAndLabel and AnimationUtility.GetEditorCurve",
+  "scope": "Private library assets and isolated selector tracks. A track can match multiple libraries. No game code or audio.",
+  "rows": [
+    {
+      "sample": "Gem Hunter Match",
+      "libraries": 1,
+      "entries": 30,
+      "tracks": 7,
+      "applications": 7,
+      "keys": 10,
+      "packageBytes": 308696,
+      "sha256": "b6b14fdc98a92447f58cb6fbc52cfed56bddd3beda5b2abc9ddf2909c1363ece"
+    },
+    {
+      "sample": "Happy Harvest",
+      "libraries": 9,
+      "entries": 352,
+      "tracks": 369,
+      "applications": 1467,
+      "keys": 2701,
+      "packageBytes": 1152350,
+      "sha256": "346a5f98cc6b758758b13a5a432ed08f154ef0f31a40e0115098bb1ef65011f3"
+    }
+  ]
+}

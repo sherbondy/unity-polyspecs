@@ -408,9 +408,20 @@ namespace PolySpecs.Editor
             readonly MeshFilter mesh;
             readonly Mesh original;
             readonly SkinnedMeshRenderer skin;
+            float[] blendWeights;
             readonly SpriteRenderer sprite;
+            readonly SpriteMask spriteMask;
+            readonly SpriteMaskInteraction maskInteraction;
+            readonly (Sprite,float,bool,int,int,int,int) initialMask;
+            (Sprite,float,bool,int,int,int,int) MaskState()=>(spriteMask.sprite,spriteMask.alphaCutoff,spriteMask.isCustomRangeActive,
+                spriteMask.frontSortingLayerID,spriteMask.frontSortingOrder,spriteMask.backSortingLayerID,spriteMask.backSortingOrder);
+            readonly Behaviour spriteDriver;
+            bool deform;
             readonly LineRenderer line;
             JObject lineState;
+            readonly ParticleSystem particles;
+            readonly ParticleSystem.Particle[] particleBuffer;
+            JArray particleState;
             readonly Image image;
             readonly Sprite source;
             readonly Dictionary<Sprite,int> sprites;
@@ -429,6 +440,10 @@ namespace PolySpecs.Editor
             float alpha=1,fill=1;
             bool canvasEnabled=true;
             int imageId=-1,order;
+            Vector2 spriteSize;
+            SpriteDrawMode drawMode;
+            SpriteTileMode tileMode;
+            float threshold;
             readonly TextMesh text;
             readonly TMP_Text tmp;
             readonly Text ui;
@@ -458,13 +473,21 @@ namespace PolySpecs.Editor
                 this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
                 line=renderer as LineRenderer;
-                sprite=renderer as SpriteRenderer;image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.overrideSprite:null;
+                particles=t.GetComponent<ParticleSystem>();
+                if(particles)particleBuffer=new ParticleSystem.Particle[Math.Min(256,particles.main.maxParticles)];
+                sprite=renderer as SpriteRenderer;
+                spriteMask=renderer as SpriteMask;
+                if(spriteMask)initialMask=MaskState();
+                if(sprite)maskInteraction=sprite.maskInteraction;
+                spriteDriver=sprite?SceneCompiler.SpriteDriver(sprite):null;
+                image=t.GetComponent<Image>();source=sprite?sprite.sprite:image?image.overrideSprite:null;
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
                 options.TryGetValue(id,out readOptions);
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
-                audit&&(ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.overrideSprite!=source||raw&&raw.texture!=rawSource);
+                audit&&(spriteMask&&initialMask!=MaskState()||sprite&&sprite.maskInteraction!=maskInteraction||
+                ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.overrideSprite!=source||raw&&raw.texture!=rawSource);
             internal JArray Change()
             {
                 var pos=t.localPosition;var scale=t.localScale;var rot=t.localRotation;
@@ -499,7 +522,13 @@ namespace PolySpecs.Editor
                     var c=sprite?sprite.color:graphic.color;
                     if(sprite){
                         int index=sprite.sprite&&sprites.TryGetValue(sprite.sprite,out int found)?found:-1;
-                        if(index!=imageId||order!=sprite.sortingOrder){dirty=true;imageId=index;order=sprite.sortingOrder;}
+                        bool activeSkin=spriteDriver&&spriteDriver.enabled;
+                        if(drawMode!=sprite.drawMode||tileMode!=sprite.tileMode||spriteSize!=sprite.size||threshold!=sprite.adaptiveModeThreshold){
+                            dirty=true;drawMode=sprite.drawMode;tileMode=sprite.tileMode;
+                            spriteSize=sprite.size;threshold=sprite.adaptiveModeThreshold;
+                        }
+                        if(index!=imageId||order!=sprite.sortingOrder||deform!=activeSkin)
+                        {dirty=true;imageId=index;order=sprite.sortingOrder;deform=activeSkin;}
                     }
                     if(colors.Count==0)colors.Add(c);
                     if(c!=colors[0]){colors[0]=c;dirty=true;}
@@ -522,17 +551,29 @@ namespace PolySpecs.Editor
                     var nextLine=SceneCompiler.LineState(line);
                     if(!JToken.DeepEquals(lineState,nextLine)){lineState=nextLine;dirty=true;}
                 }
+                if(particles){
+                    var nextParticles=SceneCompiler.ParticleSnapshot(particles,particleBuffer);
+                    if(!JToken.DeepEquals(particleState,nextParticles)){dirty=true;particleState=nextParticles;}
+                }
                 if(readOptions!=null){
                     var next=readOptions();
                     if(!JToken.DeepEquals(next,visualOptions)){visualOptions=next;dirty=true;}
                 }
+                if(skin&&original&&original.blendShapeCount>0){
+                    if(blendWeights==null||blendWeights.Length!=original.blendShapeCount)
+                        blendWeights=new float[original.blendShapeCount];
+                    for(int i=0;i<blendWeights.Length;i++){
+                        float weight=skin.GetBlendShapeWeight(i);
+                        if(blendWeights[i]!=weight){blendWeights[i]=weight;dirty=true;}
+                    }
+                }
                 if(!dirty)return null;
                 return new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
                     light?V(lightColor):null,intensity,lit,fx,fy,
-                    sprite?new JArray(imageId,order):null,
+                    sprite?new JArray(imageId,order,deform,(int)drawMode,spriteSize.x,spriteSize.y,(int)tileMode,threshold):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
                         graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null):null,
-                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState);
+                    raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState,particleState,blendWeights==null?null:new JArray(blendWeights));
             }
         }
     }

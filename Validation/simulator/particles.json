@@ -1,0 +1,25 @@
+{
+  "label": "particles",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.particles",
+  "packageSha256": "13526d684911fa9c6fe8467105e4d3b081d701d493b306c6a1774c7cd9e152b5",
+  "scriptSha256": "064c75b4a94438138fd64552bafcc78387a2afb1f9f260ce0e4028e1f1271182",
+  "packageBytes": 199384,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 0 meshes | 2 methods | NDK",
+    "60 frames | 6 objects"
+  ]
+}

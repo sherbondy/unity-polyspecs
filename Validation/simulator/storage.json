@@ -1,0 +1,26 @@
+{
+  "label": "storage",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.storage",
+  "packageSha256": "a87067e2161f4b7ff7985a6afa8aba701faf2ea61a4f1db2e648810bc1b49576",
+  "scriptSha256": "70125d27305364acf1c16f726d9aa3bd4a8005e636eb209db5b520fce3baca0e",
+  "packageBytes": 231032,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "Storage round trip PASS",
+    "60 frames | 2 objects"
+  ]
+}

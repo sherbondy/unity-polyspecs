@@ -1,0 +1,25 @@
+{
+  "label": "harvest-house-ik",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ik",
+  "packageSha256": "9d232822e40bcc6572ff891cb4da4d912170ce0ea8f50e9f997f7be4e625bf5f",
+  "scriptSha256": "274c22d447872f08c92f7a0b0575b1f3509cdee00bb7fe1e57552922fab67967",
+  "packageBytes": 201177,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 150,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 150 objects | 0 meshes | 0 methods | NDK",
+    "60 frames | 150 objects"
+  ]
+}

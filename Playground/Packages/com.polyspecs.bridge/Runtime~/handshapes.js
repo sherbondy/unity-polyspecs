@@ -59,10 +59,14 @@ function polyHandShapes(M,S) {
         }
         return result;
     }
+    // Serialized inline gesture fields use Unity's m_ names. Imported
+    // XRHandShape/XRHandPose assets use compact data from HandAssetCompiler.
+    const field=(obj,k)=>k in obj?obj[k]:obj['m_'+k[0].toUpperCase()+k.slice(1)];
     function condition(rule,side){
-        const targets=rule.targets;
+        const targets=rule.targets||(rule.m_Targets||[]).map(t=>({shapeType:t.m_ShapeType,
+            desired:t.m_Desired,lowerTolerance:t.m_LowerTolerance,upperTolerance:t.m_UpperTolerance}));
         const request=targets.reduce((mask,r)=>mask|1<<r.shapeType,0);
-        const data=calculate(side,rule.fingerID,request);
+        const data=calculate(side,field(rule,'fingerID'),request);
         return targets.every(r=>{
             const x=data.values[r.shapeType];
             return !!(data.types&1<<r.shapeType)&&x>=r.desired-r.lowerTolerance&&x<=r.desired+r.upperTolerance;
@@ -70,15 +74,16 @@ function polyHandShapes(M,S) {
     }
     function orientation(def,root,side,override){
         const origin=S.map[xr.space],head=S.map[xr.head];
-        if(!origin||!head||!root)return false;
+        if(!def||!origin||!head||!root)return false;
         const space=S.world(origin),camera=S.world(head);
-        const link=override||def.targetTransform;
+        const link=override||field(def,'targetTransform');
         const target=link&&link.$node&&!link.$node.dead?S.world(link.$node):null;
         const userSide=side===1?1:-1;
         const forward=v(0,0,1),up=v(0,1),right=v(1),palm=v(0,-1);
         const pose=add(space.p,rotate(space.q,root.position));
         function check(condition,target){
-            const [axis,alignment,reference,tolerance,horizontal]=condition;
+            const [axis,alignment,reference,tolerance,horizontal]=Array.isArray(condition)?condition:
+                [condition.m_HandAxis,condition.m_AlignmentCondition,condition.m_ReferenceDirection,condition.m_AngleTolerance,condition.m_IgnorePositionY];
             const local=rotate(root.rotation,[palm,v(userSide),forward][axis]);
             let world;
             if(target)world=reference===0?sub(target.p,pose):rotate(target.q,[null,forward,up,right][reference]);
@@ -91,7 +96,8 @@ function polyHandShapes(M,S) {
             if(alignment===1)return Math.abs(d)<Math.sin(clamp(tolerance,0,90)*rad);
             return (alignment===0?d:-d)>Math.cos(tolerance*rad);
         }
-        return def.userConditions.every(c=>check(c,null))&&(!target||def.targetConditions.every(c=>check(c,target)));
+        return (field(def,'userConditions')||[]).every(c=>check(c,null))&&
+            (!target||(field(def,'targetConditions')||[]).every(c=>check(c,target)));
     }
     function matches(asset,side,override=null){
         if(!S.spatial.tracked(side)||!asset)return false;
@@ -113,7 +119,7 @@ function polyHandShapes(M,S) {
             return +matches(x,a.hand.side);
         }
         if(name==='CheckCondition')return +condition(x,a.hand.side);
-        if(name.startsWith('get_'))return x[name.slice(4)];
+        if(name.startsWith('get_'))return field(x,name.slice(4));
         if(name.startsWith('set_')){x[name.slice(4)]=a;return}
         throw Error('Unbound gesture operation '+name);
     }

@@ -1,0 +1,34 @@
+// Same operations on the uGUI and UI Toolkit stations in World Space UI.
+polyExtension.beforeTick=xrInput((s,q,input)=>{
+    const {live,touch,point,cancel,center,check,pass}=input;
+    if(!q.panels){
+        const controls=s.nodes.filter(n=>live(n)&&n.control);
+        q.panels=[false,true].map(toolkit=>{
+            const control=kind=>controls.find(n=>!!n.element===toolkit&&n.control.$type.endsWith(kind));
+            return {toggle:control('Toggle'),slider:control('Slider'),menu:control('Dropdown')};
+        });
+        q.tick=0;
+    }
+    const panel=Math.floor(q.tick/45),step=q.tick++%45;
+    if(panel===2)return pass('uGUI and UI Toolkit poke, drag and dropdown, world controls');
+    const {toggle,slider,menu}=q.panels[panel];
+    const poke=[.14,.063,.022,.008,.001,-.006,-.011,.015,.045,.14];
+    if(step<poke.length){
+        cancel(2);
+        if(step===6)check(s.ui.slots[1].poke&&s.ui.slots[1].owner.config.nativePoke,'poke on panel '+panel);
+        touch(toggle,poke[step],1,center(toggle));return;
+    }
+    cancel(1);
+    check(toggle.control.value===1,'toggle on panel '+panel);
+    if(step<23){point(center(slider,step<15?.32:.72),step>=12&&step<20);return}
+    const c=slider.control;
+    check(Math.abs((c.value-c.min)/(c.max-c.min)-.72)<.015,'slider '+panel+' got '+c.value);
+    if(step<32){point(center(menu),step>=25&&step<28);return}
+    if(step===32){
+        const row=s.nodes.find(n=>live(n)&&n.control?.owner===menu.control&&n.control.index===1);
+        check(row,'expanded menu '+panel);q.choice=center(row);
+    }
+    if(step<41){point(q.choice,step>=35&&step<38);return}
+    check(menu.control.value===1,'choice '+panel);
+    cancel(2);
+});

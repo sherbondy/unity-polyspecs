@@ -172,11 +172,12 @@ namespace PolySpecs.Editor
                     if(legacy.clip==item.clip)first=states.Count;
                     states.Add(new JObject{{"name",item.name},{"full",item.name},{"speed",item.speed},
                         {"motion",Clip(item.clip)},{"transitions",new JArray()},{"write",true},
-                        {"loop",item.wrapMode==WrapMode.Loop||item.clip.isLooping}});
+                        {"loop",item.wrapMode==WrapMode.Loop||item.clip.isLooping},
+                        {"wrap",(int)(item.wrapMode!=WrapMode.Default?item.wrapMode:item.clip.wrapMode)}});
                 }
                 var layer=new JObject{{"name","Legacy"},{"states",states},{"initial",first},{"weight",1},{"any",new JArray()}};
                 return new JObject{{"legacy",true},{"name",legacy.name},{"parameters",new JArray()},{"layers",new JArray(layer)},{"clips",clips},
-                    {"enabled",legacy.enabled},{"speed",1},{"mode","Normal"},{"play",legacy.playAutomatically&&legacy.clip}};
+                    {"enabled",legacy.enabled},{"wrap",(int)legacy.wrapMode},{"speed",1},{"mode","Normal"},{"play",legacy.playAutomatically&&legacy.clip}};
             }
 
             int Clip(AnimationClip source)
@@ -205,17 +206,52 @@ namespace PolySpecs.Editor
                     if(typeof(Renderer).IsAssignableFrom(channel.type)||typeof(UnityEngine.UI.Graphic).IsAssignableFrom(channel.type))
                     {
                         if(p=="m_Enabled")key="visible";
+                        if(p=="m_SortingOrder")key="order";
+                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&t&&
+                            t.TryGetComponent<SkinnedMeshRenderer>(out var skinned)&&skinned.sharedMesh){
+                            var blend=skinned.sharedMesh.GetBlendShapeIndex(p.Substring(11));
+                            if(blend>=0)key="blend:"+blend;
+                        }
                         if(p=="m_FlipX"||p=="m_FlipY")key=p=="m_FlipX"?"flipX":"flipY";
                         if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
                     }
+                    if(channel.type==typeof(UnityEngine.Rendering.SortingGroup)){
+                        if(p=="m_SortingOrder")key="groupOrder";
+                        if(p=="m_Enabled")key="groupEnabled";
+                        if(p=="m_SortAtRoot")key="groupRoot";
+                    }
+                    if(channel.type.FullName=="Unity.Cinemachine.CinemachineCamera"){
+                        if(p=="Lens.OrthographicSize")key="cineSize";
+                        if(p=="Lens.FieldOfView")key="cineFov";
+                    }
+                    if(channel.type.FullName=="UnityEngine.Rendering.Universal.Light2D"){
+                        if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="planarColor."+p.Last();
+                        if(p=="m_Intensity")key="planarIntensity";
+                        if(p=="m_PointLightInnerRadius")key="planarInner";
+                        if(p=="m_PointLightOuterRadius")key="planarOuter";
+                        if(p=="m_FalloffIntensity")key="planarFalloff";
+                        if(p=="m_Enabled")key="planarEnabled";
+                    }
+                    if(channel.type.FullName==ResolverType&&(p=="m_SpriteHash"||p=="m_SpriteKey"))key="spriteHash";
+                    if(typeof(UnityEngine.Animations.IConstraint).IsAssignableFrom(channel.type)&&p=="m_Weight")
+                        key="cw:"+channel.type.Name;
+                    if(channel.type.Namespace==IKNamespace&&p=="m_Flip")key="ikFlip";
+                    if(channel.type.Namespace==IKNamespace&&p=="m_Weight")
+                        key=channel.type.Name=="IKManager2D"?"ikManagerWeight":"ikSolverWeight";
                     if(channel.type==typeof(GameObject)&&p=="m_IsActive")key="active";
                     if(key==null||!t||scene.Id(t)==0){omitted++;example=p;continue;}
                     var curve=AnimationUtility.GetEditorCurve(clip,channel);
                     if(curve==null||curve.length==0)continue;
                     var times=new JArray();var values=new JArray();var tangents=new JArray();
-                    if(curve.keys.All(k=>k.value==curve[0].value&&k.inTangent==0f&&k.outTangent==0f))
+                    if(key=="spriteHash"){
+                        foreach(var frame in curve.keys){
+                            times.Add(frame.time);
+                            values.Add(BitConverter.SingleToInt32Bits(frame.value)&0x3fffffff);
+                        }
+                    }
+                    else if(curve.keys.All(k=>k.value==curve[0].value&&k.inTangent==0f&&k.outTangent==0f))
                         values.Add(curve[0].value);
-                    else if(key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
+                    else if(key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
                         curve.keys.All(k=>float.IsInfinity(k.inTangent)||float.IsInfinity(k.outTangent)))
                     {
                         foreach(var frame in curve.keys){times.Add(frame.time);values.Add(frame.value);}

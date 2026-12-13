@@ -8,6 +8,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.U2D;
 using UnityEngine.UI;
 using static PolySpecs.Editor.Format;
 using Object=UnityEngine.Object;
@@ -16,6 +17,7 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        readonly Dictionary<Type,int> execution=new Dictionary<Type,int>();
         readonly BuildOptions options;
         readonly BuildReport report;
         internal readonly ScriptCompiler scripts;
@@ -51,8 +53,8 @@ namespace PolySpecs.Editor
             volume=volumes.FirstOrDefault();
             camera=Object.FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID)
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
-                .ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
-            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit);
+                .ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
+            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live);
         }
         // XRI pools attach transforms while users select, release and switch
         // hands. Empty leaves have no render or input state in Play to Lens.
@@ -71,7 +73,7 @@ namespace PolySpecs.Editor
             for(int i=0;i<t.childCount;i++)Visit(t.GetChild(i));
         }
         internal int Id(Transform t)=>t && ids.TryGetValue(t,out var id)?id:0;
-        internal void Capture()
+        void CaptureLoaded()
         {
             var scene=SceneManager.GetActiveScene();
             report.scene=scene.name;report.mode=options.mode.ToString();report.unity=Application.unityVersion;
@@ -88,24 +90,9 @@ namespace PolySpecs.Editor
                 }
             }
             else foreach(var go in scene.GetRootGameObjects())Visit(go.transform);
-            if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
-                report.Error("PS005",volume.name,"Choose positive physical scale and 15–120 simulation ticks per second.");
-            if(!camera)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
-            bool align=camera&&(!volume||volume.alignCamera);
-            float scale=volume?volume.centimetersPerUnit:100;
-            var origin=align?camera.transform.position:new Vector3(0,0,-200/scale);
-            var rotation=align?camera.transform.rotation:Quaternion.identity;
-            if(camera&&camera.orthographic&&align)
-            {
-                float target=Mathf.Max(.01f,camera.orthographicSize)*3;
-                origin=camera.transform.position+camera.transform.forward*(Mathf.Abs(Vector3.Dot(camera.transform.forward,-camera.transform.position))-target);
-                report.Warn("PS003",camera.name,"Orthographic camera mapped to a perspective volume through the scene origin.");
-            }
-            if(volume&&!volume.alignCamera)origin=Vector3.zero;
-            data["v"]=1;data["name"]=scene.name;data["scale"]=scale;data["offset"]=V(volume?volume.offset:Vector3.zero);
-            data["followCamera"]=volume&&volume.followCamera&&align&&camera&&!camera.orthographic;
-            data["followViewer"]=volume&&volume.followViewer;
-            data["origin"]=V(origin);data["rotation"]=V(rotation);
+            if(!live)CollectScenes(scene);
+            data["v"]=1;
+            Placement(data,scene,volume,camera);
             data["gravity"]=V(Physics.gravity);data["gravity2D"]=V(Physics2D.gravity);
             if(!Physics.queriesHitTriggers)data["queriesHitTriggers"]=false;
             data["skin2D"]=Physics2D.defaultContactOffset;
@@ -123,25 +110,63 @@ namespace PolySpecs.Editor
             data["layers"]=layers;
             if(allowed3D.Any(i=>i!=-1))data["matrix"]=new JArray(allowed3D);
             if(allowed2D.Any(i=>i!=-1))data["matrix2D"]=new JArray(allowed2D);
-            data["dt"]=volume?1f/volume.ticksPerSecond:Time.fixedDeltaTime;
-            data["camera"]=camera?Id(camera.transform):0;
-            data["fov"]=camera?camera.fieldOfView:40f;
-            data["aspect"]=camera?camera.aspect:1.5f;
-            data["ortho"]=camera&&camera.orthographic?camera.orthographicSize:0;
             data["nodes"]=new JArray();
             var nodes=(JArray)data["nodes"];
-            for(int i=0;i<objects.Count;i++)
+            int visited=0;
+            void CapturePending()
             {
-                var t=objects[i];
-                try{nodes.Add(Node(t));}
-                catch(Exception e){report.Error("PS004",PathOf(t),e.GetType().Name+" "+e.Message);}
+                while(visited<objects.Count)
+                {
+                    var t=objects[visited++];
+                    try{nodes.Add(Node(t));}
+                    catch(Exception e){report.Error("PS004",PathOf(t),e.GetType().Name+" "+e.Message);}
+                }
+                report.objects=nodes.Count;
             }
-            report.objects=nodes.Count;
+            CapturePending();
+            // Compiling a reachable method can discover additional prefabs.
+            // Visit those roots before the compiler exhausts its work list,
+            // including scripts on prefabs that load another prefab.
+            scripts.CaptureResource=(type,key,all)=>{
+                Resource(type,key,all);
+                CapturePending();
+            };
             if(options.mode==BuildMode.Standalone)
             {
                 program=scripts.Compile();
+                if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesAnimator)data["animation"]=true;
                 if(scripts.UsesLines)data["lines"]=true;
+                if(scripts.UsesInt64)data["i64"]=true;
+                if(scripts.UsesToolkit)Toolkit();
+                if(scripts.UsesPixels){
+                    data["pixels"]=true;
+                    report.Warn("PS153",scene.name,"Texture2D CPU pixels require a runtime-created map and mip level zero. Float lookups retain their values on the CPU. Apply uploads an RGBA8 surface.");
+                }
+                if(scripts.Storage!=null)data["storage"]=scripts.Storage;
+                if(scripts.UsesCollections)data["collections"]=true;
+                if(scripts.UsesCharacters)data["characters"]=true;
+                if(scripts.UsesValues)data["values"]=true;
+                if(scripts.UsesReaders)data["readers"]=true;
+                if(scripts.UsesFeedback)data["feedback"]=true;
+                if(scripts.UsesReactive)data["reactive"]=true;
+                if(scripts.UsesVideo)data["video"]=true;
+                if(scripts.UsesLocomotion)data["locomotion"]=true;
+                if(scripts.UsesConstraints)data["constraints"]=true;
+                if(scripts.UsesGrid)data["grid"]=true;
+                if(program.Contains("SpriteMask")||program.Contains("maskInteraction")){SortingCatalog();data["spriteMasks"]=true;}
+                if(program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")){
+                    data["particles"]=true;
+                    data["curves"]=true;
+                    data["particleApi"]=true;
+                }
+                if(program.Contains("\"RectTransform\"")||program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
+                    data["layout"]=true;
+                bool noise2=program.Contains("\"PerlinNoise\"");
+                if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
+                if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\""))data["polygons"]=true;
+                if(scripts.UsesTiles)Tiles();
+                if(scripts.UsesCurves)data["curves"]=true;
                 data["types"]=scripts.types;
                 data["init"]=scripts.initializers;
                 data["statics"]=scripts.staticFields;
@@ -153,7 +178,7 @@ namespace PolySpecs.Editor
                         properties[key]=Shader.PropertyToID(key);
                     data["shaderProperties"]=properties;
                 }
-                if(scripts.UsesInput||inputs.data.Count>0)data["input"]=inputs.data;
+                if(scripts.UsesInput||inputs.data.Count>0||data["readers"]!=null)data["input"]=inputs.data;
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
                 if(scripts.types["$primitive"]!=null)
                 {
@@ -167,14 +192,89 @@ namespace PolySpecs.Editor
                     data["primitives"]=primitives;
                 }
             }
+            FinishTemplates();
+            SceneData(scene);
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
             if(!live&&nodes.Where((n,i)=>n["prefab"]==null&&objects[i].gameObject.activeInHierarchy)
                 .Sum(n=>(n["shapes"] as JArray)?.Count(shape=>(bool?)shape["enabled"]!=false)??0)>1024)
                 report.Error("PS123",scene.name,"More than 1,024 active collision shapes. Split the scene or reduce the collider count.");
+            if(Standalone&&program.Contains("\"UI.Image\"")&&program.Contains("prite\""))
+            {
+                // Image.sprite references the same asset as game code. Swap
+                // the texture and atlas rect on a unit-UV quad at runtime.
+                for(int i=0;i<nodes.Count;i++)
+                {
+                    if((string)nodes[i]["kind"]!="UI.Image"||!objects[i].TryGetComponent<Image>(out var image))continue;
+                    var ui=nodes[i]["ui"];
+                    if(ui==null)continue;
+                    ui["sprite"]=assets.SpriteId(image.sprite);
+                    if(image.overrideSprite!=image.sprite)ui["overrideSprite"]=assets.SpriteId(image.overrideSprite);
+                    if(image.type!=Image.Type.Simple&&image.type!=Image.Type.Filled)
+                        ui["swapQuad"]=assets.Quad(Measured(image.rectTransform).rect,image.color)[0]["mesh"];
+                    else if(image.type!=Image.Type.Filled||(int)image.fillMethod<2)
+                        nodes[i]["parts"]=assets.Quad(Measured(image.rectTransform).rect,image.color);
+                    else ui["swapQuad"]=assets.Quad(Measured(image.rectTransform).rect,image.color)[0]["mesh"];
+                }
+                assets.SpriteRects();
+            }
+            if(Standalone&&(program.Contains("drawMode")||program.Contains("tileMode")||program.Contains("adaptiveModeThreshold")||
+                program.Contains("\"get_border\"")||program.Contains("\"SpriteRenderer\"")&&program.Contains("_size\"")))
+                data["slices"]=true;
+            if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
+            if(data["slices"]!=null)assets.SpriteRects();
+            if(data["toolkit"]!=null)assets.PanelSprites();
+            if(Standalone&&data["hasDisplay"]!=null)
+            {
+                bool axes=(program.Contains("\"GetAxis\"")||program.Contains("\"GetAxisRaw\""))&&
+                          (program.Contains("\"Horizontal\"")||program.Contains("\"Vertical\""));
+                data["panelInput"]=new JObject{{"mode",options.screenControls.ToString()},
+                    {"keys",new JArray(options.PanelKeys)},{"axes",axes}};
+            }
+            FinishLighting();
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
             if(assets.textureInfo.Count>0)data["textureInfo"]=assets.textureInfo;
+        }
+        // Sample Unity's own periodic lattice at export. Each gradient has
+        // two signed unit components. Encode them as one letter, and only
+        // carry the first row if the project calls the 1D overload alone.
+        static JObject SampleNoise(bool plane)
+        {
+            float origin=Mathf.PerlinNoise(0,0),gain=2*(Mathf.PerlinNoise(1.5f,0)-origin);
+            var points=new char[plane?65536:256];
+            int Direction(float n)=>1+Mathf.Clamp(Mathf.RoundToInt((n-origin)*64/gain),-1,1);
+            for(int k=0;k<points.Length;k++){
+                int x=k&255,y=k>>8;
+                int dx=Direction(Mathf.PerlinNoise(x+1f/64,y));
+                int dy=plane?Direction(Mathf.PerlinNoise(x,y+1f/64)):1;
+                points[k]=(char)('A'+dx+dy*3);
+            }
+            return new JObject{{"origin",origin},{"gain",gain},{"points",new string(points)}};
+        }
+        void Resource(Type type,string key,bool all)
+        {
+            if(string.IsNullOrWhiteSpace(key)||key.StartsWith("/",StringComparison.Ordinal)||
+               key.Contains("\\")||key.Split('/').Any(p=>p==".."||p=="."||p.Length==0))
+                throw new NotSupportedException("Use a non-empty relative Resources path with forward slashes.");
+            var resources=(JObject)data["resources"];
+            if(resources==null){resources=new JObject();data["resources"]=resources;}
+            var id=(all?"all:":"one:")+TypeKey(type)+"/"+key;
+            if(resources[id]!=null)return;
+            var label="Resources/"+key;
+            if(all)
+            {
+                var items=Resources.LoadAll(key,type);
+                if(items.Length>1024)throw new NotSupportedException("Split this Resources folder into groups of at most 1,024 assets.");
+                resources[id]=new JArray(items.Select(x=>Reference(x,label)));
+                if(items.Length==0)report.Warn("PS226",label,"Resources.LoadAll found no "+type.Name+" assets.");
+            }
+            else
+            {
+                var asset=Resources.Load(key,type);
+                resources[id]=Reference(asset,label);
+                if(!asset)report.Warn("PS226",label,"Resources.Load found no "+type.Name+" asset. The call returns null.");
+            }
         }
         internal IReadOnlyList<Transform> Objects=>objects;
         static IEnumerable<Type> Owners(Type type)
@@ -207,20 +307,31 @@ namespace PolySpecs.Editor
                 {"p",V(t.localPosition)},{"q",V(t.localRotation)},{"s",V(t.localScale)},{"tag",go.tag},{"layer",go.layer}
             };
             if(templates.Contains(t))n["prefab"]=true;
-            if(t is RectTransform rect)n["rect"]=new JArray(rect.rect.xMin,rect.rect.yMin,rect.rect.width,rect.rect.height);
+            else if(Bundled&&sceneIndices.TryGetValue(go.scene,out var index))n["scene"]=index;
+            if(t is RectTransform rtSource){
+                var rect=Measured(rtSource);
+                n["rect"]=new JArray(rect.rect.xMin,rect.rect.yMin,rect.rect.width,rect.rect.height);
+                if(rect!=rtSource)n["p"]=V(rect.localPosition);
+            }
             if(go.TryGetComponent<Canvas>(out var canvas)&&canvas.isRootCanvas&&canvas.renderMode!=RenderMode.WorldSpace)
             {
-                var rt=(RectTransform)t;
+                var rt=Measured((RectTransform)t);
                 float units=1.0f/Mathf.Max(1,rt.rect.width);
-                n["p"]=V(camera?camera.transform.position+camera.transform.forward*1.6f:Vector3.zero);
-                n["q"]=V(camera?camera.transform.rotation:Quaternion.identity);
+                var view=sceneCameras.TryGetValue(go.scene,out var local)?local:camera;
+                n["p"]=V(view?view.transform.position+view.transform.forward*1.6f:Vector3.zero);
+                n["q"]=V(view?view.transform.rotation:Quaternion.identity);
                 n["s"]=V(Vector3.one*units);
+                n["screenCanvas"]=new JArray(rt.rect.width,rt.rect.height);
                 report.Warn("PS110",path,"Screen canvas baked as a one-unit world panel. Prefer a world-space Canvas.");
             }
+            CaptureSorting(go,n);
             if(go.TryGetComponent<Renderer>(out var renderer))
             {
+                if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
+                if(Standalone&&IsPlanarSurface(renderer))n["lit2D"]=true;
                 n["visible"]=renderer.enabled;
                 if(renderer.sortingOrder!=0)n["order"]=renderer.sortingOrder;
+                if(renderer.sortingLayerID!=0)n["sortLayer"]=SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
                 if(renderer is SpriteRenderer||renderer is MeshRenderer||renderer is SkinnedMeshRenderer)
                     n["bounds"]=new JObject{{"center",V(renderer.localBounds.center)},{"size",V(renderer.localBounds.size)}};
             }
@@ -232,16 +343,53 @@ namespace PolySpecs.Editor
                 Label(n,ui.text,ui.color,ui.fontSize,"UI.Text");
             else if(go.TryGetComponent<Image>(out var image))
             {
-                n["parts"]=assets.Quad(image.rectTransform.rect,image.color,live?image.overrideSprite:image.sprite);
+                n["parts"]=assets.Quad(Measured(image.rectTransform).rect,image.color,live?image.overrideSprite:image.sprite);
                 n["kind"]="UI.Image";n["visible"]=image.enabled;
 
             }
+            else if(go.TryGetComponent<UnityEngine.Tilemaps.Tilemap>(out var tilemap))
+                CaptureTiles(n,tilemap,renderer as UnityEngine.Tilemaps.TilemapRenderer,path);
+            else if(renderer is SpriteMask stencil)
+            {
+                SortingCatalog();
+                data["spriteMasks"]=true;
+                n["kind"]="SpriteMask";
+                n["parts"]=assets.SpriteParts(stencil.sprite,new Color(1,1,1,stencil.alphaCutoff));
+                n["sprite"]=assets.SpriteId(stencil.sprite);
+                n["stencil"]=new JObject{
+                    {"isCustomRangeActive",stencil.isCustomRangeActive},
+                    {"frontSortingLayerID",stencil.frontSortingLayerID},{"frontSortingOrder",stencil.frontSortingOrder},
+                    {"backSortingLayerID",stencil.backSortingLayerID},{"backSortingOrder",stencil.backSortingOrder},
+                    {"alphaCutoff",stencil.alphaCutoff}};
+                if(stencil.sprite==null)report.Warn("PS169",path,"Sprite mask needs an explicit sprite. Renderer-sourced masks have no stencil coverage.");
+            }
             else if(renderer is SpriteRenderer sr)
             {
-                if(sr.drawMode!=SpriteDrawMode.Simple)
-                    report.Warn("PS126",path,"Sliced and tiled SpriteRenderers export their base sprite.");
+                if(sr.maskInteraction!=SpriteMaskInteraction.None){
+                    n["maskInteraction"]=(int)sr.maskInteraction;
+                    data["spriteMasks"]=true;
+                }
+                if(sr.drawMode!=SpriteDrawMode.Simple||live){
+                    n["slice"]=new JArray((int)sr.drawMode,sr.size.x,sr.size.y,(int)sr.tileMode,sr.adaptiveModeThreshold);
+                    data["slices"]=true;
+                }
+                if(sr.drawMode!=SpriteDrawMode.Simple&&sr.sprite){
+                    var sp=sr.sprite;
+                    var border=sp.border;
+                    var tile=new Vector2(sp.rect.width-border.x-border.z,sp.rect.height-border.y-border.w);
+                    if(sp.packed&&sp.packingRotation!=SpritePackingRotation.None||sp.GetBindPoses().Length>0)
+                        report.Warn("PS126",path,"Use full-rect, unrotated and unskinned atlas entries for nine-slice sprites.");
+                    if(sr.drawMode==SpriteDrawMode.Tiled){
+                        float nx=Mathf.Ceil(Mathf.Max(0,sr.size.x*sp.pixelsPerUnit-border.x-border.z)/Mathf.Max(1,tile.x));
+                        float ny=Mathf.Ceil(Mathf.Max(0,sr.size.y*sp.pixelsPerUnit-border.y-border.w)/Mathf.Max(1,tile.y));
+                        if((nx+2)*(ny+2)>16383)
+                            report.Warn("PS126",path,"Very large tiled sprites stretch the center to stay under 16,384 quads.");
+                    }
+                }
                 n["kind"]="SpriteRenderer";n["parts"]=assets.SpriteParts(sr.sprite,sr.color);
                 n["sprite"]=assets.SpriteId(sr.sprite);
+                SpriteRig(n,sr,path);
+                if(sr.spriteSortPoint==SpriteSortPoint.Pivot)n["sortPivot"]=true;
                 n["flipX"]=sr.flipX;n["flipY"]=sr.flipY;n["order"]=sr.sortingOrder;
             }
             else if(renderer is SkinnedMeshRenderer sk&&sk.sharedMesh)Skin(n,sk,path);
@@ -266,15 +414,37 @@ namespace PolySpecs.Editor
                         report.Warn("PS113",path,"Lines use one surface and a ribbon with square joins. Textured gradients use one tint. Check caps, corners and UVs.");
                 }
             }
+            else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
+            else if(go.TryGetComponent<ParticleSystem>(out var fx))Particles(n,fx,renderer as ParticleSystemRenderer,path);
             else if(renderer)report.Warn("PS114",path,renderer.GetType().Name+" has no visual binding.");
+            if(go.TryGetComponent<Grid>(out var grid)){
+                data["grid"]=true;
+                n["grid"]=new JObject{{"cellSize",V(grid.cellSize)},{"cellGap",V(grid.cellGap)},
+                    {"cellLayout",(int)grid.cellLayout},{"cellSwizzle",(int)grid.cellSwizzle},{"enabled",grid.enabled}};
+            }
             if(go.TryGetComponent<Light>(out var light))
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},{"range",light.range},{"enabled",light.enabled}};
             if(go.TryGetComponent<AudioSource>(out var sound))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");
-                else n["sound"]=new JObject{{"clip",assets.Sound(sound.clip)},{"volume",sound.volume},{"pitch",sound.pitch},{"loop",sound.loop},{"auto",sound.playOnAwake}};
+                else{
+                    var entry=new JObject{{"clip",assets.Sound(sound.clip)},{"volume",sound.volume},{"pitch",sound.pitch},{"loop",sound.loop},{"auto",sound.playOnAwake}};
+                    SoundRoute(sound,entry,path);
+                    n["sound"]=entry;
+                }
             }
-            if(go.TryGetComponent<Camera>(out _))n["camera"]=true;
+            if(go.TryGetComponent<Camera>(out var cam)){
+                n["camera"]=true;
+                var settings=new JObject{{"size",cam.orthographicSize},{"ortho",cam.orthographic},{"aspect",ScreenAspect(cam,volume)},
+                    {"fov",cam.fieldOfView},{"physical",cam.usePhysicalProperties},{"near",cam.nearClipPlane},{"far",cam.farClipPlane},{"mask",cam.cullingMask},
+                    {"clear",V(cam.backgroundColor)},{"color",cam.clearFlags==CameraClearFlags.SolidColor},{"enabled",cam.enabled}};
+                if(cam.targetTexture){
+                    settings["target"]=assets.TextureId(cam.targetTexture);
+                    data["hasDisplay"]=true;
+                }
+                SortDistance(cam,settings);
+                n["projection"]=settings;
+            }
             CaptureUI(n,go,path);
             PhysicsState(n,go,path);
             AnimationState(n,go,path);
@@ -290,10 +460,23 @@ namespace PolySpecs.Editor
                     if(Standalone)inputs.Player(player,n,path);
                     continue;
                 }
+                if(c is UnityEngine.Video.VideoPlayer playerVideo){CaptureVideo(playerVideo,n,path);continue;}
+                if(CapturePanelInput(c,path))continue;
+                if(c is UnityEngine.UIElements.UIDocument document){CaptureDocument(n,document,path);continue;}
+                if(type==typeof(UnityEngine.EventSystems.EventTrigger))continue; // Listener modes and routing captured by CaptureUI.
+                if(c is Behaviour spriteComponent&&(CaptureLibrary(spriteComponent,n,path)||CaptureIK(spriteComponent,n,path)))continue;
+                if(c is UnityEngine.Animations.IConstraint constraint&&c is Behaviour){CaptureConstraint(constraint,n,path);continue;}
+                if(c is Behaviour rig&&(CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)))continue;
+                if(GraphOutput(type,path))continue;
+                if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
-                if(c is Terrain||c is ParticleSystem||c is Joint||c is Joint2D||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup||type.Name=="UIDocument")
+                if(c is Terrain||c is Joint||c is Joint2D||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
-                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyIgnore||c is UnityEngine.EventSystems.UIBehaviour||c is TMP_Text)continue;
+                // Preserve authored button subclasses (including their own
+                // EventSystem overrides). The uGUI layer owns the base state.
+                var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
+                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyIgnore||
+                    c is UnityEngine.EventSystems.UIBehaviour&&!customButton||c is TMP_Text)continue;
                 var assembly=type.Assembly.GetName().Name;
                 if(assembly.StartsWith("Unity.RenderPipelines.")||assembly=="Unity.TextMeshPro")continue;
                 if(live)
@@ -314,14 +497,34 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 if(options.mode==BuildMode.GeometryOnly){report.Warn("PS201",path,"Excluded "+type.FullName+" in geometry-only mode.");continue;}
-                scripts.Register(type);
-                var fields=CaptureFields(behaviour,typeof(MonoBehaviour),path);
-                var list=(JArray)n["scripts"]??new JArray();
-                list.Add(new JObject{{"type",TypeKey(type)},{"enabled",behaviour.enabled},{"fields",fields}});
-                if(n["scripts"]==null)n["scripts"]=list;
-                report.scripts++;
+                CaptureScript(behaviour,customButton?typeof(UnityEngine.UI.Button):typeof(MonoBehaviour),n,path);
             }
             return n;
+        }
+        // A component adapter can implement the SDK base class and ask the
+        // normal C# compiler to retain fields and overrides from the game.
+        // This deliberately excludes private native state owned by the base.
+        internal void CaptureScript(MonoBehaviour behaviour,Type boundary,JObject node,string path,params string[] overrides)
+        {
+            var type=behaviour.GetType();
+            if(!Standalone||type==boundary)return;
+            if(!boundary.IsAssignableFrom(type))throw new ArgumentException("Invalid component base "+boundary.FullName);
+            scripts.Register(type);
+            scripts.RegisterOverrides(type,boundary,overrides);
+            var fields=CaptureFields(behaviour,boundary,path);
+            var list=(JArray)node["scripts"]??new JArray();
+            var item=new JObject{{"type",TypeKey(type)},{"enabled",behaviour.enabled},{"fields",fields}};
+            if(overrides.Length>0)item["extension"]=TypeKey(boundary);
+            if(!execution.TryGetValue(type,out int order)){
+                var source=MonoScript.FromMonoBehaviour(behaviour);
+                order=source?MonoImporter.GetExecutionOrder(source):0;
+                if(order==0)order=type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
+                execution.Add(type,order);
+            }
+            if(order!=0)item["order"]=order;
+            list.Add(item);
+            if(node["scripts"]==null)node["scripts"]=list;
+            report.scripts++;
         }
         static void Label(JObject node,string text,Color color,float size,string type)
         {
@@ -340,11 +543,22 @@ namespace PolySpecs.Editor
                 if(c is BoxCollider box){center=box.center;size=box.size;}
                 else if(c is SphereCollider ball){center=ball.center;size=Vector3.one*ball.radius*2;sphere=true;}
                 else if(c is CapsuleCollider cap){center=cap.center;size=Vector3.one*cap.radius*2;size[cap.direction]=cap.height;}
+                else if(c is CharacterController motor){center=motor.center;size=new Vector3(motor.radius*2,motor.height,motor.radius*2);}
                 else if(c is MeshCollider mc&&mc.sharedMesh){center=mc.sharedMesh.bounds.center;size=mc.sharedMesh.bounds.size;report.Warn("PS121",path,"Mesh collider uses its bounds.");}
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
                 if(c is CapsuleCollider capsule)shape["capsule"]=capsule.direction;
+                if(c is CharacterController controller){
+                    data["characters"]=true;
+                    shape["capsule"]=1;
+                    shape["slopeLimit"]=controller.slopeLimit;
+                    shape["stepOffset"]=controller.stepOffset;
+                    shape["skinWidth"]=controller.skinWidth;
+                    shape["minMoveDistance"]=controller.minMoveDistance;
+                    shape["detectCollisions"]=controller.detectCollisions;
+                    shape["enableOverlapRecovery"]=controller.enableOverlapRecovery;
+                }
                 shapes.Add(shape);
             }
             foreach(var c in go.GetComponents<Collider2D>())
@@ -353,9 +567,13 @@ namespace PolySpecs.Editor
                 if(c is BoxCollider2D box)size=box.size;
                 else if(c is CircleCollider2D circle)size=Vector2.one*circle.radius*2;
                 else if(c is CapsuleCollider2D cap)size=cap.size;
+                else if(SupportedShape(c))size=Vector2.zero;
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(c.offset,new Vector3(size.x,size.y,1),c is CircleCollider2D,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,true);
-                shape["kind"]=c.GetType().Name;
+                shape["kind"]=c is UnityEngine.Tilemaps.TilemapCollider2D?"Tilemaps.TilemapCollider2D":c.GetType().Name;
+                if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)shape["merged"]=true;
+                if(c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is UnityEngine.Tilemaps.TilemapCollider2D)
+                    CapturePaths(shape,c,path);
                 if(c is BoxCollider2D rounded&&rounded.edgeRadius>0){
                     shape["edge"]=rounded.edgeRadius;report.Warn("PS125",path,"Rounded box edges apply to closest-point queries only.");
                 }
@@ -369,9 +587,12 @@ namespace PolySpecs.Editor
         internal JToken Reference(Object o,string path)
         {
             if(!o)return JValue.CreateNull();
+            if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
             if(o is AnimationClip clip)return new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
+            if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is AudioClip sound)return new JObject{{"$sound",assets.Sound(sound)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
+            if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};
             if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
             if(o is ScriptableObject asset&&Standalone)return ScriptableReference(asset,path);
@@ -384,30 +605,57 @@ namespace PolySpecs.Editor
             }
             if(Id(go.transform)==0)throw new NotSupportedException("Reference leaves the exported hierarchy: "+go.name);
             var token=new JObject{{"$id",Id(go.transform)},{"kind",TypeKey(o.GetType())}};
+            if(o.GetType()==typeof(UnityEngine.EventSystems.EventTrigger))
+                token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o.GetType().FullName=="PolySpecs.XR.SpecsGesture")
                 token["$gesture"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o is Collider||o is Collider2D)
             {
                 var colliders=go.GetComponents<Collider>().Where(c=>c is BoxCollider||c is SphereCollider||
-                        c is CapsuleCollider||c is MeshCollider mc&&mc.sharedMesh).Cast<Object>()
-                    .Concat(go.GetComponents<Collider2D>().Where(c=>c is BoxCollider2D||c is CircleCollider2D||c is CapsuleCollider2D)).ToList();
+                        c is CapsuleCollider||c is CharacterController||c is MeshCollider mc&&mc.sharedMesh).Cast<Object>()
+                    .Concat(go.GetComponents<Collider2D>().Where(SupportedShape)).ToList();
                 int index=colliders.IndexOf(o);
                 if(index<0)throw new NotSupportedException("Unsupported collider reference "+o.name);
                 token["$shape"]=index;
             }
             return token;
         }
-        JToken Value(object value,string path,int depth)
+        JToken Value(object value,string path,int depth,Object serializedOwner=null,string property=null)
         {
             if(value==null)return JValue.CreateNull();
             if(depth>8)throw new NotSupportedException("Nested field depth exceeds 8.");
+            if(IsReader(value.GetType()))return Reader(value,path);
             if(value is UnityEngine.InputSystem.InputAction||value is UnityEngine.InputSystem.InputActionProperty||
                value is UnityEngine.InputSystem.InputActionReference||value is UnityEngine.InputSystem.InputActionAsset||
                value is UnityEngine.InputSystem.InputActionMap)return inputs.Reference(value,path);
             if(value is Object obj)return Reference(obj,path);
             if(value is UnityEngine.Events.UnityEventBase signal)
-                return new JObject{{"$event",Callbacks(path,signal)}};
+                return new JObject{{"$event",Callbacks(path,signal,serializedOwner,property)}};
+            if(value is AnimationCurve curve){data["curves"]=true;return CurveData.Curve(curve);}
+            if(value is Gradient gradient){data["curves"]=true;return CurveData.Ramp(gradient);}
             if(value is LayerMask mask)return mask.value;
+            if(value is ParticleSystem.Particle||value is ParticleSystem.MinMaxCurve||value is ParticleSystem.MinMaxGradient)
+                return ParticleValue(value);
+            JToken Struct(params object[] fields)
+            {
+                data["values"]=true;
+                return new JObject{{"$value",TypeKey(value.GetType())},{"data",new JArray(fields)}};
+            }
+            var numeric=value.GetType();
+            if(numeric.Namespace=="Unity.Mathematics"&&(numeric.Name=="float2"||numeric.Name=="float3"||numeric.Name=="float4")){
+                var coords=new JArray();
+                foreach(char axis in "xyzw".Take(numeric.Name.Last()-'0'))coords.Add((float)numeric.GetField(axis.ToString()).GetValue(value));
+                return new JObject{{"$v",coords}};
+            }
+            if(value is Vector2Int iv2)return new JObject{{"$v",new JArray(iv2.x,iv2.y)}};
+            if(value is Vector3Int iv3)return new JObject{{"$v",new JArray(iv3.x,iv3.y,iv3.z)}};
+            if(value is Vector4 v4)return new JObject{{"$v",new JArray(v4.x,v4.y,v4.z,v4.w)}};
+            if(value is Rect rect)return Struct(rect.x,rect.y,rect.width,rect.height);
+            if(value is RectInt ri)return Struct(ri.x,ri.y,ri.width,ri.height);
+            if(value is Bounds bounds)return Struct(bounds.center.x,bounds.center.y,bounds.center.z,bounds.size.x,bounds.size.y,bounds.size.z);
+            if(value is BoundsInt bi)return Struct(bi.position.x,bi.position.y,bi.position.z,bi.size.x,bi.size.y,bi.size.z);
+            if(value is Plane plane)return Struct(plane.normal.x,plane.normal.y,plane.normal.z,plane.distance);
+            if(value is Matrix4x4 matrix)return Struct(Enumerable.Range(0,16).Select(i=>(object)matrix[i]).ToArray());
             if(value is Vector3 v)return new JObject{{"$v",V(v)}};
             if(value is Vector2 v2)return new JObject{{"$v",V(v2)}};
             if(value is Quaternion q)return new JObject{{"$v",V(q)}};
@@ -415,19 +663,47 @@ namespace PolySpecs.Editor
             if(value is Color color)return new JObject{{"$c",V(color)}};
             if(value is string s)return s;
             if(value is bool b)return b?1:0;
-            if(value.GetType().IsEnum)return Convert.ToInt32(value);
+            if(value.GetType().IsEnum){
+                var underlying=Enum.GetUnderlyingType(value.GetType());
+                value=Convert.ChangeType(value,underlying,System.Globalization.CultureInfo.InvariantCulture);
+            }
+            if(value is long||value is ulong){
+                var bits=value is long signed?unchecked((ulong)signed):(ulong)value;
+                data["i64"]=true;
+                return new JObject{{"$i64",new JArray(unchecked((uint)bits),unchecked((int)(bits>>32)))}};
+            }
             if(value.GetType().IsPrimitive)return new JValue(value);
+            if(CollectionKind(value.GetType()) is string kind)
+            {
+                data["collections"]=true;
+                var items=new JArray();
+                if(value is IDictionary dictionary){
+                    foreach(DictionaryEntry item in dictionary)items.Add(new JArray(
+                        Value(item.Key,path+".key",depth+1),Value(item.Value,path+".value",depth+1)));
+                }
+                else foreach(var item in (IEnumerable)value)items.Add(Value(item,path+"[]",depth+1));
+                return new JObject{{"$collection",kind},{"items",items}};
+            }
             if(value is IList list)
             {
                 var a=new JArray();
-                foreach(var x in list)a.Add(Value(x,path,depth+1));
+                for(int i=0;i<list.Count;i++)
+                    a.Add(Value(list[i],path+"["+i+"]",depth+1,serializedOwner,property+".Array.data["+i+"]"));
                 return a;
             }
             if(value.GetType().IsSerializable)
             {
                 var fields=new JObject();
-                foreach(var field in value.GetType().GetFields(BindingFlags.Instance|BindingFlags.Public))
-                    fields[field.Name]=Value(field.GetValue(value),path,depth+1);
+                if(scripts.Serialized(value.GetType())){
+                    fields["$type"]=TypeKey(value.GetType());
+                    if(value.GetType().IsValueType)fields["$struct"]=true;
+                }
+                foreach(var field in value.GetType().GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic))
+                {
+                    if(field.IsNotSerialized||(!field.IsPublic&&!field.IsDefined(typeof(SerializeField),true)&&
+                        !field.IsDefined(typeof(SerializeReference),true)))continue;
+                    fields[field.Name]=Value(field.GetValue(value),path+"."+field.Name,depth+1,serializedOwner,property+"."+field.Name);
+                }
                 return fields;
             }
             throw new NotSupportedException("Unsupported field type "+value.GetType());

@@ -1,0 +1,28 @@
+{
+  "label": "harvest-bush",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bush",
+  "packageSha256": "21d377b5ee744bf64b4c7245f96e66c84f906b19329d863b14cbd62b17bf0038",
+  "scriptSha256": "938de3eb56d9847e8b20a59292124752fb51ec59fce8831efea08def4fdc1fc9",
+  "packageBytes": 249834,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 6,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 2,
+  "methods": 3,
+  "diagnostics": [
+    "PS142"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 3 methods | NDK",
+    "Harvest contact, animation and leaf batch PASS",
+    "60 frames | 9 objects"
+  ]
+}

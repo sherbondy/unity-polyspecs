@@ -7,6 +7,7 @@ using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.U2D;
 using static PolySpecs.Editor.Format;
 using Object=UnityEngine.Object;
 
@@ -17,18 +18,23 @@ namespace PolySpecs.Editor
     internal sealed class AssetCompiler
     {
         public readonly JObject meshes=new JObject(), textures=new JObject();
+        internal readonly Dictionary<string,VideoSource> videos=new Dictionary<string,VideoSource>();
         public readonly Dictionary<string,byte[]> sounds=new Dictionary<string,byte[]>();
         readonly Dictionary<Mesh,List<(int sub,string id)>> meshCache=new Dictionary<Mesh,List<(int,string)>>();
         public readonly JArray sprites=new JArray();
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
         readonly Dictionary<Material,int> materialIds=new Dictionary<Material,int>();
+        internal bool highlights;
+        readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
         readonly Dictionary<AudioClip,string> audioCache=new Dictionary<AudioClip,string>();
         readonly BuildReport report;
         readonly int limit;
         internal int Limit=>limit;
-        internal AssetCompiler(BuildReport report,int limit) { this.report=report;this.limit=Mathf.Clamp(limit,32,2048); }
+        readonly bool includeAudio;
+        internal AssetCompiler(BuildReport report,int limit,bool includeAudio=true)
+        {this.report=report;this.limit=Mathf.Clamp(limit,32,2048);this.includeAudio=includeAudio;}
 
         static void Check(float v)
         {
@@ -62,7 +68,7 @@ namespace PolySpecs.Editor
             }
             return ms.ToArray();
         }
-        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null)
+        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null)
         {
             if(ix.Length==0 || ix.Length%3!=0 || ix.Any(x=>x>=p.Length))throw new InvalidDataException("Invalid triangle indices.");
             var vertices=Pack(p,n,uv);
@@ -70,10 +76,15 @@ namespace PolySpecs.Editor
             Buffer.BlockCopy(ix,0,bytes,0,bytes.Length);
             string id=Hash(vertices).Substring(0,16)+Hash(bytes).Substring(0,16);
             if(skin!=null)id+=SkinData.Digest(skin);
+            if(morph!=null)id+="B"+SkinData.Digest(morph);
             if(meshes[id]==null)
             {
                 meshes[id]=new JObject{{"v",Convert.ToBase64String(vertices)},{"i",Convert.ToBase64String(bytes)}};
                 if(skin!=null)meshes[id]["skin"]=skin;
+                if(morph!=null){
+                    meshes[id]["morph"]=morph;
+                    report.assets["morph/"+name+"/"+id.Substring(id.Length-12)]=morph.ToString(Newtonsoft.Json.Formatting.None).Length;
+                }
                 report.meshes++;
                 report.triangles+=ix.Length/3;
                 report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
@@ -81,17 +92,35 @@ namespace PolySpecs.Editor
             return id;
         }
 
-        public JArray MeshParts(Mesh mesh,Material[] materials,string path,bool dynamic=false,SkinData skin=null)
+        public JArray MeshParts(Mesh mesh,Material[] materials,string path,bool dynamic=false,SkinData skin=null,BlendShapes morph=null)
         {
             var parts=new JArray();
             if(!mesh||mesh.vertexCount==0){report.Warn("PS101",path,"Mesh has no vertices.");return parts;}
             Material Mat(int sub)=>materials.Length==0?null:materials[Math.Min(sub,materials.Length-1)];
-            if(!dynamic&&meshCache.TryGetValue(mesh,out var existing)){
-                foreach(var item in existing){
-                    var surface=Surface(Mat(item.sub),path);surface["mesh"]=item.id;parts.Add(surface);
+            // Unity reuses the final submesh for trailing material passes.
+            // Keep its vertex/index buffer shared, including split chunks.
+            JArray Draw(List<(int sub,string id)> geometry){
+                int draws=Math.Max(mesh.subMeshCount,materials.Length);
+                int first=0;
+                for(int slot=0;slot<draws;slot++){
+                    int sub=Math.Min(slot,mesh.subMeshCount-1);
+                    JObject appearance=null;
+                    // Chunks are appended in submesh order. Walk each once
+                    // unless another pass explicitly reuses the submesh.
+                    while(first<geometry.Count&&geometry[first].sub<sub)first++;
+                    for(int i=first;i<geometry.Count&&geometry[i].sub==sub;i++){
+                        var item=geometry[i];
+                        appearance??=Surface(Mat(slot),path);
+                        var part=(JObject)appearance.DeepClone();
+                        part["mesh"]=item.id;
+                        if(slot!=parts.Count||geometry.Count!=mesh.subMeshCount)part["slot"]=slot;
+                        if(slot>=mesh.subMeshCount)part["pass"]=slot-mesh.subMeshCount+1;
+                        parts.Add(part);
+                    }
                 }
                 return parts;
             }
+            if(!dynamic&&meshCache.TryGetValue(mesh,out var existing))return Draw(existing);
             var chunks=new List<(int,string)>();
             using var data=MeshUtility.AcquireReadOnlyMeshData(mesh);
             var m=data[0];
@@ -106,7 +135,6 @@ namespace PolySpecs.Editor
                 var desc=m.GetSubMesh(sub);
                 if(desc.indexCount==0)continue;
                 if(desc.topology!=MeshTopology.Triangles){report.Error("PS102",path,"Triangulate lines, quads and points before export.");continue;}
-                var surface=Surface(Mat(sub),path);
                 using var indices=new NativeArray<int>(desc.indexCount,Allocator.Temp);
                 m.GetIndices(indices,sub,true);
                 var source=new List<int>();
@@ -114,8 +142,7 @@ namespace PolySpecs.Editor
                 var p=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var ix=new List<ushort>();
                 void Flush()
                 {
-                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source));
-                    var part=(JObject)surface.DeepClone();part["mesh"]=id;parts.Add(part);
+                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source));
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
                 }
@@ -126,7 +153,7 @@ namespace PolySpecs.Editor
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
-                        if(skin!=null)source.Add(idx);
+                        if(skin!=null||morph!=null)source.Add(idx);
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);
@@ -134,12 +161,14 @@ namespace PolySpecs.Editor
                 if(ix.Count>0)Flush();
             }
             if(!dynamic)meshCache[mesh]=chunks;
-            return parts;
+            return Draw(chunks);
         }
         public JObject Surface(Material mat,string path)
         {
             Color color=Color.white;
             bool lit=false;
+            bool hand=mat&&mat.HasProperty("_CombinedFingerIndexHighlightMask")&&mat.HasProperty("_EdgeColor");
+            bool rim=mat&&mat.HasProperty("_RimPower")&&mat.HasProperty("_RimColor");
             Texture texture=null;
             float metallic=0,roughness=.7f;
             if(!mat||!mat.shader)
@@ -148,7 +177,7 @@ namespace PolySpecs.Editor
             {
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
-                if(!lit&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
+                if(!lit&&!hand&&!rim&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     report.Warn("PS103",path,"Shader "+shader+" reduced to unlit base color and texture.");
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
@@ -166,6 +195,27 @@ namespace PolySpecs.Editor
                 r["materialId"]=index;
                 r["name"]=mat.name;
                 if(mat.shader&&mat.shader.name=="PolySpecs/Unlit Pointer")r["overlay"]=true;
+                if(mat.shader&&(mat.shader.name=="Unlit/DepthOnly"||mat.shader.name=="PolySpecs/Depth Mask"))r["depthOnly"]=true;
+                if(hand||rim)
+                {
+                    highlights=true;
+                    r["highlight"]=hand?2:1;
+                    var values=new JObject();
+                    foreach(var key in new[]{"_ThumbColor","_FingerColor_1","_FingerColor_2","_FingerColor_3","_FingerColor_4","_EdgeColor","_RimColor"})
+                        if(mat.HasProperty(key))values["@"+key]=V(mat.GetColor(key));
+                    foreach(var key in new[]{"_EdgeHighlightPower","_RimPower"})
+                        if(mat.HasProperty(key))values["@"+key]=mat.GetFloat(key);
+                    r["values"]=values;
+                    if(hand)
+                    {
+                        if(mat.HasProperty("_MainColor"))r["color"]=V(mat.GetColor("_MainColor"));
+                        var mask=mat.GetTexture("_CombinedFingerIndexHighlightMask");
+                        if(mask)r["texture"]=TextureId(mask,true);
+                        r["transparent"]=true;
+                        if(mat.HasProperty("_NoiseScale")||mat.HasProperty("_FadeCenter"))report.Warn("PS168",path,"Hand material uses the finger mask and a view-dependent edge. Procedural noise and wrist fade are omitted.");
+                    }
+                    texture=null;
+                }
             }
             if(texture && texture!=Texture2D.whiteTexture)
             {
@@ -181,14 +231,23 @@ namespace PolySpecs.Editor
             }
             return r;
         }
-        public string TextureId(Texture t)
+        public string TextureId(Texture t)=>TextureId(t,false);
+        string TextureId(Texture t,bool linearMask)
         {
-            if(textureCache.TryGetValue(t,out string key))return key;
+            var cache=linearMask?linearMasks:textureCache;
+            if(cache.TryGetValue(t,out string key))return key;
+            if(t is RenderTexture rt){
+                key="rt"+textureCache.Count;
+                textureCache.Add(rt,key);
+                textureInfo[key]=new JObject{{"name",rt.name},{"target",true},{"width",rt.width},{"height",rt.height},
+                    {"sourceWidth",rt.width},{"sourceHeight",rt.height},{"filter",(int)rt.filterMode},{"wrap",(int)rt.wrapMode}};
+                return key;
+            }
             float factor=Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));
             int w=Math.Max(1,Mathf.RoundToInt(t.width*factor)), h=Math.Max(1,Mathf.RoundToInt(t.height*factor));
             var old=RenderTexture.active;
-            var target=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
-            var copy=new Texture2D(w,h,TextureFormat.RGBA32,false);
+            var target=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,linearMask?RenderTextureReadWrite.Linear:RenderTextureReadWrite.sRGB);
+            var copy=new Texture2D(w,h,TextureFormat.RGBA32,false,linearMask);
             try
             {
                 Graphics.Blit(t,target);RenderTexture.active=target;
@@ -199,27 +258,90 @@ namespace PolySpecs.Editor
                 {
                     textures[key]=Convert.ToBase64String(bytes);
                     textureInfo[key]=new JObject{{"name",t.name},{"width",w},{"height",h},
-                        {"sourceWidth",t.width},{"sourceHeight",t.height},{"wrap",(int)t.wrapMode},{"filter",(int)t.filterMode}};
+                        {"sourceWidth",t.width},{"sourceHeight",t.height},{"wrap",(int)t.wrapMode},{"filter",linearMask?0:(int)t.filterMode}};
                     report.assets["texture/"+t.name+"/"+key.Substring(0,8)]=bytes.Length;
                     report.textures++;
                 }
-                textureCache.Add(t,key);return key;
+                cache.Add(t,key);return key;
             }
             finally { RenderTexture.active=old;RenderTexture.ReleaseTemporary(target);Object.DestroyImmediate(copy); }
+        }
+        // Secondary sprite textures use the same UVs as the packed base
+        // sprite. Only capture masks for projects that actually sample them.
+        internal void SpriteMasks()
+        {
+            foreach(var pair in spriteCache)
+            {
+                var sprite=pair.Key;
+                if(!sprite)continue;
+                int count=sprite.GetSecondaryTextureCount();
+                if(count==0)continue;
+                var items=new SecondarySpriteTexture[count];
+                sprite.GetSecondaryTextures(items);
+                foreach(var item in items)
+                    if(item.name=="_MaskTex"&&item.texture)sprites[pair.Value]["mask"]=TextureId(item.texture);
+            }
+        }
+        internal void SpriteRects()
+        {
+            foreach(var pair in spriteCache){
+                var uv=UnityEngine.Sprites.DataUtility.GetOuterUV(pair.Key);
+                var b=pair.Key.border;
+                if(b!=Vector4.zero)sprites[pair.Value]["border"]=new JArray(b.x,b.y,b.z,b.w);
+                sprites[pair.Value]["uv"]=new JArray(uv.z-uv.x,uv.w-uv.y,uv.x,uv.y);
+            }
         }
         public int SpriteId(Sprite sprite)
         {
             if(!sprite)return -1;
             if(spriteCache.TryGetValue(sprite,out int index))return index;
             var points=sprite.vertices.Select(x=>(Vector3)x).ToArray();
-            var id=Store(sprite.name,points,Enumerable.Repeat(Vector3.back,points.Length).ToArray(),sprite.uv,sprite.triangles);
+            JObject skin=null;
+            if(sprite.HasVertexAttribute(VertexAttribute.BlendWeight)&&sprite.GetBindPoses().Length>0)
+            {
+                try{skin=new SkinData(sprite,points.Length).All();}
+                catch(Exception ex)when(ex is InvalidDataException||ex is UnityException||ex is InvalidOperationException)
+                {report.Warn("PS141",sprite.name,ex.Message+" Using the undeformed sprite.");}
+            }
+            var id=Store(sprite.name,points,Enumerable.Repeat(Vector3.back,points.Length).ToArray(),sprite.uv,sprite.triangles,skin);
             var rect=sprite.rect;
             index=sprites.Count;
             sprites.Add(new JObject{{"name",sprite.name},{"mesh",id},{"texture",TextureId(sprite.texture)},
                 {"center",V(sprite.bounds.center)},{"size",V(sprite.bounds.size)},{"ppu",sprite.pixelsPerUnit},
                 {"pivot",V(sprite.pivot)},{"rect",new JArray(rect.x,rect.y,rect.width,rect.height)}});
+            if(skin!=null)
+            {
+                int count=sprite.GetBindPoses().Length;
+                sprites[index]["joints"]=count;
+                if(skin["collapsed"]!=null)sprites[index]["originJoint"]=true;
+                var bones=sprite.GetBones();
+                if(bones.Length==count)sprites[index]["boneNames"]=new JArray(bones.Select(b=>b.name));
+            }
             spriteCache.Add(sprite,index);
             return index;
+        }
+        // UI Toolkit paints in a unit rectangle. Keep the sprite's actual
+        // triangulation and atlas UVs so rotated and tightly packed entries
+        // cannot sample a neighbour. The pivot is in original sprite pixels.
+        internal string PanelMesh(Sprite sprite)
+        {
+            var rect=sprite.rect;
+            var pivot=sprite.pivot;
+            float ppu=sprite.pixelsPerUnit;
+            var points=sprite.vertices.Select(p=>new Vector3(
+                (p.x*ppu+pivot.x)/rect.width-.5f,
+                (p.y*ppu+pivot.y)/rect.height-.5f,0)).ToArray();
+            return Store(sprite.name+" UI",points,Enumerable.Repeat(Vector3.back,points.Length).ToArray(),sprite.uv,sprite.triangles);
+        }
+        internal void PanelSprites()
+        {
+            foreach(var pair in spriteCache)
+            {
+                var sprite=pair.Key;
+                var r=sprite.rect;
+                if(!sprite.packed&&r.x==0&&r.y==0&&r.width==sprite.texture.width&&r.height==sprite.texture.height)continue;
+                sprites[pair.Value]["quad"]=PanelMesh(sprite);
+            }
         }
         public JArray SpriteParts(Sprite sprite,Color color)
         {
@@ -243,13 +365,28 @@ namespace PolySpecs.Editor
             if(tex&&tex!=Texture2D.whiteTexture)part["texture"]=TextureId(tex);
             return new JArray(part);
         }
-        public JArray RawImage(UnityEngine.UI.RawImage raw)
+        public JArray RawImage(UnityEngine.UI.RawImage raw,Rect rect)
         {
-            var parts=Quad(raw.rectTransform.rect,raw.color);
+            var parts=Quad(rect,raw.color);
             var uv=raw.uvRect;
             parts[0]["uv"]=new JArray(uv.width,uv.height,uv.x,uv.y);
             if(raw.texture)parts[0]["texture"]=TextureId(raw.texture);
             return parts;
+        }
+        internal string Reticle()
+        {
+            const int count=32;
+            var p=new Vector3[count*2];var uv=new Vector2[p.Length];
+            var indices=new ushort[count*6];
+            for(int i=0;i<count;i++){
+                var a=i*Mathf.PI*2/count;
+                var dir=new Vector3(Mathf.Cos(a),Mathf.Sin(a),0);
+                int j=i*2,k=(j+2)%p.Length;
+                p[j]=dir*.5f;p[j+1]=dir*.34f;
+                var triangle=new[]{j,j+1,k,k,j+1,k+1};
+                for(int t=0;t<6;t++)indices[i*6+t]=(ushort)triangle[t];
+            }
+            return Store("Reticle",p,Enumerable.Repeat(Vector3.back,p.Length).ToArray(),uv,indices);
         }
         public JArray Quad(Rect r,Color c, Sprite sprite=null)
         {
@@ -263,7 +400,7 @@ namespace PolySpecs.Editor
 
         public string Sound(AudioClip clip)
         {
-            if(!clip)return null;
+            if(!clip||!includeAudio)return null;
             if(audioCache.TryGetValue(clip,out var key))return key;
             if(clip.samples<=0 || clip.channels<=0 || (long)clip.samples*clip.channels>32000000)
                 throw new InvalidDataException("Audio clip is empty or too large. Trim "+clip.name+" before export.");

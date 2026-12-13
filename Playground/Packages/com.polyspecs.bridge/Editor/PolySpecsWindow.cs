@@ -166,6 +166,23 @@ namespace PolySpecs.Editor
             options.budgetBytes=EditorGUILayout.IntSlider("Maximum size (MB)",(int)(options.budgetBytes/1000000),1,25)*1000000L;
             using(new EditorGUI.DisabledScope(options.warningsAsErrors))
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
+            options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
+            if(options.mode==BuildMode.Standalone){
+                options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
+                options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive shows a stick for active movement bindings. Pointer Only keeps both hands for pointing."),options.screenControls);
+                if(options.screenControls!=ScreenControls.PointerOnly)
+                    options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);
+                options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                if(VfxBaker.Busy){
+                    EditorGUILayout.HelpBox(VfxBaker.Status,MessageType.Info);
+                    if(GUILayout.Button("Cancel effect bake"))VfxBaker.Cancel();
+                    Repaint();
+                }else{
+                    if(GUILayout.Button("Bake Visual Effect Graphs"))Try(()=>VfxBaker.Begin(options.includeBuildScenes));
+                    if(VfxBaker.Status!="Ready")EditorGUILayout.LabelField(VfxBaker.Status,EditorStyles.wordWrappedMiniLabel);
+                }
+                if(options.includeBuildScenes)EditorGUILayout.HelpBox("Starts in the active scene. Enabled Build Settings scenes share one package and size budget.",MessageType.Info);
+            }
             options.native=EditorGUILayout.Toggle("Include native module",options.native);
             GUILayout.Space(4);
             advanced=EditorGUILayout.Foldout(advanced,"Advanced settings",true);

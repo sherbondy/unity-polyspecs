@@ -1,0 +1,50 @@
+# Test an existing XRI rig
+
+Start with the rig and input actions your project already uses. Test one interaction at a time. PolySpecs can translate selected XR Interaction Toolkit components in place. A rig that also expects controllers, a particular OpenXR runtime or vendor services may still need input changes.
+
+## Establish a baseline
+
+1. In a separate Unity project, [install the SDK](Install.md) and use Package Manager to import **Starter Assets** from XR Interaction Toolkit 3.7.0. Install any sample dependencies shown by Unity.
+2. Open the included demo scene and verify the controls in Unity. Count active XR Origins, interaction managers and event systems. Resolve duplicates before adding any more input components.
+3. Exit Play Mode. In **Tools / PolySpecs / Build and Preview**, select **Standalone game**. Run **Analyze**. Start with errors, then group warnings by code. A repeated unsupported component may account for dozens of entries.
+4. Preserve the existing rig for the first export. Use **Add hand rig** on new scenes that need a provider. Installing a second set of interactors over an existing rig can make two sources compete for one selection.
+5. In Lens Studio, inspect the Preview log and test one hand at a time. A successful startup only confirms that the Lens initialized. Verify the object, the callback and the visual state on every interaction.
+
+![The hand and interactor controls in PolySpecs Hand Lab. Use the included rig as a reference when inspecting a different project.](../docs/public/images/unity-hand-lab.png)
+
+## Run four small acceptance tests
+
+| Original XRI sample | Action | What the simulator verified |
+| --- | --- | --- |
+| Starter Assets | Aim at the dynamic attach torus, pinch, move diagonally and release | One selector, movement, affordance transitions and changes to material properties. [Trace](/reports/xr-start-input.json) |
+| Hands Interaction Demo | Pause the tutorial and drag its timeline | The sample’s slider, time label and seek to 70 percent. [Trace](/reports/xr-hands-input.json) |
+| World Space UI | Use an index tip, drag a slider and select a dropdown item | Poke acquisition, value changes and dropdown selection on uGUI and UI Toolkit. [Trace](/reports/xr-ui-input.json) |
+| Spatial Keyboard | Focus the field by ray and alternate hands on the keys | Eleven pokes, modifiers, insertion, deletion, clear and submit. [Trace](/reports/xr-keys-input.json) |
+
+Each trace adds a simulator-only input driver to a separate build. It supplies poses and checks the result through the exported scene. The [unassisted launches](/validation/#original-unity-projects) run without this driver. The original project files and tutorial media are separate Unity downloads.
+
+## Follow one interaction
+
+**Far selection**. Check the hand ray origin against the index and thumb, then watch the reticle as it crosses the target. Verify the physics mask and XRI interaction layers. A pinch should acquire exactly one target. Move the hand sideways and then release it. Releasing away from the original collider should end the grab.
+
+**Direct touch**. Bring the index tip toward a button from the front. Check hover, press, retreat and exit. Keep the finger inside the button for several frames and confirm a single click. Test off-axis approaches, withdrawing behind a panel and tracking loss. See [Poke and Unity UI](UI.md) for the UI Interaction setting and XRI poke filter.
+
+**Affordances**. Compare the value on the material property block with the rendered color or scale. A custom property can animate successfully while the current shader ignores it. PS433 identifies that case. Check the [six-state feedback trace](/reports/responses.json) and the [hand highlight test](/reports/highlights.json).
+
+**Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
+
+## Movement and comfort
+
+Use the XR Origin to move through the virtual world. The physical hands, head pose, pointers and body collider need to stay in the same virtual frame. A second camera offset or hand-root correction can double the motion.
+
+- **Teleportation** supports areas, anchors, queued requests, delay and selected orientation rules. Assign the destination transform on each [Unity teleportation anchor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/teleportation-anchor.html). For a hand ray, check the resulting heading. Custom volume filters may fall back to the farthest active anchor. [Teleport trace](/reports/travel.json)
+- **Continuous and snap movement** use mapped inputs and the portable body transformer. A [continuous move provider](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/continuous-move-provider.html) still needs movement input. Adapt controller-only stick bindings before testing on glasses.
+- **Grab movement, climbing, gravity and jump** share the virtual body. Verify cancellation when a tracked hand disappears. Inspect slopes, capsule sweeps, steps and head height near a doorway. [Movement trace](/reports/motion.json) and [capsule trace](/reports/capsules.json)
+
+A simulator cannot judge comfort or physical safety. For a first device session, keep the wearer stationary in a clear area. Start with teleportation. Verify scale and turning in a short session before using continuous motion. Check custom comfort masks, controller haptics, gaze, controller stabilizers and unsupported interaction filters separately.
+
+## Inspect XR Hands
+
+The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](/reports/xr-hand-visualizer.json) with the [Gestures replay](/reports/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) record the user-observed improvement in the smaller mesh test. The full Gestures scene still needs performance work on glasses.
+
+The SPECS input path supplies 21 tracked landmarks per hand. PolySpecs estimates the palm and four metacarpals to populate 26 XR Hands slots. Use **Estimates** in Hand Lab to inspect those positions and check tracking flags before using the joints in a custom gesture.

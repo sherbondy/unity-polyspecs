@@ -99,7 +99,8 @@ namespace PolySpecs.XR.Editor
                 // floor offset. A PolyHands source may override this explicitly.
                 xr["trackingSpace"]=space.CameraFloorOffsetObject?scene.Id(space.CameraFloorOffsetObject.transform):id;
                 xr["head"]=space.Camera?scene.Id(space.Camera.transform):0;
-                node["xrSpace"]=true;
+                Locomotion(scene);
+                node["xrSpace"]=new JObject{{"height",space.CameraYOffset},{"mode",(int)space.RequestedTrackingOriginMode}};
                 return true;
             }
             if(c is XRHandSkeletonDriver skeleton)

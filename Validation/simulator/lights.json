@@ -1,0 +1,29 @@
+{
+  "label": "lights",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lights",
+  "packageSha256": "0c107e98db725194261ffca2224e92f01252ebc8282d1c66e7f87a628d35aa39",
+  "scriptSha256": "78e3ffd04db084a79c5ab0077efcbe34d21cbfff72b1cefa86e0f6040efde60f",
+  "packageBytes": 288128,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 19,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003",
+    "PS160"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 19 objects | 1 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 19 objects"
+  ]
+}

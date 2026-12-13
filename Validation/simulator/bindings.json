@@ -1,0 +1,27 @@
+{
+  "label": "bindings",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bindings",
+  "packageSha256": "5c8331f07ef0c56666a550602daf5a840d14adab9dd09f9a44e8bada9a7e1ad8",
+  "scriptSha256": "3ace151159502e38c09eb74e4fbcf474fcf3bf7b8c4a0c9f3fb1811222ae638f",
+  "packageBytes": 272782,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 10 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "PolySpecs bindings and tween sequence PASS",
+    "60 frames | 2 objects"
+  ]
+}

@@ -9,7 +9,13 @@ function polySpatial(M,S){
     }));
     const hands=[null,{mask:0,poses:[],estimated:0},{mask:0,poses:[],estimated:0}];
     const terrain={point:v(),normal:v(0,1),until:-1};
-    const subsystem={running:1,leftHand:{side:1},rightHand:{side:2}};
+    const subsystem={running:1,leftHand:{side:1},rightHand:{side:2},
+        handSubsystemConfiguration:{$struct:true,$type:'XR.Hands.Configuration.XRHandSubsystemConfiguration',xrHandDevicePoseSource:1}};
+    const sources=[{node:3,characteristics:33,role:1,name:'SPECS Head'},
+        {node:4,characteristics:296,role:2,name:'SPECS Left Hand'},
+        {node:5,characteristics:552,role:3,name:'SPECS Right Hand'}];
+    const connected=source=>source.node===3||!!source.node&&tracked(source.node-3);
+    const deviceEvents={};
     const processors=[],processed=[null,null,null];
     const localCache=[null,[],[]];
     // Processor changes apply to XR Hands for one update only. Do not
@@ -47,6 +53,8 @@ function polySpatial(M,S){
         }
         const changed=flags^lastFlags;
         lastFlags=flags;
+        for(const side of [1,2])if(changed&(side===1?3:12))
+            S.broadcast(deviceEvents[connected(sources[side])?'deviceConnected':'deviceDisconnected'],[sources[side]]);
         if(changed&3)S.broadcast(flags&3?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.leftHand]);
         if(changed&12)S.broadcast(flags&12?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.rightHand]);
         S.broadcast(subsystem.updatedHands,[subsystem,flags,phase]);
@@ -85,6 +93,7 @@ function polySpatial(M,S){
     function update(data){
         const source=data.slot||0,p=slots[source];
         if(!p)return;
+        if(S.panel?.route(source,data))data={cancel:true};
         if(data.cancel){
             p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
             if(p.Held)p.Up=1;
@@ -118,7 +127,9 @@ function polySpatial(M,S){
                 frame.poses[i]={position:v(a[k],a[k+1],a[k+2]),rotation:M.qnorm(q(a[k+3],a[k+4],a[k+5],a[k+6]))};
             }
         }
-        if(primary===source||primary===-1){
+        // Leave the release position intact until the Input System has
+        // consumed it. Another hovering hand may update later this frame.
+        if(primary===source||primary===-1&&!S.input.up){
             primary=data.held?source:-1;
             S.primary(x,y,data.held,id);
         }
@@ -127,6 +138,28 @@ function polySpatial(M,S){
         if(!hit){terrain.until=-1;return}
         terrain.point=vec(hit.slice(0,3));terrain.normal=unit(vec(hit.slice(3)));
         terrain.until=S.time.realtimeSinceStartup+.25;
+    }
+    function rebase(from,to){
+        // Poses are sampled in the Unity world before scripts run. When
+        // locomotion moves the tracking origin, carry this frame's physical
+        // samples with it before the before-render callbacks.
+        const delta=product(to.q,inv(from.q));
+        const point=p=>add(to.p,rotate(delta,sub(p,from.p)));
+        const direction=d=>rotate(delta,d);
+        for(const slot of slots)if(slot.Tracked){
+            slot.Ray={origin:point(slot.Ray.origin),direction:direction(slot.Ray.direction)};
+            slot.Point=point(slot.Point);slot.Rotation=product(delta,slot.Rotation);
+        }
+        for(let i=1;i<=2;i++){
+            const data=hands[i];
+            for(let j=0;j<26;j++)if(data.mask&(1<<j)){
+                const raw=data.poses[j];
+                data.poses[j]={position:point(raw.position),rotation:product(delta,raw.rotation)};
+            }
+        }
+        if(terrain.until>=S.time.realtimeSinceStartup){
+            terrain.point=point(terrain.point);terrain.normal=direction(terrain.normal);
+        }
     }
     function finish(){
         for(const p of slots){
@@ -220,6 +253,25 @@ function polySpatial(M,S){
     }
     function call(type,name,x,args){
         const [a,b,c]=args;
+        if(type==='XR.InputDevices'){
+            if(name.startsWith('add_')||name.startsWith('remove_')){
+                const key=name.split('_')[1];
+                deviceEvents[key]=S.combine(deviceEvents[key],a,name.startsWith('remove_'));return;
+            }
+            const available=sources.filter(connected);
+            if(name==='GetDeviceAtXRNode')return available.find(d=>d.node===a)||{node:0,role:0,characteristics:0,name:null};
+            const list=name==='GetDevices'?a:b;
+            list.length=0;
+            for(const d of available)if(name==='GetDevices'||(name==='GetDevicesWithCharacteristics'?
+                (d.characteristics&a)===a:d.node===a))list.push(d);
+            return;
+        }
+        if(type==='XR.InputDevice')return name==='get_isValid'?+connected(x):x[name.slice(4)];
+        if(type==='XR.Hands.Configuration.XRHandSubsystemConfiguration'){
+            if(name==='Equals')return +(x.xrHandDevicePoseSource===a?.xrHandDevicePoseSource);
+            if(name==='set_xrHandDevicePoseSource'){x.xrHandDevicePoseSource=a;return}
+            return x.xrHandDevicePoseSource||0;
+        }
         if(type==='PolySpecs.SpatialInput')return Object.assign({},slots[a]);
         if(type==='PolySpecs.SpatialPointer'){
             const d=dot(x.Ray.direction,b),k=dot(sub(a,x.Ray.origin),b)/d;
@@ -308,6 +360,8 @@ function polySpatial(M,S){
             return {signals:x.events,key:name.slice(4)};
         }
         if(type==='XR.Hands.XRHandSubsystem'){
+            if(name==='get_handSubsystemConfiguration')return M.copy(x.handSubsystemConfiguration);
+            if(name==='UpdateHandsConfiguration'){x.handSubsystemConfiguration=M.copy(a);return}
             if(name==='get_detectedHandMeshLayout')return 0;
             if(name==='RegisterProcessor'||name==='UnregisterProcessor')return processor(name==='RegisterProcessor',a);
             if(name==='get_updateSuccessFlags')return x.updateSuccessFlags||0;
@@ -339,5 +393,5 @@ function polySpatial(M,S){
         }
         throw Error('Unsupported spatial operation '+type+'.'+name);
     }
-    return {slots,pose,tracked,trackingPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
+    return {slots,rebase,pose,tracked,trackingPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
 }

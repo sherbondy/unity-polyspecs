@@ -48,3 +48,18 @@ test('Legacy flipbook advances discrete sprite keys and handles manual stop and 
     for(let i=0;i<6;i++)s.tick(.1);
     assert.equal(child.sprite.name,'right');assert.equal(s.map[2].sprite.name,'left');
 });
+
+test('Events at loop boundaries release tool control when Unity exits and repeat when it stays',()=>{
+    const frames=JSON.parse(readFileSync('Validation/Fixtures/loop/reference.json','utf8'));
+    let app;
+    for(const frame of frames){
+        if(frame.i===0)app=play('../Validation/Fixtures/loop');
+        app.tick(1,frame.dt);
+        const n=app.state.find(frame.actor);
+        const handler=n.scripts.find(s=>s.$type.endsWith('.LoopProbe'));
+        const idle=n.animator.layers[0].current.state.name==='Idle';
+        assert.deepEqual([handler.begins,handler.ends,!!handler.busy,idle],
+            [frame.begins,frame.ends,frame.busy,frame.idle],JSON.stringify(frame));
+    }
+    assert.equal(frames.length,234);
+});

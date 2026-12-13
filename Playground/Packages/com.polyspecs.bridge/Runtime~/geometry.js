@@ -2,16 +2,21 @@
 // axis-aligned bounds. XYZ axes, capsule ends and extents stay in each record.
 function polyGeometry(M){
     const {v,q,unit,scale,mul,len,dot,sub,add,rotate,qnorm,cross,clamp}=M;
+    const polygons=typeof polyPolygons==='function'?polyPolygons(M):null;
     const keys=['x','y','z'],basis=[v(1),v(0,1),v(0,0,1)],EPS=1e-9;
     const abs=p=>v(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z));
     const sq=x=>dot(x,x);
     const at=(a,d,t)=>add(a,scale(d,t));
-    function build(w,source){
+    function build(w,source,bodyRotation){
         const d2=!!source.d2,rot=qnorm(d2?q(0,0,w.q.z,w.q.w):w.q);
         const axis=basis.map(b=>rotate(rot,b));
         const half=abs(scale(mul(source.size,w.s),.5));
-        const center=add(w.p,rotate(rot,mul(source.center,w.s)));
+        // TilemapCollider2D applies the offset in physics body space. Static
+        // maps without an attached Rigidbody2D use world axes.
+        const center=add(w.p,source.tileChanges?
+            (bodyRotation?rotate(bodyRotation,source.center):source.center):rotate(rot,mul(source.center,w.s)));
         if(d2){center.z=0;half.z=0}
+        if(source.paths)return polygons.build(w,source,axis,center);
         let h,r=0,span=0,a=center,b=center,dir=null;
         const round=source.sphere||source.capsule!==undefined;
         if(round){
@@ -48,6 +53,7 @@ function polyGeometry(M){
     }
     function closest(box,p){
         if(box.d2)p=v(p.x,p.y);
+        if(box.tree)return polygons.closest(box,p);
         if(!box.round)return boxPoint(box,p);
         const c=nearestOnLine(p,box.a,box.b),d=sub(p,c);
         return sq(d)<=box.r*box.r?p:at(c,unit(d),box.r);
@@ -122,7 +128,8 @@ function polyGeometry(M){
         if(!normal)return null;
         return {normal,penetration,point:at(a.center,normal,-projected(a,normal))};
     }
-    function contact(a,b){
+    function contact(a,b,padding=0){
+        if(a.tree||b.tree)return polygons.contact(a,b,padding);
         if(!a.round&&!b.round)return separatingAxes(a,b);
         if(a.round&&b.round){
             const [p,t]=linePair(a,b),d=sub(p,t),k=len(d),r=a.r+b.r;
@@ -162,8 +169,10 @@ function polyGeometry(M){
         return nearest===Infinity?null:{distance:nearest,normal};
     }
     function ray(shape,origin,direction,maxDistance,inside=false){
+        if(shape.empty)return null;
         if(sq(sub(closest(shape,origin),origin))<=EPS*EPS)
             return inside?{distance:0,normal:scale(direction,-1)}:null;
+        if(shape.tree)return polygons.ray(shape,origin,direction,maxDistance,rayRound);
         if(shape.round){
             const hit=rayRound(shape,origin,direction);
             return hit&&hit.distance<=maxDistance?hit:null;
@@ -183,5 +192,17 @@ function polyGeometry(M){
         }
         return normal?{normal,distance:near}:null;
     }
-    return {build,sphere,closest,contact,ray};
+    // Signed separation for conservative advancement of an upright capsule.
+    // The contact normal points out of the obstacle. The point lies on it.
+    function clearance(a,b){
+        const [p,t]=b.round?linePair(a,b):lineBox(a,b),delta=sub(p,t),k=len(delta);
+        if(k<=EPS){
+            const hit=contact(a,b);
+            if(hit)return {distance:-hit.penetration,normal:hit.normal,point:hit.point};
+            return {distance:0,normal:v(0,1),point:t};
+        }
+        const normal=scale(delta,1/k);
+        return {distance:k-a.r-(b.round?b.r:0),normal,point:b.round?at(t,normal,b.r):t};
+    }
+    return {build,sphere,closest,contact,ray,clearance};
 }

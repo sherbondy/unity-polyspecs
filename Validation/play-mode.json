@@ -11,6 +11,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.BindingChecks.SubscriptionsAndTweenJobOrdering",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.CloudPostChecks.CompleteFourFlightsUsingTrackedXRUIThenReplay",
       "result": "Passed"
     },

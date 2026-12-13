@@ -21,6 +21,10 @@ REQUIRED = {
               "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
               "Runtime~/lines.js", "Runtime~/xrRig.js", "Runtime~/liveHands.js", "Runtime~/live.js", "Runtime~/liveKeyboard.js", "Editor/LiveKeyboard.cs",
               "Runtime~/keyboard.js", "Runtime~/navigation.js", "Runtime~/textInput.js", "Runtime~/clipping.js", "Runtime~/scroll.js",
+              "Editor/TilemapCompiler.cs", "Editor/VfxBaker.cs", "Editor/SceneCatalog.cs", "Editor/VideoCompiler.cs",
+              "Runtime~/tileCollision.js", "Runtime~/tiles.js", "Runtime~/display.js", "Runtime~/spriteMasks.js",
+              "Runtime~/locomotion.js", "Runtime~/layout.js", "Runtime~/morphs.js", "Runtime~/video.js",
+              "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs"],
     "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs"]

@@ -1,0 +1,60 @@
+{
+  "sample": "Gem Hunter Match",
+  "runner": "Generated Bridge.js, offline replay, 60 Hz",
+  "unity": "6000.2.6f2",
+  "methods": 271,
+  "packageBytes": 5784379,
+  "sha256": "c494b0daeeb62dab84ae31ab4cf8afd1d7cb0b62405fc8014675a7c174836b5e",
+  "audio": false,
+  "signatureVerified": true,
+  "rows": [
+    {
+      "level": 1,
+      "cells": 85,
+      "goalCount": 4,
+      "gestures": 18,
+      "consumed": 16,
+      "remaining": 4,
+      "goalsLeft": 0,
+      "result": "won",
+      "replay": true,
+      "frames": 4448,
+      "maxLayoutError": 0,
+      "checkedRects": 6,
+      "peakNodes": 687,
+      "peakBlocks": 210953
+    },
+    {
+      "level": 2,
+      "cells": 60,
+      "goalCount": 1,
+      "gestures": 21,
+      "consumed": 20,
+      "remaining": 0,
+      "goalsLeft": 1,
+      "result": "out of moves",
+      "replay": true,
+      "frames": 4955,
+      "maxLayoutError": 0.5,
+      "checkedRects": 3,
+      "peakNodes": 631,
+      "peakBlocks": 130903
+    },
+    {
+      "level": 3,
+      "cells": 96,
+      "goalCount": 4,
+      "gestures": 13,
+      "consumed": 13,
+      "remaining": 7,
+      "goalsLeft": 0,
+      "result": "won",
+      "replay": true,
+      "frames": 3603,
+      "maxLayoutError": 0,
+      "checkedRects": 6,
+      "peakNodes": 676,
+      "peakBlocks": 300252
+    }
+  ]
+}

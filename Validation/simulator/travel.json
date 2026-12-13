@@ -1,0 +1,30 @@
+{
+  "label": "travel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.travel",
+  "packageSha256": "36526a346b4f81f7ab5413b3ad3d57ab106435a6bafe4e309a9c895976c3b3fc",
+  "scriptSha256": "0044ccf416dce847e6d5be612099d427bb3b7bbe8ea60ee645b1f230d1eaa395",
+  "packageBytes": 308333,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 780,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 14,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [
+    "PS405"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 14 objects | 2 meshes | 6 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "PolySpecs XRI teleport events PASS",
+    "Teleport eye, heading and Lens placement PASS",
+    "60 frames | 14 objects"
+  ]
+}

@@ -7,10 +7,10 @@ import {Script,createContext} from 'node:vm';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 export const pkg=resolve(root,'Playground/Packages/com.polyspecs.bridge');
-export const runtimeFiles=['math','tracking','codec','geometry','physics','visual','lines','bindings','spatial','handshapes','xrRig','interaction','input','clipping','scroll','textInput','navigation','ui','animator','engine'];
+export const runtimeFiles=['math','int64','values','collections','tracking','codec','polygons','geometry','physics','visual','curves','particles','lines','bindings','spatial','handshapes','xrRig','interaction','input','clipping','scroll','textInput','navigation','ui','toolkit','scenes','libraries','grid','tiles','display','ik','storage','pixels','graphs','cinema','lights','sorting','constraints','locomotion','reactive','feedback','readers','characters','movement','morphs','affordances','comfort','video','layout','particleApi','slices','spriteMasks','tileCollision','animator','engine'];
 export const runtimeSource=runtimeFiles.map(name=>readFileSync(resolve(pkg,'Runtime~',name+'.js'),'utf8')).join('\n');
 const realm=createContext({}, {codeGeneration:{strings:false,wasm:false}});
-export const {polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose})',{filename:'PolySpecs.js'}).runInContext(realm);
+export const {polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping})',{filename:'PolySpecs.js'}).runInContext(realm);
 export const decode=def=>polyDecode(def,s=>Buffer.from(s,'base64'));
 export function loadExample(name) {
   const path=resolve(root,'Examples',name);

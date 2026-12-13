@@ -1,0 +1,43 @@
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {play} from '../tools/runtime.mjs';
+
+const fixture='../Validation/Fixtures/pixels';
+test('Runtime Texture2D writes and bilinear samples agree with Unity, including signed HDR map data',()=>{
+    const uploads=[];
+    const app=play(fixture,new Map(),{upload:(texture,data)=>uploads.push([texture.id,Array.from(data)])});
+    app.tick();
+    const probe=app.script('PixelProbe');
+    const expected=JSON.parse(readFileSync(new URL(fixture+'/reference.json',import.meta.url)));
+    for(const [key,value] of Object.entries(expected))assert.ok(Math.abs(+probe[key]-value)<1e-6,key);
+    assert.equal(uploads.length,2);
+    assert.deepEqual(uploads[0][1],[0,0,0,255,255,255,0,255]);
+    assert.equal(uploads[1][1].length,1024);
+    const s=app.state;
+    const samples=[0,.125,.25,.375,.5,.625,.75,1].map(x=>s.call('Texture2D','GetPixelBilinear',probe.lookup,[x,0]).r);
+    assert.deepEqual(samples,[-4.5,-1.125,2.25,5.625,9,9,9,9]);
+    const node=probe.$node;
+    assert.equal(node.parts[0].texture,probe.image.id);
+    assert.equal(s.visual.texture(node.parts[0].texture),probe.image);
+});
+test('Partial writes preserve neighbors and release CPU data on Apply or Destroy',()=>{
+    const app=play(fixture),s=app.state;
+    app.tick();
+    const tex=s.call('Texture2D','.ctor',null,[3,3,4,false]);
+    const call=(method,...args)=>s.call('Texture2D',method,tex,args);
+    const one={r:12,g:45,b:154,a:255};
+    call('SetPixels32',1,1,1,1,[one]);
+    assert.deepEqual({...call('GetPixels32')[4]},one);
+    assert.equal(call('GetPixel',0,0).r,0);
+    assert.throws(()=>call('SetPixels',0,1,4,1,[]),/rectangle/);
+    assert.throws(()=>call('GetPixels',1),/mip level/);
+    call('Apply',0,1);
+    assert.equal(s.call('Texture','get_isReadable',tex,[]),0);
+    assert.throws(()=>call('GetPixels'),/readable/);
+    s.call('Object','Destroy',null,[tex,.08]);
+    assert.equal(s.visual.texture(tex.id),tex);
+    app.tick(8);
+    assert.equal(s.visual.texture(tex.id),null);
+    assert.throws(()=>s.call('Texture2D','.ctor',null,[4096,4096,20,false]),/allocation/);
+});

@@ -66,6 +66,16 @@ In Unity, connect **MoveRight** to a button's **On Click**. Disable a nearby aut
 
 Read [Scrolling and text input](Text.md) for nested rectangular masks, drag capture and the SPECS keyboard.
 
+## Layout at runtime
+
+Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a row, a column or a fixed-cell grid. A LayoutElement can supply minimum, preferred and flexible sizes. Set a Content Size Fitter on the appropriate axis only. Avoid asking a parent and its children to control the same dimension. Compare sibling reordering, stretching, padding, pivots and inactive items after changing a list. The [layout trial](/reports/layout.json) exercises prefab insertion and reflow. See [Unity auto layout](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UIAutoLayout.html).
+
+## UI Toolkit
+
+Start with a UIDocument and Panel Settings. Use explicit element names so a script can find controls through `rootVisualElement.Q<T>()`. The bridge measures the authored tree and maps supported text, images, buttons, sliders, toggles, dropdowns and scroll views. Test `RegisterValueChangedCallback` and `SetValueWithoutNotify` separately. An update that repaints a value should only trigger a callback when your game expects one.
+
+World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. Runtime UI Toolkit uses a portable subset of layout and style rules. Custom drawing, arbitrary USS, vector images and deeply nested dynamic documents require inspection. See the [world controls replay](/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
+
 ## Further reading
 
 [Unity XR Poke Interactor 3.7](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-poke-interactor.html) · [Poke interactions with uGUI](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/poke-interactions-with-ugui-objects.html) · [Hand rig setup](Hands.md)

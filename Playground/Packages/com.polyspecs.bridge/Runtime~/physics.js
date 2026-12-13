@@ -8,21 +8,35 @@ function polyPhysics(M,S) {
         for(let p=n;p;p=S.map[p.parent])if(p.body&&!!p.body.d2===d2)return p;
         return null;
     }
-    function shape(n,source) {
-        const b=G.build(S.world(n),source);
-        b.n=n;b.owner=owner(n,b.d2);
+    // Physics callbacks may edit size axes in place, replace polygon paths
+    // or reparent a collider to a different body. Reuse only exact matches.
+    // A WeakMap also keeps cache records out of prefab copies and live diffs.
+    const shapes=new WeakMap();
+    function shape(n,c) {
+        const w=S.world(n),body=owner(n,!!c.d2),p=shapes.get(c),s=c.size,o=c.center;
+        if(p&&p.w===w&&p.b.n===n&&p.b.owner===body&&p.paths===c.paths&&p.pieces===c.pieces&&
+            p.edge===c.edge&&p.cap===c.capsule&&p.ball===c.sphere&&p.sx===s.x&&p.sy===s.y&&
+            p.sz===s.z&&p.x===o.x&&p.y===o.y&&p.z===o.z)return p.b;
+        const b=G.build(w,c,c.tileChanges&&body?S.world(body).q:null);
+        b.n=n;b.owner=body;
+        shapes.set(c,{w,b,paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,
+            sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
         return b;
     }
-    function all(){
-        const out=[];
-        for(const n of S.physical)if(n.shapes&&S.active(n))
-            for(const c of n.shapes)if(c.enabled){
-                const b=shape(n,c);
-                if(!b.owner||b.owner.body.simulated!==false&&b.owner.body.detect!==false)out.push(b);
-            }
-        return out;
+    function all(two,mask=-1){
+        return S.readSpace(()=>{
+            const out=[];
+            for(const n of S.physical)if(n.shapes&&(mask&(1<<n.layer))&&S.active(n))
+                for(const c of n.shapes)if(c.enabled&&!c.merged&&!c.empty&&(two===undefined||!!c.d2===two)){
+                    const b=shape(n,c);
+                    if(b.empty)continue;
+                    if(!b.owner||b.owner.body.simulated!==false&&b.owner.body.detect!==false)out.push(b);
+                }
+            return out;
+        });
     }
     function attached(c){return owner(c.$node,!!c.shape.d2)}
+    const mobile=b=>b.source.kind==='CharacterController'||b.owner&&!(b.d2&&b.owner.body.bodyType===2);
     function invMass(n){return n&&!n.body.kinematic?1/Math.max(.0001,n.body.mass):0}
     function velocity(n){return n?n.body.velocity:v()}
     function notify(a,b,phase,normal,relative,point) {
@@ -43,6 +57,7 @@ function polyPhysics(M,S) {
     }
     function candidates(boxes){
         const pairs=[];
+        if(!boxes.some(mobile))return pairs;
         if(S.native&&boxes.length>1&&boxes.length<=1024) {
             if(!boundsBuffer||boundsBuffer.length!==boxes.length*7){
                 boundsBuffer=new Float32Array(boxes.length*7);
@@ -51,7 +66,7 @@ function polyPhysics(M,S) {
             for(let i=0;i<boxes.length;i++){
                 const b=boxes[i],k=i*7;
                 boundsBuffer[k]=b.min.x;boundsBuffer[k+1]=b.min.y;boundsBuffer[k+2]=b.min.z;
-                boundsBuffer[k+3]=b.max.x;boundsBuffer[k+4]=b.max.y;boundsBuffer[k+5]=b.max.z;boundsBuffer[k+6]=b.owner?1:0;
+                boundsBuffer[k+3]=b.max.x;boundsBuffer[k+4]=b.max.y;boundsBuffer[k+5]=b.max.z;boundsBuffer[k+6]=mobile(b)?1:0;
             }
             const count=S.native.pairs(boundsBuffer.buffer,outputBuffer.buffer);
             if(Number.isInteger(count)&&count>=0) {
@@ -60,11 +75,18 @@ function polyPhysics(M,S) {
             }
         }
         if(boxes.length>1024)throw Error('Standalone physics supports up to 1024 active shapes');
-        for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
-            const a=boxes[i],b=boxes[j];
-            if((a.owner||b.owner)&&a.min.x<=b.max.x&&b.min.x<=a.max.x&&a.min.y<=b.max.y&&b.min.y<=a.max.y&&a.min.z<=b.max.z&&b.min.z<=a.max.z)pairs.push(i*1024+j);
+        // The browser fallback does not need to visit every static-static
+        // pair. Preserve the native (i,j) ordering for callback determinism.
+        for(let i=0;i<boxes.length;i++){
+            const a=boxes[i];if(!mobile(a))continue;
+            for(let j=0;j<boxes.length;j++){
+                const b=boxes[j];
+                if(i===j||j<i&&mobile(b)||a.d2!==b.d2)continue;
+                if(a.min.x<=b.max.x&&b.min.x<=a.max.x&&a.min.y<=b.max.y&&b.min.y<=a.max.y&&a.min.z<=b.max.z&&b.min.z<=a.max.z)
+                    pairs.push(i<j?i*1024+j:j*1024+i);
+            }
         }
-        return pairs;
+        return pairs.sort((a,b)=>a-b);
     }
     function constrain(b) {
         const mask=b.constraints;
@@ -77,7 +99,8 @@ function polyPhysics(M,S) {
     }
 
     function allowed(a,b){
-        if(a.n===b.n||a.d2!==b.d2||a.owner===b.owner)return false;
+        if(a.n===b.n||a.d2!==b.d2||a.source.detectCollisions===false||b.source.detectCollisions===false)return false;
+        if(a.owner===b.owner&&(a.owner||!a.source.trigger&&!b.source.trigger))return false;
         const matrix=a.d2?S.doc.matrix2D:S.doc.matrix;
         return !matrix||!!(matrix[a.n.layer]&(1<<b.n.layer));
     }
@@ -125,7 +148,7 @@ function polyPhysics(M,S) {
                 if(ia)respond(a.owner,normal,hit.penetration*ia/sum,impulse*ia);
                 if(ib)respond(b.owner,normal,-hit.penetration*ib/sum,-impulse*ib);
             }
-            const key=a.n.id+'_'+a.source.index+'_'+b.n.id+'_'+b.source.index;
+            const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
             if(current[key])continue;
             current[key]={a,b,normal,point:hit.point};
             const phase=previous[key]?'Stay':'Enter';
@@ -157,6 +180,7 @@ function polyPhysics(M,S) {
         }
         for(const key in previous)if(!current[key]){
             const {a,b,normal,point}=previous[key];
+            if(a.n.dead||b.n.dead)continue;
             notify(a,b,'Exit',normal,v(),point);notify(b,a,'Exit',scale(normal,-1),v(),point);
         }
         previous=current;
@@ -176,7 +200,7 @@ function polyPhysics(M,S) {
     function cast(ray,maxDistance=Infinity,mask=-5,trigger=0,two=false,low=-Infinity,high=Infinity,boxes=null){
         const dir=unit(v3(ray.direction)),origin=v3(ray.origin),hits=[];
         if(maxDistance<0||len(dir)<.5)return hits;
-        for(const b of boxes||all()){
+        for(const b of boxes||all(two,mask)){
             if(!matches(b,two,mask,trigger,low,high))continue;
             const hit=G.ray(b,origin,dir,maxDistance,two&&S.doc.queriesStartInColliders!==false);
             if(!hit)continue;
@@ -191,7 +215,8 @@ function polyPhysics(M,S) {
     function raycast(ray,maxDistance,mask,trigger,boxes){return cast(ray,maxDistance,mask,trigger,false,-Infinity,Infinity,boxes)[0]||null}
     function overlap(p,r,mask=-1,trigger=0,two=false,low=-Infinity,high=Infinity,rotation=q()){
         const query=typeof r==='number'?G.sphere(v3(p),r,two):G.build({p:v3(p),q:rotation,s:v(1,1,1)},{size:scale(r,2),center:v(),d2:two});
-        const hits=all().filter(b=>matches(b,two,mask,trigger,low,high)&&G.contact(query,b));
+        const skin=two&&r!==0?(S.doc.skin2D??.01):0;
+        const hits=all(two,mask).filter(b=>matches(b,two,mask,trigger,low,high)&&G.contact(query,b,b.tree?skin*(query.round?1:2):0));
         if(two)hits.sort((a,b)=>S.world(a.n).p.z-S.world(b.n).p.z);
         return hits.map(b=>b.source.component);
     }
@@ -204,5 +229,11 @@ function polyPhysics(M,S) {
         const padding=Math.max(box.source.edge||0,S.doc.skin2D===undefined?.01:S.doc.skin2D);
         return len(delta)<=padding?v(point.x,point.y):add(p,scale(unit(delta),padding));
     }
-    return {step,shape,raycast,cast,overlap,all,attached,closest,contact:G.contact};
+    function overlapPoint(n,source,point){
+        if(!source.enabled||source.merged||source.empty||!S.active(n))return false;
+        const b=shape(n,source);
+        return !b.empty&&(!b.owner||b.owner.body.simulated!==false)&&!!G.contact(G.sphere(v(point.x,point.y),0,true),b);
+    }
+    return {step,shape,overlapPoint,raycast,cast,overlap,all,attached,closest,contact:G.contact,
+        clearance:G.clearance,capsule:G.build};
 }

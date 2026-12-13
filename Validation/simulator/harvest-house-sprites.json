@@ -1,0 +1,25 @@
+{
+  "label": "harvest-house-sprites",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sprites",
+  "packageSha256": "45f839d1da4eb58b402a8f623095a062a2b23b744411d07564d4a7068f899128",
+  "scriptSha256": "7787590433ecd72cb5d0bc45f5b113b2333579bd079dee37868991bd5003bcd0",
+  "packageBytes": 351967,
+  "signatureVerified": true,
+  "meshCount": 26,
+  "triangles": 464,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 523,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 523 objects | 26 meshes | 0 methods | NDK",
+    "60 frames | 523 objects"
+  ]
+}

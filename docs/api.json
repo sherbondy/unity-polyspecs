@@ -644,9 +644,19 @@
           "signature": "const long MaximumBytes = 25000000"
         },
         {
+          "name": "additionalScenes",
+          "kind": "Field",
+          "signature": "string[] additionalScenes"
+        },
+        {
           "name": "budgetBytes",
           "kind": "Field",
           "signature": "long budgetBytes"
+        },
+        {
+          "name": "displayAspect",
+          "kind": "Field",
+          "signature": "float displayAspect"
         },
         {
           "name": "endpoint",
@@ -662,6 +672,16 @@
           "name": "fitTextures",
           "kind": "Field",
           "signature": "bool fitTextures"
+        },
+        {
+          "name": "includeAudio",
+          "kind": "Field",
+          "signature": "bool includeAudio"
+        },
+        {
+          "name": "includeBuildScenes",
+          "kind": "Field",
+          "signature": "bool includeBuildScenes"
         },
         {
           "name": "lensStudio",
@@ -692,6 +712,16 @@
           "name": "pairingKey",
           "kind": "Field",
           "signature": "string pairingKey"
+        },
+        {
+          "name": "screenControls",
+          "kind": "Field",
+          "signature": "ScreenControls screenControls"
+        },
+        {
+          "name": "screenKeys",
+          "kind": "Field",
+          "signature": "string screenKeys"
         },
         {
           "name": "textureLimit",
@@ -1048,6 +1078,84 @@
           "name": "Open",
           "kind": "Method",
           "signature": "static void Open()"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "ScreenControls",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Adaptive",
+          "kind": "Value",
+          "signature": "Adaptive = 0"
+        },
+        {
+          "name": "Movement",
+          "kind": "Value",
+          "signature": "Movement = 2"
+        },
+        {
+          "name": "PointerOnly",
+          "kind": "Value",
+          "signature": "PointerOnly = 1"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "VfxBaker",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "BakeBuildScenes",
+          "kind": "Method",
+          "signature": "static void BakeBuildScenes()"
+        },
+        {
+          "name": "Baked",
+          "kind": "Property",
+          "signature": "static int Baked { get; }"
+        },
+        {
+          "name": "Begin",
+          "kind": "Method",
+          "signature": "static void Begin(bool includeBuildScenes = true, bool force = false)"
+        },
+        {
+          "name": "Busy",
+          "kind": "Property",
+          "signature": "static bool Busy { get; }"
+        },
+        {
+          "name": "Cached",
+          "kind": "Property",
+          "signature": "static int Cached { get; }"
+        },
+        {
+          "name": "Cancel",
+          "kind": "Method",
+          "signature": "static void Cancel()"
+        },
+        {
+          "name": "Empty",
+          "kind": "Property",
+          "signature": "static int Empty { get; }"
+        },
+        {
+          "name": "Errors",
+          "kind": "Property",
+          "signature": "static int Errors { get; }"
+        },
+        {
+          "name": "Status",
+          "kind": "Property",
+          "signature": "static string Status { get; }"
         }
       ]
     },

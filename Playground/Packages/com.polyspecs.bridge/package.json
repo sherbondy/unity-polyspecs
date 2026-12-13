@@ -1,6 +1,6 @@
 {
   "name":"com.polyspecs.bridge",
-  "version":"0.3.0",
+  "version":"0.4.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.bridge"},
   "displayName":"PolySpecs Bridge",
@@ -11,6 +11,7 @@
     "com.unity.inputsystem":"1.11.2",
     "com.unity.ugui":"2.0.0",
     "com.unity.modules.physics":"1.0.0",
+    "com.unity.modules.tilemap":"1.0.0",
     "com.unity.modules.physics2d":"1.0.0",
     "com.unity.modules.audio":"1.0.0",
     "com.unity.modules.animation":"1.0.0",

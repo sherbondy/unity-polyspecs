@@ -1,0 +1,172 @@
+// All scene records use one compiled method table and asset catalogue. Keep
+// only loaded scene instances in the runtime so unloading releases renderers,
+// callbacks and colliders while DontDestroyOnLoad roots retain object identity.
+function polyScenes(M,S){
+    const doc=S.doc,catalog=doc.scenes,loaded=[],queue=[],events=Object.create(null);
+    const groups=new Map(catalog.map(entry=>[entry.index,[]]));
+    const first=catalog[0],templates=[];
+    for(const raw of doc.nodes){
+        if(raw.prefab)templates.push(raw);
+        else groups.get(raw.scene??first.index).push(raw);
+    }
+    const sceneType='SceneManagement.Scene';
+    let handle=0,active=null,creating=null;
+    const invalid=()=>({$type:sceneType,handle:0,name:'',path:'',buildIndex:-1,loaded:false});
+    const persistent={...invalid(),handle:-1,name:'DontDestroyOnLoad',loaded:true};
+    function make(entry){
+        const scene={$type:sceneType,name:entry.name,path:entry.path,buildIndex:entry.index,handle:++handle,loaded:true,entry};
+        loaded.push(scene);return scene;
+    }
+    active=make(first);
+    function resolve(target){
+        if(typeof target==='number')return catalog.find(e=>e.index===target);
+        if(target?.$type===sceneType)return target.entry;
+        if(typeof target!=='string')return null;
+        const path=target.replace(/\.unity$/i,'').toLowerCase();
+        return catalog.find(e=>e.path&&e.path.replace(/\.unity$/i,'').toLowerCase()===path||e.name.toLowerCase()===path);
+    }
+    function lookup(target){return loaded.find(scene=>scene.entry===resolve(target))||invalid()}
+    function root(n){while(n?.parent)n=S.map[n.parent];return n}
+    function of(n){const r=root(n);return !r||r.prefab||r.dead?invalid():r.destination||active}
+    function keep(n){
+        if(!n||n.parent||n.prefab||n.dead){
+            S.adapter.log?.('DontDestroyOnLoad requires a live root GameObject');return;
+        }
+        n.destination=persistent;
+    }
+    function assign(n,scene){
+        if(!n||n.dead||n.parent||n.prefab||!scene?.loaded)throw S.exception('MoveGameObjectToScene needs a root and a loaded destination');
+        n.destination=scene;
+    }
+    function roots(scene){
+        return S.nodes.filter(n=>!n.dead&&!n.parent&&!n.prefab&&of(n)===scene&&!n.generated);
+    }
+    function use(scene){
+        if(!scene||!loaded.includes(scene))return 0;
+        if(active===scene)return 1;
+        const previous=active;active=scene;
+        for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','dt'])
+            doc[k]=scene.entry[k];
+        S.time.fixedDeltaTime=doc.dt;
+        S.time.loadedAt=S.time.time;
+        S.adapter.placement?.(doc);
+        if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
+        S.broadcast(events.activeSceneChanged,[previous,scene]);
+        return 1;
+    }
+    function unload(scene){
+        if(!scene||!scene.loaded||scene===persistent)return;
+        for(const n of roots(scene))if(!n.dead&&of(n)===scene)S.dispose(n);
+        loaded.splice(loaded.indexOf(scene),1);
+        scene.loaded=false;
+        S.broadcast(events.sceneUnloaded,[scene]);
+    }
+    function request(target,mode,async,remove=false){
+        const entry=resolve(target);
+        if(!entry){
+            const msg='Scene '+String(target)+' is not in this Lens. Include the destination in the standalone build.';
+            S.adapter.log?.(msg);S.adapter.send?.('polyspecs.scene.missing',String(target));
+            return null;
+        }
+        const additive=(mode?.loadSceneMode??mode)===1;
+        if(remove&&(loaded.length<=1||!lookup(target).loaded))return null;
+        if(additive&&!remove&&loaded.some(s=>s.entry===entry)){
+            S.adapter.log?.('A second instance of the same additive scene is unsupported');return null;
+        }
+        if(queue.length>=64)throw Error('Too many pending scene operations');
+        const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove};
+        queue.push(op);
+        return op;
+    }
+    function tick(){
+        const op=queue[0];if(!op)return;
+        if(op.async&&op.progress===0){op.progress=.9;return}
+        if(!op.allowSceneActivation)return;
+        queue.shift();
+        if(op.remove){
+            const scene=lookup(op.entry.index);
+            if(scene.loaded&&loaded.length>1){
+                if(scene===active)use(loaded.find(item=>item!==scene));
+                unload(scene);
+            }
+        }else{
+            const old=lookup(op.entry.index);
+            if(!op.additive){
+                S.ui?.reset();
+                S.input.held=S.input.down=S.input.up=false;S.input.target=0;
+                if(S.spatial)for(const slot of S.spatial.slots)S.spatial.update({slot:slot.Source,cancel:true});
+                for(const scene of loaded.slice())unload(scene);
+                S.prune();
+            }
+            if(!op.additive||!old.loaded){
+                const scene=make(op.entry);
+                creating=scene;
+                try{
+                    if(!op.additive)use(scene);
+                    S.loadNodes(groups.get(op.entry.index));
+                }finally{creating=null}
+                S.broadcast(events.sceneLoaded,[scene,+op.additive]);
+            }
+        }
+        op.isDone=1;op.progress=1;
+        S.broadcast(op.completed,[op]);
+    }
+    function call(type,name,target,args){
+        const x=S.get(target),[a,b]=args,key=name.slice(4);
+        if(type==='Object')return keep(a?.$node);
+        if(type==='GameObject')return of(x.$node);
+        if(type==='AsyncOperation'){
+            if(name==='add_completed'){
+                if(x.isDone)S.broadcast(a,[x]);else x.completed=S.combine(x.completed,a);
+            }else if(name==='remove_completed')x.completed=S.combine(x.completed,a,true);
+            else if(name.startsWith('set_'))x[key]=a;
+            else return x[key];
+            return;
+        }
+        if(type==='SceneManagement.LoadSceneParameters'){
+            if(name==='.ctor'){
+                const arg={$type:type,loadSceneMode:a};
+                if(target?.$ref)S.write(target,arg);
+                return arg;
+            }
+            if(name==='set_loadSceneMode')x.loadSceneMode=a;else return x.loadSceneMode||0;
+            return;
+        }
+        if(type===sceneType){
+            const z=x||a;
+            if(name==='op_Inequality'||name==='op_Equality'||name==='Equals'){
+                const same=(z?.handle||0)===((x?a:b)?.handle||0);return +(same===(name!=='op_Inequality'));
+            }
+            if(name==='IsValid'||name==='get_isLoaded')return +!!z?.loaded;
+            if(name==='get_rootCount')return roots(z).length;
+            if(name==='GetRootGameObjects'){
+                const values=roots(z).map(n=>S.component(n,'GameObject'));
+                if(a){a.length=0;for(const go of values)a.push(go);return}
+                return values;
+            }
+            return z?.[key]??invalid()[key];
+        }
+        if(name.startsWith('add_')||name.startsWith('remove_')){
+            const event=name.slice(name.indexOf('_')+1);
+            events[event]=S.combine(events[event],a,name.startsWith('remove_'));return;
+        }
+        switch(name){
+            case 'LoadScene':request(a,b,false);return;
+            case 'LoadSceneInPlayMode':request(a,b,false);return lookup(a);
+            case 'LoadSceneAsync':return request(a,b,true);
+            case 'UnloadSceneAsync':return request(a,b,true,true);
+            case 'GetActiveScene':return active;
+            case 'GetSceneByName':case 'GetSceneByPath':case 'GetSceneByBuildIndex':return lookup(a);
+            case 'GetSceneAt':return S.at(loaded,a);
+            case 'SetActiveScene':return use(a);
+            case 'MoveGameObjectToScene':return assign(a.$node,b);
+            case 'get_sceneCount':return loaded.length;
+            case 'get_sceneCountInBuildSettings':return catalog.length;
+            case 'GetBuildIndexByScenePath':return resolve(a)?.index??-1;
+            case 'GetScenePathByBuildIndex':return resolve(a)?.path??'';
+        }
+        throw Error('Unsupported scene operation '+name);
+    }
+    return {call,tick,of,loaded,queue,keep,assign,initial:groups.get(first.index).concat(templates),
+        start:()=>S.broadcast(events.sceneLoaded,[active,0]),destination:()=>creating||active};
+}

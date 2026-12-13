@@ -1,0 +1,29 @@
+{
+  "label": "motion",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.motion",
+  "packageSha256": "e236dd2459328e07d64699f073e324cfbd5890b70e1fb90d338c760a87f4fff2",
+  "scriptSha256": "0fbaf011a29b8f9e043152aee2aeb767f28146d52bbad5ea79f260f0ffe0f6c2",
+  "packageBytes": 330787,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 14,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 13,
+  "scripts": 3,
+  "methods": 11,
+  "diagnostics": [
+    "PS405"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 13 objects | 2 meshes | 11 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Grab override, climb, move, snap and jump PASS",
+    "60 frames | 13 objects"
+  ]
+}

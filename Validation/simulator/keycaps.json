@@ -1,0 +1,27 @@
+{
+  "label": "keycaps",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.keycaps",
+  "packageSha256": "7ef5e9f89e2f6bbcb3bfc3db98e0a4bd340f5fbe1dd31203c65fb9420ae680c7",
+  "scriptSha256": "2c73053323eff54b25e195d713df839141be0f32ba76333fc68181e4af0af64a",
+  "packageBytes": 362819,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 20,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 2,
+  "methods": 16,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 2 meshes | 16 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Derived buttons, text selection, icon and pooled events PASS",
+    "60 frames | 7 objects"
+  ]
+}

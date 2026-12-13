@@ -12,6 +12,17 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
+    /// <summary>Control layout for a standalone orthographic game panel.</summary>
+    public enum ScreenControls
+    {
+        /// <summary>Enable a virtual stick when movement bindings are active.</summary>
+        Adaptive,
+        /// <summary>Both hands point and pinch. Disable the virtual keyboard and stick.</summary>
+        PointerOnly,
+        /// <summary>Reserve the left hand for movement throughout the game.</summary>
+        Movement
+    }
+
     /// <summary>Build policy. The deployment limit cannot be raised by a profile.</summary>
     [Serializable]
     public sealed class BuildOptions
@@ -19,6 +30,12 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
+        public bool includeAudio = true;
+        /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>
+        public bool includeBuildScenes;
+        /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
+        public string[] additionalScenes=Array.Empty<string>();
         /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
         public bool liveTextInput;
         public bool warningsAsErrors;
@@ -26,13 +43,21 @@ namespace PolySpecs.Editor
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.3.0";
+        public string version = "0.4.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";
         [NonSerialized] internal bool encryptedLan;
         public string extension = "";
         public int textureLimit = 512;
+        /// <summary>Width divided by height for an orthographic screen. Zero follows the camera or player defaults.</summary>
+        public float displayAspect;
+        /// <summary>Choose whether to reserve a hand for movement on a flat screen.</summary>
+        public ScreenControls screenControls;
+        /// <summary>Optional extra buttons below the game panel. Up to six space-separated keys, for example Q E F5 F9. Empty detects keyboard actions.</summary>
+        public string screenKeys = "";
+        internal string[] PanelKeys=>(screenKeys??"").ToLowerInvariant()
+            .Split(new[]{' ',',','\t'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
         internal BuildOptions Copy()=>(BuildOptions)MemberwiseClone();
         internal long Budget => Math.Min(MaximumBytes, Math.Max(1,budgetBytes));
     }

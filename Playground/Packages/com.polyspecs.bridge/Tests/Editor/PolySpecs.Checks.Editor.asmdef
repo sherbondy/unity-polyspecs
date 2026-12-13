@@ -1,0 +1,9 @@
+{
+  "name": "PolySpecs.Checks.Editor",
+  "references": ["PolySpecs", "PolySpecs.Editor", "UnityEngine.UI"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll", "nunit.framework.dll"],
+  "autoReferenced": false
+}

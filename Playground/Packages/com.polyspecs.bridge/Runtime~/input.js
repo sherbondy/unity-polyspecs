@@ -4,8 +4,9 @@ function polyActions(M,S){
     const {v,v2,q,ar,sub,len,scale,copy,clamp}=M;
     const actions=[],devices=Object.create(null),controls=Object.create(null);
     const tracked=[false,false,false];
-    let lastPoint=null,delta=v2(),handsAvailable=false;
-    const width=1280,height=width/(S.doc.aspect||1.5);
+    let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
+    const width=1280;
+    let height=width/(S.doc.aspect||1.5);
     const frame=()=>S.time.frameCount;
     const clock=()=>S.time.unscaledTime;
     const lower=x=>String(x||'').toLowerCase();
@@ -21,16 +22,17 @@ function polyActions(M,S){
     }
     function device(type,side=0){
         const key='<'+type+'>'+(side?(side===1?'{LeftHand}':'{RightHand}'):'');
-        return devices[key]||(devices[key]={path:key,side,device:lower(type)});
+        return devices[key]||(devices[key]={path:key,side,device:lower(type),layout:type,name:type+(side===1?'Left':side===2?'Right':'')});
     }
     function common(side,method){
         const value={};
         if(!S.spatial||!S.spatial.common(side,method,S.ref(value,'result')))return null;
         return value.result;
     }
-    function handValue(side,k){
-        if(k==='deviceposition')k='gripposition';
-        if(k==='devicerotation')k='griprotation';
+    function handValue(side,k,isHand){
+        const legacy=isHand&&S.spatial?.subsystem.handSubsystemConfiguration?.xrHandDevicePoseSource===0;
+        if(k==='deviceposition')k=legacy?'wristposition':'gripposition';
+        if(k==='devicerotation')k=legacy?'wristrotation':'griprotation';
         if(k==='trackingstate')k='griptrackingstate';
         if(k==='istracked')k='gripistracked';
         if(k==='pointerposition')k='aimposition';
@@ -38,7 +40,7 @@ function polyActions(M,S){
         const match=/^(wrist|aim|poke|grip|pinch)(position|rotation|trackingstate|istracked)$/.exec(k);
         if(match){
             const grip=match[1];
-            const pose=grip==='wrist'?S.spatial&&S.spatial.trackingPose(side,0):
+            const pose=legacy&&grip==='pinch'?S.spatial.trackingPose(side,5):grip==='wrist'?S.spatial&&S.spatial.trackingPose(side,0):
                 common(side,'TryGet'+grip[0].toUpperCase()+grip.slice(1)+'Pose');
             if(match[2]==='position')return pose?pose.position:v();
             if(match[2]==='rotation')return pose?pose.rotation:q();
@@ -60,11 +62,32 @@ function polyActions(M,S){
     function magnitude(value){
         return typeof value==='number'?Math.abs(value):!value?0:value.w!==undefined?1:len(value);
     }
+    // Inspect enabled actions, including PlayerInput map switches. Exclude
+    // navigation maps and pointer-backed actions from the auxiliary keys.
+    let profileCache=null;
+    function profile(){
+        if(profileCache)return profileCache;
+        let movement=false;
+        const keys=new Set();
+        for(const action of actions){
+            if(!action.enabled||/^(ui|menu|navigation|system)$/i.test(action.map?.name||''))continue;
+            const paths=action.bindings.filter(b=>b.path).map(b=>control(b.path));
+            if(paths.some(c=>c.device==='gamepad'&&(c.name==='leftstick'||c.name==='dpad'||c.name.startsWith('leftstick/')))||
+                paths.some(c=>c.device==='keyboard'&&S.panel.direction(c.name))&&
+                (action.bindings.some(b=>/^2dvector|^1daxis/i.test(b.composite||''))||/move|walk|steer|locomot|horizontal|vertical/i.test(action.name)))
+                movement=true;
+            if(paths.some(c=>['press','primarytouch/press','space','enter','buttonsouth','leftbutton','righttrigger'].includes(c.name)))continue;
+            const extra=paths.find(c=>c.device==='keyboard'&&/^[a-z0-9]$/.test(c.name)&&!S.panel.direction(c.name));
+            if(extra)keys.add(extra.name);
+        }
+        return profileCache={movement,keys:Array.from(keys).sort().join('').slice(0,6)};
+    }
     function raw(c){
         const k=c.name,p=S.input.point;
         if(['xrhanddevice','trackeddevice','handinteraction','metaaimhand','xrcontroller'].includes(c.device)){
-            if(c.side)return handValue(c.side,k);
-            const l=handValue(1,k),r=handValue(2,k);
+            const hand=c.device==='xrhanddevice';
+            if(c.side)return handValue(c.side,k,hand);
+            const l=handValue(1,k,hand),r=handValue(2,k,hand);
             return magnitude(l)>magnitude(r)?l:r;
         }
         if(!['pointer','mouse','touchscreen','keyboard','gamepad'].includes(c.device))return 0;
@@ -72,6 +95,11 @@ function polyActions(M,S){
         if(key==='position')return v2(p.x*width,p.y*height);
         if(key==='delta')return delta;
         if(key==='scroll')return v2();
+        if(S.panel&&S.doc.display&&(c.device==='keyboard'||c.device==='gamepad')){
+            if(key==='leftstick'||key==='dpad')return copy(S.panel.axis);
+            if(S.panel.direction(key)||c.device==='keyboard'&&!['space','enter','anykey'].includes(key))return S.panel.absolute(key);
+            if(key==='anykey'&&S.panel.buttons.some(b=>b.owners))return 1;
+        }
         if(key==='leftstick'||key==='dpad')return v2(p.x*2-1,p.y*2-1);
         if(['press','leftbutton','space','enter','anykey','buttonsouth','righttrigger','righttriggerbutton'].includes(key))return +S.input.held;
         if(key==='w'||key==='uparrow')return +(p.y>.72);
@@ -223,6 +251,7 @@ function polyActions(M,S){
     }
     function enable(x,on){
         if(!x||x.enabled===on)return;
+        profileCache=null;
         x.enabled=on;
         if(x.maps||x.actions){
             for(const c of x.maps||x.actions)enable(c,on);
@@ -243,11 +272,16 @@ function polyActions(M,S){
     }
     function tick(){
         const pos=S.input.point;
+        const nextHeight=width/(S.doc.aspect||1.5);
+        if(nextHeight!==height){lastPoint=null;height=nextHeight}
         delta=lastPoint?v2((pos.x-lastPoint.x)*width,(pos.y-lastPoint.y)*height):v2();
         lastPoint=copy(pos);
         if(S.spatial){
             tracked[1]=S.spatial.tracked(1);tracked[2]=S.spatial.tracked(2);
-            if(tracked[1]||tracked[2])handsAvailable=true;
+            if(!handsAvailable&&(tracked[1]||tracked[2])){
+                handsAvailable=true;
+                for(const side of [1,2])S.broadcast(deviceChange,[device('XRHandDevice',side),0]);
+            }
         }
         for(const k of Object.keys(controls))read(controls[k]);
         for(const a of actions.slice())step(a);
@@ -264,7 +298,29 @@ function polyActions(M,S){
     function call(type,name,x,args,generic){
         const [a,b,c]=args;
         const k=name.slice(4);
-        if(type==='InputSystem.InputSystem'&&name==='get_settings')return settings;
+        if(type==='InputSystem.InputSystem'){
+            if(name==='get_settings')return settings;
+            if(name==='get_devices'){
+                const all=[device('Touchscreen')];
+                if(S.spatial)all.push(device('XRHMD'));
+                if(handsAvailable)all.push(device('XRHandDevice',1),device('XRHandDevice',2));
+                return all;
+            }
+            deviceChange=S.combine(deviceChange,a,name.startsWith('remove_'));return;
+        }
+        if(type==='InputSystem.Utilities.ReadOnlyArray`1'){
+            if(name==='get_Count')return x.length;
+            if(name==='get_Item')return S.at(x,a);
+            if(name==='ToArray')return x.slice();
+            return {$enumerator:true,values:x,index:-1};
+        }
+        if(type==='InputSystem.Utilities.ReadOnlyArray`1+Enumerator'){
+            if(name==='MoveNext')return +(++x.index<x.values.length);
+            if(name==='get_Current')return S.at(x.values,x.index);
+            if(name==='Reset')x.index=-1;
+            return;
+        }
+        if(name==='get_layout')return x.layout||x.name;
         if(type==='InputSystem.InputSettings'){
             const flag=String(a).toUpperCase();
             if(name==='SetInternalFeatureFlag'){settings.flags[flag]=!!b;return}
@@ -289,6 +345,7 @@ function polyActions(M,S){
         if(type==='InputSystem.InputActionSetupExtensions'){
             if(name==='AddBinding'){
                 if(typeof b!=='string')throw Error('Use a string control path for AddBinding');
+                profileCache=null;
                 a.bindings.push({path:b,interaction:c});
                 return {action:a};
             }
@@ -343,5 +400,5 @@ function polyActions(M,S){
         }
         throw Error('Unsupported Input System operation '+type+'.'+name);
     }
-    return {tick,at,activate:active,attach,call};
+    return {tick,at,activate:active,attach,call,profile};
 }

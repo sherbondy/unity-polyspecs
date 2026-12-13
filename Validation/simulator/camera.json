@@ -1,0 +1,29 @@
+{
+  "label": "camera",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.camera",
+  "packageSha256": "ea437e195e3b8200f496156947d4a403ec8bdd29d463cc798420753419f8f9f6",
+  "scriptSha256": "50bbddc845340ff6484a09146b917a2895dbfe95bcf1896369d9eafc130961ba",
+  "packageBytes": 262130,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003",
+    "PS158"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects"
+  ]
+}

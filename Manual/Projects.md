@@ -1,0 +1,90 @@
+# Test an existing Unity project
+
+Use one reproducible route through a game to find the first point where the Lens and Unity differ. Start with a fresh copy, keep the original gameplay scripts and record every adaptation you make.
+
+## Prepare a baseline
+
+1. Play the scene in Unity. Record the starting camera, a meaningful action, an observable result and how to restart. For a board game, record the move counter before and after one valid swipe.
+2. Install the [three packages](Install.md) in a separate checkout. Open the normal entry scene. Verify the scenes in the active build profile and save any intended changes.
+3. For an orthographic project, follow [2D games](Panels.md). For an existing interaction rig, follow [XRI sample rigs](Rig.md). Check scripts that rely on a particular controller profile or XR loader.
+4. Open **Tools / PolySpecs / Build and Preview**. Start with **Standalone game**. Turn on **Include build scenes** for scene transitions. Turn off **Include audio clips** to reproduce the silent trials below.
+5. Select **Analyze**. Expand the first error to find its source. Check [diagnostics](/diagnostics/) and [Unity bindings](/bindings/). Rerun after each fix. An unreachable implementation, an unassigned object and a missing binding need different fixes.
+
+### Capture effects
+
+With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Rebuild after changing these dependencies.
+
+PS154 means the exported effect lacks usable baked frames. Check that the effect emits visible particles in the preview. PS155 marks a planar playback approximation. View-dependent distortion, graph feedback and output events can differ. Keep essential game state independent of emitted particles. A cached animation can reproduce a look without simulating its graph.
+
+### Build from a script
+
+Save this file under an **Editor** folder. Open the entry scene and use **Tools / Trial / Build silent game**. This example preserves the original materials and assets and allows the package budget to lower texture resolution if needed.
+
+```csharp
+using System;
+using System.IO;
+using PolySpecs.Editor;
+using UnityEditor;
+using UnityEngine;
+using BuildOptions = PolySpecs.Editor.BuildOptions;
+
+public static class TrialBuild
+{
+    [MenuItem("Tools/Trial/Build silent game")]
+    public static void Run()
+    {
+        var options = new BuildOptions
+        {
+            packageId = "dev.example.trial",
+            includeBuildScenes = true,
+            includeAudio = false,
+            screenControls = ScreenControls.Adaptive,
+            textureLimit = 2048,
+            fitTextures = true
+        };
+        var preflight = LensBuild.Analyze(options);
+        if (preflight.Failed) throw new Exception(preflight.ToJson());
+
+        var path = Path.GetFullPath("Builds/Trial/" + Guid.NewGuid().ToString("N"));
+        var result = LensBuild.Build(path, options);
+        if (!result.accepted || !result.signatureVerified)
+            throw new Exception(result.ToJson());
+
+        Debug.Log($"Signed {result.packageBytes} bytes in {path}");
+    }
+}
+```
+
+The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
+
+## Gem Hunter Match
+
+Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. The trial used the original scripts, prefabs and scene files. We repaired one Level1 reference in the Unity build list. The importer upgraded some materials and pipeline settings across the two 2D projects.
+
+- Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
+- Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
+- In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. In [offline gameplay](/reports/board.json) the generated Lens code won and replayed all three boards. The offline test did not render frames.
+
+The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. Inspect particle artwork, VFX Graph bakes and custom shaders in motion. A win confirms the tested game logic. It cannot establish a pixel match.
+
+## Happy Harvest
+
+Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement.
+
+- Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
+- Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
+- The [simulator trace](/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](/reports/farm.json) also checked reload and inventory at 60, 30, 10 and variable simulation steps per second. These are input schedules, not device frame rates.
+
+The [four-scene build](/reports/harvest-scenes.json) included 321 translated methods. Compare animated materials, 2D lighting, vegetation, effects and object order behind obstacles. One composite collider retains baked geometry. Inspect the [coverage table](Compatibility.md) before treating other maps as editable.
+
+## Record the evidence
+
+| Check | Evidence to keep |
+| --- | --- |
+| Unity import | Editor and package versions, upgraded files, entry scene and build order |
+| Standalone analysis | First blocking method, affected object paths and repeated warning codes |
+| Signed build | Signature result, actual bytes, texture cap, artifact hash and output mode |
+| Simulator | Input sequence, observed game state, timing and any runtime faults |
+| Glasses | Visual alignment, latency, thermal behavior, battery impact and reachable interactions |
+
+Use the [validation page](/validation/#original-unity-projects) for the current artifact sizes and tested routes. The two 2D projects have no physical playthrough here. Source assets, project files and generated trial Lenses remain outside the downloadable SDK.

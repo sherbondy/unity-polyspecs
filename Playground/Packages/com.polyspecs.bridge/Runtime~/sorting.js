@@ -1,0 +1,88 @@
+// Unity keeps all renderers of a SortingGroup contiguous. Only the outer
+// group measures a camera distance. Children compare their own layers and
+// orders, including nested groups, then use stable instance order for ties.
+function polySorting(M,S){
+    const {v,vec,copy,rotate,dot}=M;
+    const layers=S.doc.sorting.map(([id,name,value])=>({id,name,value,$type:'SortingLayer',$struct:true}));
+    const fallback=layers.find(l=>l.id===0)||{id:0,name:'Default',value:0};
+    const byId=id=>layers.find(l=>l.id===id);
+    const byName=name=>layers.find(l=>l.name===name);
+    function lookup(name,x,a){
+        switch(name){
+            case 'get_layers':return layers.map(copy);
+            case 'GetLayerValueFromID':return byId(a)?.value||0;
+            case 'GetLayerValueFromName':return byName(a)?.value||0;
+            case 'NameToID':return byName(a)?.id||0;
+            case 'IDToName':return byId(a)?.name||'';
+            case 'IsValid':return +!!byId(a);
+            case 'get_id':case 'get_value':case 'get_name':return x[name.slice(4)];
+        }
+    }
+    function layer(name,x,a){
+        const dest=x.$type==='Rendering.SortingGroup'?x:x.$node;
+        if(name.startsWith('get_')){
+            const info=layers.find(l=>l.value===(dest.sortLayer||0))||fallback;
+            return name.endsWith('ID')?info.id:info.name;
+        }
+        dest.sortLayer=(name.endsWith('ID')?byId(a):byName(a))?.value||0;
+    }
+    function attach(n,raw){
+        const g=n.group=S.attach(n,'Rendering.SortingGroup');
+        g.sortLayer=raw.layer||0;g.order=raw.order||0;g.root=!!raw.root;
+        g.$enabled=raw.enabled!==false;g.drawList=[];
+    }
+    const top=[];
+    let pass=0,camera,axis,eye,out;
+    function distance(n,group){
+        let p=S.world(n).p;
+        if(!group&&!n.sortPivot&&n.bounds?.center){
+            const c=n.bounds.center;
+            if(c[0]||c[1]||c[2])p=S.project(n,v(n.flipX?-c[0]:c[0],n.flipY?-c[1]:c[1],c[2]));
+        }
+        if(axis)return dot(axis,p);
+        return (p.x-eye.x)**2+(p.y-eye.y)**2+(p.z-eye.z)**2;
+    }
+    // Memoize the entire parent chain within this read-only traversal.
+    // Reparenting and changes to sortAtRoot/enabled take effect next pass.
+    function container(n){
+        if(!n)return top;
+        if(n.sortPass===pass)return n.container;
+        const group=n.group;
+        const parent=group?.$enabled&&group.root?top:container(S.map[n.parent]);
+        n.sortPass=pass;
+        if(!group?.$enabled)return n.container=parent;
+        group.drawList.length=0;
+        group.dist=parent===top?distance(n,true):0;
+        group.instance=n.instance;
+        parent.push(group);
+        return n.container=group.drawList;
+    }
+    function compare(a,b){
+        return a.sortLayer-b.sortLayer||a.order-b.order||b.dist-a.dist||a.instance-b.instance;
+    }
+    function emit(list,outer){
+        list.sort(compare);
+        for(const item of list){
+            const effective=outer===undefined?item.sortLayer:outer;
+            if(item.drawList)emit(item.drawList,effective);
+            else{item.drawOrder=out++;item.lightLayer=effective}
+        }
+    }
+    function update(){
+        pass++;out=0;top.length=0;
+        camera=S.map[S.doc.camera];
+        const info=camera?.projection,w=camera&&S.world(camera);
+        const mode=info?.sortMode||(info?.ortho?2:1);
+        axis=mode===3?vec(info.sortAxis||[0,0,1]):mode===2?rotate(w.q,v(0,0,1)):null;
+        eye=w?.p||v();
+        for(const n of S.visible){
+            if(n.ui||!n.kind||n.culled||!n.visible||n.sprite===null)continue;
+            if(!n.kind.endsWith('Renderer')&&n.kind!=='TextMesh')continue;
+            const list=container(n);
+            n.dist=list===top?distance(n,false):0;
+            list.push(n);
+        }
+        emit(top);
+    }
+    return {update:()=>S.readSpace(update),lookup,layer,attach};
+}

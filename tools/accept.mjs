@@ -8,7 +8,7 @@ import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const [folder,label,marker]=process.argv.slice(2);
+const [folder,label,marker,waitFor]=process.argv.slice(2);
 if(!folder||!label||!/^[\w-]+$/.test(label))throw Error('Usage: node tools/accept.mjs <Project directory> <test-name> ["required text"]');
 const preview=fileURLToPath(new URL('./lens-preview.mjs',import.meta.url));
 function tool(name,args={}){
@@ -27,7 +27,7 @@ assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
-const result=logs({mode:'refresh',maxWindowMs:15000,untilText:'60 frames |'});
+const result=logs({mode:'refresh',maxWindowMs:waitFor?55000:15000,untilText:waitFor||'60 frames |'});
 try{
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));

@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Deck" style="background-color: rgb(16, 25, 40); flex-grow: 1;">
+    <ui:Label name="Title" text="FIELD  /  01" style="color: rgb(102, 232, 200); font-size: 25px; position: absolute; left: 55px; top: 36px; height: 40px; width: 520px; -unity-text-align: middle-left;" />
+    <ui:Label name="Status" text="Tide pool" style="color: rgb(245, 247, 251); font-size: 58px; position: absolute; left: 55px; top: 90px; height: 90px; width: 780px; -unity-text-align: middle-left;" />
+    <ui:Slider name="Depth" low-value="0" high-value="10" value="3" style="height: 60px; position: absolute; top: 225px; left: 55px; width: 635px;" />
+    <ui:Button name="Cast" text="Dive in" class="action" style="position: absolute; left: 55px; top: 355px; width: 385px; height: 116px; background-color: rgb(102, 232, 200); color: rgb(12, 38, 44); font-size: 38px; -unity-text-align: middle-center; margin: 0;" />
+    <ui:Button name="Reset" text="Reset" class="action" style="position: absolute; left: 465px; top: 355px; width: 225px; height: 116px; background-color: rgb(48, 61, 80); color: white; font-size: 36px; -unity-text-align: middle-center; margin: 0;" />
+    <ui:VisualElement name="Badge" picking-mode="Ignore" style="position: absolute; right: 45px; top: 45px; width: 130px; height: 130px; background-color: rgb(100, 225, 255); opacity: 0.12; transition-duration: 0.2s; transition-property: opacity; transition-timing-function: linear;" />
+    <ui:VisualElement name="Report" style="display: none; position: absolute; left: 718px; top: 345px; width: 195px; height: 136px; background-color: rgb(18, 69, 78);">
+      <ui:Label name="Label" text="Sampled" style="font-size: 30px; color: white; flex-grow: 1; -unity-text-align: middle-center;" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

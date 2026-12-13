@@ -1,0 +1,34 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using PolySpecs.Editor;
+using BuildOptions=PolySpecs.Editor.BuildOptions;
+
+if(Application.isPlaying||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty||
+   EditorApplication.isCompiling||EditorUtility.scriptCompilationFailed||VfxBaker.Busy)
+    throw new InvalidOperationException("Use a clean local project in Edit Mode after the graph bake.");
+var original=SceneManager.GetActiveScene().path;
+var entries=EditorBuildSettings.scenes.Where(x=>x.enabled).ToArray();
+var start=Path.GetFileNameWithoutExtension(entries[0].path);
+if(start!="Init"&&start!="MainMenu")throw new InvalidOperationException("Expected the original sample build order.");
+var root=Path.GetFullPath("Builds/Full-"+Guid.NewGuid().ToString("N"));
+try{
+    if(entries[0].path!=original)EditorSceneManager.OpenScene(entries[0].path,OpenSceneMode.Single);
+    var options=new BuildOptions{includeBuildScenes=true,includeAudio=false,textureLimit=2048,
+        screenKeys=start=="MainMenu"?"Q E F5 F9":"",
+        packageId="dev.polyspecs.trial."+start.ToLowerInvariant()};
+    var r=LensBuild.Build(root,options);
+    File.WriteAllText("Builds/latest-full.txt",root);
+    return new{root,r.accepted,r.signatureVerified,r.packageBytes,r.textureLimit,r.objects,r.triangles,r.meshes,r.methods,
+        scenes=entries.Length,errors=r.issues.Where(i=>i.severity=="error").Select(i=>i.code+" "+i.message).Distinct().Take(6),
+        warnings=r.issues.Where(i=>i.severity=="warning").GroupBy(i=>i.code).ToDictionary(g=>g.Key,g=>g.Count())};
+}finally{
+    if(entries[0].path!=original){
+        if(!string.IsNullOrEmpty(original))EditorSceneManager.OpenScene(original,OpenSceneMode.Single);
+        else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+    }
+}

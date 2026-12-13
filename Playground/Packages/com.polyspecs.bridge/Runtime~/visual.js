@@ -11,16 +11,58 @@ function polyVisual(M,S){
     let nextId=-2000000000;
     function texture(id){
         if(!id)return null;
-        if(!textures[id])textures[id]=Object.assign({$type:'Texture2D',id,name:id},S.doc.textureInfo&&S.doc.textureInfo[id]);
+        if(S.video&&S.video.textures.has(id))return S.video.textures.get(id);
+        if(id.startsWith(':pixels:'))return S.pixels?.pool[id]||null;
+        if(!textures[id])textures[id]=Object.assign({$type:S.doc.textureInfo?.[id]?.target?'RenderTexture':'Texture2D',id,name:id},S.doc.textureInfo&&S.doc.textureInfo[id]);
         return textures[id];
     }
-    function sprite(n,id){
+    const skinType='U2D.Animation.SpriteSkin';
+    function bindSprite(n){
+        const rig=n.spriteRig,image=n.sprite;
+        n.skin=null;
+        if(!image||!image.joints||!rig||!n.components[skinType].$enabled)return;
+        let ids=rig.bones;
+        if(rig.auto&&image.index!==rig.initial&&image.boneNames&&rig.names&&
+            (image.boneNames.length!==rig.names.length||image.boneNames.some((name,i)=>name!==rig.names[i]))){
+            // A replacement can use more joints than its initial sprite.
+            // Keep the explicit references, then resolve additional unique
+            // names strictly inside this instance's own root bone.
+            let underRoot;
+            ids=image.boneNames.map(key=>{
+                const i=rig.names.indexOf(key);
+                if(i>=0)return i===rig.names.lastIndexOf(key)?rig.bones[i]:0;
+                if(!key||!S.map[rig.root])return 0;
+                if(!underRoot){
+                    underRoot=new Map();
+                    const pending=[S.map[rig.root]];
+                    while(pending.length){
+                        const node=pending.pop();
+                        if(node.dead)continue;
+                        underRoot.set(node.name,underRoot.has(node.name)?0:node.id);
+                        for(const child of S.childNodes(node))pending.push(child);
+                    }
+                }
+                return underRoot.get(key)||0;
+            });
+        }
+        if(ids.length!==image.joints||ids.includes(0)){
+            if(!rig.warned&&S.adapter.log)S.adapter.log('SpriteSkin could not rebind '+n.name+' to '+image.name);
+            rig.warned=true;
+            return;
+        }
+        n.skin={root:rig.root,bones:image.originJoint?ids.concat(n.id):ids};
+    }
+    function sprite(n,id,enabled){
+        const driver=n.components&&n.components[skinType];
+        if(driver&&enabled!==undefined)driver.$enabled=!!enabled;
         const image=sprites[id]||null;
         n.sprite=image;
+        if(n.spriteRig)bindSprite(n);
         if(!image)return;
         const part=n.parts[0];
         part.mesh=image.mesh;part.texture=image.texture;part.transparent=true;
         n.bounds={center:image.center,size:image.size};
+        if(S.slices&&n.slice)S.slices.build(n);
     }
     function box(c,size){
         const extents=scale(size,.5);
@@ -44,18 +86,28 @@ function polyVisual(M,S){
         const id=x.materialId;
         if(!clone&&id!==undefined&&shared[id])return shared[id];
         const m={$type:'Material',name:x.name||'Material',lit:!!x.lit,transparent:!!x.transparent,overlay:!!x.overlay,
-            texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
+            highlight:x.highlight,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
+        if(m.highlight)for(const key in m.values)if(Array.isArray(m.values[key]))m.values[key]=color(...m.values[key]);
         if(!clone&&id!==undefined){shared[id]=m;m.id=id}
         return m;
     }
     function init(n,raw){
         n.bounds=raw.bounds;
-        if(raw.kind==='SpriteRenderer'&&raw.sprite!==undefined)sprite(n,raw.sprite);
+        if(raw.spriteRig){
+            n.spriteRig=Object.assign({},raw.spriteRig);
+            S.attach(n,skinType).$enabled=raw.spriteRig.enabled!==false;
+        }
+        if(raw.slice)n.slice=raw.slice.slice();
+        if((raw.kind==='SpriteRenderer'||raw.kind==='SpriteMask')&&raw.sprite!==undefined)sprite(n,raw.sprite);
         if(!n.parts)return;
         for(let i=0;i<n.parts.length;i++){
             const p=n.parts[i],id=p.materialId;
+            if(p.slot!==undefined){
+                if(!n.slots)n.slots=n.parts.slice(0,i);
+                if(!n.slots[p.slot])n.slots[p.slot]=p;
+            }else if(n.slots)n.slots[i]=p;
             if(id===undefined)continue;
             p.source=raw.parts[i];
             if(!users[id])users[id]=new Set();
@@ -75,6 +127,7 @@ function polyVisual(M,S){
         p.metallic=o.metallic===undefined?m.metallic:o.metallic;
         p.roughness=o.roughness===undefined?m.roughness:o.roughness;
         p.texture=o.texture===undefined?m.texture:o.texture;
+        if(p.highlight||m.highlight||p.depthOnly||m.depthOnly){p.highlight=m.highlight;p.depthOnly=m.depthOnly}
         p.uv=m.uv;p.lit=m.lit;p.transparent=m.transparent;p.overlay=m.overlay;
     }
     function set(p,m,instance){
@@ -100,26 +153,65 @@ function polyVisual(M,S){
     function uniform(key){
         if(typeof key==='number')key=names[key]||String(key);
         switch(key){
-            case '_Color':case '_BaseColor':return 'color';
-            case '_BaseMap':case '_MainTex':return 'texture';
+            case '_Color':case '_BaseColor':case '_MainColor':return 'color';
+            case '_BaseMap':case '_MainTex':case '_CombinedFingerIndexHighlightMask':return 'texture';
             case '_Metallic':return 'metallic';
             case '_Smoothness':case '_Glossiness':return 'roughness';
             default:return '@'+key;
         }
     }
-    function updateBlock(p,values){
-        get(p,false);
-        p.overrides=values&&Object.assign(Object.create(null),values);
-        apply(p);
+    // The renderer-wide block and indexed blocks are independent.
+    // A per-material block takes precedence, even when it is empty.
+    function updateBlock(n,index,values){
+        const data=values&&Object.assign(Object.create(null),values);
+        if(index===undefined)n.block=data;
+        for(let i=0;i<n.parts.length;i++){
+            const p=n.parts[i];
+            if(index!==undefined){
+                if((p.slot??i)!==index)continue;
+                p.localBlock=data;
+            }
+            get(p,false);
+            p.overrides=p.localBlock||n.block;
+            apply(p);
+        }
+    }
+    function readSlot(n,index,clone){
+        const p=(n.slots||n.parts)[index];
+        const m=get(p,clone);
+        if(n.slots&&clone)for(const other of n.parts){
+            if(other.slot===index&&other!==p&&other.material!==m)set(other,m,true);
+        }
+        return m;
+    }
+    function writeSlot(n,index,key,value){
+        const p=(n.slots||n.parts)?.[index];
+        if(!p)return;
+        if(!p.localBlock)updateBlock(n,index,p.overrides===n.block?{}:p.overrides||{});
+        property(p,key,value);
+        if(n.slots)for(const other of n.parts)if(other.slot===index&&other!==p)apply(other);
     }
     function call(type,name,x,args){
         const [a,b]=args;
         if(type==='Shader'){
+            if(name==='Find'){
+                const lit=a==='Standard'||a==='Universal Render Pipeline/Lit'||a==='Universal Render Pipeline/Simple Lit';
+                const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(a);
+                if(!lit&&!transparent&&!['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(a))return null;
+                return {$type:'Shader',name:a,lit,transparent,color:color(1,1,1,1)};
+            }
             if(ids[a]===undefined){ids[a]=nextId++;names[ids[a]]=a}
             return ids[a];
         }
         if(type==='Rect')return rectangle(name,x,a);
-        if(type==='Texture')return name==='get_width'?x.sourceWidth||x.width:x.sourceHeight||x.height;
+        if(type==='Texture'){
+            if(name==='get_width')return x.sourceWidth||x.width;
+            if(name==='get_height')return x.sourceHeight||x.height;
+            if(name==='get_isReadable')return +!!x.data;
+            const key=name.endsWith('filterMode')?'filter':'wrap';
+            if(name.startsWith('get_'))return x[key]??0;
+            x[key]=a;return;
+        }
         if(type==='Sprite'){
             switch(name){
                 case 'get_texture':return texture(x.texture);
@@ -127,6 +219,7 @@ function polyVisual(M,S){
                 case 'get_pixelsPerUnit':return x.ppu;
                 case 'get_rect':return rect(x.rect);
                 case 'get_pivot':return vec(x.pivot);
+                case 'get_border':return M.q(...(x.border||[0,0,0,0]));
             }
         }
         if(type==='SpriteRenderer'){
@@ -134,20 +227,23 @@ function polyVisual(M,S){
             return sprite(x.$node,a?a.index:-1);
         }
         if(type==='Renderer'){
-            const n=x.$node,parts=n.parts||[];
-            if(name==='HasPropertyBlock')return +parts.some(p=>p.overrides&&Object.keys(p.overrides).length);
+            const n=x.$node,parts=n.parts||[],slots=n.slots||parts;
+            if(name==='HasPropertyBlock')return +(!!n.block||parts.some(p=>p.localBlock||p.overrides));
             if(name==='GetPropertyBlock'){
-                const p=parts[b||0];
-                a.values=Object.assign(Object.create(null),p&&p.overrides||{});return;
+                const values=b===undefined?n.block:slots[b]?.localBlock;
+                a.values=Object.assign(Object.create(null),values||{});return;
             }
             if(name==='SetPropertyBlock'){
-                for(let i=0;i<parts.length;i++)if(b===undefined||b===i)updateBlock(parts[i],a&&a.values);
+                if(parts.length)updateBlock(n,b,a?.values);
                 return;
             }
             const clone=!name.includes('shared'),many=name.endsWith('s');
-            if(name.startsWith('get_'))return many?parts.map(p=>get(p,clone)):get(parts[0],clone);
+            if(name.startsWith('get_'))return many?slots.map((p,i)=>readSlot(n,i,clone)):readSlot(n,0,clone);
             const list=many?a:[a];
-            for(let i=0;i<list.length&&i<parts.length;i++)set(parts[i],list[i],false);
+            for(let i=0;i<parts.length;i++){
+                const slot=parts[i].slot??i;
+                if(slot<list.length)set(parts[i],list[slot],false);
+            }
             return;
         }
         const block=type==='MaterialPropertyBlock';
@@ -166,6 +262,7 @@ function polyVisual(M,S){
         if(name.startsWith('get')||name.startsWith('Get')){
             const value=record[property];
             if(name.endsWith('Texture'))return texture(value);
+            if(name.endsWith('Vector'))return value?copy(value):M.q(0,0,0,0);
             if(name.endsWith('Color')||name.endsWith('_color'))return value?copy(value):color(0,0,0,0);
             return value===undefined?0:property==='roughness'?1-value:value;
         }
@@ -173,5 +270,17 @@ function polyVisual(M,S){
         record[property]=name.endsWith('Texture')?value&&value.id:property==='roughness'?1-value:copy(value);
         if(!block)refresh(x);
     }
-    return {init,sprite,sprites,asset,texture,call,release};
+    function propertyName(k){return typeof k==='number'?names[k]||String(k):k}
+    function property(p,key,value){
+        const k=uniform(key);
+        if(value!==undefined){
+            const values=p.overrides||(p.overrides=Object.create(null));
+            values[k]=k==='roughness'?1-value:copy(value);
+            get(p,false);apply(p);
+        }
+        let result=p.overrides?.[k]??p[k]??p.material?.values?.[k]??p.values?.[k];
+        if(Array.isArray(result))result=color(...result);
+        return result!==undefined&&k==='roughness'?1-result:result;
+    }
+    return {init,sprite,sprites,asset,texture,call,release,bindSprite,propertyName,property,writeSlot};
 }

@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Inputs;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
@@ -86,6 +87,7 @@ namespace PolySpecs.XR.Editor
         {
             Rig(scene);
             settings["nearFar"]=true;
+            if(n.interactionAttachController is Component attach)settings["attachController"]=scene.Id(attach.transform);
             settings["near"]=n.enableNearCasting;
             settings["far"]=n.enableFarCasting;
             settings["ui"]=n.enableUIInteraction;
@@ -128,6 +130,16 @@ namespace PolySpecs.XR.Editor
 
         bool CaptureRig(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(component is InteractionAttachController controller){
+                Rig(scene);
+                var data=new JObject{{"type",TypeKey(controller.GetType())},{"enabled",controller.enabled},
+                    {"transformToFollow",scene.Reference(controller.transformToFollow,path)},
+                    {"useManipulationInput",controller.useManipulationInput}};
+                if(scene.Standalone&&controller.manipulationInput!=null)
+                    data["manipulationInput"]=scene.Reader(controller.manipulationInput,path);
+                node["attachController"]=data;
+                return true;
+            }
             if(component is XRInteractionGroup group){Group(group,node,scene,path);return true;}
             if(component is XRInputModalityManager modality){
                 Rig(scene);
@@ -174,6 +186,7 @@ namespace PolySpecs.XR.Editor
                 var valid=State(ray.validColorGradient);
                 node["interactorVisual"]=new JObject{{"type",TypeKey(ray.GetType())},{"enabled",ray.enabled},
                     {"line",scene.Id(line.transform)},{"pointer",scene.Id(provider.transform)},
+                    {"reticle",scene.Id(ray.reticle?ray.reticle.transform:null)},
                     {"length",ray.overrideInteractorLineLength?ray.lineLength:provider.maxRaycastDistance},
                     {"extend",true},{"idle",State(ray.invalidColorGradient)},{"hover",valid},{"select",valid},
                     {"ui",valid},{"press",valid}};

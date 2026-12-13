@@ -1,1 +1,1 @@
-{"name":"PolySpecs.Checks","references":["PolySpecs","PolySpecs.XR","Unity.XR.Hands","Unity.XR.Interaction.Toolkit","Unity.InputSystem","UnityEngine.UI","Unity.TextMeshPro"]}
+{"name":"PolySpecs.Checks","references":["PolySpecs","PolySpecs.XR","Unity.XR.Hands","Unity.XR.Interaction.Toolkit","Unity.XR.CoreUtils","Unity.Mathematics","Unity.InputSystem","UnityEngine.UI","Unity.TextMeshPro"]}

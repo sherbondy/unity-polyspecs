@@ -1,0 +1,56 @@
+// Optional simulator-only extension. No game data is changed here. The
+// input runs through the board, virtual camera and Unity Input System.
+function polyExtension(){}
+polyExtension.beforeTick=(function(){
+    let phase=0,at=0,from,to,moves,high=0;
+    const math=polyMath();
+    function check(value,message){
+        if(!value)throw Error("FAIL level probe "+message);
+    }
+    return function(s,submit){
+        if(phase===8)return;
+        const t=s.time.unscaledTime;
+        high=Math.max(high,s.lastWork||0);
+        check(t<36,'timed out at phase '+phase);
+        if(t<at)return;
+        const board=polyScreenMapping(s.doc.aspect);
+        function ray(position,held=false){
+            const viewport=s.call('Camera','WorldToViewportPoint',s.component(s.map[s.doc.camera],'Camera'),[position]);
+            check(viewport.x>=0&&viewport.y>=0&&viewport.x<=1&&viewport.y<=1,'offscreen input');
+            submit({slot:2,mode:0,held,ray:[0,0,0,board.width*(viewport.x-.5),board.height*(viewport.y-.5),board.distance]});
+        }
+        function scriptOf(name){
+            for(const n of s.nodes)if(s.active(n))for(const item of n.scripts)
+                if(item.$type===name||item.$type.endsWith('.'+name))return item;
+        }
+        if(phase<3){
+            if(t<1.4)return;
+            const entry=s.nodes.find(n=>n.name==='LevelEntry'&&n.control&&s.active(n));
+            if(!entry)return;
+            ray(s.world(entry).p,phase===1);
+            phase++;at=t+.09;
+            return;
+        }
+        const b=scriptOf('Board'),level=scriptOf('LevelData');
+        if(!b||!level)return;
+        if(phase===3){
+            if(!b.m_InputEnabled||!b.m_PossibleSwaps.length||!b.m_BoardWasInit||b.m_SinceLastHint<1.6)return;
+            const move=b.m_PossibleSwaps[b.m_PickedSwap];
+            const world=cell=>s.call('Grid','GetCellCenterWorld',b.m_Grid,[cell]);
+            from=world(move.StartPosition);
+            to=world(math.add(move.StartPosition,move.Direction));
+            moves=level['<RemainingMove>k__BackingField'];
+            check(b.CellContent.map.size>30&&moves>0,'board startup');
+            ray(from);
+        }else if(phase===4)ray(from,true);
+        else if(phase===5)ray(to,true);
+        else if(phase===6)ray(to,false);
+        else{
+            if(level['<RemainingMove>k__BackingField']===moves||b.m_SwapStage||!b.m_InputEnabled||s.time.frameCount<62)return;
+            check(level['<RemainingMove>k__BackingField']===moves-1,'move count');
+            submit({slot:2,cancel:true});
+            print('[PolySpecs] Level select, '+b.CellContent.map.size+' cells, ray swipe, move spent, peak '+high+' blocks PASS');
+        }
+        phase++;at=t+(phase===7?2.6:.13);
+    };
+})();

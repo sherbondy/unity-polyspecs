@@ -1,0 +1,25 @@
+{
+  "label": "harvest-farm-sprites",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sprites",
+  "packageSha256": "9cece3b4f0b5ec0b629527c6bfe5b808dcbe903e4e447eaa11696c0641d5af0e",
+  "scriptSha256": "14972f99ab27bf9a04894d7d24e8574438f9fb267a09b812c3b1c5e6f4a5e5d3",
+  "packageBytes": 567521,
+  "signatureVerified": true,
+  "meshCount": 61,
+  "triangles": 1113,
+  "textures": 6,
+  "nativeBytes": 21792,
+  "objects": 626,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 626 objects | 61 meshes | 0 methods | NDK",
+    "60 frames | 626 objects"
+  ]
+}

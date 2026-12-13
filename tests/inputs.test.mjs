@@ -36,3 +36,19 @@ test('Right pinch and left poke share Unity action references and support repeat
     s.spatial.update(hand(2,.1,0,1,true));tick();
     assert.equal(g.performed,2);assert.equal(g.handPresses,2);assert.equal(g.clicks,2);
 });
+
+test('A hovering second hand cannot redirect a just-released primary swipe',()=>{
+    const {state:s,tick}=play('action-events');
+    const send=(slot,x,held=false)=>s.spatial.update({slot,x,y:.45,held});
+    tick();
+    send(1,.2,true);tick();
+    send(1,.6,true);send(2,.93);tick();
+    assert.equal(s.input.point.x,.6);
+    send(1,.7);send(2,.94);
+    assert.equal(s.input.up,true);assert.equal(s.input.point.x,.7);
+    tick();
+    send(2,.83);assert.equal(s.input.point.x,.83);
+    send(2,.8,true);tick();
+    s.spatial.update({slot:2,cancel:true});send(1,.12);
+    assert.equal(s.input.up,true);assert.equal(s.input.point.x,.8);
+});

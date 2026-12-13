@@ -1,0 +1,46 @@
+{
+  "unity": "6000.2.6f2",
+  "mode": "Edit Mode",
+  "checks": [
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift\",1.75f,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift Esc\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E F13\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"\",0.01f,\"PS311\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q\",float.NaN,\"PS311\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(100000000L,25000000L)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(0L,1L)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(23000000L,23000000L)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.DistinguishesAnUnusedEventSlotFromABrokenReceiver(\"\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.DistinguishesAnUnusedEventSlotFromABrokenReceiver(\"OnClick\",True)",
+      "result": "Passed"
+    }
+  ]
+}

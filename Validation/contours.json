@@ -1,0 +1,47 @@
+{
+  "rows": 576,
+  "assertions": 6,
+  "types": {
+    "PolygonCollider2D": {
+      "count": 180,
+      "ray": 0,
+      "point": 0,
+      "circle": 0,
+      "box": 0,
+      "maxPointError": 0.000018931467553907238,
+      "maxDistanceError": 0.000016226136655195234,
+      "minNormal": 0.9999998929596734
+    },
+    "EdgeCollider2D": {
+      "count": 180,
+      "ray": 0,
+      "point": 0,
+      "circle": 0,
+      "box": 0,
+      "maxPointError": 0.000015071009202236473,
+      "maxDistanceError": 0.0000076208193382498735,
+      "minNormal": 0.9999999261147485
+    },
+    "CompositeCollider2D": {
+      "count": 180,
+      "ray": 0,
+      "point": 0,
+      "circle": 0,
+      "box": 0,
+      "maxPointError": 0.00001818044798753895,
+      "maxDistanceError": 0.00002316966597937231,
+      "minNormal": 0.9999998985392196
+    },
+    "TilemapCollider2D": {
+      "count": 36,
+      "ray": 0,
+      "point": 0,
+      "circle": 0,
+      "box": 0,
+      "maxPointError": 0.000007056890789646024,
+      "maxDistanceError": 0.000016164800185958228,
+      "minNormal": 1
+    }
+  },
+  "diffs": []
+}

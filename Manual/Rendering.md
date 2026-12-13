@@ -18,7 +18,13 @@ Use generic bone tracks for characters. Give every skin valid bind poses, a root
 
 ![Skinned character in the Lens Studio preview](../docs/public/images/trail-hop.jpg)
 
-Review transitions at slow speed. Humanoid retargeting, IK, custom state behaviors and root-motion extraction have important gaps. Bake motion into regular transform animation or drive it explicitly. Use clip events with simple arguments. See Lantern Trail for a working skinned character.
+Review transitions at slow speed. Humanoid retargeting, Animator IK, custom state behaviors and root-motion extraction have important gaps. Bake motion into regular transform animation or drive it explicitly. Use clip events with simple arguments. See Lantern Trail for a working skinned character.
+
+### Blend shapes and constraints
+
+The compiler keeps sparse position and normal changes for supported blend shapes. Compare zero, intermediate and full weights on an animated skinned mesh. The Lens [MeshBuilder](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.MeshBuilder.html) can expand a shared vertex into several triangle corners. The bridge writes all corresponding corners during updates. PS133 means the bone mapping needs repair. See the [morph test](/reports/morphs.json).
+
+Position, rotation, scale, parent, aim and look-at constraints use their exported sources and weights. Move the source before testing locked axes, offsets and changing weights. A cycle, custom solver or a different update order can change the pose. See the [Unity position constraint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-PositionConstraint.html) and [constraint trace](/reports/constraints.json). Legacy [AnimationState](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AnimationState.html) workflows also support selected time, speed, loop and playback calls.
 
 ## Physics and collisions
 
@@ -31,6 +37,14 @@ Start at 50 simulation ticks per second. Check the fastest object against the th
 Tidepool combines an atlas, sprite changes, ordering, flip, tint and Rigidbody2D triggers. Compare an edge-on sprite and a moving one. Check the center, bounding box and trigger entry while paused. Keep subimages in the atlas and review any filtering at the image boundary.
 
 ![Tidepool in Unity](../docs/public/images/tidepool-unity.png)
+
+For orthographic games, see [2D games](Panels.md) for editable maps, sprite masks and lighting. Check follow damping, dead zones, blends and confinement with a moving target if you use a [Cinemachine Position Composer](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachinePositionComposer.html). The portable solver approximates camera behavior.
+
+## Effects and video
+
+- Compare particle counts and trajectories with the same fixed step. The [particle test](/reports/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
+- Assign a local VideoClip to a VideoPlayer and choose Material Override or Render Texture. Install an FFmpeg executable with libx264 on the build machine. Set `POLYSPECS_FFMPEG` to its absolute path before opening Unity if needed. PolySpecs exports a silent H.264 image stream. It omits audio tracks and metadata. A custom URL or camera-plane player needs an adapter.
+- Check the first visible frame, pause, seek, resume and final state in Preview. The Lens [video texture provider](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.VideoTextureProvider.html) can finish a seek asynchronously. See the [seek trace](/reports/video.json).
 
 ## When results differ
 

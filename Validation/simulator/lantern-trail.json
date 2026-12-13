@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trail",
-  "packageSha256": "c5cccd8ef2cc57fcb4644e83aebb621bb91f1b736d38dd7462950a74acfde462",
-  "scriptSha256": "a8dfa9e6a749393d59036cd6274ae072ada770cf57c7a136d08b3c3dd7702ac5",
-  "packageBytes": 356279,
+  "packageSha256": "0866d36a4f0ba49b0427c79e7dfa943da89511662ec8e917a2c497d95f9ba534",
+  "scriptSha256": "d656644fd5d2fd1122f7a5f029b9642857a716d39d2033eeb9bb1f8661f0e570",
+  "packageBytes": 421824,
   "signatureVerified": true,
   "meshCount": 15,
   "triangles": 2192,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 408,
   "scripts": 5,
-  "methods": 29,
+  "methods": 32,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Lantern Trail ready | 408 objects | 8 meshes | 29 methods | NDK",
+    "Lantern Trail ready | 408 objects | 8 meshes | 32 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 408 objects"
   ]

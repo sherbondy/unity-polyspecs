@@ -40,8 +40,19 @@ function polyAnimation(M,S){
             $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop
         }))};
     }
+    const lightKeys={planarColor:'color',planarIntensity:'intensity',planarInner:'pointLightInnerRadius',
+        planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
     function rest(n,key){
+        if(lightKeys[key])return copy(n.light2D?.[lightKeys[key]]??(key==='planarColor'?color():0));
+        if(key==='cineSize'||key==='cineFov')return n.cameraRig?.virtual?.Lens[key==='cineSize'?'OrthographicSize':'FieldOfView']||0;
         if(key==='color')return copy(n.label?n.label.color:n.parts&&n.parts.length?n.parts[0].color:color());
+        if(key==='ikSolverWeight'||key==='ikManagerWeight')return n[key.slice(0,-6)]?.weight||0;
+        if(key==='ikFlip')return +!!n.ikSolver?.flip;
+        if(key.startsWith('cw:'))return n.components['Animations.'+key.slice(3)]?.weight||0;
+        if(key==='groupOrder')return n.group?.order||0;
+        if(key==='groupEnabled')return +!!n.group?.$enabled;
+        if(key==='groupRoot')return +!!n.group?.root;
+        if(key.startsWith('blend:'))return n.morph?.weights[+key.slice(6)]||0;
         if(key==='sprite')return n.sprite?n.sprite.index:-1;
         if(key==='active'||key==='visible'||key==='flipX'||key==='flipY')return +!!n[key];
         return copy(n[key]);
@@ -49,7 +60,24 @@ function polyAnimation(M,S){
     function assign(prop,value){
         const n=prop.n,k=prop.key;
         if(n.dead)return;
+        if(k.startsWith('blend:')){S.morphs?.set(n,+k.slice(6),value);return}
+        if(k==='order'){n.order=Math.round(value);return}
+        if(k==='ikFlip'){if(n.ikSolver)n.ikSolver.flip=!!value;return}
+        if(k.startsWith('cw:')){const c=n.components['Animations.'+k.slice(3)];if(c)c.weight=clamp(value);return}
+        if(k==='groupOrder'){if(n.group)n.group.order=Math.round(value);return}
+        if(k==='groupEnabled'){if(n.group)n.group.$enabled=!!value;return}
+        if(k==='groupRoot'){if(n.group)n.group.root=!!value;return}
+        if(lightKeys[k]){
+            if(n.light2D)n.light2D[lightKeys[k]]=k==='planarEnabled'?!!value:copy(value);
+            return;
+        }
+        if(k==='cineSize'||k==='cineFov'){
+            if(n.cameraRig?.virtual)n.cameraRig.virtual.Lens[k==='cineSize'?'OrthographicSize':'FieldOfView']=value;
+            return;
+        }
         if(k==='active'){if(n.active!==!!value)S.enable(n,!!value);return}
+        if(k==='ikSolverWeight'||k==='ikManagerWeight'){const solver=n[k.slice(0,-6)];if(solver)solver.weight=value;return}
+        if(k==='spriteHash'){if(n.spriteHash!==value&&n.resolver?.$enabled)S.libraries.resolve(n,value);return}
         if(k==='sprite'){if(n.parts)S.visual.sprite(n,value);return}
         if(k==='color'){
             if(n.label)n.label.color=copy(value);
@@ -108,7 +136,12 @@ function polyAnimation(M,S){
             }
             return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[]};
         });
+        if(d.legacy){c.wrap=d.wrap||0;c.auto=!!d.play}
         c.layers=d.layers.map((layer,i)=>{
+            if(d.legacy){
+                layer={...layer,states:layer.states.map(state=>({...state}))};
+                c.states=layer.states.map(state=>({$type:'AnimationState',owner:c,state}));
+            }
             const props=Object.create(null),excluded=Object.create(null);
             for(const id of layer.excluded||[])excluded[local(id)]=true;
             function collect(motion){
@@ -160,11 +193,12 @@ function polyAnimation(M,S){
         const state=item.state,clips=[];
         motion(c,state.motion,clips);
         const length=clips.reduce((total,x)=>total+x.clip.time*x.weight/Math.max(1e-7,Math.abs(x.speed)),0)||1;
-        const loop=state.loop!==undefined?state.loop:clips.some(x=>x.clip.loop);
+        const wrap=c.config.legacy&&(state.wrap||c.wrap);
+        const loop=wrap?wrap===2:state.loop!==undefined?state.loop:clips.some(x=>x.clip.loop);
         const mult=state.speedParam?get(c,state.speedParam):1;
         const phase=state.cycleParam?get(c,state.cycleParam):state.cycle||0;
         const speed=state.speed*mult;
-        return {state,clips,length,loop,speed,mult,phase};
+        return {state,clips,length,loop,speed,mult,phase,wrap};
     }
     function high(c,s){
         const data=sample(c,s),state=s.state;
@@ -174,14 +208,30 @@ function polyAnimation(M,S){
     function tween(prop,a,b,t){
         if(a===undefined||t>=1)return b;
         if(b===undefined||t<=0)return a;
+        if(prop.key.startsWith('cw:')||prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||prop.key==='cineSize'||prop.key==='cineFov'||
+            lightKeys[prop.key]&&prop.key!=='planarColor'&&prop.key!=='planarEnabled')return mix(a,b,t);
         if(prop.key==='q')return slerp(a,b,t,true);
         if(prop.key==='p'||prop.key==='s')return add(a,scale(sub(b,a),t));
-        if(prop.key==='color')return M.tint('Lerp',[a,b,t]);
+        if(prop.key==='color'||prop.key==='planarColor')return M.tint('Lerp',[a,b,t]);
         return t<.5?a:b;
     }
-    function events(c,k,from,to,loop,first){
-        if(!c.fireEvents||!k.events.length||to<from||k.time<=0)return;
-        const start=loop?Math.floor(from):0,last=loop?Math.min(start+8,Math.floor(to)):0;
+    function events(c,k,from,to,loop,first,exit=Infinity){
+        // A loop can end with an authored event at exactly clip.length and
+        // another at zero. A cut at that boundary only owns the outgoing
+        // event. The next loop's zero must never relock a released action.
+        to=Math.min(to,exit);
+        if(!c.fireEvents||!k.events.length||k.time<=0)return;
+        if(to<from){
+            const start=loop?Math.floor(from):0,last=loop?Math.max(start-8,Math.floor(to)):0;
+            for(let cycle=start;cycle>=last;cycle--)for(let i=k.events.length-1;i>=0;i--){
+                const evt=k.events[i],mark=cycle+evt.time/k.time;
+                if(mark<to-1e-8||mark>from+1e-8||!first&&mark>=from-1e-8)continue;
+                const receiver=S.component(c.$node,evt.type);
+                if(receiver&&receiver.$enabled)S.run(evt.method,[receiver,...evt.args]);
+            }
+            return;
+        }
+        const start=loop?Math.floor(from):0,last=loop?Math.min(start+8,Math.floor(to),Math.ceil(exit)-1):0;
         for(let cycle=start;cycle<=last;cycle++)for(const evt of k.events){
             const mark=cycle+evt.time/k.time;
             if(mark>to+1e-8||mark<from-1e-8||!first&&mark<=from+1e-8)continue;
@@ -200,7 +250,7 @@ function polyAnimation(M,S){
         for(const k of data.clips){
             if(!main||main.weight<k.weight)main=k;
             const u=t*(k.speed<0?-1:1)+k.offset;
-            const normalized=data.loop?u-Math.floor(u):clamp(u);
+            const normalized=data.wrap===4?1-Math.abs(1-(u-2*Math.floor(u/2))):data.loop?u-Math.floor(u):clamp(u);
             const frame=poseAt(k.clip,normalized,l.excluded);
             sum+=k.weight;
             for(const p of l.props){
@@ -210,7 +260,12 @@ function polyAnimation(M,S){
             }
         }
         if(state.write)for(const p of l.props)if(pose[p.id]===undefined)pose[p.id]=p.rest;
-        if(main)events(c,main.clip,from+data.phase+main.offset,t+main.offset,data.loop,item.first);
+        if(main&&main.clip.events.length){
+            const offset=data.phase+main.offset;
+            const tr=data.loop&&item===l.current&&!l.blend?transition(c,l,{from,to:item.t,data}):null;
+            const exit=tr&&tr.duration<=1e-7&&tr.threshold>0?tr.threshold+offset:Infinity;
+            events(c,main.clip,from+offset,t+main.offset,data.loop,item.first,exit);
+        }
         item.first=false;
         return {pose,from,to:item.t,data};
     }
@@ -236,23 +291,29 @@ function polyAnimation(M,S){
         if(duration<=1e-7||!l.current){l.current=target;l.blend=null}
         else l.blend={target,duration,progress:clamp(transition),initial};
     }
-    function check(c,l,previous){
+    function transition(c,l,previous){
         const {from,to,data}=previous;
         const candidates=l.layer.any.concat(l.current.state.transitions);
         for(const tr of candidates){
             if(!tr.self&&tr.to===l.current.id)continue;
-            let overshoot=0;
+            let overshoot=0,threshold=-1;
             if(tr.exit>=0){
-                const threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
+                threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
                 if(from>=threshold-1e-7&&!(tr.exit===0&&from===0)||to<threshold-1e-7)continue;
                 overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
             }
             if(!tr.conditions.every(test=>condition(c,test)))continue;
-            for(const [name] of tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
-            fade(l,tr.to,tr.fixed?tr.duration:tr.duration*data.length,tr.offset,0,overshoot);
-            return true;
+            return {tr,threshold,overshoot,duration:tr.fixed?tr.duration:tr.duration*data.length};
         }
-        return false;
+        return null;
+    }
+    function check(c,l,previous){
+        const candidate=transition(c,l,previous);
+        if(!candidate)return false;
+        const {tr,overshoot,duration}=candidate;
+        for(const [name] of tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
+        fade(l,tr.to,duration,tr.offset,0,overshoot);
+        return true;
     }
     function layerStep(c,l,dt){
         if(!l.current)return;
@@ -285,9 +346,13 @@ function polyAnimation(M,S){
                 else if(p.key==='q')value=product(prev,slerp(q(),product(inv(p.rest),value),l.weight));
                 else value=tween(p,prev,value,l.weight);
             }else if(l.weight<1)value=tween(p,rest(p.n,p.key),value,l.weight);
+            if(c.config.legacy&&source.state.weight!==undefined)value=tween(p,p.rest,value,source.state.weight);
             assign(p,value);
         }
-        if(c.config.legacy&&!a.data.loop&&a.to>=1&&!l.blend&&l.current===source)c.playing=false;
+        if(c.config.legacy&&!a.data.loop&&a.data.wrap!==4&&a.data.wrap!==8&&!l.blend&&l.current===source&&
+            (a.data.speed>0&&a.to>=1||a.data.speed<0&&a.to<=0)&&dt>0){
+            c.playing=false;source.state.position=source.t=0;
+        }
     }
     function update(c,dt){
         if(!c.playing||!c.$enabled)return;
@@ -318,6 +383,38 @@ function polyAnimation(M,S){
         fade(l,state,span,t,f||0,null,true);c.playing=true;
         return true;
     }
+    // AnimationState is mutable and belongs to one Animation instance. A
+    // template and all its clones can play the same clip at different times.
+    function legacyState(c,name,args){
+        const [a]=args,component=c.owner,l=component.layers[0],st=c.state;
+        const item=l.current?.state===st?l.current:l.blend?.target.state===st?l.blend.target:null;
+        const length=component.clips[st.motion].time||0;
+        switch(name){
+            case 'get_clip':return component.asset.clips[st.motion];
+            case 'get_length':return length;
+            case 'get_name':return st.name;
+            case 'get_speed':return st.speed;
+            case 'set_speed':st.speed=a;return;
+            case 'get_normalizedSpeed':return length?st.speed/length:0;
+            case 'set_normalizedSpeed':st.speed=length*a;return;
+            case 'get_wrapMode':return st.wrap||0;
+            case 'set_wrapMode':st.wrap=a;return;
+            case 'get_weight':return st.weight??1;
+            case 'set_weight':st.weight=clamp(a);return;
+            case 'get_enabled':return +!!(component.playing&&item);
+            case 'set_enabled':
+                if(a&&!item)invoke(component,'Play',[st.name,0,st.position||0]);
+                else if(item)component.playing=!!a;
+                return;
+            case 'get_normalizedTime':return item?item.t:st.position||0;
+            case 'get_time':return length*(item?item.t:st.position||0);
+            case 'set_time':case 'set_normalizedTime':
+                st.position=name==='set_time'?length?a/length:0:a;
+                if(item){item.t=st.position;item.first=true}
+                return;
+        }
+        throw Error('Unsupported legacy state '+name);
+    }
     function call(type,name,c,args){
         const [a,b,d,e]=args;
         if(name==='StringToHash')return hash(a);
@@ -328,17 +425,40 @@ function polyAnimation(M,S){
         }
         if(type==='RuntimeAnimatorController')return c.clips.slice();
         if(type==='AnimationClip'||type==='Motion')return name==='get_isLooping'?+!!c.isLooping:c.length;
+        if(type==='AnimationState')return legacyState(c,name,args);
         if(type==='Animation'){
             const layer=c.layers[0],current=layer.current;
             switch(name){
-                case 'Play':return +invoke(c,name,[a||layer.layer.states[layer.layer.initial]?.name,0,0]);
-                case 'CrossFade':return +invoke(c,'CrossFadeInFixedTime',[a,b===undefined?.3:b,0,0]);
+                case 'get_Item':return c.states.find(i=>i.state.name===a)||null;
+                case 'get_wrapMode':return c.wrap;
+                case 'set_wrapMode':c.wrap=a;return;
+                case 'get_playAutomatically':return +c.auto;
+                case 'set_playAutomatically':c.auto=!!a;return;
+                case 'Sample':{
+                    const events=c.fireEvents;c.fireEvents=0;
+                    try{layerStep(c,layer,0)}finally{c.fireEvents=events}
+                    return;
+                }
+                case 'Play':case 'CrossFade':{
+                    const state=typeof a==='string'?layer.layer.states.find(i=>i.name===a):layer.layer.states[layer.layer.initial];
+                    if(!state)return 0;
+                    if(current?.state===state&&c.playing&&!layer.blend)return 1;
+                    const start=current?.state===state?current.t:state.position||0;
+                    if(current&&current.state!==state)current.state.position=0;
+                    if(name==='Play')return +invoke(c,name,[state.name,0,start]);
+                    return +invoke(c,'CrossFade',[state.name,(b??.3)/(current?sample(c,current).length:1),0,start]);
+                }
                 case 'get_isPlaying':return +c.playing;
                 case 'IsPlaying':return +(c.playing&&current&&current.state.name===a);
-                case 'Stop':if(!a||current&&current.state.name===a){c.playing=false;if(current)current.t=0}return;
-                case 'Rewind':if(current&&(!a||current.state.name===a))current.t=0;return;
+                case 'Stop':case 'Rewind':
+                    if(!a||current?.state.name===a){
+                        if(name==='Stop'){c.playing=false;layer.blend=null}
+                        if(current)current.t=0;
+                    }
+                    for(const item of c.states)if(!a||item.state.name===a)item.state.position=0;
+                    return;
                 case 'GetClipCount':return c.asset.clips.length;
-                case 'GetClip':return c.asset.clips.find(x=>x.name===a)||null;
+                case 'GetClip':return c.asset.clips[c.states.find(x=>x.state.name===a)?.state.motion]||null;
                 case 'get_clip':return c.asset.clips[layer.layer.states[layer.layer.initial]?.motion]||null;
             }
         }

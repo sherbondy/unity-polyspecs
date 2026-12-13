@@ -1,0 +1,30 @@
+{
+  "label": "pixels",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pixels",
+  "packageSha256": "bd3e32eff975bddbea02b0d5e75c4f25adeee2a741a834675d788a358a38b4e2",
+  "scriptSha256": "9b19a97ead0b7e152b8dbd9a85a218d7080ad9d9135aa6e787aa1458004881b3",
+  "packageBytes": 272793,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS003",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 2 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Pixel upload PASS",
+    "60 frames | 2 objects"
+  ]
+}

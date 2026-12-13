@@ -1,8 +1,19 @@
 function polyBindings(M,S) {
     const {v,v2,v3,q,vec,ar,color,copy,mul,scale,add,sub,div,rotate,inv,product,euler,angles,unit,deg,rad,clamp}=M;
     const {input,time,map,nodes,doc,component,world,active}=S;
-    const width=1280,height=width/(doc.aspect||1.5);
-    let seed=0x554e4954;
+    const width=1280;
+    S.screen={width,fullScreen:true,visible:true,cursor:null,hotspot:v2()};
+    let height=width/(doc.aspect||1.5);
+    let seed=0x554e4954,frameRate=-1;
+    // Instance IDs live only for one scene session. They are intentionally
+    // independent of scene document IDs (components share a GameObject).
+    let serial=0;
+    const identities=new WeakMap(),resources=Object.create(null);
+    function identity(o){
+        if(o===null||typeof o!=='object')throw Error('Null reference at GetInstanceID');
+        if(!identities.has(o))identities.set(o,++serial);
+        return identities.get(o);
+    }
     function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
     function sample(two){
         for(let j=0;j<50;j++){
@@ -26,17 +37,19 @@ function polyBindings(M,S) {
         return template.replace(/{(\d+)(?::([^}]*))?}/g,(_,i,f)=>format(args[+i],f));
     }
     function isAlive(obj){return obj===null||obj===undefined||obj.$dead||obj.$node&&obj.$node.dead?null:obj}
-    function lookup(n,type,under,above) {
+    function lookup(n,type,under,above,includeInactive=false) {
         const result=[];
         function visit(node){
-            if(!node)return;
+            if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
             if(node.shapes&&typeof type==='string'&&type.includes('Collider')){
                 for(const s of node.shapes)if(type===s.kind||type===(s.d2?'Collider2D':'Collider'))result.push(s.component);
             }else{
                 const c=component(node,type);
-                if(c)result.push(c);
+                if(c&&node.scripts.includes(c)){
+                    for(const script of node.scripts)if(S.matches(script,type))result.push(script);
+                }else if(c)result.push(c);
             }
-            if(under)for(const child of S.childNodes(node))if(active(child))visit(child);
+            if(under)for(const child of S.childNodes(node))visit(child);
             if(above)visit(map[node.parent]);
         }
         visit(n);return result;
@@ -54,7 +67,7 @@ function polyBindings(M,S) {
             case 'get_localRotation':return copy(n.q);
             case 'set_localRotation':n.q=copy(a);return;
             case 'get_localScale':return copy(n.s);
-            case 'set_localScale':n.s=copy(a);return;
+            case 'set_localScale':n.s=copy(a);if(S.layout)S.layout.mark(n);return;
             case 'get_lossyScale':return copy(w.s);
             case 'get_eulerAngles':return angles(w.q);
             case 'set_eulerAngles':return S.turn(n,euler(a));
@@ -70,6 +83,14 @@ function polyBindings(M,S) {
             case 'set_parent':case 'SetParent':return S.detach(n,a?a.$node:null,b===undefined||!!b);
             case 'get_root':while(map[n.parent])n=map[n.parent];return component(n,'Transform');
             case 'get_childCount':return S.childNodes(n).length;
+            case 'SetSiblingIndex':return S.reorder(n,a);
+            case 'SetAsFirstSibling':return S.reorder(n,0);
+            case 'SetAsLastSibling':return S.reorder(n,Infinity);
+            case 'GetSiblingIndex':{
+                const siblings=n.parent?S.childNodes(map[n.parent]):S.nodes.filter(item=>!item.parent&&!item.generated&&!item.prefab&&!item.dead);
+                return siblings.indexOf(n);
+            }
+            case 'IsChildOf':for(let item=n;item;item=map[item.parent])if(item===a?.$node)return 1;return 0;
             case 'GetChild':return component(S.childNodes(n)[a],'Transform');
             case 'Find':return component(S.find(a,n),'Transform');
             case 'SetPositionAndRotation':S.move(n,a);S.turn(n,b);return;
@@ -89,28 +110,55 @@ function polyBindings(M,S) {
                 S.move(n,add(a,rotate(rot,sub(w.p,a))));S.turn(n,product(rot,w.q));return;
             }
             case 'LookAt':return S.turn(n,M.look(sub(a.$node?world(a.$node).p:a,w.p),b));
-            case 'TransformVector':return rotate(w.q,mul(w.s,typeof a==='number'?v(a,b,c):a));
-            case 'InverseTransformVector':return div(rotate(inv(w.q),typeof a==='number'?v(a,b,c):a),w.s);
-            case 'TransformPoint':return add(w.p,rotate(w.q,mul(w.s,typeof a==='number'?v(a,b,c):a)));
-            case 'InverseTransformPoint':return div(rotate(inv(w.q),sub(typeof a==='number'?v(a,b,c):a,w.p)),w.s);
+            case 'get_localToWorldMatrix':case 'get_worldToLocalMatrix':{
+                const inverse=name==='get_worldToLocalMatrix';
+                const col=p=>{const t=S.project(n,p,inverse,true);return q(t.x,t.y,t.z,0)};
+                const p=S.project(n,v(),inverse);
+                return S.values.call('Matrix4x4','.ctor',null,[col(v(1)),col(v(0,1)),col(v(0,0,1)),q(p.x,p.y,p.z,1)]);
+            }
+            case 'TransformVector':case 'InverseTransformVector':case 'TransformPoint':case 'InverseTransformPoint':
+                return S.project(n,typeof a==='number'?v(a,b,c):a,name.startsWith('Inverse'),name.endsWith('Vector'));
             case 'TransformDirection':return rotate(w.q,typeof a==='number'?v(a,b,c):a);
             case 'InverseTransformDirection':return rotate(inv(w.q),typeof a==='number'?v(a,b,c):a);
             default:throw Error('Transform.'+name);
         }
     }
     function projection(n,name,a){
+        height=width/(doc.aspect||1.5);
         if(name==='get_main')return component(map[doc.camera],'Camera');
-        if(name==='get_orthographicSize')return doc.ortho;
-        if(name==='get_aspect')return doc.aspect;
-        const w=world(n),t=Math.tan(doc.fov*rad/2);
+        if(name==='get_transparencySortMode')return n.projection.sortMode||0;
+        if(name==='set_transparencySortMode'){n.projection.sortMode=a;return}
+        if(name==='get_transparencySortAxis')return M.vec(n.projection.sortAxis||[0,0,1]);
+        if(name==='set_transparencySortAxis'){n.projection.sortAxis=M.ar(a);return}
+        const view=n.projection,aspect=view.aspect||1.5,ortho=view.ortho?view.size:0;
+        const screenWidth=view.target?doc.textureInfo[view.target].width:width;
+        const screenHeight=view.target?doc.textureInfo[view.target].height:screenWidth/aspect;
+        if(name==='get_usePhysicalProperties')return +!!view.physical;
+        if(name==='get_pixelWidth'||name==='get_pixelHeight')return Math.round(name==='get_pixelWidth'?screenWidth:screenHeight);
+        if(name.startsWith('get_')||name.startsWith('set_')){
+            const k=name.slice(4),prop=({orthographic:'ortho',orthographicSize:'size',fieldOfView:'fov',nearClipPlane:'near',
+                farClipPlane:'far',backgroundColor:'clear',targetTexture:'target',cullingMask:'mask'})[k]||k;
+            if(name.startsWith('get_')){
+                if(prop==='target')return S.visual.texture(view.target);
+                if(prop==='clear')return color(...view.clear);
+                return view[prop];
+            }
+            view[prop]=prop==='target'?a?.id:prop==='clear'?ar(a):a;
+            if(n.id===doc.camera){
+                doc.ortho=view.ortho?view.size:0;doc.aspect=view.aspect;doc.fov=view.fov;
+                if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
+            }
+            return;
+        }
+        const w=world(n),t=Math.tan(view.fov*rad/2);
         const screen=name.includes('Screen');
         if(name.startsWith('WorldTo')){
-            const p=rotate(inv(w.q),sub(a,w.p)),k=2*(doc.ortho||t*p.z);
-            return v((.5+p.x/(doc.aspect*k))*(screen?width:1),(.5+p.y/k)*(screen?height:1),p.z);
+            const p=rotate(inv(w.q),sub(a,w.p)),k=2*(ortho||t*p.z);
+            return v((.5+p.x/(aspect*k))*(screen?screenWidth:1),(.5+p.y/k)*(screen?screenHeight:1),p.z);
         }
-        const xy=v((a.x/(screen?width:1)-.5)*2*doc.aspect,(a.y/(screen?height:1)-.5)*2,0);
-        if(name.endsWith('Ray'))return {origin:add(w.p,rotate(w.q,scale(xy,doc.ortho||0))),direction:rotate(w.q,unit(add(scale(xy,doc.ortho?0:t),v(0,0,1))))};
-        return add(w.p,rotate(w.q,add(scale(xy,doc.ortho||t*a.z),v(0,0,a.z))));
+        const xy=v((a.x/(screen?screenWidth:1)-.5)*2*aspect,(a.y/(screen?screenHeight:1)-.5)*2,0);
+        if(name.endsWith('Ray'))return {origin:add(w.p,rotate(w.q,scale(xy,ortho))),direction:rotate(w.q,unit(add(scale(xy,ortho?0:t),v(0,0,1))))};
+        return add(w.p,rotate(w.q,add(scale(xy,ortho||t*a.z),v(0,0,a.z))));
     }
     function body(n,name,args) {
         const b=n.body,[a,mode]=args;
@@ -192,31 +240,137 @@ function polyBindings(M,S) {
     // bypasses modality, selection or activation changes.
     function enabled(type,x,a){
         const n=x.$node;
+        if(n.ui&&S.layout&&x.$enabled!==!!a)S.layout.mark(n);
         if(type==='Renderer')n.visible=!!a;
-        else if(type==='Collider'||x.$type==='Collider2D')n.shapes[0].enabled=!!a;
+        else if(x.shape){
+            x.shape.enabled=x.$enabled=!!a;
+            if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
+        }
         else if(x.$type==='Light')n.light.enabled=!!a;
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||x.$type==='TMPro.TMP_Text'){x.$enabled=!!a;n.visible=!!a}
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
+            if(n.control?.derived===x)n.control.$enabled=x.$enabled;
+            else if(n.control===x&&x.derived)x.derived.$enabled=x.$enabled;
+            if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
             if(x===n.player&&S.actions)S.actions.activate(n);
             S.activate(n);
         }
     }
     function nextItem(x){
-        if((x.values.$version||0)!==x.version)throw Error('Collection was modified during enumeration');
+        if(x?.$nativeSequence)return +S.reactive.advance(x);
+        if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration');
         return +(++x.index<x.values.length);
     }
-    function currentItem(x){return S.at(x.values,x.index)}
+    function currentItem(x){return x?.$nativeSequence?null:S.at(x.values,x.index)}
     function graphicColor(x,value){
         const n=x.$node;
         (n.label||n.light||n.parts[0]).color=copy(value);
     }
     Object.assign(S,{enabled,nextItem,currentItem,graphicColor});
+    function perlin(x,y){
+        const grid=S.doc.noise;
+        const u=Math.abs(Math.fround(x)),w=Math.abs(Math.fround(y));
+        const i=Math.floor(u),j=Math.floor(w),fx=u-i,fy=w-j;
+        function gradient(dx,dy){
+            const pair=grid.points.charCodeAt(((i+dx)&255)+(((j+dy)&255)<<8))-65;
+            return (pair%3-1)*(fx-dx)+(Math.floor(pair/3)-1)*(fy-dy);
+        }
+        const fade=t=>t*t*t*(t*(t*6-15)+10);
+        const h=fade(fx),a=M.mix(gradient(0,0),gradient(1,0),h);
+        const noise=fy===0?a:M.mix(a,M.mix(gradient(0,1),gradient(1,1),h),fade(fy));
+        return grid.origin+grid.gain*noise;
+    }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
-        if(type==='System.Exception'){
-            if(name==='.ctor')return S.exception(a??"Exception of type 'System.Exception' was thrown.");
+        if(type==='Assertions.Assert'){
+            const ok=name==='IsTrue'?!!a:name==='IsFalse'?!a:name==='IsNull'?!isAlive(a):!!isAlive(a);
+            if(!ok)throw S.exception(b||'Unity assertion '+name+' failed');
+            return;
+        }
+        if(type==='CharacterController')return S.characters.call(x,name,a);
+        if(type==='ControllerColliderHit')return copy(x[name.slice(4)]);
+        if(type==='JsonUtility'||type==='System.IO.File'||type==='System.IO.Path')return S.storage.call(type,name,args,generic);
+        if(type==='Application'&&name==='get_persistentDataPath')return S.storage.root;
+        if(type==='System.Enum'&&name==='HasFlag'){
+            if(x?.$i64||a?.$i64||Math.abs(x)>2147483647||Math.abs(a)>2147483647)
+                return S.i64?+(S.i64.compare(S.i64.op('and',x,a),a)===0):+((x&a)===(a|0));
+            return +((x&a)===a);
+        }
+        if(type==='SortingLayer')return S.sorting.lookup(name,x,a);
+        if(type==='Rendering.SortingGroup'&&name==='UpdateAllSortingGroups')return S.sorting.update();
+        if((type==='Rendering.SortingGroup'||type==='Renderer')&&name.includes('_sortingLayer'))return S.sorting.layer(name,x,a);
+        if(type==='System.Type'&&(name==='op_Equality'||name==='op_Inequality'))return +(name==='op_Equality'?a===b:a!==b);
+        if((type==='System.Single'||type==='System.Double')&&name.startsWith('Is')){
+            if(name==='IsNaN')return +Number.isNaN(a);
+            if(name==='IsFinite')return +Number.isFinite(a);
+            if(name==='IsInfinity')return +(Math.abs(a)===Infinity);
+            return +(a===(name==='IsPositiveInfinity'?Infinity:-Infinity));
+        }
+        if(S.reactive&&(type.startsWith('Unity.XR.CoreUtils.Bindings.')||type.startsWith('XR.Interaction.Toolkit.Utilities.Tweenables.')||
+            type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
+        if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
+        if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);
+        if(type.startsWith('Unity.Cinemachine.'))return S.cinema.call(type,name,x,args);
+        if(type.startsWith('U2D.IK.'))return S.ik.call(type,name,x,args);
+        if(type.startsWith('Tilemaps.'))return S.tiles.call(type,name,x,args,generic);
+        if(type==='GridLayout'||type==='Grid')return S.grid.call(type,name,x,args);
+        if(type==='UnityEditor.AssetDatabase'&&name==='GetAssetPath'){
+            if(a?.$type!=='UnityEditor.SceneAsset')throw S.exception('Only bundled SceneAsset paths are available in the Lens');
+            return a.path;
+        }
+        if(S.scenes&&(type.startsWith('SceneManagement.')||type==='UnityEditor.SceneManagement.EditorSceneManager'||
+            type==='AsyncOperation'||type==='Object'&&name==='DontDestroyOnLoad'||type==='GameObject'&&name==='get_scene'))
+            return S.scenes.call(type,name,target,args);
+        if(type==='WaitForSecondsRealtime'){
+            if(name==='.ctor')return {waitTime:a};
+            if(name==='get_waitTime')return x.waitTime;
+            x.waitTime=a;return;
+        }
+        if(type==='System.Int64'||type==='System.UInt64'){
+            const u=type==='System.UInt64';
+            if(name==='ToString')return S.i64.string(x,u,a);
+            if(name==='CompareTo')return S.i64.compare(x,a,u);
+            if(name==='Equals')return +(S.i64.compare(x,a)===0);
+        }
+        if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param);
+        if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args);
+        if(type.startsWith('System.Collections.')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param);
+        if(S.values?.has(type))return S.values.call(type,name,target,args,param);
+        if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
+            return S.curves.call(type,name,target,args);
+        if(type==='System.Threading.Interlocked'){
+            // Managed scripts execute on the scene thread. Capture the prior
+            // value before mutating the exact address supplied by ld(fld|loc)a.
+            const before=S.get(a)??null,wide=param==='System.Int64';
+            if(name==='CompareExchange'||name==='Exchange'){
+                if(name==='Exchange'||(wide?S.i64.compare(before,c)===0:before===c))S.write(a,b);
+                return before;
+            }
+            const delta=name==='Add'?b:name==='Increment'?1:-1;
+            const value=wide?S.i64.op('add',before,delta):(before+delta)|0;
+            S.write(a,value);return value;
+        }
+        if(type==='System.Nullable`1'){
+            if(name==='get_HasValue')return +(x!=null);
+            if(name==='GetValueOrDefault')return copy(x??a??generic);
+            if(name==='get_Value'||name==='op_Explicit'){
+                const value=name==='get_Value'?x:a;
+                if(value==null)throw S.exception('Nullable object must have a value.');
+                return copy(value);
+            }
+            if(target?.$ref)S.write(target,a);
+            return copy(a);
+        }
+        if(type.startsWith('System.ValueTuple`')){
+            const value={$type:type,$struct:true};
+            for(let i=0;i<args.length;i++)value['Item'+(i+1)]=copy(args[i]);
+            if(target?.$ref)S.write(target,value);
+            return value;
+        }
+        if(type.startsWith('System.')&&type.endsWith('Exception')){
+            if(name==='.ctor')return S.exception(a??("Exception of type '"+type+"' was thrown."));
             if(name==='get_Message')return x.managedMessage??x.message;
         }
         if(type==='System.Object'&&name==='GetType'){
@@ -232,10 +386,34 @@ function polyBindings(M,S) {
             return +valid;
         }
         if(type==='SubsystemsImplementation.SubsystemWithProvider'&&name==='get_running')return +!!(x&&x.running);
-        if(S.animation&&(type==='Animator'||type==='Animation'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
+        if(S.animation&&(type==='Animator'||type==='Animation'||type==='AnimationState'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
+        if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
+        if(type==='ParticleSystem'||type.startsWith('ParticleSystem+'))
+            return S.particleApi?S.particleApi.call(type,name,target,x,args):S.particles.call(type,name,x,args);
+        if(type.startsWith('U2D.Animation.Sprite')&&type!=='U2D.Animation.SpriteSkin')return S.libraries.call(type,name,x,args);
+        if(type==='U2D.Animation.SpriteSkin'){
+            const rig=n.spriteRig;
+            if(name==='get_boneTransforms')return rig.bones.map(id=>component(map[id],'Transform'));
+            if(name==='get_rootBone')return component(map[rig.root],'Transform');
+            if(name==='get_autoRebind')return +!!rig.auto;
+            if(name==='set_autoRebind'){rig.auto=!!a;S.visual.bindSprite(n);return}
+        }
+        if(type==='Mesh'){
+            switch(name){
+                case 'get_vertexCount':return x.vertexCount;
+                case 'get_blendShapeCount':return x.names.length;
+                case 'GetBlendShapeName':return x.names[a]||'';
+                case 'GetBlendShapeIndex':return x.names.indexOf(a);
+                case 'GetBlendShapeFrameCount':return x.frames[a]?.length||0;
+                case 'GetBlendShapeFrameWeight':return x.frames[a]?.[b]||0;
+            }
+        }
         if(type==='SkinnedMeshRenderer'){
+            if(name==='get_sharedMesh')return n.morph?.mesh||n.meshInfo||null;
+            if(name==='GetBlendShapeWeight')return n.morph?.weights[a]||0;
+            if(name==='SetBlendShapeWeight')return S.morphs?.set(n,a,b);
             if(name==='get_bones')return n.skin?n.skin.bones.map(id=>component(map[id],'Transform')):[];
             if(name==='get_rootBone')return n.skin?component(map[n.skin.root],'Transform'):null;
         }
@@ -243,12 +421,40 @@ function polyBindings(M,S) {
             const center=n.bounds?vec(n.bounds.center):v(),size=n.bounds?vec(n.bounds.size):v(1,1,1),extents=scale(size,.5);
             return {center,size,extents,min:sub(center,extents),max:add(center,extents)};
         }
+        if(type==='Video.VideoPlayer'||type==='Video.VideoClip'||type==='RenderTexture')return S.video.call(type,name,x,args);
+        if(type==='System.TimeSpan'){
+            const units={Days:86400000,Hours:3600000,Minutes:60000,Seconds:1000,Milliseconds:1};
+            if(name.startsWith('From')){
+                const ms=a*units[name.slice(4)];
+                if(!Number.isFinite(ms)||Math.abs(ms)>922337203685477)throw S.exception('TimeSpan overflow');
+                return {$type:type,$struct:true,ms:Math.trunc(ms+(ms<0?-.5:.5))};
+            }
+            if(name.startsWith('get_Total'))return x.ms/units[name.slice(9)];
+            const field=name.slice(4),size={Milliseconds:1000,Seconds:60,Minutes:60,Hours:24};
+            const total=Math.trunc(x.ms/units[field]);
+            return field==='Days'?total:total%size[field];
+        }
+        if(type==='Texture2D')return S.pixels.call(name,x,args);
+        if(type==='SpriteMask'||type==='SpriteRenderer'&&name.endsWith('_maskInteraction'))
+            return S.spriteMasks.call(n,name,x,a);
+        if(type==='SpriteRenderer'&&S.slices&&(name.endsWith('_size')||name.endsWith('Mode')||name.endsWith('Threshold')))
+            return S.slices.call(n,name,a);
         if(type==='Shader'||type==='Material'||type==='MaterialPropertyBlock'||type==='Rect'||type==='Texture'||type==='Sprite'||
             type==='SpriteRenderer'&&name.endsWith('_sprite')||
             type==='Renderer'&&(name.includes('aterial')||name.includes('PropertyBlock')))
             return S.visual.call(type,name,x,args);
+        if(S.layout&&(type==='RectTransform'||type==='RectOffset'||type==='UI.LayoutRebuilder'||
+            type==='UI.LayoutElement'||type==='UI.LayoutUtility'||type==='UI.ContentSizeFitter'||
+            type==='UI.AspectRatioFitter'||type.endsWith('LayoutGroup')))return S.layout.call(type,name,x,args);
+        if(type==='Canvas'&&name==='ForceUpdateCanvases')return S.ui?.refresh();
+        if(type==='TMPro.TMP_Text'){
+            if(name==='set_alpha'){n.label.color.a=a;return}
+            if(name==='get_alpha')return n.label.color.a;
+        }
+        if(type==='UI.Button'&&name==='.ctor'||type==='EventSystems.UIBehaviour')return;
+        if(type==='UI.Selectable'&&(name==='OnPointerDown'||name==='OnPointerUp'||name==='OnDestroy'))return;
         if(type==='EventSystems.EventSystem'||type==='UI.Navigation'||type==='EventSystems.BaseEventData'&&name!=='.ctor'||
-            type==='UI.Selectable'&&!['get_interactable','set_interactable','IsInteractable','Select'].includes(name)){
+            type==='UI.Selectable'&&!['get_interactable','set_interactable','IsInteractable','Select','get_targetGraphic','get_image','get_colors','set_colors'].includes(name)){
             if(!S.ui?.navigation){
                 if(name==='get_current')return null;
                 if(name==='get_allSelectablesArray')return [];
@@ -270,17 +476,41 @@ function polyBindings(M,S) {
         }
         if(S.ui&&(type==='UI.ScrollRect'||type==='UI.RectMask2D'||type==='UI.Mask'||type==='CanvasGroup'||type==='RectTransform'||
             type==='UI.Button'||type==='UI.Selectable'||type==='UI.Toggle'||type==='UI.Slider'||type==='UI.Scrollbar'||
-            type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'&&name.includes('fillAmount')||name==='get_rectTransform'))
+            type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'||type==='UI.ColorBlock'||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
             return S.actions.call(type,name,x,args,generic);
-        if(S.spatial&&(type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
+        if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);
+        if(type==='XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1'){
+            let value=null;
+            for(const item of S.nodes)if(!item.dead&&S.active(item)&&(value=component(item,generic)))break;
+            S.write(a,value);return +!!value;
+        }
+        if(type==='XR.Interaction.Toolkit.Utilities.BurstMathUtility'&&name==='OrthogonalLookRotation'){
+            const u=M.unit(S.get(b)),f=S.get(a);
+            const orientation=M.look(M.sub(f,M.scale(u,M.dot(f,u))),u);
+            S.write(c,param.includes('float3')?{value:orientation}:orientation);return;
+        }
+        if(type==='XR.Interaction.Toolkit.Inputs.XRInputTrackingAggregator'&&name==='TryGetHandSubsystem'){
+            const system=S.spatial?.subsystem;S.write(a,system?.running?system:null);return +!!system?.running;
+        }
+        if(type==='XR.Interaction.Toolkit.Inputs.InputActionPropertyExtensions'){
+            const prop=S.get(a);
+            if(prop?.action&&!prop.reference)S.actions.call('InputSystem.InputAction',name==='EnableDirectAction'?'Enable':'Disable',prop.action,[]);
+            return;
+        }
+        if(S.affordances&&type.startsWith('XR.Interaction.Toolkit.AffordanceSystem.'))return S.affordances.call(type,name,x,args,param);
+        if(S.readers&&type.startsWith('XR.Interaction.Toolkit.Inputs.Readers.'))return S.readers.call(type,name,x,args,generic);
+        if(S.locomotion&&(type==='Unity.XR.CoreUtils.XROrigin'||type.startsWith('XR.Interaction.Toolkit.Locomotion.')))
+            return S.locomotion.call(type,name,x,args);
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
             return S.interaction.call(type,name,x,args);
         if(type==='System.Delegate')return S.combine(a,b,name==='Remove');
-        if(type.startsWith('System.Action')||type.startsWith('Events.UnityAction')){
-            if(name==='.ctor')return {id:b,receiver:a,args:type.includes('`')?+type.split('`')[1]:0};
+        if(type==='Video.VideoPlayer+EventHandler'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
+            type==='System.Predicate`1'||type==='System.Comparison`1'||type==='System.Converter`2'){
+            if(name==='.ctor')return {id:b,receiver:a,args:type.startsWith('System.Func')?+type.split('`')[1]-1:
+                type==='System.Comparison`1'?2:type==='System.Converter`2'?1:type.includes('`')?+type.split('`')[1]:0};
             return S.broadcast(x,args);
         }
         if(type.startsWith('Events.UnityEvent')){
@@ -298,9 +528,10 @@ function polyBindings(M,S) {
                 case 'Pose':value={position:copy(a),rotation:copy(b)};break;
                 case 'Ray':value={origin:a,direction:unit(b)};break;
                 case 'GameObject':return component(S.makeNode({name:a}),'GameObject');
-                case 'System.Collections.Generic.List`1':return Array.isArray(a)?a.slice():[];
-                case 'System.Collections.Generic.Dictionary`2':return new Map();
                 case 'WaitForSeconds':return {seconds:a};
+                case 'WaitForFixedUpdate':return {phase:'fixed'};
+                case 'WaitForEndOfFrame':return {phase:'end'};
+                case 'WaitUntil':case 'WaitWhile':return {predicate:a,whileTrue:type==='WaitWhile'};
                 case 'System.Object':return;
                 default:throw Error('Unknown constructor '+type);
             }
@@ -316,6 +547,12 @@ function polyBindings(M,S) {
             return rotate(x.rotation,name==='get_forward'?v(0,0,1):name==='get_up'?v(0,1):v(1));
         }
         if(type==='Vector3'||type==='Vector2'){
+            if(name==='get_Item'||name==='set_Item'){
+                if(a<0||a>=(type==='Vector2'?2:3))throw S.exception('Vector index out of range');
+                const key=M.axes[a];
+                if(name==='get_Item')return x[key];
+                x[key]=b;return;
+            }
             const value=M.vector(type,name,x,args);
             if((name==='Normalize'||name==='Scale')&&target&&target.$ref)S.write(target,value);
             return value;
@@ -332,15 +569,39 @@ function polyBindings(M,S) {
         }
         if(type==='Color')return M.tint(name,args);
         if(type==='Mathf'||type==='System.Math'||type==='System.MathF'){
+            if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
             if(name==='Sign'&&type!=='Mathf')return Math.sign(a);
             return M.scalar(name,args);
         }
         if(type==='Time'){
-            if(name==='get_timeSinceLevelLoad')return time.time;
+            if(name==='get_timeSinceLevelLoad')return time.time-(time.loadedAt||0);
             if(name==='set_timeScale'){time.timeScale=clamp(a,0,100);return}
             return time[name.slice(4)];
         }
-        if(type==='Screen')return name==='get_width'?width:height;
+        if(type==='Cursor'){
+            if(name==='get_visible')return +S.screen.visible;
+            if(name==='set_visible'){S.screen.visible=!!a;return}
+            S.screen.cursor=a;S.screen.hotspot=copy(b);return;
+        }
+        if(type==='Resolution'){
+            if(name==='ToString')return x.width+' x '+x.height+' @ '+x.refreshRate+'Hz';
+            return x[name.slice(4)];
+        }
+        if(type==='Screen'){
+            const height=Math.round(width/(doc.aspect||1.5));
+            const current=()=>({$type:'Resolution',$struct:true,width,height,refreshRate:60});
+            if(name==='get_currentResolution')return current();
+            if(name==='get_resolutions')return [current()];
+            if(name==='get_fullScreen')return +S.screen.fullScreen;
+            if(name==='set_fullScreen'){S.screen.fullScreen=!!a;return}
+            if(name==='SetResolution'){
+                // A Lens exposes one virtual game view. Pick its sole supported mode.
+                S.screen.fullScreen=param==='System.Int32'&&typeof c==='boolean'?c:c!==0;return;
+            }
+            if(name==='get_safeArea')return {x:0,y:0,width,height};
+            if(name==='get_orientation')return height>width?1:3;
+            return name==='get_width'?width:height;
+        }
         if(type==='Random'){
             if(name==='InitState'){seed=a>>>0;return}
             if(name==='Range'){const k=a+random()*(b-a);return param==='System.Int32'?Math.floor(k):k}
@@ -362,12 +623,19 @@ function polyBindings(M,S) {
             return S.inbox[a]===undefined?b:S.inbox[a];
         }
         if(type==='Input'){
-            if(name==='get_mousePosition')return v(input.point.x*width,input.point.y*height);
+            if(name==='get_mousePosition')return v(input.point.x*width,input.point.y*Math.round(width/(doc.aspect||1.5)));
+            if(S.panel&&doc.display){
+                if(name==='GetAxis'||name==='GetAxisRaw')return a==='Horizontal'?S.panel.axis.x:a==='Vertical'?S.panel.axis.y:0;
+                if(name.startsWith('GetKey')&&a!==32&&a!==13&&a!=='space'&&a!=='return')return S.panel.legacy(a,name);
+                if(name==='get_anyKeyDown')return +(input.down||S.panel.anyDown());
+                if(name.startsWith('GetKey'))return +(name.endsWith('Down')?input.down:name.endsWith('Up')?input.up:input.held);
+            }
             if(name==='GetAxis'||name==='GetAxisRaw')return a==='Horizontal'?input.point.x*2-1:a==='Vertical'?input.point.y*2-1:0;
             if(name.includes('Mouse')&&a!==0||name.startsWith('GetKey')&&a!==32&&a!==13)return 0;
             return +(name.endsWith('Down')?input.down:name.endsWith('Up')?input.up:input.held);
         }
         if(type==='PlayerPrefs'){
+            if(S.storage&&typeof a==='string'&&a.startsWith(S.storage.prefix))throw S.exception('Reserved file storage key');
             const storage=S.adapter.store;
             if(!storage)return b===undefined?0:b;
             if(name==='Save')return;
@@ -378,43 +646,27 @@ function polyBindings(M,S) {
             const value=storage.getString(a);
             return name==='GetString'?value:Number(value);
         }
-        if(type==='Debug'){if(S.adapter.log)S.adapter.log(format(a));return}
+        if(type==='Debug'){
+            if(name==='Assert'&&a)return;
+            if(S.adapter.log)S.adapter.log(format(name==='Assert'?b||'Assertion failed':a));
+            return;
+        }
         if(type==='SceneManagement.SceneManager'){
             if(name==='GetActiveScene')return {name:doc.name,buildIndex:0};
             if(a!==0&&a!==doc.name)throw Error('Only current scene reload supported');
             return S.reset();
-        }
-        if(type==='System.Collections.Generic.List`1+Enumerator'){
-            if(name==='MoveNext')return nextItem(x);
-            if(name==='get_Current')return currentItem(x);
-            return;
-        }
-        if(type==='System.Collections.Generic.List`1'||type==='System.Collections.Generic.Dictionary`2'){
-            const dict=x instanceof Map;
-            if(name==='GetEnumerator')return {values:x,index:-1,version:x.$version||0};
-            if(!dict&&['Add','AddRange','set_Item','RemoveAt','Clear'].includes(name))x.$version=(x.$version||0)+1;
-            switch(name){
-                case 'get_Count':return dict?x.size:x.length;
-                case 'Add':if(dict){if(x.has(a))throw Error('Duplicate key');x.set(a,b)}else x.push(copy(a));return;
-                case 'AddRange':for(const item of a)x.push(copy(item));return;
-                case 'Contains':return +x.includes(a);
-                case 'ContainsKey':return +x.has(a);
-                case 'TryGetValue':S.write(b,x.has(a)?x.get(a):null);return +x.has(a);
-                case 'ToArray':return x.slice();
-                case 'get_Item':return dict?copy(x.get(a)):S.at(x,a);
-                case 'set_Item':if(dict)x.set(a,copy(b));else S.put(x,a,b);return;
-                case 'IndexOf':return x.indexOf(a);
-                case 'RemoveAt':S.at(x,a);x.splice(a,1);return;
-                case 'Remove':{if(dict)return +x.delete(a);const i=x.indexOf(a);if(i!==-1){x.$version=(x.$version||0)+1;x.splice(i,1)}return +(i!==-1)}
-                case 'Clear':if(dict)x.clear();else x.length=0;return;
-            }
         }
         if(type==='System.Array'){
             if(name==='IndexOf')return a.indexOf(b);
             const from=args.length===3?0:b,to=args.length===3?0:args[3],dest=args.length===3?b:c;
             const values=a.slice(from,from+args[args.length-1]);values.forEach((value,i)=>S.put(dest,to+i,value));return;
         }
-        if(type==='System.Type')return a;
+        if(type==='System.Reflection.MemberInfo'&&name==='get_Name')return x.split(/[.+]/).pop();
+        if(type==='System.Type'){
+            if(name==='get_FullName')return x;
+            if(name==='get_Namespace')return x.slice(0,x.lastIndexOf('.')<0?0:x.lastIndexOf('.'))||null;
+            return a;
+        }
         if(type==='System.String'){
             switch(name){
                 case 'Concat':return (Array.isArray(a)?a:args).map(k=>format(k)).join('');
@@ -422,6 +674,24 @@ function polyBindings(M,S) {
                 case 'op_Equality':return +(a===b);
                 case 'op_Inequality':return +(a!==b);
                 case 'IsNullOrEmpty':return +!a;
+                case 'IsNullOrWhiteSpace':return +(!a||!a.trim());
+                case 'get_Chars':
+                    if(a<0||a>=x.length)throw S.exception('String index out of range');
+                    return x.charCodeAt(a);
+                case 'Insert':
+                    if(a<0||a>x.length||b==null)throw S.exception('Invalid string insertion');
+                    return x.slice(0,a)+b+x.slice(a);
+                case 'Remove':
+                    if(a<0||a>x.length||b<0||a+b>x.length||b===undefined&&a===x.length)throw S.exception('Invalid removal range');
+                    return x.slice(0,a)+(b===undefined?'':x.slice(a+b));
+                case 'Trim':case 'TrimStart':case 'TrimEnd':{
+                    if(!args.length||Array.isArray(a)&&!a.length)return name==='TrimStart'?x.trimStart():name==='TrimEnd'?x.trimEnd():x.trim();
+                    const chars=new Set(Array.isArray(a)?a:[a]);
+                    let start=0,end=x.length;
+                    if(name!=='TrimEnd')while(start<end&&chars.has(x.charCodeAt(start)))start++;
+                    if(name!=='TrimStart')while(end>start&&chars.has(x.charCodeAt(end-1)))end--;
+                    return x.slice(start,end);
+                }
                 case 'get_Length':return x.length;
                 case 'Contains':return +x.includes(a);
                 case 'StartsWith':return +x.startsWith(a);
@@ -435,6 +705,13 @@ function polyBindings(M,S) {
         if(name==='Equals'||name==='ReferenceEquals')return +(target===null?a===b:x===a);
         if(name==='CompareTo')return Math.sign(x-a);
         if(type==='Camera')return projection(n,name,a);
+        if(type==='Unity.XR.CoreUtils.TransformExtensions'){
+            const node=a.$node;
+            if(name==='SetLocalPose'){node.p=copy(b.position);node.q=copy(b.rotation);return}
+            if(name==='SetWorldPose'){S.move(node,b.position);S.turn(node,b.rotation);return}
+            const pose=name==='GetWorldPose'?world(node):node;
+            return {position:copy(pose.p),rotation:copy(pose.q)};
+        }
         if(type==='Transform')return transform(n,name,args,second);
         if(type==='Rigidbody'||type==='Rigidbody2D')return body(n,name,args);
         if(type==='LayerMask'){
@@ -485,16 +762,53 @@ function polyBindings(M,S) {
         if(type==='Ray'&&name==='GetPoint')return add(x.origin,scale(x.direction,a));
         if(type==='Bounds'&&name==='Contains')return +['x','y','z'].every(k=>a[k]>=x.min[k]&&a[k]<=x.max[k]);
         if(name==='GetContact')return x;
+        if(type==='Resources'){
+            const all=name==='LoadAll',id=(all?'all:':'one:')+(generic||'Object')+'/'+a;
+            if(!Object.prototype.hasOwnProperty.call(doc.resources||{},id))return all?[]:null;
+            if(!Object.prototype.hasOwnProperty.call(resources,id))resources[id]=S.decode(doc.resources[id]);
+            return all?resources[id].slice():resources[id];
+        }
+        if(type==='Application'){
+            if(name==='Quit'){
+                if(S.adapter.send)S.adapter.send('polyspecs.quit',String(a||0));
+                return;
+            }
+            if(name==='get_isPlaying'||name==='get_isMobilePlatform')return 1;
+            if(name==='IsPlaying')return +!!(isAlive(a)&&(!a.$node||!a.$node.prefab));
+            if(name==='get_isEditor')return 0;
+            if(name==='get_isFocused')return +!S.paused;
+            if(name==='get_targetFrameRate')return frameRate;
+            if(name==='set_targetFrameRate'){frameRate=a;return}
+        }
         if(type==='Object') {
             switch(name){
                 case 'op_Implicit':return +!!isAlive(a);
                 case 'op_Equality':return +(isAlive(a)===isAlive(b));
                 case 'op_Inequality':return +(isAlive(a)!==isAlive(b));
+                case 'get_hideFlags':return x.hideFlags||0;
+                case 'set_hideFlags':x.hideFlags=a;return;
+                case 'GetInstanceID':return identity(x);
                 case 'get_name':return (n||x).name;
                 case 'set_name':(n||x).name=a;return;
-                case 'Destroy':if(a&&a.$asset)S.freeAsset(a,b);else if(a)S.dispose(a.$node,b);return;
+                case 'Destroy':if(a&&S.pixels?.pool[a.id]===a){
+                    if(b>0)S.delay(null,()=>S.pixels.destroy(a),b);else S.pixels.destroy(a);return;
+                }
+                if(a&&a.$asset)S.freeAsset(a,b);else if(a)S.dispose(a.$node,b);return;
                 case 'Instantiate':return a.$asset?S.copyAsset(a):component(S.duplicate(a.$node,args.slice(1)),a.$type);
-                default:return nodes.filter(active).map(node=>component(node,generic||a)).find(Boolean)||null;
+                default:{
+                    const many=name==='FindObjectsByType'||name==='FindObjectsOfType';
+                    const values=generic?args:args.slice(1),type=generic||a;
+                    const byType=name==='FindObjectsByType';
+                    const sorted=byType?values[values.length-1]===1:name!=='FindAnyObjectByType';
+                    const include=!!(byType?values.length>1&&values[0]:values[0]);
+                    const hits=[];
+                    for(const node of nodes){
+                        if(node.dead||node.prefab||!include&&!active(node))continue;
+                        for(const c of lookup(node,type,false,false)){identity(c);hits.push(c)}
+                    }
+                    if(sorted)hits.sort((a,b)=>identity(a)-identity(b));
+                    return many?hits:hits[0]||null;
+                }
             }
         }
         if(type==='GameObject'&&!target) {
@@ -507,6 +821,12 @@ function polyBindings(M,S) {
             const hits=nodes.filter(o=>active(o)&&o.tag===a).map(o=>component(o,'GameObject'));
             return name==='FindGameObjectsWithTag'?hits:hits[0]||null;
         }
+        if(type==='Audio.AudioMixer'){
+            const found=Object.prototype.hasOwnProperty.call(x.defaults,a);
+            if(name==='GetFloat')S.write(b,found?x.values[a]:0);
+            else if(found)x.values[a]=name==='SetFloat'?b:x.defaults[a];
+            return +found;
+        }
         if(type==='AudioSource') {
             const sound=n.sound;
             if(name==='Play'||name==='PlayOneShot'||name==='Stop'){
@@ -516,7 +836,7 @@ function polyBindings(M,S) {
             }
             if(name==='get_isPlaying')return +sound.playing;
             if(name.startsWith('get_'))return sound[name.slice(4)];
-            sound[name.slice(4)]=a;return;
+            sound[name.slice(4)]=name==='set_spatialBlend'||name==='set_volume'?clamp(a):a;return;
         }
         if(x&&x.shape){
             const raw=x.shape;
@@ -525,11 +845,13 @@ function polyBindings(M,S) {
             const vecOut=p=>raw.d2?v2(p.x,p.y):copy(p);
             switch(name){
                 case 'get_enabled':return +!!raw.enabled;
-                case 'set_enabled':raw.enabled=x.$enabled=!!a;return;
+                case 'set_enabled':raw.enabled=x.$enabled=!!a;if(a&&raw.tileChanges)S.tileCollision.flush(n.tilemap);return;
                 case 'get_isTrigger':return +!!raw.trigger;
                 case 'set_isTrigger':raw.trigger=!!a;return;
                 case 'get_attachedRigidbody':return component(S.physics.attached(x),raw.d2?'Rigidbody2D':'Rigidbody');
                 case 'get_bounds':return bounds(n,raw);
+                case 'OverlapPoint':return +S.physics.overlapPoint(n,raw,a);
+                case 'get_shapeCount':return !raw.enabled||raw.merged||raw.empty||!S.active(n)?0:raw.paths?S.physics.shape(n,raw).count:1;
                 case 'ClosestPoint':return vecOut(S.physics.closest(S.physics.shape(n,raw),v3(a)));
                 case 'get_center':case 'get_offset':return vecOut(raw.center);
                 case 'set_center':case 'set_offset':raw.center=v3(a);return;
@@ -548,6 +870,7 @@ function polyBindings(M,S) {
                     if(!raw.d2){raw.size=v(d,d,d);raw.size[['x','y','z'][a]]=h}
                     return;
                 }
+                default:if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
             }
         }
         if(!n&&type!=='Material'&&name.startsWith('get_'))return copy(x[name.slice(4)]);
@@ -565,16 +888,29 @@ function polyBindings(M,S) {
             case 'get_isActiveAndEnabled':return +(active(n)&&x.$enabled);
             case 'get_enabled':return +(type==='Renderer'?n.visible:type==='Collider'||x.$type==='Collider2D'?n.shapes[0].enabled:x.$type==='Light'?n.light.enabled:x.$enabled);
             case 'set_enabled':return enabled(type,x,a);
-            case 'get_sortingOrder':return n.order;
-            case 'set_sortingOrder':n.order=a<<16>>16;return;
+            case 'get_sortingOrder':return type==='Rendering.SortingGroup'?x.order:n.order;
+            case 'set_sortingOrder':(type==='Rendering.SortingGroup'?x:n).order=a<<16>>16;return;
+            case 'get_sortAtRoot':return +!!x.root;
+            case 'set_sortAtRoot':x.root=!!a;return;
+            case 'get_spriteSortPoint':return +!!n.sortPivot;
+            case 'set_spriteSortPoint':n.sortPivot=!!a;return;
             case 'get_bounds':return bounds(n);
             case 'get_isTrigger':return +n.shapes[0].trigger;
             case 'set_isTrigger':n.shapes[0].trigger=!!a;return;
             case 'get_attachedRigidbody':return component(n,type==='Collider2D'?'Rigidbody2D':'Rigidbody');
-            case 'GetComponent':case 'GetComponentInParent':case 'GetComponentInChildren':case 'GetComponents':case 'GetComponentsInChildren':case 'TryGetComponent':{
-                const hits=lookup(n,generic||a,name.endsWith('Children'),name.endsWith('Parent'));
+            case 'GetComponent':case 'GetComponentInParent':case 'GetComponentInChildren':case 'GetComponents':case 'GetComponentsInChildren':case 'GetComponentsInParent':case 'TryGetComponent':{
+                const flag=generic?a:b;
+                const hits=lookup(n,generic||a,name.endsWith('Children'),name.endsWith('Parent'),flag===1||flag===true);
                 if(name==='TryGetComponent'){S.write(generic?a:b,hits[0]||null);return +(hits.length>0)}
-                return name.startsWith('GetComponents')?hits:hits[0]||null;
+                if(!name.startsWith('GetComponents'))return hits[0]||null;
+                const list=args[args.length-1];
+                if(Array.isArray(list)){
+                    list.length=0;
+                    for(const hit of hits)list.push(hit);
+                    list.$version=(list.$version||0)+1;
+                    return;
+                }
+                return hits;
             }
             case 'AddComponent':{
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
@@ -585,8 +921,14 @@ function polyBindings(M,S) {
                     n.body={d2,velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0};
                     return S.attach(n,generic);
                 }
-                const capsule=generic.startsWith('Capsule');
+                const capsule=generic.startsWith('Capsule')||generic==='CharacterController';
                 const kind={d2,kind:generic,size:[1,capsule?2:1,1],sphere:generic==='SphereCollider'||generic==='CircleCollider2D'};
+                if(generic==='PolygonCollider2D'){
+                    const points=[];
+                    for(let i=0;i<5;i++){const angle=i*Math.PI*.4;points.push(-Math.sin(angle),Math.cos(angle))}
+                    kind.paths=[points];
+                }
+                if(generic==='EdgeCollider2D'){kind.lines=true;kind.paths=[[-.5,0,.5,0]]}
                 if(capsule)kind.capsule=1;
                 return S.addShape(n,kind);
             }
@@ -601,8 +943,10 @@ function polyBindings(M,S) {
             case 'set_flipX':n.flipX=!!a;return;
             case 'set_flipY':n.flipY=!!a;return;
             case 'StartCoroutine':return S.coroutine(x,a);
-            case 'StopAllCoroutines':return S.stopTasks(x);
-            case 'Invoke':return S.delay(x,()=>S.hook(n,a),b,a);
+            case 'StopCoroutine':return S.stopRoutines(x,a);
+            case 'StopAllCoroutines':return S.stopRoutines(x);
+            case 'Invoke':case 'InvokeRepeating':return S.schedule(x,a,b,c);
+            case 'IsInvoking':return S.isInvoking(x,a);
             case 'CancelInvoke':return S.stopTasks(x,a);
             default:throw Error('Missing adapter '+type+'.'+name);
         }

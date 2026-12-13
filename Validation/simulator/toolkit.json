@@ -1,0 +1,29 @@
+{
+  "label": "toolkit",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.toolkit",
+  "packageSha256": "ccde7357dafb28ce971a6780162b6c7c125210fa6d09ce995c68ec720d0e3e90",
+  "scriptSha256": "519e50698a26ebac0df92406b876da07298a756dc8d4ae15a4c3a0a3d8458b0e",
+  "packageBytes": 331066,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 8 methods | NDK | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Toolkit slider, poke, reveal and ray reset PASS",
+    "60 frames | 17 objects"
+  ]
+}

@@ -8,6 +8,8 @@ using UnityEngine.Events;
 using UnityEngine.XR.Hands;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Climbing;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -43,8 +45,6 @@ namespace PolySpecs.XR.Editor
         static void Interactable(XRBaseInteractable x,JObject node,SceneCompiler scene,string path)
         {
             bool grab=x is XRGrabInteractable;
-            if(!grab&&!(x is XRSimpleInteractable))
-                scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
             var ids=new HashSet<int>();
             IEnumerable<Collider> colliders=x.colliders.Count>0?x.colliders:x.GetComponentsInChildren<Collider>(true).Where(c=>c.GetComponentInParent<XRBaseInteractable>(true)==x);
             foreach(var collider in colliders)
@@ -57,10 +57,14 @@ namespace PolySpecs.XR.Editor
                     ("selectExited",x.selectExited),("firstHoverEntered",x.firstHoverEntered),("lastHoverExited",x.lastHoverExited),
                     ("firstSelectEntered",x.firstSelectEntered),("lastSelectExited",x.lastSelectExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
+            if(x is ClimbInteractable climb)CaptureClimb(climb,value,scene,path);
+            else if(!grab&&!(x is XRSimpleInteractable)&&!CaptureTeleport(x as BaseTeleportationInteractable,value,scene,path))
+                scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
             var filter=x.GetComponentsInChildren<XRPokeFilter>(true).FirstOrDefault(p=>p.enabled&&
                 (p.pokeInteractable?p.pokeInteractable==x:p.GetComponentInParent<XRBaseInteractable>(true)==x));
             if(filter){
                 var data=filter.pokeConfiguration?.Value;
+                value["filterId"]=scene.Id(filter.transform);
                 if(data==null||!filter.pokeCollider)scene.Report.Warn("PS427",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
                 else value["pokeFilter"]=new JObject{
                     {"collider",scene.Id(filter.pokeCollider.transform)},{"attach",scene.Id(x.GetAttachTransform(null))},
@@ -70,7 +74,17 @@ namespace PolySpecs.XR.Editor
             if(x is XRGrabInteractable g)
             {
                 var general=g.startingMultipleGrabTransformers?.OfType<XRGeneralGrabTransformer>().FirstOrDefault()??x.GetComponent<XRGeneralGrabTransformer>();
+                JArray Custom(IEnumerable<IXRGrabTransformer> items)=>new JArray(
+                    (items??Enumerable.Empty<IXRGrabTransformer>()).OfType<XRBaseGrabTransformer>()
+                    .Where(item=>item&&item.GetType().Assembly!=typeof(XRBaseGrabTransformer).Assembly)
+                    .Select(item=>scene.Reference(item,path)));
+                var single=Custom(g.startingSingleGrabTransformers);
+                var multiple=Custom(g.startingMultipleGrabTransformers);
+                if(single.Count+multiple.Count==0)single=Custom(g.GetComponents<XRBaseGrabTransformer>());
+                if(single.Count>0)value["single"]=single;
+                if(multiple.Count>0)value["multi"]=multiple;
                 value["position"]=g.trackPosition;value["rotation"]=g.trackRotation;
+                if(single.Count+multiple.Count>0)value["trackScale"]=g.trackScale;
                 value["scale"]=g.trackScale&&general&&general.allowTwoHandedScaling;
                 value["dynamic"]=g.useDynamicAttach;value["attach"]=scene.Id(g.attachTransform);
                 value["throw"]=g.throwOnDetach;value["velocityScale"]=g.throwVelocityScale;
@@ -145,6 +159,8 @@ namespace PolySpecs.XR.Editor
                 if(interactor is XRRayInteractor ray){
                     if((int)ray.hitDetectionType!=0)Rig(scene);
                     settings["cast"]=(int)ray.hitDetectionType;
+                    settings["manipulate"]=ray.manipulateAttachTransform;
+                    settings["rotateReferenceFrame"]=scene.Id(ray.rotateReferenceFrame);
                     settings["sphereRadius"]=ray.sphereCastRadius;
                     settings["coneAngle"]=ray.coneCastAngle;
                     settings["triggers"]=(int)ray.raycastTriggerInteraction;
@@ -174,6 +190,8 @@ namespace PolySpecs.XR.Editor
         public bool Capture(Component component,JObject node,SceneCompiler scene,string path)
         {
             if(scene.Live&&CaptureLiveVisual(component,node,scene))return true;
+            if(CaptureAffordance(component,node,scene,path))return true;
+            if(CaptureLocomotion(component,node,scene,path))return true;
             if(CaptureHands(component,node,scene,path)||CaptureRig(component,node,scene,path))return true;
             if(component is SpecsCanvas panel)
             {
@@ -182,6 +200,13 @@ namespace PolySpecs.XR.Editor
                 var canvas=panel.GetComponent<Canvas>();
                 if(!canvas.worldCamera||canvas.renderMode!=RenderMode.WorldSpace)
                     scene.Report.Warn("PS412",path,"Spatial Canvas needs an event camera and world-space rendering for XRI in Unity.");
+                return true;
+            }
+            // This manager is conditionally compiled by XRI based on UI Toolkit module availability.
+            if(component.GetType().FullName=="UnityEngine.XR.Interaction.Toolkit.UI.XRUIToolkitManager")
+            {
+                Xr(scene)["toolkit"]=((Behaviour)component).enabled;
+                node["toolkitManager"]=true;
                 return true;
             }
             if(component is TrackedDeviceGraphicRaycaster caster)
@@ -193,7 +218,13 @@ namespace PolySpecs.XR.Editor
             if(component is XRUIInputModule module){
                 Xr(scene)["uiInput"]=module.enabled&&module.enableXRInput;return true;
             }
-            if(component is XRPokeFilter||component is SpecsPokeDriver)return true;
+            if(component is XRPokeFilter filter){
+                Xr(scene);
+                node["pokeProvider"]=new JObject{{"enabled",filter.enabled},{"type",TypeKey(filter.GetType())},
+                    {"collider",scene.Reference(filter.pokeCollider,path)},{"owner",scene.Reference(filter.pokeInteractable,path)}};
+                return true;
+            }
+            if(component is SpecsPokeDriver)return true;
             if(component is UnityEngine.XR.Interaction.Toolkit.Inputs.InputActionManager input)
             {
                 if(scene.Standalone&&input.actionAssets!=null)
@@ -257,6 +288,11 @@ namespace PolySpecs.XR.Editor
                 Xr(scene);Interactor(interactor,node,scene,path);return true;
             }
             if(component is XRGeneralGrabTransformer)return true;
+            if(component is XRBaseGrabTransformer transformer&&component.GetType().Assembly!=typeof(XRBaseGrabTransformer).Assembly){
+                scene.CaptureScript(transformer,typeof(XRBaseGrabTransformer),node,path,
+                    "OnLink","OnGrab","OnGrabCountChanged","Process","OnUnlink","get_canProcess");
+                return true;
+            }
             var type=component.GetType();
             // Content samples frequently live inside UnityEngine.XR.* namespaces.
             // Only skip actual toolkit implementation components. User code must

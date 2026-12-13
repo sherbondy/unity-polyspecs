@@ -1,0 +1,26 @@
+{
+  "label": "capsules",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.capsules",
+  "packageSha256": "c6c7ae5181c61ea9b2a8c90685423ffb5bbf4d9487e5697f554b196cb244a020",
+  "scriptSha256": "998150e229bd8e40d41236af5a52efc9e74f79191173142bcbf8e1dd8bd2918b",
+  "packageBytes": 219296,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 2 methods | NDK",
+    "PolySpecs swept controller PASS",
+    "60 frames | 5 objects"
+  ]
+}

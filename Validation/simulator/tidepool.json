@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tidepool",
-  "packageSha256": "a0dbb71c60c6113922115df20e098c508839f8e7c3bb4d705f0a122a144ccd9a",
-  "scriptSha256": "d552e4b9a00ccc9f379a5a33fedfbc9235ebfe419ee23a8edcee219f845aa2a0",
-  "packageBytes": 470261,
+  "packageSha256": "bdb7094397f12567d74a71d735d4006bd460696f9a7553ba15c365835cff01dd",
+  "scriptSha256": "5e135fb6dd22e8f9f7ac201c3166f1c60ecaa24656c04bf60a7329e66ca88b8c",
+  "packageBytes": 535437,
   "signatureVerified": true,
   "meshCount": 20,
   "triangles": 422,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 89,
   "scripts": 5,
-  "methods": 31,
+  "methods": 34,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Tidepool ready | 89 objects | 11 meshes | 31 methods | NDK",
+    "Tidepool ready | 89 objects | 11 meshes | 34 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 89 objects"
   ]

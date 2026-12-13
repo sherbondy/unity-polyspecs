@@ -1,0 +1,29 @@
+{
+  "label": "video",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.video",
+  "packageSha256": "f79f4ba1ad67242615342076af9b3b50e0fdcc4a51e138ca0591682dad983f40",
+  "scriptSha256": "d19bb91e04c7cd3c6e4c76af1c2b6ac4268d24f47cafac89c9e6d99cc46d7e56",
+  "packageBytes": 311391,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS121",
+    "PS167"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 7 methods | NDK",
+    "60 frames | 5 objects",
+    "90 frames, pause, seek, step and resume, silent video PASS"
+  ]
+}

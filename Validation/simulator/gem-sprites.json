@@ -1,0 +1,25 @@
+{
+  "label": "gem-sprites",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sprites",
+  "packageSha256": "61b0b0f1b13541dbe001976e6b3c1e705c27d05c60c7cf4d547f509ec141046c",
+  "scriptSha256": "3d26d5c889bebd1c3b503f2da1d708046dcafe095ccf1466618f8bfe54c71cce",
+  "packageBytes": 279933,
+  "signatureVerified": true,
+  "meshCount": 23,
+  "triangles": 462,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 245,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 245 objects | 23 meshes | 0 methods | NDK",
+    "60 frames | 245 objects"
+  ]
+}

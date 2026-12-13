@@ -1,0 +1,25 @@
+{
+  "label": "bits",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bits",
+  "packageSha256": "fd8757ed273fa48754c75991484dd3ab422fecb31b7c1035f76294aac95f47a1",
+  "scriptSha256": "c5635d78a4ab2180fd7a9c7955cdc5d1f2f3533c6a822219c3d6c9ae84a4f474",
+  "packageBytes": 181611,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 1 methods | NDK",
+    "60 frames | 2 objects"
+  ]
+}

@@ -5,6 +5,7 @@ import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {runtimeSource} from '../tools/runtime.mjs';
+import {panelDemo} from './panel.mjs';
 import {guideGroups} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
@@ -59,6 +60,7 @@ const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
+    if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>');
     if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eight scenes ready to edit.</p>');
     if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
         .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
@@ -86,7 +88,12 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
-    'simulator/xr-hand-visualizer','simulator/xr-gestures']){
+    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil',
+    ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
+        'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
+        'motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
+        'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles']
+        .map(key=>'simulator/'+key)]){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
@@ -96,6 +103,10 @@ write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Expl
 await build({entryPoints:['docs/web/guide.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
+        ctx.onResolve({filter:/^polyspecs:screen$/},()=>({path:'mapping',namespace:'panel'}));
+        ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
+            contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/display.js')+'\nexport {polyScreenMapping}',loader:'js'
+        }));
         ctx.onResolve({filter:/^polyspecs:orbit$/},()=>({path:'example',namespace:'sample'}));
         ctx.onLoad({filter:/.*/,namespace:'sample'},()=>{
             const scene=read('Examples/orbit-foundry/scene.json'),methods=read('Examples/orbit-foundry/methods.js');

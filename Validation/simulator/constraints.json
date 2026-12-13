@@ -1,0 +1,26 @@
+{
+  "label": "constraints",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.constraints",
+  "packageSha256": "18cbe570ff491809bcbbceeb5fa1b39f4c1eb59f337e0f5cbc12797890bb4e8b",
+  "scriptSha256": "2851252cf5ed83508fbfd7998b0688bc92f22c3d019ef25e436ea322301b77bf",
+  "packageBytes": 228892,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 77,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 77 objects | 0 meshes | 1 methods | NDK",
+    "PolySpecs constraint source APIs PASS",
+    "60 frames | 77 objects"
+  ]
+}

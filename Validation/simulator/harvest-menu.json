@@ -1,0 +1,28 @@
+{
+  "label": "harvest-menu",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.validation.menu",
+  "packageSha256": "dee3554ea09b1fef2721d51ef777181da218bbbb7e36fa7d87f76eb297e4ea5e",
+  "scriptSha256": "4d3e69eab976fac84f7a3f18d95b62861d90d40148139a5185b72cb65e520b8a",
+  "packageBytes": 417254,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MainMenu ready | 3 objects | 2 meshes | 5 methods | NDK | 6 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 9 objects"
+  ]
+}

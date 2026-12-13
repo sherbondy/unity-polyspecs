@@ -15,8 +15,21 @@ function polyMath() {
     const ar=a=>a.r!==undefined?[a.r,a.g,a.b,a.a]:a.w!==undefined?[a.x,a.y,a.z,a.w]:a.z!==undefined?[a.x,a.y,a.z]:[a.x,a.y];
     const copy=a=>{
         if(!a||typeof a!=='object'||a.$node||a.$asset)return a;
-        if(a.$type==='UI.Navigation')return {...a};
-        if(a.position&&a.rotation&&!a.$type)return {position:copy(a.position),rotation:copy(a.rotation)};
+        if(a.$struct){
+            const fields=Object.create(null);
+            for(const key of Object.keys(a))fields[key]=copy(a[key]);
+            return fields;
+        }
+        if(a.$type==='System.Collections.Generic.KeyValuePair`2')return {...a,Key:copy(a.Key),Value:copy(a.Value)};
+        if(a.$type==='Matrix4x4'||a.$type==='BoundsInt+PositionEnumerator'||a.$type==='RectInt+PositionEnumerator')return {...a};
+        if(a.$type==='Plane')return {...a,normal:copy(a.normal)};
+        if(a.center&&a.size&&a.min&&a.max)return a.position?
+            {...a,position:copy(a.position),center:copy(a.center),size:copy(a.size),min:copy(a.min),max:copy(a.max)}:
+            {...a,center:copy(a.center),size:copy(a.size),extents:copy(a.extents),min:copy(a.min),max:copy(a.max)};
+        if(a.$type==='UI.Navigation'||a.$type==='Keyframe'||a.$type==='GradientAlphaKey')return {...a};
+        if(a.$type==='GradientColorKey')return {...a,color:copy(a.color)};
+        if(a.$type)return a;
+        if(a.position&&a.rotation)return {position:copy(a.position),rotation:copy(a.rotation)};
         if(a.origin&&a.direction)return {origin:copy(a.origin),direction:copy(a.direction)};
         if(a.x!==undefined&&a.y!==undefined){
             if(a.width!==undefined)return {...a};
@@ -78,6 +91,8 @@ function polyMath() {
     }
     function slerp(a,b,t,linear) {
         const d=dot(a,b)+a.w*b.w,sign=d<0?-1:1;
+        // Unity uses a normalized linear blend for nearly parallel quaternions.
+        linear=linear||Math.abs(d)>.95;
         const theta=Math.acos(clamp(Math.abs(d))),k=Math.sin(theta);
         t=clamp(t);
         const u=linear||k<1e-6?1-t:Math.sin((1-t)*theta)/k;
@@ -111,6 +126,7 @@ function polyMath() {
         switch(name) {
             case 'get_magnitude':return len(x);
             case 'get_sqrMagnitude':return dot(x,x);
+            case 'SqrMagnitude':return dot(a,a);
             case 'get_normalized':return cast(unit(x));
             case 'Normalize':return cast(unit(a||x));
             case 'get_zero':return cast(v());

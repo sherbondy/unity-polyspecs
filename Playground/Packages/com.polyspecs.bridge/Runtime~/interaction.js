@@ -7,6 +7,11 @@ function polyInteraction(M,S){
     function nodeOf(c){return c&&c.$node}
     function live(c){return !!(c&&c.$enabled&&S.active(c.$node))}
     function component(n,type){
+        if(type===base+'Filtering.IPokeStateDataProvider')return n.pokeProvider||n.raycaster||(n.pointer?.config.nativePoke?n.pointer:null);
+        if(type===base+'Filtering.IMultiPokeStateDataProvider')return n.raycaster||null;
+        if(type===base+'Attachment.IInteractionAttachController')return n.attachController||null;
+        if(type===base+'Interactors.IXRRayProvider'||type===base+'Interactors.Visuals.ICurveInteractionDataProvider')
+            return n.pointer&&(n.pointer.config.mode===2||n.pointer.config.nearFar)?n.pointer:null;
         if(type===base+'XRInteractionManager')return n.manager;
         if(type===base+'Interactors.IXRGroupMember')return n.pointer||n.interactionGroup||null;
         if(type===base+'Interactors.IXRInteractionGroup')return n.interactionGroup||null;
@@ -25,6 +30,9 @@ function polyInteraction(M,S){
     function attach(n,raw){
         if(raw.manager)manager=n.manager=S.attach(n,base+'XRInteractionManager');
         if(raw.handDriver)S.attach(n,'PolySpecs.XR.PolyHands');
+        if(raw.pokeProvider)n.pokeProvider=init(n,raw.pokeProvider);
+        if(raw.trackedRaycaster!==undefined)n.raycaster=init(n,{type:base+'UI.TrackedDeviceGraphicRaycaster',enabled:raw.trackedRaycaster});
+        if(raw.attachController)n.attachController=init(n,raw.attachController);
         if(raw.xrSpace)S.attach(n,'Unity.XR.CoreUtils.XROrigin');
         if(raw.skeleton){
             const rig=n.skeleton=init(n,raw.skeleton);
@@ -58,6 +66,18 @@ function polyInteraction(M,S){
     }
     function hydrate(n,remap){
         const map=id=>remap&&remap[id]||id;
+        if(n.pokeProvider){
+            n.pokeProvider.pokeCollider=S.decode(n.raw.pokeProvider.collider,remap);
+            n.pokeProvider.pokeInteractable=S.decode(n.raw.pokeProvider.owner,remap)||n.target||null;
+        }
+        if(n.attachController)Object.assign(n.attachController,S.decode(n.raw.attachController,remap));
+        if(n.pointer){
+            const p=n.pointer,c=p.config;
+            p.interactionAttachController=S.map[map(c.attachController)]?.attachController||null;
+            p.rotateReferenceFrame=S.component(S.map[map(c.rotateReferenceFrame)],'Transform');
+            p.manipulateAttachTransform=!!c.manipulate;
+            if(p.interactionAttachController)p.interactionAttachController.pointer=p;
+        }
         if(n.skeleton){
             const s=n.skeleton;
             s.root=S.decode(s.config.root,remap);
@@ -77,8 +97,15 @@ function polyInteraction(M,S){
         for(const c of [n.target,n.pointer,n.tracker,...(n.gestures||[])]){
             if(!c)continue;
             c.attach=map(c.config.attach);
+            if(c.config.single||c.config.multi){
+                c.single=S.decode(c.config.single||[],remap).filter(Boolean);
+                c.multi=S.decode(c.config.multi||[],remap).filter(Boolean);
+                c.transformers=[...new Set([...c.single,...c.multi])];
+            }
             if(c.config.pokeFilter){
                 const f=c.config.pokeFilter;
+                c.provider=S.map[map(c.config.filterId)]?.pokeProvider;
+                if(c.provider)c.provider.pokeInteractable=c;
                 c.filter=Object.assign({},f,{collider:map(f.collider),attach:map(f.attach)});
             }
             if(c.config.shape){
@@ -105,21 +132,24 @@ function polyInteraction(M,S){
         if(on&&people.length===1)emit(x,'first'+(kind==='select'?'Select':'Hover')+'Entered',args);
         if(!on&&!people.length)emit(x,'last'+(kind==='select'?'Select':'Hover')+'Exited',args);
         emit(p,name,args);emit(x,name,args);
+        if((x.config.teleport||x.config.climb)&&S.locomotion)S.locomotion.event(x,name,p,canceled);
     }
     function remove(items,c){const i=items.indexOf(c);if(i>=0)items.splice(i,1)}
     function activationTarget(p){return p.selected||p.config.hoverActivate&&p.hovered||null}
-    function changeActivation(p,next){
+    function changeActivation(p,next,canceled=false){
         if(p.activated===next)return;
         const old=p.activated;
         p.activated=null;
         if(old){
             p.deactivateFrame=S.time.frameCount;
             emit(old,'deactivated',{interactorObject:p,interactableObject:old});
+            if(old.config.teleport&&S.locomotion)S.locomotion.event(old,'deactivated',p,canceled);
         }
         if(next&&live(p)&&live(next)&&next===activationTarget(p)){
             p.activated=next;
             p.activateFrame=S.time.frameCount;
             emit(next,'activated',{interactorObject:p,interactableObject:next});
+            if(next.config.teleport&&S.locomotion)S.locomotion.event(next,'activated',p,false);
         }
     }
     function hover(p,x,canceled=false){
@@ -131,6 +161,16 @@ function polyInteraction(M,S){
             p.hovered=x;x.hovers.push(p);dispatch(p,x,'hover',true);
         }
     }
+    function transformCall(t,name,args){
+        const id=S.doc.types?.[t.$type]?.['$'+name];
+        if(id!=null&&!t.$node.dead)return S.run(id,[t,...args]);
+        if(name==='get_canProcess')return live(t);
+    }
+    function link(x){
+        if(x.linked)return;
+        x.linked=true;
+        for(const t of x.transformers)transformCall(t,'OnLink',[x]);
+    }
     function beginGrab(x){
         if(!x.config.grab||x.selectors.length===0)return;
         const n=x.$node,w=S.world(n),a=x.selectors[0],b=x.selectors[1];
@@ -138,7 +178,13 @@ function polyInteraction(M,S){
             x.restore=n.body?{kinematic:n.body.kinematic,gravity:n.body.gravity}:{};x.velocity=v();
             if(n.body){n.body.kinematic=true;n.body.velocity=v();n.body.angular=v()}
             x.originalScale=copy(n.s);
+            if(x.transformers){
+                link(x);
+                for(const t of x.transformers)transformCall(t,'OnGrab',[x]);
+            }
         }
+        if(x.transformers)for(const t of x.transformers)transformCall(t,'OnGrabCountChanged',
+            [x,{position:copy(w.p),rotation:copy(w.q)},copy(n.s)]);
         if(b){
             const delta=sub(b.pose.position,a.pose.position);
             x.start={axis:unit(delta),distance:Math.max(.0001,len(delta)),center:scale(add(a.pose.position,b.pose.position),.5),
@@ -155,7 +201,7 @@ function polyInteraction(M,S){
         const old=p.selected;
         if(old){
             p.selected=null;
-            if(p.activated===old)changeActivation(p,null);
+            if(p.activated===old)changeActivation(p,null,canceled);
             remove(old.selectors,p);
             if(old.selectors.length)beginGrab(old);
             else if(old.restore){
@@ -171,6 +217,7 @@ function polyInteraction(M,S){
             dispatch(p,old,'select',false,canceled);
         }
         if(!x||!live(x)||!live(p)||p.config.select===false)return;
+        if((x.config.teleport||x.config.climb)&&S.locomotion&&!S.locomotion.selectable(x,p))return;
         if(!p.config.socket&&x.selectors.length===1&&x.selectors[0].config.socket)select(x.selectors[0],null);
         if((!x.config.multiple&&x.selectors.length)||x.selectors.length>=2)return;
         p.selected=x;x.selectors.push(p);
@@ -203,6 +250,16 @@ function polyInteraction(M,S){
             position=add(scale(add(a.position,b.position),.5),rotate(turn,scale(sub(from.p,from.center),ratio)));
             rotation=product(turn,from.q);
         }
+        if(x.transformers){
+            const out={pose:{position,rotation},size:copy(n.s)};
+            const transformers=b&&x.multi.length?x.multi:x.single;
+            for(const t of transformers){
+                if(transformCall(t,'get_canProcess',[]))
+                    transformCall(t,'Process',[x,1,S.ref(out,'pose'),S.ref(out,'size')]);
+            }
+            position=out.pose.position;rotation=out.pose.rotation;
+            if(cfg.trackScale!==false)n.s=copy(out.size);
+        }
         if(cfg.position!==false)S.move(n,position);
         if(cfg.rotation!==false)S.turn(n,rotation);
         if(S.time.deltaTime>0)x.velocity=scale(sub(S.world(n).p,w.p),1/S.time.deltaTime);
@@ -217,11 +274,15 @@ function polyInteraction(M,S){
     function uiHover(p,next){
         if(p.uiTarget===next)return;
         const old=p.uiTarget;p.uiTarget=next;
-        if(old)emit(p,'uiHoverExited',{interactorObject:p,uiObject:S.component(old,'GameObject')});
-        if(next)emit(p,'uiHoverEntered',{interactorObject:p,uiObject:S.component(next,'GameObject')});
+        if(old)emit(p,'uiHoverExited',{interactorObject:p,uiObject:S.component(old,'GameObject'),deviceModel:{isScrollable:0}});
+        if(next){
+            let t=next;
+            while(t&&!t.scroll)t=S.map[t.parent];
+            emit(p,'uiHoverEntered',{interactorObject:p,uiObject:S.component(next,'GameObject'),deviceModel:{isScrollable:+!!t}});
+        }
     }
     function release(p,reason){
-        p.activationInput=p.pressed=false;p.prevTip=p.armed=null;uiHover(p,null);p.uiNear=false;changeActivation(p,null);
+        p.activationInput=p.pressed=false;p.prevTip=p.armed=null;uiHover(p,null);p.uiNear=false;changeActivation(p,null,reason);p.teleHit=null;
         select(p,null,reason);hover(p,null,reason);p.near=p.poke=false;
     }
     // XRPokeFilter uses the pokable's attach transform, with a positive
@@ -244,6 +305,7 @@ function polyInteraction(M,S){
         const half=box.h[['x','y','z'][k]];
         const depth=half+Math.max(0,dot(axis,sub(attach.p,box.center)));
         const pressed=p.armed===x&&distance<depth*.025;
+        if(S.feedback)p.pokeSample=S.feedback.contact(x,tip,axis,attach.p,distance,depth,p.armed===x,pressed);
         if(!pressed&&p.selected===x)p.armed=null;
         return pressed;
     }
@@ -265,6 +327,7 @@ function polyInteraction(M,S){
         const c=p.config;
         if(!tip){release(p,true);return}
         const {x,hit}=nearTarget(p,boxes,tip.position);
+        p.pokeSample=null;
         p.pose=copy(tip);
         const follow=S.map[p.attach]||p.$node;
         S.move(follow,tip.position);S.turn(follow,tip.rotation);
@@ -323,11 +386,14 @@ function polyInteraction(M,S){
         if(c.nativePoke){nativePoke(p,boxes,tip);return}
         let x=p.selected,press=p.selectGesture?p.selectGesture.recognized:slot.Held||slot.Down;
         const pinch=tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position;
-        p.hitPoint=null;
+        p.hitPoint=p.teleHit=null;
         if(x&&(!live(x)||p.near&&!tip)){release(p,true);return}
-        if(x&&c.keep===false){
+        if(x&&(c.keep===false||x.config.teleport)){
             const matched=pick(p,boxes,slot,tip,pinch);
-            if(matched.x!==x){select(p,null);x=null}
+            if(x.config.teleport&&matched.x===x&&!matched.near){
+                p.teleHit=matched.hit;p.reach=matched.hit.distance;p.hitPoint=matched.hit.point;
+            }
+            if(matched.x!==x){select(p,null,!!x.config.teleport);x=null}
         }
         if(x){
             if(p.poke)press=boxes.some(box=>x.colliderIds.includes(box.n.id)&&distance(tip.position,box)<=c.pokeRadius*1.45);
@@ -341,6 +407,7 @@ function polyInteraction(M,S){
                 if(p.poke||c.mode===3)press=p.poke;
             }else if(x){
                 p.reach=pickInfo.hit.distance;p.hitPoint=pickInfo.hit.point;
+                if(x.config.teleport)p.teleHit=pickInfo.hit;
             }
         }
         const snap=x&&!p.near&&press&&pinch&&(x.config.farAttach===1||!x.config.farAttach&&c.forceGrab);
@@ -457,8 +524,9 @@ function polyInteraction(M,S){
         for(const m of meshes)syncHandMesh(m);
     }
     function tick(){
+        for(const x of targets)if(x.transformers&&!x.linked&&live(x))link(x);
         for(const g of gestures.slice())updateGesture(g);
-        if(!pointers.length)return;
+        if(!pointers.length){if(S.feedback)S.feedback.update(pointers);return}
         const boxes=S.physics.all();
         if(S.rig){
             // Grouped sockets participate in the same arbitration as rays
@@ -472,6 +540,7 @@ function polyInteraction(M,S){
             },(p,target)=>canOverride(p,boxes,target));
         }else for(const p of pointers.slice())if(!p.config.socket)sample(p,boxes);
         for(const p of pointers.slice())if(p.config.socket&&!live(p.group))socket(p,boxes);
+        if(S.feedback)S.feedback.update(pointers,targets);
         for(const x of targets)moveGrab(x);
     }
     // Setting a socket inactive then active within a callback must release
@@ -496,7 +565,10 @@ function polyInteraction(M,S){
         deactivate(n);
         if(n.tracker)remove(trackers,n.tracker);
         if(n.pointer)remove(pointers,n.pointer);
-        if(n.target)remove(targets,n.target);
+        if(n.target){
+            if(n.target.linked)for(const t of n.target.transformers)transformCall(t,'OnUnlink',[n.target]);
+            remove(targets,n.target);
+        }
         if(n.skeleton)remove(skeletons,n.skeleton);
         if(n.handMesh)remove(meshes,n.handMesh);
         for(const g of n.gestures||[])remove(gestures,g);
@@ -507,6 +579,26 @@ function polyInteraction(M,S){
         blockUIOnInteractableSelection:'blockUI',allowHover:'hover',allowSelect:'select',keepSelectedTargetValid:'keep',
         useForceGrab:'forceGrab',allowHoveredActivate:'hoverActivate'};
     function call(type,name,x,args){
+        if(S.feedback&&S.feedback.handles(type,name))return S.feedback.call(type,name,x,args);
+        if(type===base+'Transformers.XRBaseGrabTransformer')return name==='get_canProcess'?+live(x):undefined;
+        if(name==='get_isActive')return +live(x);
+        if(name==='get_hasValidSelect')return +!!x.selected;
+        if(name==='get_curveOrigin')return S.component(x.farCaster?.$node||x.$node,'Transform');
+        if(name==='get_hasOffset')return +(!!x.pointer?.selected&&!x.pointer.near);
+        if(name==='get_rayEndPoint'||name==='get_lastSamplePoint'){
+            const ray=S.spatial.slots[x.config.source]?.Ray;
+            const ui=S.ui?.slots[x.config.source];
+            return copy(x.uiTarget&&ui?.hit?.point||x.hitPoint||((x.selected||x.hovered)&&x.pose?.position)||
+                (ray?add(ray.origin,scale(ray.direction,x.config.distance||12)):v()));
+        }
+        if(name==='get_deviceModel')return x.deviceModel;
+        if(name==='get_isScrollable')return +!!x.isScrollable;
+        if(name==='set_isScrollable'){x.isScrollable=!!args[0];return}
+        if(['interactionAttachController','rotateReferenceFrame','manipulateAttachTransform','reticle',
+            'useManipulationInput','manipulationInput','transformToFollow','pokeCollider','pokeInteractable'].includes(name.slice(4))){
+            if(name.startsWith('set_')){x[name.slice(4)]=args[0];return}
+            return x[name.slice(4)]??null;
+        }
         const option=pointerOptions[name.slice(4)];
         if(option&&x?.config){
             const flag=!['depth','width','selectWidth','radius','pokeRadius'].includes(option);
@@ -516,6 +608,7 @@ function polyInteraction(M,S){
             }
             return flag?+!!x.config[option]:x.config[option];
         }
+        if(name==='IsBlockedByInteractionWithinGroup')return +!!a?.blocked;
         if(name==='get_activeInteractor')return x.active||null;
         if(name==='get_containingGroup')return x.group||null;
         if(name==='ContainsGroupMember')return +x.items.includes(args[0]);
@@ -560,6 +653,7 @@ function polyInteraction(M,S){
         if(name==='get_interactablesHovered')return x.hovered?[x.hovered]:[];
         if(name==='get_interactionManager')return manager;
         if(name==='get_transform')return S.component(x.$node,'Transform');
+        if(name==='GetAttachTransform'&&x.config?.teleport)return x.teleportAnchorTransform||x.destinationAnchor||S.component(x.$node,'Transform');
         if(name==='GetAttachTransform')return S.component(S.map[x.attach]||x.$node,'Transform');
         if(name==='SelectEnter')return select(args[0],args[1]);
         if(name==='SelectExit'||name==='SelectCancel')return select(args[0],null,name==='SelectCancel');

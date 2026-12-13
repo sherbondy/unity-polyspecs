@@ -1,0 +1,28 @@
+{
+  "label": "pressure",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pressure",
+  "packageSha256": "5042bbeef5a4efd59f2a0a29d75620e123f387c403acb4415ea7a2d9b8e9e302",
+  "scriptSha256": "5c83949cd070aa68877e1e3864401e60e01de715f5b6b8d8d25b6f64d7dbd7bb",
+  "packageBytes": 597556,
+  "signatureVerified": true,
+  "meshCount": 28,
+  "triangles": 21038,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 248,
+  "scripts": 12,
+  "methods": 46,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Hand Lab ready | 248 objects | 13 meshes | 46 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "PolySpecs XRI readers PASS",
+    "XRI readers and per-target pressure PASS",
+    "60 frames | 248 objects"
+  ]
+}

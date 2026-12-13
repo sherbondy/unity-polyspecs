@@ -55,6 +55,8 @@ namespace PolySpecs.Editor
             foreach(var c in body.ExceptionHandlingClauses)
                 if(c.Flags==ExceptionHandlingClauseOptions.Clause)
                     work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>{NumberKind.Other}));
+                else if(c.Flags==ExceptionHandlingClauseOptions.Finally)
+                    work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>()));
             while(work.Count>0)
             {
                 var (index,stack)=work.Dequeue();
@@ -63,7 +65,8 @@ namespace PolySpecs.Editor
                 {
                     var i=code[index];
                     i.height=stack.Count;
-                    if(i.code=="ret"||i.code=="throw")break;
+                    if(i.code=="ret"||i.code=="throw"||i.code=="endfinally"||i.code=="rethrow")break;
+                    if(i.code=="leave"){stack.Clear();Branch((int)i.operand);break;}
                     if(i.code=="dup"){stack.Add(stack[stack.Count-1]);continue;}
                     var op=i.opcode;
                     if(op==OpCodes.Newobj||op==OpCodes.Call||op==OpCodes.Callvirt)
@@ -103,7 +106,7 @@ namespace PolySpecs.Editor
                 if(op.EndsWith(".un"))return "(x>>>0)"+token+"(y>>>0)";
             }
             if(ins.input==NumberKind.I8)
-                throw new NotSupportedException("64-bit arithmetic needs a native adapter or Play to Lens.");
+                return "R.i64.op(\""+op+"\",x,y)";
             if(ins.input==NumberKind.Float&&op.EndsWith(".un"))return "(Number.isNaN(x)||Number.isNaN(y)||x"+token+"y)";
             if(op=="cgt.un")return "(y==null?x!=null:x>y)";
             return "x"+token+"y";

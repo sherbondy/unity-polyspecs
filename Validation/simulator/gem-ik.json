@@ -1,0 +1,25 @@
+{
+  "label": "gem-ik",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ik",
+  "packageSha256": "b28020b9cc9ffc6f075908e6abba651e1ee7aa96a3596bedadba44af7ed30d7c",
+  "scriptSha256": "a24a775e00f3657dbd74d7d1c6701abeb51be57b89e9f0a7fd548f7b26c14f4e",
+  "packageBytes": 197865,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 43,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 43 objects | 0 meshes | 0 methods | NDK",
+    "60 frames | 43 objects"
+  ]
+}

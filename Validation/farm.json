@@ -1,0 +1,141 @@
+{
+  "sample": "Happy Harvest",
+  "runner": "Generated Bridge.js, offline hand input, in-memory store",
+  "unity": "6000.2.6f2",
+  "methods": 321,
+  "packageBytes": 8215557,
+  "sha256": "0e8460f1a16eb6fc3cd7c642a379feeaeddf4e7ce05afe22232f353e0618ab02",
+  "textureLimit": 2048,
+  "audio": false,
+  "signatureVerified": true,
+  "rows": [
+    {
+      "hz": 60,
+      "frames": 2057,
+      "phases": [
+        "MainMenu",
+        "Loader",
+        "House_Interior",
+        "Farm_Outdoor"
+      ],
+      "peakNodes": 2859,
+      "peakBlocks": 9079,
+      "peakSprites": 997,
+      "peakLights": 436,
+      "milestones": [
+        {
+          "frame": 496,
+          "event": "Menu, house, doorway, farm walk, 436 lights, camera follow PASS"
+        },
+        {
+          "frame": 1016,
+          "event": "Fence, till, seed and water PASS"
+        },
+        {
+          "frame": 1896,
+          "event": "Harvested 2 items through dual-hand input PASS"
+        },
+        {
+          "frame": 2056,
+          "event": "Reload and inventory PASS"
+        }
+      ]
+    },
+    {
+      "hz": 30,
+      "frames": 1046,
+      "phases": [
+        "MainMenu",
+        "Loader",
+        "House_Interior",
+        "Farm_Outdoor"
+      ],
+      "peakNodes": 2859,
+      "peakBlocks": 9087,
+      "peakSprites": 997,
+      "peakLights": 436,
+      "milestones": [
+        {
+          "frame": 254,
+          "event": "Menu, house, doorway, farm walk, 436 lights, camera follow PASS"
+        },
+        {
+          "frame": 522,
+          "event": "Fence, till, seed and water PASS"
+        },
+        {
+          "frame": 963,
+          "event": "Harvested 2 items through dual-hand input PASS"
+        },
+        {
+          "frame": 1045,
+          "event": "Reload and inventory PASS"
+        }
+      ]
+    },
+    {
+      "hz": 10,
+      "frames": 357,
+      "phases": [
+        "MainMenu",
+        "Loader",
+        "House_Interior",
+        "Farm_Outdoor"
+      ],
+      "peakNodes": 2859,
+      "peakBlocks": 9111,
+      "peakSprites": 993,
+      "peakLights": 436,
+      "milestones": [
+        {
+          "frame": 91,
+          "event": "Menu, house, doorway, farm walk, 436 lights, camera follow PASS"
+        },
+        {
+          "frame": 175,
+          "event": "Fence, till, seed and water PASS"
+        },
+        {
+          "frame": 326,
+          "event": "Harvested 2 items through dual-hand input PASS"
+        },
+        {
+          "frame": 356,
+          "event": "Reload and inventory PASS"
+        }
+      ]
+    },
+    {
+      "hz": "variable",
+      "frames": 831,
+      "phases": [
+        "MainMenu",
+        "Loader",
+        "House_Interior",
+        "Farm_Outdoor"
+      ],
+      "peakNodes": 2859,
+      "peakBlocks": 9087,
+      "peakSprites": 996,
+      "peakLights": 436,
+      "milestones": [
+        {
+          "frame": 201,
+          "event": "Menu, house, doorway, farm walk, 436 lights, camera follow PASS"
+        },
+        {
+          "frame": 417,
+          "event": "Fence, till, seed and water PASS"
+        },
+        {
+          "frame": 764,
+          "event": "Harvested 2 items through dual-hand input PASS"
+        },
+        {
+          "frame": 830,
+          "event": "Reload and inventory PASS"
+        }
+      ]
+    }
+  ]
+}

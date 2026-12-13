@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.prism",
-  "packageSha256": "b8dcb2c1af55c9c53413691e72e5d77c1f3132bba0af2f5b946e3eafe72b93e2",
-  "scriptSha256": "15fb9c33176d813064470270ac61a68288ded831a0929112ea172a9b8424a81d",
-  "packageBytes": 236288,
+  "packageSha256": "7d3a1e80197752f80c1a6f76b0e3a7362b5b6fb6012d44c00b4d9101c68b5725",
+  "scriptSha256": "7b9e910385b8c4d9f7f9dfc176b0790390cec5a667526a9224e55983d55fe9bf",
+  "packageBytes": 290158,
   "signatureVerified": true,
   "meshCount": 10,
   "triangles": 1408,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 113,
   "scripts": 1,
-  "methods": 6,
+  "methods": 7,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Prism Relay ready | 113 objects | 10 meshes | 6 methods | NDK",
+    "Prism Relay ready | 113 objects | 10 meshes | 7 methods | NDK",
     "60 frames | 113 objects"
   ]
 }

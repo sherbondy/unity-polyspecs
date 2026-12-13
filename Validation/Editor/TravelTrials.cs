@@ -1,0 +1,90 @@
+using System;
+using System.Linq;
+using System.IO;
+using Newtonsoft.Json;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+using PolySpecs.Checks;
+using PolySpecs.Editor;
+using System.Reflection;
+using Unity.XR.CoreUtils;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+var previous=SceneManager.GetActiveScene();
+var trial=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+SceneManager.SetActiveScene(trial);
+var dir=Path.GetFullPath("Builds/Tests/travel-"+Guid.NewGuid().ToString("N"));
+
+try{
+    var cam=new GameObject("Main Camera").AddComponent<Camera>();
+    cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
+    var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.travel",includeAudio=false};
+    var rig=new GameObject("Origin");
+    var floor=new GameObject("Floor offset");
+    floor.transform.SetParent(rig.transform,false);
+    floor.transform.localPosition=Vector3.up*1.55f;
+    cam.transform.SetParent(floor.transform,false);
+    cam.transform.localPosition=new Vector3(.2f,.05f,-.125f);
+    cam.transform.localEulerAngles=new Vector3(0,12,0);
+    var space=rig.AddComponent<XROrigin>();
+    space.Origin=rig;space.CameraFloorOffsetObject=floor;space.Camera=cam;space.CameraYOffset=1.55f;
+    var motion=new GameObject("Locomotion");
+    motion.transform.SetParent(rig.transform,false);
+    var body=motion.AddComponent<XRBodyTransformer>();body.xrOrigin=space;
+    var mediator=motion.AddComponent<LocomotionMediator>();
+    var provider=motion.AddComponent<TeleportationProvider>();provider.mediator=mediator;provider.delayTime=.08f;
+    var manager=new GameObject("Interaction Manager").AddComponent<XRInteractionManager>();
+    var ray=new GameObject("Right ray").AddComponent<XRRayInteractor>();
+    ray.transform.SetParent(floor.transform,false);ray.handedness=InteractorHandedness.Right;ray.maxRaycastDistance=10;
+    var target=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    target.name="Landing pad";target.transform.position=new Vector3(.2f,1.6f,1.875f);target.transform.localScale=Vector3.one*.35f;
+    var landing=new GameObject("Destination").transform;
+    landing.position=new Vector3(2,.3f,2);landing.eulerAngles=new Vector3(0,90,0);
+    var anchor=target.AddComponent<TeleportationAnchor>();
+    anchor.teleportationProvider=provider;anchor.teleportAnchorTransform=landing;
+    anchor.matchOrientation=MatchOrientation.TargetUpAndForward;
+    anchor.teleportTrigger=BaseTeleportationInteractable.TeleportTrigger.OnSelectExited;
+    var deck=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    deck.name="Deck";deck.transform.position=new Vector3(3.5f,.25f,2);
+    deck.transform.localScale=new Vector3(3,.1f,3);
+    var area=deck.AddComponent<TeleportationArea>();
+    area.teleportationProvider=provider;area.filterSelectionByHitNormal=true;
+    area.upNormalToleranceDegrees=20;area.matchOrientation=MatchOrientation.WorldSpaceUp;
+    var pole=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+    pole.name="Marker";pole.transform.position=new Vector3(4,1.9f,2);
+    pole.transform.localScale=Vector3.one*.25f;
+    var other=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    other.name="Volume";other.transform.position=new Vector3(-2,1.6f,2);
+    var volume=other.AddComponent<TeleportationMultiAnchorVolume>();
+    volume.teleportationProvider=provider;
+    volume.anchorTransforms.Add(landing);
+    var far=new GameObject("Far").transform;far.position=new Vector3(5,0,4);
+    volume.anchorTransforms.Add(far);
+    var check=rig.AddComponent<TravelProbe>();check.anchor=anchor;check.area=area;check.provider=provider;
+    var button=new GameObject("Warp",typeof(RectTransform)).AddComponent<UnityEngine.UI.Button>();
+    UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick,anchor.RequestTeleport);
+    var direct=new GameObject("Script warp",typeof(RectTransform)).AddComponent<UnityEngine.UI.Button>();
+    UnityEditor.Events.UnityEventTools.AddPersistentListener(direct.onClick,check.Queue);
+    opts.extension=Path.GetFullPath("../Validation/Interop/TravelTrace.js");
+    var report=LensBuild.Build(dir,opts);
+    if(report.Failed)return new{dir,report.issues};
+    // Use XR Core Utils itself for the reference, including an initial
+    // room-scale offset and a non-zero head yaw.
+    float[] P(Vector3 p)=>new[]{p.x,p.y,p.z};
+    float[] Q(Quaternion r)=>new[]{r.x,r.y,r.z,r.w};
+    space.MatchOriginUpCameraForward(landing.up,landing.forward);
+    var eye=cam.transform.position;
+    rig.transform.position+=landing.position-Vector3.ProjectOnPlane(eye-rig.transform.position,rig.transform.up)-rig.transform.position;
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{
+        p=P(rig.transform.position),q=Q(rig.transform.rotation),head=P(cam.transform.position),rotation=Q(cam.transform.rotation)}));
+    File.WriteAllText("Builds/latest-travel.txt",dir);
+    return new{dir,report.Failed,report.methods,report.issues};
+}finally{
+    SceneManager.SetActiveScene(previous);
+    EditorSceneManager.CloseScene(trial,true);
+
+}

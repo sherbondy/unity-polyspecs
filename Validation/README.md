@@ -10,7 +10,8 @@ This directory separates measured tests from compatibility estimates. Results us
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.3.0 tarballs in a separate project. Verified 343,049-byte, 310,272-byte and 510,594-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Editor policy](edit-mode.json) | Ten checks covering budget clamps, panel configuration and event diagnostics | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.4.0 tarballs in a separate project. Verified 343,049-byte, 310,272-byte and 510,594-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported at 343,082 bytes | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Standalone text entry](simulator/keyboard.json) | Actual Lens Studio keyboard simulation, one submitted code | [Separate full-round trace](simulator/beacon-trace.json) uses injected text events |
 | [Live text entry](live-ui.json) | 3/3, Replay and a row drag with two paired Studio previews | No physical keyboard test |
@@ -62,7 +63,21 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 
 ## Original Unity scenes
 
-[Scene audits](sample-audits.json) record Edit Mode standalone diagnostics. The two XR Hands scenes also passed a simulator launch and a separate injected motion run. Four XRI scenes and the two 2D games still have blocking errors. Counts include each occurrence and are sensitive to traversal order, so removing one blocker can reveal more.
+[Scene audits](sample-audits.json) record zero blocking standalone diagnostics across 15 scenes. All have warnings. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
+
+| Original sample | Launch | Additional evidence |
+| --- | --- | --- |
+| XR Hands | [Visualizer](simulator/xr-visualizer.json), [Gestures](simulator/xr-gestures.json) | Earlier [joint motion](simulator/xr-hand-visualizer.json) and [tracking loss](simulator/xr-gestures-poses.json) trials |
+| XRI Starter Assets | [Launch](simulator/xr-start.json) | [Far grab, property block and release](simulator/xr-start-input.json) |
+| XRI Hands Interaction | [Launch](simulator/xr-hands.json) | [Video timeline and seek](simulator/xr-hands-input.json) |
+| XRI World Space UI | [Launch](simulator/xr-ui.json) | [Poke, drag and dropdown in both UI systems](simulator/xr-ui-input.json) |
+| XRI Spatial Keyboard | [Launch](simulator/xr-keys.json) | [Far focus and 11 edits](simulator/xr-keys-input.json) |
+| Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [three wins and replays offline](board.json) |
+| Happy Harvest | [Four scenes](simulator/harvest-scenes.json) | [Two items harvested in Lens Studio](simulator/harvest-walk.json), [inventory and reload offline](farm.json) |
+
+Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project>` or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
+
+[Terrain](simulator/terrain.json) compares 1,120 point queries after tile changes, including negative cell coordinates, negative scale, rotated maps, offsets, disabled components and an attached body. [Stencil](stencil.json) compares samples inside, outside and beyond sprite masks. [Motion](simulator/motion.json), [layout](simulator/layout.json), [blend shapes](simulator/morphs.json) and [particle buffers](simulator/drag.json) have separate focused runs.
 
 Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
 

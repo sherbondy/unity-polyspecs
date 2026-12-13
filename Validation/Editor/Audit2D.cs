@@ -31,7 +31,7 @@ try{
         var reports=new List<object>();
         foreach(var mode in new[]{BuildMode.Standalone,BuildMode.GeometryOnly}){
             try{
-                var test=LensBuild.Analyze(new BuildOptions{mode=mode});
+                var test=LensBuild.Analyze(new BuildOptions{mode=mode,includeAudio=false});
                 reports.Add(new{test.mode,test.objects,test.meshes,test.triangles,test.textures,test.scripts,test.methods,
                     errors=test.issues.Count(i=>i.severity=="error"),warnings=test.issues.Count(i=>i.severity=="warning"),
                     diagnostics=test.issues.GroupBy(i=>i.code).OrderBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.Count())});

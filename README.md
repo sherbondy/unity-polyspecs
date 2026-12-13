@@ -46,6 +46,12 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
 | Prism Relay | Time a primary press inside a moving gate and save your best score. |
 
+## Test an existing project
+
+The [2D guide](https://polyspecs.dev/2d/) shows how an orthographic scene becomes an interactive panel. Use [XRI sample rigs](https://polyspecs.dev/rigs/) for spatial scenes. The [project guide](Manual/Projects.md) includes an Editor build example and the import settings used in the private trials.
+
+Six Unity package demos and two multi-scene Asset Store projects produced signed standalone Lenses. The [simulator traces](https://polyspecs.dev/validation/#original-unity-projects) include a grab, keyboard input, world-space UI, video seeking, a board swipe and a harvest. The two 2D builds excluded audio. Graphics, input and hardware gaps remain. Unity’s original sample assets are separate downloads.
+
 ## Compatibility and budget
 
 Standalone builds support a [documented subset](Manual/Compatibility.md). A feature passing a component trial does not imply that its original project runs unchanged. The [test report](Validation/README.md) separates scene inspection, compiled gameplay, signed packages, simulator runs and physical-device testing.

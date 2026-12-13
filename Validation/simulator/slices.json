@@ -1,0 +1,26 @@
+{
+  "label": "slices",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.slices",
+  "packageSha256": "b25791cb691833362dc13207069b6ca81f097d1c9950eef89dbe3f347852eb1d",
+  "scriptSha256": "0ca6e16c4f4c4ab8e8099fed7b723d0f31e43525174783a50d458b7ee4d437d2",
+  "packageBytes": 262484,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 1 methods | NDK",
+    "Nine-slice, continuous and adaptive tiles PASS",
+    "60 frames | 5 objects"
+  ]
+}

@@ -7,6 +7,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static PolySpecs.Editor.Format;
 
@@ -30,8 +31,13 @@ namespace PolySpecs.Editor
                 if(signal.GetPersistentListenerState(i)==UnityEventCallState.Off)continue;
                 var name=signal.GetPersistentMethodName(i);
                 var target=signal.GetPersistentTarget(i);
-                if(!target||string.IsNullOrEmpty(name)){report.Warn("PS218",path,"Missing UnityEvent receiver.");continue;}
                 var call=calls!=null&&i<calls.arraySize?calls.GetArrayElementAtIndex(i):null;
+                // Unity's + button inserts a blank persistent slot. Preserve
+                // diagnostics for dangling object IDs, types or method names.
+                if(!target&&string.IsNullOrEmpty(name)&&
+                    call?.FindPropertyRelative("m_Target")?.objectReferenceInstanceIDValue==0&&
+                    string.IsNullOrEmpty(call.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue))continue;
+                if(!target||string.IsNullOrEmpty(name)){report.Warn("PS218",path,"Missing UnityEvent receiver.");continue;}
                 var mode=call?.FindPropertyRelative("m_Mode")?.intValue??-1;
                 var args=call?.FindPropertyRelative("m_Arguments");
                 Type argument=eventArgument;
@@ -54,9 +60,7 @@ namespace PolySpecs.Editor
                 {report.Error(eventCode,path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
                 var record=new JObject{{"target",Reference(target,path)},{"args",action.GetParameters().Length}};
                 if(constant!=null)record["constant"]=constant;
-                if(target is GameObject&&name=="SetActive"||target is Behaviour&&name=="set_enabled"||
-                    target is Selectable&&name=="set_interactable"||
-                    (target is Text||target is TMP_Text||target is InputField||target is TMP_InputField)&&name=="set_text")
+                if(scripts.SupportsListener(action))
                     record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
                 else if(target is MonoBehaviour receiver&&((type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")||
                     AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(receiver)).StartsWith("Assets/",StringComparison.Ordinal)))
@@ -128,6 +132,26 @@ namespace PolySpecs.Editor
         }
         void CaptureUI(JObject node,GameObject go,string path)
         {
+            if(Standalone&&go.TryGetComponent<EventTrigger>(out _))
+            {
+                var entries=new JArray();
+                foreach(var trigger in go.GetComponents<EventTrigger>())
+                {
+                    if(trigger.GetType()!=typeof(EventTrigger))continue;
+                    var events=new JObject();
+                    for(int i=0;i<trigger.triggers.Count;i++)
+                    {
+                        var entry=trigger.triggers[i];
+                        if(entry==null)continue;
+                        string key="On"+entry.eventID;
+                        var listeners=Callbacks(path+"."+key,entry.callback,trigger,"m_Delegates.Array.data["+i+"].callback");
+                        if(events[key]==null)events[key]=new JArray();
+                        foreach(var listener in listeners)((JArray)events[key]).Add(listener);
+                    }
+                    entries.Add(new JObject{{"enabled",trigger.enabled},{"events",events}});
+                }
+                if(entries.Count!=0){data["ui"]=true;node["triggers"]=entries;}
+            }
             if(Standalone&&go.TryGetComponent<UnityEngine.EventSystems.EventSystem>(out var system))
             {
                 data["ui"]=true;
@@ -135,7 +159,8 @@ namespace PolySpecs.Editor
                     {"first",system.firstSelectedGameObject?Id(system.firstSelectedGameObject.transform):0},
                     {"threshold",system.pixelDragThreshold},{"navigate",system.sendNavigationEvents}};
             }
-            if(!(go.transform is RectTransform rect))return;
+            if(!(go.transform is RectTransform originalRect))return;
+            var rect=Measured(originalRect);
             var ui=new JObject();
             int Key(Component c)=>c?Id(c.transform):0;
             if(go.TryGetComponent<Canvas>(out var canvas))
@@ -165,7 +190,8 @@ namespace PolySpecs.Editor
                     }
                     if(image.type==Image.Type.Sliced||image.type==Image.Type.Tiled||image.type==Image.Type.Filled&&(int)image.fillMethod>1)
                     {
-                        var mesh=ImageMesh(image);
+                        var mirror=rect==originalRect?image:rect.GetComponent<Image>();
+                        var mesh=ImageMesh(mirror?mirror:image);
                         if(mesh!=null)node["parts"]=mesh;
                         else report.Warn("PS111",path,"No UI mesh at capture. Exported a quad.");
                     }
@@ -173,7 +199,7 @@ namespace PolySpecs.Editor
                 if(graphic is RawImage raw)
                 {
                     node["kind"]="UI.RawImage";
-                    node["parts"]=assets.RawImage(raw);
+                    node["parts"]=assets.RawImage(raw,rect.rect);
                 }
                 if(node["parts"] is JArray parts)foreach(var part in parts)part["transparent"]=true;
                 if(graphic is Text label){
@@ -192,7 +218,7 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<ToggleGroup>(out var groupToggle))ui["allowOff"]=groupToggle.allowSwitchOff;
             if(Standalone&&go.TryGetComponent<Selectable>(out var selectable))
             {
-                var control=new JObject{{"type",TypeKey(selectable.GetType())},{"enabled",selectable.enabled},
+                var control=new JObject{{"type",TypeKey(selectable is Button?typeof(Button):selectable.GetType())},{"enabled",selectable.enabled},
                     {"interactable",selectable.interactable},{"target",Key(selectable.targetGraphic)}};
                 var nav=selectable.navigation;
                 if(nav.mode!=Navigation.Mode.Automatic||nav.wrapAround)
@@ -201,6 +227,7 @@ namespace PolySpecs.Editor
                 if(selectable.transition==Selectable.Transition.ColorTint)
                 {
                     var colors=selectable.colors;
+                    if(colors.colorMultiplier!=1)control["multiplier"]=colors.colorMultiplier;
                     control["fade"]=Mathf.Max(0,colors.fadeDuration);
                     control["colors"]=new JArray(V(colors.normalColor*colors.colorMultiplier),V(colors.highlightedColor*colors.colorMultiplier),
                         V(colors.pressedColor*colors.colorMultiplier),V(colors.disabledColor*colors.colorMultiplier),V(colors.selectedColor*colors.colorMultiplier));
@@ -210,6 +237,7 @@ namespace PolySpecs.Editor
                 var events=new JObject();
                 switch(selectable){
                     case Button button:
+                        if(button.GetType()!=typeof(Button))control["derived"]=TypeKey(button.GetType());
                         events["onClick"]=Callbacks(path,button.onClick,button,"m_OnClick");
                         break;
                     case Toggle toggle:
@@ -240,6 +268,8 @@ namespace PolySpecs.Editor
                             tmpInput.readOnly,tmpInput.characterValidation.ToString(),tmpInput.lineType.ToString(),tmpInput.keyboardType,
                             tmpInput.inputType==TMP_InputField.InputType.Password,tmpInput.asteriskChar,tmpInput.onFocusSelectAll,
                             tmpInput.onValueChanged,tmpInput.onSubmit,tmpInput.onEndEdit);
+                        if(tmpInput.shouldHideSoftKeyboard)control["edit"]["hideKeyboard"]=true;
+                        if(!tmpInput.resetOnDeActivation)control["edit"]["reset"]=false;
                         events["onSelect"]=Callbacks(path,tmpInput.onSelect,tmpInput,"m_OnSelect");
                         events["onDeselect"]=Callbacks(path,tmpInput.onDeselect,tmpInput,"m_OnDeselect");
                         break;
@@ -297,6 +327,8 @@ namespace PolySpecs.Editor
                     data["scroll"]=true;
                 }
             }
+            if(Standalone&&!(go.GetComponent<TextMeshPro>()))
+                CaptureLayout(ui,rect,path);
             if(ui.HasValues||rect.GetComponentInParent<Canvas>(true))
             {
                 ui["anchor"]=V(rect.anchoredPosition);ui["size"]=V(rect.sizeDelta);ui["pivot"]=V(rect.pivot);

@@ -62,7 +62,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
         choose(system,game(c?.$node),data,activate);
     }
     function press(nodes,data){
-        const target=nodes.find(n=>n.control||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.OnSelect!==undefined));
+        const target=nodes.find(n=>n.control||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.OnSelect!==undefined));
         const c=target?.control;
         if(c&&usable(c)&&c.nav.mode!==0)select(c,data,false);
         else if(current()?.currentSelectedGameObject!==game(target))select(null,data,false);

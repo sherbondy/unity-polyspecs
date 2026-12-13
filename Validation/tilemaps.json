@@ -1,0 +1,33 @@
+{
+  "sample": "Happy Harvest",
+  "reference": "Unity Tilemap and 2D Tilemap Extras",
+  "scope": "Isolated tile layers. Every occupied cell checked before and after rule refresh. Additional prefab swaps use a test layer. Audio excluded.",
+  "rows": [
+    {
+      "scene": "Farm_Outdoor",
+      "maps": 13,
+      "cells": 10926,
+      "sprites": 10799,
+      "instances": 127,
+      "chunks": 49,
+      "triangles": 22535,
+      "changes": 14,
+      "maxError": 0,
+      "packageBytes": 1172415,
+      "sha256": "03da1501c95be8d97666296b7177a24f830bfc1fc93b3f79fb8864fa3aa86936"
+    },
+    {
+      "scene": "House_Interior",
+      "maps": 2,
+      "cells": 254,
+      "sprites": 254,
+      "instances": 0,
+      "chunks": 8,
+      "triangles": 599,
+      "changes": 0,
+      "maxError": 0,
+      "packageBytes": 909014,
+      "sha256": "60b616aa49fbee295d3cba21669370577d14b4c393256274c6c1795c69288201"
+    }
+  ]
+}

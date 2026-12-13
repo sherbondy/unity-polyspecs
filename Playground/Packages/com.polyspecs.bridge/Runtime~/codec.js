@@ -46,6 +46,11 @@ function polyDecode(def,decode,native) {
             if(Math.abs(65535-sum)>3)throw Error('Invalid skin weight sum');
             for(let j=weights.length-4;j<weights.length;j++)weights[j]/=sum;
         }
+        if(def.skin.collapsed)for(const i of def.skin.collapsed){
+            if(!Number.isInteger(i)||i<0||i>=count||bones[i*4]!==inverse.length-1||weights[i*4]!==1)
+                throw Error('Invalid collapsed vertex');
+            result.vertices[i*8]=result.vertices[i*8+1]=result.vertices[i*8+2]=0;
+        }
         result.skin={inverse,bones,weights};
     }
     return result;

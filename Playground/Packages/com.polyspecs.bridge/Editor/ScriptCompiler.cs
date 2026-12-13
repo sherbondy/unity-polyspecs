@@ -19,9 +19,9 @@ namespace PolySpecs.Editor
     {
         static readonly string[] Hooks = {
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
-            "OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
+            "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
-            "OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
+            "OnParticleSystemStopped","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
         };
         static readonly Dictionary<short,OpCode> Ops=typeof(OpCodes).GetFields(BindingFlags.Public|BindingFlags.Static)
             .Where(f=>f.FieldType==typeof(OpCode)).Select(f=>(OpCode)f.GetValue(null)).ToDictionary(o=>o.Value);
@@ -30,16 +30,46 @@ namespace PolySpecs.Editor
         readonly Dictionary<MethodBase,int> ids=new Dictionary<MethodBase,int>();
         readonly HashSet<Assembly> scripts=new HashSet<Assembly>();
         readonly BuildReport report;
+        internal bool UsesScenes {get;private set;}
+        internal bool LoadsScenes {get;private set;}
+        internal bool UsesInt64 {get;private set;}
+        internal bool UsesToolkit {get;private set;}
+        internal bool UsesCollections {get;private set;}
+        internal bool UsesCharacters {get;private set;}
+        internal bool UsesValues {get;private set;}
+        internal bool UsesReaders {get;private set;}
+        internal bool UsesFeedback {get;private set;}
+        internal bool UsesReactive {get;private set;}
+        internal bool UsesLocomotion {get;private set;}
+        internal bool UsesConstraints {get;private set;}
+        internal bool UsesGrid {get;private set;}
+        internal bool UsesTiles {get;private set;}
         internal bool UsesFingerShapes {get;private set;}
         internal bool UsesHands {get;private set;}
         internal bool UsesLines {get;private set;}
+        internal bool UsesCurves {get;private set;}
         internal bool UsesAnimator {get;private set;}
+        internal bool UsesPixels {get;private set;}
+        internal bool UsesVideo {get;private set;}
         internal bool UsesInput {get;private set;}
         internal readonly JObject initializers=new JObject();
         internal readonly JObject staticFields=new JObject();
         internal readonly JObject types=new JObject();
         internal readonly JArray symbols=new JArray();
-        internal ScriptCompiler(BuildReport report){ this.report=report; }
+        internal Action<Type,string,bool> CaptureResource;
+        internal ScriptCompiler(BuildReport report)
+        {
+            this.report=report;
+            // A game can put its data model in an asmdef that doesn't contain
+            // a single scene component. Discover source assemblies without
+            // rooting any of their methods or pulling in editor assemblies.
+            var names=new HashSet<string>(UnityEditor.Compilation.CompilationPipeline
+                .GetAssemblies(UnityEditor.Compilation.AssembliesType.Player)
+                .Where(a=>a.sourceFiles.Any(f=>f.StartsWith("Assets/",StringComparison.Ordinal)))
+                .Select(a=>a.name),StringComparer.Ordinal);
+            foreach(var assembly in AppDomain.CurrentDomain.GetAssemblies())
+                if(!assembly.IsDynamic&&names.Contains(assembly.GetName().Name))scripts.Add(assembly);
+        }
         int Id(MethodBase m)
         {
             if(ids.TryGetValue(m,out var index)) return index;
@@ -49,6 +79,28 @@ namespace PolySpecs.Editor
             symbols.Add(TypeKey(m.DeclaringType)+"."+m.Name);
             return methods.Count-1;
         }
+        internal bool Serialized(Type t)
+        {
+            if(!Observe(t))return false;
+            string name=TypeKey(t);
+            if(types["$data"]==null)types["$data"]=new JObject();
+            if(types["$data"][name]!=null)return true;
+            var hooks=new JObject();
+            types["$data"][name]=hooks;
+            var ctor=t.GetConstructor(Instance,null,Type.EmptyTypes,null);
+            if(ctor!=null&&!t.IsValueType&&ctor.GetMethodBody()?.GetILAsByteArray().Length>8)hooks["ctor"]=Id(ctor);
+            AfterDeserialize(t,hooks);
+            return true;
+        }
+        void AfterDeserialize(Type t,JObject hooks)
+        {
+            if(!typeof(ISerializationCallbackReceiver).IsAssignableFrom(t))return;
+            var map=t.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
+            for(int i=0;i<map.InterfaceMethods.Length;i++)
+                if(map.InterfaceMethods[i].Name=="OnAfterDeserialize"&&scripts.Contains(map.TargetMethods[i].DeclaringType.Assembly))
+                    hooks["$after"]=Id(map.TargetMethods[i]);
+        }
+
         internal void Register(Type t)
         {
             scripts.Add(t.Assembly);
@@ -56,14 +108,36 @@ namespace PolySpecs.Editor
             if(types[name]!=null)return;
             var hooks=new JObject();
             types[name]=hooks;
-            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject);c=c.BaseType)
+            Observe(t);
+            // Unity runs instance field initializers before restoring authored
+            // fields. Private reference state is often first read in Awake.
+            if(!t.IsAbstract&&(typeof(MonoBehaviour).IsAssignableFrom(t)||typeof(ScriptableObject).IsAssignableFrom(t))){
+                var ctor=t.GetConstructor(Instance,null,Type.EmptyTypes,null);
+                if(ctor!=null&&(ctor.GetMethodBody()?.GetILAsByteArray().Length>8||
+                   t.BaseType!=typeof(MonoBehaviour)&&t.BaseType!=typeof(ScriptableObject)))hooks["$init"]=Id(ctor);
+            }
+            foreach(var message in messages)RegisterMessage(t,message);
+            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)).OrderBy(m=>m.MetadataToken))
                     if(hooks[m.Name]==null) hooks[m.Name]=Id(m);
+            AfterDeserialize(t,hooks);
+            if(typeof(UnityEngine.Tilemaps.TileBase).IsAssignableFrom(t)){
+                foreach(var m in t.GetMethods(Instance)){
+                    if((m.Name=="GetTileData"||m.Name=="StartUp")&&m.GetBaseDefinition().DeclaringType==typeof(UnityEngine.Tilemaps.TileBase)&&
+                       scripts.Contains(m.DeclaringType.Assembly))hooks["$"+m.Name]=Id(m);
+                }
+            }
             // EventSystem dispatch is interface-based. Avoid matching unrelated
             // methods by name and support explicit implementations.
             foreach(var contract in t.GetInterfaces())
             {
+                if(TypeKey(contract).StartsWith("XR.Interaction.Toolkit.Inputs.Readers.IXRInput",StringComparison.Ordinal)){
+                    var reader=t.GetInterfaceMap(contract);
+                    for(int j=0;j<reader.InterfaceMethods.Length;j++)
+                        if(scripts.Contains(reader.TargetMethods[j].DeclaringType.Assembly))
+                            hooks["$reader"+reader.InterfaceMethods[j].Name]=Id(reader.TargetMethods[j]);
+                }
                 if(TypeKey(contract)=="XR.Hands.Processing.IXRHandProcessor"){
                     var processor=t.GetInterfaceMap(contract);
                     for(int i=0;i<processor.InterfaceMethods.Length;i++){
@@ -80,10 +154,43 @@ namespace PolySpecs.Editor
                     if(args.Length==1&&(args[0].ParameterType==typeof(UnityEngine.EventSystems.PointerEventData)||
                         args[0].ParameterType==typeof(UnityEngine.EventSystems.BaseEventData)||
                         args[0].ParameterType==typeof(UnityEngine.EventSystems.AxisEventData)))
-                        hooks[method.Name]=Id(map.TargetMethods[i]);
+                        if(scripts.Contains(map.TargetMethods[i].DeclaringType.Assembly))hooks[method.Name]=Id(map.TargetMethods[i]);
                 }
             }
             EnsureInitializer(t);
+        }
+        internal void RegisterOverrides(Type type,Type boundary,string[] names)
+        {
+            if(names.Length==0)return;
+            var hooks=types[TypeKey(type)];
+            foreach(var method in type.GetMethods(Instance)){
+                if(!method.IsVirtual||!names.Contains(method.Name)||method.DeclaringType==boundary||
+                   !boundary.IsAssignableFrom(method.DeclaringType)||!scripts.Contains(method.DeclaringType.Assembly))continue;
+                var baseMethod=method.GetBaseDefinition();
+                if(baseMethod==method||!baseMethod.DeclaringType.IsAssignableFrom(boundary))continue;
+                var key="$"+method.Name;
+                if(hooks[key]!=null&&(int)hooks[key]!=Id(method))throw new NotSupportedException("Ambiguous native override "+type.FullName+"."+method.Name);
+                hooks[key]=Id(method);
+            }
+        }
+        internal bool SupportsListener(MethodInfo m)
+        {
+            // A persistent listener is an instance method with zero or one
+            // argument. Use the same binding allowlist as direct C# calls.
+            var type=TypeKey(m.DeclaringType);
+            if(m.IsStatic||m.ReturnType!=typeof(void)||m.IsGenericMethod||
+                !bindings.TryGetValue(type,out var members)||!members.Split(' ').Contains(m.Name))return false;
+            var p=m.GetParameters();
+            if(p.Length>1||p.Any(a=>a.ParameterType.IsByRef))return false;
+            if(type=="AudioSource"&&m.Name=="Play"&&p.Length!=0)return false;
+            if(type=="Animator"&&m.Name=="Play"&&p.Length==0)return false;
+            return type=="GameObject"&&m.Name=="SetActive"||
+                type=="Behaviour"&&m.Name=="set_enabled"||
+                type=="Renderer"||type=="ParticleSystem"||type=="Collider"||type=="Collider2D"||type=="AudioSource"||
+                type=="TextMesh"||type=="Animator"||type.StartsWith("UI.",StringComparison.Ordinal)||
+                type.StartsWith("TMPro.",StringComparison.Ordinal)||
+                type=="XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationAnchor"&&m.Name=="RequestTeleport"||
+                type.StartsWith("XR.Interaction.Toolkit.Interactors.",StringComparison.Ordinal);
         }
         internal int RegisterCallback(MethodInfo m)
         {
@@ -107,17 +214,23 @@ namespace PolySpecs.Editor
         internal string Compile()
         {
             var output=new StringBuilder("[");
-            for(int i=0;i<methods.Count;i++)
+            for(int i=0;;i++)
             {
+                if(i==methods.Count){
+                    FinishStorage();
+                    LinkMissingOverrides();
+                    if(i==methods.Count)break;
+                }
                 var method=methods[i];
                 if(i>0)output.Append(",\n");
-                try { output.Append(CompileMethod(method)); }
+                try { output.Append(method is MethodInfo m&&forwarded.Contains(m)?Forward(m):CompileMethod(method)); }
                 catch(Exception ex)
                 {
                     report.Error("PS210",method.ToString(),TypeKey(method.DeclaringType)+": "+ex.Message);
                     output.Append("null");
                 }
             }
+            ValidateDispatch();
             report.methods=methods.Count;
             return output.Append("]").ToString();
         }
@@ -174,10 +287,19 @@ namespace PolySpecs.Editor
             }
             return list;
         }
-        static string Default(Type t)
+        string Default(Type t)
         {
             if(!t.IsValueType)return "null";
+            TrackValue(t);
+            Observe(t);
+            if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Nullable<>))return "null";
             return t.IsPrimitive||t.IsEnum?"0":"R.zero("+Quote(TypeKey(t))+")";
+        }
+        void TrackValue(Type t)
+        {
+            if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
+                t==typeof(Bounds)||t==typeof(BoundsInt)||t==typeof(Plane)||t==typeof(Matrix4x4)||
+                t==typeof(BoundsInt.PositionEnumerator)||t==typeof(RectInt.PositionEnumerator))UsesValues=true;
         }
         static string Constant(object value)
         {
@@ -199,42 +321,25 @@ namespace PolySpecs.Editor
         {
             var body=method.GetMethodBody()??throw new NotSupportedException("No managed method body");
             var il=Read(method,body);
-            // A compiler-generated foreach over List<T> ends with an empty
-            // Enumerator.Dispose(). Recognize only this exact no-op finally.
-            // Emit catch (Exception) as an explicit jump to the IL handler.
-            // Other exception types, filters and user disposals fail closed.
-            var catches=new List<ExceptionHandlingClause>();
-            foreach(var clause in body.ExceptionHandlingClauses)
-            {
-                if(clause.Flags==ExceptionHandlingClauseOptions.Clause&&clause.CatchType==typeof(Exception)){
-                    catches.Add(clause);
-                    continue;
-                }
-                var handler=il.Where(i=>i.offset>=clause.HandlerOffset&&i.offset<clause.HandlerOffset+clause.HandlerLength).ToArray();
-                var ops=handler.Where(i=>i.code!="nop").ToArray();
-                var allowed=clause.Flags==ExceptionHandlingClauseOptions.Finally&&
-                    ops.Length==4&&ops[0].code=="ldloca"&&ops[1].code=="constrained."&&
-                    ops[1].operand is Type enumerator&&enumerator.IsGenericType&&
-                    enumerator.GetGenericTypeDefinition()==typeof(List<>.Enumerator)&&
-                    body.LocalVariables[Convert.ToInt32(ops[0].operand)].LocalType==enumerator&&
-                    ops[2].code=="callvirt"&&ops[2].operand is MethodBase dispose&&
-                    dispose.DeclaringType==typeof(IDisposable)&&dispose.Name=="Dispose"&&ops[3].code=="endfinally";
-                if(!allowed)throw new NotSupportedException("Only catch (System.Exception) and List<T> foreach disposal are supported. Remove filters, custom finally blocks or typed catches.");
-                foreach(var op in handler)op.code="nop";
-            }
-            foreach(var op in il.Where(i=>i.code=="leave"))
-            {
-                op.code="br";
-                op.opcode=OpCodes.Br;
-            }
+            // CLI leave skips to its destination only after all protected
+            // regions it exits have run their finally blocks, innermost first.
+            // Each handler gets a continuation register (branch or exception).
+            var catches=body.ExceptionHandlingClauses.ToList();
+            if(catches.Any(c=>c.Flags!=ExceptionHandlingClauseOptions.Finally&&
+                (c.Flags!=ExceptionHandlingClauseOptions.Clause||c.CatchType!=typeof(Exception))))
+                throw new NotSupportedException("Use catch (System.Exception) or finally. Filters, fault and typed catches are unsupported.");
+            bool Protects(ExceptionHandlingClause c,int offset)=>offset>=c.TryOffset&&offset<c.TryOffset+c.TryLength;
+            int Handler(int offset,ExceptionHandlingClauseOptions kind)=>catches.Where(c=>c.Flags==kind&&
+                offset>=c.HandlerOffset&&offset<c.HandlerOffset+c.HandlerLength).OrderBy(c=>c.HandlerLength).First().HandlerOffset;
             TraceTypes(il,method,body);
+            if(il.Any(i=>i.input==NumberKind.I8||i.code=="ldc.i8"||i.code=="conv.i8"||i.code=="conv.u8"))UsesInt64=true;
             var targets=new HashSet<int>{0};
             foreach(var c in catches){
                 targets.Add(c.TryOffset);targets.Add(c.TryOffset+c.TryLength);
                 targets.Add(c.HandlerOffset);targets.Add(c.HandlerOffset+c.HandlerLength);
             }
             foreach(var i in il) {
-                if(i.code.StartsWith("br",StringComparison.Ordinal)||i.code.StartsWith("b",StringComparison.Ordinal)&&Binary.ContainsKey(i.code))targets.Add((int)i.operand);
+                if(i.code=="leave"||i.code.StartsWith("br",StringComparison.Ordinal)||i.code.StartsWith("b",StringComparison.Ordinal)&&Binary.ContainsKey(i.code))targets.Add((int)i.operand);
                 if(i.code=="switch")foreach(int j in (int[])i.operand)targets.Add(j);
             }
             // Valid CLI branches agree on the evaluation stack height. Give
@@ -250,6 +355,7 @@ namespace PolySpecs.Editor
             int size=Math.Max(1,il.Max(i=>i.height));
             var sb=new StringBuilder("function(R,a){var "+string.Join(",",Enumerable.Range(0,size).Select(Slot))+
                 (body.LocalVariables.Count==0?"":",l=["+string.Join(",",body.LocalVariables.Select(v=>Default(v.LocalType)))+"]")+
+                string.Concat(catches.Select(c=>",h"+c.HandlerOffset))+
                 ",x,y,z,p=0;"+(linear?"R.step();":"for(;;){R.step();"+(catches.Count==0?"":"try{")+"switch(p){"));
             void Emit(string src)=>sb.Append(src);
             void Push(string value){
@@ -270,6 +376,10 @@ namespace PolySpecs.Editor
                 if(op=="nop"||op=="readonly."||op=="constrained."||op=="volatile.")continue;
                 if(op.StartsWith("ldc.",StringComparison.Ordinal))
                 {
+                    if(v is long bits){
+                        Push("R.i64.make("+unchecked((uint)bits)+","+(bits>>32)+")");
+                        continue;
+                    }
                     Push(v!=null?Constant(v):op.EndsWith("m1",StringComparison.Ordinal)?"-1":op.Substring(op.LastIndexOf('.')+1));
                     continue;
                 }
@@ -284,6 +394,7 @@ namespace PolySpecs.Editor
                     string address=storage+"["+n+"]";
                     if(op.StartsWith("st",StringComparison.Ordinal))Emit(address+"="+Value(Pop(),local)+";");
                     else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+storage+","+n+")");
+                    else if(storage=="a"&&slot==0&&!method.IsStatic&&method.DeclaringType.IsValueType)Push(address);
                     else Push(Value(address,local));
                     continue;
                 }
@@ -302,6 +413,15 @@ namespace PolySpecs.Editor
                 if(op.StartsWith("stind",StringComparison.Ordinal)||op=="stobj"){Emit("y="+Pop()+";R.write("+Pop()+",y);");continue;}
                 if(op.StartsWith("conv.",StringComparison.Ordinal))
                 {
+                    if(op=="conv.i8"||op=="conv.u8"){
+                        if(i.input!=NumberKind.I8)Push("R.i64.from("+Pop()+","+(op=="conv.u8"&&i.input==NumberKind.I4?"true":"false")+")");
+                        continue;
+                    }
+                    if(i.input==NumberKind.I8&&(op=="conv.r8"||op=="conv.r4"||op=="conv.r.un")){
+                        var number="R.i64.value("+Pop()+","+(op=="conv.r.un"?"true":"false")+")";
+                        Push(op=="conv.r4"?"Math.fround("+number+")":number);
+                        continue;
+                    }
                     if(op=="conv.r8")continue;
                     if(op=="conv.r4"){Push("Math.fround("+Pop()+")");continue;}
                     if(op=="conv.r.un"){Push(Pop()+">>>0");continue;}
@@ -316,16 +436,32 @@ namespace PolySpecs.Editor
                 }
                 switch(op)
                 {
-                    case "ldftn":
-                        var function=(MethodBase)v;
-                        if(!scripts.Contains(function.DeclaringType.Assembly))throw new NotSupportedException("Only local event methods may be referenced.");
-                        Push(Id(function).ToString(CultureInfo.InvariantCulture));break;
+                    case "ldftn":case "ldvirtftn":
+                        var function=(MethodInfo)v;
+                        var receiverPointer=op=="ldvirtftn"?Pop():"null";
+                        Push(Target(function,receiverPointer,op=="ldvirtftn"));break;
                     case "ldstr":Push(Quote((string)v));break;
                     case "ldnull":Push("null");break;
                     case "dup":Push("R.val("+Slot(height-1)+")");break;
                     case "pop":Pop();break;
-                    case "neg":Push(i.input==NumberKind.I4?"(-"+Pop()+")|0":"-"+Pop());break;
-                    case "not":Push("~"+Pop());break;
+                    case "neg":Push(i.input==NumberKind.I8?"R.i64.neg("+Pop()+")":i.input==NumberKind.I4?"(-"+Pop()+")|0":"-"+Pop());break;
+                    case "not":Push(i.input==NumberKind.I8?"R.i64.op(\"xor\","+Pop()+",-1)":"~"+Pop());break;
+                    case "leave":{
+                        int dest=(int)v;
+                        foreach(var handler in catches.Where(c=>c.Flags==ExceptionHandlingClauseOptions.Finally&&
+                            Protects(c,i.offset)&&!Protects(c,(int)v)).OrderByDescending(c=>c.TryLength)){
+                            Emit("h"+handler.HandlerOffset+"="+dest+";");
+                            dest=handler.HandlerOffset;
+                        }
+                        Emit("p="+dest+";continue;");
+                        break;
+                    }
+                    case "endfinally":{
+                        string branch="h"+Handler(i.offset,ExceptionHandlingClauseOptions.Finally);
+                        Emit("if(typeof "+branch+"!=='number')throw "+branch+";p="+branch+";continue;");
+                        break;
+                    }
+                    case "rethrow":Emit("throw h"+Handler(i.offset,ExceptionHandlingClauseOptions.Clause)+";");break;
                     case "br":Emit("p="+v+";continue;");break;
                     case "brtrue":case "brfalse": Emit("if("+(op=="brfalse"?"!":"")+"R.truth("+Pop()+")){p="+v+";continue;}");break;
                     case "switch":Emit("x=["+string.Join(",",(int[])v)+"]["+Pop()+"];if(x!==undefined){p=x;continue;}");break;
@@ -341,6 +477,14 @@ namespace PolySpecs.Editor
                     case "ldfld":case "stfld":case "ldflda":case "ldsfld":case "stsfld":case "ldsflda":
                         var field=(FieldInfo)v;
                         var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:field.Name;
+                        if(op=="ldsfld"&&field.DeclaringType==typeof(Mathf)&&field.Name=="Epsilon"){
+                            Push(Mathf.Epsilon.ToString("R",CultureInfo.InvariantCulture));break;
+                        }
+                        if(field.IsStatic&&field.Name=="zero"&&op=="ldsfld"&&field.DeclaringType.Namespace=="Unity.Mathematics"&&
+                           (field.DeclaringType.Name=="float2"||field.DeclaringType.Name=="float3"||field.DeclaringType.Name=="float4")){
+                            Push(Default(field.DeclaringType));break;
+                        }
+                        if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&op=="ldsfld"){Push(Quote(""));break;}
                         if(field.IsStatic)
                         {
                             if(!scripts.Contains(field.DeclaringType.Assembly))throw new NotSupportedException("Static field "+key);
@@ -351,12 +495,26 @@ namespace PolySpecs.Editor
                         string assigned=storing?Pop():null;
                         string receiver=field.IsStatic?"R.statics":field.DeclaringType.IsValueType?"R.get("+Pop()+")":Pop();
                         if(storing)Emit("R.set("+receiver+","+Quote(key)+","+assigned+");");
-                        else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+receiver+","+Quote(key)+")");
+                        else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
                         else Push("R.field("+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
                         break;
                     case "call":case "callvirt":case "newobj":
                         var callee=(MethodBase)v;
                         int count=callee.GetParameters().Length;
+                        if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"))
+                        {
+                            if(count!=1||index==0||il[index-1].code!="ldstr"||!(il[index-1].operand is string resource))
+                                throw new NotSupportedException("Use a literal Resources.Load<T> or Resources.LoadAll<T> path, or serialize a reference.");
+                            CaptureResource(callee.IsGenericMethod?callee.GetGenericArguments()[0]:typeof(UnityEngine.Object),
+                                resource,callee.Name=="LoadAll");
+                        }
+                        if(callee.DeclaringType==typeof(MonoBehaviour)&&(callee.Name=="Invoke"||callee.Name=="InvokeRepeating"||
+                           callee.Name=="StartCoroutine"&&callee.GetParameters()[0].ParameterType==typeof(string))){
+                            if(callee.Name=="StartCoroutine"&&count!=1)throw new NotSupportedException("Use StartCoroutine(IEnumerator) with arguments.");
+                            var literal=il.Take(index).LastOrDefault(prior=>prior.height==i.height-count);
+                            if(literal?.operand is not string message)throw new NotSupportedException("Use a literal method name or nameof.");
+                            Message(message);
+                        }
                         bool ctor=op=="newobj";
                         var args=new string[count];
                         for(int j=count-1;j>=0;j--)args[j]=Pop();
@@ -376,7 +534,7 @@ namespace PolySpecs.Editor
                             }
                             call="R.enumName("+Quote(enumKey)+","+self+")";
                         }
-                        else call=TranslateCall(callee,ctor,self,args);
+                        else call=TranslateCall(callee,ctor,self,args,op=="callvirt");
                         if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
                         else Emit(call+";");
                         break;
@@ -390,52 +548,124 @@ namespace PolySpecs.Editor
             if(catches.Count>0){
                 Emit("}catch(e){if(!R.catchable(e))throw e;");
                 foreach(var c in catches.OrderBy(c=>c.TryLength))
-                    Emit("if(p>="+c.TryOffset+"&&p<"+(c.TryOffset+c.TryLength)+"){r0=e;p="+c.HandlerOffset+";continue;}");
+                    Emit("if(p>="+c.TryOffset+"&&p<"+(c.TryOffset+c.TryLength)+"){h"+c.HandlerOffset+"=e;"+
+                        (c.Flags==ExceptionHandlingClauseOptions.Clause?"r0=e;":"")+"p="+c.HandlerOffset+";continue;}");
                 Emit("throw e;}");
             }
             return sb.Append("}}").ToString();
         }
-        string TranslateCall(MethodBase m,bool ctor,string self,string[] args)
+        string TranslateCall(MethodBase m,bool ctor,string self,string[] args,bool dispatch=false)
         {
             string arguments="["+string.Join(",",args)+"]";
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            TrackValue(t);
+            if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
+            if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&name=="get_persistentDataPath")
+                StorageCall(m);
+            if(type=="Texture2D")UsesPixels=true;
+            if(type=="RenderTexture"||type.StartsWith("Video.",StringComparison.Ordinal))UsesVideo=true;
+            if(type=="CharacterController"||type=="ControllerColliderHit"||
+                type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(CharacterController))
+                UsesCharacters=true;
+            if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&
+               (type.Contains(".Filtering.")||type.EndsWith(".TrackedDeviceGraphicRaycaster",StringComparison.Ordinal)||
+                name=="get_pokeStateData"||name=="get_selectionRegion"||name=="GetInteractionStrength"||
+                name=="get_largestInteractionStrength"||name=="get_deviceModel")){
+                UsesFeedback=true;UsesReactive=true;
+            }
+            if(type.StartsWith("XR.Interaction.Toolkit.Inputs.Readers.",StringComparison.Ordinal)){UsesInput=true;UsesReaders=true;}
+            if(type=="XR.Interaction.Toolkit.Inputs.InputActionPropertyExtensions")UsesInput=true;
+            if(type.StartsWith("Unity.XR.CoreUtils.Bindings.",StringComparison.Ordinal)||
+               type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)||
+               type.StartsWith("Unity.Mathematics.float",StringComparison.Ordinal))UsesReactive=true;
+            if(type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal))UsesCurves=true;
+            if(type=="Unity.XR.CoreUtils.XROrigin"||type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
+                UsesLocomotion=true;UsesHands=true;
+            }
+            if(type.StartsWith("Animations.",StringComparison.Ordinal))UsesConstraints=true;
+            if(type=="Grid"||type=="GridLayout")UsesGrid=true;
+            if(type.StartsWith("Tilemaps.",StringComparison.Ordinal))UsesTiles=true;
+            if(type=="Transform"&&(name=="get_localToWorldMatrix"||name=="get_worldToLocalMatrix"))UsesValues=true;
+            if(type.StartsWith("SceneManagement.",StringComparison.Ordinal)||type=="UnityEditor.SceneManagement.EditorSceneManager"||
+               type=="AsyncOperation"||type=="GameObject"&&name=="get_scene"||type=="Object"&&name=="DontDestroyOnLoad"){
+                UsesScenes=true;
+                if(name.StartsWith("LoadScene",StringComparison.Ordinal))LoadsScenes=true;
+            }
+            if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
+            bool collection=type.StartsWith("System.Collections.",StringComparison.Ordinal)||type=="System.Linq.Enumerable";
+            if(collection||type.StartsWith("Pool.",StringComparison.Ordinal))UsesCollections=true;
+            if(type=="AnimationCurve"||type=="Keyframe"||type=="Gradient"||type=="GradientColorKey"||type=="GradientAlphaKey")
+                UsesCurves=true;
             if(type=="LineRenderer"||(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="LineRenderer"))
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
                 UsesHands=true;
-            if(type=="Animator"||type=="Animation"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
+            if(type=="Animator"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
-               type.StartsWith("XR.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+               type.StartsWith("XR.",StringComparison.Ordinal)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+            if(!ctor&&name==".ctor"&&(t==typeof(MonoBehaviour)||t==typeof(ScriptableObject)||t==typeof(UnityEngine.Tilemaps.TileBase)))return "void 0";
+            if(t==typeof(IDisposable)&&name=="Dispose"){
+                if(types["$dispose"]==null){
+                    types["$dispose"]=new JObject();
+                    foreach(var receiver in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())RegisterDisposer(receiver);
+                }
+                return "R.release("+self+")";
+            }
             if(t==typeof(System.Runtime.CompilerServices.RuntimeHelpers)&&name=="InitializeArray")return "R.initializeArray("+string.Join(",",args)+")";
             if(scripts.Contains(t.Assembly))
             {
+                if(typeof(MulticastDelegate).IsAssignableFrom(t)){
+                    if(ctor&&args.Length==2)return "({id:"+args[1]+",receiver:"+args[0]+",args:"+t.GetMethod("Invoke").GetParameters().Length+"})";
+                    if(name=="Invoke")return "R.broadcast("+self+","+arguments+")";
+                    throw new NotSupportedException("Asynchronous delegate invocation requires Play to Lens.");
+                }
                 EnsureInitializer(t);
                 if(ctor)
                 {
+                    Observe(t);
                     var move=t.GetMethod("MoveNext",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance);
                     return "R.make("+Quote(type)+","+Id(m)+","+arguments+","+(move==null?-1:Id(move))+")";
                 }
                 var all=m.IsStatic?arguments:"["+self+(args.Length>0?","+string.Join(",",args):"")+"]";
-                return "R.run("+Id(m)+","+all+")";
+                var target=m is MethodInfo mi?Target(mi,self,dispatch):Id(m).ToString();
+                return "R.run("+target+","+all+")";
             }
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name))
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
+            if(type=="Texture2D"&&ctor&&pars.Length>2&&(pars[2].ParameterType!=typeof(TextureFormat)||
+               pars.Length>3&&pars[3].ParameterType!=typeof(bool)))
+                throw new NotSupportedException("Use an uncompressed TextureFormat and a boolean mipChain setting.");
+            if(type=="Tilemaps.Tilemap"&&(name=="SetTile"||name=="SetTiles")&&pars[0].ParameterType!=typeof(Vector3Int)&&
+               pars[0].ParameterType!=typeof(Vector3Int[]))
+                throw new NotSupportedException("Use SetTile(position, tile) or SetTiles(positions, tiles) for a portable update.");
+            if(collection&&pars.Any(p=>p.ParameterType.IsGenericType&&
+                (p.ParameterType.GetGenericTypeDefinition()==typeof(IEqualityComparer<>)||
+                 p.ParameterType.GetGenericTypeDefinition()==typeof(IComparer<>))))
+                throw new NotSupportedException("Custom comparers require Play to Lens. Use Comparison<T> when sorting lists.");
             if(type=="XR.Hands.Gestures.XRFingerShapeMath"&&pars.Length!=3)
                 throw new NotSupportedException("Only the provider's default finger calibration is exported.");
             if(type=="Animation"&&name=="Play"&&pars.Length>0&&pars[0].ParameterType!=typeof(string))
                 throw new NotSupportedException("Use the Play() or Play(clipName) overload.");
+            if(type=="ParticleSystem"&&name=="Emit"&&!(pars.Length==1&&pars[0].ParameterType==typeof(int)||
+                pars.Length==2&&pars[0].ParameterType==typeof(ParticleSystem.EmitParams)))
+                throw new NotSupportedException("Use Emit(int count) or Emit(EmitParams, count).");
+            if(type=="ParticleSystem"&&(name=="GetParticles"||name=="SetParticles")&&
+               pars[0].ParameterType!=typeof(ParticleSystem.Particle[]))
+                throw new NotSupportedException("Use a managed ParticleSystem.Particle array for particle access.");
             if(type=="LineRenderer"&&(name=="SetPositions"||name=="GetPositions")&&(pars.Length!=1||pars[0].ParameterType!=typeof(Vector3[])))
                 throw new NotSupportedException("Use an array of Vector3 positions for line updates.");
             if(type=="System.Exception"&&name==".ctor"&&pars.Length>1)
                 throw new NotSupportedException("Use Exception() or Exception(message) without an inner exception.");
-            if(type=="Material"&&name==".ctor"&&(pars.Length==0||pars[0].ParameterType!=typeof(Material)))
-                throw new NotSupportedException("Construct a material from an existing material asset.");
+            if(type=="Material"&&name==".ctor"&&(pars.Length!=1||pars[0].ParameterType!=typeof(Material)&&pars[0].ParameterType!=typeof(Shader)))
+                throw new NotSupportedException("Construct a material from a material asset or supported Shader.Find result.");
+            if(type=="Shader"&&name=="Find")
+                report.Warn("PS167",m.ToString(),"Shader.Find supports Standard, Unlit, Sprites/Default, UI/Default and URP Lit or Unlit. Custom shaders require a mapped material asset.");
             if(type=="SubsystemManager"&&(!m.IsGenericMethod||TypeKey(m.GetGenericArguments()[0])!="XR.Hands.XRHandSubsystem"))
                 throw new NotSupportedException("Only the XRHandSubsystem is exposed.");
             if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0)
@@ -446,13 +676,27 @@ namespace PolySpecs.Editor
             if(type=="Physics2D"&&pars.Any(p=>p.ParameterType==typeof(ContactFilter2D)||p.ParameterType.IsArray||p.ParameterType.IsGenericType))
                 throw new NotSupportedException("Use the Physics2D overload that returns a hit, collider or array.");
             if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
-            if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D",
+            if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D",
                 "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
                 throw new NotSupportedException("AddComponent supports primitive colliders, rigidbodies, LineRenderer and XR hand events, skeletons and mesh controllers.");
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
+            if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
+            string typeArgument=Quote(generic);
+            if(type.StartsWith("XR.Interaction.Toolkit.Inputs.Readers.",StringComparison.Ordinal)&&t.IsGenericType)
+                typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
+            if(type=="XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
+            if(type=="System.Nullable`1")typeArgument=Default(t.GetGenericArguments()[0]);
+            if(collection){
+                var elements=m.IsGenericMethod?m.GetGenericArguments():t.GetGenericArguments();
+                var entry=elements.Length>0?elements[0]:typeof(object);
+                if((name=="TryGetValue"||name=="Remove")&&elements.Length>1)entry=elements[1];
+                typeArgument=name.StartsWith("Try",StringComparison.Ordinal)||name.EndsWith("OrDefault",StringComparison.Ordinal)||
+                    name=="Find"||name=="FindLast"||name=="Remove"&&pars.Length>1?Default(entry):"null";
+            }
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
             string second=pars.Length>1&&type=="Transform"&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
             // Inline the most common pure math and value-type access paths.
             // Everything else goes through the exact same allow-listed binding.
             if(ctor&&(t==typeof(Vector3)||t==typeof(Vector2)||t==typeof(Quaternion)||t==typeof(Color))){
@@ -489,7 +733,7 @@ namespace PolySpecs.Editor
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return self+".$node."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.world("+self+".$node)."+(name=="get_position"?"p":"q")+")";
             }
-            return "R.call("+Quote(type)+","+Quote(name)+","+self+","+arguments+","+Quote(generic)+","+Quote(param)+second+")";
+            return "R.call("+Quote(type)+","+Quote(name)+","+self+","+arguments+","+typeArgument+","+Quote(param)+second+")";
         }
     }
 }

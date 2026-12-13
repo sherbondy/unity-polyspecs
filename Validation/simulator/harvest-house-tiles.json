@@ -1,0 +1,28 @@
+{
+  "label": "harvest-house-tiles",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tiles",
+  "packageSha256": "60b616aa49fbee295d3cba21669370577d14b4c393256274c6c1795c69288201",
+  "scriptSha256": "5b6c3299d00456316e0304605a8fab305b6f04303bac1f48d7d7e7659453a3ed",
+  "packageBytes": 909014,
+  "signatureVerified": true,
+  "meshCount": 38,
+  "triangles": 104,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects"
+  ]
+}

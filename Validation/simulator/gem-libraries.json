@@ -1,0 +1,25 @@
+{
+  "label": "gem-libraries",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.libraries",
+  "packageSha256": "b6b14fdc98a92447f58cb6fbc52cfed56bddd3beda5b2abc9ddf2909c1363ece",
+  "scriptSha256": "03c0aa8f42e1d311dc731df34349ded5a137249ec16effe690f35fa6133865ac",
+  "packageBytes": 308696,
+  "signatureVerified": true,
+  "meshCount": 30,
+  "triangles": 553,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 0 methods | NDK",
+    "60 frames | 2 objects"
+  ]
+}

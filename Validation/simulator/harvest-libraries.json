@@ -1,0 +1,25 @@
+{
+  "label": "harvest-libraries",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.libraries",
+  "packageSha256": "346a5f98cc6b758758b13a5a432ed08f154ef0f31a40e0115098bb1ef65011f3",
+  "scriptSha256": "32f0c1ddf5bee278c22c69845768a61c17bfd7d2299a3393b7118142a6d0a455",
+  "packageBytes": 1152350,
+  "signatureVerified": true,
+  "meshCount": 328,
+  "triangles": 6544,
+  "textures": 21,
+  "nativeBytes": 21792,
+  "objects": 10,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 10 objects | 9 meshes | 0 methods | NDK",
+    "60 frames | 10 objects"
+  ]
+}

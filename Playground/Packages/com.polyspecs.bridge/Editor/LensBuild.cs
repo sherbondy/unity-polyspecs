@@ -31,6 +31,11 @@ namespace PolySpecs.Editor
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
+            if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
+                report.Error("PS311","Display","Use 0 for automatic aspect, or a width-to-height ratio from 0.1 to 10.");
+            if(!Enum.IsDefined(typeof(ScreenControls),options.screenControls)||options.PanelKeys.Length>6||
+               options.PanelKeys.Any(k=>!Regex.IsMatch(k,@"\A(?:[a-z0-9]|f(?:[1-9]|1[0-2])|esc|tab|shift|ctrl|alt)\z")))
+                report.Error("PS312","Display","Choose a screen control mode and up to six space-separated keys. Use A–Z, 0–9, F1–F12, Esc, Tab, Shift, Ctrl or Alt.");
             if(options.textureLimit<32||options.textureLimit>2048)report.Error("PS307","Build","Use a texture limit from 32 through 2048 pixels.");
             if(options.mode==BuildMode.Live)
             {
@@ -43,7 +48,7 @@ namespace PolySpecs.Editor
                 {
                     if(!Regex.IsMatch(options.pairingKey??"",@"\A[A-F0-9]{64}\z"))
                         report.Error("PS303","Session","Start a new encrypted Wi-Fi session.");
-                    report.Warn("PS310","Device connection",uri.Scheme=="wss"?
+                    report.Warn("PS310","Device connection",uri?.Scheme=="wss"?
                         "Encrypted development tunnel. Keep this Lens private and stop the tunnel after testing.":
                         "Experimental transport with authenticated, encrypted frames. Keep this Lens private.");
                 }
@@ -135,6 +140,198 @@ namespace PolySpecs.Editor
             foreach(var f in Directory.EnumerateFiles(source))if(!Path.GetFileName(f).StartsWith("."))File.Copy(f,Path.Combine(destination,Path.GetFileName(f)));
             foreach(var d in Directory.EnumerateDirectories(source))Copy(d,Path.Combine(destination,Path.GetFileName(d)));
         }
+        // The user's local Uber Unlit preset multiplies sprite texture and
+        // vertex RGBA. Only particle / variable color builds need this pass.
+        static void VertexColorMaterial(string assets,string presets)
+        {
+            const string shader="82812fca-ba96-49cc-8b46-0be0bb8c11bb";
+            const string material="0f0aee05-5f70-4dd0-9e55-04e65333107c";
+            string PathOf(string name)=>Path.Combine(assets,name);
+            void Variant(string src,string dst,params (string from,string to)[] changes)
+            {
+                var body=File.ReadAllText(PathOf(src));
+                foreach(var pair in changes){
+                    if(!body.Contains(pair.from))throw new InvalidDataException("Missing material template field "+pair.from);
+                    body=body.Replace(pair.from,pair.to);
+                }
+                File.WriteAllText(PathOf(dst),body);
+            }
+            var preset=Path.Combine(presets,"UberUnlitMaterial","Resources","uber_unlit.graphShader");
+            if(!File.Exists(preset)||!File.ReadAllText(preset).Contains("NODE_38_DROPLIST_ITEM"))
+                throw new InvalidDataException("Install a Lens Studio build with the Uber Unlit vertex color preset.");
+            File.Copy(preset,PathOf("Vertex.graphShader"));
+            Variant("Flat.graphShader.meta","Vertex.graphShader.meta",("a44d7b3f-9aad-5aac-b49a-163c4846edea",shader),
+                ("a1caa43e-b0ea-5edd-a287-c8a5ff2170ef","a140441f-2434-49c2-9abb-35bbd8ef5cc4"));
+            Variant("Decal.mat","Vertex.mat",("a44d7b3f-9aad-5aac-b49a-163c4846edea",shader),
+                ("5780107f-6d76-58c1-9b8b-fd72f9999ac6",material),
+                ("fc5bc99d-529d-571c-9fa3-b34b27bdb8f1","d7afb0b7-a615-4cd9-b0a1-4943a4a6dd8b"),
+                ("Defines: [ENABLE_BASE_TEX]","Defines: [ENABLE_BASE_TEX, NODE_38_DROPLIST_ITEM 1]"),
+                ("DepthWrite: true","DepthWrite: false"));
+            Variant("Decal.mat.meta","Vertex.mat.meta",("5780107f-6d76-58c1-9b8b-fd72f9999ac6",material),
+                ("f5a56761-ed9d-5749-8631-c1cfb23e243b","24b84f27-281a-4389-941e-c61c09648448"));
+            Variant("Stage.scene","Stage.scene",("  ScriptTypes:","      vertex: !<reference.Material> "+material+"\n  ScriptTypes:"));
+        }
+        // Generate the extra texture connection in the developer's own Code
+        // Node preset. The pixel program is shared between sprites and batched
+        // tile meshes, with vertex tint enabled only where a color stream exists.
+        static void LightSurface(string assets,string presets,bool batch,bool linear,JArray styles)
+        {
+            string slot=batch?"litBatch":"litSprite";
+            var preset=Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader");
+            var source=File.ReadAllText(preset).Replace("\r\n","\n");
+            int start=source.IndexOf("    Node0:\n",StringComparison.Ordinal);
+            int end=source.IndexOf("    Node1:\n",StringComparison.Ordinal);
+            int code=source.IndexOf("            input_texture_2d ",StringComparison.Ordinal);
+            int finish=source.IndexOf("        CustomCodeNodeAsset:",StringComparison.Ordinal);
+            if(start<0||end<=start||code<end||finish<=code||!source.Contains("  IsSubGraph3: true")||
+                !source.Contains("        colorInput1:\n")||source.Contains("    Node4:\n"))
+                throw new InvalidDataException("Install the Lens Studio Code Node material preset for 2D lighting.");
+            var extra=new StringBuilder();
+            var links=new StringBuilder();
+            var flags=new StringBuilder();
+            var declarations=new StringBuilder();
+            var body=new StringBuilder();
+            int slotIndex=4;
+            void Texture(string binding,string caption)
+            {
+                int id=slotIndex++,level=id==4?3:id;
+                extra.Append(source.Substring(start,end-start).Replace("Node0:","Node"+id+":")
+                    .Replace("DependencyIndex: 0","DependencyIndex: "+id).Replace("LevelID: 2","LevelID: "+level)
+                    .Replace("baseTex",binding).Replace("Base Tex",caption).Replace("PositionY: 54","PositionY: "+(-220*(id-3))));
+                flags.Append("\n  IsSubGraph"+id+": true");
+                links.Append("        "+binding+"Input:\n          ClassType2: TEXTURE_OBJECT_2D\n          Connection0:\n            NodeLevelID: "+level+"\n            PortID: Texture\n");
+                declarations.Append("            input_texture_2d "+binding+"Input;\n");
+            }
+            void Emit(string statement)=>body.Append("                "+statement+"\n");
+            string Decode(string c)=>linear?"mix("+c+" / 12.92, pow(("+c+" + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), "+c+"))":c;
+            bool masked=styles.Any(s=>(int)s[2]!=0);
+            Emit("vec2 uv = system.getSurfaceUVCoord0();");
+            Emit("vec4 surfaceColor = baseTexture.sample(uv) * colorInput1;");
+            if(batch)Emit("surfaceColor *= system.getSurfaceColor();");
+            Emit("vec3 c = max(surfaceColor.rgb, vec3(0.0));");
+            Emit("vec3 albedo = "+Decode("c")+";");
+            if(masked){
+                Texture("spriteMask","Sprite mask");
+                Emit("vec4 maskValue = spriteMaskInput.sample(uv);");
+                if(linear)Emit("maskValue.rgb = "+Decode("maskValue.rgb")+";");
+            }
+            Emit("vec2 screen = system.getScreenUVCoord();");
+            Emit("vec3 shaded = vec3(0.0);");
+            foreach(var style in styles)
+            {
+                int index=(int)style[0],mode=(int)style[1],mask=(int)style[2];
+                string sampler="lightBuffer"+index;
+                Texture(sampler,"Light buffer "+index);
+                string gate="";
+                if(mask!=0){
+                    string channel="maskValue."+"rgba"[(mask-1)%4];
+                    gate=mask>4?" * (1.0 - "+channel+")":" * "+channel;
+                }
+                string factor=mode==1?"albedo * ":"";
+                Emit("shaded "+(mode==2?"-=":"+=")+" "+factor+sampler+"Input.sample(screen).rgb * 4.0"+gate+";");
+            }
+            if(linear){
+                Emit("shaded = max(shaded, vec3(0.0));");
+                Emit("shaded = mix(12.92 * shaded, 1.055 * pow(shaded, vec3(0.416666667)) - 0.055, step(vec3(0.0031308), shaded));");
+            }
+            Emit("result = vec4(shaded, surfaceColor.a);");
+            string program="            input_texture_2d baseTexture;\n"+declarations+
+                "            input_vec4 colorInput1;\n            output_vec4 result;\n            void main() {\n"+body+"            }\n";
+            source=(source.Substring(0,code)+program+source.Substring(finish))
+                .Replace("        colorInput1:\n",links+"        colorInput1:\n")
+                .Replace("  IsSubGraph0: true",extra+"  IsSubGraph0: true")
+                .Replace("  IsSubGraph3: true","  IsSubGraph3: true"+flags);
+            WriteCodeSurface(assets,slot,batch?20:10,source);
+        }
+        // Match the XRI hand mask's five independent finger bits, green
+        // highlight weight and view-dependent edge. Other fresnel materials
+        // share the same generated graph but do not sample a hand mask.
+        static void HighlightSurface(string assets,string presets)
+        {
+            var source=File.ReadAllText(Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader")).Replace("\r\n","\n");
+            int param=source.IndexOf("    Node1:\n",StringComparison.Ordinal);
+            int end=source.IndexOf("    Node2:\n",StringComparison.Ordinal);
+            int code=source.IndexOf("            input_texture_2d ",StringComparison.Ordinal);
+            int finish=source.IndexOf("        CustomCodeNodeAsset:",StringComparison.Ordinal);
+            if(param<0||end<=param||code<end||finish<=code||!source.Contains("  IsSubGraph3: true")||
+                !source.Contains("        colorInput1:\n")||source.Contains("    Node4:\n"))
+                throw new InvalidDataException("Install the Lens Studio Code Node material preset for XR highlights.");
+            var extra=new StringBuilder();
+            var links=new StringBuilder();
+            var flags=new StringBuilder();
+            var program=new StringBuilder("            input_texture_2d baseTexture;\n            input_vec4 colorInput1;\n");
+            var keys=new[]{"edgeInk","edgeOptions","digit0","digit1","digit2","digit3","digit4"};
+            for(int i=0;i<keys.Length;i++){
+                int id=i+4,level=id==4?3:id;
+                string name=keys[i];
+                extra.Append(source.Substring(param,end-param).Replace("Node1:","Node"+id+":")
+                    .Replace("DependencyIndex: 1","DependencyIndex: "+id).Replace("LevelID: 1","LevelID: "+level)
+                    .Replace("baseColor",name).Replace("Base Color","XR "+name).Replace("PositionY: 176","PositionY: "+(400+180*i)));
+                flags.Append("\n  IsSubGraph"+id+": true");
+                links.Append("        "+name+"Input:\n          Connection0:\n            NodeLevelID: "+level+
+                    "\n            PortID: Output\n          Variable: [0.0, 0.0, 0.0, 0.0]\n");
+                program.Append("            input_vec4 "+name+"Input;\n");
+            }
+            program.Append(@"            output_vec4 result;
+            void main() {
+                vec3 N = normalize(system.getSurfaceNormalWorldSpace());
+                vec3 V = normalize(system.getViewVector());
+                float rim = pow(clamp(1.0 - abs(dot(N,V)),0.0,1.0),max(edgeOptionsInput.x,0.001));
+                vec4 bodyInk = colorInput1;
+                if (edgeOptionsInput.y > 0.5) {
+                    vec4 maskValue = baseTexture.sample(system.getSurfaceUVCoord0());
+                    float bits = floor(maskValue.r * 255.0 + 0.5);
+                    vec4 ink = vec4(0.0);
+");
+            for(int i=0;i<5;i++)
+                program.Append("                    ink += digit"+i+"Input * mod(floor(bits / "+(1<<i)+".0),2.0);\n");
+            program.Append(@"                    float w = clamp(ink.a * maskValue.g,0.0,1.0);
+                    bodyInk.rgb = mix(bodyInk.rgb,ink.rgb,w);
+                    bodyInk.a = max(bodyInk.a,w);
+                }
+                result = vec4(mix(bodyInk.rgb,edgeInkInput.rgb,rim),mix(bodyInk.a,edgeInkInput.a,rim));
+            }
+");
+            source=(source.Substring(0,code)+program+source.Substring(finish))
+                .Replace("        colorInput1:\n",links+"        colorInput1:\n")
+                .Replace("  IsSubGraph0: true",extra+"  IsSubGraph0: true")
+                .Replace("  IsSubGraph3: true","  IsSubGraph3: true"+flags);
+            WriteCodeSurface(assets,"highlight",30,source);
+        }
+        static void StencilSurface(string assets,string presets)
+        {
+            var source=File.ReadAllText(Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader")).Replace("\r\n","\n");
+            int code=source.IndexOf("            input_texture_2d ",StringComparison.Ordinal);
+            int finish=source.IndexOf("        CustomCodeNodeAsset:",StringComparison.Ordinal);
+            if(code<0||finish<=code)throw new InvalidDataException("Install the Lens Studio Code Node preset for sprite masks.");
+            const string program=@"            input_texture_2d baseTexture;
+            input_vec4 colorInput1;
+            output_vec4 result;
+            void main() {
+                vec4 texel = baseTexture.sample(system.getSurfaceUVCoord0());
+                if (texel.a < colorInput1.a) discard;
+                result = texel;
+            }
+";
+            WriteCodeSurface(assets,"stencil",40,source.Substring(0,code)+program+source.Substring(finish));
+        }
+        static void WriteCodeSurface(string assets,string slot,int first,string source)
+        {
+            string FileAt(string name)=>Path.Combine(assets,name);
+            string GuidAt(int i)=>"631ba9fc-4578-4557-90a8-4b7e7281"+(first+i).ToString("D4");
+            string graph=GuidAt(0),material=GuidAt(1);
+            File.WriteAllText(FileAt(slot+".graphShader"),source);
+            File.WriteAllText(FileAt(slot+".graphShader.meta"),File.ReadAllText(FileAt("Flat.graphShader.meta"))
+                .Replace("a44d7b3f-9aad-5aac-b49a-163c4846edea",graph).Replace("a1caa43e-b0ea-5edd-a287-c8a5ff2170ef",GuidAt(2)));
+            File.WriteAllText(FileAt(slot+".mat"),File.ReadAllText(FileAt("Decal.mat"))
+                .Replace("a44d7b3f-9aad-5aac-b49a-163c4846edea",graph)
+                .Replace("5780107f-6d76-58c1-9b8b-fd72f9999ac6",material).Replace("fc5bc99d-529d-571c-9fa3-b34b27bdb8f1",GuidAt(3))
+                .Replace("Defines: [ENABLE_BASE_TEX]","Defines: []").Replace("DepthWrite: true","DepthWrite: false"));
+            File.WriteAllText(FileAt(slot+".mat.meta"),File.ReadAllText(FileAt("Decal.mat.meta"))
+                .Replace("5780107f-6d76-58c1-9b8b-fd72f9999ac6",material).Replace("f5a56761-ed9d-5749-8631-c1cfb23e243b",GuidAt(4)));
+            var scene=FileAt("Stage.scene");
+            File.WriteAllText(scene,File.ReadAllText(scene).Replace("  ScriptTypes:","      "+slot+": !<reference.Material> "+material+"\n  ScriptTypes:"));
+        }
         static void Emit(string project,SceneCompiler scene,BuildOptions options,BuildReport report)
         {
             var source=PackageRoot;
@@ -154,9 +351,66 @@ namespace PolySpecs.Editor
             File.Copy(Path.Combine(presets,"SimplePBRMaterial","Resources","simple_pbr.graphShader"),Path.Combine(assets,"Surface.graphShader"));
             var js=new StringBuilder("// @input Asset.Material flat\n// @input Asset.Material surface\n// @input Asset.Material decal\n");
             bool live=options.mode==BuildMode.Live;
+            bool litPanel=scene?.data["light2D"]!=null&&scene.data["hasDisplay"]!=null;
+            if(live||scene?.data["spriteMasks"]!=null){
+                StencilSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material stencil");
+            }
+            if(live||scene?.assets.highlights==true){
+                HighlightSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material highlight");
+            }
+            if(litPanel){
+                bool linear=(bool?)scene.data["linear2D"]==true;
+                var styles=(JArray)scene.data["lightStyles"];
+                LightSurface(assets,presets,false,linear,styles);
+                LightSurface(assets,presets,true,linear,styles);
+                js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
+                js.AppendLine(Source("lightPass.js"));
+            }
+            if(live||litPanel||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            {
+                VertexColorMaterial(assets,presets);
+                js.AppendLine("// @input Asset.Material vertex");
+                if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
+            }
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
+            if(live||scene?.data["polygons"]!=null||scene?.data["light2D"]!=null)js.AppendLine(Source("polygons.js"));
+            if(live||scene?.data["hasDisplay"]!=null)js.AppendLine(Source("display.js"));
+            if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
+            if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
+            if(scene?.data["toolkit"]!=null)js.AppendLine(Source("toolkit.js"));
+            if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
+            if(live||scene?.data["values"]!=null)js.AppendLine(Source("values.js"));
+            if(live||scene?.data["curves"]!=null)js.AppendLine(Source("curves.js"));
             if(live||scene?.data["lines"]!=null)js.AppendLine(Source("lines.js"));
+            if(scene?.data["libraries"]!=null)js.AppendLine(Source("libraries.js"));
+            if(live||scene?.data["grid"]!=null)js.AppendLine(Source("grid.js"));
+            if(live||scene?.data["tiles"]!=null)js.AppendLine(Source("tiles.js"));
+            if(scene?.data["ik"]!=null)js.AppendLine(Source("ik.js"));
+            if(scene?.data["storage"]!=null)js.AppendLine(Source("storage.js"));
+            if(scene?.data["pixels"]!=null)js.AppendLine(Source("pixels.js"));
+            if(scene?.data["graphs"]!=null)js.AppendLine(Source("graphs.js"));
+            if(scene?.data["cinema"]!=null)js.AppendLine(Source("cinema.js"));
+            if(scene?.data["light2D"]!=null)js.AppendLine(Source("lights.js"));
+            if(scene?.data["sorting"]!=null)js.AppendLine(Source("sorting.js"));
+            if(scene?.data["constraints"]!=null)js.AppendLine(Source("constraints.js"));
+            if(scene?.data["locomotion"]!=null)js.AppendLine(Source("locomotion.js"));
+            if(scene?.data["reactive"]!=null)js.AppendLine(Source("reactive.js"));
+            if(scene?.data["feedback"]!=null)js.AppendLine(Source("feedback.js"));
+            if(scene?.data["readers"]!=null)js.AppendLine(Source("readers.js"));
+            if(scene?.data["characters"]!=null)js.AppendLine(Source("characters.js"));
+            if(scene?.data["movement"]!=null)js.AppendLine(Source("movement.js"));
+            if(live||scene?.data["morphs"]!=null)js.AppendLine(Source("morphs.js"));
+            if(scene?.data["affordances"]!=null)js.AppendLine(Source("affordances.js"));
+            if(scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
+            if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
+            if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
+            if(scene?.data["particleApi"]!=null)js.AppendLine(Source("particleApi.js"));
+            if(live||scene?.data["slices"]!=null)js.AppendLine(Source("slices.js"));
+            if(live||scene?.data["spriteMasks"]!=null)js.AppendLine(Source("spriteMasks.js"));
+            if(scene?.data["tileCollision"]!=null)js.AppendLine(Source("tileCollision.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
@@ -190,6 +444,11 @@ namespace PolySpecs.Editor
                 library="requireAsset('./NativeModules/libpolyspecs.so')";
             }
             js.AppendLine("var polyTracks={};");
+            if(scene!=null)foreach(var pair in scene.assets.videos)
+            {
+                pair.Value.Write(Path.Combine(assets,pair.Key+".mp4"));
+                js.AppendLine("polyTracks['"+pair.Key+"']=requireAsset('./"+pair.Key+".mp4');");
+            }
             if(scene!=null)foreach(var pair in scene.assets.sounds)
             {
                 File.WriteAllBytes(Path.Combine(assets,pair.Key+".wav"),pair.Value);
@@ -238,6 +497,12 @@ namespace PolySpecs.Editor
             opts.budgetBytes=long.Parse(Option("-polyBudget",opts.budgetBytes.ToString()));
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
+            opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
+            opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.screenControls=(ScreenControls)Enum.Parse(typeof(ScreenControls),Option("-polyControls","Adaptive"),true);
+            opts.screenKeys=Option("-polyKeys","");
+            opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));
+            opts.additionalScenes=Option("-polyAdditionalScenes","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.fitTextures=bool.Parse(Option("-polyFit","true"));
             opts.extension=Option("-polyExtension","");
             opts.warningsAsErrors=args.Contains("-polyStrict");

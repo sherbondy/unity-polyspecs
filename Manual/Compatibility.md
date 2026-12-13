@@ -14,35 +14,40 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 
 | Feature | Standalone | Important boundary |
 | --- | --- | --- |
-| GameObjects, Transform, tags, active states | Implemented | Active scene, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
-| C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, lists, loops, delegates, selected coroutine patterns and static initialization. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
-| Prefab instantiation | Partial | Captured hierarchies and serialized fields, local reference remapping. No Addressables or AssetBundle loader. |
+| GameObjects, Transform, tags, active states | Implemented | Entry scene and selected build scenes, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
+| C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, 64-bit integers, selected collections, delegates, virtual and interface calls, iterators, pooling and static initialization. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
+| Prefab instantiation | Partial | Captured hierarchies and serialized fields, local reference remapping. Selected Resources loads and parent-dependent layout. No Addressables or AssetBundle loader. |
 | ScriptableObject | Partial | Referenced assets, shared and cyclic references, data fields, lightweight clones and OnEnable. Arbitrary custom serialization, managed reference graphs and every asset subtype need separate support. |
 | MeshRenderer | Implemented | Triangle submeshes. Quantized attributes and winding changes. Check split and size diagnostics for large meshes. |
 | Materials | Partial | Solid colors, textures, UV changes, selected metallic, smoothness, transparency and property block values. Unity shaders, Shader Graph, custom render features, deferred rendering, reflections, lightmaps and post effects do not transfer as authored. |
-| Camera and space | Partial | One presentation camera, initial alignment, optional follow, orientation, viewer offset and recenter. Orthographic views use a perspective approximation. OS compositor windows and multi-camera stacks require redesign. |
+| Camera and space | Partial | One presentation camera, initial alignment, optional follow, orientation, viewer offset and recenter. Orthographic scenes without a PolyVolume use a spatial panel and mapped pointer input. Selected Cinemachine 3 tracking, composition, blends and 2D confinement. OS compositor windows and multi-camera stacks require redesign. |
 | Lighting | Partial | Check light type, direction, dynamic colors and intensity in Lens Studio. No guarantee of equivalent exposure or shadowing. |
-| Sprites | Partial | 2D atlas, sprite swap, flip, tint and sorting. Tilemap, SpriteMask, custom particle shaders and 2D lighting need alternatives. |
+| [Sprites and tiles](Panels.md) | Partial | Atlas, sprite libraries, skinning, nine-slicing, tiled rendering, masking, sorting groups, editable maps, RuleTile variants and prefabs. Check custom rules and complex sorting. |
+| URP 2D | Partial | Layer-specific lighting, light textures and up to four blend styles on panels. Custom graphs, normal maps, shadows and post-processing can differ. |
+| Particle effects | Partial | Selected Shuriken emitters, buffer reads and writes, speed limits, drag and texture sheets. VFX Graph uses cached planar frames when available. Gameplay output events need an adapter. |
+| Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
 | Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. No Humanoid retargeting, Animator IK, arbitrary StateMachineBehaviour or Playables runtime. |
-| Skinning | Partial | Four largest normalized influences with Unity bind poses. Blend shape and cloth deformation require baking. |
-| Physics | Partial | Portable fixed-step collision queries and contacts for supported 2D and 3D boxes, spheres, circles and capsules. Mesh colliders use bounds. Dynamic stacking, continuous collision, mass and friction behavior can differ from PhysX and Box2D. No general joint solver. |
+| Skinning | Partial | Four largest normalized influences with Unity bind poses. Sparse blend shapes, weight curves and selected 2D IK solvers. Cloth needs baking. |
+| Physics | Partial | Portable fixed-step collision queries and contacts for supported 2D and 3D boxes, spheres, circles and capsules. Polygon, edge, composite and tilemap shapes, swept CharacterController. Unmerged tile colliders update on edits. Composite geometry is baked. Mesh colliders use bounds. Dynamic stacking, continuous collision, mass and friction behavior can differ from PhysX and Box2D. No general joint solver. |
 | Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
-| UI | Partial | TextMesh, TMP text, world-space uGUI Button, Toggle, ToggleGroup, Slider, Dropdown, TMP_Dropdown and Scrollbar. Captured layout, portable dropdown artwork and font substitutions. UI Toolkit needs a separate port. |
+| UI | Partial | TextMesh, TMP text, world-space uGUI Button, Toggle, ToggleGroup, Slider, Dropdown, TMP_Dropdown and Scrollbar. Selected layout groups and fitters, portable dropdown artwork and font substitutions. UI Toolkit uses captured layout with selected runtime controls, styling and events. |
 | [Focus and navigation](UI.md) | Partial | One active EventSystem, select and deselect events, explicit links and directional lookups. No general input module or automatic gamepad navigation. |
-| [Scrolling](Text.md) | Partial | ScrollRect drag, velocity, inertia, elasticity and permanent scrollbar links. Nested hard RectMask2D bounds clip graphics. Partly clipped text is hidden. Mask uses a rectangle. Auto-layout and stencil silhouettes differ. |
+| [Scrolling](Text.md) | Partial | ScrollRect drag, velocity, inertia, elasticity and permanent scrollbar links. Nested hard RectMask2D bounds clip graphics. Partly clipped text is hidden. Mask uses a rectangle. Nested layout and nonrectangular UI mask coverage can differ. |
 | [Text input](Text.md) | Partial | Single-line uGUI and TMP fields, built-in filters, changes, submit and end edit. A Play to Lens build needs explicit opt-in. No live password fields. Custom validation, composition, caret rendering and device keyboards need separate checks. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
 | Input System | Partial | Common hand device controls, InputAction maps and selected built-in interactions. Unsupported composites, processors, rebinding and OpenXR controls need adapters. |
 | AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems are not drop-in. |
-| App lifecycle | Partial | Pause, focus, one exported scene and restart. Arbitrary scene loading and additive scenes need work. |
-| High-end demos | No general support | HDRP, DOTS, Burst jobs, compute, VFX Graph, proprietary extensions and large content libraries require adaptation. A project survey is not a port. |
+| App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
+| High-end demos | No general support | HDRP, DOTS, Burst jobs, compute, interactive VFX Graph workloads, proprietary extensions and large content libraries require adaptation. A project survey is not a port. |
 
 ## XR Interaction Toolkit
 
 See [Hands, rays and direct touch](Hands.md) for setup, coordinate conversion and tests on glasses. [Device observations](../Validation/device.md) cover the camera-relative tracking fix.
 
-Use an XRInteractionManager, PolyHands and SpecsInteractor for each source. **Tools / PolySpecs / XR / Add hand rig** creates them. Existing XRDirectInteractor, XRRayInteractor, XRPokeInteractor and near/far rigs map to portable targeting rules. Verify handedness and masks. The standalone runtime reads XR Interaction Group order and same-target overrides, including nested groups. It maps hand pose drivers, selected sphere and curve casters, the input modality manager and hand ray visuals. Inspect unsupported filters, custom curves, controller-specific scripts and locomotion providers before deploying.
+Use the [existing XRI rig guide](Rig.md) first for imported projects. To create a fresh setup, choose **Tools / PolySpecs / XR / Add hand rig**. Check for a single interaction manager and verify handedness on both sources.
+
+The portable locomotion path covers selected teleportation, continuous movement, snap and continuous turning, grab movement, climbing, gravity and jump operations. Verify the input path, collision response, constraints and comfort on the target hardware.
 
 - Index proximity has priority over the ray. Simple buttons accept a poke. Grabs use a pinch or a selection gesture. A second same-hand gesture can activate a selected object.
 - With a stock XR Poke Interactor, assign handedness and enable UI Interaction per hand. Hand Lab exercises native hover events, click-on-down, loss of the index tip and a 3D poke filter. The standalone implementation approximates approach, depth and angle, with a single active control per pointer. Multi-interactor arbitration and custom UI event modules need testing.
@@ -56,7 +61,7 @@ Use an XRInteractionManager, PolyHands and SpecsInteractor for each source. **To
 
 ## Original sample projects
 
-Read the [scene-by-scene validation results](/validation/#standalone-scene-analysis) before relying on a sample. The current standalone exporter encounters blocking diagnostics on XRI Starter Assets, Hands Interaction Demo, World Space UI and Spatial Keyboard. The [Gem Hunter Match](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) and [Happy Harvest](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) imports also need further compiler, 2D renderer and gameplay support. A change to hand input alone is insufficient to port either game.
+All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.4.0. Each scene still emits warnings. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
 
 ## Budget and verification
 

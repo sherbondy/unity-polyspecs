@@ -169,9 +169,40 @@ export function catalogPages(page,index,kit){
         page(samplePath(s),s.name,s.summary,s.focus,body);
     }
 }
+function trialResults(){
+    const rows=[
+        ['XR Hands · HandVisualizer','xr-visualizer','Tracked mesh launch'],
+        ['XR Hands · Gestures','xr-gestures','Full scene startup'],
+        ['XRI · Starter Assets','xr-start','Grab and release','xr-start-input'],
+        ['XRI · Hands Interaction','xr-hands','Video scrub','xr-hands-input'],
+        ['XRI · Spatial Keyboard','xr-keys','Eleven pokes','xr-keys-input'],
+        ['XRI · World Space UI','xr-ui','Two UI systems','xr-ui-input'],
+        ['Gem Hunter Match','gem-scenes','Level and swipe','gem-swipe','board'],
+        ['Happy Harvest','harvest-scenes','Farm and harvest','harvest-walk','farm']
+    ];
+    return table(['Original project','Signed size','Methods','Simulator coverage'],rows.map(([title,key,label,play,offline])=>{
+        const item=data('simulator/'+key);
+        assert.equal(item.errors,0);
+        assert.ok(item.signatureVerified&&item.packageBytes<=25000000&&item.checkpoints.some(line=>line.includes('60 frames')),key);
+        if(play){
+            const trace=data('simulator/'+play);
+            assert.ok(trace.signatureVerified&&trace.errors===0&&trace.checkpoints.some(last=>last.endsWith(' PASS')),play);
+        }
+        if(offline){
+            const report=data(offline);
+            assert.equal(report.sha256,item.packageSha256);
+            assert.equal(report.methods,item.methods);
+            assert.equal(report.packageBytes,item.packageBytes);
+        }
+        return ['<a href="/reports/'+key+'.json">'+esc(title)+'</a>',bytes(item.packageBytes),item.methods,
+            play?'<a href="/reports/'+play+'.json">'+esc(label)+'</a>':esc(label)];
+    }));
+}
 export function validation(){
     const audits=data('sample-audits'),mode=data('play-mode'),stats=data('matrix').totals,raw=data('raw').totals,examples=data('behaviours').summary;
+    const edit=data('edit-mode'),board=data('board'),farm=data('farm');
     const results=[
+        ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, auxiliary controls and event slot diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
         ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas and Hand Lab in a separate Unity project from the three released tarballs. All three signed packages passed verification and ran for 60 frames in Lens Studio.'],
         ['Starter project','8 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
@@ -189,13 +220,21 @@ export function validation(){
     const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
     const body=heading(h,summary)+
         `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a> and <a href="/reports/kit-hands.json">Hand Lab</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
-        <h2>XR Hands</h2><p>Inspect the <a href="/reports/hand-lab-skin.json">Hand Lab simulator trace</a>, <a href="/reports/hand-simulation.json">pose comparison</a> and <a href="/reports/hand-skin.json">skin comparison</a>. The original <a href="/reports/xr-hand-visualizer-clean.json">HandVisualizer</a> and <a href="/reports/xr-gestures-clean.json">Gestures</a> samples launched in the simulator. Separate runs replayed synthetic hand motion in <a href="/reports/xr-hand-visualizer.json">HandVisualizer</a> and <a href="/reports/xr-gestures.json">Gestures</a>. The full Gestures scene felt slow during a physical test.</p>
+        <h2>XR Hands</h2><p>Inspect the <a href="/reports/hand-lab-skin.json">Hand Lab simulator trace</a>, <a href="/reports/hand-simulation.json">pose comparison</a> and <a href="/reports/hand-skin.json">skin comparison</a>. The original <a href="/reports/xr-hand-visualizer-clean.json">HandVisualizer</a> and <a href="/reports/xr-gestures-clean.json">Gestures</a> samples launched in the simulator. Separate runs replayed synthetic hand motion in <a href="/reports/xr-hand-visualizer.json">HandVisualizer</a> and <a href="/reports/xr-gestures-poses.json">Gestures</a>. The full Gestures scene felt slow during a physical test.</p>
         <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. For each sample, a separate test ran 60 frames in the portable runtime and 60 frames in Lens Studio Simulator. The simulator uses the desktop library. See the <a href="/reports/live-ui.json">live keyboard check</a> and <a href="/reports/beacon-trace.json">standalone trace</a>. The package signature verifies integrity, and each test applies only to that build.</p>`+
         table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+
         `<p><a href="/reports/arcade.json">Download the recorded sizes and SHA-256 hashes</a>.</p>
-        <h2>Standalone scene analysis</h2><p>PolySpecs ${esc(audits.release)} inspected ${audits.rows.length} scenes in Unity ${esc(audits.unity)}. An error blocks export. Repeated diagnostics count separately, so one missing API can account for many errors. A zero still needs a playthrough. <a href="/reports/sample-audits.json">Inspect counts by diagnostic code</a>.</p>`+
+        <h2>Original Unity projects</h2><p>Each title opens the signed package record for a 60-frame Lens Studio run without injected input. Linked actions use a separate build with a simulator driver. All eight trials excluded audio. Sizes include the native library and packaged assets.</p>`+
+        trialResults()+
+        `<p>Offline replays ran the JavaScript from the original signed builds without rendering. <a href="/reports/board.json">Gem Hunter Match</a> won and replayed ${board.rows.filter(r=>r.result==='won'&&r.replay).length} boards across ${format(board.rows.reduce((n,r)=>n+r.frames,0))} frames. <a href="/reports/farm.json">Happy Harvest</a> exercised four timing schedules over ${format(farm.rows.reduce((n,r)=>n+r.frames,0))} frames, including inventory reload. Neither game has a physical playthrough here.</p>
+        <p>Follow <a href="/projects/">the project guide</a> for exact settings or try the <a href="/rigs/">XRI interaction checks</a>. Known differences include input bindings, effects, custom materials, lighting, audio and device performance.</p>
+        <h2>Rendering and motion checks</h2><p>Open a targeted test to inspect a smaller failure case.</p>`+
+        inlineList([['terrain','1,120 terrain queries'],['stencil','70 stencil samples'],['layout','uGUI layout'],['morphs','Blend shapes'],
+            ['drag','Particle buffers'],['slices','Sprite tiling'],['video','Silent video'],['motion','XRI movement'],
+            ['constraints','Transform constraints'],['highlights','Hand shading'],['panels','World-space controls']].map(([name,title])=>['/reports/'+name+'.json',title]))+
+        `<h2>Standalone scene analysis</h2><p>PolySpecs ${esc(audits.release)} inspected ${audits.rows.length} scenes in Unity ${esc(audits.unity)}. An error blocks export. Repeated diagnostics count separately, so one missing API can account for many errors. A zero still needs a playthrough. <a href="/reports/sample-audits.json">Inspect counts by diagnostic code</a>.</p>`+
         table(['Sample','Scene','Errors','Warnings'],audits.rows.map(r=>[esc(r.sample),esc(r.scene),format(r.errors),format(r.warnings)]))+
-        `<p>The 2D projects used URP ${esc(audits.urp)}. Their scenes, prefabs and scripts matched the downloaded packages. Unity upgraded some material and pipeline settings. One build list reference to Level1 was repaired in the Gem Hunter Match test copy. Neither 2D game has passed a standalone build.</p>
+        `<p>The 2D projects used URP ${esc(audits.urp)}. Their scenes, prefabs and scripts matched the downloaded packages. Unity upgraded some material and pipeline settings. One build list reference to Level1 was repaired in the Gem Hunter Match test copy. The 2D projects started from their original entry scenes with all enabled build scenes bundled.</p>
         <h2>Upstream comparisons</h2><p>We surveyed ${survey.length} pinned repositories and indexed ${format(scenes.length)} serialized scenes. We selected a subset for isolated tests. No complete upstream game is certified by these tests.</p>`+
         table(['Test','Scale','What ran'],[
             ['Numeric fixtures',stats.fixtures+' from '+stats.projects+' projects','Serialized transforms, built-in geometry and physics values, assembled in isolation.'],

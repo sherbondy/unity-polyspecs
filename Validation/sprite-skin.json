@@ -1,0 +1,49 @@
+{
+  "reference": "Unity 2D Animation SpriteSkinUtility.Deform",
+  "unit": "Sprite-local Unity units",
+  "scope": "Isolated armatures and sampled joint rotations. CPU comparison of exported vertex data. No application code or audio.",
+  "rows": [
+    {
+      "sample": "Gem Hunter Match",
+      "scene": "Main",
+      "instances": 23,
+      "posesPerInstance": 9,
+      "vertices": 434,
+      "zeroVertices": 0,
+      "maxBones": 7,
+      "comparisons": 3906,
+      "maxError": 0.000020248008535460743,
+      "rms": 0.000007225598402581772,
+      "packageBytes": 279933,
+      "sha256": "61b0b0f1b13541dbe001976e6b3c1e705c27d05c60c7cf4d547f509ec141046c"
+    },
+    {
+      "sample": "Happy Harvest",
+      "scene": "Farm_Outdoor",
+      "instances": 86,
+      "posesPerInstance": 9,
+      "vertices": 1570,
+      "zeroVertices": 2,
+      "maxBones": 9,
+      "comparisons": 14130,
+      "maxError": 0.00007744763283228636,
+      "rms": 0.000013353563663270133,
+      "packageBytes": 567521,
+      "sha256": "9cece3b4f0b5ec0b629527c6bfe5b808dcbe903e4e447eaa11696c0641d5af0e"
+    },
+    {
+      "sample": "Happy Harvest",
+      "scene": "House_Interior",
+      "instances": 52,
+      "posesPerInstance": 9,
+      "vertices": 906,
+      "zeroVertices": 0,
+      "maxBones": 6,
+      "comparisons": 8154,
+      "maxError": 0.00001880932666263088,
+      "rms": 0.000005340346378139253,
+      "packageBytes": 351967,
+      "sha256": "45f839d1da4eb58b402a8f623095a062a2b23b744411d07564d4a7068f899128"
+    }
+  ]
+}

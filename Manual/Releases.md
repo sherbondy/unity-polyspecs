@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.4.0 · Existing Unity projects
+
+The standalone exporter can now build the tested XR Hands and XRI sample scenes plus two complete, multi-scene 2D project bundles. [Inspect the signed sizes and interaction traces](/validation/#original-unity-projects). The SDK includes eight original samples. Obtain Unity’s projects separately.
+
+- Follow the [2D guide](Panels.md) to place an orthographic game on a panel and use both hands for movement and pointing. Added multi-scene loading, selected Resources operations, camera tracking, editable tilemaps, sprite masks, sorting and portable 2D lighting.
+- Added [XRI locomotion, feedback and rig checks](Rig.md), swept character motion, blend shapes, transform constraints, SpriteSkin, 2D IK and polygon collisions.
+- Added UI Toolkit controls, uGUI layout groups and fitters, Input System mappings, material state changes and local silent video. Expanded the compiler for collection, pooling, delegate, virtual method and iterator patterns found in real projects.
+- The [project guide](Projects.md) explains VFX Graph baking, missing effects, the Gem Hunter build-list repair and Happy Harvest controls. These trials use 2048-pixel texture caps and exclude audio. Hardware performance and full graphics parity remain open.
+
+**Upgrade**. Update all three packages together. For 2D games, check the main camera and screen aspect after upgrading. A standalone orthographic project without a PolyVolume now opens on a panel. Rebuild both the host and the Lens for Play to Lens before pairing.
+
 ## 0.3.0 · Articulated hands
 
 [Hand Lab](Hands.md) now includes two original skinned gloves and independent **Mesh**, **Bones** and **Estimates** controls. Open the updated scene or generate a new one from **Tools / PolySpecs / Samples / Hand Lab**. Existing scenes keep their original layout.

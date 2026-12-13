@@ -42,6 +42,7 @@ function polyXRRig(M,S){
         const visual=n.interactorVisual;
         if(visual){
             visual.pointer=node(visual.config.pointer)?.pointer;
+            visual.reticle=S.component(node(visual.config.reticle),'GameObject');
             visual.target=node(visual.config.line);
         }
     }

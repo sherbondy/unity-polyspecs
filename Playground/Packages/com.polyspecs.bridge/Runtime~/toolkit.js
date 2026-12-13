@@ -1,0 +1,771 @@
+// UI Toolkit adapter. Serialized UXML geometry comes from a measured Unity
+// panel. Dynamic visual elements reuse the same hit testing, capture, depth
+// checks and feedback paths as uGUI. Pixels are local to the panel.
+function polyToolkit(M,S){
+    const {v,v2,q,copy,ar,vec,scale,add,sub,rotate,clamp,color}=M;
+    const panels=new Set(),scheduled=new Set(),animations=new Set();
+    const api='UIElements.',unit=S.doc.toolkit.graphic;
+    const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
+    const number=value=>typeof value==='number'?value:(value?.value??0);
+    const size=(value,extent,fallback)=>value==null||value.keyword?fallback:value.unit===1?value.value*extent*.01:number(value);
+    const short=type=>type?.startsWith(api)?type.slice(api.length):type;
+    const isText=e=>['TextElement','Label','Button','Toggle','DropdownField'].includes(e.kind);
+    const key=type=>short(type)?.replace(/Event$/,'');
+    const inTree=(a,b)=>{for(let p=b;p;p=p.parent)if(p===a)return true;return false};
+    const enabled=e=>e&&e.enabled!==false&&(!e.parent||enabled(e.parent));
+    const dirty=e=>{if(e?.panel)e.panel.dirty=true};
+    function visit(e,fn){fn(e);for(const child of e.children)visit(child,fn)}
+    function element(raw={},parent=null){
+        const type=raw.type||api+'VisualElement',kind=short(type);
+        const e={$type:type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
+            classes:new Set(raw.classes||[]),children:[],enabled:raw.enabled!==false,ignore:!!raw.ignore,
+            handlers:Object.create(null),text:raw.text||'',value:raw.value??0,
+            low:raw.low??0,high:raw.high??1,choices:(raw.choices||[]).slice(),index:raw.index??0,
+            style:Object.create(null),bounds:{x:0,y:0,width:0,height:0},position:v(),scaling:v(1,1,1)};
+        if(kind==='DropdownField')e.value=raw.value??e.choices[e.index]??'';
+        e.style.$owner=e;
+        e.resolved={$owner:e};
+        e.transform={$owner:e};
+        e.children=(raw.children||[]).map(child=>element(child,e));
+        return e;
+    }
+    function template(asset){
+        const tree=asset?.layout?.root||{};
+        const clone=element({...tree,type:api+'TemplateContainer',name:'',rect:[0,0,0,0],clone:true});
+        clone.variants=asset?.variants;
+        return clone;
+    }
+    function attach(n,raw){
+        const c=S.attach(n,api+'UIDocument');
+        c.$enabled=raw.document.enabled!==false;c.order=raw.document.order||0;n.document=c;
+    }
+    function hydrate(n){
+        const c=n.document,raw=n.raw.document;
+        c.asset=S.decode(raw.asset);c.settings=S.decode(raw.settings);
+        const layout=raw.layout||c.asset?.layout||{},space=c.space=raw.space?{...raw.space}:null;
+        const width=(space?.mode&&space.width)||layout.width||1080,height=(space?.mode&&space.height)||layout.height||720;
+        c.root=element(layout.root||{rect:[0,0,width,height]});
+        const panel=c.panel={document:c,width,height,dirty:true,root:c.root,shown:false,draw:null};
+        visit(c.root,e=>{e.panel=panel});
+        panels.add(panel);
+    }
+    function release(n){
+        const panel=n.document?.panel;
+        if(!panel)return;
+        panels.delete(panel);
+        if(panel.draw)S.dispose(panel.draw);
+        for(const item of scheduled)if(item.e.panel===panel)scheduled.delete(item);
+        for(const item of animations)if(item.e.panel===panel)animations.delete(item);
+    }
+    function remove(e){
+        if(!e.parent)return;
+        const parent=e.parent;
+        parent.children.splice(parent.children.indexOf(e),1);
+        dirty(parent);
+        if(e.node)S.dispose(e.node);
+        visit(e,z=>{z.panel=null;z.node=z.knob=z.track=z.body=null});
+        e.parent=null;
+    }
+    function insert(parent,e,index){
+        if(!e||inTree(e,parent))throw S.exception('Cannot create a cycle in a visual tree');
+        if(index<0||index>parent.children.length)throw S.exception('Child index out of bounds');
+        remove(e);
+        parent.children.splice(index,0,e);e.parent=parent;
+        const theme=parent.panel?.document?.asset?.theme;
+        const variant=e.variants?.[theme];
+        function apply(z,raw){
+            if(!raw)return;
+            z.raw=z===e?{...raw,clone:true}:raw;
+            if(z.children.length===raw.children?.length)z.children.forEach((child,i)=>apply(child,raw.children[i]));
+        }
+        if(variant)apply(e,variant);
+        visit(e,z=>{z.panel=parent.panel});
+        e.dynamic=true;
+        dirty(parent);
+    }
+    function query(base,type,name,classes){
+        const result=[],wanted=short(type);
+        const filter=Array.isArray(classes)?classes:classes?[classes]:[];
+        visit(base,e=>{
+            if(name&&name!==e.name)return;
+            if(wanted&&wanted!=='VisualElement'&&wanted!==e.kind&&!(wanted==='TextElement'&&isText(e)))return;
+            if(filter.every(c=>!c||e.classes.has(c)))result.push(e);
+        });
+        return result;
+    }
+    function emit(e,event,detail={},bubble=false){
+        const data={$type:api+event+'Event',target:e,...detail};
+        for(let p=e;p;p=p.parent){
+            data.currentTarget=p;
+            for(const entry of (p.handlers[event]||[]).slice()){
+                S.broadcast(entry,[data]);
+                if(data.immediate)return;
+            }
+            if(!bubble||data.stopped)return;
+        }
+    }
+    function control(c,event,args){
+        const e=c.element;
+        if(!e||!enabled(e))return;
+        if(event==='onClick')S.broadcast(e.clicked,[]);
+        if(event==='onValueChanged')change(e,e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
+    }
+    const pointerEvents={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',OnPointerDown:'PointerDown',
+        OnPointerUp:'PointerUp',OnPointerClick:'Click',OnDrag:'PointerMove'};
+    function pointer(e,hook,data){
+        const event=pointerEvents[hook];
+        if(!event||!enabled(e))return;
+        emit(e,event,{position:data?.position||v2(),pointerId:data?.pointerId||0,button:0},true);
+    }
+    function change(e,value,notify){
+        if(e.kind==='Slider'||e.kind==='SliderInt'){
+            value=clamp(value,Math.min(e.low,e.high),Math.max(e.low,e.high));
+            if(e.kind==='SliderInt')value=M.scalar('Round',[value]);
+        }
+        if(e.kind==='Toggle')value=+!!value;
+        if(e.kind==='DropdownField')e.index=e.choices.indexOf(value);
+        const old=e.value;if(old===value)return;
+        e.value=value;dirty(e);
+        if(notify)emit(e,'Change',{previousValue:old,newValue:value});
+    }
+    function opts(e){
+        const type={Button:'Button',Slider:'Slider',SliderInt:'Slider',Toggle:'Toggle',DropdownField:'Dropdown'}[e.kind];
+        if(!type&&!(e.handlers.Click||e.handlers.PointerDown||e.handlers.PointerUp||e.handlers.PointerEnter||e.handlers.PointerLeave))return null;
+        const value=e.kind==='DropdownField'?e.index:e.value;
+        return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
+            whole:e.kind==='SliderInt',options:e.kind==='DropdownField'?e.choices:null,panel:unit.mesh,
+            fade:.075,colors:[white,[.8,1,.92,1],[.55,.96,.77,1],[.55,.56,.6,.6],white]};
+    }
+    const rawPart=()=>({mesh:unit.mesh,color:clear,transparent:true,overlay:true});
+    function draw(e,parent){
+        const c=opts(e);
+        // BaseField roots ignore picking in Unity. Their generated input
+        // children own the hit. The portable control replaces those children.
+        const field=c&&['UI.Slider','UI.Toggle','UI.Dropdown'].includes(c.type);
+        const raw={name:e.name||e.kind,parent:parent.id,layer:e.panel.document.space?e.panel.document.$node.layer:0,kind:'UI.Image',rect:[-.5,-.5,1,1],
+            ui:{ray:!!c&&(!e.ignore||!!field),base:[-.5,-.5,1,1],control:c,alignment:e.raw.align??4,plain:e.raw.plain,toolkit:true},
+            parts:[rawPart()]};
+        if(e.kind==='ScrollView'){
+            raw.ui.mask={enabled:true};raw.ui.ray=true;
+            raw.ui.scroll={bars:[0,0],movementType:2,inertia:true,decelerationRate:.135,elasticity:.1,scrollSensitivity:18};
+        }
+        if(isText(e))raw.label={text:e.text,size:e.raw.fontSize||16,color:e.raw.color||white};
+        const n=e.node=S.makeNode(raw);n.element=e;
+        if(c){c.target=n.id;n.control.element=e}
+        if(n.scroll){
+            const body=e.body=S.makeNode({name:'Content',parent:n.id,rect:[0,0,1,1],ui:{toolkit:true,pivot:[0,1]}});
+            n.scroll.config.content=body.id;
+        }
+        S.ui.hydrate(n);
+        if(e.kind==='Slider'||e.kind==='SliderInt'){
+            const child=(name,tint)=>S.makeNode({name,parent:n.id,kind:'UI.Image',rect:[-.5,-.5,1,1],ui:{ray:false,base:[-.5,-.5,1,1],toolkit:true},
+                parts:[{...rawPart(),color:tint}]});
+            e.track=child('Track',[.28,.37,.46,1]);
+            e.knob=child('Handle',[.3,.96,.76,1]);
+        }
+        return n;
+    }
+    function graphic(e){
+        const value=e.style.backgroundImage??e.image;
+        if(value===undefined)return e.raw.graphic;
+        if(!value)return null;
+        const tex=value.$type==='Sprite'?value:value.texture||value.sprite||value;
+        if(tex.$type==='Sprite')return {mesh:tex.quad??unit.mesh,texture:tex.texture};
+        if(tex.id)return {mesh:unit.mesh,texture:tex.id};
+        return null;
+    }
+    function paint(e,parent,w,h,alpha,order){
+        const n=e.node||draw(e,parent),style=e.style,raw=e.raw;
+        n.rect=[-w/2,-h/2,w,h];
+        n.order=order;n.ui.order=order;
+        const part=n.parts[0],bg=graphic(e);
+        part.mesh=bg?.mesh??unit.mesh;part.texture=bg?.texture;
+        if(e.kind==='Image'){
+            const img=e.image,mode=e.scaleMode??raw.scaleMode??2;
+            const [iw,ih]=img?.rect?.slice(2)||(!img&&raw.imageSize)||[img?.sourceWidth||img?.width,img?.sourceHeight||img?.height];
+            let sx=1,sy=1;
+            if(bg&&iw>0&&ih>0&&w>0&&h>0){
+                if(mode===2){
+                    const fit=Math.min(w/iw,h/ih),dw=iw*fit,dh=ih*fit;
+                    n.rect=[-dw/2,-dh/2,dw,dh];
+                }else if(mode===1){
+                    const fill=Math.max(w/iw,h/ih);
+                    sx=w/(iw*fill);sy=h/(ih*fill);
+                }
+            }
+            if(!part.uv||part.uv[0]!==sx||part.uv[1]!==sy)part.uv=[sx,sy,(1-sx)*.5,(1-sy)*.5];
+        }
+        let shade=bg?e.tint||raw.tint||white:style.backgroundColor||raw.background;
+        if(!shade)shade=n.control&&e.kind!=='Slider'&&e.kind!=='SliderInt'?[.13,.19,.27,1]:clear;
+        if(!Array.isArray(shade))shade=ar(shade);
+        part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
+        if(n.label){
+            const source=style.color||raw.color||white,ink=Array.isArray(source)?source:ar(source);
+            n.label.color=color(ink[0],ink[1],ink[2],ink[3]*alpha);
+            n.label.size=number(style.fontSize??raw.fontSize)||16;
+            n.label.text=e.kind==='DropdownField'?String(e.value??''):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
+        }
+        if(n.control){
+            n.control.interactable=enabled(e);n.control.min=e.low;n.control.max=e.high;
+            n.control.value=e.kind==='DropdownField'?e.index:e.value;
+            if(e.kind==='DropdownField')n.control.options=e.choices;
+        }
+        if(e.knob){
+            const t=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
+            const k=Math.min(w,h)*.65,thick=Math.max(k*.18,1);
+            const [tw,th]=raw.vertical?[thick,h]:[w,thick];
+            e.track.rect=[-tw/2,-th/2,tw,th];e.track.order=order+1;
+            e.knob.rect=[-k/2,-k/2,k,k];e.knob.order=order+2;
+            e.knob.p=raw.vertical?v(0,(t-.5)*h):v((t-.5)*w);
+            e.knob.parts[0].color.a=e.track.parts[0].color.a=alpha;
+        }
+        return n;
+    }
+    // Preserve the measured Yoga result where possible. For branches with
+    // inserted children, propagate the new intrinsic size up the layout and
+    // redistribute the delta across siblings using their original flex grow.
+    // New children have no measured positions. Break complete rows/columns
+    // using the panel's available main axis, then apply justify and alignment.
+    function flexLines(e,flow,row,extent){
+        const a=row?0:1,b=1-a,p=e.raw.padding||zeros;
+        const available=Math.max(0,extent[a]-p[a]-p[a+2]);
+        const lines=[];
+        let line;
+        for(const c of flow){
+            const r=c.raw.rect||zeros,m=c.raw.margin||zeros,delta=c.adjust||zeros;
+            const dims=[size(c.style.width,extent[0],r[2]+delta[2]),size(c.style.height,extent[1],r[3]+delta[3])];
+            const length=dims[a]+m[a]+m[a+2],breadth=dims[b]+m[b]+m[b+2];
+            if(!line||e.raw.wrap&&available>0&&line.size+length>available+.01){
+                line={size:0,cross:0,items:[]};lines.push(line);
+            }
+            line.items.push({c,m,length,breadth});line.size+=length;
+            line.cross=Math.max(line.cross,breadth);
+        }
+        return lines;
+    }
+    function positionLines(e,row,w,h){
+        if(!e.lines)return;
+        const r=e.raw,p=r.padding||zeros,a=row?0:1,b=1-a,dims=[w,h];
+        const lines=flexLines(e,e.lines,row,dims);
+        const span=dims[a]-p[a]-p[a+2],space=dims[b]-p[b]-p[b+2];
+        const free=space-lines.reduce((n,l)=>n+l.cross,0);
+        const reverse=(e.style.flexDirection??r.direction??0)%2===1;
+        const justify=e.style.justifyContent??r.justify??0;
+        const align=r.alignContent??1;
+        let cross=p[b]+(align===2?free*.5:align===3?free:0);
+        if(r.wrap===2)lines.reverse();
+        for(const line of lines){
+            const n=line.items.length,gap=span-line.size;
+            const step=justify===3&&n>1?gap/(n-1):justify===4?gap/n:justify===5?gap/(n+1):0;
+            let pos=justify===1?gap*.5:justify===2?gap:justify===4?step*.5:justify===5?step:0;
+            const breadth=align===4?line.cross+Math.max(0,free)/lines.length:line.cross;
+            for(const {c,m,length,breadth:itemSize} of line.items){
+                const slot=c.raw.self||r.alignItems||4;
+                const point=c.slot=[0,0];
+                point[a]=p[a]+(reverse?span-pos-length:pos)+m[a];
+                point[b]=cross+m[b]+(slot===2?.5:slot===3?1:0)*(breadth-itemSize);
+                pos+=length+step;
+            }
+            cross+=breadth;
+        }
+    }
+    function reflow(e){
+        const raw=e.raw,r=raw.rect||zeros,pad=raw.padding||zeros;
+        const row=(e.style.flexDirection??raw.direction??0)>=2,main=row?0:1,cross=1-main;
+        e.adjust=[0,0,0,0];e.slot=e.lines=null;
+        // UIElements.Image measures itself after receiving a texture. A
+        // previously empty image can have one or both dimensions at zero.
+        if(e.kind==='Image'&&e.image&&e.parent){
+            const img=e.image,par=e.parent.raw,pr=par.rect||zeros,m=raw.margin||zeros,pp=par.padding||zeros;
+            const dims=img.rect?.slice(2)||[img.sourceWidth||img.width,img.sourceHeight||img.height];
+            for(let k=0;k<2;k++)if(!r[k+2]&&dims[k]>0&&e.style[k?'height':'width']==null){
+                const room=pr[k+2]-m[k]-m[k+2]-pp[k]-pp[k+2];
+                e.adjust[k+2]=room>0?Math.min(room,dims[k]):dims[k];
+            }
+        }
+        if(!e.children.length)return;
+        const flow=[];
+        for(const c of e.children){
+            reflow(c);
+            if((c.style.display??c.raw.display)!==1&&(c.style.position??c.raw.position??0)!==1)flow.push(c);
+        }
+        if(e.kind==='ScrollView'||!flow.length)return;
+        const extent=[0,0],added=[0,0];
+        let flexible=0,extra=0;
+        for(const c of flow){
+            const cr=c.raw.rect||zeros,m=c.raw.margin||zeros,delta=c.adjust;
+            if(c.dynamic){
+                const dims=[size(c.style.width,r[2],cr[2]),size(c.style.height,r[3],cr[3])];
+                added[main]+=dims[main]+m[main]+m[main+2];
+                added[cross]=Math.max(added[cross],dims[cross]+m[cross]+m[cross+2]);
+            }else{
+                extent[cross]=Math.max(extent[cross],cr[cross+2]+m[cross]+m[cross+2]);
+                extra+=delta[main+2];flexible+=c.raw.grow||0;
+            }
+        }
+        const grow=raw.grow||0;
+        if(raw.wrap&&flow.every(c=>c.dynamic)&&!e.body){
+            e.lines=flow;
+            // A populated UXML template already reserves the line area.
+            // After Clear and Instantiate, replace that area only once.
+            if(r[main+2]>pad[main]+pad[main+2]+.5&&raw.children?.length){
+                const lines=flexLines(e,flow,row,[r[2],r[3]]);
+                if(raw.self&&raw.self!==4){
+                    e.adjust[cross+2]=lines.reduce((sum,l)=>sum+l.cross,0)+pad[cross]+pad[cross+2]-r[cross+2];
+                }
+                return;
+            }
+        }
+        if(grow&&!e.raw.clone){
+            e.adjust[main+2]=added[main];
+            e.adjust[cross+2]=Math.max(0,added[cross]-extent[cross]);
+        }
+        // A centered, initially empty auto-sized container has only its
+        // measured padding. Its background must also enclose the new clones.
+        for(const k of [0,1]){
+            if(r[k+2]<=pad[k]+pad[k+2]+.5&&added[k]&&
+                e.style[k?'height':'width']==null&&!e.raw.clone&&!e.dynamic)e.adjust[k+2]=added[k];
+        }
+        let shift=0;
+        const available=extra+added[main]-e.adjust[main+2];
+        for(const c of flow)if(!c.dynamic){
+            const delta=c.adjust,cr=c.raw.rect||zeros;
+            if(flexible&&available)delta[main+2]=Math.max(-cr[main+2],delta[main+2]-available*(c.raw.grow||0)/flexible);
+            delta[main]+=shift;shift+=delta[main+2];
+            const align=c.raw.self||raw.alignItems||4;
+            if(align===2)delta[cross]-=delta[cross+2]*.5;
+            if(align===3)delta[cross]-=delta[cross+2];
+        }
+    }
+    function layout(panel){
+        const {width,height,document:c}=panel;
+        const doc=S.doc,z=doc.display?(S.map[doc.camera]?.projection?.near||.3)+.25:55/doc.scale;
+        const sx=doc.ortho*2*doc.aspect/width,sy=doc.ortho*2/height;
+        const px=c.space?1/c.space.pixels:doc.display?(c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy)):Math.min(z*.50/width,z*.62/height);
+        if(!panel.draw){
+            const orientation=vec(doc.rotation),origin=vec(doc.origin);
+            panel.draw=S.makeNode({generated:true,panelProxy:true,parent:c.space?c.$node.id:0,layer:c.$node.layer,name:c.$node.name+' / Panel',p:ar(add(origin,rotate(orientation,v(0,0,z)))),
+                q:ar(orientation),s:[px,px,px],ui:{canvas:true},spatialCanvas:true});
+        }
+        const position=vec(doc.origin),orientation=vec(doc.rotation);
+        panel.draw.s=v(px,px,px);
+        if(c.space){
+            const pivot=c.space.pivot;
+            const x=[1,4,6].includes(pivot)?.5:[3,5,8].includes(pivot)?-.5:0;
+            const y=pivot>=6?.5:pivot>=1&&pivot<=3?-.5:0;
+            panel.draw.p=v(x*width*px,y*height*px);panel.draw.q=q();
+        }else{
+            panel.draw.p=add(position,rotate(orientation,v(0,0,z)));
+            panel.draw.q=orientation;
+        }
+        panel.dirty=false;
+        reflow(c.root);
+        let order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
+        function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
+            const raw=e.raw,style=e.style,rect=raw.rect||zeros;
+            const hidden=(style.display??raw.display)===1||(style.visibility??raw.visibility)===1;
+            if(hidden){if(e.node)S.enable(e.node,false);return}
+            const adjust=e.adjust||zeros;
+            const w=Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            const h=Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)?(raw.fontSize||16)*1.6:0))+adjust[3]));
+            const trans=style.translate,xform=raw.translate||zeros;
+            const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
+            const x=size(style.left,pw,style.right!=null?pw-w-size(style.right,pw,0):dx+adjust[0])+tx+e.position.x;
+            const y=size(style.top,ph,style.bottom!=null?ph-h-size(style.bottom,ph,0):dy+adjust[1])+ty+e.position.y;
+            const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
+            e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x,y,width:w,height:h};
+            const node=paint(e,parent,w,h,opacity,order+=4);
+            node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,e.position.z);
+            const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
+            node.s=v(a[0]*e.scaling.x,a[1]*e.scaling.y,1);
+            node.q=M.axisAngle(-(number(style.rotate??raw.rotation??0)),v(0,0,1));
+            S.enable(node,true);
+            const mode=e.mode??raw.mode??0;
+            const row=e.body?mode===1:(style.flexDirection??raw.direction??0)>=2;
+            const pad=raw.padding||zeros;
+            positionLines(e,row,w,h);
+            let cursor=pad[row?0:1];
+            for(const child of e.children){
+                const item=child.raw,r=item.rect||zeros,m=item.margin||zeros;
+                const flow=child.dynamic&&(child.style.position??item.position??0)!==1;
+                const anchor=flow&&item.clone;
+                const x0=child.slot?child.slot[0]:flow?(row?cursor:pad[0])+m[0]:r[0];
+                const y0=child.slot?child.slot[1]:flow?(row?pad[1]:cursor)+m[1]:r[1];
+                place(child,e.body||node,w,h,e.bounds.x,e.bounds.y,opacity,x0,y0);
+                if((child.style.display??item.display)!==1&&(child.style.position??item.position??0)!==1){
+                    const base=child.local||zeros;
+                    const extent=anchor&&!(row?base.width:base.height)?Math.max(0,...child.children.map(z=>row?z.bounds.width:z.bounds.height)):0;
+                    cursor=Math.max(cursor,row?x0+(extent||base.width||0)+m[2]:y0+(extent||base.height||0)+m[3]);
+                }
+            }
+            if(e.body){
+                const t=e.body,scroll=node.scroll;
+                scroll.horizontal=mode!==0;scroll.vertical=mode!==1;
+                let cw=w,ch=h;
+                for(const child of e.children)if(child.node?.active&&child.local){
+                    cw=Math.max(cw,child.local.x+child.local.width);
+                    ch=Math.max(ch,child.local.y+child.local.height);
+                }
+                t.rect=[-w*.5,h*.5-ch,cw,ch];
+                const offset=e.pendingScroll||(!e.scrolled&&raw.scrollOffset?vec(raw.scrollOffset):v2(-t.p.x,t.p.y));
+                t.p=v(scroll.horizontal?-clamp(offset.x,0,cw-w):0,scroll.vertical?clamp(offset.y,0,ch-h):0);
+                e.pendingScroll=null;e.scrolled=true;
+            }
+        }
+        place(c.root,panel.draw,width,height,0,0,1,0,0,true);
+    }
+    function refresh(){
+        for(const panel of panels){
+            const c=panel.document,visible=!!(c.$enabled&&S.active(c.$node));
+            if(visible&&panel.dirty)layout(panel);
+            else if(visible&&!c.space&&S.doc.display&&panel.draw){
+                const camera=S.map[S.doc.camera];
+                if(camera){
+                    const w=S.world(camera);
+                    panel.draw.p=add(w.p,rotate(w.q,v(0,0,camera.projection.near+.25)));
+                    panel.draw.q=copy(w.q);
+                }
+            }
+            if(panel.draw&&panel.shown!==visible)S.enable(panel.draw,visible);
+            panel.shown=visible;
+        }
+    }
+    function read(e,k){
+        const style=e.style,raw=e.raw;
+        if(style[k]!==undefined)return style[k];
+        if(k==='backgroundColor'||k==='color')return color(...(k==='color'?raw.color||white:raw.background||clear));
+        if(k==='backgroundImage')return raw.graphic||null;
+        if(k==='opacity')return raw.opacity??1;
+        if(k==='fontSize')return raw.fontSize||16;
+        if(k==='width'||k==='height')return e.bounds[k];
+        if(k==='left'||k==='top')return e.local?.[k==='left'?'x':'y']||0;
+        if(k==='flexGrow')return raw.grow||0;
+        if(k==='flexDirection')return raw.direction||0;
+        return raw[k]??0;
+    }
+    function write(e,k,value){
+        const old=read(e,k),t=e.raw.transition;
+        if(value?.keyword===1){delete e.style[k];dirty(e);return}
+        if(t&&typeof old==='number'&&typeof value==='number'&&old!==value){
+            const index=t.keys.findIndex(p=>p===k||p==='all');
+            const duration=t.times[index%t.times.length]||0;
+            if(index>=0&&duration>0){
+                for(const item of animations)if(item.e===e&&item.k===k)animations.delete(item);
+                animations.add({e,k,old,value,start:S.time.unscaledTime+(t.delays[index%t.delays.length]||0),duration,easing:t.easing[index%t.easing.length]});
+                return;
+            }
+        }
+        e.style[k]=value;dirty(e);
+    }
+    function schedule(e,fn){
+        const item={e,fn,at:S.time.unscaledTime,active:true};scheduled.add(item);return item;
+    }
+    function tick(){
+        const now=S.time.unscaledTime;
+        for(const item of Array.from(scheduled)){
+            if(!item.active||item.at>now||!item.e.panel?.shown)continue;
+            if((item.end!=null&&now>=item.end)||(item.until&&S.broadcast(item.until,[]))){item.active=false;scheduled.delete(item);continue}
+            if(item.interval!=null)item.at=now+item.interval;else{item.active=false;scheduled.delete(item)}
+            S.broadcast(item.fn,[{now:now*1000,deltaTime:S.time.unscaledDeltaTime*1000}]);
+        }
+        for(const item of Array.from(animations)){
+            const {e,k,old,value,start,duration,easing}=item,progress=clamp((now-start)/duration);
+            const t=easing==='EaseIn'?progress**2:easing==='EaseOut'?1-(1-progress)**2:
+                easing==='Linear'?progress:progress*progress*(3-2*progress);
+            e.style[k]=M.mix(old,value,t);dirty(e);
+            if(progress>=1){animations.delete(item);emit(e,'TransitionEnd',{stylePropertyNames:[k],elapsedTime:duration},true)}
+        }
+        refresh();
+    }
+    // A plain UIDocument has no authored hand rig. Show an aim ring on
+    // the panel and originate the beam at measured fingertips, never at
+    // a synthetic shoulder or an untracked hand.
+    const cursors=[],authored=S.doc.nodes.some(n=>n.livePointer||n.interactor);
+    function feedback(){
+        if(!S.spatial||authored||!S.doc.toolkit.reticle)return;
+        for(let i=1;i<=2;i++){
+            const input=S.spatial.slots[i],slot=S.ui.slots[i];
+            let cursor=cursors[i],point=null,panel=null;
+            if(input.Tracked&&!input.Canceled){
+                if(slot.hit?.n?.element){point=slot.hit.point;panel=slot.hit.n.element.panel}
+                else for(const screen of panels){
+                    if(!screen.shown)continue;
+                    const filter=screen.document.space&&S.doc.panelInput;
+                    if(filter&&(!filter.enabled||!(filter.layers&(1<<screen.document.$node.layer))))continue;
+                    const draw=S.world(screen.draw),normal=rotate(draw.q,v(0,0,1)),ray=input.Ray;
+                    const den=M.dot(normal,ray.direction);
+                    if(den<=.00001)continue;
+                    const distance=M.dot(normal,sub(draw.p,ray.origin))/den;
+                    if(distance<=0||filter&&distance>filter.range)continue;
+                    const hit=add(ray.origin,scale(ray.direction,distance));
+                    const at=S.project(screen.draw,hit,true);
+                    if(Math.abs(at.x)>.5*screen.width||Math.abs(at.y)>.5*screen.height)continue;
+                    point=hit;panel=screen;break;
+                }
+            }
+            if(!point||!panel?.shown){
+                if(cursor){S.enable(cursor.ring,false);S.enable(cursor.beam,false)}
+                continue;
+            }
+            if(!cursor){
+                const make=(name,mesh,order)=>S.makeNode({name,generated:true,order,tag:'Untagged',parts:[{...rawPart(),mesh}]});
+                cursor=cursors[i]={ring:make('Panel aim '+i,S.doc.toolkit.reticle,29600),beam:make('Panel beam '+i,unit.mesh,29599)};
+            }
+            const {ring,beam}=cursor,scaleFactor=100/S.doc.scale;
+            const pressed=slot.poke||!!slot.capture,over=!!slot.hover;
+            const tint=pressed?color(1,.87,.26):slot.direct?color(.41,.83,1):over?color(.35,1,.76):color(.94,.96,1,.83);
+            const diameter=(pressed?.007:over?.012:.009)*scaleFactor;
+            ring.p=point;ring.q=S.world(panel.draw).q;ring.s=v(diameter,diameter,1);ring.parts[0].color=tint;S.enable(ring,true);
+            const tip=S.spatial.pose(i,10)?.position,thumb=S.spatial.pose(i,5)?.position;
+            if(slot.direct||!tip){S.enable(beam,false);continue}
+            const start=thumb?scale(add(tip,thumb),.5):tip,dir=sub(point,start),distance=M.len(dir);
+            const toView=sub(vec(S.doc.origin),start),normal=M.cross(dir,M.cross(toView,dir));
+            if(distance<.018*scaleFactor||M.len(normal)<1e-8){S.enable(beam,false);continue}
+            beam.p=scale(add(start,point),.5);beam.q=M.look(scale(normal,-1),dir);
+            beam.s=v(.0014*scaleFactor,distance,1);
+            beam.parts[0].color=color(tint.r,tint.g,tint.b,over?.68:.4);S.enable(beam,true);
+        }
+    }
+    function bounds(e){
+        const r={...e.bounds};
+        for(let p=e.parent;p;p=p.parent)if(p.body){r.x+=p.body.p.x;r.y-=p.body.p.y}
+        return r;
+    }
+    function coords(e,value,direction){
+        const t=bounds(e),x=value.x+direction*t.x,y=value.y+direction*t.y;
+        return value.width===undefined?v2(x,y):{x,y,width:value.width,height:value.height};
+    }
+    function findAt(panel,pos){
+        let found=null;
+        visit(panel.root,e=>{
+            const r=bounds(e);
+            for(let q=e.parent;q;q=q.parent)if(q.body){
+                const v=bounds(q);
+                if(pos.x<v.x||pos.y<v.y||pos.x>v.x+v.width||pos.y>v.y+v.height)return;
+            }
+            if(!e.ignore&&e.node&&S.active(e.node)&&pos.x>=r.x&&pos.x<r.x+r.width&&pos.y>=r.y&&pos.y<r.y+r.height)found=e;
+        });
+        return found;
+    }
+    function events(e,event,fn,remove=false){
+        const handlers=e.handlers[event]||(e.handlers[event]=[]);
+        if(remove){
+            const index=handlers.findIndex(entry=>fn.id===entry.id&&fn.receiver===entry.receiver);
+            if(index!==-1)handlers.splice(index,1);
+        }else if(!handlers.some(entry=>entry.id===fn.id&&entry.receiver===fn.receiver))handlers.push(fn);
+        if(e.node&&!e.node.control&&opts(e)){
+            S.dispose(e.node);
+            visit(e,z=>{z.node=z.knob=z.track=null});
+        }
+        dirty(e);
+    }
+    function call(type,name,target,args,generic,param){
+        const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
+        const set=value=>{if(target?.$ref)S.write(target,value);return value};
+        if(kind==='UIDocument'){
+            if(name==='get_rootVisualElement')return x.root;
+            if(name==='get_panelSettings')return x.settings;
+            if(name==='get_visualTreeAsset')return x.asset;
+            if(name==='get_sortingOrder')return x.order;
+            if(name==='set_sortingOrder'){x.order=a;x.panel.dirty=true;return}
+            const space=x.space;
+            if(get){
+                if(k==='worldSpaceSize')return v2(space?.width||x.panel.width,space?.height||x.panel.height);
+                if(k==='worldSpaceSizeMode')return space?.mode||0;
+                if(k==='pivot')return space?.pivot||0;
+            }
+            if(!space)return;
+            if(k==='worldSpaceSize'){space.width=a.x;space.height=a.y}
+            if(k==='worldSpaceSizeMode')space.mode=a;
+            if(k==='pivot')space.pivot=a;
+            const layout=x.$node.raw.document.layout||x.asset?.layout;
+            x.panel.width=(space.mode&&space.width)||layout?.width||x.panel.width;
+            x.panel.height=(space.mode&&space.height)||layout?.height||x.panel.height;
+            x.panel.dirty=true;return;
+        }
+        if(kind==='PanelSettings'){
+            if(get)return k==='referenceResolution'?vec(x.resolution):x[k];
+            if(k==='match'&&x.match!==a){
+                x.match=clamp(a);
+                for(const panel of panels)if(panel.document.settings===x)panel.dirty=true;
+            }
+            return;
+        }
+        if(kind==='VisualTreeAsset'){
+            const tree=template(x);
+            if(a?.children){for(const child of tree.children.slice())insert(a,child,a.children.length);return}
+            return tree;
+        }
+        if(kind==='UQueryExtensions'){
+            const result=query(a,generic,b,c);
+            return name==='Q'?result[0]||null:{result};
+        }
+        if(kind.startsWith('UQuery')){
+            const list=x.result;
+            if(name==='ToList'){if(a){for(const item of list)a.push(item);return}return list.slice()}
+            if(name==='Build')return x;
+            if(name==='ForEach'){for(const item of list)S.broadcast(a,[item]);return}
+            return list[name==='AtIndex'?a:name==='Last'?list.length-1:0]||null;
+        }
+        if(kind==='IStyle'||kind==='IResolvedStyle'){
+            const owner=x.$owner;
+            if(get){
+                const value=read(owner,k);
+                if(kind==='IResolvedStyle')return copy(value);
+                return {$style:true,value:copy(value),keyword:value?.keyword||0};
+            }
+            return write(owner,k,a?.$style?a.keyword?{keyword:a.keyword}:a.value:a);
+        }
+        if(kind==='Length'){
+            if(name==='Percent')return {value:a,unit:1};
+            if(name==='.ctor'||name==='op_Implicit')return set({$type:type,value:a,unit:b||0});
+            if(get)return x[k];
+            x[k]=a;return;
+        }
+        if(kind==='Translate'||kind==='Scale'){
+            if(name==='.ctor')return set(kind==='Scale'?{$type:type,value:copy(a)}:{$type:type,x:a,y:b,z:c||0});
+            return copy(x[k]);
+        }
+        if(kind==='Background')return get?x[k]:{[name==='FromSprite'?'sprite':'texture']:a};
+        if(kind==='StylePropertyName')return name==='ToString'?String(x):
+            name.startsWith('op_')&&name!=='op_Implicit'?+((a===b)===(name==='op_Equality')):set(a);
+        if(kind.startsWith('Style')){
+            if(name==='.ctor'||name==='op_Implicit'){
+                const keyword=param===api+'StyleKeyword';
+                return set({$style:true,value:keyword?null:kind==='StyleScale'&&a?.value?a.value:a,keyword:keyword?a:0});
+            }
+            if(name==='op_Equality'||name==='op_Inequality')return +((a.value===b.value&&a.keyword===b.keyword)===(name==='op_Equality'));
+            if(get)return copy(x[k]);
+            x[k]=copy(a);return;
+        }
+        if(kind==='ITransform'){
+            const e=x.$owner,field=k==='scale'?'scaling':k;
+            if(get)return copy(e[field]);
+            e[field]=copy(a);dirty(e);return;
+        }
+        if(kind==='IPanel')return name==='Pick'?findAt(x,a):x.root;
+        if(kind==='RuntimePanelUtils'){
+            const xy=name==='ScreenToPanel'?b:S.call('Camera','WorldToScreenPoint',c,[b]);
+            return v2(xy.x*a.width/S.call('Screen','get_width',null,[]),xy.y*a.height/S.call('Screen','get_height',null,[]));
+        }
+        if(kind==='VisualElementExtensions'||kind==='VisualElementTransformExtensions'){
+            if(name==='StretchToParentSize'){write(a,'width',{value:100,unit:1});write(a,'height',{value:100,unit:1});return}
+            if(name==='AddManipulator'||name==='RemoveManipulator')return events(a,'Click',b.callback,name==='RemoveManipulator');
+            if(name==='ChangeCoordinatesTo')return coords(b,coords(a,c,1),-1);
+            return coords(a,b,name==='WorldToLocal'?-1:1);
+        }
+        if(kind==='Clickable')return {callback:a};
+        if(kind==='INotifyValueChangedExtensions'){events(a,'Change',b,name.startsWith('Unregister'));return 1}
+        if(kind==='EventCallback`1'){
+            if(name==='.ctor')return {id:b,receiver:a,args:1};
+            return S.broadcast(x,args);
+        }
+        if(kind==='CallbackEventHandler')return events(x,key(generic),a,name==='UnregisterCallback');
+        if(kind==='EventBase'||kind==='ChangeEvent`1'||kind==='TransitionEventBase`1'){
+            if(get)return x[k];
+            x.stopped=true;x.immediate=name==='StopImmediatePropagation';return;
+        }
+        if(kind==='IVisualElementScheduler')return schedule(x,a);
+        if(kind==='IVisualElementScheduledItem'){
+            const now=S.time.unscaledTime;
+            switch(name){
+                case 'Pause':x.active=false;scheduled.delete(x);return;
+                case 'Resume':x.active=true;x.at=now;scheduled.add(x);return;
+                case 'get_isActive':return +x.active;
+                case 'Every':x.interval=a*.001;break;
+                case 'ForDuration':x.end=now+a*.001;break;
+                case 'Until':x.until=a;break;
+                case 'ExecuteLater':case 'StartingIn':x.at=now+a*.001;x.active=true;scheduled.add(x);break;
+            }
+            return x;
+        }
+        if(name==='.ctor'){
+            const e=element({type});
+            if(kind==='ScrollView')e.mode=a??0;
+            if(kind==='Button'&&a)e.clicked=a;
+            if(kind==='Label')e.text=a||'';
+            if(kind==='Slider'||kind==='SliderInt'){
+                const i=typeof a==='string'||a===null?1:0;
+                e.low=args[i]??0;e.high=args[i+1]??10;e.value=e.low;
+            }
+            if(kind==='DropdownField'){
+                const i=args.findIndex(Array.isArray);
+                if(i!==-1){e.choices=args[i];e.index=typeof args[i+1]==='number'?args[i+1]:e.choices.indexOf(args[i+1]);e.value=e.choices[e.index]||''}
+            }
+            return e;
+        }
+        switch(name){
+            case 'get_style':return x.style;
+            case 'get_resolvedStyle':return x.resolved;
+            case 'get_transform':return x.transform;
+            case 'get_parent':return x.parent;
+            case 'get_panel':return x.panel;
+            case 'get_contentContainer':case 'get_schedule':return x;
+            case 'get_childCount':return x.children.length;
+            case 'get_Item':case 'ElementAt':return S.at(x.children,a);
+            case 'IndexOf':return x.children.indexOf(a);
+            case 'Children':return x.children.slice();
+            case 'Contains':return +inTree(x,a);
+            case 'Add':return insert(x,a,x.children.length);
+            case 'Insert':return insert(x,b,a);
+            case 'Remove':if(a.parent===x)remove(a);return;
+            case 'RemoveAt':return remove(S.at(x.children,a));
+            case 'RemoveFromHierarchy':return remove(x);
+            case 'Clear':for(const child of x.children.slice())remove(child);return;
+            case 'BringToFront':case 'SendToBack':
+                if(x.parent){
+                    const siblings=x.parent.children;siblings.splice(siblings.indexOf(x),1);
+                    if(name==='BringToFront')siblings.push(x);else siblings.unshift(x);dirty(x);
+                }
+                return;
+            case 'get_enabledSelf':return +x.enabled;
+            case 'get_enabledInHierarchy':return +enabled(x);
+            case 'SetEnabled':x.enabled=!!a;dirty(x);return;
+            case 'get_layout':return copy(x.local||x.bounds);
+            case 'get_worldBound':return bounds(x);
+            case 'get_mode':return x.mode??x.raw.mode??0;
+            case 'set_mode':x.mode=a;dirty(x);return;
+            case 'get_scrollOffset':return x.pendingScroll?copy(x.pendingScroll):x.body?v2(-x.body.p.x,x.body.p.y):vec(x.raw.scrollOffset||[0,0]);
+            case 'set_scrollOffset':x.pendingScroll=copy(a);dirty(x);return;
+            case 'ScrollTo':{
+                if(!inTree(x,a))throw S.exception('ScrollTo needs a child of this view');
+                if(!x.body||!a.node)return;
+                const child=bounds(a),view=bounds(x);
+                const axis=(start,size,beg,length)=>start<beg?start-beg:Math.max(0,start+size-beg-length);
+                x.pendingScroll=v2(-x.body.p.x+axis(child.x,child.width,view.x,view.width),
+                    x.body.p.y+axis(child.y,child.height,view.y,view.height));
+                dirty(x);return;
+            }
+            case 'get_contentRect':case 'get_localBound':return {...x.bounds,x:0,y:0};
+            case 'get_visible':return +!read(x,'visibility');
+            case 'set_visible':return write(x,'visibility',+!a);
+            case 'get_pickingMode':return +x.ignore;
+            case 'set_pickingMode':x.ignore=!!a;if(x.node)x.node.ui.ray=!!x.node.control&&!x.ignore;dirty(x);return;
+            case 'AddToClassList':case 'RemoveFromClassList':case 'ToggleInClassList':case 'EnableInClassList':{
+                const add=name==='AddToClassList'||name==='ToggleInClassList'&&!x.classes.has(a)||name==='EnableInClassList'&&b;
+                if(add)x.classes.add(a);else x.classes.delete(a);
+                dirty(x);return;
+            }
+            case 'ClassListContains':return +x.classes.has(a);
+            case 'ClearClassList':x.classes.clear();dirty(x);return;
+            case 'GetClasses':return Array.from(x.classes);
+            case 'remove_clicked':case 'add_clicked':x.clicked=S.combine(x.clicked,a,name==='remove_clicked');return;
+            case 'get_value':return x.value;
+            case 'set_value':case 'SetValueWithoutNotify':return change(x,a,name==='set_value');
+            case 'get_lowValue':return x.low;
+            case 'get_highValue':return x.high;
+            case 'set_lowValue':case 'set_highValue':x[k==='lowValue'?'low':'high']=a;change(x,x.value,true);dirty(x);return;
+            case 'set_index':return change(x,x.choices[a]??null,true);
+            case 'get_scaleMode':return x.scaleMode??x.raw.scaleMode??2;
+            case 'set_scaleMode':x.scaleMode=a;dirty(x);return;
+            case 'get_tintColor':return x.tint||color(...(x.raw.tint||white));
+            case 'set_tintColor':x.tint=copy(a);dirty(x);return;
+            case 'set_sprite':case 'set_image':x.image=a;dirty(x);return;
+            case 'get_sprite':case 'get_image':return x.image||null;
+        }
+        if(get)return x[k]??null;
+        if(name.startsWith('set_')){x[k]=a;dirty(x);return}
+        throw Error('Missing UI Toolkit binding '+type+'.'+name);
+    }
+    return {attach,hydrate,release,refresh,tick,feedback,pointer,control,call,panels};
+}

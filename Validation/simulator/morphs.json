@@ -1,0 +1,27 @@
+{
+  "label": "morphs",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.morphs",
+  "packageSha256": "02e711cb24ab063dc5771fb29fbf166de1b6574aa7932406c0992fbc75925273",
+  "scriptSha256": "44edb6c2e2c839e873a580c20ad41e25148e45d3108bbb9ef0b51f297347ac55",
+  "packageBytes": 242371,
+  "signatureVerified": true,
+  "meshCount": 4,
+  "triangles": 8,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 4 meshes | 2 methods | NDK",
+    "PolySpecs blend shape weights PASS",
+    "Blend shapes 5292 mesh reads, max 0.0043 mm PASS",
+    "60 frames | 6 objects"
+  ]
+}
