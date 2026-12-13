@@ -4,15 +4,16 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record eight signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record nine signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 30 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
-| [Editor policy](edit-mode.json) | 17 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.7.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
+| [Editor policy](edit-mode.json) | 27 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json) and [Port Shift](simulator/kit-port.json) from three local 0.8.0 tarballs in a separate project. Verified all four signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all nine scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
 | [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
 | [XRI manipulation](simulator/manipulation.json) | Axis changes, simulated haptic request and release. 400 offline comparisons across five rates | Selected transformer operations |
@@ -85,14 +86,34 @@ Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/Build
 
 [Terrain](simulator/terrain.json) compares 1,120 point queries after tile changes, including negative cell coordinates, negative scale, rotated maps, offsets, disabled components and an attached body. [Stencil](stencil.json) compares samples inside, outside and beyond sprite masks. [Motion](simulator/motion.json), [layout](simulator/layout.json), [blend shapes](simulator/morphs.json) and [particle buffers](simulator/drag.json) have separate focused runs.
 
+### Native 3D dynamics
+
+[The CPU comparison](native-physics.json) replays two Unity 6000.2.6f2 captures against the same C++ solver used in the Lens module. All 4,800 positions and rotations agreed within 1 mm and 1° across 120 fixed steps. The [body trace](simulator/rigid.json) and [joint trace](simulator/hinges.json) exercise callbacks, CCD, drives and breaks in Lens Studio. Neither test estimates headset latency.
+
+The native module matched 185 of 185 box corrections within 2 mm and 3° and 1,067 of 1,068 sweep distances within 1 mm. The [random depth trial](simulator/depth.json) checked 4,096 decisions and 2,187 corrections. The [random cast trial](simulator/volume.json) recorded one extra hit on 9,216 sweeps. Retain that exception when comparing versions.
+
+To repeat the native tests, install Clang, Git, CMake and matching Node headers. Run from the repository root. The script fetches the pinned PhysX revision into a private build directory. A locally installed Node may have its headers elsewhere.
+
+```sh
+headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+python3 Playground/Packages/com.polyspecs.bridge/Native~/build-physics.py .work/ps-physics \
+  --targets host --node-include "$headers"
+node tools/compare-native.mjs
+node --test tests/native-physics.test.mjs tests/port.test.mjs
+```
+
+Run `PolySpecs.Measurements.PortCaptureChecks` in Unity Play Mode. It uses an isolated physics scene with the original game script and collider callbacks. It creates one fresh crane for each timed release. Copy the reviewed `Playground/Builds/Captures/port.json` file to [port-unity.json](port-unity.json). With the native host built, run `node tools/port-motion.mjs --write` to record [240 releases](port-motion.json) from fresh crane scenes. PolySpecs presses Drop through XRI after the same number of fixed steps as Unity’s direct Drop call. The pose comparison uses rigidbody positions and rotations before rendering interpolation. Unity measures the first post-step contact pose. The diagram rounds positions to millimetres for display and the error calculation uses unrounded positions. Each contact stores the path index, one-based dock number and contact X and Y in millimetres. At 2.36 s two docks report contact on the same fixed step. Scoring waits for both callbacks.
+
+Use `--write` on the comparison command only after reviewing new reference captures. Without a host driver, the general test suite skips native replays. The signed Simulator traces and standalone SPKs use the distributed libraries independently.
+
 ### Dynamics, geometry and screen controls
 
 [Physics](physics.json) compares the portable runtime to isolated Unity Edit Mode simulations. Regenerate the summary with `node tools/compare-physics.mjs --write` after running the corresponding [Editor captures](Editor). Use [the manual](../Manual/Physics.md) to inspect the inputs and limitations.
 
 | Trial | Recorded result | Boundary |
 | --- | --- | --- |
-| [Mesh surfaces](simulator/surfaces.json) | 792 ray and 1,188 overlap decisions agree | Deep box correction differed by more than 2 mm or 3° on 50 of 185 hits |
-| [3D sweeps](simulator/sweeps.json) | 1,620 decisions agree. 1,063 of 1,068 distances within 1 mm | Isolated sweeps, no high-speed integration test |
+| [Mesh surfaces](simulator/surfaces.json) | 792 ray and 1,188 overlap decisions agree | Portable box correction differed by more than 2 mm or 3° on 4 of 185 hits |
+| [3D sweeps](simulator/sweeps.json) | 1,620 decisions agree. 1,063 of 1,068 portable distances within 1 mm | Isolated sweeps, no high-speed integration test |
 | [2D casts and slides](simulator/slides.json) | 1,080 cast decisions agree, one hit distance differs by more than 1 mm. 56 wall slides agree within 1 mm | Simple slide geometry |
 | [Joints](simulator/joints.json) and [effectors](simulator/effectors.json) | 1,900 and 840 recorded poses within 1 mm and 1° | Purpose-built mechanisms |
 | [Mutable meshes](simulator/meshes.json) | Copies, shared assets, generated geometry and custom collider shapes | Dynamic triangles, selected channels |

@@ -3,8 +3,8 @@
   "runner": "Generated Bridge.js, offline replay, 60 Hz",
   "unity": "6000.2.6f2",
   "methods": 271,
-  "packageBytes": 8739457,
-  "sha256": "1c63a2a22c886f1fa832ccc1d2fe6c23d398e8258669085ec87a108824db59da",
+  "packageBytes": 8850448,
+  "sha256": "b7aff0ef975a5d8b38ff360cabbe0cc2b53d572b70d774bb2eedf447ddeede43",
   "audio": false,
   "signatureVerified": true,
   "rows": [

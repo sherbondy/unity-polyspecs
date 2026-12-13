@@ -122,6 +122,13 @@ function polySweeps(M,S,G,all,matches){
     function single(a,b,d,max,inward=false){
         const span=interval(a,b,d,max);
         if(!span)return null;
+        // The CPU R-tree can choose a farther triangle on a shared seam.
+        // Use the analytic closest feature for round shapes on concave
+        // targets, and native sweeps for convex geometry and swept boxes.
+        if(!inward&&S.physics.world3D&&(!a.round||!b.surface||b.surface.model.convex)){
+            const hit=S.physics.world3D.sweep(a,b,d,max);
+            if(hit!==undefined)return hit;
+        }
         if(!b.surface||b.surface.model.convex)return convexCast(a,b,d,span);
         const half=scale(d,(span.hi-span.lo)*.5);
         const area={center:at(a.center,d,(span.lo+span.hi)*.5),

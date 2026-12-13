@@ -1,0 +1,6 @@
+# Unity serializes an empty YAML value with a space after the colon.
+# Preserve generated asset bytes, including inputs to starter fingerprints.
+Playground/**/*.asset whitespace=-blank-at-eol
+Playground/**/*.mat whitespace=-blank-at-eol
+Playground/**/*.meta whitespace=-blank-at-eol
+Playground/**/*.unity whitespace=-blank-at-eol

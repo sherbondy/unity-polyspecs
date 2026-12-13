@@ -227,7 +227,7 @@ namespace PolySpecs.Editor
                 }
             }
             FinishTemplates();
-            if(Standalone)SelectSolver2D();
+            if(Standalone){SelectSolver2D();SelectSolver3D();}
             SceneData(scene);
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
@@ -538,7 +538,7 @@ namespace PolySpecs.Editor
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
-                if(c is Terrain||c is Joint||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
+                if(c is Terrain||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
                 // Preserve authored button subclasses (including their own
                 // EventSystem overrides). The uGUI layer owns the base state.
@@ -601,7 +601,10 @@ namespace PolySpecs.Editor
         void PhysicsState(JObject n,GameObject go,string path)
         {
             if(go.TryGetComponent<Rigidbody>(out var b))
-                n["body"]=new JObject{{"mass",b.mass},{"maxAngularVelocity",b.maxAngularVelocity},{"kinematic",b.isKinematic},{"detect",b.detectCollisions},{"continuous",b.collisionDetectionMode!=CollisionDetectionMode.Discrete},{"gravity",b.useGravity?1:0},{"drag",b.linearDamping},{"angularDrag",b.angularDamping},{"constraints",(int)b.constraints}};
+            {
+                n["body"]=Body3D(b);
+                if(Standalone)CaptureJoints(n,b,path);
+            }
             else if(go.TryGetComponent<Rigidbody2D>(out var b2))
             {
                 n["body"]=new JObject{{"mass",b2.mass},{"kinematic",b2.bodyType!=RigidbodyType2D.Dynamic},{"bodyType",(int)b2.bodyType},{"simulated",b2.simulated},{"continuous",b2.collisionDetectionMode==CollisionDetectionMode2D.Continuous},{"gravity",b2.gravityScale},{"drag",b2.linearDamping},{"angularDrag",b2.angularDamping},{"d2",true},{"constraints",(int)b2.constraints}};
@@ -619,6 +622,7 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
+                SurfaceSettings(shape,c);
                 if(c is MeshCollider surface)MeshSurface(shape,surface,path);
                 if(c is CapsuleCollider capsule)shape["capsule"]=capsule.direction;
                 if(c is CharacterController controller){
@@ -693,6 +697,7 @@ namespace PolySpecs.Editor
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};
+            if(o is PhysicsMaterial contact)return ContactMaterial(contact);
             if(o is PhysicsMaterial2D physicsMaterial)return ContactMaterial(physicsMaterial);
             if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
             if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
@@ -710,6 +715,8 @@ namespace PolySpecs.Editor
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o.GetType().FullName=="PolySpecs.XR.SpecsGesture")
                 token["$gesture"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
+            if(o is Joint joint3D)
+                token["$joint3D"]=Array.IndexOf(go.GetComponents<Joint>(),joint3D);
             if(o is Joint2D joint)
                 token["$joint"]=Array.IndexOf(go.GetComponents<Joint2D>(),joint);
             if(o is Collider||o is Collider2D)

@@ -35,7 +35,7 @@ function polyGeometry(M,S){
             for(let i=0;i<3;i++)h=add(h,abs(scale(axis[i],half[keys[i]])));
         }
         if(d2)h.z=1;
-        const bnd={source,d2,axis,half,center,h,round,r,span,a,b,dir,min:sub(center,h),max:add(center,h)};
+        const bnd={source,d2,rotation:rot,axis,half,center,h,round,r,span,a,b,dir,min:sub(center,h),max:add(center,h)};
         return source.surface===undefined?bnd:surfaces.bind(bnd,w);
     }
     function sphere(center,r,d2=false){

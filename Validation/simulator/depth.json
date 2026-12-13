@@ -1,0 +1,26 @@
+{
+  "label": "depth",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.surfaces",
+  "packageSha256": "c8eab15b8fce8a069d80d8a8cd1ca8efb233d729345610a4bfb90a296d2af451",
+  "scriptSha256": "5a9c0f5f96121da5915b6511b9352d825c24eedea18023613d659b687302d084",
+  "packageBytes": 1826890,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2348176,
+  "objects": 8,
+  "scripts": 2,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 0 meshes | 2 methods | NDK | PhysX 4.1.2",
+    "60 frames | 8 objects",
+    "4096 decisions, 2187 corrections within 2 mm and 3 degrees PASS"
+  ]
+}

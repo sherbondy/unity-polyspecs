@@ -1,0 +1,27 @@
+{
+  "label": "port-trace",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.port",
+  "packageSha256": "4c7ad7dc065a66c15c80a85d4e3c12ad0c5f1c2d91118d2a64b86ab21250bf47",
+  "scriptSha256": "e7080733addeee6e32d29c79725ee345263eb350ae1e8cb455a6389953fd57a8",
+  "packageBytes": 1476557,
+  "signatureVerified": true,
+  "meshCount": 11,
+  "triangles": 2128,
+  "textures": 1,
+  "nativeBytes": 2348176,
+  "objects": 105,
+  "scripts": 6,
+  "methods": 32,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Port Shift ready | 105 objects | 3 meshes | 32 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 105 objects",
+    "Port Shift ray miss, 3 dock contacts, poke reset PASS"
+  ]
+}

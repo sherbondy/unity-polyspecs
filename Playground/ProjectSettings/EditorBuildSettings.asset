@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Beacon Atlas/Beacon Atlas.unity
     guid: 19c4cdad415f3400585c7c8c4ff473b8
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Port Shift/Port Shift.unity
+    guid: 46c19ac81a8f9482b8d1939f2e4aefdb
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -87,7 +87,10 @@ namespace PolySpecs.Editor
                 var key=ia<ib?(ia,ib):(ib,ia);
                 if(!pairs.TryGetValue(key,out var first)){pairs[key]=(index,edge);return;}
                 var f=faces[first.index];var e=positions[opposite]-positions[f.a];
-                if(Vector3.Dot(f.normal,e)< -1e-6f*e.magnitude)return;
+                // Ignore nearly coplanar seams when choosing a separating
+                // edge. The threshold is an angle in the unscaled mesh.
+                float alignment=Vector3.Dot(f.normal,faces[index].normal);
+                if(alignment<-.999f||alignment<Mathf.Cos(.1f)&&Vector3.Dot(f.normal,e)< -1e-6f*e.magnitude)return;
                 flags[index]&=~(1<<edge);flags[first.index]&=~(1<<first.edge);
             }
             for(int i=0;i<faces.Length;i++){
@@ -131,9 +134,16 @@ namespace PolySpecs.Editor
                 faces=Hull(points);
                 var remap=Enumerable.Repeat(-1,points.Length).ToArray();
                 var compact=new List<Vector3>();
-                int Map(int i){if(remap[i]<0){remap[i]=compact.Count;compact.Add(points[i]);}return remap[i];}
+                // A convex support query can tie on several vertices. Keep
+                // source order when compacting so native cooking breaks
+                // those ties the same way as the original MeshCollider.
+                foreach(var f in faces)remap[f.a]=remap[f.b]=remap[f.c]=0;
+                for(int i=0;i<points.Length;i++){
+                    if(remap[i]<0)continue;
+                    remap[i]=compact.Count;compact.Add(points[i]);
+                }
                 for(int k=0;k<faces.Count;k++){
-                    var f=faces[k];f.a=Map(f.a);f.b=Map(f.b);f.c=Map(f.c);faces[k]=f;
+                    var f=faces[k];f.a=remap[f.a];f.b=remap[f.b];f.c=remap[f.c];faces[k]=f;
                 }
                 points=compact.ToArray();
             }

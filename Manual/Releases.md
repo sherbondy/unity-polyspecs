@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.8.0 · Native 3D physics and Port Shift
+
+**When upgrading**, install matching versions of the three packages. The default Adaptive setting now adds PhysX to selected standalone games. Check package size, initial overlaps, reset logic and any code that relies on collision order. Use Lens Studio **Simulator** for joints. The regular preview pane can show only the layout when native code is unavailable.
+
+- Added native rigid bodies, materials, compound colliders, continuous collision detection, fixed, hinge, spring, character and configurable joints, drives and break events. Added interpolated render poses for 3D and 2D bodies.
+- Added [Port Shift](Physics.md#time-a-crane-release), the ninth Arcade sample. Release cargo from a moving crane using either a ray or a direct poke. The game scores actual dock contacts.
+- Improved 3D penetration, sweeps and collider queries. The [3D comparison](Physics.md#what-changes-with-physx) includes all 4,800 recorded body poses, numerical tolerances and a corner case that still produces an extra hit.
+- Fixed V-sign recognition after slow frames. Unity and the Lens start counting a hold from the first matching pose and ignore the interval before the gesture appeared.
+- Added PS315, PS316 and PS317 diagnostics and standalone third-party notices. The [feature matrix](Compatibility.md) covers solver boundaries. Physical performance of the new solver still needs measurement.
+
 ## 0.7.0 · Physics and touchable panels
 
 [Compare a cast](Physics.md#compare-a-cast), [touch a 2D panel](Panels.md#put-the-panel-within-reach) or inspect [94 Unity physics scenes](Physics.md#what-happened-on-unity-s-own-examples). Rebuild the scene after upgrading all three packages. **Adaptive** can include the larger Box2D module and change contact behavior. Rerun movement and package-size checks.

@@ -68,7 +68,7 @@ function polyInteraction(M,S){
         }
         for(const data of raw.gestures||[]){
             const c=init(n,Object.assign({type:'PolySpecs.XR.SpecsGesture'},data));
-            c.elapsed=0;c.recognized=false;
+            c.elapsed=c.missed=0;c.recognized=c.pending=false;
             (n.gestures||(n.gestures=[])).push(c);gestures.push(c);
         }
     }
@@ -619,15 +619,17 @@ function polyInteraction(M,S){
     function updateGesture(g){
         const c=g.config;
         const on=live(g)&&matchesNow(g);
-        if(!on&&!g.recognized&&g.elapsed>0&&live(g)&&S.spatial.tracked(c.source)){
+        if(!on&&!g.recognized&&g.pending&&live(g)&&S.spatial.tracked(c.source)){
             g.missed=(g.missed||0)+S.time.unscaledDeltaTime;
             if(g.missed<=(c.dropout||0))return;
         }
-        g.missed=0;
-        if(on===g.recognized){g.elapsed=0;return}
-        g.elapsed+=S.time.unscaledDeltaTime;
+        if(on===g.recognized){g.pending=false;g.elapsed=g.missed=0;return}
+        // Only consecutive observations contribute time. Never count a
+        // stalled frame preceding the pose or a paused dropout interval.
+        if(g.pending&&!g.missed)g.elapsed+=S.time.unscaledDeltaTime;
+        g.pending=true;g.missed=0;
         if(live(g)&&S.spatial.tracked(c.source)&&g.elapsed<(on?c.hold:c.release))return;
-        g.recognized=on;g.elapsed=0;emit(g,on?'entered':'exited');
+        g.pending=false;g.recognized=on;g.elapsed=0;emit(g,on?'entered':'exited');
     }
     function addHandComponent(n,type){
         if(n.components[type])throw Error('Duplicate hand driver '+type);
@@ -725,7 +727,7 @@ function polyInteraction(M,S){
         }
         for(const g of n.gestures||[])if(!component||component===g){
             if(g.recognized){g.recognized=false;emit(g,'exited')}
-            g.elapsed=g.missed=0;
+            g.pending=false;g.elapsed=g.missed=0;
         }
     }
     function dispose(n){

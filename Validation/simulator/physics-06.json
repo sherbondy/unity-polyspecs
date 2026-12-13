@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.dynamics6",
-  "packageSha256": "006055f4055b27c0aefad9140e26003ede08ee61b34868a96ed6c9cd491b9ca8",
-  "scriptSha256": "0773f63164c01d4c9fce9315bd8dbf814f7e78dd9c2710fd60079166234ca2f5",
-  "packageBytes": 640758,
+  "packageSha256": "3fb4437e1b37c3e6847ba1f48f49a09632fb21cb1a1e2ea88b4d0ebf6a3d4437",
+  "scriptSha256": "f9e66df1555e66d6a8c157517da3b12a5a96666187efc8796ffd01d05c496ba3",
+  "packageBytes": 655218,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -23,7 +23,7 @@
   "checkpoints": [
     "SurfaceEffector2D_Speed ready | 201 objects | 1 meshes | 18 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 21 objects",
+    "60 frames | 23 objects",
     "8 scenes | 480 frames | 0 controls | physics catalog PASS"
   ]
 }

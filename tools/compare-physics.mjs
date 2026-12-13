@@ -2,7 +2,7 @@
 // aggregate errors only. A match on hit identity says nothing about normals.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {polyMath,play} from './runtime.mjs';
+import {polyMath,play,loadExample} from './runtime.mjs';
 
 const {vec,v2,q,add,sub,len,dot,clamp}=polyMath();
 const read=key=>JSON.parse(readFileSync(new URL('../Validation/Fixtures/'+key+'/reference.json',import.meta.url),'utf8'));
@@ -20,9 +20,19 @@ function comparison(got,want,row){
     if(dot(got.normal,vec(want.normal))>=Math.cos(Math.PI/60))row.normalsWithin3deg++;
     if('matchingTriangles' in row&&got.triangleIndex===(want.triangle??want.tri))row.matchingTriangles++;
 }
-function casts(){
+function queryScene(name,native){
+    const scene=loadExample('../Validation/Fixtures/'+name);
+    if(native)scene.doc.world3D??={};
+    return play(null,new Map(),{native},scene);
+}
+export function casts(native){
+    const {state:s}=queryScene('sweeps',native);
+    try{return sweptQueries(s)}
+    finally{s.physics.world3D?.close()}
+}
+function sweptQueries(s){
     const sweeps=read('sweeps');
-    const {state:s}=play('../Validation/Fixtures/sweeps'),H=s.physics.sweeps;
+    const H=s.physics.sweeps;
     const result={sphere:count(),capsule:count(),box:count()};
     for(const r of sweeps.rows){
         const o=vec(r.o),d=vec(r.d),t=vec(r.delta);
@@ -35,9 +45,14 @@ function casts(){
     }
     return result;
 }
-function surfaces(){
+export function surfaces(native){
+    const app=queryScene('surfaces',native);
+    try{return surfaceQueries(app)}
+    finally{app.state.physics.world3D?.close()}
+}
+function surfaceQueries(app){
     const {rows,queries}=read('surfaces');
-    const app=play('../Validation/Fixtures/surfaces'),s=app.state,P=s.physics,probe=app.script('SurfaceProbe');
+    const s=app.state,P=s.physics,probe=app.script('SurfaceProbe');
     const ray=count(),mask=1<<27;
     for(const {o,d,hit,label,reverse} of rows){
         s.doc.queriesHitBackfaces=reverse;

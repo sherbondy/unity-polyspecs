@@ -1,0 +1,131 @@
+#include "world.hpp"
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <vector>
+
+#define CHECK(condition) do {if(!(condition)){std::fprintf(stderr,"FAIL: %s line %d\n",#condition,__LINE__);std::abort();}} while(false)
+namespace {
+using Vec=std::vector<float>;
+std::span<std::uint8_t> bytes(Vec& x) {
+    return {reinterpret_cast<std::uint8_t*>(x.data()),x.size()*sizeof(float)};
+}
+struct Driver {
+    ps::World world;
+    Vec out=Vec(256);
+    int run(Vec input) {return world.execute(bytes(input),bytes(out));}
+};
+void queries() {
+    Driver a,b;
+    CHECK(a.run({0})==1 && a.out[0]==412);
+    CHECK(b.run({0})==1 && b.out[0]==412);
+    CHECK(a.run({})==-1);
+    CHECK(a.run({1.7f})==-1);
+    CHECK(a.run({8e7f})==-1);
+    CHECK(a.run({std::numeric_limits<float>::quiet_NaN()})==-1);
+    CHECK(a.run({1,1,4,3,1})<0);
+    CHECK(a.run({1,1,4,3,1, -1,0,-1, 0,0,1, 1,0,-1, 0,1,3})<0);
+    Vec tri={1,1,4,3,1, -1,0,-1, 0,0,1, 1,0,-1, 0,1,2};
+    Vec body={2, 2,0,.35f,0,0,0,0,1,.5f,0,0,0, 4,0,0,0,0,0,0,1,1,1,1,1};
+    CHECK(a.run(tri)==0 && a.run(tri)<0);
+    CHECK(a.run(body)==5 && a.out[0]==1 && std::abs(a.out[1]-.15f)<1e-5f && a.out[3]>.999f);
+    CHECK(b.run(body)==-4);
+    CHECK(b.run(tri)==0 && a.run({99})==0 && b.run(body)==5 && a.run(body)==-4);
+    body[3]=2;
+    CHECK(b.run(body)==5 && b.out[0]==0);
+    body[8]=0;
+    CHECK(b.run(body)==-1);
+    CHECK(b.run({3,1,0,0,0,0,0,0,1,.5f,.25f,.2f,0,1,0,0})==3 && b.out[0]==.5f);
+    b.out.clear();
+    CHECK(b.run({0})==-2);
+    CHECK(b.run({99})==0);
+}
+Vec actor(float id,float type,float y,float mass=1) {
+    return {11,id,type, 0,y,0,0,0,0,1, 0,1,0, 0,.05f,1e7f,12,10,.005f,6,1,
+        mass,0,0,0,0,1,1,1,0,0,0,1};
+}
+Vec sphere(float id,float owner,float r,float trigger=0) {
+    return {12,id,owner,trigger, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+        2,0,0,0,0,0,0,1,r,0,0,0};
+}
+void dynamics() {
+    Driver d;
+    Vec tick={20,.02f,0,-9.81f,0,0};
+    CHECK(d.run(tick)==-1);
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})<0);
+    CHECK(d.run(actor(1,1,.75f,2))==0);
+    CHECK(d.run(actor(2,0,0))==0);
+    CHECK(d.run(sphere(1,1,.2f))==0&&d.run(sphere(2,2,.25f))==0);
+    CHECK(d.run(sphere(3,99,.5f))==-4);
+    CHECK(d.run({16,1})==10&&std::abs(d.out[3]-.032f)<1e-5f);
+    // A truncated or overlong packet cannot apply its initial impulse.
+    CHECK(d.run({20,.02f,0,-9.81f,0,1,1,256,1,0})<0);
+    CHECK(d.run({20,.02f,0,-9.81f,0,1,1,256,1,0,0,0})<0);
+    d.out.resize(27);CHECK(d.run(tick)==-2);
+    d.out.resize(256);
+    CHECK(d.run(tick)==28&&d.out[0]==1&&d.out[3]==1);
+    CHECK(d.out[4]==0&&d.out[5]<.75f&&d.out[5]>.746f&&d.out[11]==0);
+    bool landed=false;
+    for(int i=0;i<60;i++){
+        CHECK(d.run(tick)==28);
+        if(d.out[1]>0){
+            CHECK(d.run({21})==13);
+            if(d.out[2]==0){
+                CHECK(std::abs(d.out[7])>.999f&&std::abs(d.out[10])>1);
+                landed=true;
+            }
+        }
+    }
+    CHECK(landed);
+    CHECK(d.run({15,2,1,1})==0);
+    for(int i=0;i<30;i++)CHECK(d.run(tick)==28);
+    // Reset filtering need not wake an already sleeping actor.
+    CHECK(d.run({20,.02f,0,-9.81f,0,1,1,32})==28);
+    for(int i=0;i<30;i++)CHECK(d.run(tick)==28);
+    CHECK(d.out[5]<0);
+    CHECK(d.run({15,1,2,0})==0);
+    CHECK(d.run({13,2})==0&&d.run({14,1})==0&&d.run({14,2})==0);
+    CHECK(d.run(tick)==3&&d.out[0]==0);
+    CHECK(d.run({99})==0&&d.run({99})==0);
+}
+void joints() {
+    Driver d;
+    Vec j={30,7,1,3,0,0,-1,-1,1,1,0,0,0,0,0,0,1,0,1,0,0,0,0,1};
+    Vec tick={20,.02f,0,-9.81f,0,0};
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    CHECK(d.run(j)==-4);
+    CHECK(d.run(actor(3,1,1))==0&&d.run(sphere(5,3,.1f))==0);
+    CHECK(d.run(j)==0);
+    Vec truncated=j;truncated[2]=4;
+    CHECK(d.run(truncated)==-1);
+    CHECK(d.run(tick)==28&&std::abs(d.out[5]-1)<.0001f);
+    CHECK(d.run({32})==9&&d.out[0]==7&&std::abs(d.out[2]-9.81f)<.001f);
+    j[6]=1;
+    CHECK(d.run(j)==0&&d.run(tick)==28&&d.out[2]==1);
+    CHECK(d.run({21})==1&&d.out[0]==7);
+    j[6]=-1;
+    CHECK(d.run(j)==0&&d.run({32})==9);
+    CHECK(d.run({14,3})==0&&d.run({32})==0);
+    CHECK(d.run({31,7})==0&&d.run(tick)==3);
+}
+void sweeps(){
+    Driver d;
+    Vec packet={4, 2,0,0,0,0,0,0,1,.25f,0,0,0, 1,0,0,2,0,0,0,1,.5f,.25f,.25f,0,
+                0,0,1,4,0};
+    CHECK(d.run(packet)==9&&d.out[0]==1&&std::abs(d.out[1]-1.5f)<.0001f&&d.out[7]<-.9999f);
+    packet[27]=2;CHECK(d.run(packet)<0);
+    packet[27]=1;packet[16]=.2f;
+    CHECK(d.run(packet)==9&&d.out[0]==2&&d.out[1]==0);
+    packet[0]=5;packet.resize(25);
+    CHECK(d.run(packet)==1&&d.out[0]==1);
+    packet[16]=2;CHECK(d.run(packet)==1&&d.out[0]==0);
+}
+}
+int main() {
+    queries();sweeps();dynamics();joints();queries();
+    return 0;
+}

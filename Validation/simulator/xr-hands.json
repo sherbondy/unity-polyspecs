@@ -4,14 +4,14 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.hands",
-  "packageSha256": "8579b5b10a2758658bab20f0425cc86371bc7dd7887373d4f2eedcaa31d21a55",
-  "scriptSha256": "8372ec458f51d92d468d3953fafaac7df4847a05c7b304fb7f39c9fa9e64bc3e",
-  "packageBytes": 5121703,
+  "packageSha256": "bffe18f5b2d6ee507cef248f589b2abdc9d5811e199f0e1b75db058f056c2550",
+  "scriptSha256": "bf7341d4f63651dc51122344ea1f262ca81f43ff132dc85809a04f66a12a91de",
+  "packageBytes": 6186377,
   "signatureVerified": true,
   "meshCount": 157,
   "triangles": 116782,
   "textures": 20,
-  "nativeBytes": 21792,
+  "nativeBytes": 2348176,
   "objects": 926,
   "scripts": 118,
   "methods": 245,
@@ -73,7 +73,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "HandsDemoScene ready | 926 objects | 92 meshes | 245 methods | NDK | 1 runtime objects",
+    "HandsDemoScene ready | 926 objects | 92 meshes | 245 methods | NDK | PhysX 4.1.2 | 1 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 1085 objects"
   ]

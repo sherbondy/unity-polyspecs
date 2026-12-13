@@ -12,6 +12,17 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
+    /// <summary>Standalone three-dimensional physics solver policy.</summary>
+    public enum PhysicsBackend3D
+    {
+        /// <summary>Use native PhysX for dynamic scenes and detailed surface queries when enabled.</summary>
+        Adaptive,
+        /// <summary>Require the full native 3D solver.</summary>
+        PhysX,
+        /// <summary>Use the portable contact solver, with no native physics dependency.</summary>
+        Compact
+    }
+
     /// <summary>Standalone two-dimensional physics solver policy.</summary>
     public enum PhysicsBackend2D
     {
@@ -43,6 +54,8 @@ namespace PolySpecs.Editor
         public bool native = true;
         /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
         public PhysicsBackend2D physics2D;
+        /// <summary>Select native PhysX or compact 3D simulation.</summary>
+        public PhysicsBackend3D physics3D;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
@@ -58,7 +71,7 @@ namespace PolySpecs.Editor
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.7.0";
+        public string version = "0.8.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";
@@ -94,6 +107,8 @@ namespace PolySpecs.Editor
     public sealed class BuildReport
     {
         public string scene, mode, unity, packageId, sha256, signingKeySha256;
+        /// <summary>Whether the generated project includes the native PhysX solver.</summary>
+        public bool physX;
         public bool debug, signatureVerified;
         public int textureLimit, attempts;
         public long payloadBytes, nativeBytes;

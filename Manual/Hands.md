@@ -53,7 +53,7 @@ A full hand exposes 26 XR Hands pose slots. The palm and four non-thumb metacarp
 
 In Orbit Foundry, hold up your **right** index and middle fingers with the ring and little fingers folded. The thumb is free. The hold indicator fills for 0.21 s. Once recognized it toggles **Show paths**, the same action as pressing the 3D button. A dotted path identifies each planet’s matching socket. Open your hand for at least 0.25 s before repeating. A V toggles the guides once and never places a planet.
 
-The sample counts bending at the knuckles and pauses a pending hold for up to 75 ms of classification dropouts. Full loss resets the gesture. Check the cue below the game if a finger is hidden. For custom gestures choose **PolySpecs / Custom Gesture**, assign the source, extended and curled masks, pinch range, distance tests and timing. An assigned XR Hand Shape or XR Hand Pose replaces the masks. Pose orientation uses the tracking origin, camera and optional target.
+The sample counts bending at the knuckles and pauses a pending hold for up to 75 ms of classification dropouts. The first matching observation starts the timer. Only consecutive matches add time, with a maximum of 100 ms per frame. Time spent in a classification dropout does not count. A zero-second hold fires immediately. Full tracking loss resets the gesture. Check the cue below the game if a finger is hidden. For custom gestures choose **PolySpecs / Custom Gesture**, assign the source, extended and curled masks, pinch range, distance tests and timing. An assigned XR Hand Shape or XR Hand Pose replaces the masks. Pose orientation uses the tracking origin, camera and optional target.
 
 ## Poke a Canvas
 

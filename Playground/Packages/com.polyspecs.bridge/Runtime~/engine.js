@@ -50,6 +50,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical});
     const physics=polyPhysics(M,S);
+    const materials3D=(doc.materials3D||[]).map(physics.surfaceMaterial);
     const materials2D=(doc.materials2D||[]).map(physics.material);
     S.physics=physics;
     if(doc.queries2D)S.queries2D=polyQueries2D(M,S);
@@ -80,6 +81,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function step(){if(--budget<0)throw Error('C# instruction budget exceeded')}
     function run(id,args) {
+        if(adapter.layoutOnly)return;
         if(id==null||!program[id])throw Error('Unknown C# method '+id);
         if(depth>=96)throw Error('Recursion limit');
         depth++;
@@ -148,6 +150,12 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
         if(type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
+        if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
+        if(type==='JointLimits')return {$type:type,$struct:true,min:0,max:0,bounciness:0,bounceMinVelocity:0,contactDistance:0};
+        if(type==='JointSpring')return {$type:type,$struct:true,spring:0,damper:0,targetPosition:0};
+        if(type==='SoftJointLimit')return {$type:type,$struct:true,limit:0,bounciness:0,contactDistance:0};
+        if(type==='SoftJointLimitSpring')return {$type:type,$struct:true,spring:0,damper:0};
+        if(type==='JointDrive')return {$type:type,$struct:true,positionSpring:0,positionDamper:0,maximumForce:0,useAcceleration:0};
         if(type==='JointMotor2D')return {$type:type,$struct:true,motorSpeed:0,maxMotorTorque:0};
         if(type==='JointAngleLimits2D'||type==='JointTranslationLimits2D')return {$type:type,$struct:true,min:0,max:0};
         if(type==='JointSuspension2D')return {$type:type,$struct:true,frequency:0,dampingRatio:0,angle:0};
@@ -200,7 +208,7 @@ function polyScene(doc,program,adapter={},native=null) {
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
     function matches(obj,type){return type==='System.IDisposable'&&obj.$enumerator||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
-    function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
+    function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
         return table&&own(table,key)?table[key]:String(key);
@@ -307,10 +315,12 @@ function polyScene(doc,program,adapter={},native=null) {
             const node=map[remap&&remap[value.$id]||value.$id];
             if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
             if(value.$gesture!==undefined&&node&&node.gestures)return node.gestures[value.$gesture]||null;
+            if(value.$joint3D!==undefined)return node?.joints3D?.[value.$joint3D]||null;
             if(value.$joint!==undefined)return node?.joints2D?.[value.$joint]||null;
             if(value.$shape!==undefined&&node&&node.shapes&&node.shapes[value.$shape])return node.shapes[value.$shape].component;
             return component(node,value.kind);
         }
+        if(value.$physicsMaterial!==undefined)return materials3D[value.$physicsMaterial];
         if(value.$physicsMaterial2D!==undefined)return materials2D[value.$physicsMaterial2D];
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
@@ -453,6 +463,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='TMPro.TextMeshProUGUI'||type==='TMPro.TextMeshPro')type='TMPro.TMP_Text';
         if(type==='CharacterController')return n.character||null;
         if(n.effectors2D&&type==='Effector2D')return n.effectors2D.find(c=>c.$type.endsWith('Effector2D'))||null;
+        if(n.joints3D&&type?.endsWith('Joint'))return n.joints3D.find(j=>physics.joints3D.matches(j,type))||null;
         if(n.joints2D&&type?.endsWith('Joint2D'))return n.joints2D.find(j=>physics.planar.joints.matches(j,type))||null;
         if(n.shapes&&type&&type.includes('Collider')){
             const hit=n.shapes.find(c=>c.kind===type||(c.d2?'Collider2D':'Collider')===type);
@@ -472,9 +483,10 @@ function polyScene(doc,program,adapter={},native=null) {
     function addShape(n,raw){
         physical.add(n);
         const list=n.shapes||(n.shapes=[]);
-        const value=Object.assign({enabled:true,trigger:false,bounce:0},raw,{index:list.length,
+        const value=Object.assign({enabled:true,trigger:false,bounce:0},raw,{index:n.nextShape??list.length,
             center:vec(raw.center||[0,0,0]),size:vec(raw.size||[1,1,1])});
-        if(value.material2D)value.material2D=decode(value.material2D);
+        if(value.material3D&&!value.material3D.$type)value.material3D=decode(value.material3D);
+        if(value.material2D&&!value.material2D.$type)value.material2D=decode(value.material2D);
         value.kind=raw.kind||(raw.d2?(raw.sphere?'CircleCollider2D':raw.capsule!==undefined?'CapsuleCollider2D':'BoxCollider2D'):
             raw.sphere?'SphereCollider':raw.capsule!==undefined?'CapsuleCollider':'BoxCollider');
         const c=value.component=Object.create(null);
@@ -485,6 +497,7 @@ function polyScene(doc,program,adapter={},native=null) {
             for(const [key,initial] of Object.entries({slopeLimit:45,stepOffset:.3,skinWidth:.08,minMoveDistance:0,
                 enableOverlapRecovery:true,detectCollisions:true}))if(value[key]===undefined)value[key]=initial;
         }
+        n.nextShape=value.index+1;
         list.push(value);
         return c;
     }
@@ -551,8 +564,13 @@ function polyScene(doc,program,adapter={},native=null) {
             n.body=Object.assign({velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0},raw.body);
             if(n.body.material2D)n.body.material2D=decode(n.body.material2D);
             if(n.body.initialVelocity)n.body.velocity=v(...n.body.initialVelocity);
+            if(n.body.initialAngular)n.body.angular=vec(n.body.initialAngular);
+            if(n.body.inertiaRotation)n.body.inertiaRotation=vec(n.body.inertiaRotation);
+            if(n.body.inertia&&!n.body.d2)n.body.inertia=vec(n.body.inertia);
             if(n.body.initialSpin)n.body.angular.z=n.body.initialSpin*M.rad;
             if(n.body.com)n.body.com=vec(n.body.com);
+            if(n.body.interpolation)physics.track(n);
+            if(raw.joints3D)for(const joint of raw.joints3D)physics.joints3D.attach(n,joint);
             if(raw.joints2D&&physics.planar)for(const joint of raw.joints2D)physics.planar.joints.attach(n,joint);
         }
         if(raw.effectors2D)for(const entry of raw.effectors2D)physics.planar.fields.attach(n,entry);
@@ -578,6 +596,7 @@ function polyScene(doc,program,adapter={},native=null) {
         return n;
     }
     function hydrate(n,remap) {
+        if(n.joints3D)physics.joints3D.hydrate(n,remap);
         if(n.joints2D)physics.planar.joints.hydrate(n,remap);
         n.scripts.forEach((script,i)=>{
             invoke(script,'$init');
@@ -628,6 +647,17 @@ function polyScene(doc,program,adapter={},native=null) {
                 raw.sprite=n.sprite?n.sprite.index:-1;raw.flipX=n.flipX;raw.flipY=n.flipY;
                 if(n.spriteRig)raw.spriteRig=Object.assign({},n.spriteRig,{enabled:n.components['U2D.Animation.SpriteSkin'].$enabled});
             }
+            if(n.body&&!n.body.d2){
+                // Clone the live settings, including bodies added from C#.
+                // Unity instantiates a new actor without queued forces or a
+                // connection to the original actor's centre-of-mass storage.
+                const b=n.body,body={...b};
+                for(const name of ['velocity','angular','forces','motionPosition','motionRotation','sleepChange','sleeping',
+                    'initialVelocity','initialAngular'])delete body[name];
+                for(const name of ['com','inertia','inertiaRotation'])if(b[name])body[name]=ar(b[name]);
+                raw.body=body;
+            }else if(!n.body)delete raw.body;
+            if(n.joints3D)raw.joints3D=physics.joints3D.snapshot(n);
             if(n.effectors2D)raw.effectors2D=physics.planar.fields.snapshot(n);
             if(n.shapes)raw.shapes=n.shapes.filter(c=>!c.panelCollider).map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
@@ -651,6 +681,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(args[0]&&args[0].x!==undefined){move(root,args[0]);turn(root,args[1])}
         else if(!parent||args[1]){const w=world(original);move(root,w.p);turn(root,w.q)}
         if(configure)configure(root);
+        if(physics.joints3D)for(const n of created)if(n.joints3D)for(const c of n.joints3D)physics.joints3D.calibrate(c);
         activateGroup(created);
         return root;
     }
@@ -742,6 +773,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.layout&&n.ui)S.layout.mark(map[n.parent]);
         if(S.ui)S.ui.dispose(n);
         if(S.spriteMasks)S.spriteMasks.dispose(n);
+        if(n.joints3D)for(const c of n.joints3D)physics.joints3D.remove(c);
         if(n.effectors2D)for(const c of n.effectors2D)physics.planar.fields.remove(c);
         if(n.drawMesh)S.meshes.release(n);
         S.visual.release(n);
@@ -753,7 +785,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(slot.Captured?.$node===n)slot.Captured=null;
         }
         visible.delete(n);hidden.delete(n);
-        physical.delete(n);clips.delete(n);animated.delete(n);
+        physical.delete(n);physics.smooth.delete(n);clips.delete(n);animated.delete(n);
         for(const s of n.scripts){
             if(s.$order)ordered--;
             scripted.delete(s);scripted.sorted=null;
@@ -880,7 +912,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
     }
     function tick(dt) {
-        if(paused||!Number.isFinite(dt)||dt<0)return;
+        if(adapter.layoutOnly||paused||!Number.isFinite(dt)||dt<0)return;
         budget=workLimit;
         time.frameCount++;
         if(S.scenes)S.scenes.tick();
@@ -937,6 +969,7 @@ function polyScene(doc,program,adapter={},native=null) {
             resume('fixed');
         }
         time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
+        if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
         phase('Update');
         resume('update');
@@ -961,7 +994,10 @@ function polyScene(doc,program,adapter={},native=null) {
         alignScreens();
         if(S.toolkit){S.toolkit.refresh();S.toolkit.feedback()}
         if(S.ui)S.ui.refresh();
-        if(adapter.sync)adapter.sync(S);
+        if(adapter.sync){
+            if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
+            else adapter.sync(S);
+        }
         S.lastWork=workLimit-budget;
         if(restarting&&adapter.restart)adapter.restart();
     }

@@ -1,0 +1,118 @@
+{
+  "source": "Unity Edit Mode and PolySpecs native CPU replay",
+  "sdk": "PhysX 4.1.2",
+  "host": "darwin arm64",
+  "scope": "Synthetic scenes. Positions in mm, angles in degrees, velocity in m/s, angular velocity in rad/s and motor speed in degrees/s.",
+  "fixtures": {
+    "rigid": "905b4e7e443c8250a1cfea1281a3d5ee98e34399bf2e97efca3578ee9d8b1dbd",
+    "hinges": "29f294b43d037c71439e3e4bc4fbf761a19d981647a28c41793e7ff80bc70a65",
+    "surfaces": "b9b141a7d2b058667b14a553b656af37f44c5ee0657085a411bd0808a8949a94",
+    "sweeps": "a2b162e79905f11f98cbda0647f23fed02ef3931ed403e0898916d6ede718749"
+  },
+  "rigid": {
+    "unity": "6000.2.6f2",
+    "fixedTimeStep": 0.0199999921,
+    "bodies": 18,
+    "steps": 120,
+    "samples": 2160,
+    "within1mmAnd1deg": 2160,
+    "maxPositionErrorMm": 0.003782,
+    "maxAngleErrorDegrees": 0.001477,
+    "maxVelocityError": 0,
+    "maxAngularVelocityError": 0.000023,
+    "firstMiss": null,
+    "checks": 18
+  },
+  "hinges": {
+    "unity": "6000.2.6f2",
+    "fixedTimeStep": 0.0199999921,
+    "bodies": 22,
+    "steps": 120,
+    "samples": 2640,
+    "within1mmAnd1deg": 2640,
+    "maxPositionErrorMm": 0.019288,
+    "maxAngleErrorDegrees": 0.002393,
+    "maxVelocityError": 0.000135,
+    "maxAngularVelocityError": 0.000104,
+    "firstMiss": null,
+    "maxMotorAngleError": 0.00642,
+    "maxMotorSpeedError": 0.00007,
+    "maxForceError": 0.000056,
+    "maxTorqueError": 0,
+    "checks": 12
+  },
+  "ray": {
+    "samples": 792,
+    "matches": 792,
+    "hits": 504,
+    "distancesWithin1mm": 504,
+    "maxDistanceErrorMm": 0.003425,
+    "pointsWithin5mm": 504,
+    "normalsWithin3deg": 504,
+    "matchingTriangles": 504
+  },
+  "overlaps": {
+    "sphere": {
+      "samples": 396,
+      "matches": 396
+    },
+    "capsule": {
+      "samples": 396,
+      "matches": 396
+    },
+    "box": {
+      "samples": 396,
+      "matches": 396
+    }
+  },
+  "penetration": {
+    "sphere": {
+      "samples": 396,
+      "matches": 396,
+      "hits": 128,
+      "maxDepthErrorMm": 0.022656,
+      "maxAngleErrorDegrees": 0.180742,
+      "within2mmAnd3deg": 128
+    },
+    "box": {
+      "samples": 396,
+      "matches": 396,
+      "hits": 185,
+      "maxDepthErrorMm": 0.000182,
+      "maxAngleErrorDegrees": 0.045142,
+      "within2mmAnd3deg": 185
+    }
+  },
+  "sweeps": {
+    "sphere": {
+      "samples": 540,
+      "matches": 540,
+      "hits": 332,
+      "distancesWithin1mm": 332,
+      "maxDistanceErrorMm": 0.005397,
+      "pointsWithin5mm": 332,
+      "normalsWithin3deg": 332,
+      "matchingTriangles": 332
+    },
+    "capsule": {
+      "samples": 540,
+      "matches": 540,
+      "hits": 377,
+      "distancesWithin1mm": 376,
+      "maxDistanceErrorMm": 1.091088,
+      "pointsWithin5mm": 376,
+      "normalsWithin3deg": 376,
+      "matchingTriangles": 376
+    },
+    "box": {
+      "samples": 540,
+      "matches": 540,
+      "hits": 359,
+      "distancesWithin1mm": 359,
+      "maxDistanceErrorMm": 0.002742,
+      "pointsWithin5mm": 359,
+      "normalsWithin3deg": 359,
+      "matchingTriangles": 359
+    }
+  }
+}

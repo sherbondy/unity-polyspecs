@@ -96,7 +96,33 @@ try{
     if(report.Failed)return new{report.issues,verified};
     File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{verified,rows,queries}));
     File.WriteAllText("Builds/latest-surfaces.txt",dir);
-    return new{dir,report.Failed,report.methods,report.issues};
+    // Exercise rotated contacts in the translated behaviour as well as
+    // the host comparison. Keep the large pose stream in the private build.
+    var sweep=new GameObject("Rotated contact checks").AddComponent<DepthProbe>();
+    sweep.targets=new[]{floor,flipped,solid,resized};
+    sweep.box=box;sweep.perTarget=1024;
+    int count=sweep.perTarget*sweep.targets.Length,hits=0;
+    sweep.positions=new Vector3[count];sweep.rotations=new Quaternion[count];
+    sweep.normals=new Vector3[count];sweep.depths=new float[count];
+    var random=new System.Random(37971);
+    float F(float low,float high)=>(float)(low+random.NextDouble()*(high-low));
+    for(int i=0;i<count;i++){
+        var target=sweep.targets[i/sweep.perTarget];var t=target.transform;
+        float x=F(-1.15f,1.15f),z=F(-1.15f,1.15f);
+        float h=target.convex?F(-.82f,.8f):.19f*x+.13f*z+F(-.04f,.23f);
+        sweep.positions[i]=t.TransformPoint(x,h,z);
+        sweep.rotations[i]=Quaternion.Euler(F(-90,90),F(-180,180),F(-90,90));
+        bool touch=Physics.ComputePenetration(box,sweep.positions[i],sweep.rotations[i],target,
+            t.position,t.rotation,out sweep.normals[i],out sweep.depths[i]);
+        if(!touch)sweep.depths[i]=-1;
+        else hits++;
+    }
+    var depthDir=Path.GetFullPath("Builds/Tests/depth-"+Guid.NewGuid().ToString("N"));
+    opts.physics3D=PhysicsBackend3D.PhysX;
+    opts.extension=Path.GetFullPath("../Validation/Interop/DepthTrace.js");
+    var depthReport=LensBuild.Build(depthDir,opts);
+    if(!depthReport.Failed)File.WriteAllText("Builds/latest-depth.txt",depthDir);
+    return new{dir,depthDir,hits,report.Failed,report.methods,report.issues,depthReport.physX,depthReport.packageBytes,depthIssues=depthReport.issues};
 }finally{
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(trial,true);

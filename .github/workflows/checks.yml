@@ -32,3 +32,27 @@ jobs:
       - run: cmake -S Playground/Packages/com.polyspecs.bridge/Native~ -B .work/native
       - run: cmake --build .work/native
       - run: ctest --test-dir .work/native --output-on-failure
+
+  physx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compile the pinned CPU solver and run the packet tests
+        run: |
+          headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+          test -f "$headers/node_api.h"
+          python3 Playground/Packages/com.polyspecs.bridge/Native~/build-physics.py .work/ps-physics --targets host --jobs 3 --node-include "$headers"
+          test -f .work/ps-physics/host/world_driver.node
+      - name: Replay the Unity physics captures
+        run: |
+          node tools/compare-native.mjs
+          node --test tests/native-physics.test.mjs

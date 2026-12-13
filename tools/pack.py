@@ -17,6 +17,10 @@ REQUIRED = {
     "bridge":["Editor/LensBuild.cs", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
               "Lens~/PolySpecs.esproj", "Lens~/Assets/Stage.scene", "Lens~/Assets/Stage.scene.meta",
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
+              "Native~/prebuilt/physx/libpolyspecs.so", "Native~/prebuilt/physx/libpolyspecs.dylib",
+              "Native~/world.cpp", "Native~/world.hpp", "Native~/joint.inl", "Native~/build-physics.py",
+              "Native~/physx-sdk/CMakeLists.txt", "Native~/world-tests.cpp", "Native~/node-driver.cpp",
+              "Tools~/physx-LICENSE.txt", "Editor/Dynamics3D.cs", "Editor/Joints3D.cs", "Runtime~/world3D.js", "Runtime~/joints3D.js",
               "Tools~/verify.cjs", "Tools~/relay.cjs", "Tools~/ws-LICENSE.txt", "Tools~/lan.js",
               "Tools~/noble-ciphers-LICENSE.txt", "Tools~/noble-hashes-LICENSE.txt", "Runtime~/handshapes.js",
               "Runtime~/lines.js", "Runtime~/xrRig.js", "Runtime~/liveHands.js", "Runtime~/live.js", "Runtime~/liveKeyboard.js", "Editor/LiveKeyboard.cs",
@@ -31,7 +35,7 @@ REQUIRED = {
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs"],
-    "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs"]
+    "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs","Editor/PortBuilder.cs","Runtime/PortCargo.cs","Runtime/PortShift.cs"]
 }
 
 def pack(key, target, versions):

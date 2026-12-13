@@ -1,0 +1,26 @@
+{
+  "label": "rigid",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.rigid",
+  "packageSha256": "771dbeaa6de70616b01e29ed9482c5485a19b2ad0f20649cdbcb62a24b593c2a",
+  "scriptSha256": "3c2def52e0424fb2022b59f398210377dd0d4027d4acd81149c50f719940d6f1",
+  "packageBytes": 1333126,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2348176,
+  "objects": 29,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 29 objects | 0 meshes | 7 methods | NDK | PhysX 4.1.2",
+    "60 frames | 29 objects",
+    "18 rigid body, CCD and callback checks PASS"
+  ]
+}

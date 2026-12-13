@@ -39,9 +39,9 @@
       "samples": 396,
       "matches": 396,
       "hits": 185,
-      "maxDepthErrorMm": 60.7221,
-      "maxAngleErrorDegrees": 74.5234,
-      "within2mmAnd3deg": 135
+      "maxDepthErrorMm": 52.0952,
+      "maxAngleErrorDegrees": 65.4144,
+      "within2mmAnd3deg": 181
     }
   },
   "sweeps": {

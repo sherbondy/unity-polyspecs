@@ -1,4 +1,4 @@
-"""Package the eight reviewed Unity scenes and the exact released UPM source.
+"""Package the reviewed Unity scenes and the exact released UPM source.
 
 Do not publish a developer checkout, manager caches or a private player.
 The scene and settings fingerprints are checked before every public build.

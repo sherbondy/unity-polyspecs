@@ -724,6 +724,11 @@
           "signature": "PhysicsBackend2D physics2D"
         },
         {
+          "name": "physics3D",
+          "kind": "Field",
+          "signature": "PhysicsBackend3D physics3D"
+        },
+        {
           "name": "screenControls",
           "kind": "Field",
           "signature": "ScreenControls screenControls"
@@ -851,6 +856,11 @@
           "name": "payloadBytes",
           "kind": "Field",
           "signature": "long payloadBytes"
+        },
+        {
+          "name": "physX",
+          "kind": "Field",
+          "signature": "bool physX"
         },
         {
           "name": "scene",
@@ -983,6 +993,30 @@
           "name": "Compact",
           "kind": "Value",
           "signature": "Compact = 2"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "PhysicsBackend3D",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Adaptive",
+          "kind": "Value",
+          "signature": "Adaptive = 0"
+        },
+        {
+          "name": "Compact",
+          "kind": "Value",
+          "signature": "Compact = 2"
+        },
+        {
+          "name": "PhysX",
+          "kind": "Value",
+          "signature": "PhysX = 1"
         }
       ]
     },
@@ -3044,6 +3078,176 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "PortCargo",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "crane",
+          "kind": "Field",
+          "signature": "PortShift crane"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "PortShift",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Drop",
+          "kind": "Method",
+          "signature": "void Drop()"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "aligned",
+          "kind": "Field",
+          "signature": "bool aligned"
+        },
+        {
+          "name": "arrow",
+          "kind": "Field",
+          "signature": "Renderer arrow"
+        },
+        {
+          "name": "attempts",
+          "kind": "Field",
+          "signature": "int attempts"
+        },
+        {
+          "name": "button",
+          "kind": "Field",
+          "signature": "TextMesh button"
+        },
+        {
+          "name": "caption",
+          "kind": "Field",
+          "signature": "TextMesh caption"
+        },
+        {
+          "name": "cargo",
+          "kind": "Field",
+          "signature": "Rigidbody cargo"
+        },
+        {
+          "name": "clack",
+          "kind": "Field",
+          "signature": "AudioClip clack"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "count",
+          "kind": "Field",
+          "signature": "int count"
+        },
+        {
+          "name": "delivered",
+          "kind": "Field",
+          "signature": "GameObject[] delivered"
+        },
+        {
+          "name": "docks",
+          "kind": "Field",
+          "signature": "Collider[] docks"
+        },
+        {
+          "name": "falling",
+          "kind": "Field",
+          "signature": "bool falling"
+        },
+        {
+          "name": "foot",
+          "kind": "Field",
+          "signature": "Renderer foot"
+        },
+        {
+          "name": "guide",
+          "kind": "Field",
+          "signature": "Transform guide"
+        },
+        {
+          "name": "hinge",
+          "kind": "Field",
+          "signature": "HingeJoint hinge"
+        },
+        {
+          "name": "land",
+          "kind": "Field",
+          "signature": "AudioClip land"
+        },
+        {
+          "name": "markers",
+          "kind": "Field",
+          "signature": "GameObject[] markers"
+        },
+        {
+          "name": "output",
+          "kind": "Field",
+          "signature": "AudioSource output"
+        },
+        {
+          "name": "pendant",
+          "kind": "Field",
+          "signature": "Rigidbody pendant"
+        },
+        {
+          "name": "ready",
+          "kind": "Field",
+          "signature": "Material ready"
+        },
+        {
+          "name": "release",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable release"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "slip",
+          "kind": "Field",
+          "signature": "AudioClip slip"
+        },
+        {
+          "name": "trolley",
+          "kind": "Field",
+          "signature": "Rigidbody trolley"
+        },
+        {
+          "name": "wait",
+          "kind": "Field",
+          "signature": "Material wait"
+        },
+        {
+          "name": "wheel",
+          "kind": "Field",
+          "signature": "Transform wheel"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "PrismRelay",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -3532,6 +3736,11 @@
           "name": "Orbit",
           "kind": "Method",
           "signature": "static string Orbit()"
+        },
+        {
+          "name": "Port",
+          "kind": "Method",
+          "signature": "static string Port()"
         },
         {
           "name": "Post",

@@ -11,6 +11,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     white.control.setPixels(0,0,1,1,new Uint8Array([255,255,255,255]));
     let display=null,lightPass=null,comfort=null,panelShader=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
+    let layoutOnly=false;
     const log=value=>print('[PolySpecs] '+value);
     const pad=typeof polyBluetooth==='function'?polyBluetooth(log):null;
     function haptic(side,amplitude,duration,frequency){
@@ -757,6 +758,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const oldPosition=previous&&previous.getWorldPosition(),oldRotation=previous&&previous.getWorldRotation();
         if(world&&world.ui)world.ui.close();
         if(world?.video)world.video.close();
+        if(world?.physics?.world3D)world.physics.world3D.close();
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);
@@ -780,15 +782,19 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
+        world=polyScene(doc,program,{layoutOnly,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
+        if(layoutOnly){
+            log(doc.name+' | Layout only. Choose Run Simulator to load the native 3D physics library.');
+            failed=false;return world;
+        }
         const generated=world.nodes.length-(world.scenes?.initial.length??doc.nodes.length);
         log(doc.name+' ready | '+doc.nodes.length+' objects | '+Object.keys(meshes).length+' meshes | '+program.length+
-            ' methods | '+(native?'NDK':'portable')+(generated?' | '+generated+' runtime objects':''));
+            ' methods | '+(native?'NDK':'portable')+(world.physics?.world3D?' | PhysX 4.1.2':'')+(generated?' | '+generated+' runtime objects':''));
         failed=false;return world;
     }
     function submit(data){
-        if(!world)return;
+        if(!world||layoutOnly)return;
         if(display?.active()){
             data=display.pointer(data);
             if(!data.cancel){
@@ -866,6 +872,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         disposed=true;if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();
         if(world?.video)world.video.close();
+        if(world?.physics?.world3D)world.physics.world3D.close();
         if(stage&&!isNull(stage))stage.destroy();
     });
     let frames=0,placementFrames=0;
@@ -877,6 +884,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 stage.getTransform().setWorldPosition(viewer.getWorldPosition());
                 stage.getTransform().setWorldRotation(viewer.getWorldRotation());
                 if(placementFrames>0)placementFrames--;
+            }
+            if(layoutOnly){
+                if(world)sync(world);
+                return;
             }
             if(world&&!bridge&&world.doc.xr&&world.doc.xr.trackedCamera!==undefined&&!world.doc.followCamera){
                 const view=world.map[world.doc.camera];
@@ -908,6 +919,24 @@ function polyHost(config,library,tracks,extension,handAssets) {
         catch(error){failed=true;log('FAULT mounting '+error+' '+error.stack);throw error}
     }
     function startScene(){
+        if(config.data?.world3D?.required&&!native?.openPhysics3D){
+            const editor=global.deviceInfoSystem?.isEditor();
+            const banner=child(script.getSceneObject(),'PolySpecs physics status');
+            banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
+            const message=banner.createComponent('Component.Text');
+            message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
+            message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
+            if(!editor){
+                message.text='Native physics unavailable';
+                log('FAULT PhysX module missing. Check the SPECS native libraries.');
+                failed=true;return;
+            }
+            // The ordinary editor panel deliberately leaves NDK assets empty.
+            // Show authoring geometry without advancing scripts or pretending
+            // the portable contact solver can enforce a required constraint.
+            layoutOnly=true;
+            message.text='Layout only   /   Run Simulator for physics';
+        }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
         global.PolySpecs={receive,submit,surface,setController:(side,state)=>world?.actions?.setController(side,state),
@@ -917,6 +946,9 @@ function polyHost(config,library,tracks,extension,handAssets) {
     if(library)library.load().then(module=>{
         if(module.version===1)native=module;
         start();
-    },err=>{log('NDK unavailable, using JS. '+err);start()});
+    },err=>{
+        if(!config.data?.world3D?.required)log('NDK unavailable, using JS. '+err);
+        start();
+    });
     else start();
 }

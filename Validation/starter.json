@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.7.0.zip",
-  "sha256": "c799715c34738d613d206ae543c61080f4e139126da22e324f4d422363c6077f",
-  "bytes": 2549391,
+  "file": "polyspecs-arcade-0.8.0.zip",
+  "sha256": "5471efc3be26c29fe51b5fa5c4f616b2b19433b23691fec1cd54282cd46370c3",
+  "bytes": 4743625,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "source": "Embedded"
     }
   ],
@@ -81,6 +81,14 @@
       "scene": "Beacon Atlas",
       "objects": 170,
       "methods": 30,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Port Shift",
+      "objects": 105,
+      "methods": 32,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

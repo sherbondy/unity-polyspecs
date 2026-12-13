@@ -51,6 +51,46 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezePositionZ,True,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,False,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,False,False,False,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,True,False,True,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,False,True,True,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Compact,True,True,True,False,\"PS316\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,False,True,True,False,\"PS316\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(PhysX,False,False,False,False,\"PS315\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(PhysX,True,False,False,True,null)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SeparatesDisplacementFromAForegroundOverlay",
       "result": "Passed"
     },

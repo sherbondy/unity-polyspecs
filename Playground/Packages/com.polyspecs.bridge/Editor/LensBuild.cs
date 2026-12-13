@@ -30,6 +30,9 @@ namespace PolySpecs.Editor
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
+            if(!Enum.IsDefined(typeof(PhysicsBackend3D),options.physics3D))report.Error("PS306","Build","Unknown 3D physics backend.");
+            if(options.physics3D==PhysicsBackend3D.PhysX&&!options.native&&options.mode==BuildMode.Standalone)
+                report.Error("PS315","Build","PhysX requires the native module. Enable it or select Compact for simple 3D contacts.");
             if(!Enum.IsDefined(typeof(PhysicsBackend2D),options.physics2D))report.Error("PS306","Build","Unknown 2D physics backend.");
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
             if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
@@ -501,6 +504,8 @@ namespace PolySpecs.Editor
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
             if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
+            if(scene?.data["joints3D"]!=null)js.AppendLine(Source("joints3D.js"));
+            if(scene?.data["world3D"]!=null)js.AppendLine(Source("world3D.js"));
             if(scene?.data["world2D"]!=null){
                 js.AppendLine(Source("boxCore.js"));
                 js.AppendLine(Source("joints2D.js"));
@@ -575,6 +580,22 @@ namespace PolySpecs.Editor
             if(live&&options.encryptedLan)js.AppendLine(File.ReadAllText(Path.Combine(source,"Tools~","lan.js")));
             if(live&&options.liveTextInput)js.AppendLine(Source("keyboard.js")).AppendLine(Source("liveKeyboard.js"));
             if(live)js.AppendLine(Source("liveHands.js")).AppendLine(Source("live.js"));
+            // Include notices with the standalone binary and the unbundled
+            // project. Extension scripts can present polyNotices in a credits view.
+            var notices=new StringBuilder("PolySpecs\n").AppendLine(File.ReadAllText(Path.Combine(source,"LICENSE.md")));
+            void IncludeNotice(string name,string label)
+            {
+                notices.AppendLine().AppendLine(label).AppendLine(File.ReadAllText(Path.Combine(source,"Tools~",name+"-LICENSE.txt")));
+            }
+            if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
+            if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
+            if(live&&options.encryptedLan){
+                IncludeNotice("noble-ciphers","@noble/ciphers");
+                IncludeNotice("noble-hashes","@noble/hashes");
+            }
+            var noticeText=notices.ToString().Replace("\r\n","\n");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
+            js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
             string library="null";
             if(options.native)
@@ -583,7 +604,7 @@ namespace PolySpecs.Editor
                 Directory.CreateDirectory(dir);
                 foreach(string file in new[]{"libpolyspecs.so","libpolyspecs.dylib"})
                 {
-                    var src=Path.Combine(source,"Native~","prebuilt",file);
+                    var src=Path.Combine(source,"Native~","prebuilt",scene?.data["world3D"]!=null?"physx":"",file);
                     if(!File.Exists(src)&&file.EndsWith("dylib",StringComparison.Ordinal)&&Application.platform!=RuntimePlatform.OSXEditor)continue;
                     File.Copy(src,Path.Combine(dir,file));
                 }
@@ -646,6 +667,7 @@ namespace PolySpecs.Editor
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);
             opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);
             opts.screenDistance=float.Parse(Option("-polyScreenDistance","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenWidth=float.Parse(Option("-polyScreenWidth","0"),System.Globalization.CultureInfo.InvariantCulture);

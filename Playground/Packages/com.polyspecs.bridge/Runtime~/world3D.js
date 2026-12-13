@@ -1,0 +1,333 @@
+// One typed packet stream for both the Specs native module and host tests.
+// Physics stays in Unity coordinates (metres, seconds, radians). Handedness
+// and centimetre conversion belong exclusively to the Lens presentation.
+function polyWorld3D(M,S,api) {
+    const {v,q,sub,add,scale,rotate,inv,product,qnorm}=M;
+    const execute=S.native.openPhysics3D();
+    const reply=new Float32Array(64);
+    const modelIds=new Map(),faceIds=new Map();
+    const turn=[q(),q(0,0,Math.SQRT1_2,Math.SQRT1_2),q(0,-Math.SQRT1_2,0,Math.SQRT1_2)];
+    const reasons=['','invalid values','short reply','invalid geometry','missing handle','allocation failed',
+        'unsupported operation','simulation failed','capacity exceeded','internal error'];
+    function send(packet,result=reply) {
+        const data=packet instanceof Float32Array?packet:new Float32Array(packet);
+        // CoreJS passes ArrayBuffers across the ABI, not typed array views.
+        const count=execute(data.buffer,result.buffer);
+        if(!(count>=0&&count<=result.length))throw Error('PhysX command '+data[0]+': '+(reasons[-count]||count));
+        return count;
+    }
+    if(send([0])!==1||reply[0]!==412)throw Error('Expected the PolySpecs PhysX 4.1.2 module');
+    function mesh(b) {
+        const {model,w}=b.surface;
+        const reflect=model.convex?[Math.sign(w.s.x),Math.sign(w.s.y),Math.sign(w.s.z)]:[1,1,1];
+        const key=b.source.surface+'/'+reflect.join(',');
+        if(modelIds.has(key))return modelIds.get(key);
+        const {points,indices,convex}=model;
+        const id=modelIds.size+1,n=points.length,t=convex?0:indices.length/4;
+        const data=new Float32Array(5+3*n+3*t);
+        data.set([1,id,convex?5:4,n,t]);
+        let k=5;
+        for(const p of points){
+            data[k++]=p.x*reflect[0];data[k++]=p.y*reflect[1];data[k++]=p.z*reflect[2];
+        }
+        // Undo the editor BVH partition. Preserve the original face order
+        // where possible, including across submeshes.
+        if(t){
+            const order=Array.from({length:t},(_,i)=>i*4).sort((a,b)=>indices[a+3]-indices[b+3]);
+            faceIds.set(id,order.map(i=>indices[i+3]));
+            for(const i of order){data[k++]=indices[i];data[k++]=indices[i+1];data[k++]=indices[i+2]}
+        }
+        send(data);modelIds.set(key,id);return id;
+    }
+    function shape(b,parent=null) {
+        let p=b.center,d=b.rotation||q(),h=b.half,id=0,kind=1;
+        if(b.surface) {
+            const {model,w}=b.surface;
+            id=mesh(b);kind=model.convex?5:4;d=w.q;p=w.p;h=w.s;
+        }else if(b.round) {
+            kind=b.span?3:2;
+            h=v(b.r,b.span||0);
+            if(b.span)d=b.source?.capsule===undefined?M.fromTo(v(1),b.dir):product(d,turn[b.source.capsule]);
+        }
+        if(parent){
+            const rotation=inv(parent.q);
+            p=rotate(rotation,sub(p,parent.p));
+            d=qnorm(product(rotation,d));
+        }
+        return [kind,p.x,p.y,p.z,d.x,d.y,d.z,d.w,h.x,h.y,h.z,id];
+    }
+    function queryable(b){
+        if(b.d2||b.empty)return false;
+        if(b.surface){
+            const a=b.surface.w.s;
+            return Math.min(Math.abs(a.x),Math.abs(a.y),Math.abs(a.z))>=1e-6;
+        }
+        return b.round?b.r>0:Math.min(b.half.x,b.half.y,b.half.z)>0;
+    }
+    function sweep(a,b,d,max){
+        if(!queryable(a)||!queryable(b)||a.surface&&!a.surface.model.convex)return undefined;
+        const target=shape(b);
+        const flags=(S.doc.queriesHitBackfaces?1:0)|(target[0]===4&&!a.round?2:0);
+        const count=send([4,...shape(a),...target,d.x,d.y,d.z,Math.min(max,1e8),flags]);
+        if(!reply[0])return null;
+        if(count!==9)throw Error('Incomplete PhysX sweep');
+        return {initial:reply[0]===2,distance:reply[1],point:vecAt(reply,2),normal:vecAt(reply,5),
+            triangleIndex:reply[8]<0?-1:faceIds.get(target[11])?.[reply[8]]??-1};
+    }
+    function overlap(a,b){
+        if(!queryable(a)||!queryable(b))return undefined;
+        send([5,...shape(a),...shape(b)]);
+        return !!reply[0];
+    }
+    function penetration(a,b) {
+        if(!queryable(a)||!queryable(b)||a.surface&&!a.surface.model.convex&&b.surface&&!b.surface.model.convex)return null;
+        send([2,...shape(a),...shape(b)]);
+        return reply[0]?{penetration:reply[1],normal:v(reply[2],reply[3],reply[4])}:null;
+    }
+    function closest(b,p){
+        if(!queryable(b))return p;
+        send([3,...shape(b),p.x,p.y,p.z]);
+        return v(reply[0],reply[1],reply[2]);
+    }
+    const settings=api.settings;
+    const ids=new WeakMap();
+    function idFor(c){
+        if(!ids.has(c))ids.set(c,++nextShape);
+        return ids.get(c);
+    }
+    const actors=new Map(),index=new Map(),shapes=new Map(),byId=new Map(),pairs=new Map();
+    let threshold=-1;
+    let serial=0,nextShape=0,stamp=0,started=false,simulating=false;
+    let buffer=new Float32Array(64),contacts=new Float32Array(64);
+    const xyz=t=>[t.x,t.y,t.z],xyzw=t=>[t.x,t.y,t.z,t.w];
+    const same=(a,b,k=0,eps=0)=>{
+        if(!a||a.length!==b.length)return false;
+        for(let i=k;i<b.length;i++)if(Math.abs(a[i]-b[i])>eps)return false;
+        return true;
+    };
+    const vecAt=(data,i)=>v(data[i],data[i+1],data[i+2]);
+    const rotAt=(data,i)=>q(data[i],data[i+1],data[i+2],data[i+3]);
+    const equal=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.z===b.z;
+    const samePose=(a,b)=>a===b||a&&equal(a.p,b.p)&&equal(a.q,b.q)&&a.q.w===b.q.w;
+    const limited=n=>Math.max(0,Math.min(n,1e7));
+    function initialize(){
+        const bounce=Math.max(.0001,settings.bounceThreshold);
+        if(started){
+            if(threshold!==bounce){send([17,bounce]);threshold=bounce}
+            return;
+        }
+        threshold=bounce;
+        send([10,...xyz(S.gravity),Math.max(.0001,settings.bounceThreshold??2),settings.flags||0,settings.friction||0]);
+        started=true;
+    }
+    function syncActor(n) {
+        let item=actors.get(n);
+        if(item?.stamp===stamp)return item;
+        const b=n.body&&!n.body.d2?n.body:null;
+        if(item&&item.body!==b){detach(item);item=null}
+        if(!item){
+            item={id:++serial,n,body:b};
+            actors.set(n,item);index.set(item.id,item);
+        }
+        item.stamp=stamp;
+        const w=S.world(n);
+        if(!b&&item.transform===w)return item;
+        const c=b||{};
+        const extra=(c.customCom?1:0)|(c.customInertia?2:0);
+        const attributes=[b?(c.kinematic?2:1):0,c.constraints||0,+!!c.gravity,c.ccd??(c.continuous?1:0),
+            c.drag||0,c.angularDrag||0,limited(c.maxLinearVelocity??1e7),limited(c.maxAngularVelocity??settings.maxAngularVelocity??7),
+            limited(c.depenetration??settings.depenetration??10),c.sleepThreshold??settings.sleepThreshold??.005,
+            c.iterations??settings.iterations??6,c.velocityIterations??settings.velocityIterations??1,
+            c.mass??1,extra,...xyz(c.customCom&&c.com?c.com:v()),...xyz(c.customInertia&&c.inertia?c.inertia:v(1,1,1)),
+            ...xyzw(c.customInertia&&c.inertiaRotation?c.inertiaRotation:q())];
+        if(!b||!same(item.attributes,attributes)){
+            send([11,item.id,attributes[0],...xyz(w.p),...xyzw(w.q),...attributes.slice(1)]);
+            item.attributes=attributes;
+        }
+        if(!b||!item.transform)item.transform=w;
+        return item;
+    }
+    function syncCollider(b) {
+        const c=b.source,n=b.n;
+        if(!queryable(b)||c.detectCollisions===false)return;
+        const a=syncActor(b.owner||n);
+        if(b.surface&&!b.surface.model.convex&&(c.trigger||a.body&&!a.body.kinematic))return;
+        let state=shapes.get(c);
+        if(!state){
+            state={id:idFor(c)};
+            shapes.set(c,state);byId.set(state.id,state);
+        }
+        const m=c.material3D&&!c.material3D.$dead?c.material3D:null;
+        const mask=S.doc.matrix?.[n.layer]??-1;
+        const include=c.include|a.body?.include,exclude=c.exclude|a.body?.exclude;
+        const props=[a.id,+!!c.trigger,n.layer,mask&65535,mask>>>16,a.body?.ccd||0,
+            include&65535,include>>>16,exclude&65535,exclude>>>16,M.clamp(c.priority||0,-16777215,16777215),
+            c.offset3D??settings.contactOffset??.01,
+            m?.staticFriction??.6,m?.dynamicFriction??.6,m?.bounciness??c.bounce??0,m?.frictionCombine||0,m?.bounceCombine||0];
+        const update=!same(state.props,props);
+        const transform=S.world(a.n);
+        if(update||state.b!==b||state.transform!==transform){
+            const pose=shape(b,transform);
+            if(update||!same(state.pose,pose,0,1e-6)){
+                send([12,state.id,...props,...pose]);
+                state.pose=pose;state.props=props;
+            }
+            state.b=b;state.transform=transform;
+        }
+        state.stamp=stamp;
+    }
+    function detach(item) {
+        send([14,item.id]);actors.delete(item.n);index.delete(item.id);
+        for(const entry of shapes.values())if(entry.props?.[0]===item.id)entry.props=null;
+    }
+    function synchronize(){
+        initialize();stamp++;
+        S.readSpace(()=>{
+            for(const n of S.physical)if(n.body&&!n.body.d2&&S.active(n))syncActor(n);
+            for(const b of api.all(false))syncCollider(b);
+        });
+        for(const [c,item] of shapes)if(item.stamp!==stamp){
+            send([13,item.id]);shapes.delete(c);byId.delete(item.id);
+        }
+        for(const a of actors.values())if(a.stamp!==stamp)detach(a);
+        if(api.joints3D)api.joints3D.synchronize(send,actors);
+    }
+    function apply(data,item,b) {
+        const w=S.world(item.n);
+        let flags=0;
+        if(!samePose(item.transform,w))flags|=1;
+        if(!b.kinematic){
+            if(!equal(item.linear,b.velocity))flags|=2;
+            if(!equal(item.angular,b.angular))flags|=4;
+            if(b.sleepChange)flags|=b.sleepChange;
+            if(b.forces)for(let i=0;i<8;i++)if(b.forces[i])flags|=64<<i;
+        }
+        if(b.motionPosition||b.motionRotation)flags|=8;
+        item.incoming=b.velocity;
+        if(!flags)return;
+        data[5]++;
+        data.push(item.id,flags);
+        if(flags&1)data.push(...xyz(w.p),...xyzw(w.q));
+        if(flags&2)data.push(...xyz(b.velocity));
+        if(flags&4)data.push(...xyz(b.angular));
+        if(flags&8)data.push(...xyz(b.motionPosition||w.p),...xyzw(b.motionRotation||w.q));
+        for(let i=0;i<8;i++)if(flags&(64<<i))data.push(...xyz(b.forces[i]));
+        b.motionPosition=b.motionRotation=b.forces=b.sleepChange=null;
+    }
+    function receive(data){
+        // The native registry does not promise hierarchy order. A child's
+        // local transform must be computed against the parent's new pose.
+        for(let i=0,k=3;i<data[0];i++,k+=25)index.get(data[k]).offset=k;
+        for(let i=0,k=3;i<data[0];i++,k+=25)pull(index.get(data[k]));
+        function pull(a){
+            if(a.received===stamp)return;
+            a.received=stamp;
+            const n=a.n,b=a.body,k=a.offset;
+            for(let p=S.map[n.parent];p;p=S.map[p.parent])if(p.body&&!p.body.d2){
+                const parent=actors.get(p);
+                if(parent?.body)pull(parent);
+                break;
+            }
+            const p=vecAt(data,k+1),r=rotAt(data,k+4);
+            if(!samePose(S.world(n),{p,q:r})){S.move(n,p);S.turn(n,r)}
+            b.velocity=vecAt(data,k+8);b.angular=vecAt(data,k+11);b.sleeping=!!data[k+14];
+            if(!b.customCom)b.com=vecAt(data,k+15);
+            if(!b.customInertia){b.inertia=vecAt(data,k+18);b.inertiaRotation=rotAt(data,k+21)}
+            a.transform=S.world(n);a.linear={...b.velocity};a.angular={...b.angular};
+        }
+    }
+    function report(event,phase) {
+        const a=event.a.b,b=event.b.b;
+        if(a.n.dead||b.n.dead)return;
+        const left=actors.get(a.owner)?.incoming||v(),right=actors.get(b.owner)?.incoming||v();
+        const relative=sub(left,right);
+        const list=phase==='Exit'?[]:event.contacts;
+        const normal=list[0]?.normal||v(),point=list[0]?.point||v();
+        api.notify(a,b,phase,normal,relative,point,list);
+        const reverse=list.map(c=>({...c,normal:scale(c.normal,-1),impulse:scale(c.impulse,-1)}));
+        api.notify(b,a,phase,scale(normal,-1),scale(relative,-1),point,reverse);
+    }
+    function flush(count,breaks){
+        const need=13*count+breaks;
+        if(need){
+            if(contacts.length<need)contacts=new Float32Array(need*2);
+            if(send([21],contacts)!==need)throw Error('Incomplete PhysX contact stream');
+        }
+        for(let i=13*count;i<need;i++)api.joints3D.broken(contacts[i]);
+        const changed=new Map(),lost=new Set();
+        for(let i=0;i<13*count;i+=13) {
+            const a=byId.get(contacts[i]),b=byId.get(contacts[i+1]),phase=contacts[i+2];
+            if(!a||!b)continue;
+            const key=a.id<b.id?a.id+'_'+b.id:b.id+'_'+a.id;
+            if(phase===2||phase===4){lost.add(key);continue}
+            let value=changed.get(key);
+            if(!value){
+                value={a,b,trigger:phase===3,contacts:[]};
+                changed.set(key,value);
+            }
+            if(phase<2)value.contacts.push({point:vecAt(contacts,i+3),normal:vecAt(contacts,i+6),
+                impulse:vecAt(contacts,i+9),separation:contacts[i+12]});
+        }
+        // PhysX supplies found/lost pairs for triggers. Synthesize one
+        // Unity OnTriggerStay per intervening step, including sleeping pairs.
+        for(const [key,value] of pairs){
+            if(!byId.has(value.a.id)||!byId.has(value.b.id)||lost.has(key)){
+                report(value,'Exit');pairs.delete(key);
+            }else if(value.trigger&&!changed.has(key))report(value,'Stay');
+        }
+        for(const [key,event] of changed){
+            const previous=pairs.get(key);
+            if(previous&&previous.trigger!==event.trigger)report(previous,'Exit');
+            report(event,previous?.trigger===event.trigger?'Stay':'Enter');
+            pairs.set(key,event);
+        }
+    }
+    function step(dt) {
+        if(simulating||!(dt>0)||dt>1||!Number.isFinite(dt))return false;
+        if(!started){
+            let activeBody=false;
+            for(const n of S.physical)if(!n.body?.d2&&(n.body||n.character)&&S.active(n)){activeBody=true;break}
+            if(!activeBody)return true;
+        }
+        simulating=true;
+        try{
+            synchronize();
+            const data=[20,dt,...xyz(S.gravity),0];
+            let count=0;
+            for(const actor of actors.values())if(actor.body){
+                count++;
+                apply(data,actor,actor.body);
+            }
+            const size=3+25*count;
+            if(buffer.length<size)buffer=new Float32Array(size*2);
+            if(send(data,buffer)!==size||buffer[0]!==count)throw Error('Incomplete PhysX actor stream');
+            receive(buffer);
+            if(api.joints3D)api.joints3D.results(send);
+            flush(buffer[1],buffer[2]);
+            return true;
+        }finally{simulating=false}
+    }
+    function force(body,vector,mode,torque=false) {
+        if(body.kinematic)return;
+        const i=(mode===1?2:mode===2?4:mode===5?6:0)+Number(torque);
+        if(!body.forces)body.forces=[];
+        body.forces[i]=add(body.forces[i]||v(),vector);
+    }
+    function mass(n){
+        if(simulating||!S.active(n))return;
+        synchronize();
+        const item=actors.get(n),body=n.body;
+        if(!item||!body)return;
+        send([16,item.id]);
+        if(!body.customCom)body.com=vecAt(reply,0);
+        if(!body.customInertia){body.inertia=vecAt(reply,3);body.inertiaRotation=rotAt(reply,6)}
+    }
+    function ignore(a,b,value){
+        send([15,idFor(a),idFor(b),+value]);
+    }
+    function close() {
+        send([99]);modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
+        started=false;
+    }
+    return {penetration,closest,sweep,overlap,step,force,settings,ignore,mass,close};
+}

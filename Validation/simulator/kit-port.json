@@ -1,0 +1,26 @@
+{
+  "label": "kit-port",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "ac710c0faa508b8f1a748f126b345e422aa5d8a938db239767ef28fd66f2fe61",
+  "scriptSha256": "16ee157a02f1891f399a2c6a6d8d54a18cdfb24ffc9b168844855938c4a17550",
+  "packageBytes": 1474603,
+  "signatureVerified": true,
+  "meshCount": 11,
+  "triangles": 2128,
+  "textures": 1,
+  "nativeBytes": 2348176,
+  "objects": 105,
+  "scripts": 6,
+  "methods": 32,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Port Shift ready | 105 objects | 3 meshes | 32 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 105 objects"
+  ]
+}

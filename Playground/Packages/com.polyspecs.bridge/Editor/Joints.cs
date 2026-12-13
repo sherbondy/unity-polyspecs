@@ -55,6 +55,24 @@ namespace PolySpecs.Editor
             JObject item;
             switch(value)
             {
+                case JointMotor item0:
+                    item=new JObject{{"targetVelocity",item0.targetVelocity},{"force",item0.force},{"freeSpin",item0.freeSpin}};
+                    break;
+                case JointLimits item1:
+                    item=new JObject{{"min",item1.min},{"max",item1.max},{"bounciness",item1.bounciness},{"bounceMinVelocity",item1.bounceMinVelocity},{"contactDistance",item1.contactDistance}};
+                    break;
+                case JointSpring item2:
+                    item=new JObject{{"spring",item2.spring},{"damper",item2.damper},{"targetPosition",item2.targetPosition}};
+                    break;
+                case SoftJointLimit item3:
+                    item=new JObject{{"limit",item3.limit},{"bounciness",item3.bounciness},{"contactDistance",item3.contactDistance}};
+                    break;
+                case SoftJointLimitSpring item4:
+                    item=new JObject{{"spring",item4.spring},{"damper",item4.damper}};
+                    break;
+                case JointDrive item5:
+                    item=new JObject{{"positionSpring",item5.positionSpring},{"positionDamper",item5.positionDamper},{"maximumForce",item5.maximumForce},{"useAcceleration",item5.useAcceleration}};
+                    break;
                 case JointMotor2D m:item=new JObject{{"motorSpeed",m.motorSpeed},{"maxMotorTorque",m.maxMotorTorque}};break;
                 case JointAngleLimits2D a:item=new JObject{{"min",a.min},{"max",a.max}};break;
                 case JointTranslationLimits2D l:item=new JObject{{"min",l.min},{"max",l.max}};break;
@@ -69,6 +87,7 @@ namespace PolySpecs.Editor
         {
             var data2D=(JObject)n["body"];
             dynamic2D|=body.bodyType==RigidbodyType2D.Dynamic;
+            if(body.interpolation!=RigidbodyInterpolation2D.None)data2D["interpolation"]=(int)body.interpolation;
             if(body.sharedMaterial)data2D["material2D"]=ContactMaterial(body.sharedMaterial);
             if(body.useAutoMass)data2D["autoMass"]=true;
             if(body.useFullKinematicContacts)data2D["fullKinematic"]=true;

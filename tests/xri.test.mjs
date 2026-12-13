@@ -150,3 +150,24 @@ test('Exported C# XR Hands delegates, tracking events, pose and activation liste
     s.call('Behaviour','set_enabled',g,[1]);tick(2);
     assert.equal(g.updates,5);assert.equal(g.poses,5);assert.equal(g.events,5);
 });
+
+test('Pose dwell counts consecutive observations and ignores a stalled frame before entry, dropout or release',()=>{
+    const {s,c}=session(x=>{x.gestures=[{source:R,extended:6,curled:24,min:0,max:1,tolerance:.3,hold:.05,dropout:.04,release:.05,events:{}}]});
+    const g=c.gestures[0],vSign=hand(R,0,0,.2,false,{curl:24}),open=hand(R,0,0,.2);
+    const frame=(pose,dt)=>{s.spatial.update(pose);s.tick(dt)};
+    frame(vSign,.7);assert.equal(g.recognized,false);assert.equal(g.elapsed,0);
+    frame(vSign,.025);frame(open,.02);
+    frame(vSign,.03);
+    assert.equal(g.elapsed,.025);assert.equal(g.recognized,false);
+    frame(vSign,.026);assert.equal(g.recognized,true);
+    frame(open,.45);assert.equal(g.recognized,true);
+    frame(vSign,.03);frame(open,.5);frame(open,.02);assert.equal(g.recognized,true);
+    frame(open,.04);assert.equal(g.recognized,false);
+    frame(vSign,.06);frame(vSign,.02);frame(open,.06);frame(vSign,.06);
+    assert.equal(g.elapsed,0);assert.equal(g.recognized,false);
+    frame(vSign,.055);assert.equal(g.recognized,true);
+    frame({slot:R,cancel:true},.001);assert.equal(g.recognized,false);assert.equal(g.pending,false);
+    g.config.hold=0;g.config.release=0;
+    frame(vSign,.016);assert.equal(g.recognized,true);
+    frame(open,.016);assert.equal(g.recognized,false);
+});

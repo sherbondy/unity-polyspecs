@@ -147,7 +147,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download eight editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download nine editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -156,13 +156,14 @@ export function catalogPages(page,index,kit){
         assert.ok(report?.signatureVerified,s.name);
         const body=heading(s.name,s.intro)+
             `<div class="actions">${pill('/arcade/','Get the project','primary')}<a href="${apiPath(s.type)}">${s.type} API</a></div>`+
-            figure(s.lens,s.name+' in Lens Studio Preview.')+
+            figure(s.lens,s.slug==='port-shift'?'Port Shift in Lens Studio Simulator. The test camera isolates the game layer.':s.name+' in Lens Studio Preview.')+
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='port-shift'?'<p><a href="/physics/#replay-a-drop">Replay 240 drops</a> to inspect the release time and compare each impact with Unity.</p>':'')+
             (s.extra?figure(s.extra,s.caption):'')+
             `<h2>How it works</h2><p>${esc(s.code)}</p><p>${esc(s.experiment)}</p>`+
-            `<h2>Build evidence</h2><p>The recorded standalone package passed the signature and size checks. Actual size varies with settings and the Lens Studio version.</p>`+
+            `<h2>Build evidence</h2><p>The recorded standalone package passed the signature and size checks. Its <a href="/reports/arcade/${s.slug}.json">Simulator log</a> covers the first 60 frames. Actual size varies with settings and the Lens Studio version.</p>`+
             table(['SPK size','Objects','Triangles','Methods'],[[bytes(report.packageBytes),report.objects,format(report.triangles),report.methods]])+
             `<p>${['orbit-foundry','lantern-trail'].includes(s.slug)?'This game has run on physical glasses. See the <a href="/validation/device/">device observations</a>.':'Device playthroughs are still to be verified for this sample.'} <a href="/validation/">Review the results</a>.</p>`+
             '<h2>Related APIs</h2>'+inlineList(s.api.map(k=>[apiPath(k),k]).concat([[s.related,'Read the guide']]));
@@ -204,7 +205,7 @@ export function validation(){
     const results=[
         ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
         ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas and Hand Lab in a separate Unity project from the three released tarballs. All three signed packages passed verification and ran for 60 frames in Lens Studio.'],
-        ['Starter project','8 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+        ['Starter project','9 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
@@ -214,15 +215,17 @@ export function validation(){
         ['Unity hand rigs','64,640 vertex comparisons','Forty synthetic poses from the XR Hands sample. Estimating rotations from 21 positions gave 1.25 mm RMS error against Unity BakeMesh. This excludes sensor error.'],
         ['Hand shapes','6,400 comparisons','No decision differences in 256 synthetic hand frames with the tested calibration.'],
         ['Collisions','1,440 rays and 1,048 contacts','Matching decisions on sampled geometry. Dynamics can still diverge.'],
-        ['Shape casts','1,080 planar and 1,620 spatial','Matching target decisions. 719 of 720 planar hits and 1,063 of 1,068 spatial hits agreed within 1 mm of travel.'],
-        ['Penetration','792 overlap decisions','All decisions agreed. For box corrections, only 135 of 185 agreed within 2 mm and 3°.'],
+        ['Port Shift','Three dock contacts','The native Simulator trace checks a ray miss, three deliveries and a direct poke to reset. All six render-rate tests also passed on the CPU host.'],
+        ['3D dynamics','4,800 poses','The CPU host matched Unity within 1 mm and 1° over 120 fixed steps across 40 bodies. Includes five joint types and continuous detection.'],
+        ['Shape casts','1,080 planar and 1,620 spatial','Matching target decisions. 719 of 720 planar hits and 1,067 of 1,068 native spatial hits agreed within 1 mm of travel. The extended 9,216-query run produced one extra hit.'],
+        ['Penetration','792 overlap decisions','All decisions agreed. For box corrections, 185 of 185 with the native module and 181 of 185 on the portable path agreed within 2 mm and 3°.'],
         ['Planar motion','1,900 joint and 840 effector poses','Each synthetic sample agreed within 1 mm and 1°. The broader upstream study below includes divergent scenes.'],
         ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
         ['Skinning','8,925 vertices','A six-joint fixture sampled over 25 poses and compared to Unity BakeMesh.']
     ];
     const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
     const body=heading(h,summary)+
-        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a> and <a href="/reports/kit-hands.json">Hand Lab</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a>, <a href="/reports/kit-hands.json">Hand Lab</a> and <a href="/reports/kit-port.json">Port Shift</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
         <h2>XR Hands</h2><p>Inspect the <a href="/reports/hand-lab-skin.json">Hand Lab simulator trace</a>, <a href="/reports/hand-simulation.json">pose comparison</a> and <a href="/reports/hand-skin.json">skin comparison</a>. The original <a href="/reports/xr-hand-visualizer-clean.json">HandVisualizer</a> and <a href="/reports/xr-gestures-clean.json">Gestures</a> samples launched in the simulator. Separate runs replayed synthetic hand motion in <a href="/reports/xr-hand-visualizer.json">HandVisualizer</a> and <a href="/reports/xr-gestures-poses.json">Gestures</a>. The full Gestures scene felt slow during a physical test.</p>
         <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. For each sample, a separate test ran 60 frames in the portable runtime and 60 frames in Lens Studio Simulator. The simulator uses the desktop library. See the <a href="/reports/live-ui.json">live keyboard check</a> and <a href="/reports/beacon-trace.json">standalone trace</a>. The package signature verifies integrity, and each test applies only to that build.</p>`+
         table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+
@@ -232,7 +235,7 @@ export function validation(){
         `<p>Offline replays ran the JavaScript from the original signed builds without rendering. <a href="/reports/board.json">Gem Hunter Match</a> won and replayed ${board.rows.filter(r=>r.result==='won'&&r.replay).length} boards across ${format(board.rows.reduce((n,r)=>n+r.frames,0))} frames. <a href="/reports/farm.json">Happy Harvest</a> exercised four timing schedules over ${format(farm.rows.reduce((n,r)=>n+r.frames,0))} frames, including inventory reload. A separate terrain edit restored four paths across ${format(farm.terrain.collidingCells)} colliding cells. Neither game has a physical playthrough here.</p>
         <p>Follow <a href="/projects/">the project guide</a> for exact settings or try the <a href="/rigs/">XRI interaction checks</a>. In 0.5.0, two initial Simulator launches of the XRI Hands Interaction Demo timed out. The same build passed on retries. Check cold starts separately, along with input bindings, effects, materials, lighting, audio and device performance.</p>
         <h2>Rendering and motion checks</h2><p>Open a targeted test to inspect a smaller failure case.</p>`+
-        inlineList([['physics','Numerical physics report'],['surfaces','3D mesh contacts'],['sweeps','Rigidbody sweeps'],['slides','Planar motion'],['joints','2D joints'],['effectors','2D effectors'],['meshes','Editable meshes'],['tiling','Collider tiling'],['immediate','OnGUI and poke'],['inputs','Action values and phases'],['rays','XRI curves'],['follow','Menus and stabilization'],['manipulation','Grab manipulation'],['terrain','1,120 terrain queries'],['stencil','70 stencil samples'],['layout','uGUI layout'],['morphs','Blend shapes'],
+        inlineList([['native-physics','Native 3D comparison'],['rigid','Rigidbodies'],['hinges','3D joints'],['volume','Randomized casts'],['depth','Randomized contacts'],['port-trace','Port Shift input'],['physics','Portable physics comparison'],['surfaces','3D mesh contacts'],['sweeps','Rigidbody sweeps'],['slides','Planar motion'],['joints','2D joints'],['effectors','2D effectors'],['meshes','Editable meshes'],['tiling','Collider tiling'],['immediate','OnGUI and poke'],['inputs','Action values and phases'],['rays','XRI curves'],['follow','Menus and stabilization'],['manipulation','Grab manipulation'],['terrain','1,120 terrain queries'],['stencil','70 stencil samples'],['layout','uGUI layout'],['morphs','Blend shapes'],
             ['composite','2,002 composite queries'],['lines','Textured lines'],['noise','Particle noise'],['lighting','Light masks'],
             ['normals','Normal maps'],['shadows','Shadow casters'],['drag','Particle buffers'],['slices','Sprite tiling'],['video','Silent video'],['motion','XRI movement'],
             ['constraints','Transform constraints'],['highlights','Hand shading'],['panels','World-space controls']].map(([name,title])=>['/reports/'+name+'.json',title]))+

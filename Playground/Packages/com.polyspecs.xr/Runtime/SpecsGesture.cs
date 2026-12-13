@@ -36,6 +36,7 @@ namespace PolySpecs.XR
         /// <summary>Normalized time spent matching a candidate pose. Remains full until the release interval expires.</summary>
         public float HoldProgress=>Recognized?1:holdSeconds>0?Mathf.Clamp01(elapsed/holdSeconds):0;
         float elapsed,missed;
+        bool pending;
         /// <summary>Match the current pose without waiting for the dwell interval.</summary>
         public bool MatchesNow()
         {
@@ -71,20 +72,24 @@ namespace PolySpecs.XR
         void Update()
         {
             bool match=MatchesNow();
-            if(!match&&!Recognized&&elapsed>0&&SpecsHands.IsTracked(source)){
-                missed+=Time.unscaledDeltaTime;
+            // The interval before the first matching frame is not evidence
+            // of a held pose. Mirror the runtime's 100 ms frame limit.
+            float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
+            if(!match&&!Recognized&&pending&&SpecsHands.IsTracked(source)){
+                missed+=dt;
                 if(missed<=dropoutSeconds)return;
             }
+            if(match==Recognized){pending=false;elapsed=missed=0;return;}
+            if(pending&&missed==0)elapsed+=dt;
+            pending=true;
             missed=0;
-            if(match==Recognized){elapsed=0;return;}
-            elapsed+=Time.unscaledDeltaTime;
             if(SpecsHands.IsTracked(source)&&elapsed<(match?holdSeconds:releaseSeconds))return;
-            elapsed=0;Recognized=match;
+            pending=false;elapsed=0;Recognized=match;
             if(match)entered.Invoke();else exited.Invoke();
         }
         void OnDisable()
         {
-            elapsed=missed=0;provider=null;systems.Clear();
+            pending=false;elapsed=missed=0;provider=null;systems.Clear();
             if(Recognized){Recognized=false;exited.Invoke();}
         }
     }

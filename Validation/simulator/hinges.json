@@ -1,0 +1,26 @@
+{
+  "label": "hinges",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.hinges",
+  "packageSha256": "4eb28d0d052eec6c52c2c15d18dab3d3febdae2ddbef83c6fcd30eabba134999",
+  "scriptSha256": "1cef2e7956d9701f03593ae24e4cff63947ac881593df88e76d103631ff5b9ea",
+  "packageBytes": 1342017,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2348176,
+  "objects": 24,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 24 objects | 0 meshes | 3 methods | NDK | PhysX 4.1.2",
+    "60 frames | 24 objects",
+    "12 joint, drive and break checks PASS"
+  ]
+}

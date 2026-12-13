@@ -169,6 +169,8 @@ namespace PolySpecs.Editor
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
             if(options.mode==BuildMode.Standalone)
                 options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
+            if(options.mode==BuildMode.Standalone)
+                options.physics3D=(PhysicsBackend3D)EditorGUILayout.EnumPopup(new GUIContent("3D physics","Adaptive adds native PhysX for moving bodies and detailed physics queries. Compact uses portable contacts."),options.physics3D);
             options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
             if(options.mode==BuildMode.Standalone){
                 options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
@@ -343,6 +345,7 @@ namespace PolySpecs.Editor
                     GUILayout.Space(6);
                     if(r.accepted)EditorGUILayout.LabelField("Headroom",Size(r.budgetBytes-r.packageBytes)+(r.debug?"   •   Debug signing":""));
                 }
+                if(r.physX)EditorGUILayout.HelpBox("Native 3D physics · In Lens Studio, choose Run Simulator to load PhysX. The regular Preview panel cannot run the native library.",MessageType.Info);
                 if(r.issues.Count>0)EditorGUILayout.HelpBox(r.issues.FirstOrDefault(i=>i.severity=="error")?.message??r.issues[0].message,r.Failed?MessageType.Error:MessageType.Warning);
                 using(new EditorGUILayout.HorizontalScope())
                 {

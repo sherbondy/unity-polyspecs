@@ -20,7 +20,7 @@ namespace PolySpecs.Editor
         static readonly string[] Hooks = {
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
-            "OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
+            "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
             "OnParticleSystemStopped","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
         };
         static readonly Dictionary<short,OpCode> Ops=typeof(OpCodes).GetFields(BindingFlags.Public|BindingFlags.Static)
@@ -722,9 +722,10 @@ namespace PolySpecs.Editor
             if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
             if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D","MeshFilter","MeshRenderer",
                 "AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D","PlatformEffector2D","ConstantForce2D",
+                "FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
                 "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D","SpringJoint2D","TargetJoint2D","WheelJoint2D",
                 "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
-                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors and joints, LineRenderer and XR hand events, skeletons and mesh controllers.");
+                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors, 2D and 3D joints, LineRenderer and XR hand events, skeletons and mesh controllers.");
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
@@ -760,7 +761,7 @@ namespace PolySpecs.Editor
                 if(name=="GetContacts"&&pars.Any(p=>p.ParameterType==typeof(Collider2D[])||p.ParameterType==typeof(List<Collider2D>)))flags|=2;
                 second=","+flags;
             }
-            if(((type=="Collision2D"&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
+            if((((type=="Collision2D"||type=="Collision")&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
             if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
             // Inline the most common pure math and value-type access paths.
             // Everything else goes through the exact same allow-listed binding.

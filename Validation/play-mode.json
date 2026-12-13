@@ -55,6 +55,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.PortChecks.DropMissRecoverAndDeliverThreeLoads",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.PortChecks.SameStepDockContactsScoreOnceInEitherOrder",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.RayCurveChecks.RecordRaySamplesAndFirstHit",
       "result": "Passed"
     },

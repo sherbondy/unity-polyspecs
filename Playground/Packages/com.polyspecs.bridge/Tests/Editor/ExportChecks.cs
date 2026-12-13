@@ -97,6 +97,56 @@ namespace PolySpecs.Checks.Editor
             if(issue!=null)Assert.IsTrue(report.issues.Any(i=>i.code==issue));
         }
 
+        [TestCase(RigidbodyConstraints.FreezePositionZ,true,false)]
+        [TestCase(RigidbodyConstraints.FreezeRotationX,true,true)]
+        [TestCase(RigidbodyConstraints.FreezeRotationX,false,false)]
+        public void FlagsOverlappingHingeLocks(RigidbodyConstraints locks,bool preprocess,bool warning)
+        {
+            var root=new GameObject("Test hinge locks",typeof(Camera),typeof(BoxCollider),typeof(Rigidbody));
+            try
+            {
+                root.GetComponent<Rigidbody>().constraints=locks;
+                root.AddComponent<HingeJoint>().enablePreprocessing=preprocess;
+                var report=LensBuild.Analyze(new BuildOptions{native=true,includeAudio=false});
+                Assert.AreEqual(warning,report.issues.Any(i=>i.code=="PS317"),report.ToJson());
+                Assert.IsFalse(report.Failed,report.ToJson());
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
+        [TestCase(PhysicsBackend3D.Adaptive,true,false,false,false,null)]
+        [TestCase(PhysicsBackend3D.Adaptive,true,true,false,true,null)]
+        [TestCase(PhysicsBackend3D.Adaptive,true,false,true,true,null)]
+        [TestCase(PhysicsBackend3D.Compact,true,true,true,false,"PS316")]
+        [TestCase(PhysicsBackend3D.Adaptive,false,true,true,false,"PS316")]
+        [TestCase(PhysicsBackend3D.PhysX,false,false,false,false,"PS315")]
+        [TestCase(PhysicsBackend3D.PhysX,true,false,false,true,null)]
+        public void SelectsNativePhysicsAndRejectsUnsupportedJoints(
+            PhysicsBackend3D backend,bool native,bool dynamic,bool hinge,bool expected,string issue)
+        {
+            // The test runner already creates an untitled test scene. Keep
+            // the probe under a single owned root and restore it in finally.
+            var root=new GameObject("Physics selection test");
+            try
+            {
+                root.AddComponent<Camera>();
+                var linkage=new GameObject("Test linkage",typeof(BoxCollider));
+                linkage.transform.SetParent(root.transform);
+                var body=linkage.AddComponent<Rigidbody>();
+                body.isKinematic=!dynamic;
+                if(hinge)body.gameObject.AddComponent<HingeJoint>();
+                var options=new BuildOptions{physics3D=backend,native=native,includeAudio=false};
+                var report=LensBuild.Analyze(options);
+                Assert.AreEqual(expected,report.physX,report.ToJson());
+                Assert.AreEqual(issue!=null,report.Failed,report.ToJson());
+                if(issue!=null)Assert.IsTrue(report.issues.Any(i=>i.code==issue),report.ToJson());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         [TestCase("",false)]
         [TestCase("OnClick",true)]
         public void DistinguishesAnUnusedEventSlotFromABrokenReceiver(string name,bool broken)

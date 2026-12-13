@@ -27,6 +27,8 @@ Click **Analyze**. Select each diagnostic to inspect the affected object. Look f
 
 A successful report has **accepted** and **signatureVerified** set, a nonzero package byte count within budget, and a SHA-256 digest of those bytes. In **Advanced settings**, choose **Verify existing SPK** to repeat the check with the current package ID, version and budget. The inspector validates the embedded signature and payload, manifest and required native library. Check the signing identity separately.
 
+Keep `Licenses.txt` with the export. A standalone build includes notices for the runtime modules it selected. The PhysX library is about 2.35 MB uncompressed on ARM64. The macOS Simulator library stays in the project. Use the signed package size for the actual cost on glasses.
+
 The Lens Studio exporter creates a development-signed package. Follow Snap’s current publication and signing requirements. Recheck the release artifact after rebuilding, modifying or signing. A passing artifact can still exceed runtime memory or frame budgets. Profile on the target device.
 
 ## Automate an export
@@ -64,12 +66,13 @@ The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build ma
   -polyScene "Assets/PolySpecs Arcade/Orbit Foundry/Orbit Foundry.unity" \
   -polyMode Standalone -polyId dev.example.orbits -polyVersion 1.0.0 \
   -polyBudget 23000000 -polyTexture 512 -polyFit true \
+  -polyPhysics3D Adaptive -polyPhysics2D Adaptive \
   -polyNative true -polyPackage true -polyOutput Builds/Orbits-1
 ```
 
 Add `-polyStrict` for a warning-free gate. Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
 
-For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
+For 3D, pass `-polyPhysics3D` with `Adaptive`, `PhysX` or `Compact`. Check `report.physX` after a standalone build. Leave `-polyNative true` for dynamic bodies and joints. For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
 
 ## Platform resources
 

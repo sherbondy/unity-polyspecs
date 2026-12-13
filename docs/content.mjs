@@ -20,6 +20,17 @@ export const samples = [
         api:['SpecsHandVisual','SpecsPokeDriver','SpecsUIFeedback','PolyHands','VisualSetup'],related:'/hands/'
     },
     {
+        slug:'port-shift',type:'PortShift',name:'Port Shift',area:'Physics',accent:'#ffca63',
+        summary:'Release a swinging crate onto the marked dock. The crane keeps moving between deliveries.',
+        focus:'Native PhysX, XRI and contact events',unity:'port-unity.png',lens:'port-start.jpg',extra:'port-win.jpg',
+        intro:'Guide three loads across a harbor at dusk. A hinged cable swings from a moving rail. Each release breaks the connection between the hook and its cargo.',
+        steps:['Choose Run Simulator in Lens Studio. The ordinary Preview panel shows the layout with physics paused.','Aim your ray at Drop. Watch the diamond below the crate. Pinch when it turns mint or reach forward and poke Drop.','Deliver to docks 01, 03 and 02. Try a deliberate miss. Reset should give you a fresh load at any time.'],
+        code:'The trolley uses Rigidbody.MovePosition. A HingeJoint connects the hook and a FixedJoint holds the cargo. Drop removes the FixedJoint and leaves the velocity intact. The landing guide estimates the trajectory. OnCollisionEnter checks the dock and the actual landing position.',
+        experiment:'Change the trolley speed or the damping of the hook. Watch the time between the release and the landing. A moving hook gives the crate a horizontal velocity even when it falls straight down relative to your hand.',
+        api:['PortShift','PortCargo','SpecsFocus','PolyVolume','BuildOptions'],related:'/physics/#choose-a-3d-solver',
+        caption:'A run in Lens Studio Simulator after three deliveries. Both Simulator images use a separate game camera with a plain background and omit passthrough.'
+    },
+    {
         slug:'lantern-trail',type:'LanternTrail',name:'Lantern Trail',area:'Animation',accent:'#f9ab68',
         summary:'Lead a fox home over a chain of floating lanterns.',
         focus:'Generic animation and skinning',unity:'trail-unity.png',lens:'trail-start.jpg',extra:'trail-hop.jpg',

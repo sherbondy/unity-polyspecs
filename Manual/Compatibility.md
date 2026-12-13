@@ -30,7 +30,7 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 | Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
 | Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. No Humanoid retargeting, Animator IK, arbitrary StateMachineBehaviour or Playables runtime. |
 | Skinning | Partial | Four largest normalized influences with Unity bind poses. Sparse blend shapes, weight curves and selected 2D IK solvers. Cloth needs baking. |
-| [3D physics](Physics.md) | Partial | Boxes, spheres, capsules, static triangle surfaces, convex hulls, sweeps and CharacterController. PS121 means a mesh uses bounds. Confirm deep box contacts, compound bodies and fast impacts. No general 3D joint solver. |
+| [3D physics](Physics.md) | Partial | Native PhysX for dynamic and kinematic actors, materials, compound colliders, continuous detection, five 3D joint types and queries. CharacterController still uses the portable movement code. PS121 means a mesh uses bounds. Check joint limits, seams, sleep timing and high-speed impacts. ArticulationBody remains unsupported. |
 | [2D physics](Physics.md) | Partial | Adaptive Box2D, nine joint types, five effector types, manual steps, contact filters, casts and Slide. Polygon, edge, custom shapes, composite and tilemap updates. PS127 marks baked composites. Complex stacks and chained constraints can drift. |
 | Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
 | UI | Partial | TextMesh, TMP text, world-space uGUI Button, Toggle, ToggleGroup, Slider, Dropdown, TMP_Dropdown and Scrollbar. Selected layout groups and fitters, portable dropdown artwork and font substitutions. UI Toolkit uses captured layout with selected runtime controls, styling and events. |
@@ -67,7 +67,7 @@ The portable locomotion path covers selected teleportation, continuous movement,
 
 ## Original sample projects
 
-All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.7.0. All six XR sample scenes passed without PS407. Each scene still emits warnings. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
+All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.8.0. All six XR sample scenes passed without PS407. Each scene still emits warnings. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
 
 ## Budget and verification
 

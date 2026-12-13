@@ -4,14 +4,14 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sweeps",
-  "packageSha256": "67664337ad8a80cb7f6a8fe4a8ab7809f8ab8e007839f7d7d3525208c8872587",
-  "scriptSha256": "505b71289e88ea347e807efd9924f658e18ec15dd2b6ca1e980cec13ce37fe2b",
-  "packageBytes": 275239,
+  "packageSha256": "288e5d6aaba521b9ac5d78d2532204236d0d06f7435fc592af4a8a51057f7b2a",
+  "scriptSha256": "e1cbf1a13651e578aa3b5c876c0f8f9502f9a09b3bfa1f17d04f0fc9242a099e",
+  "packageBytes": 1356282,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 2348176,
   "objects": 8,
   "scripts": 1,
   "methods": 1,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 8 objects | 0 meshes | 1 methods | NDK",
+    "ready | 8 objects | 0 meshes | 1 methods | NDK | PhysX 4.1.2",
     "Sphere, capsule, box and rigidbody sweeps PASS",
     "60 frames | 8 objects"
   ]

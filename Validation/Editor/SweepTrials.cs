@@ -75,7 +75,41 @@ try{
     if(report.Failed)return new{report.issues,verified};
     File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{verified,rows}));
     File.WriteAllText("Builds/latest-sweeps.txt",dir);
-    return new{dir,report.Failed,report.methods,report.issues};
+    // A disjoint, fixed-seed stress set. Store only aggregate results in
+    // version control. The original queries stay in the local export.
+    var v=new GameObject("Cast volume checks").AddComponent<CastVolumeProbe>();
+    const int count=3072;
+    v.origins=new Vector3[count];v.directions=new Vector3[count];v.radii=new float[count];
+    v.delta=new Vector3[count];v.half=new Vector3[count];v.rotations=new Quaternion[count];
+    v.expected=new Vector4[count*3];v.triangles=new int[count*3];
+    var random=new System.Random(93821);
+    float F(float low,float high)=>(float)(low+random.NextDouble()*(high-low));
+    int positives=0;
+    void Remember(int i,bool found,RaycastHit hit){
+        var n=hit.normal;
+        v.expected[i]=new Vector4(n.x,n.y,n.z,found?hit.distance:-1f);
+        v.triangles[i]=found?hit.triangleIndex:-1;
+        if(found)positives++;
+    }
+    for(int i=0;i<count;i++){
+        int k=i%6;
+        var p=v.origins[i]=offset+new Vector3((k>1?(k-1)*4:0)+F(-1.24f,1.24f),F(-1.22f,1.22f),k==1?2.54f:F(-.3f,.2f));
+        var d=v.directions[i]=new Vector3(F(-.11f,.11f),F(-.1f,.1f),1).normalized;
+        var r=v.radii[i]=F(.04f,.18f);
+        var t=v.delta[i]=new Vector3(F(-.12f,.12f),F(.02f,.27f),F(-.16f,.16f));
+        var rot=v.rotations[i]=Quaternion.Euler(F(-80,80),F(-90,90),F(-55,55));
+        var h=v.half[i]=new Vector3(F(.03f,.17f),F(.03f,.18f),F(.04f,.14f));
+        bool a=Physics.SphereCast(p,r,d,out var sa,4,mask);
+        bool b=Physics.CapsuleCast(p-t,p+t,r,d,out var sb,4,mask);
+        bool c=Physics.BoxCast(p,h,d,out var sc,rot,4,mask);
+        Remember(3*i,a,sa);Remember(3*i+1,b,sb);Remember(3*i+2,c,sc);
+    }
+    var volumeDir=Path.GetFullPath("Builds/Tests/volume-"+Guid.NewGuid().ToString("N"));
+    opts.physics3D=PhysicsBackend3D.PhysX;
+    opts.extension=Path.GetFullPath("../Validation/Interop/VolumeTrace.js");
+    var volume=LensBuild.Build(volumeDir,opts);
+    if(!volume.Failed)File.WriteAllText("Builds/latest-volume.txt",volumeDir);
+    return new{dir,volumeDir,report.Failed,report.methods,report.issues,positives,volumeIssues=volume.issues,volume.packageBytes};
 }finally{
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(trial,true);

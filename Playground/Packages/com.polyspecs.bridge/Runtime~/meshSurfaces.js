@@ -348,6 +348,71 @@ function polyMeshSurfaces(M,S,linePair){
         return result;
     }
 
+    // SAT already established an overlap. For the explicit penetration
+    // vector, rank the facing planes first, then exposed boundary edges.
+    // Keep face ownership separate from nearest-point classification.
+    function incident(box,f,mask){
+        const t=box.axis,half=box.half;
+        const tri=[f.a,f.b,f.c];
+        const toCenter=sub(box.center,scale(add(add(f.a,f.b),f.c),1/3));
+        const radius=t.map((_,i)=>half[axes[i]]);
+        const coords=t.map(d=>dot(d,toCenter));
+        const eligible=coords.map((k,i)=>Math.abs(k)>=radius[i]);
+        const inside=eligible.every(b=>!b);
+        let depth=Infinity,normal=f.normal,first=0;
+        function test(axis,index){
+            let lo=Infinity,hi=-Infinity;
+            for(const p of tri){
+                const x=dot(axis,sub(p,box.center));lo=Math.min(lo,x);hi=Math.max(hi,x);
+            }
+            let r=0;
+            for(let i=0;i<3;i++)r+=Math.abs(dot(t[i],axis))*radius[i];
+            const d=r+Math.min(hi,-lo);
+            if(d<depth+(index===3 ? .0001 : 0)){
+                depth=d;normal=axis;first=index;
+            }
+        }
+        for(let i=0;i<3;i++)if(inside||eligible[i])test(t[i],i);
+        const axis=t[first],sign=coords[first]>0?1:-1,bound=radius[first];
+        test(f.normal,3);
+        if(!inside&&mask){
+            // Only consider edges that can reach the facing plane.
+            const behind=p=>sign*dot(axis,sub(p,box.center))>=-bound;
+            const height=dot(f.normal,sub(box.center,f.a));
+            const projected=t.map((d,i)=>dot(d,f.normal)*radius[i]);
+            function hidden(k){
+                for(let i=0;i<3;i++)if(i!==k&&eligible[i]){
+                    const j=3-k-i;
+                    if(height-Math.sign(coords[i])*projected[i]<=Math.abs(projected[j])+Math.abs(projected[k])+1e-7)return false;
+                }
+                return true;
+            }
+            for(let i=0;i<3;i++){
+                if(!(mask&(1<<i)))continue;
+                const a=tri[i],b=tri[(i+1)%3];
+                if(!behind(a)&&!behind(b))continue;
+                const edge=sub(a,b);
+                for(let k=0;k<3;k++){
+                    if(hidden(k))continue;
+                    const n=cross(t[k],edge);
+                    if(sq(n)>1e-14)test(unit(n),4);
+                }
+            }
+        }
+        // An edge separates the bodies but the contact manifold lies on
+        // an incident face. Clip along the better aligned face normal.
+        if(dot(normal,toCenter)<0)normal=scale(normal,-1);
+        let direction=f.normal,alignment=Math.abs(dot(normal,f.normal));
+        for(const axis of t){
+            const cosine=dot(normal,axis);
+            if(Math.abs(cosine)>alignment){
+                alignment=Math.abs(cosine);
+                direction=scale(axis,Math.sign(cosine));
+            }
+        }
+        return {direction,face:first===3};
+    }
+
     // Project the triangle along the contact axis and clip to the incident
     // box face. A surface spanning one corner should only move that corner.
     function clipDepth(box,f,n){
@@ -417,7 +482,7 @@ function polyMeshSurfaces(M,S,linePair){
                     if(sq(cross(sub(point,xyz[j]),sub(xyz[k],xyz[j])))<1e-15){feature=edge(ids[j],ids[k]);break}
                 }
             }
-            contacts.push({ids,axis,depth,feature});
+            contacts.push({ids,axis,depth,feature,onPlane});
         }
         function edge(a,b){return 131072+Math.min(a,b)*131072+Math.max(a,b)}
         visitNear(mesh,other,eps,f=>{
@@ -426,12 +491,10 @@ function polyMeshSurfaces(M,S,linePair){
                 const body=triangleBody(f);
                 if(!separate(poly,body,0,other.center))return;
                 const active=s.model.active[f.index];
-                body.edges=body.edges.filter((e,i)=>active&(1<<(s.parity<0?2-i:i)));
-                const hit=separate(poly,body,0,other.center);
-                if(hit){
-                    const depth=clipDepth(other,f,hit.normal);if(depth<eps)return;
-                    remember(f,hit.normal,depth,dot(hit.normal,f.normal)>.999999);
-                }
+                const mask=s.parity<0?((active&1)<<2)|(active&2)|(active>>2):active;
+                const hit=incident(other,f,mask);
+                const depth=clipDepth(other,f,hit.direction);
+                if(depth>=eps)remember(f,hit.direction,depth,hit.face);
             }else{
                 const delta=sub(other.center,closestTriangle(other.center,f)),d=len(delta);
                 if(d<other.r){
@@ -444,10 +507,10 @@ function polyMeshSurfaces(M,S,linePair){
         const lo=v(),hi=v();
         // Adjacent faces own their shared features. An edge already covered
         // by a face contact cannot add another sideways displacement.
-        contacts.sort((x,y)=>Number(y.feature===null)-Number(x.feature===null)||y.depth-x.depth);
+        contacts.sort((x,y)=>Number(poly?y.onPlane:y.feature===null)-Number(poly?x.onPlane:x.feature===null)||y.depth-x.depth);
         for(const c of contacts){
             const covered=c.feature!==null&&owners.has(c.feature);
-            if(c.feature===null||!poly)for(let i=0;i<3;i++){
+            if(c.onPlane||!poly)for(let i=0;i<3;i++){
                 owners.add(c.ids[i]);owners.add(edge(c.ids[i],c.ids[(i+1)%3]));
             }
             if(covered)continue;
@@ -464,4 +527,3 @@ function polyMeshSurfaces(M,S,linePair){
     }
     return {bind,ray,closest,clearance,contact,penetration,polyhedron,triangleBody,visitNear,projection,closestTriangle};
 }
-

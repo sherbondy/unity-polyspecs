@@ -2,6 +2,84 @@
 
 Test the movement that decides a jump, a grab or a win. A query can pick the right surface while differing on the contact point, the normal or the next frame of motion.
 
+## Choose a 3D solver
+
+Open **Tools / PolySpecs / Build and Preview**. For a standalone Lens, leave the native module on and **3D physics** set to **Adaptive**. Look for `physX` in the build report and `NDK | PhysX 4.1.2` in the Simulator log. Test a release, impact and reset before comparing frame rates.
+
+| Setting | Included in the Lens | Choose it for |
+| --- | --- | --- |
+| Adaptive | The [PhysX CPU solver](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc) when the scene contains dynamic bodies, 3D joints, or translated calls that need a Rigidbody, shape sweeps, penetration or simulation. Compact contacts otherwise. | Most standalone games. |
+| PhysX | The native solver even when a script extension supplies the first body. Requires a native module. | A game that depends on friction, bouncing, precise shape tests or joints across levels. |
+| Compact | A lightweight JavaScript solver. Simpler impulse response. No 3D joints. | Trigger zones and scenes that can accept approximate movement. |
+
+Pass `-polyPhysics3D PhysX` on the [command line](Build.md) or set `BuildOptions.physics3D` to `PhysicsBackend3D.PhysX`. Disabling native code leaves Adaptive with compact contacts. PS315 blocks a forced native selection without the module. PS316 identifies unsupported joint setups. PS317 flags a hinge with preprocessing enabled on a body that also locks rotation. In Lens Studio’s regular preview pane, a joint scene or a forced PhysX build can show **Layout only**. Launch the **Simulator** to run gameplay with the macOS library. ARM64 builds still need a check on glasses.
+
+## Time a crane release
+
+Open [Port Shift](Arcade.md) from the starter project. Aim at **Drop** and pinch, or touch the button with your index finger. The trolley moves along the rail. Its hinge lets the hook swing. A fixed joint holds the crate until release. Land on docks 01, 03 and 02 in that order.
+
+![A suspended cargo crate and its predicted landing marker in the Lens Studio Simulator](../docs/public/images/port-start.jpg)
+
+The arrow projects the crate’s current velocity to dock height. It turns mint within 9.3 cm of the target. The actual game waits for `OnCollisionEnter`, then checks the dock identity and a 10.8 cm margin. A glancing blow can miss. Try releasing the same distance from a dock while moving in opposite directions.
+
+### Replay a drop
+
+Pick **Two docks** and press **Replay drop**. The faded crate marks the release pose. Yellow dots show the first contact on each dock during that physics step. Move the slider or use the arrow keys to test releases 20 ms apart. The small arrow below the docks shows the game’s prediction.
+
+At 2.36 s the tilted crate touches both docks. Dock 02 reports first, then dock 01. Port Shift collects the entire step before scoring. Its centre is 9.6 cm from the target, so dock 01 counts. Move one tick earlier to 2.34 s. The crate still contacts both docks, but its centre lands outside the scoring margin.
+
+Each of the [240 recorded drops](/reports/port-motion.json) starts from a fresh world and activates the same XRI button. The replay runs at one-sixth speed. The thin blue outline shows where [Unity Play Mode](/reports/port-unity.json) placed the crate at contact. Dock offset measures the crate from the centre of dock 01. Position and angle gaps compare the crate with Unity before rounding. Both runs agreed on the first contact step, the colour of the guide and the score for every release. Of 40 deliveries, 37 had a mint guide at release. Every mint release scored in this run. At impact, 229 of the 240 centres were within 1 mm of Unity and 232 angles were within 1°. The largest centre gap was 3.005 mm and the largest angle gap was 2.706° rounded up.
+
+### Diagnose a stiff hinge
+
+In an early version the load stopped swinging in Unity after the first fixed step. The hook already had a hinge and the crate had a fixed joint. Extra X and Y rotation locks made the constraint system sensitive to joint preprocessing. Unity and the native replay disagreed on 66 of the 240 scores.
+
+Open the Rigidbody on the hook. Leave **Freeze Position Z** on. Clear **Freeze Rotation X** and **Freeze Rotation Y**. Repeat the same drop in both runtimes. For another mechanism, you can also compare a run with **Enable Preprocessing** disabled on the hinge. Check the rest of the motion before keeping either change.
+
+Unity applies position locks in world space and [rotation locks in the principal inertia frame](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Rigidbody-constraints.html). A locked moment reads back as zero. The exporter preserves custom moments for a later unlock.
+
+### Attach a crate
+
+The [load script](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/PortShift.cs) copies the velocity at the attachment point before connecting the bodies. To try the same technique, add this component to a dynamic crate with a BoxCollider and assign another Rigidbody above it. Start with matching rotations, set a non-overlapping offset and wire a button to `Drop`.
+
+```csharp
+using UnityEngine;
+
+public class LoadLatch : MonoBehaviour
+{
+    public Rigidbody hook;
+    public Vector3 offset = new Vector3(0, -0.084f, 0);
+    FixedJoint latch;
+
+    void Start()
+    {
+        var body = GetComponent<Rigidbody>();
+        body.position = hook.position + hook.rotation * offset;
+        body.linearVelocity = hook.GetPointVelocity(body.position);
+        body.angularVelocity = hook.angularVelocity;
+        latch = gameObject.AddComponent<FixedJoint>();
+        latch.connectedBody = hook;
+        latch.autoConfigureConnectedAnchor = false;
+        latch.anchor = Vector3.zero;
+        latch.connectedAnchor = offset;
+        latch.enableCollision = false;
+    }
+
+    public void Drop()
+    {
+        if (latch) Destroy(latch);
+    }
+}
+```
+
+Use **Rigidbody interpolation** to smooth the image between fixed steps. Read `Rigidbody.position` for physics decisions. Extrapolation can overshoot a collision. Recheck the fixed timestep, center of mass, layer overrides and material combine settings if the load moves differently in the Lens.
+
+### Boundaries of the 3D bridge
+
+- The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
+- Reduced-coordinate articulations, WheelCollider and cloth need separate implementations. CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
+- Each native world has fixed limits of 4,096 actors, 1,024 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
+
 ## Choose a 2D solver
 
 Open **Tools / PolySpecs / Build and Preview**, choose a standalone build, then set **2D physics**. Start with the default. Change just this setting to compare size and movement with the same scene and input.
@@ -77,10 +155,22 @@ The [numerical report](/reports/physics.json) compares an isolated Unity physics
 | Trial | What agreed | Where to inspect further |
 | --- | --- | --- |
 | [Mesh queries](/reports/surfaces.json) | 792 ray decisions, 504 hit triangles and 1,188 overlap decisions | Back faces, seams and thin surfaces |
-| Penetration | All 792 yes/no decisions and 128 sphere corrections within 2 mm and 3° | Only 135 of 185 box corrections met both limits. The largest depth difference was 60.72 mm and the largest direction difference was 74.52°. |
+| Penetration | All 792 yes/no decisions and 128 sphere corrections within 2 mm and 3° | 181 of 185 box corrections met both limits. The largest depth difference was 52.10 mm and the largest direction difference was 65.42°. |
 | [3D sweeps](/reports/sweeps.json) | 1,620 hit or miss decisions. Of 1,068 hits, 1,063 distances agreed within 1 mm. | 13 points differed by over 5 mm, nine normals by over 3°. |
 | [2D joints](/reports/joints.json) | 19 bodies over 100 steps, all 1,900 poses within 1 mm and 1° | Long chains, collisions between connected bodies and break timing |
 | [2D effectors](/reports/effectors.json) | 14 bodies over 60 steps, all 840 poses within 1 mm and 1° | Area, point, platform, surface and buoyancy under changing loads |
+
+### What changes with PhysX
+
+The [native comparison](/reports/native-physics.json) replays the same exported scenes against Unity on an Apple silicon Mac. The [body](/reports/rigid.json) and [joint](/reports/hinges.json) Simulator checks cover events and outcomes separately.
+
+| Test | Native result | Check in your project |
+| --- | --- | --- |
+| 40 bodies, 120 steps each | 4,800 poses within 1 mm and 1°. Worst errors were 0.020 mm and 0.0024° rounded up. | Long-running stacks, sleep transitions and motor loads. |
+| Mesh correction | All 128 sphere and 185 box corrections within 2 mm and 3°. | [4,096 extra queries](/reports/depth.json) agreed on overlap, with all 2,187 corrections within tolerance. |
+| Shape sweeps | 1,620 decisions matched. Of 1,068 hits, 1,067 distances agreed within 1 mm. A capsule differed by 1.09 mm. | In [9,216 more casts](/reports/volume.json), one extra hit appeared on a corner. Of 5,651 hits, 5,642 agreed on the triangle. |
+
+These are short, controlled comparisons. A different timing sequence can change collision order, joint breakage and scoring.
 
 ### What happened on Unity’s own examples
 

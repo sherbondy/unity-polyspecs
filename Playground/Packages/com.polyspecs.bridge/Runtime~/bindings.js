@@ -43,6 +43,8 @@ function polyBindings(M,S) {
             if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
             if(node.effectors2D&&type==='Effector2D'){
                 for(const c of node.effectors2D)if(c.$type.endsWith('Effector2D'))result.push(c);
+            }else if(node.joints3D&&typeof type==='string'&&type.endsWith('Joint')){
+                for(const j of node.joints3D)if(S.physics.joints3D.matches(j,type))result.push(j);
             }else if(node.joints2D&&typeof type==='string'&&type.endsWith('Joint2D')){
                 for(const j of node.joints2D)if(S.physics.planar.joints.matches(j,type))result.push(j);
             }else if(node.shapes&&typeof type==='string'&&type.includes('Collider')){
@@ -251,10 +253,134 @@ function polyBindings(M,S) {
         }
         return body(n,name,args);
     }
+    function spatialBody(n,name,args){
+        const b=n.body,[a,c,d]=args,p=S.physics,full=p.world3D,settings=p.spatialSettings;
+        const center=()=>{const w=world(n);return add(w.p,rotate(w.q,b.com||v()))};
+        const bodyVector=local=>rotate(world(n).q,local);
+        function setLocks(mask){
+            const removed=b.constraints&~mask&112;
+            b.constraints=mask;
+            if(removed&&!b.customInertia&&full)full.mass(n);
+            p.constrain(n,b);
+        }
+        function accumulated(angular){
+            const step=a>0?a:time.fixedDeltaTime,i=+angular;
+            const f=key=>b.forces?.[key+i]||v();
+            const effect=add(f(6),scale(f(4),1/step));
+            const direct=add(f(0),scale(f(2),1/step));
+            // A locked tensor is singular. Unity reports the accumulated
+            // angular acceleration in that case (verified in RigidTrials).
+            if(angular&&(b.constraints&112))return add(p.angular(n,direct,-1),effect);
+            return add(direct,angular?p.angular(n,effect,1):scale(effect,b.mass));
+        }
+        function at(force,point,mode){
+            body(n,'AddForce',[force,mode]);
+            body(n,'AddTorque',[M.cross(sub(point,center()),force),mode]);
+        }
+        function nearest(point,boundsOnly){
+            let answer=center(),distance=Infinity;
+            for(const shape of p.all(false)){
+                if(shape.owner!==n||shape.source.trigger)continue;
+                const test=boundsOnly?v(clamp(point.x,shape.min.x,shape.max.x),clamp(point.y,shape.min.y,shape.max.y),clamp(point.z,shape.min.z,shape.max.z)):
+                    p.closest(shape,point);
+                const size=len(sub(test,point));
+                if(size<distance){answer=test;distance=size}
+            }
+            return answer;
+        }
+        switch(name){
+            case 'Move':spatialBody(n,'MovePosition',[a]);spatialBody(n,'MoveRotation',[c]);return;
+            case 'MovePosition':if(full&&b.kinematic){b.motionPosition=copy(a);return}break;
+            case 'MoveRotation':if(full&&b.kinematic){b.motionRotation=copy(a);return}break;
+            case 'PublishTransform':return;
+            case 'get_maxLinearVelocity':return b.maxLinearVelocity??1e16;
+            case 'set_maxLinearVelocity':b.maxLinearVelocity=Math.max(0,a);return;
+            case 'get_maxAngularVelocity':return b.maxAngularVelocity??settings.maxAngularVelocity;
+            case 'get_maxDepenetrationVelocity':return b.depenetration??settings.depenetration;
+            case 'set_maxDepenetrationVelocity':b.depenetration=Math.max(0,a);return;
+            case 'get_freezeRotation':return +((b.constraints&112)===112);
+            case 'set_freezeRotation':return setLocks(a?(b.constraints|112):(b.constraints&~112));
+            case 'set_constraints':return setLocks(a);
+            case 'set_angularVelocity':b.angular=p.angular(n,copy(a));return;
+            case 'set_velocity':case 'set_linearVelocity':
+                body(n,name,args);
+                if(b.constraints&2)b.velocity.x=0;
+                if(b.constraints&4)b.velocity.y=0;
+                if(b.constraints&8)b.velocity.z=0;
+                return;
+            case 'get_solverIterations':return b.iterations??settings.iterations;
+            case 'set_solverIterations':b.iterations=clamp(a,1,255);return;
+            case 'get_solverVelocityIterations':return b.velocityIterations??settings.velocityIterations;
+            case 'set_solverVelocityIterations':b.velocityIterations=clamp(a,1,255);return;
+            case 'get_sleepThreshold':return b.sleepThreshold??settings.sleepThreshold;
+            case 'set_sleepThreshold':b.sleepThreshold=Math.max(0,a);return;
+            case 'get_collisionDetectionMode':return b.ccd??+!!b.continuous;
+            case 'set_collisionDetectionMode':b.ccd=a;b.continuous=!!a;return;
+            case 'get_includeLayers':return b.include||0;
+            case 'set_includeLayers':b.include=a;return;
+            case 'get_excludeLayers':return b.exclude||0;
+            case 'set_excludeLayers':b.exclude=a;return;
+            case 'get_centerOfMass':return copy(b.com||v());
+            case 'get_worldCenterOfMass':return center();
+            case 'set_centerOfMass':b.customCom=true;b.com=copy(a);return;
+            case 'get_automaticCenterOfMass':return +!b.customCom;
+            case 'set_automaticCenterOfMass':if(!a){b.customCom=true;return}
+            case 'ResetCenterOfMass':b.customCom=false;b.com=v();if(full)full.mass(n);return;
+            case 'get_inertiaTensor':return p.moments(b);
+            case 'get_inertiaTensorRotation':return copy(b.inertiaRotation||q());
+            case 'set_inertiaTensor':b.customInertia=true;b.inertia=copy(a);return;
+            case 'set_inertiaTensorRotation':b.customInertia=true;b.inertiaRotation=copy(a);return;
+            case 'get_automaticInertiaTensor':return +!b.customInertia;
+            case 'set_automaticInertiaTensor':if(!a){b.customInertia=true;return}
+            case 'ResetInertiaTensor':b.customInertia=false;if(full)full.mass(n);return;
+            case 'IsSleeping':return +!!b.sleeping;
+            case 'Sleep':b.sleeping=true;b.sleepChange=16;b.velocity=v();b.angular=v();b.forces=null;return;
+            case 'WakeUp':b.sleeping=false;b.sleepChange=32;return;
+            case 'GetPointVelocity':case 'GetRelativePointVelocity':{
+                const point=name==='GetPointVelocity'?a:add(world(n).p,bodyVector(a));
+                return add(b.velocity,M.cross(b.angular,sub(point,center())));
+            }
+            case 'GetAccumulatedForce':return accumulated(false);
+            case 'GetAccumulatedTorque':return accumulated(true);
+            case 'AddRelativeTorque':{
+                const xyz=typeof a==='number',value=xyz?v(a,c,d):a;
+                return body(n,'AddTorque',[bodyVector(value),xyz?args[3]:c]);
+            }
+            case 'AddForceAtPosition':return at(a,c,d);
+            case 'AddExplosionForce':{
+                const closest=nearest(c,false),distance=len(sub(closest,c));
+                if(d>0&&distance>=d)return;
+                const point=distance>1e-7?closest:center();
+                const direction=unit(sub(point,sub(c,v(0,args[3]||0,0))));
+                return at(scale(direction,a*(d>0?1-distance/d:1)),point,args[4]);
+            }
+            case 'ClosestPointOnBounds':return nearest(a,true);
+            case 'SetDensity':{
+                let volume=0;
+                for(const box of p.all(false)){
+                    if(box.owner!==n||box.source.trigger)continue;
+                    if(box.round)volume+=Math.PI*box.r*box.r*(4*box.r/3+2*box.span);
+                    else if(box.surface){
+                        if(!box.surface.model.convex)continue;
+                        const {points,indices}=box.surface.model;
+                        let size=0;
+                        for(let i=0;i<indices.length;i+=4)size+=M.dot(points[indices[i]],M.cross(points[indices[i+1]],points[indices[i+2]]));
+                        const s=box.surface.w.s;
+                        volume+=Math.abs(size*s.x*s.y*s.z)/6;
+                    }else volume+=8*box.half.x*box.half.y*box.half.z;
+                }
+                if(a>0&&volume>0){b.mass=a*volume;if(full)full.mass(n)}
+                return;
+            }
+        }
+        return body(n,name,args);
+    }
     function body(n,name,args) {
         const b=n.body,[a,mode]=args;
         function planar(x){return b.d2?v2(x.x,x.y):copy(x)}
         switch(name){
+            case 'get_interpolation':return b.interpolation||0;
+            case 'set_interpolation':b.interpolation=clamp(a|0,0,2);S.physics.track(n);return;
             case 'get_position':return planar(world(n).p);
             case 'MovePosition':case 'set_position':return S.move(n,b.d2?v(a.x,a.y,world(n).p.z):a);
             case 'get_rotation':return b.d2?angles(world(n).q).z:copy(world(n).q);
@@ -268,7 +394,7 @@ function polyBindings(M,S) {
             case 'AddForceX':case 'AddForceY':case 'AddRelativeForceX':case 'AddRelativeForceY':
                 return body(n,name.slice(0,-1),[name.endsWith('X')?v(a):v(0,a),mode]);
             case 'get_linearVelocity':case 'get_velocity':return planar(b.velocity);
-            case 'set_linearVelocity':case 'set_velocity':b.velocity=v3(a);return;
+            case 'set_linearVelocity':case 'set_velocity':b.velocity=v3(a);if(!b.d2&&len(b.velocity)){b.sleeping=false;b.sleepChange=null}return;
             case 'get_angularVelocity':return b.d2?b.angular.z*deg:copy(b.angular);
             case 'set_angularVelocity':b.angular=b.d2?v(0,0,a*rad):copy(a);return;
             case 'get_linearDamping':case 'get_drag':return b.drag;
@@ -294,7 +420,20 @@ function polyBindings(M,S) {
             case 'AddForce':case 'AddRelativeForce':case 'AddTorque':{
                 const xyz=typeof a==='number'&&args.length>=3;
                 const force=xyz?v(a,args[1],args[2]):typeof a==='number'?v(0,0,a):v3(a);
-                const m=xyz?args[3]:mode;
+                let m=xyz?args[3]:mode;
+                if(!b.d2&&b.kinematic)return;
+                if(!b.d2&&name==='AddTorque'&&(b.constraints&112)){
+                    if(m===2)m=1;
+                    if(m===5)m=0;
+                }
+                if(!b.d2&&len(force)>0){b.sleeping=false;b.sleepChange=null}
+                if(!b.d2&&S.physics.world3D)return S.physics.world3D.force(b,name==='AddRelativeForce'?rotate(world(n).q,force):force,m,name==='AddTorque');
+                if(!b.d2&&name==='AddTorque'){
+                    const p=S.physics;
+                    const delta=m===2||m===5?p.angular(n,force):b.inertia?p.angular(n,force,-1):scale(force,1/b.mass);
+                    b.angular=add(b.angular,scale(delta,m===1||m===2?1:time.fixedDeltaTime));
+                    return;
+                }
                 const factor=(m===1||m===2?1:time.fixedDeltaTime)/(m===2||m===5?1:b.mass);
                 const k=name==='AddTorque'?'angular':'velocity';
                 b[k]=add(b[k],scale(name==='AddRelativeForce'?rotate(world(n).q,force):force,factor));return;
@@ -633,6 +772,12 @@ function polyBindings(M,S) {
             return S.shapes2D.call(type,name,x,args);
         if(S.queries2D&&S.queries2D.handles(type,name,args))
             return S.queries2D.call(type,name,target,args,second||0);
+        if(type==='PhysicsMaterial'){
+            if(name==='.ctor')return S.physics.surfaceMaterial({name:a||''});
+            const key=name.slice(4);
+            if(name.startsWith('get_'))return x[key];
+            x[key]=key==='bounciness'?clamp(a,0,1):Math.max(0,a);return;
+        }
         if(type==='PhysicsMaterial2D'){
             if(name==='.ctor')return S.physics.material({name:a||''});
             if(name==='GetCombinedValues')return S.physics.combineMaterial(...args);
@@ -856,15 +1001,17 @@ function polyBindings(M,S) {
             const hits=S.physics.sweeps.body(n,a,args[k],args[k+1]);
             return all?hits:writeHit(b,hits[0]);
         }
-        if(type==='JointMotor2D'||type==='JointAngleLimits2D'||type==='JointTranslationLimits2D'||type==='JointSuspension2D'){
+        if(type==='JointMotor'||type==='JointLimits'||type==='SoftJointLimit'||type==='SoftJointLimitSpring'||type==='JointDrive'||
+            type==='JointMotor2D'||type==='JointAngleLimits2D'||type==='JointTranslationLimits2D'||type==='JointSuspension2D'){
             const field=name.slice(4);
             if(name.startsWith('get_'))return x[field]??0;
             x[field]=a;return;
         }
         if(type.endsWith('Effector2D')||type==='ConstantForce2D')return S.physics.planar.fields.call(x,name,a);
+        if(type.endsWith('Joint')&&x?.$joint3D)return S.physics.joints3D.call(x,name,a);
         if(type.endsWith('Joint2D'))return S.physics.planar.joints.call(x,name,a);
         if(type==='Rigidbody2D')return body2D(n,name,args,second);
-        if(type==='Rigidbody')return body(n,name,args);
+        if(type==='Rigidbody')return spatialBody(n,name,args);
         if(type==='LayerMask'){
             const index=value=>Object.prototype.hasOwnProperty.call(doc.layers||{},value)?doc.layers[value]:-1;
             switch(name){
@@ -878,6 +1025,24 @@ function polyBindings(M,S) {
         }
         if(type==='Physics'||type==='Physics2D'){
             const two=type==='Physics2D';
+            if(!two) {
+                if(name==='SyncTransforms')return;
+                const p=S.physics,settings=p.spatialSettings;
+                if(name==='Simulate'){if(settings.simulationMode===2)p.simulate3D(a);return}
+                if(name==='IgnoreLayerCollision'){p.layer(a,b,c===undefined?true:!!c);return}
+                if(name==='GetIgnoreLayerCollision')return +p.layer(a,b);
+                if(name==='IgnoreCollision'){p.ignore(a?.shape,b?.shape,c===undefined?true:!!c);return}
+                if(name==='GetIgnoreCollision')return +p.ignores(a?.shape,b?.shape);
+                const key=({simulationMode:'simulationMode',defaultSolverIterations:'iterations',defaultSolverVelocityIterations:'velocityIterations',
+                    defaultMaxAngularSpeed:'maxAngularVelocity',defaultMaxDepenetrationVelocity:'depenetration',
+                    defaultContactOffset:'contactOffset',sleepThreshold:'sleepThreshold',bounceThreshold:'bounceThreshold'})[name.slice(4)];
+                if(key){
+                    if(name.startsWith('get_'))return settings[key];
+                    settings[key]=key==='iterations'||key==='velocityIterations'?clamp(a,1,255):
+                        key==='simulationMode'?clamp(a,0,2):Math.max(key==='contactOffset'?.000001:0,a);
+                    return;
+                }
+            }
             if(two){
                 if(name==='SyncTransforms')return;
                 if(name==='Simulate')return S.physics.simulate(a,b);
@@ -940,8 +1105,8 @@ function polyBindings(M,S) {
         if(type==='RaycastHit2D'&&name==='op_Implicit')return +!!(a&&a.collider);
         if(type==='Ray'&&name==='GetPoint')return add(x.origin,scale(x.direction,a));
         if(type==='Bounds'&&name==='Contains')return +['x','y','z'].every(k=>a[k]>=x.min[k]&&a[k]<=x.max[k]);
-        if(type==='Collision2D'&&name==='get_contacts')return (x.contacts||(x.contactCount?[x]:[])).slice();
-        if(type==='Collision2D'&&name==='GetContacts'){
+        if((type==='Collision2D'||type==='Collision')&&name==='get_contacts')return (x.contacts||(x.contactCount?[x]:[])).slice();
+        if((type==='Collision2D'||type==='Collision')&&name==='GetContacts'){
             const list=x.contacts||(x.contactCount?[x]:[]);
             if(second){a.length=0;for(const item of list)a.push(item);return a.length}
             return writeHits(a,list);
@@ -978,11 +1143,19 @@ function polyBindings(M,S) {
                 case 'Destroy':if(a?.$type==='Mesh'&&a.users){
                     if(b>0)S.delay(null,()=>S.meshes.destroy(a),b);else S.meshes.destroy(a);return;
                 }
-                if(a?.$type==='PhysicsMaterial2D'){
+                if(a?.$type==='PhysicsMaterial2D'||a?.$type==='PhysicsMaterial'){
                     if(b>0)S.delay(null,()=>{a.$dead=true},b);else a.$dead=true;return;
                 }
                 if(a?.$effector){
                     if(b>0)S.delay(null,()=>S.physics.planar.fields.remove(a),b);else S.physics.planar.fields.remove(a);
+                    return;
+                }
+                if(a?.$type==='Rigidbody'||a?.shape&&!a.shape.d2){
+                    if(b>0)S.delay(null,()=>S.physics.destroy(a),b);else S.physics.destroy(a);
+                    return;
+                }
+                if(a?.$joint3D){
+                    if(b>0)S.delay(null,()=>S.physics.joints3D.remove(a),b);else S.physics.joints3D.remove(a);
                     return;
                 }
                 if(a?.$joint){
@@ -994,7 +1167,7 @@ function polyBindings(M,S) {
                 }
                 if(a&&a.$asset)S.freeAsset(a,b);else if(a)S.dispose(a.$node,b);return;
                 case 'Instantiate':if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
-                    if(a.$type==='PhysicsMaterial2D')return {...a,name:a.name+'(Clone)'};
+                    if(a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial')return {...a,name:a.name+'(Clone)'};
                     return a.$asset?S.copyAsset(a):component(S.duplicate(a.$node,args.slice(1)),a.$type);
                 default:{
                     const many=name==='FindObjectsByType'||name==='FindObjectsOfType';
@@ -1064,8 +1237,27 @@ function polyBindings(M,S) {
                 case 'get_attachedRigidbody':return component(S.physics.attached(x),raw.d2?'Rigidbody2D':'Rigidbody');
                 case 'get_bounds':return bounds(n,raw);
                 case 'OverlapPoint':return +S.physics.overlapPoint(n,raw,a);
-                case 'get_sharedMaterial':return raw.material2D||null;
-                case 'set_sharedMaterial':raw.material2D=a;return;
+                case 'get_sharedMaterial':return (raw.d2?raw.material2D:raw.material3D)||null;
+                case 'set_sharedMaterial':case 'set_material':
+                    if(raw.d2)raw.material2D=a;
+                    else{raw.material3D=a;raw.bounce=a?.bounciness||0;raw.clonedSurface=name==='set_material'}
+                    return;
+                case 'get_material':
+                    if(!raw.clonedSurface||!raw.material3D||raw.material3D.$dead){
+                        raw.material3D=S.physics.surfaceMaterial({...raw.material3D,$dead:false,name:(raw.material3D?.name||'Default')+' (Instance)'});
+                        raw.clonedSurface=true;
+                    }
+                    return raw.material3D;
+                case 'get_includeLayers':return raw.include||0;
+                case 'set_includeLayers':raw.include=a;return;
+                case 'get_excludeLayers':return raw.exclude||0;
+                case 'set_excludeLayers':raw.exclude=a;return;
+                case 'get_layerOverridePriority':return raw.priority||0;
+                case 'set_layerOverridePriority':raw.priority=a;return;
+                case 'get_contactOffset':return raw.offset3D??S.physics.spatialSettings.contactOffset;
+                case 'set_contactOffset':raw.offset3D=Math.max(.000001,a);return;
+                case 'get_providesContacts':return +!!raw.provides;
+                case 'set_providesContacts':raw.provides=!!a;return;
                 case 'get_edgeRadius':return raw.edge||0;
                 case 'set_edgeRadius':raw.edge=Math.max(0,a);return;
                 case 'get_forceSendLayers':return raw.send??-1;
@@ -1159,12 +1351,17 @@ function polyBindings(M,S) {
                     if(generic==='ConstantForce2D'&&!n.body)call('GameObject','AddComponent',x,[],'Rigidbody2D');
                     return S.physics.planar.fields.attach(n,{type:generic});
                 }
+                if(generic.endsWith('Joint')){
+                    if(!n.body)call('GameObject','AddComponent',x,[],'Rigidbody');
+                    return S.physics.joints3D.add(n,generic);
+                }
                 if(generic.endsWith('Joint2D')){
                     if(!n.body)call('GameObject','AddComponent',x,[],'Rigidbody2D');
                     return S.physics.planar.joints.add(n,generic);
                 }
                 const d2=generic.endsWith('2D');
                 if(generic==='Rigidbody'||generic==='Rigidbody2D'){
+                    if(n.body)return component(n,generic);
                     S.physical.add(n);
                     n.body={d2,velocity:v(),angular:v(),mass:1,drag:0,angularDrag:.05,gravity:1,constraints:0};
                     return S.attach(n,generic);

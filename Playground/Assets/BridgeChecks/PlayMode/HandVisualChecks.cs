@@ -82,15 +82,23 @@ namespace PolySpecs.Checks
             Frame(p,p,false,true);
             Assert.Less(SpecsHands.Curl(Right,Fingers.Ring),.01f);
             Assert.Greater(SpecsHands.Flexion(Right,Fingers.Ring),.95f);
-            yield return new WaitForSecondsRealtime(.065f);
+            // Inspect an exact number of updates. A busy Editor may take
+            // more than the entire dwell period to draw one frame.
+            yield return null;yield return null;
             Assert.Greater(game.vSign.HoldProgress,0);Assert.IsFalse(game.routes.activeSelf);
-            yield return new WaitForSecondsRealtime(.34f);
+            float deadline=Time.realtimeSinceStartup+2;
+            while(!game.vSign.Recognized&&Time.realtimeSinceStartup<deadline)yield return null;
             Assert.IsTrue(game.routes.activeSelf&&game.vSign.Recognized);
-            Frame(p,p);yield return new WaitForSecondsRealtime(.09f);
-            Frame(p,p,false,true);yield return new WaitForSecondsRealtime(.38f);
+            Frame(p,p);yield return null;yield return null;
+            Assert.IsTrue(game.vSign.Recognized);
+            Frame(p,p,false,true);yield return null;yield return null;
             Assert.IsTrue(game.routes.activeSelf);
-            Frame(p,p);yield return new WaitForSecondsRealtime(.36f);
-            Frame(p,p,false,true);yield return new WaitForSecondsRealtime(.3f);
+            Frame(p,p);deadline=Time.realtimeSinceStartup+2;
+            while(game.vSign.Recognized&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.IsFalse(game.vSign.Recognized);
+            Frame(p,p,false,true);deadline=Time.realtimeSinceStartup+2;
+            while(!game.vSign.Recognized&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.IsTrue(game.vSign.Recognized);
             Assert.IsFalse(game.routes.activeSelf);
         }
         [UnityTest] public IEnumerator XRHandsSkeletonShowsMeasurementsAndClearsPartialAndFullTrackingLoss()

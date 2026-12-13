@@ -1,6 +1,6 @@
 {
   "name":"com.polyspecs.bridge",
-  "version":"0.7.0",
+  "version":"0.8.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.bridge"},
   "displayName":"PolySpecs Bridge",

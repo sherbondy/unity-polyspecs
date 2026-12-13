@@ -6,10 +6,10 @@ import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {runtimeSource} from '../tools/runtime.mjs';
 import {panelDemo} from './panel.mjs';
-import {guideGroups} from './content.mjs';
+import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
-import {castViewer} from './physics.mjs';
+import {castViewer,portViewer} from './physics.mjs';
 import {rayDemo} from './rays.mjs';
 import {lightsDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
@@ -51,11 +51,11 @@ function page(path,title,description,category,raw,wide=false){
 }
 function starterDownload(){
     const s=kit.starter;
-    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Eight scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
+    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Nine scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
         `<details><summary>Verify the download</summary><p>Compare the SHA-256 with the <a href="/downloads/SHA256SUMS.txt">checksum list</a>.</p>${code('shasum -a 256 '+s.file,'bash')}</details>`;
 }
 function downloads(){
-    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the eight editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
+    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the nine editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
     const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
     return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
 }
@@ -63,16 +63,17 @@ const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
-    if(path==='/physics/')body=body.replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
+    if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
+        .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
     if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
         .replace('<h3>Compare the captures</h3>','<h3>Compare the captures</h3>'+lightsDemo(copy));
-    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eight scenes ready to edit.</p>');
+    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all nine scenes ready to edit.</p>');
     if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
         .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
         .replace('</ol>','</ol>'+figure('orbit-unity.png','Orbit Foundry in the Unity Editor. Select an object in the hierarchy to inspect the scene.')+
             '<h2>Compare your preview</h2>'+figure('orbit-start.jpg','The three planets and their sockets in Lens Studio Preview.')+
-            '<p>All eight scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
+            '<p>All nine scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
     if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/arcade/','Open the starter')+'</div>');
     page(path,title,description,categories[path],body);
 }
@@ -88,22 +89,23 @@ const device=markdown(deviceMD);
 page('/validation/device/',device.title,device.description,'Test results',device.body);
 const legal='PolySpecs code and original examples are provided under the MIT license. Platform tools, dependencies and trademarks keep their respective terms.';
 const licenses=[['PolySpecs','LICENSE'],['Three.js','node_modules/three/LICENSE'],['Geist','node_modules/@fontsource-variable/geist/LICENSE'],['Geist Mono','node_modules/@fontsource-variable/geist-mono/LICENSE']];
-for(const n of ['ws','noble-hashes','noble-ciphers','box2d'])licenses.push([n,'Playground/Packages/com.polyspecs.bridge/Tools~/'+n+'-LICENSE.txt']);
+for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx'])licenses.push([n,'Playground/Packages/com.polyspecs.bridge/Tools~/'+n+'-LICENSE.txt']);
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','port-motion','port-unity','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
-    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','mechanisms',
+    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms',
     ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
         'inputs','follow','rays','manipulation','motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
         'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles','lines','noise','composite',
-        'immediate','meshes','tiling','effectors','joints','slides','sweeps','surfaces','dynamics-delaunay','dynamics-delaunay-wide','dynamics-simulated',
+        'immediate','meshes','tiling','effectors','joints','slides','sweeps','surfaces','rigid','hinges','depth','volume','dynamics-delaunay','dynamics-delaunay-wide','dynamics-simulated',
         ...JSON.parse(read('Validation/mechanisms.json')).simulator.labels.map(label=>{if(!/^physics-\d{2}$/.test(label))throw Error('Invalid report name');return label})]
         .map(key=>'simulator/'+key)]){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
+for(const sample of samples)copy('Validation/simulator/'+sample.slug+'.json','reports/arcade/'+sample.slug+'.json');
 for(const key of ['normals','shadows'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
 write('assets/search.json',JSON.stringify(search));

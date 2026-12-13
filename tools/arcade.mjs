@@ -5,8 +5,9 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {fromProject} from './runtime.mjs';
+import {openDriver} from './compare-native.mjs';
 const folder=readFileSync('Playground/Builds/latest-arcade.txt','utf8').trim();
-const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas'];
+const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas','port-shift'];
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex');
 const results=[];
 for(const slug of samples){
@@ -15,8 +16,11 @@ for(const slug of samples){
     assert.ok(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
     assert.equal(report.mode,'Standalone');
     assert.equal(hash(join(path,'PolySpecs.spk')),report.sha256);
-    const runtime=fromProject(join(path,'Project'));
-    runtime.tick(60);
+    const runtime=fromProject(join(path,'Project'),report.physX?{native:openDriver()}:{});
+    try{
+        runtime.tick(60);
+        if(report.physX)assert.ok(runtime.state.physics.world3D);
+    }finally{runtime.state.physics.world3D?.close()}
     const result={slug,scriptSha256:hash(join(path,'Project/Assets/Bridge.js')),frames:60};
     for(const k of ['scene','unity','packageId','sha256','packageBytes','signatureVerified','nativeBytes','objects','meshes',
                      'triangles','textures','scripts','methods','issues'])result[k]=report[k];
