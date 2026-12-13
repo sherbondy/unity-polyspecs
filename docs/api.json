@@ -694,6 +694,11 @@
           "signature": "string lensStudio"
         },
         {
+          "name": "linearTransparency",
+          "kind": "Field",
+          "signature": "bool linearTransparency"
+        },
+        {
           "name": "liveTextInput",
           "kind": "Field",
           "signature": "bool liveTextInput"

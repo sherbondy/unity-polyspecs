@@ -50,6 +50,14 @@ The glasses draw **SpecsPointerVisual** and **SpecsHandVisual** from each local 
 
 Unity evaluates gameplay, gesture events, XRI selection, the actual grab, UI actions, scoring and physics. A local indicator can briefly disagree with a moving target, custom filter, custom selection gesture or collider changed in the Editor. A distant relay can make a dragged planet trail the pointer. Play to Lens sends continuous pose updates at up to 30 Hz, with separate press, release and cancellation events. It draws local feedback independently of that send rate. Measure standalone performance separately.
 
+## Preview a material edit
+
+Use a development Lens from the same kit as the Unity packages. Select a mesh with a [Lit surface](Rendering.md#change-a-material-from-c) and adjust **Smoothness** in Play Mode. Change a directional light to a spot, then adjust its cone. The live replica updates mesh colors, UV transforms, supported material values and light parameters in scene updates. [Finger colors and wrist falloff](Rig.md#check-the-wrist-fade) use the same path. Scripts can change these through a renderer-wide or indexed property block.
+
+Replacing a texture or changing the active map keywords requires a new asset snapshot. The preview may briefly show **Receiving scene**. A texture edited in place may keep the same Unity reference. Use **Resync** to capture it again. The live path limits textures to 256 pixels. Verify fine normal details, blend order and size in the final standalone build.
+
+In the [seven-step loopback test](/reports/live-material.json), the Simulator inspected the actual values on the native render passes and acknowledged each change back to Unity. Four updates changed values alone. Two changes required a new asset snapshot. This exercise uses the local computer and does not measure Wi-Fi or device performance.
+
 ## Enable XR text input
 
 The development host leaves keyboard input off by default. Start the session, then enable **XR text input** under **Development Lens** and build a new host. In an editor script, set `PlayToLens.TextInput = true` before `BuildHost`. Use the relay from the same kit.

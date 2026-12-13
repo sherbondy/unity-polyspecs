@@ -290,7 +290,8 @@ namespace PolySpecs.Editor
                 Emit("result = vec4(shaded, surfaceColor.a);");
             });
         }
-        static void PanelSurface(string assets,string presets,string slot,int first,Action<Action<string,string>,Action<string>> compile,bool contour=false)
+        static void PanelSurface(string assets,string presets,string slot,int first,Action<Action<string,string>,Action<string>> compile,bool contour=false,
+            string[] parameters=null)
         {
             var preset=Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader");
             var source=File.ReadAllText(preset).Replace("\r\n","\n");
@@ -319,18 +320,20 @@ namespace PolySpecs.Editor
             }
             void Emit(string statement)=>body.Append("                "+statement+"\n");
             compile(Texture,Emit);
-            if(contour){
+            void Parameter(string name,string title){
                 int id=slotIndex++,level=id==4?3:id;
                 int endParameter=source.IndexOf("    Node2:\n",StringComparison.Ordinal);
                 if(endParameter<=end)throw new InvalidDataException("Code Node preset lacks a color parameter.");
                 extra.Append(source.Substring(end,endParameter-end).Replace("Node1:","Node"+id+":")
                     .Replace("DependencyIndex: 1","DependencyIndex: "+id).Replace("LevelID: 1","LevelID: "+level)
-                    .Replace("baseColor","contourInfo").Replace("Base Color","Shadow options").Replace("PositionY: 176","PositionY: 440"));
+                    .Replace("baseColor",name).Replace("Base Color",title).Replace("PositionY: 176","PositionY: "+(440+160*id)));
                 flags.Append("\n  IsSubGraph"+id+": true");
-                links.Append("        contourInfoInput:\n          Connection0:\n            NodeLevelID: "+level+
+                links.Append("        "+name+"Input:\n          Connection0:\n            NodeLevelID: "+level+
                     "\n            PortID: Output\n          Variable: [0.0, 0.0, 0.0, 0.0]\n");
-                declarations.Append("            input_vec4 contourInfoInput;\n");
+                declarations.Append("            input_vec4 "+name+"Input;\n");
             }
+            if(contour)Parameter("contourInfo","Shadow options");
+            if(parameters!=null)foreach(string key in parameters)Parameter(key,key);
             string program="            input_texture_2d baseTexture;\n"+declarations+
                 "            input_vec4 colorInput1;\n            output_vec4 result;\n            void main() {\n"+body+"            }\n";
             source=(source.Substring(0,code)+program+source.Substring(finish))
@@ -428,6 +431,32 @@ namespace PolySpecs.Editor
             var scene=FileAt("Stage.scene");
             File.WriteAllText(scene,File.ReadAllText(scene).Replace("  ScriptTypes:","      "+slot+": !<reference.Material> "+material+"\n  ScriptTypes:"));
         }
+        // A Lens can sign and launch even when a generated script input
+        // is unbound. Check each material and screen texture by type, name
+        // and actual resource ID before packaging or loading any extension.
+        internal static void ValidateSurfaceInputs(string declarations,string stage,System.Collections.Generic.IEnumerable<string> assets)
+        {
+            var resources=new System.Collections.Generic.HashSet<string>();
+            foreach(string line in assets){
+                var match=Regex.Match(line??"", @"^- !<(Material|ScreenTexture)/([0-9A-Fa-f-]+)>");
+                if(!match.Success)continue;
+                string key=(match.Groups[1].Value=="ScreenTexture"?"Texture":"Material")+"/"+match.Groups[2].Value;
+                if(!resources.Add(key))throw new InvalidDataException("Duplicate generated resource "+key);
+            }
+            var slots=Regex.Matches(stage,@"(?m)^      (\w+): !<reference\.(Material|Texture)> ([0-9A-Fa-f-]+)\r?$").Cast<Match>().ToLookup(m=>m.Groups[1].Value);
+            var names=new System.Collections.Generic.HashSet<string>();
+            foreach(Match match in Regex.Matches(declarations,@"(?m)^// @input Asset\.(Material|Texture) (\w+)\r?$")){
+                string name=match.Groups[2].Value;
+                var bindings=slots[name];
+                if(!names.Add(name)||bindings.Count()!=1)
+                    throw new InvalidDataException("Missing or repeated generated input "+name);
+                var binding=bindings.First();
+                if(binding.Groups[2].Value!=match.Groups[1].Value||
+                    !resources.Contains(binding.Groups[2].Value+"/"+binding.Groups[3].Value))
+                    throw new InvalidDataException("Generated input has no matching "+match.Groups[1].Value+" asset: "+name);
+            }
+        }
+
         static void Emit(string project,SceneCompiler scene,BuildOptions options,BuildReport report)
         {
             var source=PackageRoot;
@@ -452,6 +481,39 @@ namespace PolySpecs.Editor
             if(live||scene?.data["spriteMasks"]!=null){
                 StencilSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material stencil");
+            }
+            bool layers=!live&&options.linearTransparency&&QualitySettings.activeColorSpace==ColorSpace.Linear&&
+                (scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
+            if(layers){
+                Copy(Path.Combine(source,"Screen~"),assets);
+                js.AppendLine("// @input Asset.Texture sceneColor");
+                string stage=Path.Combine(assets,"Stage.scene");
+                File.WriteAllText(stage,File.ReadAllText(stage).Replace("  ScriptTypes:",
+                    "      sceneColor: !<reference.Texture> 9df4989e-fc47-41ac-a23e-768db40487d4\n  ScriptTypes:"));
+            }
+            if(live||scene?.data["forward"]!=null){
+                int count=live?4:(int)scene.data["forward"]["limit"];
+                js.AppendLine(Source("forward.js"));
+                ForwardSurface(assets,presets,js,count,0);
+                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1);
+                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2);
+                if(layers&&scene.assets.transparentLit){
+                    ForwardSurface(assets,presets,js,count,0,true);
+                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true);
+                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true);
+                }
+            }
+            if(live||scene?.assets.legacyLines==true){
+                LegacyLineSurface(assets,presets,false);
+                js.AppendLine("// @input Asset.Material ribbon");
+                if(layers){
+                    LegacyLineSurface(assets,presets,true);
+                    js.AppendLine("// @input Asset.Material ribbonLayer");
+                }
+            }
+            if(live||scene?.assets.fingers==true){
+                FingerSurface(assets,presets,layers);
+                js.AppendLine("// @input Asset.Material fingers");
             }
             if(live||scene?.assets.highlights==true){
                 HighlightSurface(assets,presets);
@@ -501,8 +563,12 @@ namespace PolySpecs.Editor
                 js.AppendLine("// @input Asset.Material vertex");
                 if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
             }
+            ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),
+                Directory.EnumerateFiles(assets,"*.mat").Concat(Directory.EnumerateFiles(assets,"*.screenTexture"))
+                    .Select(path=>File.ReadLines(path).FirstOrDefault()));
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
+            if(scene?.data["materialOps"]!=null)js.AppendLine(Source("materialOps.js"));
             if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
             if(scene?.data["joints3D"]!=null)js.AppendLine(Source("joints3D.js"));
             if(scene?.data["world3D"]!=null)js.AppendLine(Source("world3D.js"));
@@ -679,6 +745,7 @@ namespace PolySpecs.Editor
             opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));
             opts.additionalScenes=Option("-polyAdditionalScenes","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.fitTextures=bool.Parse(Option("-polyFit","true"));
+            opts.linearTransparency=bool.Parse(Option("-polyLinearTransparency","false"));
             opts.extension=Option("-polyExtension","");
             opts.warningsAsErrors=args.Contains("-polyStrict");
             opts.endpoint=Option("-polyEndpoint",opts.endpoint);

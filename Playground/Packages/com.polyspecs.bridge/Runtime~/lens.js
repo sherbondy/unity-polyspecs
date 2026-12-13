@@ -9,7 +9,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     const scene=global.scene;
     const white=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
     white.control.setPixels(0,0,1,1,new Uint8Array([255,255,255,255]));
-    let display=null,lightPass=null,comfort=null,panelShader=null;
+    let display=null,lightPass=null,forward=null,comfort=null,panelShader=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
     let layoutOnly=false;
     const log=value=>print('[PolySpecs] '+value);
@@ -26,9 +26,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(parent){obj.setParent(parent);if(display)obj.layer=parent.layer}
         return obj;
     }
-    function vertices(doc,id,uv,plain=false){
+    function vertices(doc,id,uv,plain=false,derive=false){
         const mesh=doc.meshes[id];
         const unpacked=polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,s=>Base64.decode(s),native);
+        if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
         if(uv)for(let p=6;p<unpacked.vertices.length;p+=8){
             unpacked.vertices[p]=unpacked.vertices[p]*uv[0]+uv[2];
             unpacked.vertices[p+1]=unpacked.vertices[p+1]*uv[1]+uv[3];
@@ -43,15 +44,16 @@ function polyHost(config,library,tracks,extension,handAssets) {
         m.column3=new vec4(values[12],values[13],values[14],values[15]);
         return m;
     }
-    function skinVertices(unpacked){
-        if(!unpacked.skin)return unpacked.vertices;
-        const {bones,weights}=unpacked.skin;
+    function skinVertices(unpacked,positions=unpacked.vertices){
+        const {tangent,skin}=unpacked;
+        if(!skin&&!tangent)return positions;
         const output=[];
-        for(let i=0;i<unpacked.vertices.length;i+=8){
-            for(let j=i;j<i+8;j++)output.push(unpacked.vertices[j]);
+        for(let i=0;i<positions.length;i+=8){
+            for(let j=i;j<i+8;j++)output.push(positions[j]);
+            if(tangent)for(let j=i/2;j<i/2+4;j++)output.push(tangent[j]);
             // Lens encodes the joint index and weight in one float. Leave
             // enough headroom that a unit weight never rounds to the next joint.
-            for(let j=i/2;j<i/2+4;j++)output.push(bones[j]+Math.min(.99998,weights[j]));
+            if(skin)for(let j=i/2;j<i/2+4;j++)output.push(skin.bones[j]+Math.min(.99998,skin.weights[j]));
         }
         return output;
     }
@@ -60,19 +62,21 @@ function polyHost(config,library,tracks,extension,handAssets) {
         // Never use a Unity vertex index to address that expanded buffer.
         const count=builder.getVerticesCount(),expanded=count!==positions.length/8;
         if(expanded&&count!==unpacked.indices.length)throw Error('Unexpected skinned mesh layout');
-        const {bones,weights}=unpacked.skin,row=Array(12);
+        const {bones,weights}=unpacked.skin,offset=unpacked.tangent?12:8,row=Array(offset+4);
         for(let k=0;k<count;k++){
             const src=expanded?unpacked.indices[k]:k;
             for(let j=0;j<8;j++)row[j]=positions[src*8+j];
-            for(let j=0;j<4;j++)row[8+j]=bones[src*4+j]+Math.min(.99998,weights[src*4+j]);
+            if(unpacked.tangent)for(let j=0;j<4;j++)row[8+j]=unpacked.tangent[src*4+j];
+            for(let j=0;j<4;j++)row[offset+j]=bones[src*4+j]+Math.min(.99998,weights[src*4+j]);
             builder.setVertexInterleaved(k,row);
         }
     }
-    function geometry(doc,id,uv,dynamic=false,plain=false) {
-        const key=(plain?'static:':'')+(uv?id+'@'+uv.join(','):id);
+    function geometry(doc,id,uv,dynamic=false,plain=false,derive=false) {
+        const key=(derive?'tangent:':'')+(plain?'static:':'')+(uv?id+'@'+uv.join(','):id);
         if(!dynamic&&meshes[key])return meshes[key];
-        const unpacked=vertices(doc,id,uv,plain);
+        const unpacked=vertices(doc,id,uv,plain,derive);
         const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
+        if(unpacked.tangent)layout.push({name:'tangent',components:4});
         if(unpacked.skin)layout.push({name:'boneData',components:4});
         const builder=new MeshBuilder(layout);
         builder.topology=MeshTopology.Triangles;
@@ -89,19 +93,21 @@ function polyHost(config,library,tracks,extension,handAssets) {
     }
     function editableSurface(state,item,draw){
         const {mesh,part,data}=draw,colors=!!mesh.colors.length;
-        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv)return;
+        const tangent=item.variant==='mappedNormal';
+        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&item.tangent===tangent)return;
         let builder=item.editable;
-        if(!builder||item.colors!==colors){
+        if(!builder||item.colors!==colors||item.tangent!==tangent){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
             if(colors)layout.push({name:'color',components:4});
+            if(tangent)layout.push({name:'tangent',components:4});
             builder=item.editable=new MeshBuilder(layout);
             builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
-            item.colors=colors;item.batch=null;
+            item.colors=colors;item.tangent=tangent;item.batch=null;
         }
         const topology=item.batch!==data;
         if(topology&&builder.getIndicesCount())builder.eraseIndices(0,builder.getIndicesCount());
         if(builder.getVerticesCount())builder.eraseVertices(0,builder.getVerticesCount());
-        builder.appendVerticesInterleaved(state.meshes.interleaved(draw));
+        builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent));
         if(topology){
             builder.appendIndices(data.indices);
             if(!builder.isValid())throw Error('Invalid procedural mesh '+mesh.name);
@@ -135,8 +141,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(!def)return;
         let m=item.morph;
         if(!m||m.id!==part.mesh||m.uv!==part.uv){
-            const builder=geometry(doc,part.mesh,part.uv,true);
-            const base=vertices(doc,part.mesh,part.uv);
+            const builder=geometry(doc,part.mesh,part.uv,true,false,item.derive);
+            const base=vertices(doc,part.mesh,part.uv,false,item.derive);
             m=item.morph={builder,base,id:part.mesh,uv:part.uv,version:0,output:base.vertices.slice(),
                 sets:state.morphs.prepare(def,base.vertices.length/8,s=>Base64.decode(s))};
             item.visual.mesh=builder.getMesh();
@@ -148,7 +154,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(m.base.skin)updateSkin(builder,m.base,data);
         else{
             builder.eraseVertices(0,builder.getVerticesCount());
-            builder.appendVerticesInterleaved(data);
+            builder.appendVerticesInterleaved(skinVertices(m.base,data));
         }
         builder.updateMesh();m.version=n.morph.version;
     }
@@ -168,6 +174,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(item.buffer&&item.mask===id)item.mat.mainPass.spriteMask=asset;
         if(item.field===id)item.mat.mainPass.fieldTex=asset;
         if(item.buffer&&item.normalMap===id)item.mat.mainPass.normalTex=asset;
+        if(item.detailMaps)for(const key in item.detailMaps)
+            if(item.detailMaps[key]===id)item.mat.mainPass[key]=asset;
         if(item.shaderMaps)for(const key in item.shaderMaps)
             if(item.shaderMaps[key]===id)item.mat.mainPass[key]=asset;
     }
@@ -220,12 +228,32 @@ function polyHost(config,library,tracks,extension,handAssets) {
     const digitKeys=['@_ThumbColor','@_FingerColor_1','@_FingerColor_2','@_FingerColor_3','@_FingerColor_4'];
     function highlights(item,part,pass,swap){
         const hand=part.highlight===2;
-        const props=part.overrides,base=part.material?.values||part.values;
+        const props=part.liveHighlight||part.overrides,base=part.material?.values||part.values;
         const colorKey=hand?'@_EdgeColor':'@_RimColor',powerKey=hand?'@_EdgeHighlightPower':'@_RimPower';
         const power=props?.[powerKey]??base?.[powerKey]??3;
-        if(swap||item.power!==power||item.hand!==hand){
-            item.power=power;item.hand=hand;
-            pass.edgeOptions=new vec4(power,hand?1:0,0,0);
+        if(swap||item.power!==power||item.hand!==hand||item.hdr!==part.hdr||item.linear!==part.linear){
+            item.power=power;item.hand=hand;item.linear=part.linear;item.hdr=part.hdr;
+            pass.edgeOptions=new vec4(power,hand?1:0,part.linear?1:0,part.hdr?1:0);
+        }
+        if(part.falloff){
+            const bound=k=>props?.[k]??base?.[k];
+            const center=bound('@_FadeCenter'),size=bound('@_FadeScale');
+            const reach=bound('@_FadeStart'),width=bound('@_FadeSize');
+            if(swap||item.center!==center||item.reach!==reach){
+                item.center=center;item.reach=reach;
+                const p=Array.isArray(center)?center:ar(center);
+                pass.fadeOrigin=new vec4(p[0],p[1],p[2],reach);
+            }
+            if(swap||item.axisSize!==size||item.fadeWidth!==width){
+                item.axisSize=size;item.fadeWidth=width;
+                const p=Array.isArray(size)?size:ar(size);
+                pass.fadeAxis=new vec4(p[0],p[1],p[2],width);
+            }
+            const frequency=bound('@_NoiseScale')??0,grain=bound('@_NoiseStrength')??0;
+            if(swap||item.frequency!==frequency||item.grain!==grain){
+                item.frequency=frequency;item.grain=grain;
+                pass.grain=new vec4(frequency,grain,0,0);
+            }
         }
         const cache=item.inks||(item.inks=[]);
         for(let i=0;i<(hand?6:1);i++){
@@ -256,16 +284,75 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         item.tested=pass;item.mode=mode;item.bits=bits;
     }
+    let normalDefault;
+    function maps(doc,item,part,pass,swap){
+        const base=part.material?.values||part.values,props=part.overrides;
+        const value=key=>part.liveValues?.[key]??(props&&props[key]!==undefined?props[key]:base?.[key]);
+        const normal=item.variant==='mappedNormal';
+        const mask=part.channels;
+        const id=mask===undefined||mask&4?value('@_MetallicGlossMap'):null;
+        const strength=normal?value('@_BumpScale')??1:0;
+        const emission=mask===undefined||mask&2?value('@_EmissionColor'):null;
+        const opacity=(mask===undefined?value('@_AlphaClip'):mask&16)?(value('@_Cutoff')??.5):-1;
+        const fromBase=(mask===undefined?value('@_SmoothnessTextureChannel'):mask&32)?1:0;
+        const bindings=item.detailMaps||(item.detailMaps=Object.create(null));
+        function bind(name,source){
+            if(!swap&&bindings[name]===source)return;
+            bindings[name]=source;
+            texture(doc,source,item,name);
+            // A white placeholder is appropriate for base, gloss and AO,
+            // but on a normal map it would tilt the surface while decoding.
+            if(name==='normalTex'&&(!source||!textures[source]?.asset)){
+                if(!normalDefault){
+                    normalDefault=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
+                    normalDefault.control.setPixels(0,0,1,1,new Uint8Array([128,128,255,255]));
+                }
+                pass.normalTex=normalDefault;
+            }
+        }
+        if(normal)bind('normalTex',value('@_BumpMap'));
+        if(item.variant!=='painted'){
+            bind('materialParamsTex',id);
+            bind('occlusionTex',mask===undefined||mask&8?value('@_OcclusionMap'):null);
+            bind('emissiveTex',emission?value('@_EmissionMap'):null);
+        }
+        const e=emission?(Array.isArray(emission)?emission:ar(emission)):[0,0,0];
+        // MaterialPropertyBlock.SetColor supplies gamma-space color,
+        // while the HDR emission uniform on a Lit material is already linear.
+        const gamma=doc.forward.linear&&!part.liveValues&&props?.['@_EmissionColor']?.r!==undefined;
+        const component=x=>gamma?(x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)):x;
+        pass.glow=new vec4(component(e[0]),component(e[1]),component(e[2]),+doc.forward.linear);
+        pass.finish=new vec4(id?1:(part.metallic??0),part.roughness??.7,value('@_OcclusionStrength')??1,fromBase);
+        pass.response=new vec4(strength,opacity,value('@_SpecularHighlights')??(part.noHighlights?0:1),
+            value('@_EnvironmentReflections')??(part.noEnvironment?0:1));
+        pass.blendInfo=new vec4(+(!!part.transparent),+(part.blend===1),+(part.blend===2),+(part.blend===3));
+        item.cutout=opacity>=0;
+    }
     function applySurface(state,item,part,line=false,plain=false,buffer=null,mask=null,writer=false,n=null){
         const doc=state.doc,movie=state.video?.outputs.get(part.texture);
         if(movie)part={...part,texture:movie,lit:false};
         const custom=n?.raw.shader;
-        const variant=writer?'stencil':custom|| (buffer?'litSprite':line?'vertex':part.highlight?'highlight':part.lit&&!part.transparent?'surface':part.texture||part.transparent?'decal':'flat');
-        const swap=variant!==item.variant;
+        const detailed=forward&&part.lit&&!part.highlight&&!line&&!buffer&&!custom&&!writer;
+        const mapped=detailed&&part.pbr;
+        const normal=mapped&&(part.channels===undefined||part.channels&1)&&(part.overrides?.['@_BumpMap']!==undefined?part.overrides['@_BumpMap']:
+            (part.material?.values||part.values)?.['@_BumpMap']);
+        const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
+        const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
+        const variant=writer?'stencil':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
+        let layer=!!(script.sceneColor&&(variant==='fingers'||detailed&&part.transparent&&script.paintedLayer));
+        if(variant==='ribbon'&&script.ribbonLayer){
+            // The standard XR Hands scene repeatedly draws fifty opaque
+            // bone links. Those need no previous-layer dependency.
+            const l=n.line;
+            layer=!!(part.texture||l&&(l.ramp?l.ramp.alphaKeys.some(key=>key.alpha<1):l.colors.some(c=>c.a<1)));
+        }
+        const swap=variant!==item.variant||layer!==item.layer;
         if(swap){
-            item.variant=variant;
-            if(!item.materials[variant])item.materials[variant]=script[variant].clone();
-            item.mat=item.materials[variant];item.pass=null;
+            item.variant=variant;item.layer=layer;
+            item.detailMaps=null;item.cutout=false;
+            const key=layer&&variant!=='fingers'?variant+'Layer':variant;
+            if(!item.materials[key])item.materials[key]=script[key].clone();
+            item.mat=item.materials[key];item.pass=null;
             item.visual.mainMaterial=item.mat;
             item.last[0]=undefined;
         }
@@ -276,9 +363,16 @@ function polyHost(config,library,tracks,extension,handAssets) {
             item.tex=part.texture;
             if(variant!=='flat')texture(doc,part.texture,item);
         }
-        if(variant==='highlight')highlights(item,part,pass,swap);
+        if(variant==='highlight'||variant==='fingers')highlights(item,part,pass,swap);
+        if(detailed&&(swap||item.detailPart!==part||item.detailVersion!==part.mapVersion)){
+            maps(doc,item,part,pass,swap);
+            item.detailPart=part;item.detailVersion=part.mapVersion;
+        }
+        if(detailed)forward.apply(state,item,pass,n,swap);
         const depthChange=item.depthOnly!==!!part.depthOnly;
-        if(swap||depthChange||item.alpha!==!!part.transparent||item.overlay!==!!part.overlay){
+        if(swap||depthChange||item.alpha!==!!part.transparent||item.overlay!==!!part.overlay||item.blend!==part.blend){
+            item.blend=part.blend;
+            item.last[0]=undefined;
             // Every variant owns its own cached pass. Reset the mask when
             // returning to a material that previously drew depth only.
             if(part.depthOnly||item.masked){
@@ -291,8 +385,15 @@ function polyHost(config,library,tracks,extension,handAssets) {
             // Opaque URP materials can store zero alpha. The decal shader
             // also serves textured opaque draws. Blending those at alpha
             // zero writes invisible depth and cuts holes in later skins.
-            if(custom||line)pass.blendMode=BlendMode.Normal;
-            else if((variant==='decal'||variant==='highlight')&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
+            if(variant==='ribbon')pass.baseColor=new vec4(+!!doc.linearLines,0,0,1);
+            if(layer){
+                pass.blendMode=BlendMode.Disabled;
+                pass.layerTex=script.sceneColor;
+            }
+            else if(variant==='fingers'||variant==='ribbon')pass.blendMode=BlendMode.PremultipliedAlphaHardware;
+            else if(detailed&&item.alpha)pass.blendMode=part.blend===3?BlendMode.Multiply:BlendMode.PremultipliedAlphaHardware;
+            else if(custom||line)pass.blendMode=BlendMode.Normal;
+            else if((variant==='decal'||variant==='highlight'||part.lit)&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
             pass.depthWrite=!!part.depthOnly||(!item.alpha&&!item.overlay);
             pass.depthTest=!item.overlay;
         }
@@ -304,24 +405,26 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const uv=part.uv;
         if(part.slice)return sliceSurface(state,item,part.slice,uv);
         item.slice=null;
-        if(item.mesh!==part.mesh||item.plain!==plain){
+        const derive=variant==='mappedNormal'&&!doc.meshes[part.mesh]?.tangent;
+        if(item.mesh!==part.mesh||item.plain!==plain||item.derive!==derive){
             item.mesh=part.mesh;item.uv=uv;item.dynamic=null;item.plain=plain;
-            item.visual.mesh=geometry(doc,part.mesh,uv,false,plain).getMesh();
+            item.derive=derive;item.morph=null;item.skinMesh=null;
+            item.visual.mesh=geometry(doc,part.mesh,uv,false,plain,derive).getMesh();
         }else if(item.uv!==uv){
             // A scrolling texture changes UVs continuously. Do not put each
             // distinct offset in the shared immutable mesh cache.
             item.uv=uv;
             if(!item.dynamic){
-                item.dynamic=geometry(doc,part.mesh,uv,true,plain);
+                item.dynamic=geometry(doc,part.mesh,uv,true,plain,derive);
                 item.visual.mesh=item.dynamic.getMesh();
             }else{
                 const builder=item.dynamic;
-                const unpacked=vertices(doc,part.mesh,uv,plain);
+                const unpacked=vertices(doc,part.mesh,uv,plain,derive);
                 if(unpacked.skin){
                     updateSkin(builder,unpacked);
                 }else{
                     builder.eraseVertices(0,builder.getVerticesCount());
-                    builder.appendVerticesInterleaved(unpacked.vertices);
+                    builder.appendVerticesInterleaved(skinVertices(unpacked));
                 }
                 builder.updateMesh();
             }
@@ -333,7 +436,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const l=n.line,pose=state.world(n);
         const fixed=l.localZ,view=item.ribbonView;
         if(n.raw.shader)item.pass.baseColor=new vec4(1,1,1,1);
-        else if(colorChanged(item.last,part.color))item.pass.baseColor=rgba(part.color);
+        else if(item.variant!=='ribbon'&&colorChanged(item.last,part.color))item.pass.baseColor=rgba(part.color);
         if(item.line===l&&item.lineRevision===l.revision&&item.lineUV===part.uv&&
             (fixed&&!l.world||pose===item.linePose)&&
             (fixed||view&&view.x===back.x&&view.y===back.y&&view.z===back.z))return item.lineDraws;
@@ -387,6 +490,16 @@ function polyHost(config,library,tracks,extension,handAssets) {
         return true;
     }
     function drawOrder(n){return n.drawOrder??(n.order+(n.ui?1000000:n.sortLayer*65536))}
+    function surfaceOrder(item,n,part,changed,pass){
+        // A shader doing its own linear composition has hardware blending
+        // disabled. Lens otherwise classifies it with the opaque objects,
+        // which can submit a farther background after the blended layer.
+        const queue=part.customQueue??(item.layer&&n.drawOrder===undefined?1000:0);
+        if(changed||item.queue!==queue||item.drawPass!==pass){
+            item.visual.setRenderOrder(drawOrder(n)+(part.pass||0)+queue);
+            item.queue=queue;item.drawPass=pass;
+        }
+    }
     function batches(e,doc,n,parts,culling){
         const field=n.fx?.clip?.flow;
         const back=field&&display?.backdrop();
@@ -579,17 +692,15 @@ function polyHost(config,library,tracks,extension,handAssets) {
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:n.parts[i];
             if(!part||!draw&&!part.mesh&&!part.slice&&!n.line){item.visual.enabled=false;continue}
-            applySurface(state,item,part,!!n.line||!!draw?.mesh.colors.length,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            applySurface(state,item,part,!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             if(draw){
                 if(visible)editableSurface(state,item,draw);
                 item.visual.enabled=visible;
-                if(order||item.drawPass!==i){
-                    item.visual.setRenderOrder(drawOrder(n)+(part.pass||0));item.drawPass=i;
-                }
+                surfaceOrder(item,n,part,order,i);
             }
             if(state.spriteMasks)stencil(item,n);
             if(n.line){
-                if(order)item.visual.setRenderOrder(drawOrder(n));
+                surfaceOrder(item,n,part,order,i);
                 const on=visible&&lineSurface(state,item,n,part,back);
                 if(changed(item.last,8,on))item.visual.enabled=on;
                 continue;
@@ -598,7 +709,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             if(n.skin&&(item.skin!==e.skin||item.skinMesh!==part.mesh)){
                 item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=part.mesh;
             }
-            if(order)item.visual.setRenderOrder(drawOrder(n)+(part.pass||0));
+            surfaceOrder(item,n,part,order,i);
             if(item.t&&n.ui&&n.ui.draw){
                 const d=n.ui.draw;
                 if(item.last[4]!==d[0]||item.last[5]!==d[1]){
@@ -617,7 +728,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 if(changed(item.last,8,visible&&ready))item.visual.enabled=visible&&ready;
             }else if(vis)item.visual.enabled=visible;
             const tint=part.displayColor||part.color;
-            if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
+            if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
         if(e.text){
             const ink=n.label.displayColor||n.label.color;
@@ -639,6 +750,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         if(e.light) {
             const c=n.light.color;
+            if(e.lightKind!==n.light.type){
+                e.lightKind=n.light.type;e.light.lightType=LightType[n.light.type]??LightType.Point;
+            }
+            if(e.lightRange!==n.light.range){e.lightRange=n.light.range;e.light.falloffRange=n.light.range*doc.scale}
             if(changed(l,13,n.light.enabled))e.light.enabled=n.light.enabled;
             if(changed(l,14,n.light.intensity))e.light.intensity=n.light.intensity;
             if(colorChanged(e.color||(e.color=[]),c))e.light.color=new vec3(c.r,c.g,c.b);
@@ -680,6 +795,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             root.getTransform().setLocalPosition(xyz(add(scale(rotate(view,frame.p),-state.doc.scale),scale(vec(state.doc.offset),100))));
             root.getTransform().setLocalRotation(rot(view));
         }
+        if(forward)forward.begin(state,root.getTransform().getInvertedWorldTransform());
         for(const n of state.hidden)if(entries[n.id])update(entries[n.id],n,false,state.doc,state,null);
         state.hidden.clear();
         let back=null,reflections=null,axisX=null,axisY=null;
@@ -763,7 +879,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);
-        display=lightPass=null;
+        display=lightPass=forward=null;
         stage=child(null,'PolySpecs • '+doc.name);
         if(doc.spriteMasks&&Camera.depthStencilRenderTargetSupported()){
             const stencil=camera.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
@@ -781,6 +897,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.hasDisplay&&typeof polyDisplay==='function')display=polyDisplay(M,stage,root,camera,child,xyz,rot,log,texture,white);
         if(doc.comfort&&typeof polyComfortVisual==='function')comfort=polyComfortVisual(camera,child,white);
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
+        if(doc.forward&&typeof polyForward==='function')forward=polyForward(M,doc.forward,(x,y,z,w)=>new vec4(x,y,z,w));
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
         world=polyScene(doc,program,{layoutOnly,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,

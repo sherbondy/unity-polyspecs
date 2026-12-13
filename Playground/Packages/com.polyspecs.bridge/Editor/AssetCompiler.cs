@@ -15,17 +15,17 @@ namespace PolySpecs.Editor
 {
     // The authoring asset is never reimported or modified. MeshData also
     // handles meshes imported without Read/Write enabled in the player.
-    internal sealed class AssetCompiler
+    internal sealed partial class AssetCompiler
     {
         public readonly JObject meshes=new JObject(), textures=new JObject();
         internal readonly Dictionary<string,VideoSource> videos=new Dictionary<string,VideoSource>();
         public readonly Dictionary<string,byte[]> sounds=new Dictionary<string,byte[]>();
-        readonly Dictionary<Mesh,List<(int sub,string id)>> meshCache=new Dictionary<Mesh,List<(int,string)>>();
+        readonly Dictionary<(Mesh mesh,bool tangent),List<(int sub,string id)>> meshCache=new Dictionary<(Mesh,bool),List<(int,string)>>();
         public readonly JArray sprites=new JArray();
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
         readonly Dictionary<Material,int> materialIds=new Dictionary<Material,int>();
-        internal bool highlights;
+        internal bool highlights,fingers,legacyLines,transparentLit;
         readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
         readonly Dictionary<AudioClip,string> audioCache=new Dictionary<AudioClip,string>();
@@ -68,7 +68,7 @@ namespace PolySpecs.Editor
             }
             return ms.ToArray();
         }
-        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null)
+        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null)
         {
             if(ix.Length==0 || ix.Length%3!=0 || ix.Any(x=>x>=p.Length))throw new InvalidDataException("Invalid triangle indices.");
             var vertices=Pack(p,n,uv);
@@ -77,17 +77,22 @@ namespace PolySpecs.Editor
             string id=Hash(vertices).Substring(0,16)+Hash(bytes).Substring(0,16);
             if(skin!=null)id+=SkinData.Digest(skin);
             if(morph!=null)id+="B"+SkinData.Digest(morph);
+            if(tangent!=null){
+                if(tangent.Length!=p.Length*4)throw new InvalidDataException("Tangent count does not match positions.");
+                id+="T"+Hash(tangent).Substring(0,16);
+            }
             if(meshes[id]==null)
             {
                 meshes[id]=new JObject{{"v",Convert.ToBase64String(vertices)},{"i",Convert.ToBase64String(bytes)}};
                 if(skin!=null)meshes[id]["skin"]=skin;
+                if(tangent!=null)meshes[id]["tangent"]=Convert.ToBase64String(tangent);
                 if(morph!=null){
                     meshes[id]["morph"]=morph;
                     report.assets["morph/"+name+"/"+id.Substring(id.Length-12)]=morph.ToString(Newtonsoft.Json.Formatting.None).Length;
                 }
                 report.meshes++;
                 report.triangles+=ix.Length/3;
-                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
+                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
             }
             return id;
         }
@@ -120,13 +125,17 @@ namespace PolySpecs.Editor
                 }
                 return parts;
             }
-            if(!dynamic&&meshCache.TryGetValue(mesh,out var existing))return Draw(existing);
+            bool withTangent=materials.Any(UsesBump);
+            if(!dynamic&&meshCache.TryGetValue((mesh,withTangent),out var existing))return Draw(existing);
             var chunks=new List<(int,string)>();
             using var data=MeshUtility.AcquireReadOnlyMeshData(mesh);
             var m=data[0];
             using var positions=new NativeArray<Vector3>(m.vertexCount,Allocator.Temp);
             using var normals=new NativeArray<Vector3>(m.vertexCount,Allocator.Temp);
             using var uvs=new NativeArray<Vector2>(m.vertexCount,Allocator.Temp);
+            bool hasTangent=withTangent&&m.HasVertexAttribute(VertexAttribute.Tangent);
+            using var tangents=new NativeArray<Vector4>(hasTangent?m.vertexCount:0,Allocator.Temp);
+            if(hasTangent)m.GetTangents(tangents);
             m.GetVertices(positions);
             if(m.HasVertexAttribute(VertexAttribute.Normal))m.GetNormals(normals);
             if(m.HasVertexAttribute(VertexAttribute.TexCoord0))m.GetUVs(0,uvs);
@@ -142,7 +151,8 @@ namespace PolySpecs.Editor
                 var p=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var ix=new List<ushort>();
                 void Flush()
                 {
-                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source));
+                    byte[] tangent=withTangent?TangentFrame(p,n,uv,ix,source,tangents):null;
+                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent);
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
                 }
@@ -153,14 +163,14 @@ namespace PolySpecs.Editor
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
-                        if(skin!=null||morph!=null)source.Add(idx);
+                        if(skin!=null||morph!=null||withTangent)source.Add(idx);
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);
                 }
                 if(ix.Count>0)Flush();
             }
-            if(!dynamic)meshCache[mesh]=chunks;
+            if(!dynamic)meshCache[(mesh,withTangent)]=chunks;
             return Draw(chunks);
         }
         internal readonly HashSet<Material> panelMaterials=new HashSet<Material>();
@@ -170,10 +180,10 @@ namespace PolySpecs.Editor
             foreach(var r in reduced)if(!panelMaterials.Contains(r.mat))
                 report.Warn("PS103",r.path,"Shader "+r.shader+" reduced to unlit base color and texture.");
         }
-        public JObject Surface(Material mat,string path)
+        public JObject Surface(Material mat,string path,bool line=false)
         {
             Color color=Color.white;
-            bool lit=false;
+            bool lit=false,legacy=false;
             bool hand=mat&&mat.HasProperty("_CombinedFingerIndexHighlightMask")&&mat.HasProperty("_EdgeColor");
             bool rim=mat&&mat.HasProperty("_RimPower")&&mat.HasProperty("_RimColor");
             Texture texture=null;
@@ -184,7 +194,8 @@ namespace PolySpecs.Editor
             {
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
-                if(!lit&&!hand&&!rim&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
+                if(line&&shader=="Legacy Shaders/Particles/Alpha Blended Premultiply")legacy=legacyLines=true;
+                if(!lit&&!hand&&!rim&&!legacy&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     reduced.Add((mat,path,shader));
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
@@ -192,15 +203,15 @@ namespace PolySpecs.Editor
                 else if(mat.HasProperty("_MainTex"))texture=mat.GetTexture("_MainTex");
                 if(mat.HasProperty("_Metallic"))metallic=mat.GetFloat("_Metallic");
                 if(mat.HasProperty("_Smoothness"))roughness=1-mat.GetFloat("_Smoothness");
-                if((mat.IsKeywordEnabled("_NORMALMAP")&&mat.HasProperty("_BumpMap")&&mat.GetTexture("_BumpMap"))||
-                    (mat.IsKeywordEnabled("_EMISSION")&&mat.HasProperty("_EmissionColor")&&mat.GetColor("_EmissionColor").maxColorComponent>0))
-                    report.Warn("PS104",path,"Normal and emissive maps are omitted.");
+                else if(mat.HasProperty("_Glossiness"))roughness=1-mat.GetFloat("_Glossiness");
             }
             var r=new JObject{{"color",V(color)},{"lit",lit},{"metallic",metallic},{"roughness",roughness}};
             if(mat){
                 if(!materialIds.TryGetValue(mat,out int index))materialIds.Add(mat,index=materialIds.Count);
                 r["materialId"]=index;
                 r["name"]=mat.name;
+                if(legacy)r["legacyLine"]=true;
+                if(lit)CaptureMaps(mat,r,path);
                 if(mat.shader&&mat.shader.name=="PolySpecs/Unlit Pointer")r["overlay"]=true;
                 if(mat.shader&&(mat.shader.name=="Unlit/DepthOnly"||mat.shader.name=="PolySpecs/Depth Mask"))r["depthOnly"]=true;
                 if(hand||rim)
@@ -219,7 +230,24 @@ namespace PolySpecs.Editor
                         var mask=mat.GetTexture("_CombinedFingerIndexHighlightMask");
                         if(mask)r["texture"]=TextureId(mask,true);
                         r["transparent"]=true;
-                        if(mat.HasProperty("_NoiseScale")||mat.HasProperty("_FadeCenter"))report.Warn("PS168",path,"Hand material uses the finger mask and a view-dependent edge. Procedural noise and wrist fade are omitted.");
+                        // A zero width can become positive through a property block
+                        // without changing the shader or resending the scene.
+                        if(mat.HasProperty("_FadeCenter")&&mat.HasProperty("_FadeScale")&&
+                            mat.HasProperty("_FadeSize")&&mat.HasProperty("_FadeStart")){
+                            fingers=true;
+                            r["falloff"]=true;
+                            r["linear"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
+                            int indexColor=mat.shader.FindPropertyIndex("_MainColor");
+                            if(indexColor>=0&&(mat.shader.GetPropertyFlags(indexColor)&ShaderPropertyFlags.HDR)!=0)r["hdr"]=true;
+                            r["vectors"]=new JArray("@_FadeCenter","@_FadeScale");
+                            foreach(string prop in new[]{"_FadeCenter","_FadeScale"}){
+                                var value=mat.GetVector(prop);
+                                values["@"+prop]=new JArray(value.x,value.y,value.z,value.w);
+                            }
+                            foreach(string prop in new[]{"_FadeStart","_FadeSize","_NoiseScale","_NoiseStrength"})
+                                if(mat.HasProperty(prop))values["@"+prop]=mat.GetFloat(prop);
+                        }else if(mat.HasProperty("_NoiseScale")||mat.HasProperty("_FadeCenter"))
+                            report.Warn("PS168",path,"The wrist fade needs a center, scale, start and size. This hand uses the finger mask and edge only.");
                     }
                     texture=null;
                 }
@@ -234,7 +262,14 @@ namespace PolySpecs.Editor
             if(mat&&((mat.HasProperty("_Surface")&&mat.GetFloat("_Surface")>.5f)||
                (mat.HasProperty("_Mode")&&mat.GetFloat("_Mode")>1)||mat.renderQueue>=3000)){
                 r["transparent"]=true;
-                if(lit)report.Warn("PS105",path,"Transparent surfaces use unlit alpha blending.");
+                if(lit){
+                    transparentLit=true;
+                    int blend=mat.HasProperty("_Blend")?(int)mat.GetFloat("_Blend"):0;
+                    if(mat.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON"))blend=1;
+                    if(blend!=0)r["blend"]=blend;
+                    if(blend!=0||mat.HasProperty("_ZWrite")&&mat.GetFloat("_ZWrite")!=0)
+                        report.Warn("PS105",path,"Check translucent edges against the target background. Blend order, highlights and translucent depth writes can differ.");
+                }
             }
             return r;
         }

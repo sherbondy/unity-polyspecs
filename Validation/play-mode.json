@@ -55,6 +55,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.LitChecks.SharedMaterialAndLateVariant",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.NativePokeChecks.HandMeshUsesTrackingAndSurvivesIndependentPokeToggles",
       "result": "Passed"
     },

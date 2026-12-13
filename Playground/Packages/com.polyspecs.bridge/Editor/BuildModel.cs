@@ -69,9 +69,11 @@ namespace PolySpecs.Editor
         public bool warningsAsErrors;
         /// <summary>Retry oversized builds with smaller texture limits, down to 64 pixels.</summary>
         public bool fitTextures = true;
+        /// <summary>Read the current render target for selected translucent layers in a linear project. Costs an additional texture dependency per layer.</summary>
+        public bool linearTransparency;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.10.0";
+        public string version = "0.11.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";

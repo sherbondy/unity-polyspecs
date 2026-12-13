@@ -1,0 +1,28 @@
+{
+  "label": "ribbons",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ribbons",
+  "packageSha256": "a128fb90b840108bc5c033fe5780d3cddefeda7bc49c9686c8c4da8a94311327",
+  "scriptSha256": "155190cc2d9bd5df005848fe0daac1b6e156146df3fddc3eee400a78c6c2606d",
+  "packageBytes": 313620,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 10,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 10 objects | 0 meshes | 0 methods | NDK",
+    "60 frames | 10 objects",
+    "Black line mean 0.017, peak 1 PASS",
+    "Blue line mean 0.018, peak 1 PASS",
+    "Line gradient and premultiplied alpha PASS"
+  ]
+}

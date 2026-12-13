@@ -1,0 +1,21 @@
+{
+  "unity": "6000.2.6f2",
+  "changedFrames": 4,
+  "unnecessaryRestarts": 0,
+  "assetSnapshots": 2,
+  "acknowledged": 7,
+  "runner": "Unity Play Mode and Lens Studio Simulator",
+  "transport": "Loopback",
+  "packageBytes": 559364,
+  "signatureVerified": true,
+  "errors": 0,
+  "steps": [
+    "Renderer override on the initial snapshot",
+    "Indexed override and spotlight",
+    "Remove indexed block and adjust point light",
+    "Replace the normal map",
+    "Remove the normal mapping keyword",
+    "Enable wrist fade and finger highlights through a block",
+    "Clear the fade and restore the authored thumb"
+  ]
+}

@@ -30,6 +30,21 @@ function polyDecode(def,decode,native) {
         ix.push(j);
     }
     const result={vertices:Array.from(output),indices:ix};
+    if(def.tangent!==undefined){
+        const data=decode(def.tangent);
+        if(data.length!==count*4)throw Error('Invalid mesh tangent stream');
+        const tangent=new Float32Array(data.length);
+        const component=k=>Math.max(-1,(data[k]>127?data[k]-256:data[k])/127);
+        for(let i=0;i<data.length;i+=4){
+            const x=component(i),y=component(i+1),z=component(i+2),w=component(i+3);
+            const length=Math.sqrt(x*x+y*y+z*z);
+            if(length<.98||length>1.02||Math.abs(w)!==1)throw Error('Invalid mesh tangent basis');
+            // Reflected positions reverse cross(N,T). Negate the sign as
+            // well so the green channel bends the same way in both spaces.
+            tangent[i]=x/length;tangent[i+1]=y/length;tangent[i+2]=-z/length;tangent[i+3]=-w;
+        }
+        result.tangent=tangent;
+    }
     if(def.skin){
         const inverse=def.skin.inverse,raw=decode(def.skin.weights);
         if(!Array.isArray(inverse)||inverse.length<1||inverse.length>255||raw.length!==count*12||
@@ -54,4 +69,39 @@ function polyDecode(def,decode,native) {
         result.skin={inverse,bones,weights};
     }
     return result;
+}
+
+// Build an orthonormal basis from the original UVs when a mapped material
+// is assigned at run time. The positions here already use the Lens Z axis.
+// The derived bitangent therefore includes its reflection exactly once.
+function polyTangents(data,indices){
+    const count=data.length/8,axes=new Float32Array(count*6),out=new Float32Array(count*4);
+    for(let f=0;f<indices.length;f+=3){
+        const a=indices[f]*8,b=indices[f+1]*8,c=indices[f+2]*8;
+        const u=data[b+6]-data[a+6],v=data[b+7]-data[a+7],s=data[c+6]-data[a+6],t=data[c+7]-data[a+7];
+        const det=u*t-s*v;
+        if(Math.abs(det)<1e-12)continue;
+        for(let k=0;k<3;k++){
+            const p=data[b+k]-data[a+k],q=data[c+k]-data[a+k],x=(p*t-q*v)/det,y=(q*u-p*s)/det;
+            for(let j=f;j<f+3;j++){
+                const d=indices[j]*6+k;axes[d]+=x;axes[d+3]+=y;
+            }
+        }
+    }
+    for(let i=0;i<count;i++){
+        const p=i*8+3,d=i*6;
+        let a=data[p],b=data[p+1],c=data[p+2],m=Math.sqrt(a*a+b*b+c*c);
+        if(m>1e-8){a/=m;b/=m;c/=m}else{a=b=0;c=1}
+        const along=a*axes[d]+b*axes[d+1]+c*axes[d+2];
+        let x=axes[d]-a*along,y=axes[d+1]-b*along,z=axes[d+2]-c*along;
+        m=Math.sqrt(x*x+y*y+z*z);
+        if(!(m>1e-8)){
+            if(Math.abs(b)<.95){x=c;y=0;z=-a}else{x=0;y=-c;z=b}
+            m=Math.sqrt(x*x+y*y+z*z);
+        }
+        out[i*4]=x/m;out[i*4+1]=y/m;out[i*4+2]=z/m;
+        const sign=(b*z-c*y)*axes[d+3]+(c*x-a*z)*axes[d+4]+(a*y-b*x)*axes[d+5];
+        out[i*4+3]=sign>0?1:-1;
+    }
+    return out;
 }

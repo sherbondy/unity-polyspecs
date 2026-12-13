@@ -571,7 +571,10 @@ function polyScene(doc,program,adapter={},native=null) {
             return c;
         });
         if(raw.button!==undefined){attach(n,'UI.Button');n.button=raw.button}
-        if(raw.light){attach(n,'Light');n.light=Object.assign({},raw.light,{color:color(...raw.light.color)})}
+        if(raw.light){
+            attach(n,'Light');n.light=Object.assign({},raw.light,{color:color(...raw.light.color)});
+            (S.lamps||(S.lamps=new Set())).add(n);
+        }
         if(raw.sound){attach(n,'AudioSource');n.sound=Object.assign({playing:false,spatialBlend:0},raw.sound,{mixer:decode(raw.sound.mixer)})}
         if(raw.body){
             attach(n,raw.body.d2?'Rigidbody2D':'Rigidbody');
@@ -645,7 +648,19 @@ function polyScene(doc,program,adapter={},native=null) {
         const watermark=serial;
         function clone(n,parent) {
             const raw=Object.assign({},n.raw,{id:serial++,parent,prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
-            if(n.parts)raw.parts=n.parts.map(({material,source,overrides,localBlock,...p})=>Object.assign({},p,{color:ar(p.color)}));
+            if(n.parts){
+                delete raw.block;delete raw.indexed;
+                if(n.block)raw.block=n.block;
+                raw.parts=n.parts.map(({material,source,overrides,localBlock,...p},i)=>{
+                    if(localBlock)(raw.indexed||(raw.indexed=Object.create(null)))[p.slot??i]=localBlock;
+                    // Keep resolved materials, but reconstruct property blocks
+                    // on the clone from the original inputs, not its final tint.
+                    if(material)return {...p,...(source||{}),mesh:p.mesh,slot:p.slot,pass:p.pass,
+                        color:Array.isArray(source?.color)?source.color:ar(p.color)};
+                    return Object.assign({},p,{color:ar(p.color)});
+                });
+            }
+            if(n.light)raw.light={...n.light,color:ar(n.light.color)};
             if(S.libraries)S.libraries.clone(n,raw);
             if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);
             if(n.grid)raw.grid=S.grid.serialize(n.grid);
@@ -686,6 +701,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(n.shapes)raw.shapes=n.shapes.filter(c=>!c.panelCollider).map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
             const child=makeNode(raw);created.push(child);
+            if(n.parts)S.visual.cloneParts(n,child);
             for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
             return child;
         }
@@ -786,6 +802,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.responses)S.affordances.dispose(n);
         if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
+        if(n.light)S.lamps?.delete(n);
         if(n.light2D)S.light2D.release(n);
         if(n.shadow2D)S.shadow2D.release(n);
         if(n.cameraRig)S.cinema.release(n);

@@ -2,6 +2,7 @@
 // blocks have independent state. Reusing a shared material updates every user.
 function polyVisual(M,S){
     const {vec,v2,copy,color,ar,scale,add,sub}=M;
+    const ops=S.doc.materialOps&&typeof polyMaterialOps==='function'?polyMaterialOps(M,S.doc):null;
     const textures=Object.create(null),shared=Object.create(null);
     const sprites=(S.doc.sprites||[]).map((raw,index)=>Object.assign({index,$type:'Sprite'},raw));
     const users=Object.create(null);
@@ -86,11 +87,12 @@ function polyVisual(M,S){
         const id=x.materialId;
         if(!clone&&id!==undefined&&shared[id])return shared[id];
         if(id!==undefined&&S.doc.paints?.[id])x=S.doc.paints[id];
-        const m={$type:'Material',name:x.name||'Material',lit:!!x.lit,transparent:!!x.transparent,overlay:!!x.overlay,
-            highlight:x.highlight,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
+        const m={$type:'Material',name:x.name||'Material',lit:!!x.lit,transparent:!!x.transparent,blend:x.blend,overlay:!!x.overlay,
+            legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
-        if(m.highlight||id!==undefined&&S.doc.paints?.[id])for(const key in m.values){
+        if(ops)ops.init(m,x,id);
+        if(m.highlight||m.pbr||ops||id!==undefined&&S.doc.paints?.[id])for(const key in m.values){
             const a=m.values[key];
             if(Array.isArray(a))m.values[key]=x.vectors?.includes(key)?M.q(a[0],a[1],a[2]||0,a[3]||0):color(...a);
         }
@@ -125,6 +127,22 @@ function polyVisual(M,S){
             users[id].add(p);
             if(shared[id])set(p,shared[id],false);
         }
+        if(raw.block||raw.indexed){
+            const unpack=values=>{
+                const out=Object.create(null);
+                for(const key in values)out[key]=Array.isArray(values[key])?(key==='@_FadeCenter'||key==='@_FadeScale'?M.q(...values[key]):color(...values[key])):copy(values[key]);
+                return out;
+            };
+            if(raw.block)updateBlock(n,undefined,unpack(raw.block));
+            if(raw.indexed)for(const slot in raw.indexed)updateBlock(n,+slot,unpack(raw.indexed[slot]));
+        }
+    }
+    function cloneParts(from,to){
+        if(!to.parts)return;
+        for(let i=0;i<from.parts.length;i++){
+            const src=from.parts[i],dst=to.parts[i];
+            if(dst&&src.material)set(dst,src.material,false);
+        }
     }
     function release(n){
         if(n.paint?.material)n.paint.material.users.delete(n.paint);
@@ -139,8 +157,16 @@ function polyVisual(M,S){
         p.metallic=o.metallic===undefined?m.metallic:o.metallic;
         p.roughness=o.roughness===undefined?m.roughness:o.roughness;
         p.texture=o.texture===undefined?m.texture:o.texture;
-        if(p.highlight||m.highlight||p.depthOnly||m.depthOnly){p.highlight=m.highlight;p.depthOnly=m.depthOnly}
-        p.uv=m.uv;p.lit=m.lit;p.transparent=m.transparent;p.overlay=m.overlay;
+        if(p.highlight||m.highlight||p.depthOnly||m.depthOnly){
+            p.highlight=m.highlight;p.depthOnly=m.depthOnly;
+            p.falloff=m.falloff;p.hdr=m.hdr;p.linear=m.linear;
+        }
+        if(m.lit){
+            p.mapVersion=(p.mapVersion||0)+1;
+            p.noEnvironment=m.noEnvironment;p.noHighlights=m.noHighlights;
+        }
+        p.legacyLine=m.legacyLine;p.customQueue=m.customQueue;p.channels=m.channels;
+        p.uv=m.uv;p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
     }
     function set(p,m,instance){
         if(!m)throw Error('Material assignment requires an exported material');
@@ -168,7 +194,7 @@ function polyVisual(M,S){
             case '_Color':case '_BaseColor':case '_MainColor':return 'color';
             case '_BaseMap':case '_MainTex':case '_CombinedFingerIndexHighlightMask':return 'texture';
             case '_Metallic':return 'metallic';
-            case '_Smoothness':case '_Glossiness':return 'roughness';
+            case '_Smoothness':case '_Glossiness':case '_GlossMapScale':return 'roughness';
             default:return '@'+key;
         }
     }
@@ -211,7 +237,7 @@ function polyVisual(M,S){
                 const lit=a==='Standard'||a==='Universal Render Pipeline/Lit'||a==='Universal Render Pipeline/Simple Lit';
                 const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(a);
                 if(!lit&&!transparent&&!['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(a))return null;
-                return {$type:'Shader',name:a,lit,transparent,color:color(1,1,1,1)};
+                return ops?ops.shader(a,lit,transparent):{$type:'Shader',name:a,lit,transparent,color:color(1,1,1,1)};
             }
             if(ids[a]===undefined){ids[a]=nextId++;names[ids[a]]=a}
             return ids[a];
@@ -261,6 +287,13 @@ function polyVisual(M,S){
         }
         const block=type==='MaterialPropertyBlock';
         if(name==='.ctor')return block?{$type:type,values:Object.create(null)}:asset(a,true);
+        if(ops&&!block){
+            if(name==='get_shader')return x.shader;
+            if(name==='get_renderQueue')return x.queue;
+            if(name==='IsKeywordEnabled')return +x.keywords.has(a);
+            if(name==='get_shaderKeywords')return Array.from(x.keywords);
+            if(ops.edit(x,name,a,b,args[2]))return refresh(x);
+        }
         if(name==='Clear'){x.values=Object.create(null);return}
         if(name==='get_isEmpty')return +!Object.keys(x.values).length;
         if(name.endsWith('TextureScale')||name.endsWith('TextureOffset')){
@@ -270,17 +303,43 @@ function polyVisual(M,S){
             return refresh(x);
         }
         const property=name.endsWith('_color')?'color':name.endsWith('_mainTexture')?'texture':uniform(a);
-        const record=block||property.startsWith('@')?x.values:x;
-        if(name==='HasProperty')return +(property in record);
+        let record=block||property.startsWith('@')?x.values:x,key=property;
+        // Unity stores true integers separately from the legacy SetInt
+        // (a float slot). A block can carry several types at the same ID.
+        const desired=name.endsWith('Integer')?'i':name.endsWith('Texture')?'t':
+            name.endsWith('Vector')||name.endsWith('Color')||name.endsWith('_color')?'v':'f';
+        const raw=record[property];
+        const primary=raw===undefined?undefined:raw===null||typeof raw==='string'?'t':typeof raw==='number'?'f':'v';
+        if(name==='HasProperty'){
+            if(property in record||!block&&ops?.field(x,propertyName(a)))return 1;
+            return +(['i','f','v','t'].some(k=>('$'+k+property) in x.values));
+        }
+        if(desired==='i'||primary&&desired!==primary){
+            record=x.values;key='$'+desired+property;
+        }
+        if(name.startsWith('Has')){
+            const field=!block&&ops?.field(x,propertyName(a));
+            return +(field===desired||key in record&&
+                (record[key]!==undefined||desired==='t'&&property==='texture'));
+        }
         if(name.startsWith('get')||name.startsWith('Get')){
-            const value=record[property];
-            if(name.endsWith('Texture'))return texture(value);
-            if(name.endsWith('Vector'))return value?copy(value):M.q(0,0,0,0);
-            if(name.endsWith('Color')||name.endsWith('_color'))return value?copy(value):color(0,0,0,0);
-            return value===undefined?0:property==='roughness'?1-value:value;
+            const value=record[key];
+            if(desired==='t')return texture(value);
+            if(name.endsWith('Vector')){
+                if(value?.r===undefined)return value?copy(value):M.q(0,0,0,0);
+                if(block&&(S.doc.blockLinear||S.doc.forward?.linear)){
+                    const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+                    return M.q(linear(value.r),linear(value.g),linear(value.b),value.a);
+                }
+                return M.q(...ar(value));
+            }
+            if(desired==='v')return value?.x!==undefined?color(...ar(value)):value?copy(value):color(0,0,0,0);
+            if(name==='GetInt'||name==='GetInteger')return value|0;
+            return value===undefined?0:key==='roughness'?1-value:value;
         }
         const value=name.startsWith('set_')?a:b;
-        record[property]=name.endsWith('Texture')?value&&value.id:property==='roughness'?1-value:copy(value);
+        record[key]=desired==='t'?value&&value.id:key==='roughness'?1-value:
+            block&&name==='SetVector'&&record[key]?.r!==undefined?color(...ar(value)):copy(value);
         if(!block)refresh(x);
     }
     function propertyName(k){return typeof k==='number'?names[k]||String(k):k}
@@ -295,5 +354,5 @@ function polyVisual(M,S){
         if(Array.isArray(result))result=color(...result);
         return result!==undefined&&k==='roughness'?1-result:result;
     }
-    return {init,sprite,sprites,asset,texture,call,release,bindSprite,propertyName,property,writeSlot};
+    return {init,sprite,sprites,asset,texture,call,release,cloneParts,bindSprite,propertyName,property,writeSlot};
 }

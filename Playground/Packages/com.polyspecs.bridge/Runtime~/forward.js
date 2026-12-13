@@ -1,0 +1,104 @@
+// All shader inputs are expressed in Unity world space. A change in stage
+// placement updates just three rows, even when the headset moves every frame.
+function polyForward(M,settings,vector){
+    const {v,rotate,sub,dot}=M;
+    const limit=settings.limit,sky=settings.sky.map(a=>vector(...a));
+    const zero=vector(0,0,0,0),all=vector(0,0,0,1);
+    const lamps=[],pool=new Map(),basis=[],rows=[];
+    let revision=0,transform=0;
+    function linear(x){return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}
+    function channel(x,intensity){
+        if(!settings.linear)return x*intensity;
+        return settings.linearIntensity?linear(x)*intensity:linear(x*intensity);
+    }
+    function temperature(k){
+        const table=settings.temperatures;
+        const kelvin=Math.max(1000,Math.min(20000,k));
+        let i=1;
+        while(i<table.length-1&&table[i][0]<kelvin)i++;
+        const a=table[i-1],b=table[i],t=(kelvin-a[0])/(b[0]-a[0]);
+        return [1,2,3].map(j=>a[j]+(b[j]-a[j])*t);
+    }
+    function light(n,pose){
+        const l=n.light,t=l.color;
+        let cached=pool.get(n);
+        const spot=l.type==='Spot',directional=l.type==='Directional';
+        if(cached&&cached.pose===pose&&cached.r===t.r&&cached.g===t.g&&cached.b===t.b&&
+           cached.brightness===l.intensity&&cached.range===l.range&&cached.angle===l.angle&&
+           cached.temperature===l.temperature&&cached.useTemperature===l.useTemperature&&
+           cached.inner===l.inner&&cached.mode===l.type&&cached.mask===l.mask)return cached;
+        const dir=rotate(pose.q,v(0,0,-1)),position=directional?dir:pose.p;
+        const rgb=settings.temperatures&&l.useTemperature?temperature(l.temperature):[1,1,1];
+        const r=channel(t.r,l.intensity)*rgb[0],g=channel(t.g,l.intensity)*rgb[1],b=channel(t.b,l.intensity)*rgb[2];
+        let cone=all;
+        if(spot){
+            const outer=Math.cos((l.angle??30)*Math.PI/360);
+            const gain=1/Math.max(.001,Math.cos((l.inner??0)*Math.PI/360)-outer);
+            cone=vector(dir.x*gain,dir.y*gain,dir.z*gain,-outer*gain);
+        }
+        const range=Math.max(.001,l.range??10);
+        const entry={pose,r:t.r,g:t.g,b:t.b,brightness:l.intensity,range:l.range,angle:l.angle,inner:l.inner,
+            temperature:l.temperature,useTemperature:l.useTemperature,mode:l.type,mask:l.mask,position,directional,range2:range*range,energy:Math.max(r,g,b),
+            lamp:vector(position.x,position.y,position.z,1),
+            power:vector(r,g,b,directional?0:1/(range*range)),cone};
+        pool.set(n,entry);
+        return entry;
+    }
+    function begin(state,inverse){
+        const a=inverse.column0,b=inverse.column1,c=inverse.column2,d=inverse.column3;
+        let changed=false;
+        for(let i=0;i<3;i++){
+            const key='xyz'[i],offset=i*4,sign=i===2?-1:1;
+            if(basis[offset]===a[key]&&basis[offset+1]===b[key]&&basis[offset+2]===c[key]&&basis[offset+3]===d[key])continue;
+            basis[offset]=a[key];basis[offset+1]=b[key];basis[offset+2]=c[key];basis[offset+3]=d[key];
+            rows[i]=vector(sign*a[key],sign*b[key],sign*c[key],sign*d[key]);changed=true;
+        }
+        if(changed)transform++;
+        if(!limit)return;
+        let i=0;
+        for(const n of state.lamps||[]){
+            if(n.prefab||!n.light.enabled||n.light.intensity<=0||!state.active(n))continue;
+            const entry=light(n,state.world(n));
+            if(lamps[i]!==entry){lamps[i]=entry;revision++}
+            i++;
+        }
+        if(i!==lamps.length){lamps.length=i;revision++}
+        if(pool.size>(state.lamps?.size||0))for(const n of pool.keys())if(n.dead)pool.delete(n);
+    }
+    function apply(state,item,pass,n,swap){
+        if(swap||!item.probe){
+            for(let i=0;i<sky.length;i++)pass['sky'+i]=sky[i];
+            item.probe=true;
+        }
+        if(swap||item.axis!==transform){
+            pass.axisX=rows[0];pass.axisY=rows[1];pass.axisZ=rows[2];
+            item.axis=transform;
+        }
+        if(!limit)return;
+        const layer=n.layer??n.raw.layer??0;
+        const pose=lamps.length>limit?state.world(n):null;
+        if(!swap&&item.lightRevision===revision&&item.lightLayer===layer&&item.lightPose===pose)return;
+        item.lightRevision=revision;item.lightLayer=layer;item.lightPose=pose;
+        const picks=item.picks||(item.picks=[]);
+        picks.length=0;
+        for(const l of lamps){
+            if(!((l.mask??-1)&(1<<layer)))continue;
+            if(pose){
+                const delta=sub(pose.p,l.position),d=dot(delta,delta);
+                l.score=l.directional?l.energy:l.energy*Math.max(0,1-d/l.range2)/Math.max(.01,d);
+            }
+            picks.push(l);
+        }
+        if(picks.length>limit)picks.sort((a,b)=>b.score-a.score);
+        const assigned=item.lamps||(item.lamps=[]);
+        for(let i=0;i<limit;i++){
+            const entry=picks[i];
+            if(!swap&&assigned[i]===entry)continue;
+            assigned[i]=entry;
+            pass['lamp'+i]=entry?entry.lamp:zero;
+            pass['power'+i]=entry?entry.power:zero;
+            pass['cone'+i]=entry?entry.cone:all;
+        }
+    }
+    return {begin,apply};
+}

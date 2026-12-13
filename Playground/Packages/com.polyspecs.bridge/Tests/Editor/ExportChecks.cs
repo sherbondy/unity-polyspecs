@@ -21,6 +21,21 @@ namespace PolySpecs.Checks.Editor
         };
 
         [Test]
+        public void GeneratedPassMustResolveToOneNamedAssetBeforeSigning()
+        {
+            const string script="// @input Asset.Material fingers\n// @input Asset.Texture sceneColor\n";
+            const string stage="      fingers: !<reference.Material> 111-222\n      sceneColor: !<reference.Texture> 333-444\n";
+            var roots=new[]{"- !<Material/111-222>","- !<ScreenTexture/333-444>"};
+            LensBuild.ValidateSurfaceInputs(script,stage,roots);
+            foreach(string wrong in new[]{stage.Replace("fingers:","fingersLayer:"),stage.Replace("111-222","999-999"),
+                stage.Replace("reference.Texture","reference.Material"),stage+stage}){
+                Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script,wrong,roots));
+            }
+            Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script,stage,roots.Concat(roots)));
+            Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script+script,stage,roots));
+        }
+
+        [Test]
         public void PreserveAuthoredFixedStepUntilTheFrequencyChanges()
         {
             const float unityStep=.0199999921f;

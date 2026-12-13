@@ -70,6 +70,8 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
+**Preview timing.** In one standard Lens Studio Preview run, the move completed without a visible hold effect. Six instrumented repeats and another native Simulator run showed it again. The texture decoded within about one frame in the repeats. The cause of the missed effect is still open. Check the first press after a cold start and keep the visual assertion enabled.
+
 ## Happy Harvest
 
 Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement.

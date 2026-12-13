@@ -4,9 +4,77 @@ Use a small representative scene to compare scale, silhouettes, interaction and 
 
 ## Materials and geometry
 
-Choose a triangle mesh and one material per submesh. For a predictable color start with URP Unlit. Use a supported Lit material for selected metallic and smoothness values. Bake procedural shading and lighting details into textures if they matter to gameplay. Inspect transparency against a real background.
+Choose a triangle mesh and one material per submesh. For a predictable color, start with URP Unlit. For a metal puzzle piece that catches a moving light, start with **URP Lit**, set **Workflow Mode** to **Metallic** and assign a normal map.
 
-Geometry is stored with 16-bit position and UV components inside each mesh’s bounds. Normals use signed bytes. The decoder reflects the Z axis and converts winding for the Lens host. Splitting large geometry into local pieces can improve precision. Mesh deduplication helps repeated props.
+The compiler stores positions and UVs as 16-bit values inside each mesh’s bounds. Normals use signed bytes. A mesh with a normal map also gets a four-byte tangent per vertex. The decoder reflects the Z axis and reverses tangent handedness. Use a seam at a mirrored UV island. A tangent shared across opposing UV directions cannot describe both sides.
+
+## Compare lit materials
+
+Drag the divider to compare real captures with the same scene framing. Choose **Point** or **Spot** to move the illumination across the chart. Select a surface to inspect it. **Mark differences** shows samples where at least one channel differed by more than four levels. Larger dots indicate more than ten.
+
+The reference uses Unity 6000.2.6f2, the Mobile URP quality profile and linear color. The second image comes from a virtual camera in Lens Studio Simulator. Each chart compares 972 positions using 3 × 3 pixel averages in lossless PNGs. The mean absolute error was 0.79 for a directional light, 0.93 for a point light and 0.99 for a spot light, on an 8-bit scale. The largest difference was 17. Inspect the translucent patch and reflective finishes first. [Download all measured colors](/reports/forward.json).
+
+The images cover one controlled setup. The desktop renderer in this project also applies screen-space ambient occlusion, which darkens parts of the normal-map test. Check the quality profile when comparing an Editor screenshot. The comparison does not measure the optical display, real-world backgrounds or sustained frame rate.
+
+## Set up a Lit surface
+
+| Channel | What to author | Check in the Lens |
+| --- | --- | --- |
+| Albedo | Base map and tint, tiling and offset | Use the same first UV set for the auxiliary maps. |
+| Normal | Import as **Normal map** and adjust **Scale** | Red or alpha holds X, green holds Y. Try the mirrored panel. |
+| Metallic | Use the [URP channel layout](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/shaders-in-universalrp-channel-packed-texture.html) | Red controls metal content. Map alpha scales smoothness. A base-alpha smoothness source uses the albedo texture instead. |
+| Occlusion | Green channel and **Strength** | Indirect light falls off. Direct light still reaches the surface. |
+| Emission | Enable **Emission** and choose a color and optional map | Bright values can saturate. Post-process bloom is separate. |
+| Cutout | Enable **Alpha Clipping** and set a threshold | Holes reveal the background. Surviving pixels write depth. |
+| Transparent | Try a tinted surface against dark and bright geometry | Lighting is retained. The source is premultiplied for the Lens blend stage. Check overlapping surfaces and edge halos. |
+
+The standalone build uses generated [Lens material code nodes](https://developers.snap.com/lens-studio/features/graphics/materials/material-editor/code-node/code-node-reference) with the exported maps. Its lighting model follows the metallic workflow described in [Unity’s URP lighting functions](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.universal/ShaderLibrary/BRDF.hlsl). For Standard and URP Simple Lit, compare a representative asset. Their appearance follows the portable metallic implementation. PS104 identifies features such as specular maps, parallax and extra detail layers that need separate treatment. PS105 flags blend or depth choices that need a visual check.
+
+## Blend transparent layers
+
+When the project uses linear color, try **Advanced settings / Linear transparency** in the Unity build window. Select the transparent teal surface in the comparison above and switch the same option on and off. Look at the difference where the background shows through the tint.
+
+On the translucent panel, the peak difference across the three lights fell from **14 levels to 1**. The mean errors for that panel were 0.25, 0.25 and 0.15 with the option enabled. [Compare the same positions](/reports/forward-layers.json) and [inspect the separate package](/reports/lit-layers.json).
+
+The default pass uses hardware blending. It is inexpensive, but a bright foreground can add too much color when the target already contains a dark object. The optional pass samples the [current render target](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.ScreenTextureProvider.html), blends in linear light and converts back for display. The extra texture stays on the GPU. Each visible layer may require another render-target update.
+
+This option applies to supported transparent Lit surfaces, the wrist shader and translucent Default-Line strips in a standalone or geometry-only Lens. An opaque Default-Line with no texture skips the background read. Play to Lens uses hardware blending. Stacked sprites, arbitrary shader graphs, text and order-dependent transparency within one draw have separate rendering paths. Check the cost and sorting on the glasses before enabling it for a large scene.
+
+## Change a material from C#
+
+A material instance belongs to its renderer. Changing a shared material affects other renderers that use it. A [MaterialPropertyBlock](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html) can override selected values without creating another material.
+
+```csharp
+using UnityEngine;
+
+public class FinishOnSelect : MonoBehaviour
+{
+    public MeshRenderer target;
+    readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+
+    public void Select(bool selected)
+    {
+        target.GetPropertyBlock(block);
+        block.SetFloat("_Smoothness", selected ? .83f : .18f);
+        block.SetFloat("_BumpScale", selected ? .65f : 1f);
+        target.SetPropertyBlock(block);
+    }
+}
+```
+
+Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `GetInt` use a float slot. Keep a single type per property ID. In a linear project, reading a block color with `GetVector` can expose the converted values.
+
+Use the indexed overload for one material slot. An indexed block takes precedence over the renderer-wide block. Remove it with `target.SetPropertyBlock(null, 0)` to restore the renderer-wide values. Color overrides and HDR material colors pass through different color conversions. Avoid manually converting a `SetColor` input twice.
+
+The [signed test](/reports/lit.json) assigns a material to a mesh that started without tangents, switches the `_NORMALMAP` and `_EMISSION` keywords, blends two strengths and restores the shared finish. The first use can build missing tangents from positions and UVs. Author the tangent stream in Unity for curved surfaces, seams and animated meshes. Reassigning shaders can select only a pass included in the package. A custom keyword does not compile new shader code at runtime.
+
+## Budget for lighting
+
+Point, spot and directional lights support color, intensity, layer masks, local range and cone angles where applicable. Up to four light sources affect a draw. When more are active, the bridge estimates their strength at the object origin. PS107 calls attention to this limit. Split a long object or narrow the light masks if the wrong light wins. A local color-temperature change uses a sampled Unity curve when the project enables it.
+
+Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Glossy reflections use a directional approximation of that probe. Local reflection volumes, baked lightmaps, 3D shadow maps, screen-space occlusion and post effects are outside this path. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
+
+For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
 
 ## Change a mesh at runtime
 
@@ -76,6 +144,8 @@ public class BoardPath : MonoBehaviour
 - Width and color keys are evaluated at the strip points. Add a point where a narrow color or width change should be visible. XRI rays with a sampled interaction gradient add intermediate points automatically.
 - **Stretch** and **Tile** use distance along the line. **Distribute Per Segment** and **Repeat Per Segment** use point order. Compare a short segment next to a long one. **Static** uses the current distance. The bridge does not retain texture coordinates from a moving trail. See [Unity texture modes](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineTextureMode.html).
 - Use one unlit surface. Textures multiply the vertex colors. Custom panel shaders can read them separately. Lighting data, view alignment at extreme angles, coincident points, variable-width joins and sharp reversals can differ. The point limit is 16,384. Subdivisions are reduced above 256 per cap or join and to keep the generated mesh within 65,535 vertices.
+
+**Default-Line** uses the premultiplied particle material. [Unity’s line gradient](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer-colorGradient.html) affects both color and opacity. In a linear project, `applyActiveColorSpace` changes how the key colors enter the shader. A test with eight strips over two backgrounds covered 1,024 sample positions. With linear transparency enabled the [largest RGB channel difference](/reports/ribbons.json) was one level on an 8-bit scale. Soft particles and fog remain separate.
 
 The [line test](/reports/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
 

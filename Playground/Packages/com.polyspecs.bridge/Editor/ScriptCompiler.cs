@@ -686,6 +686,12 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use Exception() or Exception(message) without an inner exception.");
             if(type=="Material"&&name==".ctor"&&(pars.Length!=1||pars[0].ParameterType!=typeof(Material)&&pars[0].ParameterType!=typeof(Shader)))
                 throw new NotSupportedException("Construct a material from a material asset or supported Shader.Find result.");
+            if(type=="Material"&&(name=="EnableKeyword"||name=="DisableKeyword"||name=="IsKeywordEnabled")&&
+                (pars.Length!=1||pars[0].ParameterType!=typeof(string)))
+                throw new NotSupportedException("Use a shader keyword string in a standalone Lens.");
+            if((type=="Material"||type=="MaterialPropertyBlock")&&
+                ((name=="SetTexture"&&pars.Length!=2)||(name=="GetTexture"&&pars.Length!=1)))
+                throw new NotSupportedException("Use the Texture overload for a single map.");
             if(type=="Shader"&&name=="Find")
                 report.Warn("PS167",m.ToString(),"Shader.Find supports Standard, Unlit, Sprites/Default, UI/Default and URP Lit or Unlit. Custom shaders require a mapped material asset.");
             if(type=="SubsystemManager"&&(!m.IsGenericMethod||TypeKey(m.GetGenericArguments()[0])!="XR.Hands.XRHandSubsystem"))

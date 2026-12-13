@@ -35,6 +35,25 @@ Each trace adds a simulator-only input driver to a separate build. It supplies p
 
 **Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
 
+## Check the wrist fade
+
+Choose **PolySpecs/Hand Highlights** for a mesh with a linear finger mask. Red holds a bit for each digit, starting at one for the thumb. Green controls highlight strength. Give the index a bright `_FingerColor_1`, leave the other digit colors at zero alpha, then pinch. Only the index region should light up. A separate **Depth Mask** can hide geometry behind the hand.
+
+Set `_NoiseStrength` to zero first. Keep `_FadeSize` at zero for a full silhouette or use a positive width for a soft wrist. In local mesh coordinates, divide the position by `_FadeScale` before measuring distance to `_FadeCenter`. Inside `_FadeStart`, the palm retains its opacity. Over the next `_FadeSize` units the edge fades out. Keep scale components away from zero. Move and rotate the hand to check that the transition travels with the mesh. Increase `_NoiseStrength` for a grainier boundary and adjust `_NoiseScale` to change its frequency.
+
+```csharp
+var feedback = new MaterialPropertyBlock();
+hand.GetPropertyBlock(feedback);
+feedback.SetColor("_FingerColor_1", new Color(.2f, .9f, .6f, 1f));
+feedback.SetFloat("_FadeSize", .065f);
+feedback.SetFloat("_NoiseStrength", .25f);
+hand.SetPropertyBlock(feedback);
+```
+
+Here `hand` is the visible renderer. When the same renderer has a separate depth slot, use the indexed block overload for the visible slot. A depth-only pass still occludes through a soft color edge.
+
+Two independent Simulator tests compare 2,048 positions each against Unity over both black and blue backgrounds. One uses the [package shader](/reports/wrist.json), the other a local copy of the [XRI Hands Interaction Demo material](/reports/xr-wrist.json). Each uses linear transparency, a white test surface and two falloffs, including a shifted center, new axis scale and grain. The greatest measured difference was one level out of 255. This checks the shader on flat geometry. Follow the tracking-loss and wrist-roll tests above to evaluate an actual hand.
+
 ## Movement and comfort
 
 Use the XR Origin to move through the virtual world. The physical hands, head pose, pointers and body collider need to stay in the same virtual frame. A second camera offset or hand-root correction can double the motion.
@@ -48,6 +67,12 @@ A simulator cannot judge comfort or physical safety. For a first device session,
 ## Inspect XR Hands
 
 The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](/reports/xr-hand-visualizer.json) with the [Gestures replay](/reports/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) record the user-observed improvement in the smaller mesh test. The full Gestures scene still needs performance work on glasses.
+
+### Read missing listener warnings
+
+In Unity’s XR Hands 1.10.0 Gestures scene, 16 detectors each contain two empty receiver references on gesture start and another two on gesture end. Those 64 PS218 warnings reflect the original scene. The affected entries name the debug panels for selected and detected shapes. In the Inspector, expand a **Static Hand Gesture** and inspect its performed and ended lists. A missing or unassigned target has no instance to invoke.
+
+The bridge leaves those slots disconnected and preserves the other valid listeners. Reconnect a missing target in your own copy only if that panel is part of the intended experience. Check the label and the event count on both hands after editing the list.
 
 ### Compare hand update costs
 

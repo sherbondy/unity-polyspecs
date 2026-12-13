@@ -344,6 +344,7 @@ namespace PolySpecs.Editor
                 {
                     if(!item.t||item.StructureChanged(audit)){Resync();return;}
                     var change=item.Change();
+                    if(item.Rebuild){Resync();return;}
                     if(change!=null)changes.Add(change);
                 }
                 if(changes.Count==0)return;
@@ -450,6 +451,10 @@ namespace PolySpecs.Editor
             readonly Light light;
             readonly string name;
             readonly List<Color> colors=new List<Color>();
+            LiveSurface[] surfaces;
+            MaterialPropertyBlock globalBlock,indexedBlock;
+            (LightType,float,float,float,int,bool,float) lightState;
+            internal bool Rebuild {get;private set;}
             Vector3 p,s;Quaternion q;bool on,visible,fx,fy,lit;
             string label; Color tint,lightColor;float intensity;
             readonly Func<JArray> readOptions;
@@ -490,6 +495,8 @@ namespace PolySpecs.Editor
                 ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||image&&image.overrideSprite!=source||raw&&raw.texture!=rawSource);
             internal JArray Change()
             {
+                JArray surfaceChange=null,lightChange=null;
+                bool changedFinish=false;
                 var pos=t.localPosition;var scale=t.localScale;var rot=t.localRotation;
                 bool show=t.gameObject.activeSelf,draw=graphic?graphic.enabled:renderer?renderer.enabled:true;
                 bool dirty=p!=pos||s!=scale||q!=rot||show!=on||draw!=visible;
@@ -539,12 +546,50 @@ namespace PolySpecs.Editor
                 else if(renderer&&!text&&!tmp)
                 {
                     renderer.GetSharedMaterials(shared);
+                    bool surface=mesh||skin;
+                    bool blocks=surface&&renderer.HasPropertyBlock();
+                    if(blocks){
+                        globalBlock??=new MaterialPropertyBlock();
+                        indexedBlock??=new MaterialPropertyBlock();
+                        renderer.GetPropertyBlock(globalBlock);
+                    }
+                    if(surface){
+                        if(surfaces!=null&&shared.Count!=surfaces.Length){Rebuild=true;return null;}
+                        surfaces??=new LiveSurface[shared.Count];
+                    }
                     for(int i=0;i<shared.Count;i++)
                     {
                         var mat=shared[i];
-                        var c=mat&&mat.HasProperty("_BaseColor")?mat.GetColor("_BaseColor"):mat&&mat.HasProperty("_Color")?mat.GetColor("_Color"):Color.white;
+                        Color c;
+                        if(surface){
+                            MaterialPropertyBlock block=null;
+                            if(blocks){
+                                renderer.GetPropertyBlock(indexedBlock,i);
+                                block=indexedBlock.isEmpty?globalBlock:indexedBlock;
+                            }
+                            var next=LiveSurface.Read(mat,block);
+                            if(i<colors.Count){
+                                if(!next.SameLayout(surfaces[i])){Rebuild=true;return null;}
+                                if(!next.SameValues(surfaces[i]))changedFinish=true;
+                            }
+                            surfaces[i]=next;
+                            c=next.tint;
+                        }else c=mat&&mat.HasProperty("_BaseColor")?mat.GetColor("_BaseColor"):mat&&mat.HasProperty("_Color")?mat.GetColor("_Color"):Color.white;
                         if(colors.Count<=i)colors.Add(c);
                         if(colors[i]!=c){colors[i]=c;dirty=true;}
+                    }
+                    if(changedFinish){
+                        dirty=true;surfaceChange=new JArray();
+                        foreach(var current in surfaces)surfaceChange.Add(current.Row());
+                    }
+                }
+                if(light){
+                    var photometry=(light.type,light.range,light.spotAngle,light.innerSpotAngle,light.cullingMask,light.useColorTemperature,light.colorTemperature);
+                    if(photometry!=lightState){
+                        lightState=photometry;
+                        lightChange=new JArray(light.type.ToString(),light.range,light.spotAngle,light.innerSpotAngle,
+                            light.cullingMask,light.useColorTemperature,light.colorTemperature);
+                        dirty=true;
                     }
                 }
                 if(light&&(lightColor!=light.color||intensity!=light.intensity||lit!=light.enabled))
@@ -570,13 +615,16 @@ namespace PolySpecs.Editor
                     }
                 }
                 if(!dirty)return null;
-                return new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
+                var row=new JArray(id,V(p),V(q),V(s),on,visible,label,V(tint),colors.Count>0?new JArray(colors.Select(V)):null,
                     light?V(lightColor):null,intensity,lit,fx,fy,
                     sprite?new JArray(imageId,order,deform,(int)drawMode,spriteSize.x,spriteSize.y,(int)tileMode,threshold):null,
                     rect?new JArray(lastRect.x,lastRect.y,lastRect.width,lastRect.height,fill,alpha,canvasEnabled,
                         graphic?V(crossFade):null,uiFlags,clip?new JArray(padding.x,padding.y,padding.z,padding.w):null,
                         graphic&&hitPadding!=Vector4.zero?new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w):null):null,
                     raw?new JArray(lastUv.width,lastUv.height,lastUv.x,lastUv.y):null,visualOptions,lineState,particleState,blendWeights==null?null:new JArray(blendWeights));
+                if(surfaceChange!=null||lightChange!=null)row.Add(surfaceChange);
+                if(lightChange!=null)row.Add(lightChange);
+                return row;
             }
         }
     }

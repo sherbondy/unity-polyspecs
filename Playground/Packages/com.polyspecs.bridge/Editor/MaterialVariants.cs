@@ -1,0 +1,71 @@
+using System;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class AssetCompiler
+    {
+        // Keep disabled textures out of static builds. A C# program that
+        // switches shader variants can turn a previously unused map on.
+        internal void VariantInputs(JObject doc,bool change)
+        {
+            var defaults=new JObject();
+            var schemas=new JObject();
+            void Include(Shader shader)
+            {
+                if(!shader||schemas[shader.name]!=null)return;
+                var schema=new JObject();
+                for(int i=0;i<shader.GetPropertyCount();i++){
+                    var key=shader.GetPropertyName(i);
+                    var kind=shader.GetPropertyType(i);
+                    schema[key]=kind switch{
+                        ShaderPropertyType.Color or ShaderPropertyType.Vector=>"v",
+                        ShaderPropertyType.Texture=>"t",
+                        ShaderPropertyType.Int=>"i",
+                        _=>"f"
+                    };
+                    if(kind==ShaderPropertyType.Texture){
+                        if((shader.GetPropertyFlags(i)&ShaderPropertyFlags.NoScaleOffset)==0)schema[key+"_ST"]="v";
+                        schema[key+"_TexelSize"]="v";
+                    }
+                }
+                schemas[shader.name]=schema;
+            }
+            foreach(var pair in materialIds){
+                var m=pair.Key;
+                if(!m||!m.shader)continue;
+                var shader=m.shader.name;
+                Include(m.shader);
+                var entry=new JObject{{"shader",shader},{"queue",m.renderQueue},{"keywords",new JArray(m.shaderKeywords)}};
+                defaults[pair.Value.ToString()]=entry;
+                if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit")continue;
+                var values=new JObject();
+                entry["values"]=values;
+                foreach(string name in new[]{"_BumpMap","_MetallicGlossMap","_OcclusionMap","_EmissionMap","_BumpScale",
+                    "_OcclusionStrength","_EmissionColor","_Cutoff","_AlphaClip","_SpecularHighlights","_EnvironmentReflections",
+                    "_SmoothnessTextureChannel","_SpecColor","_SpecGlossMap","_Metallic","_Smoothness","_Glossiness","_GlossMapScale",
+                    "_Color","_BaseColor","_MainTex","_BaseMap"}){
+                    if(!m.HasProperty(name))continue;
+                    if(!change)continue;
+                    if(name.EndsWith("Map",StringComparison.Ordinal)&&name!="_BaseMap"){
+                        if(m.GetTexture(name) is Texture2D tex){
+                            bool data=name!="_EmissionMap"&&name!="_SpecGlossMap";
+                            string id=TextureId(tex,data);
+                            if(data)textureInfo[id]["filter"]=(int)tex.filterMode;
+                            values["@"+name]=id;
+                        }
+                    }
+                    else if(name=="_EmissionColor"||name=="_SpecColor")values["@"+name]=V(m.GetColor(name));
+                    else if(name=="_BumpScale"||name=="_OcclusionStrength"||name=="_Cutoff")
+                        values["@"+name]=m.GetFloat(name);
+                }
+            }
+            if(schemas.Count>0)doc["materialSchemas"]=schemas;
+            if(defaults.Count>0)doc["materialDefaults"]=defaults;
+            if(change){forward=true;mapped=true;normalMapped=true;transparentLit=true;}
+        }
+    }
+}

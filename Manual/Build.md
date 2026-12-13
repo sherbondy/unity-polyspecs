@@ -10,9 +10,13 @@ Open **Tools / PolySpecs / Build and Preview**. Set **Runtime** to **Standalone 
 
 ![Build and Preview panel in Unity](../docs/public/images/polyspecs-build.png)
 
+On macOS, if Lens Studio stalls when opening a preview, save and close older preview windows. Under **Advanced settings**, select the Lens Studio executable inside the app and turn on **Separate preview temp**. The next **Open Lens Studio** starts a new instance with a separate temporary folder. This setting applies to that process and its children. It leaves existing temporary files in place. Turn it off to reuse the default application.
+
 ## Analyze the scene
 
-Click **Analyze**. Select each diagnostic to inspect the affected object. Look for unsupported C# methods, missing references, large meshes and materials that fall back to a simpler shader. The size of source assets differs from the final compressed size. **Export project** is useful for debugging and carries no size certification.
+Click **Analyze**. Select each diagnostic to inspect the affected object. Look for unsupported C# methods, missing references, large meshes and materials that fall back to a simpler shader. Before signing, the exporter checks each generated material and screen-texture input for one matching scene slot and resource. A missing or repeated input stops the build. If this check fails, verify the Lens Studio templates and reinstall matching packages before retrying.
+
+The size of source assets differs from the final compressed size. **Export project** is useful for debugging and carries no size certification.
 
 ![Asset contributions in the Diagnostics tab](../docs/public/images/polyspecs-audit.png)
 
@@ -70,7 +74,7 @@ The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build ma
   -polyNative true -polyPackage true -polyOutput Builds/Orbits-1
 ```
 
-Add `-polyStrict` for a warning-free gate. Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
+Add `-polyStrict` for a warning-free gate. In a linear project, use `-polyLinearTransparency true` to [composite selected translucent surfaces in linear light](Rendering.md#blend-transparent-layers). Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
 
 For 3D, pass `-polyPhysics3D` with `Adaptive`, `PhysX` or `Compact`. Check `report.physX` after a standalone build. Leave `-polyNative true` for dynamic bodies and joints. For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
 

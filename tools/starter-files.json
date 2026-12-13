@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     26,
-    "be2c51a1f3e89b24a978cda69b8df1e48dc8f7727951de38bb4f594dcefc5874"
+    "30863eda55fe9cdd8ff3b69649a36a7d9026ec7afdb44d721b034f2f825d3182"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "5954030e2663f8dfaf9e4279e63ce285eb6d67038ded328a5ca16776e6722863"
+    "e6cdb0a0bf7160f5a72f1d2c382270ea07845a301b43e381f722a293e97918b7"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,

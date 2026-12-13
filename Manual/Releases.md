@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.11.0 · Lit materials, wrist fades and live edits
+
+**When upgrading**, rebuild standalone Lenses and the development host. Mesh data can include tangents, and live frames carry lighting and material changes. Check your normal maps and transparency against the quality profile you use for mobile.
+
+- [Compare twelve surfaces](Rendering.md#compare-lit-materials) under directional, point and spot lights. The portable forward pass supports four lights per draw, ambient lighting, metallic and smoothness maps, normals, emission, occlusion and alpha clipping. Check the documented limits on shadows, reflections, extra passes and blend modes.
+- The default XRI and XR Hands lines now use premultiplied gradients. Try [linear transparency](Rendering.md#blend-transparent-layers) when a translucent ray or surface crosses colored objects. The extra background read is optional.
+- Use [material copies, property blocks and keywords](Rendering.md#change-a-material-from-c) from translated C#. A mesh that acquires a normal map at runtime can derive its tangent frame.
+- Tune [finger colors and wrist transparency](Rig.md#check-the-wrist-fade) on the same tracked hand. Compare the default material with a locally installed XRI Hands Interaction Demo.
+- [Preview material and light changes](Player.md#preview-a-material-edit) without restarting Unity Play Mode. On macOS, an optional [separate temporary folder](Build.md#choose-a-budget) can help when Lens Studio stalls at startup.
+
 ## 0.10.0 · XR Hands and Unity UI
 
 **When upgrading**, rebuild standalone projects and Play to Lens together. The player now carries hit padding and renderer culling. Camera rays start at the near clipping plane. Recheck custom distance limits, especially where an object sits close to the camera.

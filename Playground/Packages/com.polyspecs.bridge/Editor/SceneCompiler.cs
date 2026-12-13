@@ -197,7 +197,12 @@ namespace PolySpecs.Editor
                 if(program.Contains("\"Material\"")||program.Contains("\"Shader\"")||program.Contains("\"MaterialPropertyBlock\""))
                 {
                     var properties=new JObject();
-                    foreach(string key in new[]{"_Color","_BaseColor","_MainTex","_BaseMap","_Metallic","_Smoothness","_Glossiness"})
+                    foreach(string key in new[]{"_Color","_BaseColor","_MainTex","_BaseMap","_Metallic","_Smoothness","_Glossiness",
+                        "_GlossMapScale","_BumpMap","_BumpScale","_MetallicGlossMap","_OcclusionMap","_OcclusionStrength",
+                        "_EmissionMap","_EmissionColor","_AlphaClip","_Cutoff","_SmoothnessTextureChannel","_SpecularHighlights",
+                        "_EnvironmentReflections","_SpecColor","_SpecGlossMap","_FadeCenter","_FadeScale","_FadeStart","_FadeSize",
+                        "_NoiseScale","_NoiseStrength","_MainColor","_EdgeColor","_EdgeHighlightPower","_ThumbColor",
+                        "_FingerColor_1","_FingerColor_2","_FingerColor_3","_FingerColor_4"})
                         properties[key]=Shader.PropertyToID(key);
                     data["shaderProperties"]=properties;
                 }
@@ -278,6 +283,20 @@ namespace PolySpecs.Editor
                 data["panelInput"]=new JObject{{"mode",options.screenControls.ToString()},
                     {"keys",new JArray(options.PanelKeys)},{"axes",axes}};
             }
+            if(Standalone&&program.Contains("\"MaterialPropertyBlock\"")&&program.Contains("\"GetVector\"")&&
+                QualitySettings.activeColorSpace==ColorSpace.Linear)data["blockLinear"]=true;
+            if(Standalone&&(program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
+                bool switches=program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
+                    program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
+                if(switches||program.Contains("get_shader")||program.Contains("renderQueue")||
+                    program.Contains("HasProperty")||program.Contains("IsKeywordEnabled")||
+                    program.Contains("HasTexture")||program.Contains("HasColor")||program.Contains("HasFloat")||
+                    program.Contains("HasVector")||program.Contains("HasInt")||program.Contains("\"Lerp\"")){
+                    data["materialOps"]=true;
+                    assets.VariantInputs(data,switches);
+                }
+            }
+            ForwardLighting(nodes);
             FinishLighting();
             FinishPanelShaders();
             assets.FinishSurfaces();
@@ -474,7 +493,7 @@ namespace PolySpecs.Editor
                     report.Error("PS140",path,"Split the line into at most 16384 points per renderer.");
                 else {
                     n["kind"]="LineRenderer";n["line"]=LineState(line);
-                    n["parts"]=new JArray(assets.Surface(line.sharedMaterial,path));
+                    n["parts"]=new JArray(assets.Surface(line.sharedMaterial,path,true));
                     Lines();
                     if(line.maskInteraction!=SpriteMaskInteraction.None){
                         n["maskInteraction"]=(int)line.maskInteraction;
@@ -491,13 +510,16 @@ namespace PolySpecs.Editor
             else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
             else if(go.TryGetComponent<ParticleSystem>(out var fx))Particles(n,fx,renderer as ParticleSystemRenderer,path);
             else if(renderer)report.Warn("PS114",path,renderer.GetType().Name+" has no visual binding.");
+            if(renderer is MeshRenderer||renderer is SkinnedMeshRenderer)assets.CaptureBlocks(n,renderer);
             if(go.TryGetComponent<Grid>(out var grid)){
                 data["grid"]=true;
                 n["grid"]=new JObject{{"cellSize",V(grid.cellSize)},{"cellGap",V(grid.cellGap)},
                     {"cellLayout",(int)grid.cellLayout},{"cellSwizzle",(int)grid.cellSwizzle},{"enabled",grid.enabled}};
             }
             if(go.TryGetComponent<Light>(out var light))
-                n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},{"range",light.range},{"enabled",light.enabled}};
+                n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
+                    {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
+                    {"mask",light.cullingMask},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
             if(go.TryGetComponent<AudioSource>(out var sound))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");

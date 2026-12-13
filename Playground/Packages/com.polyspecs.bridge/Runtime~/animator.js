@@ -42,7 +42,14 @@ function polyAnimation(M,S){
     }
     const lightKeys={planarColor:'color',planarIntensity:'intensity',planarInner:'pointLightInnerRadius',
         planarShadow:'shadowIntensity',planarSoftness:'shadowSoftness',planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
+    const lamps={lampColor:'color',lampPower:'intensity',lampRange:'range',lampAngle:'angle',lampInner:'inner',lampKelvin:'temperature',lampEnabled:'enabled'};
     function rest(n,key){
+        if(lamps[key])return copy(n.light?.[lamps[key]]??(key==='lampColor'?color():0));
+        if(key.startsWith('tint:')||key.startsWith('scalar:')){
+            const part=n.parts?.[0],name=key.slice(key.indexOf(':')+1);
+            const base=part?S.visual.property(part,name):null;
+            return copy(base??(key.startsWith('tint:')?color(0,0,0,1):0));
+        }
         if(lightKeys[key])return copy(n.light2D?.[lightKeys[key]]??(key==='planarColor'?color():0));
         if(key==='cineSize'||key==='cineFov')return n.cameraRig?.virtual?.Lens[key==='cineSize'?'OrthographicSize':'FieldOfView']||0;
         if(key==='color')return copy(n.label?n.label.color:n.parts&&n.parts.length?n.parts[0].color:color());
@@ -67,6 +74,15 @@ function polyAnimation(M,S){
         if(k==='groupOrder'){if(n.group)n.group.order=Math.round(value);return}
         if(k==='groupEnabled'){if(n.group)n.group.$enabled=!!value;return}
         if(k==='groupRoot'){if(n.group)n.group.root=!!value;return}
+        if(lamps[k]){
+            if(n.light)n.light[lamps[k]]=k==='lampEnabled'?!!value:copy(value);
+            return;
+        }
+        if(k.startsWith('tint:')||k.startsWith('scalar:')){
+            const name=k.slice(k.indexOf(':')+1);
+            if(n.parts)for(const p of n.parts)S.visual.property(p,name,value);
+            return;
+        }
         if(lightKeys[k]){
             if(n.light2D)n.light2D[lightKeys[k]]=k==='planarEnabled'?!!value:copy(value);
             return;
@@ -209,10 +225,11 @@ function polyAnimation(M,S){
         if(a===undefined||t>=1)return b;
         if(b===undefined||t<=0)return a;
         if(prop.key.startsWith('cw:')||prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||prop.key==='cineSize'||prop.key==='cineFov'||
+            prop.key.startsWith('scalar:')||lamps[prop.key]&&prop.key!=='lampColor'&&prop.key!=='lampEnabled'||
             lightKeys[prop.key]&&prop.key!=='planarColor'&&prop.key!=='planarEnabled')return mix(a,b,t);
         if(prop.key==='q')return slerp(a,b,t,true);
         if(prop.key==='p'||prop.key==='s')return add(a,scale(sub(b,a),t));
-        if(prop.key==='color'||prop.key==='planarColor')return M.tint('Lerp',[a,b,t]);
+        if(prop.key==='color'||prop.key==='planarColor'||prop.key==='lampColor'||prop.key.startsWith('tint:'))return M.tint('Lerp',[a,b,t]);
         return t<.5?a:b;
     }
     function events(c,k,from,to,loop,first,exit=Infinity){

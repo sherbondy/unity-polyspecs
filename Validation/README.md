@@ -6,14 +6,14 @@ This directory separates measured tests from compatibility estimates. Results us
 
 [Arcade build reports](arcade.json) record ten signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 35 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 36 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
-| [Editor policy](edit-mode.json) | 28 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json) and [Dusk Rally](simulator/kit-rally.json) from three local 0.9.0 tarballs in a separate project. Verified all four signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Editor policy](edit-mode.json) | 29 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json) and [Dusk Rally](simulator/kit-rally.json) from three local tarballs in a separate project. Verified all five signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Starter project](starter.json) | Clean extraction, all ten scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [UI coordinates](simulator/canvas-space.json) | Native marker position after a captured drag outside the original hit area | Two camera modes, 360 numerical samples, five bounds and 14 layout snapshots checked offline. |
@@ -34,6 +34,10 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Simulator poses](hand-simulation.json) | 3,328 poses in 128 frames | Alignment of C# and JavaScript reconstruction |
 | [HandVisualizer](simulator/xr-hand-visualizer-clean.json) and [Gestures](simulator/xr-gestures-clean.json) | Stock sample launches and separate [visualizer](simulator/xr-hand-visualizer.json) and [gesture](simulator/xr-gestures.json) tracking runs | Unity XR Hands 1.10. [Hardware observations](device.md) cover different builds. |
 | [Curl and orientation](hand-shapes.json) | 6,400 values across 256 hand frames, zero decision differences | Synthetic poses, configured calibration and thresholds |
+| [3D rendering](forward.json) and [linear layers](forward-layers.json) | 2,916 locations on 36 panels under three light types. Mean absolute errors of 0.79, 0.93 and 0.99 per 8-bit channel by default. The transparent patch improved from 14 levels peak to 1 with linear blending. | Lossless virtual cameras against Unity Mobile URP. See also the [runtime edit sequence](simulator/lit.json). |
+| [Default line](simulator/ribbons.json) | 1,024 samples across two backgrounds, maximum error one level per channel | Active-color conversion on and off. Tests constant, gradient and textured strips. |
+| [Wrist falloff](simulator/wrist.json) and [XRI material](simulator/xr-wrist.json) | Each checked 2,048 positions on two backgrounds with and without grain | A white test chart over black and blue. No user camera capture. |
+| [Live materials](live-material.json) | Seven changes confirmed by the native renderer including two asset refreshes | Unity Play Mode and Lens Studio Simulator over loopback |
 | [Geometry](geometry.json) | 1,440 rays and 1,048 contact comparisons, no classification disagreements | Sampled supported shapes. Full dynamics can diverge. |
 | [Animation](animation.json) | 200 frames, including 40 blend frames, no state differences | Selected controller, parameters and tracks |
 | [Skin](skinning.json) | 8,925 vertex comparisons over 25 poses, maximum error below 0.000006 world units | One six-joint fixture compared with BakeMesh |
@@ -70,9 +74,16 @@ Open **Playground**. In **Window / General / Test Runner**, select PlayMode and 
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
 
+### Repeat the material checks
+
+1. Use [LitTrials.cs](Editor/LitTrials.cs) in Playground. Its isolated camera uses the Mobile quality level for the Unity references. The script restores the previous level. In a standalone Simulator run check both PASS lines from [LitTrace.js](Interop/LitTrace.js). Verify the package and script digests before updating [the signed result](simulator/lit.json) and [the separate linear run](simulator/lit-layers.json).
+2. Copy only the generated `methods.js`, `scene.json` and `reference.json` into `Validation/Fixtures/lit`. With that project open, run `node tools/capture-surfaces.mjs --write` and `swift tools/compare-surfaces.swift --write` on macOS. Repeat both commands with `--layers` with the second project open. The capture tool verifies the same input scene and uses the original Unity images for both comparisons. Review each PNG and `node --test tests/lit.test.mjs`. The camera sees only the chart layer. [Compare the images](../Manual/Rendering.md#compare-lit-materials).
+3. Run [WristTrials.cs](Editor/WristTrials.cs) once in Playground and again in a local project with the XRI 3.7.0 Hands Interaction Demo. Keep the `../Validation/Interop/WristTrace.js` reference accessible. The script clones the installed sample material if present, replaces the mask with black and draws two procedural quads. It embeds Unity’s measured brightness values in the test script. Run each signed project in the Simulator for at least 77 frames. [WristTrace.js](Interop/WristTrace.js) compares the samples and checks that the two edges differ.
+4. In an idle batch Editor on loopback, run [LiveSurfaceTrials.cs](Editor/LiveSurfaceTrials.cs) and open its private host in the Simulator. Capture the Simulator session with `RunAndCollectLogsTool` while running the separate `PolySpecs.Measurements.LiveSurfaceChecks` Play Mode test. After both pass, run `node tools/verify-live-material.mjs <local-log.json> --write`. Close the Simulator and call `PlayToLens.Stop()`. Keep hosts, session logs and pairing material private.
+
 ## Original Unity scenes
 
-[Scene audits](sample-audits.json) record zero blocking standalone diagnostics across 15 scenes. All have warnings. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
+[Scene audits](sample-audits.json) record zero blocking standalone diagnostics across 15 scenes. HandVisualizer has no warnings. The other fourteen scenes have one or more. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
 
 | Original sample | Launch | Additional evidence |
 | --- | --- | --- |
@@ -150,6 +161,8 @@ For a new local capture, use the pinned checkout in [projects.lock.json](project
 - The [noise trial](simulator/noise.json) checks buffer values and quad width with a constant remap. [Field tests](../tests/turbulence.test.mjs) compare mean and RMS speed for 133,152 particles in 24 populations. Individual trajectories and frame rate are outside that check.
 
 Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
+
+On the first-board Gem Hunter Match input test, one standard Preview run missed the hold effect while a native Simulator session passed. Six subsequent diagnostic Preview runs showed 38–39 hold frames and a native retry showed 37. These extra runs measured state in local generated builds. The [signed Simulator test](simulator/gem-swipe.json) still requires a visible hold mesh and refraction pass.
 
 The private imports were compared with the downloaded Asset Store archives using [verify-sample-import.py](../tools/verify-sample-import.py). The comparisons matched 449 of 453 and 949 of 959 asset payloads, including all inspected scripts, scenes and prefabs. Unity changed 12 materials and two URP settings across the two imports. The Gem Hunter Match test copy also required a Level1 build settings reference repair. No third-party project content is included in the SDK.
 

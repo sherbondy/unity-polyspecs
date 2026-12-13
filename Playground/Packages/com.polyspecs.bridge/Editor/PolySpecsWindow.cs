@@ -12,6 +12,7 @@ namespace PolySpecs.Editor
     internal sealed class LocalSettings : ScriptableSingleton<LocalSettings>
     {
         [SerializeField] internal BuildOptions options = new BuildOptions();
+        [SerializeField] internal bool separatePreviewTemp;
         [SerializeField] internal string folder = "Builds/PolySpecs";
         internal void Persist() { options.pairingKey=""; Save(true); }
     }
@@ -35,6 +36,32 @@ namespace PolySpecs.Editor
         [NonSerialized] string filter="",error,output;
         [NonSerialized] BuildReport report;
         [NonSerialized] Vector2 scroll;
+        void LaunchPreview(string project)
+        {
+            if(Application.platform!=RuntimePlatform.OSXEditor||!Settings.separatePreviewTemp){
+                EditorUtility.OpenWithDefaultApp(project);
+                return;
+            }
+            try{
+                var bundle=new FileInfo(Options.lensStudio).Directory?.Parent?.Parent;
+                if(bundle==null||!bundle.Exists||!bundle.Name.EndsWith(".app",StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Select the Lens Studio app executable in Advanced settings.");
+                // Limit both the Foundation and Qt temporary paths to the
+                // newly launched process and its child Simulator. Never move
+                // or remove entries in the normal system temporary folder.
+                var temp=Path.Combine(Path.GetTempPath(),"PolySpecsTest");
+                Directory.CreateDirectory(temp);
+                string Arg(string s)=>"\""+s.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
+                var args="-n --env DIRHELPER_USER_DIR_SUFFIX=PolySpecsTest --env "+
+                    Arg("TMPDIR="+temp+Path.DirectorySeparatorChar)+" -a "+Arg(bundle.FullName)+" "+Arg(Path.GetFullPath(project));
+                using var launch=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/open",args){
+                    UseShellExecute=false,CreateNoWindow=true
+                })??throw new IOException("Unable to open Lens Studio.");
+                if(launch.WaitForExit(1500)&&launch.ExitCode!=0)throw new IOException("macOS could not launch the selected app.");
+            }catch(Exception error){
+                EditorUtility.DisplayDialog("Open Lens Studio",error.Message+" Try Reveal files to open the project manually.","OK");
+            }
+        }
         LocalSettings Settings=>LocalSettings.instance;
         BuildOptions Options=>Settings.options;
         static string Size(long bytes)=>bytes>=1000000?$"{bytes/1000000f:0.00} MB":bytes>=1000?$"{bytes/1000f:0.0} KB":bytes+" B";
@@ -197,8 +224,13 @@ namespace PolySpecs.Editor
             if(advanced)
             {
                 options.warningsAsErrors=EditorGUILayout.Toggle("Warnings as errors",options.warningsAsErrors);
+                options.linearTransparency=EditorGUILayout.Toggle(new GUIContent("Linear transparency","Read the background for translucent Lit surfaces, wrist fades and default lines in linear projects. Profile overlapping layers on device."),options.linearTransparency);
                 Settings.folder=FileField("Build folder",Settings.folder,true);
                 options.lensStudio=FileField("Lens Studio CLI",options.lensStudio);
+                if(Application.platform==RuntimePlatform.OSXEditor){
+                    Settings.separatePreviewTemp=EditorGUILayout.Toggle("Separate preview temp",Settings.separatePreviewTemp);
+                    if(Settings.separatePreviewTemp)EditorGUILayout.HelpBox("Open Lens Studio starts a new instance with a separate temporary folder. Use this if preview stalls at startup. Close older test windows before opening another copy.",MessageType.Info);
+                }
                 options.extension=FileField("Lens extension",options.extension,false,"js");
                 if(GUILayout.Button("Verify existing SPK…"))
                 {
@@ -355,7 +387,7 @@ namespace PolySpecs.Editor
                         if(GUILayout.Button("Reveal files"))EditorUtility.RevealInFinder(output);
                         var project=Path.Combine(output,"Project","PolySpecs.esproj");
                         if(File.Exists(project)&&GUILayout.Button("Open Lens Studio"))
-                            EditorUtility.OpenWithDefaultApp(project);
+                            LaunchPreview(project);
                     }
                 }
             }

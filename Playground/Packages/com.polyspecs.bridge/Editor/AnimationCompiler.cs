@@ -215,6 +215,22 @@ namespace PolySpecs.Editor
                         if(p=="m_FlipX"||p=="m_FlipY")key=p=="m_FlipX"?"flipX":"flipY";
                         if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
                     }
+                    if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material._",StringComparison.Ordinal)){
+                        var property=p.Substring(9);
+                        if(property.StartsWith("_EmissionColor.",StringComparison.Ordinal))key="tint:_EmissionColor."+property.Last();
+                        if(property=="_Metallic"||property=="_Smoothness"||property=="_Glossiness"||
+                            property=="_GlossMapScale"||property=="_Cutoff"||property=="_BumpScale"||
+                            property=="_OcclusionStrength")key="scalar:"+property;
+                    }
+                    if(channel.type==typeof(Light)){
+                        if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="lampColor."+p.Last();
+                        if(p=="m_Intensity")key="lampPower";
+                        if(p=="m_Range")key="lampRange";
+                        if(p=="m_SpotAngle")key="lampAngle";
+                        if(p=="m_InnerSpotAngle")key="lampInner";
+                        if(p=="m_ColorTemperature")key="lampKelvin";
+                        if(p=="m_Enabled")key="lampEnabled";
+                    }
                     if(channel.type==typeof(UnityEngine.Rendering.SortingGroup)){
                         if(p=="m_SortingOrder")key="groupOrder";
                         if(p=="m_Enabled")key="groupEnabled";
@@ -253,7 +269,7 @@ namespace PolySpecs.Editor
                     }
                     else if(curve.keys.All(k=>k.value==curve[0].value&&k.inTangent==0f&&k.outTangent==0f))
                         values.Add(curve[0].value);
-                    else if(key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
+                    else if(key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="lampEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
                         curve.keys.All(k=>float.IsInfinity(k.inTangent)||float.IsInfinity(k.outTangent)))
                     {
                         foreach(var frame in curve.keys){times.Add(frame.time);values.Add(frame.value);}

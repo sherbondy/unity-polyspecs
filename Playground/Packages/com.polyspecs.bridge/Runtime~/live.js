@@ -67,7 +67,7 @@ function polyLive(config,mount,log,send) {
             node.p=M.vec(row[1]);node.q=M.vec(row[2]);node.s=M.vec(row[3]);state.enable(node,row[4]);node.visible=!!row[5];
             if(row[6]!=null&&node.label){node.label.text=row[6];node.label.color=M.color(...row[7])}
             if(row[8]&&row[8].length&&node.parts)for(let j=0;j<node.parts.length;j++)
-                node.parts[j].color=M.color(...row[8][Math.min(j,row[8].length-1)]);
+                node.parts[j].color=M.color(...row[8][Math.min(node.parts[j].slot??j,row[8].length-1)]);
             if(row[9]&&node.light){node.light.color=M.color(...row[9]);node.light.intensity=row[10];node.light.enabled=!!row[11]}
             node.flipX=!!row[12];node.flipY=!!row[13];
             if(row[14]&&node.parts){
@@ -106,6 +106,19 @@ function polyLive(config,mount,log,send) {
             if(row[18]&&node.line&&state.lines)state.lines.load(node,row[18]);
             if(row[19]&&node.fx&&state.particles)state.particles.live(node,row[19]);
             if(row[20]&&node.morph&&state.morphs)row[20].forEach((weight,i)=>state.morphs.set(node,i,weight));
+            if(row[21]?.length&&node.parts)for(let j=0;j<node.parts.length;j++){
+                const p=node.parts[j],v=row[21][Math.min(p.slot??j,row[21].length-1)];
+                if(!v||v.length<7)continue;
+                if(p.highlight&&v[7])p.liveHighlight=v[7];
+                if(!p.uv||v[0].some((x,i)=>p.uv[i]!==x))p.uv=v[0];
+                p.metallic=v[1];p.roughness=v[2];
+                p.liveValues={'@_BumpScale':v[3],'@_OcclusionStrength':v[4],'@_Cutoff':v[5],'@_EmissionColor':v[6]};
+                p.mapVersion=(p.mapVersion||0)+1;
+            }
+            if(row[22]&&node.light){
+                const [type,range,angle,inner,mask,useTemperature,temperature]=row[22];
+                Object.assign(node.light,{type,range,angle,inner,mask,useTemperature,temperature});
+            }
         }
         // Coalesce bursts and resolve local art once per display frame,
         // after tracking. An older Unity pose must never flash on screen.

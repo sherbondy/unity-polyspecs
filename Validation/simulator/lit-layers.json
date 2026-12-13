@@ -1,0 +1,29 @@
+{
+  "label": "lit-layers",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.litlayers",
+  "packageSha256": "5795e78a5c34221ae418845fb7361e1242795e5ce36a4678b144095073cea6aa",
+  "scriptSha256": "04f0cf36d3a14d8eb024a33d2bc402069925f988a1f0a3009cf20b0626f81a5a",
+  "packageBytes": 324371,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 6,
+  "textures": 7,
+  "nativeBytes": 21792,
+  "objects": 19,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 19 objects | 3 meshes | 2 methods | NDK",
+    "60 frames | 19 objects",
+    "Linear background sampling PASS",
+    "Five material type and property block checks PASS",
+    "Shader keywords, late tangents and copied materials PASS",
+    "Lit maps, transparent lighting, cutout and overrides PASS"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "label": "xr-wrist",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.xriwrist",
+  "packageSha256": "ca48471214433a7ee42ddc65bf74c2509666d83846c8bdc43040173727ef6a91",
+  "scriptSha256": "9660e484d7b4f1993c8bd5fb9779b0ad7ad20cbcdd08c6e9b7b1b87e0a13ba1d",
+  "packageBytes": 291490,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 2 meshes | 0 methods | NDK",
+    "60 frames | 4 objects",
+    "Wrist mean 0.014, peak 1, 279 samples changed PASS",
+    "Blue wrist mean 0.009, peak 1 PASS",
+    "2048 wrist samples and independent grain PASS"
+  ]
+}

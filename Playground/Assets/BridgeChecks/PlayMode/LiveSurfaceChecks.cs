@@ -1,0 +1,132 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object=UnityEngine.Object;
+
+namespace PolySpecs.Measurements
+{
+    // Run separately with the development-only loopback host from
+    // LiveSurfaceTrials.cs. The reply travels back from the native pass.
+    public sealed class LiveSurfaceChecks
+    {
+        static readonly Type Player=Type.GetType("PolySpecs.Editor.PlayToLens, PolySpecs.Editor");
+        static T Read<T>(string key)=>(T)Player.GetProperty(key).GetValue(null);
+        static int Epoch=>Read<int>("Epoch");
+        static void Snapshot()=>Player.GetMethod("Resync").Invoke(null,null);
+        GameObject card,source,eye,palm;
+        Texture2D original,replacement;
+        Material paint,ink;
+
+        static Texture2D Map(int size)
+        {
+            var image=new Texture2D(size,size,TextureFormat.RGBA32,false,true){name="Live data "+size};
+            var colors=new Color[size*size];
+            for(int i=0;i<colors.Length;i++)colors[i]=new Color(.42f,.65f,.96f,1);
+            image.SetPixels(colors);image.Apply();
+            return image;
+        }
+
+        [TearDown] public void Close()
+        {
+            foreach(var o in new Object[]{card,source,eye,palm,paint,ink,original,replacement})if(o)Object.Destroy(o);
+        }
+
+        IEnumerator Verify(int step)
+        {
+            var end=Time.realtimeSinceStartup+18;
+            string token=step.ToString();
+            while(LensBridge.Read("finish.ack")!=token){
+                Assert.Less(Time.realtimeSinceStartup,end,"No native pass acknowledgement for step "+step+
+                    ", "+Read<string>("Status")+" (last reply "+LensBridge.Read("finish.progress")+")");
+                LensBridge.Send("finish.check",step+" "+(step>=6?palm:card).GetInstanceID());
+                yield return new WaitForSecondsRealtime(.16f);
+            }
+            yield return new WaitForSecondsRealtime(.25f);
+        }
+
+        [UnityTest] public IEnumerator LoopbackMaterialAndLight()
+        {
+            if(Player==null||!Read<bool>("Enabled")||Read<bool>("WiFi")||Read<string>("Endpoint")!="ws://127.0.0.1:7568")
+                Assert.Ignore("Start the private LiveSurfaceTrials host on loopback first.");
+            eye=new GameObject("Live chart eye");
+            var camera=eye.AddComponent<Camera>();camera.tag="MainCamera";camera.transform.position=Vector3.back*2;
+            card=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            card.name="Interactive surface";
+            var renderer=card.GetComponent<MeshRenderer>();
+            paint=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="Live paint",color=new Color(.2f,.6f,.8f,1)};
+            original=Map(8);replacement=Map(12);
+            paint.SetTexture("_BumpMap",original);paint.EnableKeyword("_NORMALMAP");
+            paint.SetFloat("_Smoothness",.18f);paint.SetFloat("_BumpScale",1);
+            paint.EnableKeyword("_EMISSION");paint.SetColor("_EmissionColor",new Color(.07f,.1f,.22f));
+            renderer.sharedMaterial=paint;
+            var block=new MaterialPropertyBlock();
+            block.SetFloat("_BumpScale",.37f);
+            renderer.SetPropertyBlock(block);
+            source=new GameObject("Moving light");
+            var lamp=source.AddComponent<Light>();
+            lamp.type=LightType.Directional;lamp.intensity=.7f;
+            source.transform.position=Vector3.back;
+            palm=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            palm.name="Live hand";
+            palm.transform.position=Vector3.right;
+            var hand=palm.GetComponent<MeshRenderer>();
+            ink=new Material(Shader.Find("PolySpecs/Hand Highlights"));
+            ink.SetTexture("_CombinedFingerIndexHighlightMask",Texture2D.blackTexture);
+            ink.SetColor("_ThumbColor",new Color(.14f,.74f,.82f,1));
+            ink.SetFloat("_FadeSize",0);
+            hand.sharedMaterial=ink;
+            Snapshot();
+            yield return Verify(1);
+            int before=Epoch;
+            block.Clear();block.SetFloat("_Smoothness",.83f);block.SetFloat("_OcclusionStrength",.72f);
+            block.SetColor("_EmissionColor",new Color(.62f,.25f,.5f,1));
+            renderer.SetPropertyBlock(block,0);
+            lamp.type=LightType.Spot;lamp.range=5;lamp.spotAngle=62;lamp.innerSpotAngle=22;lamp.intensity=2;
+            yield return Verify(2);
+            renderer.SetPropertyBlock(null,0);
+            paint.SetFloat("_Smoothness",.55f);
+            paint.SetColor("_BaseColor",new Color(.84f,.25f,.4f,1));
+            lamp.type=LightType.Point;lamp.range=4;
+            yield return Verify(3);
+            int values=Epoch;
+            int frames=Read<int>("Sequence");
+            Assert.AreEqual(before,values,"A scalar or light edit restarted the scene");
+            Assert.GreaterOrEqual(frames,2);
+            paint.SetTexture("_BumpMap",replacement);
+            yield return Verify(4);
+            int texture=Epoch;
+            Assert.AreEqual(values+1,texture,"The new map should require one asset snapshot");
+            paint.DisableKeyword("_NORMALMAP");
+            renderer.SetPropertyBlock(null);
+            yield return Verify(5);
+            Assert.AreEqual(texture+1,Epoch,"The attribute layout changed");
+            int skin=Epoch;
+            block.Clear();block.SetFloat("_FadeSize",.077f);block.SetFloat("_FadeStart",.141f);
+            block.SetVector("_FadeCenter",new Vector4(-.07f,.13f,.07f,0));
+            block.SetVector("_FadeScale",new Vector4(.81f,2.3f,1,0));
+            block.SetFloat("_NoiseStrength",.31f);block.SetFloat("_NoiseScale",177f);
+            block.SetFloat("_EdgeHighlightPower",4.15f);
+            block.SetColor("_ThumbColor",new Color(.86f,.55f,.07f,1));
+            block.SetColor("_FingerColor_1",new Color(.33f,.73f,.25f,.8f));
+            hand.SetPropertyBlock(block);
+            yield return Verify(6);
+            hand.SetPropertyBlock(null);
+            ink.SetColor("_FingerColor_1",new Color(.73f,.76f,.4f,1));
+            yield return Verify(7);
+            Assert.AreEqual(skin,Epoch,"A wrist fade or finger color restarted the scene");
+            File.WriteAllText("Builds/live-surface-check.json",JsonUtility.ToJson(new Result{
+                changedFrames=frames+Read<int>("Sequence"),unnecessaryRestarts=values-before+Epoch-skin,assetSnapshots=Epoch-values
+            },true));
+        }
+        [Serializable] sealed class Result
+        {
+            public string unity=Application.unityVersion;
+            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=7;
+        }
+    }
+}
+#endif

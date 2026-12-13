@@ -577,6 +577,20 @@ function polyBindings(M,S) {
         if(S.reactive&&(type.startsWith('Unity.XR.CoreUtils.Bindings.')||type.startsWith('XR.Interaction.Toolkit.Utilities.Tweenables.')||
             type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
         if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
+        if(type==='Light'){
+            const key=name.slice(4);
+            if(key==='type'){
+                const kinds=['Spot','Directional','Point','Rectangle','Disc','Pyramid','Box'];
+                if(name.startsWith('get_'))return kinds.indexOf(n.light.type);
+                n.light.type=kinds[a]||'Point';return;
+            }
+            const field={spotAngle:'angle',innerSpotAngle:'inner',range:'range',cullingMask:'mask',
+                colorTemperature:'temperature',useColorTemperature:'useTemperature'}[key];
+            if(field){
+                if(name.startsWith('get_'))return field==='useTemperature'?+n.light[field]:n.light[field];
+                n.light[field]=field==='useTemperature'?!!a:a;return;
+            }
+        }
         if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);
         if(type==='Rendering.Universal.ShadowCaster2D')return S.shadow2D.call(name,x,a);
         if(type.startsWith('Unity.Cinemachine.'))return S.cinema.call(type,name,x,args);
@@ -1193,7 +1207,7 @@ function polyBindings(M,S) {
                 case 'Destroy':if(a?.$type==='Mesh'&&a.users){
                     if(b>0)S.delay(null,()=>S.meshes.destroy(a),b);else S.meshes.destroy(a);return;
                 }
-                if(a?.$type==='PhysicsMaterial2D'||a?.$type==='PhysicsMaterial'){
+                if(a?.$type==='Material'||a?.$type==='PhysicsMaterial2D'||a?.$type==='PhysicsMaterial'){
                     if(b>0)S.delay(null,()=>{a.$dead=true},b);else a.$dead=true;return;
                 }
                 if(a?.$effector){
@@ -1217,6 +1231,9 @@ function polyBindings(M,S) {
                 }
                 if(a&&a.$asset)S.freeAsset(a,b);else if(a)S.dispose(a.$node,b);return;
                 case 'Instantiate':if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
+                    if(a.$type==='Material'){
+                        const m=S.visual.asset(a,true);m.name=a.name+'(Clone)';return m;
+                    }
                     if(a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial')return {...a,name:a.name+'(Clone)'};
                     return a.$asset?S.copyAsset(a):component(S.duplicate(a.$node,args.slice(1)),a.$type);
                 default:{
