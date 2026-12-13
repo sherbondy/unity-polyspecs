@@ -79,7 +79,7 @@ const extra={
     'BuildOptions.warningsAsErrors':'Fail on reported warnings. Strict builds skip automatic texture retries.',
     'BuildOptions.extension':'Local JavaScript file declaring polyExtension. Review the code before including it.',
     'BuildOptions.textureLimit':'Maximum image dimension before encoding. Valid range is 32 to 2048 pixels.',
-    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.12.0.',
+    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.13.0.',
     'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
     'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
     'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',

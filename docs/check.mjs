@@ -199,6 +199,24 @@ const worst=casts.rows[casts.largest.i].hits[casts.largest.shape];
 assert.equal(Math.max(...deltas),Math.abs(worst.unity-worst.portable)*1000);
 assert.equal(deltas.length,Object.values(physics.casts2D).reduce((s,item)=>s+item.hits,0));
 assert.equal(deltas.filter(x=>x<=1).length,Object.values(physics.casts2D).reduce((s,item)=>s+item.distancesWithin1mm,0));
+const sheets=json('/reports/billboards.json');
+assert.equal(sheets.scriptSha256,json('/reports/sheets.json').scriptSha256);
+assert.equal(sheets.unity.length,288);
+assert.equal(sheets.simulator.length,288);
+for(let i=0;i<288;i++){
+    assert.equal(sheets.unity[i].length,12);
+    assert.equal(sheets.simulator[i].length,12);
+    assert(sheets.unity[i].every((x,j)=>Math.abs(x-sheets.simulator[i][j])<.000001));
+}
+assert(get('/effects/index.html').includes('data-billboards'));
+const effects=json('/reports/gem-effects.json');
+assert.equal(effects.scriptSha256,json('/reports/gem-swipe.json').scriptSha256);
+assert.equal(effects.packageSha256,json('/reports/gem-swipe.json').packageSha256);
+assert(effects.runs.length>=12&&effects.runs.length===effects.cycles*2);
+assert(effects.runs.every(r=>r.holdFrames>0&&r.refractionFrames>0));
+const delta=json('/reports/live-material.json');
+assert.equal(delta.acknowledged,20);assert.equal(delta.steps.length,20);
+assert.equal(delta.unnecessaryRestarts,0);
 const board=json('/reports/board.json');
 assert.equal(board.rates.length,5);
 assert.equal(board.rows.length,15);

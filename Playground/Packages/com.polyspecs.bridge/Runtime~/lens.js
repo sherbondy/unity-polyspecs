@@ -179,6 +179,28 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(item.shaderMaps)for(const key in item.shaderMaps)
             if(item.shaderMaps[key]===id)item.mat.mainPass[key]=asset;
     }
+    function decodeAtlas(doc,id,done){
+        const pending=textures[id]={waiting:new Set()};
+        const finish=asset=>{
+            if(disposed||textures[id]!==pending)return;
+            pending.asset=asset;
+            // Check what each material still needs. It may have changed
+            // texture or variant while this asset was being decoded.
+            if(asset){
+                for(const entry of pending.waiting)assignTexture(entry,id,asset);
+            }else{
+                log('Texture decode failed '+id);
+                // Allow a speculative failure to be retried if the effect
+                // is actually drawn. Avoid an unbounded retry loop.
+                if(done&&!pending.waiting.size)delete textures[id];
+            }
+            pending.waiting.clear();
+            if(done)done();
+        };
+        try{Base64.decodeTextureAsync(doc.textures[id],finish,()=>finish(null))}
+        catch(err){finish(null)}
+        return pending;
+    }
     function texture(doc,id,item,key='baseTex'){
         const pass=item.pass||(item.pass=item.mat.mainPass);
         pass[key]=white;
@@ -193,18 +215,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             sampler.wrap=info.wrap===0?WrapMode.Repeat:info.wrap===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
             sampler.filtering=info.filter===0?FilteringMode.Nearest:FilteringMode.Bilinear;
         }
-        if(!textures[id]){
-            const pending=textures[id]={waiting:new Set()};
-            if(!dynamic)Base64.decodeTextureAsync(doc.textures[id],asset=>{
-                if(disposed||textures[id]!==pending)return;
-                pending.asset=asset;
-                // Ignore stale asynchronous completions after an atlas switch.
-                for(const entry of pending.waiting)
-                    assignTexture(entry,id,asset);
-                pending.waiting.clear();
-            },()=>log('Texture decode failed '+id));
-        }
-        const t=textures[id];
+        const t=textures[id]||(dynamic?(textures[id]={waiting:new Set()}):decodeAtlas(doc,id));
         if(t.asset)pass[key]=t.asset;
         else t.waiting.add(item);
     }
@@ -529,7 +540,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                     {name:'texture0',components:2},{name:'color',components:4}]);
                 builder.topology=MeshTopology.Triangles;
                 builder.indexType=MeshIndexType.UInt16;
-                const tex=n.tilemap?data.texture:id;
+                const tex=n.tilemap||n.fx?.cfg?.mode==='Mesh'&&n.fx.cfg.models?data.texture:id;
                 item={visual,builder,tex};e.batches.set(id,item);
             }
             const swap=item.variant!==variant;
@@ -786,6 +797,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const entry=ensure(world,world.map[id]);
         return entry?entry.obj:null;
     }
+    let warmup=null;
     function sync(state){
         if(display)display.update(state);
         if(state.visibility)state.visibility.prepare();
@@ -844,6 +856,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 batches(e,state.doc,n,n.visible&&n.fx.items.length?state.particles.geometry(n,axisX,axisY):null);
             }
         }
+        if(warmup&&!warmup())warmup=null;
         // A reflected sprite needs its bones mirrored about the sprite
         // pivot, even if their transforms appear later in the scene.
         if(reflections)for(const e of reflections){
@@ -863,7 +876,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     }
     function send(topic,payload){
         if(topic==='polyspecs.recenter'){placementFrames=1;return}
-        if(extension)extension(topic,payload,receive,entries);
+        if(extension)extension(topic,payload,receive,entries,!!native);
     }
     function placement(doc){
         if(doc.display){
@@ -908,6 +921,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.comfort&&typeof polyComfortVisual==='function')comfort=polyComfortVisual(camera,child,white);
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         if(doc.forward&&typeof polyForward==='function')forward=polyForward(M,doc.forward,(x,y,z,w)=>new vec4(x,y,z,w));
+        warmup=doc.graphs&&typeof polyGraphWarmup==='function'?polyGraphWarmup(
+            doc,!!display,(id,done)=>decodeAtlas(doc,id,done),id=>!!textures[id]):null;
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
         world=polyScene(doc,program,{layoutOnly,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
@@ -1034,7 +1049,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 // Local export extensions can replay a test through the same
                 // physical pointer projection as tracked hands, after tracking.
                 if(pad)pad.tick(world.actions);
-                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries);
+                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries,comfort?.mesh());
                 world.tick(getDeltaTime());
                 if(reset){reset=false;mount(config.data,config.program)}
                 if(++frames===60)log('60 frames | '+world.nodes.length+' objects');

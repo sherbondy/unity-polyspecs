@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
-            "OnParticleSystemStopped","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
+            "OnParticleSystemStopped","OnParticleCollision","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
         };
         static readonly Dictionary<short,OpCode> Ops=typeof(OpCodes).GetFields(BindingFlags.Public|BindingFlags.Static)
             .Where(f=>f.FieldType==typeof(OpCode)).Select(f=>(OpCode)f.GetValue(null)).ToDictionary(o=>o.Value);
@@ -674,6 +674,9 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Only the provider's default finger calibration is exported.");
             if(type=="Animation"&&name=="Play"&&pars.Length>0&&pars[0].ParameterType!=typeof(string))
                 throw new NotSupportedException("Use the Play() or Play(clipName) overload.");
+            if(type=="ParticlePhysicsExtensions"&&name=="GetCollisionEvents"&&
+               (pars.Length!=3||pars[2].ParameterType!=typeof(List<ParticleCollisionEvent>)))
+                throw new NotSupportedException("Use a List<ParticleCollisionEvent> for collision events.");
             if(type=="ParticleSystem"&&name=="Emit"&&!(pars.Length==1&&pars[0].ParameterType==typeof(int)||
                 pars.Length==2&&pars[0].ParameterType==typeof(ParticleSystem.EmitParams)))
                 throw new NotSupportedException("Use Emit(int count) or Emit(EmitParams, count).");
@@ -738,8 +741,9 @@ namespace PolySpecs.Editor
                 "AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D","PlatformEffector2D","ConstantForce2D",
                 "FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
                 "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D","SpringJoint2D","TargetJoint2D","WheelJoint2D",
-                "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
-                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors, 2D and 3D joints, LineRenderer and XR hand events, skeletons and mesh controllers.");
+                "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController",
+                "ParticleSystem","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
+                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors, 2D and 3D joints, ParticleSystem, LineRenderer, TunnelingVignetteController and XR hand events, skeletons and mesh controllers.");
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";

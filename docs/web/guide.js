@@ -1,6 +1,7 @@
 import './panel.js';
 import './lighting.js';
 import './rays.js';
+import './effects.js';
 import './physics.js';
 import './port.js';
 import './rally.js';

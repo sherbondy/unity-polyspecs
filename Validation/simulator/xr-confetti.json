@@ -1,0 +1,31 @@
+{
+  "label": "xr-confetti",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.trial.start",
+  "packageSha256": "5e8964b41e63dcecff89a98e9801bdcef5ceacb6c9a7ded984f99b60af823e86",
+  "scriptSha256": "dcc7dca25b195a7e27a8a5784aebac5eacfb2322bb0a1bfd8cb4ec57f6359c17",
+  "packageBytes": 8651197,
+  "signatureVerified": true,
+  "meshCount": 114,
+  "triangles": 24601,
+  "textures": 16,
+  "nativeBytes": 2348176,
+  "objects": 523,
+  "scripts": 38,
+  "methods": 86,
+  "diagnostics": [
+    "PS421",
+    "PS421",
+    "PS437"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "DemoScene ready | 523 objects | 49 meshes | 86 methods | NDK | PhysX 4.1.2 | 1 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Two particle systems, 12100 to 6050 vertices each and lifetime PASS",
+    "60 frames | 524 objects"
+  ]
+}

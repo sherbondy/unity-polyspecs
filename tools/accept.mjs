@@ -48,6 +48,10 @@ try{
         // Keep machine paths, connection details and user print messages out of reports.
         checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
     mkdirSync('Validation/simulator',{recursive:true});
+    if(label==='sheets'&&proof.packageId==='dev.polyspecs.tests.sheets'){
+        const {captureSheets}=await import('./compare-sheets.mjs');
+        captureSheets(lines,proof);
+    }
     writeFileSync('Validation/simulator/'+label+'.json',JSON.stringify(proof,null,2)+'\n');
     console.log(JSON.stringify(proof,null,2));
     if(warnings.length)console.warn(warnings.slice(0,5));

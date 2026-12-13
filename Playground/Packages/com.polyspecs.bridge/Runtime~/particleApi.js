@@ -38,6 +38,7 @@ function polyParticleApi(M,S){
         return {a:c.gradientMax,random:c.mode===4};
     }
     function zero(type){
+        if(type===burstType)return burst();
         if(type===curveType)return curve();
         if(type===paintType)return paint();
         if(type===paramsType)return {$type:type,$struct:true};
@@ -68,7 +69,9 @@ function polyParticleApi(M,S){
         t.animatedVelocity=p.total?sub(p.total,p.velocity):v();
         t.startLifetime=p.life;t.remainingLifetime=p.life-p.age;
         t.startSize3D=v(p.width,p.height,p.depth??p.width);
-        t.rotation3D=v(0,0,p.spin*M.deg);t.angularVelocity3D=v(0,0,(p.angular||0)*M.deg);
+        t.rotation3D=v((p.spinX||0)*M.deg,(p.spinY||0)*M.deg,p.spin*M.deg);
+        t.angularVelocity3D=v((p.currentX??p.angularX??0)*M.deg,(p.currentY??p.angularY??0)*M.deg,(p.currentZ??p.angular??0)*M.deg);
+        if(p.meshIndex!=null)t.meshIndex=p.meshIndex;
         t.randomSeed=p.seed??(p.k*4294967296>>>0);
         t.state={...p};
         return t;
@@ -84,8 +87,14 @@ function polyParticleApi(M,S){
         if(t.startColor)p.base=rgba(t.startColor);
         if(t.randomSeed!==undefined){p.seed=t.randomSeed>>>0;p.k=p.seed/4294967296}
         if(t.startSize3D){p.width=t.startSize3D.x;p.height=t.startSize3D.y;p.depth=t.startSize3D.z}
-        if(t.rotation3D)p.spin=t.rotation3D.z*M.rad;
-        if(t.angularVelocity3D)p.angular=t.angularVelocity3D.z*M.rad;
+        if(t.rotation3D){
+            p.spinX=t.rotation3D.x*M.rad;p.spinY=t.rotation3D.y*M.rad;p.spin=t.rotation3D.z*M.rad;
+        }
+        if(t.angularVelocity3D){
+            p.angularX=t.angularVelocity3D.x*M.rad;p.angularY=t.angularVelocity3D.y*M.rad;p.angular=t.angularVelocity3D.z*M.rad;
+            p.currentX=p.currentY=p.currentZ=undefined;
+        }
+        if(t.meshIndex!=null)p.meshIndex=t.meshIndex;
     }
     function restore(t){
         const p=t.state?{...t.state}:{start:0,gravity:0,k:0,u:0};
@@ -116,13 +125,14 @@ function polyParticleApi(M,S){
             if(['rotation','angularVelocity','startSize'].includes(key))key+='3D';
             delete x[key];return;
         }
+        if(name==='SetMeshIndex'){x.meshIndex=a;return}
+        if(name==='GetMeshIndex')return fx.models?.choose(a.$node.fx.cfg,{...x.state,meshIndex:x.meshIndex})??0;
         if(name==='GetCurrentColor'||name==='GetCurrentSize'||name==='GetCurrentSize3D'){
             const c=a.$node.fx.cfg,t=clamp(1-x.remainingLifetime/(x.startLifetime||1));
-            if(name==='GetCurrentColor')return c.colorLife?bytes(fx.times(rgba(x.startColor),fx.tint(c.colorLife,t,x.state?.u??0))):copy(x.startColor);
-            const k=x.state?.k??0,scale=c.sizeLife!==undefined?fx.value(c.sizeLife,t,k):1;
-            const height=c.heightLife!==undefined?fx.value(c.heightLife,t,k):scale;
-            const size=x.startSize3D;
-            return name==='GetCurrentSize'?size.x*scale:v(size.x*scale,size.y*height,size.z*scale);
+            const p=restore(x);
+            if(name==='GetCurrentColor')return bytes(fx.colorAt(c,p,t));
+            const size=fx.sizeAt(c,p,t);
+            return name==='GetCurrentSize'?size.x:size;
         }
         const k=name.slice(4),scalar=k==='startSize'||k==='rotation'||k==='angularVelocity';
         const key=scalar?k+'3D':k;
@@ -138,7 +148,132 @@ function polyParticleApi(M,S){
         }
         x[key]=scalar?(k==='startSize'?v(a,a,a):v(0,0,a)):copy(a);
     }
-    const main={startSize:'size',startSizeX:'size',startSizeY:'height',startLifetime:'life',startSpeed:'speed',startDelay:'delay',gravityModifier:'gravity',startRotation:'spin',startRotationZ:'spin'};
+    const burstType='ParticleSystem+Burst';
+    function burst(b){
+        return {$type:burstType,$struct:true,time:b?.at||0,count:curve(b?.count??0),cycleCount:b?.cycles??1,
+            repeatInterval:b?.every??0,probability:b?.probability??1};
+    }
+    function burstData(b){
+        return {at:Math.max(0,b.time),count:pack(b.count),cycles:Math.max(0,b.cycleCount|0),
+            every:Math.max(0,b.repeatInterval),probability:clamp(b.probability)};
+    }
+    function burstCall(name,target,x,args){
+        const [a,b,c,d,e]=args;
+        if(name==='.ctor'){
+            const span=typeof b==='number'&&args.length>=3;
+            const out=burst();
+            out.time=a;
+            out.count=span?curve([b,c]):typeof b==='number'?curve(b):copy(b);
+            out.cycleCount=(span?d:c)??1;out.repeatInterval=(span?e:d)??0;
+            if(target?.$ref)S.write(target,out);
+            return out;
+        }
+        const k=name.slice(4),read=name.startsWith('get_');
+        if(k==='minCount'||k==='maxCount'){
+            const prop=k==='minCount'?'constantMin':'constantMax';
+            if(read)return x.count[prop]|0;
+            x.count[prop]=a;x.count.mode=3;return;
+        }
+        if(read)return copy(x[k]);
+        x[k]=copy(a);
+    }
+    function schedule(c,name,args){
+        const [a,b]=args;
+        const list=c.bursts;
+        function count(n){
+            if(!Number.isInteger(n)||n<0||n>1024)throw S.exception('Use 0 to 1024 bursts per emitter');
+            return n;
+        }
+        if(name==='get_burstCount')return list.length;
+        if(name==='set_burstCount'){
+            count(a);
+            while(list.length<a)list.push(burstData(burst()));
+            list.length=a;return;
+        }
+        if(name==='SetBursts'){
+            const length=count(b??a.length);
+            if(length>a.length)throw S.exception('Burst source is too short');
+            c.bursts=a.slice(0,length).map(burstData);return;
+        }
+        if(name==='GetBursts'){
+            const n=Math.min(a.length,list.length);
+            for(let i=0;i<n;i++)a[i]=burst(list[i]);
+            return n;
+        }
+        if(!Number.isInteger(a)||a<0||a>=list.length)throw S.exception('Burst index out of range');
+        if(name==='GetBurst')return burst(list[a]);
+        list[a]=burstData(b);
+    }
+    const shapeNames=['Sphere','SphereShell','Hemisphere','HemisphereShell','Cone','Box','Mesh','ConeShell','ConeVolume',
+        'ConeVolumeShell','Circle','CircleEdge','SingleSidedEdge','MeshRenderer','SkinnedMeshRenderer','BoxShell','BoxEdge','Donut','Rectangle','Sprite','SpriteRenderer'];
+    function defaultShape(){
+        return {enabled:true,type:'Cone',scale:[1,1,1],offset:[0,0,0],rotation:[0,0,0,1],radius:1,thickness:1,
+            arc:Math.PI*2,angle:25*M.rad,length:5,donut:.2,random:0,spherical:0,scatter:0,align:false,
+            arcMode:0,arcSpread:0,arcSpeed:1,radiusMode:0,radiusSpread:0,radiusSpeed:1};
+    }
+    function shapeParam(c,k,read,a){
+        const d=c.shape;
+        if(k==='shapeType'){
+            if(read)return shapeNames.indexOf(d.type);
+            if(!shapeNames[a]||['Mesh','MeshRenderer','SkinnedMeshRenderer','Sprite','SpriteRenderer'].includes(shapeNames[a]))
+                throw S.exception('A particle source mesh or sprite cannot be assigned as a primitive shape');
+            d.type=shapeNames[a];return;
+        }
+        if(k==='position'||k==='scale'||k==='rotation'){
+            const key=k==='position'?'offset':k;
+            if(read)return k==='rotation'?M.angles(M.vec(d.rotation)):v(...d[key]);
+            d[key]=ar(k==='rotation'?M.euler(a):a);return;
+        }
+        if(k==='arc'||k==='angle'){
+            if(read)return d[k]*M.deg;
+            d[k]=clamp(a,0,k==='arc'?360:90)*M.rad;return;
+        }
+        const prop={radiusThickness:'thickness',donutRadius:'donut',alignToDirection:'align',
+            randomDirectionAmount:'random',sphericalDirectionAmount:'spherical',randomPositionAmount:'scatter'}[k]||k;
+        if(read)return typeof d[prop]==='boolean'?+d[prop]:d[prop];
+        d[prop]=prop==='align'||prop==='enabled'?!!a:['random','spherical','thickness','arcSpread','radiusSpread'].includes(prop)?clamp(a):
+            prop.endsWith('Mode')?clamp(a|0,0,3):Math.max(0,a);
+    }
+    const renderModes=['Billboard','Stretch','HorizontalBillboard','VerticalBillboard','Mesh','None'];
+    const spaces=['View','World','Local','Facing','Velocity'];
+    function renderer(n,name,a){
+        const c=n.fx.cfg,read=name.startsWith('get_'),k=name.slice(4);
+        if(k==='renderMode'){
+            if(read)return renderModes.indexOf(c.mode);
+            if(!renderModes[a]||a===4&&!c.models?.length)throw S.exception('Mesh mode requires an exported particle source mesh');
+            c.mode=renderModes[a];return;
+        }
+        if(k==='alignment'){
+            if(read)return spaces.indexOf(c.align);
+            c.align=spaces[a]||'View';return;
+        }
+        if(k==='meshCount')return c.models?.length||0;
+        if(k==='sortMode'){
+            if(read)return c.particleSort||0;
+            c.particleSort=clamp(a|0,0,6);return;
+        }
+        if(k==='pivot'||k==='flip'){
+            const field=k==='flip'?'flipUV':'pivot';
+            if(read)return v(...(c[field]||[]));
+            c[field]=ar(a);return;
+        }
+        const values=c.stretchOptions||(c.stretchOptions=c.stretch||{length:2,velocity:0,free:false,rotate:true});
+        const key={lengthScale:'length',velocityScale:'velocity',freeformStretching:'free',rotateWithStretchDirection:'rotate'}[k];
+        if(read)return +values[key];
+        values[key]=key==='free'||key==='rotate'?!!a:a;
+    }
+    function addEmitter(n){
+        if(n.kind||n.fx)throw S.exception('A renderer is already attached to '+n.name);
+        n.parts=[{color:color(),transparent:true}];n.kind='ParticleSystemRenderer';n.visible=true;
+        S.attach(n,n.kind);
+        fx.attach(n,{duration:5,loop:true,auto:true,prewarm:false,delay:0,life:5,speed:5,size:1,spin:0,flip:0,
+            tint:[1,1,1,1],gravity:0,speedScale:1,world:false,scale:'Local',unscaled:false,capacity:1000,stop:'None',
+            seed:0,emitting:true,rate:10,distance:0,bursts:[],shape:defaultShape(),frames:[{texture:null,uv:[0,0,1,1]}],
+            align:'View',mode:'Billboard',pivot:[0,0,0]});
+        fx.enable(n,S.active(n));
+        return n.fx.c;
+    }
+    const main={startSize:'size',startSizeX:'size',startSizeY:'height',startSizeZ:'depth',startRotationX:'spinX',startRotationY:'spinY',startLifetime:'life',startSpeed:'speed',startDelay:'delay',gravityModifier:'gravity',startRotation:'spin',startRotationZ:'spin'};
     const emission={rateOverTime:'rate',rateOverDistance:'distance'};
     const limiter={limit:'speed',limitX:0,limitY:1,limitZ:2,drag:'drag'};
     const turbulence={strength:'strengthX',strengthX:'strengthX',strengthY:'strengthY',strengthZ:'strengthZ',
@@ -148,7 +283,67 @@ function polyParticleApi(M,S){
     function moduleCall(f,type,name,x,args){
         const c=f.cfg,read=name.startsWith('get_'),a=args[0],k=name.slice(4);
         let fields,settings=c;
+        const prop=(name,value)=>{
+            if(read)return value;
+            c[name]=a;
+        };
+        const flag=(name,fallback=false)=>{
+            if(read)return +(c[name]??fallback);
+            c[name]=!!a;
+        };
+        function interval(owner,name,defaults){
+            if(read)return M.v2(...(owner[name]||defaults));
+            owner[name]=[a.x,a.y];
+        }
+        function ink(owner,key){
+            if(read)return paint(owner[key]||[1,1,1,1]);
+            owner[key]=colors(a);
+        }
         switch(type){
+            case 'ParticleSystem+ShapeModule':
+                settings=c.shape||(c.shape={...defaultShape(),enabled:false});
+                if(!k.includes('Speed'))return shapeParam(c,k,read,a);
+                fields={arcSpeed:'arcSpeed',radiusSpeed:'radiusSpeed'};break;
+            case 'ParticleSystem+ForceOverLifetimeModule':
+            case 'ParticleSystem+VelocityOverLifetimeModule':{
+                const force=type.includes('+Force'),key=force?'force':'velocity';
+                const on=key+'On';
+                if(k==='enabled'){
+                    if(!read&&a&&!c[key])c[key]=[0,0,0];
+                    return flag(on,!!c[key]);
+                }
+                if(k==='space')return flag(key+'World');
+                if(k==='randomized')return flag('forceRandom');
+                if(c[on]===undefined)c[on]=!!c[key];
+                const vector=k.startsWith('orbitalOffset')?'orbitCenter':k.startsWith('orbital')?'orbit':key;
+                if(k.startsWith('speedModifier')||k.startsWith('radial')){
+                    if(c.modifier===undefined)c.modifier=1;
+                    fields={speedModifier:'modifier',radial:'radial'};break;
+                }
+                settings=c[vector]||(c[vector]=[0,0,0]);
+                const axis=k.replace(/Multiplier$/,'').slice(-1).toLowerCase();
+                fields={[k.replace(/Multiplier$/,'')]:'xyz'.indexOf(axis)};
+                break;
+            }
+            case 'ParticleSystem+TextureSheetAnimationModule':{
+                if(!c.sheet){
+                    c.sheet={enabled:!!(c.tiles||c.frames?.length>1),mode:c.frames?.length>1?1:0,time:c.sheetRange?1:c.fps!=null?2:0,
+                        animation:+(c.row!==undefined),rowMode:c.row===-2?2:c.row>=0?0:1,rowIndex:Math.max(0,c.row||0),
+                        fps:c.fps??30,range:c.sheetRange||[0,1],x:c.tiles?.[0]||1,y:c.tiles?.[1]||1};
+                    if(c.frame==null)c.frame={factor:.9999,max:S.curves.decode({$curve:[[0,0,1,1],[1,1,1,1]]})};
+                }
+                const sheet=c.sheet;
+                if(k==='speedRange')return interval(sheet,'range',[0,1]);
+                if(k==='cycleCount')return prop('cycles',c.cycles??1);
+                if(k==='spriteCount')return sheet.mode===1?c.frames.length:0;
+                if(k.startsWith('frameOverTime')||k.startsWith('startFrame')){
+                    fields={frameOverTime:'frame',startFrame:'startFrame'};break;
+                }
+                const key={numTilesX:'x',numTilesY:'y',timeMode:'time'}[k]||k;
+                if(read)return +sheet[key];
+                sheet[key]=key==='enabled'?!!a:key==='x'||key==='y'?clamp(a|0,1,65535):Math.max(0,a);
+                return;
+            }
             case 'ParticleSystem+NoiseModule':
                 fields=turbulence;
                 settings=c.noise||(c.noise=S.turbulence.defaults());
@@ -162,8 +357,104 @@ function polyParticleApi(M,S){
                 fields={curve:'curve'};
                 settings=c.inherit||(c.inherit={enabled:false,mode:0,curve:0});
                 break;
-            case 'ParticleSystem+EmissionModule':fields=emission;break;
-            case 'ParticleSystem+MainModule':fields=main;break;
+            case 'ParticleSystem+EmissionModule':
+                if(name.includes('Burst')||k==='burstCount')return schedule(c,name,args);
+                fields=emission;break;
+            case 'ParticleSystem+MainModule':
+                if(k==='duration'){
+                    if(read)return c.duration;
+                    if(f.running&&!f.paused)throw S.exception('Stop the particle system before changing duration');
+                    c.duration=clamp(a,.0001,100000);return;
+                }
+                if(k==='gravitySource')return flag('gravity2');
+                if(k==='useUnscaledTime')return flag('unscaled');
+                if(k==='prewarm')return flag('prewarm');
+                if(k==='stopAction'){
+                    const names=['None','Disable','Destroy','Callback'];
+                    if(read)return Math.max(0,names.indexOf(c.stop));
+                    c.stop=names[a]||names[0];return;
+                }
+                if(k==='emitterVelocityMode'){
+                    if(read)return c.motionMode??1;
+                    c.motionMode=a;
+                    if(a!==2)f.overrideMotion=null;
+                    return;
+                }
+                if(k==='emitterVelocity'){
+                    if(read)return copy(f.overrideMotion||f.motion||v());
+                    f.overrideMotion=copy(a);return;
+                }
+                if(k==='startSize3D')return flag('size3D',c.height!==undefined);
+                if(k==='startRotation3D')return flag('rotate3D');
+                if(k==='ringBufferMode'){
+                    if(read)return c.ringBufferMode||0;
+                    const mode=clamp(a|0,0,2);
+                    if(mode!==c.ringBufferMode){
+                        c.ringBufferMode=mode;f.cursor=0;
+                        if(f.items.length>c.capacity)fx.replace(f,f.items.filter(p=>!p.leaving));
+                    }
+                    return;
+                }
+                if(k==='ringBufferLoopRange')return interval(c,k,[0,1]);
+                if(k==='flipRotation')return prop('flip',c.flip||0);
+                if(k==='scalingMode'){
+                    const modes=['Hierarchy','Local','Shape'];
+                    if(read)return Math.max(0,modes.indexOf(c.scale));
+                    c.scale=modes[a]||modes[0];return;
+                }
+                fields=main;break;
+            case 'ParticleSystem+ColorOverLifetimeModule':
+                if(k==='enabled')return flag('colorOn',c.colorLife!=null);
+                if(!read&&c.colorOn===undefined)c.colorOn=c.colorLife!=null;
+                return ink(c,'colorLife');
+            case 'ParticleSystem+SizeOverLifetimeModule':
+                if(k==='enabled')return flag('sizeOn',c.sizeLife!==undefined);
+                if(k==='separateAxes')return flag('sizeAxes',c.heightLife!==undefined);
+                fields={size:'sizeLife',x:'sizeLife',y:'heightLife',z:'depthLife'};break;
+            case 'ParticleSystem+RotationOverLifetimeModule':
+                if(k==='enabled')return flag('rotationOn',c.rotationLife!==undefined);
+                if(k==='separateAxes')return flag('rotationAxes',c.tiltX!==undefined);
+                fields={x:'tiltX',y:'tiltY',z:'rotationLife'};break;
+            case 'ParticleSystem+SizeBySpeedModule':
+            case 'ParticleSystem+RotationBySpeedModule':
+            case 'ParticleSystem+ColorBySpeedModule':
+            case 'ParticleSystem+LifetimeByEmitterSpeedModule':{
+                const key=type.includes('+Size')?'sizeSpeed':type.includes('+Color')?'colorSpeed':
+                    type.includes('+Rotation')?'rotationSpeed':'lifeSpeed';
+                const base=key==='sizeSpeed'?1:0;
+                settings=c[key]||(c[key]={enabled:false,x:base,y:base,z:base,curve:1,range:[0,1],separateAxes:false});
+                if(k==='range')return interval(settings,'range',[0,1]);
+                if(k==='color')return ink(settings,'tint');
+                if(k==='enabled'||k==='separateAxes'){
+                    if(read)return k==='enabled'?+(settings.enabled!==false):+!!settings.separateAxes;
+                    settings[k]=!!a;return;
+                }
+                fields={x:'x',y:'y',z:'z',size:'x',curve:'curve'};break;
+            }
+            case 'ParticleSystem+CollisionModule':{
+                settings=c.contacts||(c.contacts={enabled:false,world:false,planes:[],bounce:1,dampen:0,lifetimeLoss:0,
+                    dynamic:true,mask:-1,minKillSpeed:0,maxKillSpeed:10000,radiusScale:1,messages:false});
+                const planes=settings.planes||(settings.planes=[]);
+                if(k==='planeCount')return planes.length;
+                if(name==='GetPlane')return S.map[planes[a]]?.components.Transform||null;
+                if(name==='SetPlane'||name==='AddPlane'){
+                    const i=name==='AddPlane'?planes.length:a;
+                    if(i<0||i>255)throw S.exception('Invalid particle collision plane index');
+                    planes[i]=args[args.length-1]?.$node?.id||0;return;
+                }
+                if(name==='RemovePlane'){
+                    const i=typeof a==='number'?a:planes.indexOf(a?.$node?.id);
+                    if(i>=0&&i<planes.length)planes.splice(i,1);
+                    return;
+                }
+                const key={type:'world',collidesWith:'mask',sendCollisionMessages:'messages',enableDynamicColliders:'dynamic'}[k]||k;
+                if(['radiusScale','minKillSpeed','maxKillSpeed','mask','world','enabled','dynamic','messages'].includes(key)){
+                    if(read)return +settings[key];
+                    settings[key]=typeof settings[key]==='boolean'?!!a:key==='mask'?a|0:Math.max(0,a);
+                    return;
+                }
+                fields={bounce:'bounce',dampen:'dampen',lifetimeLoss:'lifetimeLoss'};break;
+            }
             default:throw Error('Invalid particle module '+type);
         }
         if(k==='startColor'){
@@ -176,8 +467,12 @@ function polyParticleApi(M,S){
         }
         const field=fields[k.replace(/Multiplier$/,'')];
         if(field!==undefined){
-            if(typeof field==='number')settings=settings.each;
-            const raw=settings[field]??0;
+            if(typeof field==='number'&&settings.each)settings=settings.each;
+            const raw=settings[field]??(field==='height'||field==='depth'?c.size:fields.size==='sizeLife'?1:0);
+            if(!read&&settings===c){
+                if(fields.size==='sizeLife'&&c.sizeOn===undefined)c.sizeOn=c.sizeLife!==undefined;
+                if(fields.z==='rotationLife'&&c.rotationOn===undefined)c.rotationOn=c.rotationLife!==undefined;
+            }
             if(k.endsWith('Multiplier')){
                 if(read)return typeof raw==='number'?raw:Array.isArray(raw)?raw[1]:raw.factor;
                 if(typeof raw==='number')settings[field]=a;
@@ -202,12 +497,17 @@ function polyParticleApi(M,S){
         return fx.call(type,name,x,args);
     }
     function call(type,name,target,x,args){
+        if(type===burstType)return burstCall(name,target,x,args);
         if(type===curveType||type===paintType)return range(type,name,target,x,args);
         if(type===paramsType||type===particleType)return particle(type,name,x,args[0]);
         const f=x.$node.fx;
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
         if(name==='GetParticles'||name==='SetParticles')return transfer(f,name,args);
-        if(name==='get_noise'||name==='get_limitVelocityOverLifetime'||name==='get_inheritVelocity'){
+        if(name==='AllocateMeshIndexAttribute')return;
+        if(['get_noise','get_limitVelocityOverLifetime','get_inheritVelocity','get_colorOverLifetime',
+            'get_rotationOverLifetime','get_sizeOverLifetime','get_sizeBySpeed','get_rotationBySpeed',
+            'get_colorBySpeed','get_lifetimeByEmitterSpeed','get_collision','get_velocityOverLifetime',
+            'get_forceOverLifetime','get_shape','get_textureSheetAnimation'].includes(name)){
             return {$type:'ParticleSystem+'+name[4].toUpperCase()+name.slice(5)+'Module',$node:f.n};
         }
         if(name==='get_emitterVelocity')return copy(f.overrideMotion||f.motion||v());
@@ -215,6 +515,7 @@ function polyParticleApi(M,S){
         return fx.call(type,name,x,args);
     }
     function decode(raw){
+        if(raw.$burst)return burst(S.decode(raw.$burst));
         if(raw.$range!==undefined)return curve(S.decode(raw.$range));
         if(raw.$paint)return paint(S.decode(raw.$paint));
         const p=raw.$particle;
@@ -222,5 +523,5 @@ function polyParticleApi(M,S){
             remainingLifetime:p[3],startLifetime:p[4],startColor:color(...p[5]),randomSeed:p[6],
             startSize3D:v(...p[7]),rotation3D:v(...p[8]),angularVelocity3D:v(...p[9])};
     }
-    return {call,override,zero,decode};
+    return {call,override,zero,decode,addEmitter,renderer};
 }

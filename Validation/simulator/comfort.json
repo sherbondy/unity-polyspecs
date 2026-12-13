@@ -1,0 +1,27 @@
+{
+  "label": "comfort",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.comfort",
+  "packageSha256": "29cda7f6e1c934d842897f9bedf41803dfa0e86f125c4c20e8e74fba63287301",
+  "scriptSha256": "c678c4ea6c3260f11bfc26df20d4cd2b2660028b36b7b25127666cf25a6b66e7",
+  "packageBytes": 391314,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 5 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "XRI vignette, 72 frames with overlap, pause and reversal PASS"
+  ]
+}

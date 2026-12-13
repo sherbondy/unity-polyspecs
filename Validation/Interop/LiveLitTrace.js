@@ -1,11 +1,50 @@
 // Private loopback test. Replies are made only after a native material
 // on the expected renderer contains the new uniforms and decoded texture.
 let finishStep=0;
-function polyExtension(topic,payload,post){
-    if(topic!=='finish.check')return;
+function polyExtension(topic,payload,post,entries,native){
+    // A portable editor preview may receive the same messages. Only
+    // advance Unity after the native Simulator has observed each edit.
+    if(topic!=='finish.check'||!native)return;
     const [step,id]=payload.split(" ").map(Number);
     const obj=global.PolySpecs.object(id);
     if(!obj||isNull(obj))return;
+    if(step>=17){
+        const camera=script.getSceneObject();
+        let overlay;
+        for(let i=0;i<camera.getChildrenCount();i++){
+            const child=camera.getChild(i);
+            if(child.name==='PolySpecs • Motion vignette'){overlay=child;break}
+        }
+        if(!overlay)return;
+        if(step===20){
+            if(!overlay.enabled)accept(step,post);
+            return;
+        }
+        const v=overlay.getComponent('Component.RenderMeshVisual');
+        if(!overlay.enabled||!v?.mesh)return;
+        const points=v.mesh.getVertexDataForAttribute("position");
+        const colors=v.mesh.getVertexDataForAttribute("color");
+        const aperture=1.003*points[0]/points[6*64*3],green=colors[colors.length-3];
+        if(Math.abs(aperture-(step===19?.45:.67))>.0001||Math.abs(green-(step===17?.41:.81))>.002){
+            post("finish.progress",[step,aperture,green].join(" "));return;
+        }
+        accept(step,post);return;
+    }
+    if(step>=14){
+        if(!obj.getChildrenCount())return;
+        const surface=obj.getChild(0).getComponent("Component.RenderMeshVisual");
+        if(!surface)return;
+        if(step===16){if(!surface.enabled)accept(step,post);return}
+        if(!surface.enabled||!surface.mesh)return;
+        const p=surface.mesh.getVertexDataForAttribute("position");
+        if(p.length!==15||surface.mesh.getIndexBuffer().length!==12)return;
+        const values=[p[0],p[1],p[2],p[12],p[13],p[14]];
+        const expected=step===14?[-.2,0,.1,0,.3,0]:[.15,-.05,-.2,-.03,.2,-.1];
+        if(!values.every((x,i)=>Math.abs(x-expected[i])<.0001)){
+            post("finish.progress",[step,...values].join(" "));return;
+        }
+        accept(step,post);return;
+    }
     if(step>=8){
         if(!obj.getChildrenCount())return;
         const surface=obj.getChild(0).getComponent("Component.RenderMeshVisual");
@@ -47,7 +86,7 @@ function accept(step,post){
     if(step!==finishStep){
         finishStep=step;
         print('[PolySpecs] Live lit step '+step+' PASS');
-        if(step===13)print('[PolySpecs] Live material, graphic, indexed override, light and asset replacement PASS');
+        if(step===20)print('[PolySpecs] Live material, graphic, indexed override, light and asset replacement PASS');
     }
     post('finish.ack',String(step));
 }

@@ -36,32 +36,63 @@ namespace PolySpecs.XR.Editor
                 {"maxInteractionDistance",climb.maxInteractionDistance}
             };
         }
-        static bool CaptureLocomotion(Component c,JObject node,SceneCompiler scene,string path)
+        public bool Replaces(MeshRenderer renderer)
+        {
+            if(!renderer.TryGetComponent<TunnelingVignetteController>(out _))return false;
+            var materials=renderer.sharedMaterials;
+            return materials.Length==1&&materials[0]&&materials[0].shader&&materials[0].shader.name=="VR/TunnelingVignette";
+        }
+
+        static JObject Parameters(VignetteParameters v)=>v==null?null:new JObject{
+            {"$type",TypeKey(typeof(VignetteParameters))},
+            {"apertureSize",v.apertureSize},{"featheringEffect",v.featheringEffect},
+            {"easeInTime",v.easeInTime},{"easeOutDelayTime",v.easeOutDelayTime},{"easeOutTime",v.easeOutTime},
+            {"easeInTimeLock",v.easeInTimeLock},{"apertureVerticalPosition",v.apertureVerticalPosition},
+            {"vignetteColor",new JObject{{"$c",V(v.vignetteColor)}}},
+            {"vignetteColorBlend",new JObject{{"$c",V(v.vignetteColorBlend)}}}
+        };
+
+        public JToken CaptureSettings(object value,SceneCompiler scene,string path)
+        {
+            if(value is VignetteParameters v)return Parameters(v);
+            if(value is LocomotionVignetteProvider source)return new JObject{
+                {"$type",TypeKey(typeof(LocomotionVignetteProvider))},
+                {"locomotionProvider",scene.Reference(source.locomotionProvider,path)},
+                {"enabled",source.enabled},{"overrideDefaultParameters",source.overrideDefaultParameters},
+                {"overrideParameters",Parameters(source.overrideParameters)}
+            };
+            return null;
+        }
+
+        static JArray CurrentVignette(TunnelingVignetteController controller)
+        {
+            if(!controller||!controller.isActiveAndEnabled)return new JArray(false);
+            var p=controller.currentParameters;
+            if(p==null||p.apertureSize>=1)return new JArray(false);
+            return new JArray(true,p.apertureSize,p.featheringEffect,p.apertureVerticalPosition,
+                V(p.vignetteColor),V(p.vignetteColorBlend));
+        }
+
+        bool CaptureLocomotion(Component c,JObject node,SceneCompiler scene,string path)
         {
             if(c is TunnelingVignetteController mask)
             {
-                // The mesh supplied with XRI is a carrier for a view-space
-                // shader. Drawing that geometry with a generic material
-                // covers the camera even when the effect is inactive.
                 node["visible"]=false;
-                if(!scene.Standalone)return true;
-                Locomotion(scene);
+                if(!scene.Standalone&&!scene.Live)return true;
                 scene.data["comfort"]=true;
-                var inputs=new JArray();
-                foreach(var source in mask.locomotionVignetteProviders)
-                {
-                    if(source==null||!source.enabled||!source.locomotionProvider)continue;
-                    var v=source.overrideDefaultParameters?source.overrideParameters:mask.defaultParameters;
-                    if(v==null)continue;
-                    inputs.Add(new JObject{
-                        {"provider",scene.Reference(source.locomotionProvider,path)},
-                        {"aperture",v.apertureSize},{"feather",v.featheringEffect},
-                        {"inTime",v.easeInTime},{"delay",v.easeOutDelayTime},{"outTime",v.easeOutTime},
-                        {"lockIn",v.easeInTimeLock},{"offset",v.apertureVerticalPosition},
-                        {"color",V(v.vignetteColor)},{"blend",V(v.vignetteColorBlend)}
-                    });
+                var type=TypeKey(typeof(TunnelingVignetteController));
+                if(scene.Live){
+                    scene.liveCarriers.Add(scene.Id(mask.transform));
+                    scene.liveOptions[scene.Id(mask.transform)]=()=>CurrentVignette(mask);
+                    node["vignette"]=new JObject{{"type",type},{"live",CurrentVignette(mask)}};
+                    return true;
                 }
-                node["vignette"]=new JObject{{"type",TypeKey(mask.GetType())},{"enabled",mask.enabled},{"inputs",inputs}};
+                Locomotion(scene);
+                var inputs=new JArray();
+                if(mask.locomotionVignetteProviders!=null)
+                    foreach(var source in mask.locomotionVignetteProviders)inputs.Add(CaptureSettings(source,scene,path));
+                node["vignette"]=new JObject{{"type",type},{"enabled",mask.enabled},
+                    {"defaults",Parameters(mask.defaultParameters)},{"inputs",inputs}};
                 return true;
             }
             if(!(c is LocomotionProvider)&&!(c is LocomotionMediator)&&!(c is XRBodyTransformer))return false;

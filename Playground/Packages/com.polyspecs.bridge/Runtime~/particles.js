@@ -4,6 +4,8 @@ function polyParticles(M,S){
     const {v,vec,q,color,add,sub,mul,div,unit,len,scale,rotate,inv,mix,clamp,ar,cross}=M;
     const {evaluate,gradient}=S.curves;
     const active=new Set(),tau=2*Math.PI;
+    const models=typeof polyParticleModels==='function'?polyParticleModels(M,S):null;
+    const contacts=typeof polyParticleContacts==='function'?polyParticleContacts(M,S,value):null;
     let used=0;
     function rand(f){
         f.state=(Math.imul(1664525,f.state)+1013904223)>>>0;
@@ -30,20 +32,40 @@ function polyParticles(M,S){
         const z=half?rand(f):rand(f)*2-1,xy=Math.sqrt(1-z*z),a=rand(f)*tau;
         return v(xy*Math.cos(a),xy*Math.sin(a),z);
     }
-    function shape(f){
+    function distribution(f,s,edge,index,count){
+        const mode=edge?s.radiusMode:s.arcMode;
+        const spread=edge?s.radiusSpread:s.arcSpread;
+        const extent=edge?1:s.arc/tau;
+        if(extent<1e-8)return 0;
+        let phase;
+        if(mode===1||mode===2){
+            const turns=(f.shapeTravel||0)/extent;
+            phase=turns-Math.floor(turns);
+            if(mode===2&&(Math.floor(turns)&1))phase=1-phase;
+        }else if(mode===3){
+            const wrap=!edge&&extent>=1-1e-6;
+            phase=index/Math.max(1,wrap?count:count-1);
+        }else phase=rand(f);
+        if(spread>0)phase=Math.floor(phase/spread+1e-6)*spread;
+        return clamp(phase);
+    }
+    function shape(f,index,count){
         const s=f.cfg.shape;
         let p=v(),d=v(0,0,1);
-        if(!s)return [p,d];
-        const a=rand(f)*s.arc,x=Math.cos(a),y=Math.sin(a);
-        const inner=1-s.thickness,r=Math.sqrt(mix(inner*inner,1,rand(f)));
+        if(!s||s.enabled===false)return [p,d];
+        const edge=s.type==='SingleSidedEdge';
+        const along=distribution(f,s,edge,index,count);
+        const a=along*s.arc,x=Math.cos(a),y=Math.sin(a);
+        const shell=s.type.endsWith('Shell')||s.type==='CircleEdge';
+        const inner=shell?1:1-s.thickness,r=Math.sqrt(mix(inner*inner,1,rand(f)));
         switch(s.type){
-            case 'Circle':d=v(x,y,0);p=scale(d,s.radius*r);break;
-            case 'Sphere':case 'Hemisphere':
-                d=sphere(f,s.type==='Hemisphere');
+            case 'Circle':case 'CircleEdge':d=v(x,y,0);p=scale(d,s.radius*r);break;
+            case 'Sphere':case 'SphereShell':case 'Hemisphere':case 'HemisphereShell':
+                d=sphere(f,s.type.startsWith('Hemisphere'));
                 p=scale(d,s.radius*Math.cbrt(mix(inner**3,1,rand(f))));break;
-            case 'Cone':case 'ConeVolume':{
+            case 'Cone':case 'ConeShell':case 'ConeVolume':case 'ConeVolumeShell':{
                 const theta=r*s.angle;
-                const z=s.type==='ConeVolume'?rand(f)*s.length:0;
+                const z=s.type.startsWith('ConeVolume')?rand(f)*s.length:0;
                 const radius=s.radius*r+z*Math.tan(theta);
                 p=v(x*radius,y*radius,z);
                 d=v(x*Math.sin(theta),y*Math.sin(theta),Math.cos(theta));break;
@@ -53,18 +75,53 @@ function polyParticles(M,S){
                 p=add(v(x*s.radius,y*s.radius,0),scale(d,s.donut*r));break;
             }
             case 'Box':case 'Rectangle':p=v(rand(f)-.5,rand(f)-.5,s.type==='Box'?rand(f)-.5:0);break;
-            case 'SingleSidedEdge':p=v((rand(f)*2-1)*s.radius,0,0);break;
+            case 'BoxShell':case 'BoxEdge':{
+                const axes=[rand(f)-.5,rand(f)-.5,rand(f)-.5];
+                const a=Math.floor(rand(f)*3);
+                axes[a]=rand(f)<.5?.5:-.5;
+                if(s.type==='BoxEdge')axes[(a+1+Math.floor(rand(f)*2))%3]=rand(f)<.5?.5:-.5;
+                p=v(...axes);break;
+            }
+            case 'SingleSidedEdge':p=v((along*2-1)*s.radius,0,0);d=v(0,1);break;
         }
+        if(s.scatter)p=add(p,scale(sphere(f),s.scatter*Math.cbrt(rand(f))));
         if(s.spherical)d=unit(add(scale(d,1-s.spherical),scale(unit(p),s.spherical)));
         if(s.random)d=unit(add(scale(d,1-s.random),scale(sphere(f),s.random)));
         const rot=vec(s.rotation);
         return [add(vec(s.offset),rotate(rot,mul(p,vec(s.scale)))),rotate(rot,d)];
     }
+    const phaseOf=(range,speed)=>{
+        const [a,b]=range;
+        return b===a?+(speed>a):clamp((speed-a)/(b-a));
+    };
+    const enabled=c=>c&&c.enabled!==false;
+    function sizeAt(c,p,t,visual=false){
+        if(c.live)return v(p.width,p.height,p.depth??p.width);
+        const dim=c.sizeLife===undefined||c.sizeOn===false?1:value(c.sizeLife,t,p.k);
+        const axes=c.sizeAxes??(c.heightLife!==undefined);
+        const y=axes&&c.sizeOn!==false?value(c.heightLife??1,t,p.k):dim;
+        const z=axes&&c.sizeOn!==false?value(c.depthLife??1,t,p.k):dim;
+        // The Noise module changes the rendered footprint. GetCurrentSize
+        // and GetCurrentSize3D exclude that final visual adjustment.
+        const gain=visual&&c.noise?.enabled?p.noiseScale??1:1;
+        const size=v(p.width*dim*gain,p.height*y*gain,(p.depth??p.width)*z*gain);
+        if(!enabled(c.sizeSpeed))return size;
+        const at=phaseOf(c.sizeSpeed.range,len(p.total||p.velocity));
+        const x=value(c.sizeSpeed.x,at,p.k);
+        return c.sizeSpeed.separateAxes?mul(size,v(x,value(c.sizeSpeed.y,at,p.k),value(c.sizeSpeed.z,at,p.k))):scale(size,x);
+    }
+    function colorAt(c,p,t){
+        let paint=!c.live&&c.colorLife&&c.colorOn!==false?times(p.base,tint(c.colorLife,t,p.u)):p.base;
+        if(!c.live&&enabled(c.colorSpeed))
+            paint=times(paint,tint(c.colorSpeed.tint,phaseOf(c.colorSpeed.range,len(p.total||p.velocity)),p.u));
+        return paint;
+    }
+    const appearance=(c,p,t,tint)=>({dimensions:sizeAt(c,p,t,true),rgba:times(colorAt(c,p,t),tint)});
     function emit(f,count,phase,params){
         const c=f.cfg,w=S.world(f.n);
-        count=Math.min(Math.max(0,Math.floor(count)),c.capacity-f.items.length,4096-used);
+        count=Math.min(Math.max(0,Math.floor(count)),c.ringBufferMode?4096:Math.min(c.capacity-f.items.length,4096-used));
         for(let i=0;i<count;i++){
-            let [p,d]=shape(f);
+            let [p,d]=shape(f,i,count);
             const t=rand(f),life=value(c.life,phase,t);
             if(!(life>0))continue;
             const speed=value(c.speed,phase,rand(f));
@@ -79,22 +136,48 @@ function polyParticles(M,S){
             const item={p,d,velocity,age:0,life,width,height:c.height===undefined?width:value(c.height,phase,rand(f)),
                 spin:value(c.spin,phase,rand(f))*(rand(f)<c.flip?-1:1),base:tint(c.tint,phase,rand(f)),
                 gravity:value(c.gravity,phase,rand(f)),start:value(c.startFrame,phase,rand(f)),k:rand(f),u:rand(f)};
+            if(c.size3D===false)item.height=width;
+            if(c.size3D)item.depth=value(c.depth??c.size,phase,rand(f));
+            if(c.rotate3D){
+                item.spinX=value(c.spinX,phase,rand(f));item.spinY=value(c.spinY,phase,rand(f));
+            }
+            if(c.shape?.align&&c.shape.enabled!==false){
+                item.spinX=(item.spinX||0)-Math.asin(clamp(d.y,-1,1));
+                const yaw=Math.abs(d.y)>.999999?-Math.sign(d.y)*Math.PI/2:Math.atan2(d.x,d.z);
+                item.spinY=(item.spinY||0)+yaw;
+            }
+            if(enabled(c.lifeSpeed)){
+                const u=phaseOf(c.lifeSpeed.range,len(f.overrideMotion||f.motion||v()));
+                item.life*=value(c.lifeSpeed.curve,u,item.k);
+            }
             if(params)S.particleApi.override(item,params,c,w);
-            f.items.push(item);
-            used++;
+            if(!(item.life>0))continue;
+            if(c.ringBufferMode&&f.items.length>=c.capacity){
+                const slot=f.cursor%c.capacity,old=f.items[slot];
+                // A looping particle finishes its current life outside
+                // the ring while its slot emits a new particle.
+                if(c.ringBufferMode===2&&old&&old.age<old.life&&used<4096){
+                    old.leaving=true;
+                    f.items.push(old);used++;
+                }
+                f.items[slot]=item;f.cursor=(slot+1)%c.capacity;
+            }else{
+                if(used>=4096)break;
+                f.items.push(item);used++;
+            }
         }
         if(f.items.length)active.add(f);
     }
     function clear(f){
         used-=f.items.length;
-        f.items.length=0;
+        f.items.length=0;f.cursor=0;f.events?.clear();
     }
     function begin(f,restart=false){
         if(restart)clear(f);
         if(!restart&&f.paused){f.paused=false;active.add(f);return}
         if(f.running&&!restart)return;
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
-        f.running=true;f.paused=false;f.scroll=0;
+        f.running=true;f.paused=false;f.scroll=0;f.shapeTravel=0;
         f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
@@ -141,35 +224,80 @@ function polyParticles(M,S){
         p.velocity=add(p.velocity,sub(result,speed));
         return result;
     }
+    // Linear force and velocity each use their selected axes. Unity
+    // anchors orbital and radial offsets in emitter space, including
+    // in world simulation when the velocity module uses world axes.
+    function swirl(c,p,w,t,dt){
+        const center=c.orbitCenter?xyz(c.orbitCenter,t,p.u):v();
+        const offset=c.world?sub(rotate(inv(w.q),sub(p.p,w.p)),center):sub(p.p,center);
+        const push=value(c.radial,t,p.k);
+        let extra=push?scale(unit(offset),push):v();
+        if(c.orbit&&Math.abs(dt)>1e-10){
+            const turn=scale(xyz(c.orbit,t,p.u),M.deg*dt);
+            const next=rotate(M.euler(turn),push?add(offset,scale(extra,dt)):offset);
+            extra=scale(sub(next,offset),1/dt);
+        }
+        return c.world?rotate(w.q,extra):extra;
+    }
     function advance(f,dt,w){
         const c=f.cfg,items=f.items;
         if(c.noise?.enabled){
             const phase=clamp(f.clock/Math.max(.0001,c.duration));
             f.scroll=(f.scroll||0)+dt*value(c.noise.scrollSpeed,phase,.5);
         }
+        const space=contacts?.prepare(f,w);
         let write=0;
         for(const p of items){
             const t=clamp(p.age/p.life);
             p.age+=dt;
-            if(p.age+1e-8>=p.life){used--;continue}
+            if(p.leaving||!c.ringBufferMode){
+                if(p.age+(p.leaving?-1:1)*1e-8>=p.life){used--;continue}
+            }else if(c.ringBufferMode===1)p.age=Math.min(p.age,p.life);
+            else{
+                const [start,end]=c.ringBufferLoopRange||[0,1],low=p.life*start,high=p.life*end;
+                if(p.age>=high-1e-8)p.age=high>low?low+Math.max(0,p.age-high)%(high-low):low;
+            }
             const dir=(d,world)=>!!world===!!c.world?d:rotate(c.world?w.q:inv(w.q),d);
-            let acc=dir(scale(S.gravity,p.gravity),true);
-            if(c.force)acc=add(acc,dir(xyz(c.force,t,p.k),c.forceWorld));
+            let acc=dir(scale(c.gravity2?v(S.gravity2.x,S.gravity2.y):S.gravity,p.gravity),true);
+            if(c.force&&c.forceOn!==false)
+                acc=add(acc,dir(xyz(c.force,t,c.forceRandom?rand(f):p.k),c.forceWorld));
             p.velocity=add(p.velocity,scale(acc,dt));
             let speed=p.velocity;
             if(c.world&&c.inherit?.enabled&&c.inherit.mode&&f.motion)
                 speed=add(speed,scale(f.motion,value(c.inherit.curve,t,p.k)));
-            if(c.velocity){
+            // speedModifier changes the integration interval without
+            // changing Particle.velocity or Particle.totalVelocity.
+            let travel=dt;
+            if(c.velocity&&c.velocityOn!==false){
+                travel*=value(c.modifier??1,t,p.u);
                 speed=add(speed,dir(xyz(c.velocity,t,p.u),c.velocityWorld));
-                speed=add(speed,scale(p.d,value(c.radial,t,p.k)));
+                if(travel&&(c.orbit||c.radial))speed=add(speed,swirl(c,p,w,t,travel));
             }
             if(c.noise?.enabled)speed=add(speed,S.turbulence.sample(f,p,t,dt));
             if(c.limit?.enabled)speed=limit(c,p,t,dt,w,speed);
-            if(c.velocity)speed=scale(speed,value(c.modifier,t,p.u));
             p.total=speed;
-            p.p=add(p.p,scale(speed,dt));
-            if(p.angular)p.spin+=p.angular*dt;
-            if(c.rotationLife!==undefined)p.spin+=value(c.rotationLife,t,p.k)*dt;
+            if(space&&travel>0){
+                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){used--;continue}
+            }else p.p=add(p.p,scale(speed,travel));
+            let x=p.angularX||0,y=p.angularY||0,z=p.angular||0;
+            if(c.rotationLife!==undefined&&c.rotationOn!==false){
+                x=y=0;
+                z=value(c.rotationLife,t,p.k);
+                if(c.rotationAxes??(c.tiltX!==undefined)){
+                    x+=value(c.tiltX,t,p.k);y+=value(c.tiltY,t,p.k);
+                }
+            }
+            if(enabled(c.rotationSpeed)){
+                const b=c.rotationSpeed,phase=phaseOf(b.range,len(p.total));
+                z+=value(b.z,phase,p.k);
+                if(b.separateAxes){x+=value(b.x,phase,p.k);y+=value(b.y,phase,p.k)}
+            }
+            if(c.rotationOn!==false&&c.rotationLife!==undefined||enabled(c.rotationSpeed)){
+                p.currentX=x;p.currentY=y;p.currentZ=z;
+            }else if(p.currentZ!==undefined)p.currentX=p.currentY=p.currentZ=undefined;
+            if(x)p.spinX=(p.spinX||0)+x*dt;
+            if(y)p.spinY=(p.spinY||0)+y*dt;
+            p.spin+=z*dt;
             items[write++]=p;
         }
         items.length=write;
@@ -197,8 +325,21 @@ function polyParticles(M,S){
     function step(f,dt){
         const c=f.cfg,w=S.world(f.n),dur=Math.max(.0001,c.duration);
         const displacement=f.last?sub(w.p,f.last):null;
-        if(c.inherit?.enabled)f.motion=f.overrideMotion||(displacement?scale(displacement,1/dt):v());
+        if(c.inherit?.enabled||enabled(c.lifeSpeed)||S.particleApi){
+            const body=(c.motionMode??1)===1&&(S.physics.owner(f.n,false)||S.physics.owner(f.n,true));
+            f.motion=f.overrideMotion||(c.motionMode===2?v():body?body.body.velocity:displacement?scale(displacement,1/dt):v());
+        }
         f.last=w.p;
+        // In a ring the new slot AND the retiring slot age during a
+        // zero-time burst's first step. This matters even at capacity.
+        if(c.ringBufferMode&&f.running&&f.first&&f.clock===0&&c.bursts?.some(b=>b.at===0))
+            fire(f,0,0,0);
+        if(c.shape&&c.shape.enabled!==false){
+            const s=c.shape,edge=s.type==='SingleSidedEdge';
+            const mode=edge?s.radiusMode:s.arcMode;
+            if(mode===1||mode===2)f.shapeTravel=(f.shapeTravel||0)+dt*value(
+                (edge?s.radiusSpeed:s.arcSpeed)??1,clamp(f.clock/dur),.5);
+        }
         advance(f,dt,w);
         if(f.running){
             const delta=displacement?len(displacement):0;
@@ -221,16 +362,19 @@ function polyParticles(M,S){
         if(!f.running&&!f.items.length)finish(f);
     }
     function simulate(f,t,fixed){
+        contacts?.begin(f);
         let left=Math.min(Math.max(t,0),60);
-        const max=Math.max(.001,S.doc.particleStep||.1);
+        const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(left/max-1e-6));
         while(left>1e-8&&(f.items.length||f.running)){
             const d=Math.min(dt,left);step(f,d);left-=d;
         }
+        contacts?.flush(f);
     }
     function attach(n,raw){
         const cfg=S.decode(raw),c=S.attach(n,'ParticleSystem');
-        const f=n.fx={n,c,cfg,items:[],serial:1,state:cfg.seed||1,running:false,paused:false,clock:0,enabled:false};
+        const f=n.fx={n,c,cfg,items:[],cursor:0,serial:1,state:cfg.seed||1,running:false,paused:false,clock:0,enabled:false};
+        if(cfg.motion)f.overrideMotion=vec(cfg.motion);
         if(cfg.live)live(n,cfg.live);
     }
     function enable(n,on){
@@ -256,10 +400,11 @@ function polyParticles(M,S){
     function live(n,rows){
         if(!Array.isArray(rows)||rows.length>256)throw Error('Bad live particle count');
         n.fx.items=rows.map(r=>{
-            if(!Array.isArray(r)||r.length!==13||!r.every(Number.isFinite))throw Error('Bad live particle');
+            if(!Array.isArray(r)||r.length!==13&&r.length!==20||!r.every(Number.isFinite))throw Error('Bad live particle');
             const k=(r[12]>>>0)/4294967296;
             return {p:v(r[0],r[1],r[2]),width:r[3],height:r[4],spin:r[5],base:color(r[6]/255,r[7]/255,r[8]/255,r[9]/255),
-                age:r[10],life:r[11],k,u:k,start:value(n.fx.cfg.startFrame,0,k)};
+                age:r[10],life:r[11],k,u:k,start:value(n.fx.cfg.startFrame,0,k),
+                depth:r[13],spinX:r[14],spinY:r[15],total:v(r[16],r[17],r[18]),meshIndex:r[19]};
         });
     }
     function each(n,include,fn){
@@ -278,6 +423,7 @@ function polyParticles(M,S){
             if(name.startsWith('get_'))return typeof c[field]==='boolean'?+c[field]:c[field];
             if(field==='capacity'){
                 c.capacity=clamp(a|0,1,1024);
+                f.cursor%=c.capacity;
                 if(c.capacity<f.items.length){used-=f.items.length-c.capacity;f.items.length=c.capacity}
             }else c[field]=field==='speedScale'?Math.max(0,a):!!a;
             return;
@@ -316,48 +462,150 @@ function polyParticles(M,S){
         });
         if(name==='IsAlive')return +alive;
     }
-    function frame(c,p,t){
-        const grid=c.tiles,n=grid?Math.max(1,grid[0]*(c.row===undefined?grid[1]:1)):c.frames.length;
-        const offset=p.start+(c.fps!==undefined?p.age*c.fps/n:value(c.frame,t,p.k)*(c.cycles||1));
+    function page(c,p,t,indexIn){
+        const sheet=c.sheet;
+        if(sheet&&!sheet.enabled)return c.image||c.frames[0];
+        const grid=sheet?(sheet.mode?null:[sheet.x,sheet.y]):c.tiles;
+        const single=sheet?(sheet.animation?sheet.rowMode===2?-2:sheet.rowMode===1?-1:sheet.rowIndex:undefined):c.row;
+        const range=sheet?(sheet.time===1?sheet.range:null):c.sheetRange;
+        const fps=sheet?(sheet.time===2?sheet.fps:undefined):c.fps;
+        const n=grid?Math.max(1,grid[0]*(single===undefined?grid[1]:1)):c.frames.length;
+        const step=range?phaseOf(range,len(p.total||p.velocity||v())):t;
+        const offset=p.start+(fps!==undefined?p.age*fps/n:value(c.frame,step,p.k)*(c.cycles||1));
         const index=((Math.floor(offset*n)%n)+n)%n;
         if(!grid)return c.frames[index];
-        const [cols,rows]=grid,col=index%cols,row=c.row===undefined?Math.floor(index/cols):c.row<0?Math.floor(p.u*rows):c.row;
+        const [cols,rows]=grid,col=index%cols,row=single===undefined?Math.floor(index/cols):single===-2?indexIn%rows:single<0?Math.floor(p.u*rows):single%rows;
         return {texture:c.frames[0].texture,uv:[col/cols,1-(row+1)/rows,(col+1)/cols,1-row/rows]};
     }
+    function frame(c,p,t,indexIn=0){
+        const image=page(c,p,t,indexIn);
+        if(!c.flipUV||c.mode==='Mesh')return image;
+        const uv=image.uv.slice();
+        if(p.k<c.flipUV[0])[uv[0],uv[2]]=[uv[2],uv[0]];
+        if(p.u<c.flipUV[1])[uv[1],uv[3]]=[uv[3],uv[1]];
+        return {texture:image.texture,uv};
+    }
+    // Sort the draw list without changing GetParticles order or ring
+    // slot ownership. Back-to-front order is local to one texture batch.
+    function ordered(n,right,up){
+        const {items,cfg:c}=n.fx,mode=c.particleSort;
+        if(!mode||items.length<2)return items;
+        if(mode===2||mode===3){
+            const sign=mode===2?1:-1;
+            return items.slice().sort((a,b)=>sign*(a.age-b.age));
+        }
+        const camera=S.map[S.doc.camera],eye=camera?S.world(camera).p:v();
+        const direction=unit(cross(right,up)),sign=mode===5||mode===6?1:-1;
+        return items.map(p=>{
+            const d=sub(c.world?p.p:S.project(n,p.p),eye);
+            return {p,key:M.dot(d,mode===4||mode===6?direction:d)};
+        }).sort((a,b)=>sign*(a.key-b.key)).map(r=>r.p);
+    }
+    // The Arm reference uses a reciprocal-square-root estimate for
+    // stretch relative to the unit vector. Preserve its two mantissa
+    // ranges. A precise sqrt can shift a long tail by several pixels.
+    function stretchInverse(squared){
+        const base=2**(Math.floor(Math.log2(squared)/2)+1);
+        const mantissa=squared/(base*base),bins=mantissa<.5?512:256;
+        const middle=(Math.floor(mantissa*bins)+.5)/bins;
+        return Math.round(256/Math.sqrt(middle))*2/(511*base);
+    }
+    function sheetAxes(n,w,iq,c,p,point,eye,right,up,width,height){
+        const face=unit(cross(right,up));
+        const ray=eye&&len(sub(point,eye))>.00001?unit(sub(point,eye)):face;
+        const velocity=c.world?p.total||p.velocity:rotate(w.q,mul(p.total||p.velocity||v(),w.s));
+        const local=axis=>div(rotate(iq,axis),w.s);
+        const length=len(velocity||v());
+        const r=c.mode==='Stretch'?(c.stretchOptions||c.stretch||{length:2,velocity:0,free:false,rotate:true}):null;
+        if(r&&!r.free){
+            // Classic stretched sprites put the U=0 end at the head,
+            // extend backward along velocity, and ignore startRotation.
+            if(!(length>1e-18))return null;
+            const direction=scale(velocity,1/length);
+            const x=scale(velocity,-height*r.length*stretchInverse(Math.fround(M.dot(velocity,velocity)))-r.velocity);
+            const edge=cross(direction,ray);
+            const across=unit(sub(edge,scale(face,M.dot(edge,face))));
+            return {x:local(x),y:local(scale(across,width)),shift:.5,
+                radius:len(x)+Math.abs(width)};
+        }
+        if(r&&!(length>1e-18))return null;
+        let stretchDir=null,gain=0;
+        const horizontal=c.mode==='HorizontalBillboard'||c.mode==='VerticalBillboard';
+        if(r){
+            const flat=sub(velocity,scale(ray,M.dot(velocity,ray)));
+            const speed=len(flat);
+            // Orient on the plane facing the viewer, then stretch
+            // along the original three-dimensional motion. A particle
+            // moving directly at the eye keeps its screen footprint.
+            const tangent=speed>1e-6?scale(flat,1/speed):up;
+            stretchDir=scale(velocity,1/length);
+            const speedScale=1/stretchInverse(Math.fround(M.dot(velocity,velocity)));
+            gain=r.length-1+speedScale*r.velocity/Math.max(1e-8,Math.abs(height));
+            if(r.rotate){right=scale(tangent,-1);up=unit(cross(tangent,ray))}
+            else{
+                const q=M.look(ray,up);
+                right=rotate(q,v(1));up=rotate(q,v(0,1));
+            }
+        }else if(horizontal){width*=Math.SQRT1_2;height*=Math.SQRT1_2}
+        else if(c.align==='Facing'||c.align==='Velocity'&&length){
+            const q=M.look(c.align==='Facing'?ray:unit(velocity),up);
+            right=rotate(q,v(1));up=rotate(q,v(0,1));
+        }
+        const spin=eulerRotation(r||horizontal?0:p.spinX||0,r||horizontal?0:p.spinY||0,-p.spin);
+        const forward=cross(right,up);
+        function column(axis,extent){
+            const u=rotate(spin,axis);
+            // The fixed-plane modes scale the rotated unit square in
+            // plane axes. View billboards instead rotate the sized quad.
+            if(horizontal)return local(add(scale(right,u.x*width),scale(up,u.y*height)));
+            let vec=add(add(scale(right,u.x),scale(up,u.y)),scale(forward,u.z));
+            if(stretchDir)vec=add(vec,scale(stretchDir,M.dot(stretchDir,vec)*gain));
+            return local(scale(vec,extent));
+        }
+        return {x:column(v(1),width),y:column(v(0,1),height),shift:0,
+            radius:(1+Math.abs(gain))*Math.hypot(width,height)};
+    }
+    const eulerRotation=(x,y,z)=>M.euler(x*M.deg,y*M.deg,z*M.deg);
     function geometry(n,right=v(1),up=v(0,1)){
         const f=n.fx,c=f.cfg,batches=new Map(),w=S.world(n);
         if(!f.items.length||c.mode==='None')return batches;
+        const items=ordered(n,right,up);
+        if(c.mode==='Mesh'&&c.models?.length&&models)return models.geometry(n,right,up,frame,appearance,items);
         const pivot=c.pivot||[0,0,0],iq=inv(w.q);
+        const camera=S.map[S.doc.camera],eye=camera?S.world(camera).p:null;
         if(c.mode==='HorizontalBillboard'){right=v(1);up=v(0,0,1)}
         else if(c.mode==='VerticalBillboard'){right=unit(v(right.x,0,right.z));up=v(0,1)}
         else if(c.align==='World'){right=v(1);up=v(0,1)}
         else if(c.align==='Local'){right=rotate(w.q,v(1));up=rotate(w.q,v(0,1))}
         const axes=[div(rotate(iq,right),w.s),div(rotate(iq,up),w.s)];
         const size=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?n.s:w.s;
-        for(const p of f.items){
+        for(const p of items){
             const t=clamp(p.life>0?p.age/p.life:0),img=frame(c,p,t);
             const center=c.world?div(rotate(iq,sub(p.p,w.p)),w.s):p.p;
-            const dim=!c.live&&c.sizeLife!==undefined?value(c.sizeLife,t,p.k):1;
-            const height=!c.live&&c.heightLife!==undefined?value(c.heightLife,t,p.k):dim;
-            const gain=!c.live&&c.noise?.enabled?p.noiseScale??1:1;
-            const width=p.width*dim*Math.abs(size.x)*gain,h=p.height*height*Math.abs(size.y)*gain;
+            const dim=sizeAt(c,p,t,true);
+            const width=dim.x*Math.abs(size.x),h=dim.y*Math.abs(size.y);
+            const aligned=c.mode==='HorizontalBillboard'||c.mode==='VerticalBillboard'||c.align==='Facing'||
+                c.align==='Velocity'||c.mode==='Stretch'||p.spinX||p.spinY;
+            const point=aligned||S.visibility?.enabled?(c.world?p.p:S.project(n,center)):null;
+            const sheet=aligned?sheetAxes(n,w,iq,c,p,point,eye,right,up,width,h):null;
+            if(aligned&&!sheet)continue;
             if(S.visibility?.enabled){
-                const radius=Math.hypot((.5+Math.abs(pivot[0]))*width,(.5+Math.abs(pivot[1]))*h);
-                const point=c.world?p.p:S.project(n,center);
+                const radius=sheet?sheet.radius*(1+Math.hypot(...pivot)):
+                    Math.hypot((.5+Math.abs(pivot[0]))*width,(.5+Math.abs(pivot[1]))*h);
                 if(!S.visibility.sphere(point,radius,n.layer))continue;
             }
-            const paint=!c.live&&c.colorLife?times(p.base,tint(c.colorLife,t,p.u)):p.base;
+            const paint=colorAt(c,p,t);
             if(paint.a<=0||!width||!h)continue;
             const rgba=times(paint,n.parts[0].color);
             const cos=Math.cos(p.spin),sin=Math.sin(p.spin);
-            const x=scale(sub(scale(axes[0],cos),scale(axes[1],sin)),width);
-            const y=scale(add(scale(axes[0],sin),scale(axes[1],cos)),h);
+            const x=sheet?.x||scale(sub(scale(axes[0],cos),scale(axes[1],sin)),width);
+            const y=sheet?.y||scale(add(scale(axes[0],sin),scale(axes[1],cos)),h);
             let part=batches.get(img.texture);
             if(!part){part={vertices:[],indices:[]};batches.set(img.texture,part)}
             const base=part.vertices.length/12;
             for(let i=0;i<4;i++){
                 const a=i===1||i===2?1:0,b=i>1?1:0;
-                const point=add(center,add(scale(x,a-.5+pivot[0]),scale(y,b-.5+pivot[1])));
+                const point=add(center,add(scale(x,a-.5+pivot[0]+(sheet?.shift||0)),scale(y,b-.5+pivot[1])));
                 part.vertices.push(point.x,point.y,-point.z,0,0,1,img.uv[2*a],img.uv[2*b+1],rgba.r,rgba.g,rgba.b,rgba.a);
             }
             part.indices.push(base,base+2,base+1,base,base+3,base+2);
@@ -367,8 +615,8 @@ function polyParticles(M,S){
     function replace(f,list){
         const count=Math.min(list.length,f.cfg.capacity,4096-used+f.items.length);
         used+=count-f.items.length;
-        f.items=list.slice(0,count);
+        f.items=list.slice(0,count);f.cursor=0;
         if(count)active.add(f);
     }
-    return {attach,enable,call,live,release,tick,geometry,replace,value,tint,times};
+    return {attach,enable,call,live,release,tick,geometry,replace,value,tint,times,models,contacts,sizeAt,colorAt};
 }

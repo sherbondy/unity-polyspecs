@@ -1,0 +1,26 @@
+{
+  "label": "flight",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.flight",
+  "packageSha256": "8ea365b89350eca09c346d54576b3c47e6315fc8f0a809e80f334b5d56f921ee",
+  "scriptSha256": "da6dfb0cdc0319073dd708992c7872ac1f2ccc03d9a6b76ea4653037a52ce8d6",
+  "packageBytes": 370180,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 3 objects",
+    "Runtime emitter, 96 paths and 1632 motion and UV values PASS"
+  ]
+}

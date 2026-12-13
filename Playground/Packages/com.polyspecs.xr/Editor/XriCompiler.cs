@@ -20,7 +20,7 @@ namespace PolySpecs.XR.Editor
 {
     // XRI implementation details stay on the Unity side. The Lens receives
     // the interaction contract and reachable callbacks, never XRI assemblies.
-    internal sealed partial class XriCompiler : ISceneAdapter, IAssetAdapter, ISceneFinalizer
+    internal sealed partial class XriCompiler : ISceneAdapter, IAssetAdapter, ISceneFinalizer, IViewAdapter
     {
         static JObject Xr(SceneCompiler scene)
         {

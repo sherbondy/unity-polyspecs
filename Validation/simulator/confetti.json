@@ -1,0 +1,26 @@
+{
+  "label": "confetti",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.confetti",
+  "packageSha256": "65d18ee7c46b9b2c90a6e37abf84d41b752b5f2ab95fb654d47af8fc91bee1c2",
+  "scriptSha256": "bfaab93b44fee7da60594a8e5883670cf127b507baa9c3b0f995dd335548e3bd",
+  "packageBytes": 1462038,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 4,
+  "textures": 0,
+  "nativeBytes": 2348176,
+  "objects": 11,
+  "scripts": 2,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 11 objects | 0 meshes | 4 methods | NDK | PhysX 4.1.2",
+    "Folded particles, 1728 vertex coordinates and 432 collision values PASS",
+    "60 frames | 11 objects"
+  ]
+}

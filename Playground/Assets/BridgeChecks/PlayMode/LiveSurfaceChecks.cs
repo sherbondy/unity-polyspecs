@@ -6,6 +6,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+using PS=UnityEngine.ParticleSystem;
 using Object=UnityEngine.Object;
 
 namespace PolySpecs.Measurements
@@ -18,7 +20,10 @@ namespace PolySpecs.Measurements
         static T Read<T>(string key)=>(T)Player.GetProperty(key).GetValue(null);
         static int Epoch=>Read<int>("Epoch");
         static void Snapshot()=>Player.GetMethod("Resync").Invoke(null,null);
-        GameObject card,source,eye,palm,canvas;
+        GameObject card,source,eye,palm,canvas,mask;
+        PS paper;
+        Mesh fold;
+        Material paperInk;
         Image graphic;
         Sprite first,frame,unseen;
         Texture2D original,replacement,large;
@@ -35,7 +40,7 @@ namespace PolySpecs.Measurements
 
         [TearDown] public void Close()
         {
-            foreach(var o in new Object[]{card,source,eye,palm,canvas,first,frame,unseen,paint,ink,original,replacement,large})if(o)Object.Destroy(o);
+            foreach(var o in new Object[]{card,source,eye,palm,canvas,mask,paper?paper.gameObject:null,fold,paperInk,first,frame,unseen,paint,ink,original,replacement,large})if(o)Object.Destroy(o);
         }
 
         IEnumerator Verify(int step)
@@ -45,7 +50,7 @@ namespace PolySpecs.Measurements
             while(LensBridge.Read("finish.ack")!=token){
                 Assert.Less(Time.realtimeSinceStartup,end,"No native pass acknowledgement for step "+step+
                     ", "+Read<string>("Status")+" (last reply "+LensBridge.Read("finish.progress")+")");
-                LensBridge.Send("finish.check",step+" "+(step>=8?graphic.gameObject:step>=6?palm:card).GetInstanceID());
+                LensBridge.Send("finish.check",step+" "+(step>=17?mask:step>=14?paper.gameObject:step>=8?graphic.gameObject:step>=6?palm:card).GetInstanceID());
                 yield return new WaitForSecondsRealtime(.16f);
             }
             yield return new WaitForSecondsRealtime(.25f);
@@ -96,6 +101,19 @@ namespace PolySpecs.Measurements
             button.transition=Selectable.Transition.SpriteSwap;
             button.targetGraphic=graphic;
             button.spriteState=new SpriteState{disabledSprite=frame};
+            fold=Checks.ConfettiSetup.Fold();
+            paperInk=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            paper=Checks.ConfettiSetup.Emitter("Live folded paper",fold,paperInk);
+            paper.Simulate(0,false,true,false);
+            mask=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            mask.name="Live comfort";
+            mask.GetComponent<MeshRenderer>().sharedMaterial=paperInk;
+            mask.transform.SetParent(eye.transform,false);
+            mask.transform.localPosition=Vector3.forward*.2f;
+            var comfort=mask.AddComponent<TunnelingVignetteController>();
+            var request=new LocomotionVignetteProvider{enabled=true,overrideDefaultParameters=true,
+                overrideParameters=new VignetteParameters{easeInTime=0,easeOutTime=0,apertureSize=.67f,
+                    vignetteColorBlend=new Color(.2f,.41f,.85f,1)}};
             Snapshot();
             yield return Verify(1);
             int before=Epoch;
@@ -155,14 +173,40 @@ namespace PolySpecs.Measurements
             graphic.sprite=unseen;
             yield return Verify(13);
             Assert.AreEqual(skin+1,Epoch,"A new sprite requires one snapshot");
+            int updated=Epoch;
+            int imageFrame=Read<int>("Sequence");
+            paper.Emit(new PS.EmitParams{velocity=Vector3.zero,position=Vector3.zero,
+                rotation3D=new Vector3(90,0,0),startSize3D=new Vector3(.4f,.2f,.6f)},1);
+            paper.Simulate(.01f,false,false,false);
+            yield return Verify(14);
+            var particles=new PS.Particle[1];
+            Assert.AreEqual(1,paper.GetParticles(particles));
+            particles[0].position=new Vector3(.15f,.2f,.1f);
+            particles[0].startSize3D=new Vector3(.2f,.5f,.36f);
+            particles[0].rotation3D=new Vector3(0,90,0);
+            paper.SetParticles(particles);
+            yield return Verify(15);
+            paper.Clear();
+            yield return Verify(16);
+            comfort.BeginTunnelingVignette(request);
+            yield return Verify(17);
+            request.overrideParameters.vignetteColorBlend=new Color(.2f,.81f,.23f,1);
+            yield return Verify(18);
+            request.overrideParameters.apertureSize=.45f;
+            yield return Verify(19);
+            comfort.EndTunnelingVignette(request);
+            yield return Verify(20);
+            Assert.AreEqual(updated,Epoch,"A particle or comfort delta restarted the scene");
+            int effects=Read<int>("Sequence")-imageFrame;
+            Assert.GreaterOrEqual(effects,7);
             File.WriteAllText("Builds/live-surface-check.json",JsonUtility.ToJson(new Result{
-                changedFrames=frames+known,unnecessaryRestarts=values-before+Epoch-skin-1,assetSnapshots=Epoch-values
+                changedFrames=frames+known+effects,unnecessaryRestarts=values-before+Epoch-skin-1,assetSnapshots=Epoch-values
             },true));
         }
         [Serializable] sealed class Result
         {
             public string unity=Application.unityVersion;
-            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=13;
+            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=20;
         }
     }
 }

@@ -384,7 +384,7 @@ namespace PolySpecs.Editor
             var scene=new SceneCompiler(new BuildOptions{mode=BuildMode.Live,textureLimit=256},report);
             scene.Capture();
             if(report.Failed)throw new InvalidOperationException(report.issues.First(i=>i.severity=="error").message);
-            tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache,scene.liveOptions)).ToList();
+            tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache,scene.liveOptions,scene.liveCarriers)).ToList();
             members.Clear();
             foreach(var item in tracked)members.Add(item.id);
             treeChanged=false;sequence=0;epoch++;
@@ -469,6 +469,7 @@ namespace PolySpecs.Editor
             Vector3 p,s;Quaternion q;bool on,visible,fx,fy,lit;
             string label; Color tint,lightColor;float intensity;
             readonly Func<JArray> readOptions;
+            readonly bool viewEffect;
             JArray visualOptions;
             // BaseInputModule lazily creates a plain BaseInput when a
             // text field first asks for IME state. This composition-only
@@ -480,7 +481,7 @@ namespace PolySpecs.Editor
                     input.GetType()==typeof(UnityEngine.EventSystems.BaseInput))count--;
                 return count;
             }
-            internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog,Dictionary<int,Func<JArray>> options)
+            internal Tracked(Transform t,Dictionary<Sprite,int> spriteCatalog,Dictionary<int,Func<JArray>> options,HashSet<int> liveCarriers)
             {
                 sprites=spriteCatalog;
                 rect=t as RectTransform;group=t.GetComponent<CanvasGroup>();canvas=t.GetComponent<Canvas>();
@@ -499,6 +500,7 @@ namespace PolySpecs.Editor
                 image=t.GetComponent<Image>();
                 text=t.GetComponent<TextMesh>();tmp=t.GetComponent<TMP_Text>();ui=t.GetComponent<Text>();light=t.GetComponent<Light>();
                 options.TryGetValue(id,out readOptions);
+                viewEffect=liveCarriers.Contains(id);
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
@@ -509,7 +511,7 @@ namespace PolySpecs.Editor
                 JArray surfaceChange=null,lightChange=null;
                 bool changedFinish=false;
                 var pos=t.localPosition;var scale=t.localScale;var rot=t.localRotation;
-                bool show=t.gameObject.activeSelf,draw=graphic?graphic.enabled:renderer?renderer.enabled:true;
+                bool show=t.gameObject.activeSelf,draw=!viewEffect&&(graphic?graphic.enabled:renderer?renderer.enabled:true);
                 bool dirty=p!=pos||s!=scale||q!=rot||show!=on||draw!=visible;
                 p=pos;s=scale;q=rot;on=show;visible=draw;
                 string str=text?text.text:tmp?tmp.text:ui?ui.text:null;
@@ -561,7 +563,7 @@ namespace PolySpecs.Editor
                     if(c!=colors[0]){colors[0]=c;dirty=true;}
                     if(sprite&&(fx!=sprite.flipX||fy!=sprite.flipY)){fx=sprite.flipX;fy=sprite.flipY;dirty=true;}
                 }
-                else if(renderer&&!text&&!tmp)
+                else if(!viewEffect&&renderer&&!text&&!tmp)
                 {
                     renderer.GetSharedMaterials(shared);
                     bool surface=mesh||skin;

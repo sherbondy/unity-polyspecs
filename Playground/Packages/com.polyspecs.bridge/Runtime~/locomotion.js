@@ -13,7 +13,6 @@ function polyLocomotion(M,S){
     const component=(n,type='Transform')=>n?S.component(n,type):null;
     let origin=null,mediator=null,previous=null,reference=null,neutral=null;
     function attach(n,raw){
-        if(raw.vignette)S.comfort.attach(n,raw.vignette);
         if(raw.xrSpace){
             origin=S.component(n,rootType);
             origin.CameraYOffset=raw.xrSpace.height||0;
@@ -31,7 +30,6 @@ function polyLocomotion(M,S){
         });
     }
     function hydrate(n,remap){
-        if(n.vignette)S.comfort.hydrate(n,remap);
         if(n.motion)for(let i=0;i<n.motion.length;i++)Object.assign(n.motion[i],S.decode(n.raw.motion[i],remap));
         if(n.target?.config.climb)Object.assign(n.target,S.decode(n.target.config.climb,remap));
         if(n.target?.config.teleport){
@@ -66,7 +64,6 @@ function polyLocomotion(M,S){
         return {p:add(w.p,rotate(delta,sub(neutral.p,reference.p))),q:product(delta,neutral.q)};
     }
     function dispose(n){
-        if(n.vignette)S.comfort.dispose(n);
         if(n.target)volumes.delete(n.target);
         for(const c of n.motion||[]){
             if(S.movement)S.movement.enable(c,false);
@@ -241,7 +238,6 @@ function polyLocomotion(M,S){
             if(c.role==='teleport')execute(c);
             else if(S.movement)S.movement.step(c);
         }
-        if(S.comfort)S.comfort.tick();
     }
     function originCall(name,c,a,b){
         const r=main(),eye=head(),floor=S.map[S.doc.xr?.trackingSpace];

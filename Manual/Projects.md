@@ -70,7 +70,7 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**Preview timing.** In one standard Lens Studio Preview run, the move completed without a visible hold effect. Six instrumented repeats and another native Simulator run showed it again. The texture decoded within about one frame in the repeats. The cause of the missed effect is still open. Check the first press after a cold start and keep the visual assertion enabled.
+**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, the hold mesh appeared for 34–40 frames and refraction for 78–102. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
 
 ## Happy Harvest
 

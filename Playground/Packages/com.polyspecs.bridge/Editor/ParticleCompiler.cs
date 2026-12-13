@@ -12,6 +12,7 @@ namespace PolySpecs.Editor
     {
         JToken ParticleValue(object item){
             data["particleApi"]=data["particles"]=data["curves"]=true;
+            if(item is PS.Burst burst)return new JObject{{"$burst",Bursts(burst)}};
             if(item is PS.MinMaxCurve range)return new JObject{{"$range",Range(range)}};
             if(item is PS.MinMaxGradient ink)return new JObject{{"$paint",Tints(ink)}};
             var p=(PS.Particle)item;
@@ -78,48 +79,49 @@ namespace PolySpecs.Editor
                 {"rate",Range(e.rateOverTime)},{"distance",Range(e.rateOverDistance)},
                 {"bursts",new JArray(Enumerable.Range(0,e.burstCount).Select(i=>Bursts(e.GetBurst(i))))}
             };
-            if(m.startSize3D)em["height"]=Range(m.startSizeY);
+            if(!live)moduleSources.Add((em,system));
+            if(m.gravitySource==ParticleSystemGravitySource.Physics2D)em["gravity2"]=true;
+            if(m.emitterVelocityMode==ParticleSystemEmitterVelocityMode.Custom){
+                em["motion"]=V(m.emitterVelocity);
+            }
+            if(m.emitterVelocityMode!=ParticleSystemEmitterVelocityMode.Rigidbody)em["motionMode"]=(int)m.emitterVelocityMode;
+            if(m.startSize3D){
+                em["size3D"]=true;em["height"]=Range(m.startSizeY);em["depth"]=Range(m.startSizeZ);
+            }
+            if(m.startRotation3D){
+                em["rotate3D"]=true;em["spinX"]=Range(m.startRotationX);em["spinY"]=Range(m.startRotationY);
+            }
             var gaps=new List<string>();
             if(m.maxParticles>1024)gaps.Add("capacity over 1024");
-            if(m.startRotation3D)gaps.Add("3D rotation");
             if(m.simulationSpace==ParticleSystemSimulationSpace.Custom)gaps.Add("custom space");
-            if(m.ringBufferMode!=ParticleSystemRingBufferMode.Disabled)gaps.Add("ring buffer");
+            if(m.ringBufferMode!=ParticleSystemRingBufferMode.Disabled){
+                em["ringBufferMode"]=(int)m.ringBufferMode;
+                em["ringBufferLoopRange"]=V(m.ringBufferLoopRange);
+            }
             if(shape.enabled){
                 var type=shape.shapeType.ToString();
-                em["shape"]=new JObject{{"type",type},{"scale",V(shape.scale)},{"offset",V(shape.position)},
-                    {"rotation",V(Quaternion.Euler(shape.rotation))},{"radius",shape.radius},{"thickness",shape.radiusThickness},
-                    {"arc",shape.arc*Mathf.Deg2Rad},{"angle",shape.angle*Mathf.Deg2Rad},{"length",shape.length},
-                    {"random",shape.randomDirectionAmount},{"spherical",shape.sphericalDirectionAmount}};
+                em["shape"]=ParticleShape(shape);
                 if(!new[]{"Sphere","Hemisphere","Box","Circle","Cone","ConeVolume","Rectangle","SingleSidedEdge","Donut"}.Contains(type))
                     gaps.Add(type+" shape");
-                if(shape.shapeType==ParticleSystemShapeType.Donut)em["shape"]["donut"]=shape.donutRadius;
-                if(shape.arcMode!=ParticleSystemShapeMultiModeValue.Random||shape.alignToDirection||shape.randomPositionAmount>0)gaps.Add("shape distribution");
+                if(shape.texture)gaps.Add("shape texture sampling");
             }
             var cl=system.colorOverLifetime;if(cl.enabled)em["colorLife"]=Tints(cl.color);
             var sl=system.sizeOverLifetime;
             if(sl.enabled){
                 em["sizeLife"]=Range(sl.separateAxes?sl.x:sl.size);
-                if(sl.separateAxes)em["heightLife"]=Range(sl.y);
+                if(sl.separateAxes){em["heightLife"]=Range(sl.y);em["depthLife"]=Range(sl.z);}
             }
             var rl=system.rotationOverLifetime;
-            if(rl.enabled){em["rotationLife"]=Range(rl.z);if(rl.separateAxes)gaps.Add("X/Y rotation");}
-            var vl=system.velocityOverLifetime;
-            if(vl.enabled){
-                em["velocity"]=new JArray(Range(vl.x),Range(vl.y),Range(vl.z));
-                em["velocityWorld"]=vl.space==ParticleSystemSimulationSpace.World;
-                em["radial"]=Range(vl.radial);em["modifier"]=Range(vl.speedModifier);
-                if(Nonzero(vl.orbitalX)||Nonzero(vl.orbitalY)||Nonzero(vl.orbitalZ))gaps.Add("orbital velocity");
+            if(rl.enabled){
+                em["rotationLife"]=Range(rl.z);
+                if(rl.separateAxes){em["tiltX"]=Range(rl.x);em["tiltY"]=Range(rl.y);}
             }
-            var fl=system.forceOverLifetime;
-            if(fl.enabled){
-                em["force"]=new JArray(Range(fl.x),Range(fl.y),Range(fl.z));
-                em["forceWorld"]=fl.space==ParticleSystemSimulationSpace.World;
-            }
+            ParticleMotion(em,system,system.velocityOverLifetime.enabled,system.forceOverLifetime.enabled);
             if(!live){
                 if(system.noise.enabled)ParticleNoise(em,system);
                 else disabledNoise.Add((em,system));
             }
-            if(system.collision.enabled||system.trigger.enabled)gaps.Add("particle collisions");
+            ParticleContacts(em,system,gaps);
             if(system.trails.enabled)gaps.Add("trails");
             if(system.subEmitters.enabled)gaps.Add("sub-emitters");
             if(system.lights.enabled)gaps.Add("lights");
@@ -134,12 +136,21 @@ namespace PolySpecs.Editor
             var inherited=system.inheritVelocity;
             if(inherited.enabled&&m.simulationSpace==ParticleSystemSimulationSpace.World){
                 em["inherit"]=new JObject{{"enabled",true},{"mode",(int)inherited.mode},{"curve",Range(inherited.curve)}};
-                if(m.emitterVelocityMode!=ParticleSystemEmitterVelocityMode.Transform)
-                    gaps.Add("emitter velocity from transform");
+                if(m.emitterVelocityMode==ParticleSystemEmitterVelocityMode.Rigidbody&&!system.GetComponentInParent<Rigidbody>()&&!system.GetComponentInParent<Rigidbody2D>())
+                    em["motionMode"]=(int)ParticleSystemEmitterVelocityMode.Transform;
             }
             if(system.externalForces.enabled)gaps.Add("external force fields");
-            if(system.colorBySpeed.enabled||system.sizeBySpeed.enabled||system.rotationBySpeed.enabled||system.lifetimeByEmitterSpeed.enabled)
-                gaps.Add("speed-dependent modules");
+            var colorSpeed=system.colorBySpeed;
+            if(colorSpeed.enabled)em["colorSpeed"]=new JObject{{"range",V(colorSpeed.range)},{"tint",Tints(colorSpeed.color)}};
+            var sizeSpeed=system.sizeBySpeed;
+            if(sizeSpeed.enabled)em["sizeSpeed"]=new JObject{{"range",V(sizeSpeed.range)},
+                {"x",Range(sizeSpeed.x)},{"y",Range(sizeSpeed.separateAxes?sizeSpeed.y:sizeSpeed.x)},
+                {"z",Range(sizeSpeed.separateAxes?sizeSpeed.z:sizeSpeed.x)},{"separateAxes",sizeSpeed.separateAxes}};
+            var rotateSpeed=system.rotationBySpeed;
+            if(rotateSpeed.enabled)em["rotationSpeed"]=new JObject{{"range",V(rotateSpeed.range)},
+                {"x",Range(rotateSpeed.x)},{"y",Range(rotateSpeed.y)},{"z",Range(rotateSpeed.z)},{"separateAxes",rotateSpeed.separateAxes}};
+            var lifetime=system.lifetimeByEmitterSpeed;
+            if(lifetime.enabled)em["lifeSpeed"]=new JObject{{"range",V(lifetime.range)},{"curve",Range(lifetime.curve)}};
             var mat=renderer?renderer.sharedMaterial:null;
             Texture texture=null;Color tint=Color.white;
             if(mat){
@@ -151,11 +162,9 @@ namespace PolySpecs.Editor
             var atlas=system.textureSheetAnimation;
             var frames=new JArray();
             if(atlas.enabled){
-                em["cycles"]=atlas.cycleCount;
-                em["startFrame"]=Range(atlas.startFrame);
-                em["frame"]=Range(atlas.frameOverTime);
+                AtlasSettings(em,atlas);
                 if(atlas.timeMode==ParticleSystemAnimationTimeMode.FPS)em["fps"]=atlas.fps;
-                if(atlas.timeMode==ParticleSystemAnimationTimeMode.Speed)gaps.Add("sheet speed");
+                if(atlas.timeMode==ParticleSystemAnimationTimeMode.Speed)em["sheetRange"]=V(atlas.speedRange);
                 if(atlas.mode==ParticleSystemAnimationMode.Sprites){
                     for(int j=0;j<atlas.spriteCount;j++){
                         var s=atlas.GetSprite(j);
@@ -167,7 +176,8 @@ namespace PolySpecs.Editor
                 else{
                     em["tiles"]=new JArray(atlas.numTilesX,atlas.numTilesY);
                     if(atlas.animation==ParticleSystemAnimationType.SingleRow)
-                        em["row"]=atlas.rowMode==ParticleSystemAnimationRowMode.Random?-1:atlas.rowIndex;
+                        em["row"]=atlas.rowMode==ParticleSystemAnimationRowMode.Random?-1:
+                            atlas.rowMode==ParticleSystemAnimationRowMode.MeshIndex?-2:atlas.rowIndex;
                 }
             }
             if(frames.Count==0)frames.Add(new JObject{{"texture",texture?assets.TextureId(texture):null},{"uv",new JArray(0,0,1,1)}});
@@ -176,7 +186,14 @@ namespace PolySpecs.Editor
                 em["align"]=renderer.alignment.ToString();
                 em["mode"]=renderer.renderMode.ToString();
                 em["pivot"]=V(renderer.pivot);
-                if(renderer.renderMode!=ParticleSystemRenderMode.Billboard&&renderer.renderMode!=ParticleSystemRenderMode.HorizontalBillboard&&
+                if(renderer.flip!=Vector3.zero)em["flipUV"]=V(renderer.flip);
+                if(renderer.sortMode!=ParticleSystemSortMode.None)em["particleSort"]=(int)renderer.sortMode;
+                if(renderer.renderMode==ParticleSystemRenderMode.Mesh)ParticleModels(em,renderer,gaps);
+                else if(renderer.renderMode==ParticleSystemRenderMode.Stretch){
+                    em["stretch"]=StretchSettings(renderer);
+                    if(renderer.cameraVelocityScale!=0)gaps.Add("stretch from camera motion");
+                }
+                else if(renderer.renderMode!=ParticleSystemRenderMode.Billboard&&renderer.renderMode!=ParticleSystemRenderMode.HorizontalBillboard&&
                    renderer.renderMode!=ParticleSystemRenderMode.VerticalBillboard&&renderer.renderMode!=ParticleSystemRenderMode.None)
                     gaps.Add(renderer.renderMode+" drawn as billboards");
             }
@@ -192,11 +209,24 @@ namespace PolySpecs.Editor
         {
             int count=p.GetParticles(buffer);
             var result=new JArray();
+            var renderer=p.GetComponent<ParticleSystemRenderer>();
+            bool model=renderer&&renderer.renderMode==ParticleSystemRenderMode.Mesh;
+            bool extra=model||renderer&&renderer.renderMode==ParticleSystemRenderMode.Stretch||
+                p.main.startRotation3D||p.rotationOverLifetime.separateAxes||p.rotationBySpeed.separateAxes||
+                p.textureSheetAnimation.enabled&&p.textureSheetAnimation.timeMode==ParticleSystemAnimationTimeMode.Speed;
             for(int i=0;i<count;i++){
                 var item=buffer[i];var point=item.position;
                 var size=item.GetCurrentSize3D(p);var c=item.GetCurrentColor(p);
-                result.Add(new JArray(point.x,point.y,point.z,size.x,size.y,item.rotation*Mathf.Deg2Rad,
-                    c.r,c.g,c.b,c.a,item.startLifetime-item.remainingLifetime,item.startLifetime,item.randomSeed));
+                var row=new JArray(point.x,point.y,point.z,size.x,size.y,item.rotation*Mathf.Deg2Rad,
+                    c.r,c.g,c.b,c.a,item.startLifetime-item.remainingLifetime,item.startLifetime,item.randomSeed);
+                if(extra){
+                    var angles=item.rotation3D*Mathf.Deg2Rad;
+                    var speed=item.totalVelocity;
+                    row.Add(size.z);row.Add(angles.x);row.Add(angles.y);
+                    row.Add(speed.x);row.Add(speed.y);row.Add(speed.z);
+                    row.Add(model?item.GetMeshIndex(p):0);
+                }
+                result.Add(row);
             }
             return result;
         }

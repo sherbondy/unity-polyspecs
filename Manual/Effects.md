@@ -1,0 +1,122 @@
+# Particle effects
+
+Use a Unity Particle System for effects that must respond to play, such as paper tumbling onto a floor. Use the [Visual Effect Graph bake](Projects.md#capture-effects) for a repeatable planar animation. Each path has a different test for success.
+
+## Compare billboard corners
+
+Pick a renderer and change the velocity. Turn the view to see depth. The small solid corner marks UV (0, 0). The yellow arrow starts at the particle position and points along its velocity.
+
+These drawings project the measured vertices of a 0.2 × 0.4 meter particle. Unity supplied the left side through [ParticleSystemRenderer.BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystemRenderer.BakeMesh.html). The [Lens Studio Simulator](/reports/sheets.json) supplied the right side from its rendered mesh. Both use the same scale and viewing angle. Rotating this view changes the drawing only.
+
+Six settings × three positions × four velocities × four rotations give 288 pairs. The largest gap across 3,456 coordinates was 0.283 µm. This checks the geometry of the tested poses. Materials, depth ordering, stereo projection and device frame time need separate checks.
+
+## Throw a piece of paper
+
+1. In a URP scene, add **Effects / Particle System** and name it **Paper**. Put it one meter above a floor with a Box Collider.
+2. In **Main**, turn off **Play On Awake**. Choose **World** simulation space and **Hierarchy** scaling. Set **Max Particles** to 50. Turn off **Emission** and **Shape**. The code will supply one launch per call.
+3. Set **Renderer / Render Mode** to **Mesh** and select a small triangle mesh. A thin folded shape is easier to judge than a sphere. Use **World** alignment and an unlit material. For a streak instead, try **Stretched Billboard** with **Length Scale** 1.5 and **Speed Scale** 0.25.
+4. Add this script to **Paper**. Wire a Button’s **On Click** to **PaperBurst.Throw**. A [ray or direct poke](UI.md) can press the same Button.
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(ParticleSystem))]
+public sealed class PaperBurst : MonoBehaviour
+{
+    ParticleSystem paper;
+
+    void Awake()
+    {
+        paper = GetComponent<ParticleSystem>();
+        var main = paper.main;
+        main.startRotation3D = true;
+        main.startSize3D = true;
+        main.gravityModifier = 0.5f;
+
+        var rotation = paper.rotationOverLifetime;
+        rotation.enabled = true;
+        rotation.separateAxes = true;
+        rotation.x = 0.8f;
+        rotation.y = 1.2f;
+        rotation.z = 0.35f;
+
+        var hit = paper.collision;
+        hit.enabled = true;
+        hit.type = ParticleSystemCollisionType.World;
+        hit.bounce = 0.4f;
+        hit.dampen = 0.15f;
+        hit.sendCollisionMessages = true;
+    }
+
+    public void Throw()
+    {
+        paper.Play(false);
+        var launch = new ParticleSystem.EmitParams
+        {
+            position = transform.position,
+            velocity = new Vector3(0.25f, 1, 0),
+            rotation3D = new Vector3(15, 35, 25),
+            startSize3D = new Vector3(0.12f, 0.08f, 0.06f),
+            startLifetime = 2
+        };
+        paper.Emit(launch, 1);
+    }
+}
+```
+
+Angles passed to `EmitParams.rotation3D` use degrees. The three rotation curves above use radians per second. Watch a corner as the paper turns. Move the emitter after a throw. In World space the piece should stay on its original path.
+
+For continuous play, configure rate over time, distance and bursts in Unity or change the emission module in C#. `GetBurst` returns a copy. Call `SetBurst` to write it back. Keep a handle to the module when changing several values.
+
+## Choose a simulation path
+
+| Task | Standalone Lens | Play to Lens |
+| --- | --- | --- |
+| Change motion | Scripted velocity, orbital axes, offset, radial speed, gravity, force, inheritance, limits, drag and approximate noise | Unity runs its modules |
+| Change appearance | Three-axis size and rotation, color, lifetime and speed curves, grid and authored sprite sheets | Current pose, size, color, velocity and mesh selection arrive in a frame update |
+| Control emission | Play, pause, clear, stop, Emit, bursts and particle-buffer edits | Unity owns emitter state and callbacks |
+| Respond to impacts | Planes and swept scene colliders in 3D | Unity owns physics |
+| Render many particles | Up to 1,024 primary slots per emitter and 4,096 particles across the scene | Up to 256 transmitted rows per emitter |
+
+The [runtime emitter test](/reports/flight.json) creates a system with `AddComponent<ParticleSystem>()`. Its 96 paths include local and world axes, moving centers of rotation, reverse and zero speed, and an FPS-driven sprite sheet. The test reads back 1,632 values. One easy mistake is multiplying `totalVelocity` by the speed modifier. Unity applies the modifier when advancing position. Read the velocity and position separately.
+
+### Reuse slots
+
+[Ring buffer mode](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystemRingBufferMode.html) changes how particles retire. **Pause Until Replaced** holds lifetime at its endpoint. Motion can continue. **Loop Until Replaced** repeats the selected portion of the lifetime. A displaced particle can finish its remaining life alongside the replacement. Leave room in the scene budget for that overlap.
+
+The [XRI Starter Assets trial](/reports/xr-confetti.json) exercises two mesh systems. Each burst fills 50 slots and produces 50 retiring pieces. The Simulator read 12,100 vertices per system during the overlap and 6,050 after the retiring pieces expired.
+
+### Read impacts
+
+Set **Collision / Type** to **World**, **Mode** to **3D** and turn on **Send Collision Messages**. Select the layer of the floor in **Collides With**. A single callback can represent several particles hitting the same object. Attach this second script to the emitter.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class PaperContacts : MonoBehaviour
+{
+    readonly List<ParticleCollisionEvent> hits = new List<ParticleCollisionEvent>();
+    public int count;
+    public Vector3 lastHit;
+
+    void OnParticleCollision(GameObject other)
+    {
+        var paper = GetComponent<ParticleSystem>();
+        int n = paper.GetCollisionEvents(other, hits);
+        count += n;
+        if (n > 0) lastHit = hits[0].intersection;
+    }
+}
+```
+
+Compare the point, incoming velocity and normal in world space. The [folded mesh trial](/reports/confetti.json) checks a translated callback, 1,728 position coordinates, 432 motion values and 106 ring positions against Unity. Contact motion is approximate. Each substep resolves at most three impacts per particle. Large steps, changing collider motion, shallow contacts and thin geometry can diverge.
+
+## Keep the frame small
+
+- Prefer one triangle submesh and one material. Each emitter accepts up to 16 source meshes. Each source may use up to 65,535 vertices and 131,072 triangles. The renderer splits 16-bit batches and stops at 131,072 vertices or 262,144 triangles per emitter per frame.
+- Use fewer vertices per piece before raising capacity. One hundred instances of a 121-vertex mesh require 12,100 transformed vertices each frame. Reusing the mesh on disk saves package space, while every rendered copy still costs CPU and upload time.
+- Prefer a single atlas for transparent particles. Age, view depth and distance sorts act within batches. Blending across textures or different source meshes can differ.
+- Inspect PS142 for fallbacks. Mesh and sprite emission surfaces, trails, sub-emitters, trigger volumes, 2D particle contacts, dynamic lights and custom vertex streams need review. Camera-motion stretch and custom simulation transforms have no standalone mapping. PS173 flags the portable noise field. Matching a seed does not guarantee identical random trajectories.
+- For a baked Visual Effect Graph, exercise the first press after loading a scene. PolySpecs schedules small effect sheets in the background, favoring small loops. It schedules at most one extra texture per frame with two outstanding requests and a 6 MiB estimate for decoded RGBA base levels. Driver overhead, mipmaps and textures requested for visible objects are additional. A large or uncached effect can still start late.
+- Compare [Play to Lens](Player.md) with a signed standalone build. The live path skips the standalone simulation. Neither a small package nor a passing desktop replay predicts the frame rate on glasses.

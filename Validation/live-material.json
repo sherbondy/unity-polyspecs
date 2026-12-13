@@ -1,12 +1,12 @@
 {
   "unity": "6000.2.6f2",
-  "changedFrames": 9,
+  "changedFrames": 16,
   "unnecessaryRestarts": 0,
   "assetSnapshots": 3,
-  "acknowledged": 13,
+  "acknowledged": 20,
   "runner": "Unity Play Mode and Lens Studio Simulator",
   "transport": "Loopback",
-  "packageBytes": 600130,
+  "packageBytes": 629118,
   "signatureVerified": true,
   "errors": 0,
   "steps": [
@@ -22,6 +22,13 @@
     "Tile the disabled button sprite",
     "Switch to sliced borders",
     "Restore the main sprite",
-    "Upload an uncached image"
+    "Upload an uncached image",
+    "Emit one folded particle",
+    "Rescale, rotate and move the particle",
+    "Clear the particle mesh",
+    "Open a motion vignette",
+    "Change edge color at constant aperture",
+    "Narrow the aperture",
+    "Remove the vignette"
   ]
 }

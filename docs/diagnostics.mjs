@@ -40,7 +40,7 @@ PS137:'Check diagonal poses. The 2D blend tree uses normalized distance weights.
 PS138:'Use a clip event method with zero arguments or one supported float, int or string.',
 PS139:'The state has time but no usable tracks or events. Bind the clip to exported objects.',
 PS140:'Split the Line Renderer into segments with at most 16,384 points each.',
-PS142:'Review the listed approximations. Use billboard particles, a single texture sheet and at most 1,024 particles per system. Compare effects with Unity Play Mode.',
+PS142:'Inspect the affected module and compare with Unity Play Mode. Use up to 1,024 primary slots, one material and triangle meshes within the particle budget.',
 PS141:'Check SpriteSkin bone transforms, root and inverse bind poses. Weight every vertex and include each bone in the exported hierarchy.',
 PS148:'Changed RuleTile cells choose random variants with a stable cell hash. Use explicit tiles when the exact image matters.',
 PS149:'Use Standalone to include editable tile assets, rule logic and tile prefabs. Geometry mode captures one frame.',

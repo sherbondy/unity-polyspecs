@@ -76,3 +76,51 @@ function polyGraphs(M,S){
     }
     return {attach,enable,tick,call,needsBackdrop,release:n=>hide(n.fx)};
 }
+
+// The first time a short or frequently repeated effect becomes visible
+// can be the same frame its input is released. Prepare small sheets before
+// that frame without creating a visible emitter or advancing its clock.
+// Demand loads still run immediately. Mipmaps/driver memory are extra.
+function polyGraphWarmup(doc,backdrop,start,resident){
+    const plans=[];
+    for(const row of Object.values(doc.graphs||{})){
+        const clip=row.clip;
+        if(!clip?.texture)continue;
+        const sources=backdrop&&clip.flow?[clip.texture,clip.flow]:[clip.texture];
+        const ids=Array.from(new Set(sources)),bytes=[];
+        for(const id of ids){
+            const m=doc.textureInfo?.[id];
+            if(!m||!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<1||m.height<1||!doc.textures?.[id])break;
+            bytes.push(m.width*m.height*4);
+        }
+        if(bytes.length!==ids.length)continue;
+        const size=bytes.reduce((a,b)=>a+b,0);
+        const priority=clip.loop&&size<=1024*1024?0:!clip.loop?1:2;
+        plans.push({ids,bytes,size,priority});
+    }
+    plans.sort((a,b)=>a.priority-b.priority||a.size-b.size);
+    let remaining=6*1024*1024,index=0,pending=0;
+    const ready=new Set(),queue=[];
+    function tick(){
+        while(index<plans.length){
+            const plan=plans[index++];
+            const cost=plan.ids.reduce((sum,id,i)=>ready.has(id)||resident(id)?sum:sum+plan.bytes[i],0);
+            if(cost>remaining)continue;
+            remaining-=cost;
+            for(const id of plan.ids)if(!ready.has(id)&&!resident(id)){
+                queue.push(id);ready.add(id);
+            }
+        }
+        // At most one background submission per display frame and two
+        // in flight. Skip sheets the foreground renderer requested first.
+        if(pending<2)while(queue.length){
+            const id=queue.shift();
+            if(resident(id))continue;
+            pending++;
+            start(id,()=>{pending--});
+            break;
+        }
+        return queue.length>0;
+    }
+    return tick;
+}

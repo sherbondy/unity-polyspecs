@@ -19,7 +19,7 @@ test('CIL arithmetic, branches, collections, transform overloads, duplication an
     assert.equal(c.stage,111);assert.ok(!c.pulse);
 });
 
-test('FixedUpdate, Update, LateUpdate and pause follow a bounded unscaled frame',()=>{
+test('FixedUpdate, Update, LateUpdate and pause distinguish the unscaled clock from bounded game time',()=>{
     const calls=[];
     const types={Monitor:{FixedUpdate:0,Update:1,LateUpdate:2,OnApplicationPause:3}};
     const s=polyScene({v:1,dt:.02,types,nodes:[{id:1,scripts:[{type:'Monitor',enabled:true,fields:{}}]}]},
@@ -32,8 +32,20 @@ test('FixedUpdate, Update, LateUpdate and pause follow a bounded unscaled frame'
     assert.deepEqual(calls.slice(5).map(a=>a[2]),[1,0]);
     s.time.timeScale=0;s.tick(1);
     assert.equal(s.time.deltaTime,0);
-    assert.equal(s.time.unscaledDeltaTime,.1);
+    assert.equal(s.time.unscaledDeltaTime,1);
+    assert.equal(s.time.unscaledTime,1.05);
     assert.equal(s.time.realtimeSinceStartup,1.05);
+    s.call('Time','set_maximumDeltaTime',null,[.125]);
+    s.call('Time','set_timeScale',null,[2]);
+    s.tick(.2);
+    assert.equal(s.time.deltaTime,.125);
+    assert.equal(s.time.unscaledDeltaTime,.2);
+    assert.equal(s.time.time,.175);
+    assert.equal(s.time.unscaledTime,1.25);
+    assert.equal(s.call('Time','get_fixedUnscaledDeltaTime',null,[]),.01);
+    s.call('Time','set_maximumParticleDeltaTime',null,[.015]);
+    assert.equal(s.call('Time','get_maximumParticleDeltaTime',null,[]),.015);
+    assert.throws(()=>s.call('Time','set_maximumDeltaTime',null,[-1]));
 });
 
 const {v}=polyMath();

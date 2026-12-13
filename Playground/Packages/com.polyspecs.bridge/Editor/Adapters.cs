@@ -17,6 +17,14 @@ namespace PolySpecs.Editor
         bool CaptureAsset(ScriptableObject asset,JObject fields,SceneCompiler scene,string path);
     }
 
+    internal interface IViewAdapter
+    {
+        // A view effect can use a MeshRenderer as its carrier. Keep the
+        // components for scripts but avoid drawing an unshaded screen quad.
+        bool Replaces(MeshRenderer renderer);
+        JToken CaptureSettings(object value,SceneCompiler scene,string path);
+    }
+
     internal interface ISceneAdapter
     {
         // An adapter consumes a component only after creating an explicit portable

@@ -22,6 +22,8 @@ namespace PolySpecs.Editor
         readonly BuildReport report;
         internal readonly ScriptCompiler scripts;
         readonly ISceneAdapter[] adapters;
+        readonly IViewAdapter[] views;
+        internal readonly HashSet<int> liveCarriers=new HashSet<int>();
         internal BuildReport Report=>report;
         internal bool Standalone=>options.mode==BuildMode.Standalone;
         internal bool Live=>live;
@@ -45,6 +47,7 @@ namespace PolySpecs.Editor
             inputs=new ActionCatalog(report);
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
+            views=adapters.OfType<IViewAdapter>().ToArray();
             var active=SceneManager.GetActiveScene();
             bool Included(Component c)=>c.gameObject.scene==active||live&&c.gameObject.scene.isLoaded;
             var volumes=Object.FindObjectsByType<PolyVolume>(FindObjectsSortMode.InstanceID)
@@ -159,13 +162,22 @@ namespace PolySpecs.Editor
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
+                if(program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
                 if(program.Contains("SpriteMask")||program.Contains("maskInteraction")){SortingCatalog();data["spriteMasks"]=true;}
-                if(program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")){
+                if(program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
+                    program.Contains("ParticlePhysicsExtensions")||program.Contains("ParticleCollisionEvent")){
                     data["particles"]=true;
                     data["curves"]=true;
                     data["particleApi"]=true;
+                    data["particleStep"]=Time.maximumParticleDeltaTime;
+                    ScriptedParticleModules(program);
+                    if(program.Contains("ParticleSystem+CollisionModule")||program.Contains("\"get_collision\"")||
+                        program.Contains("ParticlePhysicsExtensions")){
+                        data["particleContacts"]=true;
+                        data["sweeps"]=true;
+                    }
                     if(program.Contains("\"get_noise\"")||program.Contains("ParticleSystem+NoiseModule")){
                         data["turbulence"]=true;
                         foreach(var pair in disabledNoise)ParticleNoise(pair.emitter,pair.system);
@@ -459,7 +471,12 @@ namespace PolySpecs.Editor
             else if(renderer is MeshRenderer mr&&go.TryGetComponent<MeshFilter>(out var mf))
             {
                 n["kind"]="MeshRenderer";
-                if(!mf.sharedMesh&&Standalone){
+                if(views.Any(view=>view.Replaces(mr))){
+                    n["parts"]=new JArray();
+                    n["viewEffect"]=true;
+                    if(live)liveCarriers.Add(go.GetInstanceID());
+                }
+                else if(!mf.sharedMesh&&Standalone){
                     // A procedural author often assigns the mesh in Start.
                     var materials=mr.sharedMaterials;
                     var parts=new JArray();
@@ -492,7 +509,7 @@ namespace PolySpecs.Editor
             else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
             else if(go.TryGetComponent<ParticleSystem>(out var fx))Particles(n,fx,renderer as ParticleSystemRenderer,path);
             else if(renderer)report.Warn("PS114",path,renderer.GetType().Name+" has no visual binding.");
-            if(renderer is MeshRenderer||renderer is SkinnedMeshRenderer)assets.CaptureBlocks(n,renderer);
+            if(n["viewEffect"]==null&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))assets.CaptureBlocks(n,renderer);
             if(go.TryGetComponent<Grid>(out var grid)){
                 data["grid"]=true;
                 n["grid"]=new JObject{{"cellSize",V(grid.cellSize)},{"cellGap",V(grid.cellGap)},
@@ -772,7 +789,7 @@ namespace PolySpecs.Editor
             }
             if(ChoiceValue(value,path,depth) is JObject choiceValue)return choiceValue;
             if(JointValue(value) is JObject jointValue)return jointValue;
-            if(value is ParticleSystem.Particle||value is ParticleSystem.MinMaxCurve||value is ParticleSystem.MinMaxGradient)
+            if(value is ParticleSystem.Burst||value is ParticleSystem.Particle||value is ParticleSystem.MinMaxCurve||value is ParticleSystem.MinMaxGradient)
                 return ParticleValue(value);
             JToken Struct(params object[] fields)
             {
@@ -831,6 +848,7 @@ namespace PolySpecs.Editor
             }
             if(value.GetType().IsSerializable)
             {
+                foreach(var view in views)if(view.CaptureSettings(value,this,path) is JToken effect)return effect;
                 var fields=new JObject();
                 if(scripts.Serialized(value.GetType())){
                     fields["$type"]=TypeKey(value.GetType());

@@ -139,6 +139,7 @@ namespace PolySpecs.Editor
             entry["followCamera"]=volume&&volume.followCamera&&align&&camera&&!camera.orthographic;
             entry["followViewer"]=volume&&volume.followViewer;
             entry["origin"]=V(origin);entry["rotation"]=V(rotation);
+            if(Standalone)entry["maxDt"]=Time.maximumDeltaTime;
             entry["dt"]=FixedStep(Time.fixedDeltaTime,volume?(int?)volume.ticksPerSecond:null);
             entry["camera"]=camera?Id(camera.transform):0;
             entry["fov"]=camera?camera.fieldOfView:40f;
@@ -152,7 +153,7 @@ namespace PolySpecs.Editor
                 if(!sceneIndices.TryGetValue(scene,out var index))continue;
                 var entry=new JObject{{"index",index},{"path",scene.path}};
                 if(scene==first){
-                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","camera","fov","aspect","ortho","display"})
+                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display"})
                         if(data[key]!=null)entry[key]=data[key];
                 }else{
                     var volumes=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PolyVolume>())

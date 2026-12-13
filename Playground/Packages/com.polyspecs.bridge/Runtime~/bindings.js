@@ -675,6 +675,9 @@ function polyBindings(M,S) {
             return S.animation.call(type,name,x,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
+        if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args[0]);
+        if(type==='ParticlePhysicsExtensions')return S.particles.contacts.read(name,args);
+        if(type==='ParticleCollisionEvent')return copy(x[name.slice(4)]);
         if(type==='ParticleSystem'||type.startsWith('ParticleSystem+'))
             return S.particleApi?S.particleApi.call(type,name,target,x,args):S.particles.call(type,name,x,args);
         if(type.startsWith('U2D.Animation.Sprite')&&type!=='U2D.Animation.SpriteSkin')return S.libraries.call(type,name,x,args);
@@ -798,6 +801,7 @@ function polyBindings(M,S) {
         }
         if(S.affordances&&type.startsWith('XR.Interaction.Toolkit.AffordanceSystem.'))return S.affordances.call(type,name,x,args,param);
         if(S.readers&&type.startsWith('XR.Interaction.Toolkit.Inputs.Readers.'))return S.readers.call(type,name,x,args,generic);
+        if(S.comfort&&type.startsWith('XR.Interaction.Toolkit.Locomotion.Comfort.'))return S.comfort.call(type,name,x,a);
         if(S.locomotion&&(type==='Unity.XR.CoreUtils.XROrigin'||type.startsWith('XR.Interaction.Toolkit.Locomotion.')))
             return S.locomotion.call(type,name,x,args);
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
@@ -888,9 +892,14 @@ function polyBindings(M,S) {
             return M.scalar(name,args);
         }
         if(type==='Time'){
+            if(name==='set_maximumDeltaTime'||name==='set_maximumParticleDeltaTime'){
+                if(!Number.isFinite(a)||a<=0)throw Error('Time interval must be positive');
+                time[name.slice(4)]=Math.max(a,name==='set_maximumDeltaTime'?time.fixedDeltaTime:.001);return;
+            }
+            if(name==='get_fixedUnscaledDeltaTime')return time.fixedDeltaTime/Math.max(.0000001,time.timeScale);
             if(name==='set_fixedDeltaTime'){
                 if(!Number.isFinite(a)||a<=0)throw Error('fixedDeltaTime must be positive');
-                time.fixedDeltaTime=a;return;
+                time.fixedDeltaTime=a;time.maximumDeltaTime=Math.max(time.maximumDeltaTime,a);return;
             }
             if(name==='get_timeSinceLevelLoad')return time.time-(time.loadedAt||0);
             if(name==='set_timeScale'){time.timeScale=clamp(a,0,100);return}
@@ -1422,6 +1431,8 @@ function polyBindings(M,S) {
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='LineRenderer')return S.lines.add(n);
+                if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
+                if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);
                 if(generic.endsWith('Effector2D')||generic==='ConstantForce2D'){
                     if(generic==='ConstantForce2D'&&!n.body)call('GameObject','AddComponent',x,[],'Rigidbody2D');
                     return S.physics.planar.fields.attach(n,{type:generic});

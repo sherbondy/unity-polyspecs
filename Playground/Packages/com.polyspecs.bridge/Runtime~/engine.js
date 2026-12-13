@@ -6,7 +6,8 @@ function polyScene(doc,program,adapter={},native=null) {
     const M=polyMath();
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
-    const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0};
+    const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
+        maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0};
     const S={nodes,map,world,move,turn,active,hook,component,input,time,native,doc,adapter,
         v,v2,q,color,clamp:M.clamp,setLocalScale,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
@@ -312,7 +313,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$mixer!==undefined)return mixers[value.$mixer];
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
-        if(value.$particle||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
+        if(value.$particle||value.$burst||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
         if(value.$event)return {signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
         if(value.$action!==undefined)return S.actions.at(value.$action);
         if(value.$i64)return S.i64.make(value.$i64[0],value.$i64[1]);
@@ -597,6 +598,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.effectors2D)for(const entry of raw.effectors2D)physics.planar.fields.attach(n,entry);
         for(const data of raw.shapes||[])addShape(n,data);
         if(S.interaction)S.interaction.attach(n,raw);
+        if(raw.vignette&&S.comfort)S.comfort.attach(n,raw.vignette);
         if(S.locomotion)S.locomotion.attach(n,raw);
         if(S.rig)S.rig.attach(n,raw);
         if(S.actions)S.actions.attach(n,raw);
@@ -626,6 +628,7 @@ function polyScene(doc,program,adapter={},native=null) {
             invoke(script,'$after');
         });
         if(n.cameraRig)S.cinema.hydrate(n,remap);
+        if(n.fx&&!n.fx.graph)S.particles.contacts?.hydrate(n,remap);
         if(n.constraints)S.constraints.hydrate(n,remap);
         if(n.ikManager||n.ikSolver)S.ik.hydrate(n,remap);
         if(n.tilemap)S.tiles.hydrate(n.tilemap,remap);
@@ -633,6 +636,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.video)S.video.hydrate(n,remap);
         if(n.animator)S.animation.prepare(n.animator,remap);
         if(S.interaction)S.interaction.hydrate(n,remap);
+        if(n.vignette)S.comfort.hydrate(n,remap);
         if(S.locomotion)S.locomotion.hydrate(n,remap);
         if(n.responses)S.affordances.hydrate(n,remap);
         if(S.rig)S.rig.hydrate(n,remap);
@@ -804,6 +808,7 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const child of childNodes(n))dispose(child);
         for(const s of n.scripts){if(s.$running)invoke(s,'OnDisable');if(s.$awake)invoke(s,'OnDestroy');stopTasks(s);stopRoutines(s)}
         if(S.interaction)S.interaction.dispose(n);
+        if(n.vignette)S.comfort.dispose(n);
         if(S.locomotion)S.locomotion.dispose(n);
         if(n.responses)S.affordances.dispose(n);
         if(n.video)S.video.dispose(n.video);
@@ -965,8 +970,10 @@ function polyScene(doc,program,adapter={},native=null) {
         budget=workLimit;
         time.frameCount++;
         if(S.scenes)S.scenes.tick();
-        time.unscaledDeltaTime=Math.min(.1,dt);time.unscaledTime+=time.unscaledDeltaTime;time.realtimeSinceStartup+=dt;
-        time.deltaTime=time.timeScale*time.unscaledDeltaTime;time.time+=time.deltaTime;
+        // maximumDeltaTime bounds game time. XRI, UI and realtime waits
+        // still see the actual wall-clock frame, even while paused.
+        time.unscaledDeltaTime=dt;time.unscaledTime+=dt;time.realtimeSinceStartup+=dt;
+        time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
         // An inactive prefab may contain thousands of dormant behaviours.
@@ -1008,12 +1015,13 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!task.owner||active(task.owner.$node))task.fn();
         }
         tasks=tasks.filter(t=>!t.canceled);
-        accumulator=Math.min(accumulator+time.deltaTime,time.fixedDeltaTime*6);
+        const maxSteps=Math.min(64,Math.max(1,Math.floor(time.maximumDeltaTime/time.fixedDeltaTime+1e-6)));
+        accumulator=Math.min(accumulator+time.deltaTime,time.fixedDeltaTime*maxSteps);
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
         // and contact callbacks observe the fixed clock even on catch-up ticks.
         let catchup=0;
-        while(catchup++<7&&((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime)){
+        while(catchup++<=maxSteps&&((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime)){
             if(initialFixed)initialFixed=false;
             else {time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime}
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
@@ -1029,6 +1037,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
         phase('Update');
+        if(S.comfort)S.comfort.tick();
         resume('update');
         if(S.animation)S.animation.tick(false);
         if(S.tiles)S.tiles.tick();

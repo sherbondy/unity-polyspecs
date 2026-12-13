@@ -1,0 +1,39 @@
+.effect-plot{margin:1.45rem 0;border:1px solid var(--strong);border-radius:var(--round);background:var(--subtle);overflow:hidden;container-type:inline-size}
+.effect-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1rem;padding:1.1rem 1.25rem}
+.effect-settings label,.effect-readings span{display:block;font-size:.8rem;line-height:1.5;color:var(--dim)}
+.effect-settings select{display:block;cursor:pointer;width:100%;padding:.52rem .6rem;font:500 .88rem var(--font);color:var(--text);margin-top:.3rem;border:1px solid var(--strong);background:var(--paper);border-radius:.5rem}
+.effect-stage{color:#f5f6fa;background:radial-gradient(closest-side,#152135 1px,transparent 1.3px) 0 0/16px 16px,linear-gradient(160deg,#101727,#0a101b);border-block:1px solid #303748}
+.effect-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.effect-scenes>div{min-width:0;padding-top:.9rem}
+.effect-scenes>div:first-child{border-right:1px solid #303748}
+.effect-scenes svg{display:block;width:100%}
+.effect-scenes span{display:flex;align-items:center;gap:.52rem;font:500 .83rem var(--font);padding-left:1.15rem}
+.effect-scenes span::before{content:"";width:.55rem;height:.55rem;border-radius:2px;background:#b4beff}
+.effect-scenes>div+div span::before{background:#78edc8}
+.effect-angle{display:flex;align-items:center;gap:1rem;padding:.65rem 1.25rem;font:.83rem var(--font);border-top:1px solid #303748;background:#101723}
+.effect-angle input{flex:1;min-width:2rem;max-width:100%;min-height:1.7rem;accent-color:#ffea43;cursor:ew-resize}
+.effect-angle output{font:500 .8rem var(--mono);min-width:3em;text-align:right}
+.effect-readings{display:flex;justify-content:space-between;align-items:center;gap:.85rem;flex-wrap:wrap;margin:1.15rem 1.25rem .85rem}
+.effect-readings output{display:block;font:500 1rem/1.6 var(--mono);color:var(--text)}
+.effect-readings button{font:500 .84rem var(--font);color:var(--bg);background:var(--text);min-height:2.5rem;padding:.6rem 1rem;border-radius:.5rem;cursor:pointer}
+.effect-readings button:hover{opacity:.84}
+.effect-plot [data-caption]{font-size:.88rem;line-height:1.55;margin:.6rem 1.25rem 1rem;min-height:2.7em}
+.effect-plot details{margin:0;padding:.95rem 1.25rem;border:0;border-top:1px solid var(--bound);border-radius:0;background:var(--subtle);font-size:.85rem}
+.effect-plot details summary{cursor:pointer;font-weight:500}
+.effect-plot .table-wrap{margin:.9rem 0}
+.effect-plot table{font:400 .78rem var(--mono);white-space:nowrap}
+.effect-plot .peak td{background:var(--paper);color:var(--link)}
+@container (max-width:31rem){
+    .effect-settings{padding:.9rem;gap:.65rem}
+    .effect-settings select{font-size:.8rem;padding:.4rem .22rem;min-height:2.6rem}
+    .effect-scenes span{font-size:.75rem;padding-left:.8rem}
+    .effect-readings{margin:.75rem .9rem;gap:.6rem}
+    .effect-readings button{width:100%}
+    .effect-plot [data-caption]{margin:.5rem .9rem .85rem}
+    .effect-angle{padding:.4rem .9rem;gap:.6rem}
+    .effect-plot details{padding:.9rem}
+}
+@container (max-width:21rem){
+    .effect-settings{grid-template-columns:1fr}
+    .effect-readings output{font-size:.88rem}
+}

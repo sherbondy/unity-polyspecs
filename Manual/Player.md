@@ -58,7 +58,13 @@ Try a [radial Image](UI.md#animate-a-radial-control) on a world-space Canvas. Ch
 
 A new sprite outside the current snapshot, replacing a material texture or changing the active map keywords requires a new asset snapshot. The preview may briefly show **Receiving scene**. A texture edited in place may keep the same Unity reference. Use **Resync** to capture it again. The live path limits textures to 256 pixels. Verify fine normal details, blend order and size in the final standalone build.
 
-In the [13-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, nine updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprite state and native geometry. The test runs on one computer and does not measure Wi-Fi or device performance.
+### Preview motion and effects
+
+Change the size and rotation of a [mesh particle](Effects.md) in Play Mode. Clear the system and verify that the last batch disappears. The live player accepts up to 256 particle rows per system and uses the host’s current pose, mesh selection, velocity and color. Rebuild a development Lens from this release before sending three-axis data.
+
+On an [XRI vignette](Rig.md#control-a-vignette), hold the aperture constant and change the edge color. Then adjust the opening and end the effect. Unity runs the providers and sends the current appearance. The live player draws the annulus relative to the viewer.
+
+In the [20-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
 
 ## Enable XR text input
 

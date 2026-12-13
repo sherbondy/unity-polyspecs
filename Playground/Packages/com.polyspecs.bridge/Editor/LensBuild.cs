@@ -575,6 +575,8 @@ namespace PolySpecs.Editor
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
+                if(live||scene?.data["particleModels"]!=null)js.AppendLine(Source("particleModels.js"));
+                if(scene?.data["particleContacts"]!=null)js.AppendLine(Source("particleContacts.js"));
                 if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
             }
             ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),
@@ -624,7 +626,7 @@ namespace PolySpecs.Editor
             if(scene?.data["movement"]!=null)js.AppendLine(Source("movement.js"));
             if(live||scene?.data["morphs"]!=null)js.AppendLine(Source("morphs.js"));
             if(scene?.data["affordances"]!=null)js.AppendLine(Source("affordances.js"));
-            if(scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
+            if(live||scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
             if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));

@@ -1,0 +1,51 @@
+// Run only on the mounted, privately exported GemTrace companion project.
+// Persist numeric observations. No source paths, preview logs or assets.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+
+const [path,cycles='6']=process.argv.slice(2);
+assert(path&&Number.isInteger(+cycles)&&+cycles>=1&&+cycles<=50,'Pass a mounted Project directory and 1 to 50 cycles');
+const proof=JSON.parse(readFileSync('Validation/simulator/gem-swipe.json','utf8'));
+const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+assert(proof.signatureVerified&&proof.errors===0);
+assert.equal(proof.scriptSha256,hash(join(path,'Assets','Bridge.js')));
+assert.equal(proof.packageSha256,hash(join(path,'..','PolySpecs.spk')));
+const cli=fileURLToPath(new URL('./lens-preview.mjs',import.meta.url));
+function invoke(options){
+    return JSON.parse(execFileSync(process.execPath,[cli,path,'RunAndCollectLogsTool',JSON.stringify(options)],
+        {encoding:'utf8',timeout:92000,maxBuffer:8*1024*1024}));
+}
+const runs=[];
+for(let cycle=1;cycle<=+cycles;cycle++){
+    for(const previewName of ['Preview 1','Simulator']){
+        let result;
+        try{
+            result=invoke({previewName,mode:'refresh',maxWindowMs:45000,untilText:'blocks PASS'});
+            assert.equal(result.previewName,previewName);
+            assert.equal(result.status,'success');
+            assert(result.untilTextSeen&&!result.truncated&&!result.errorsCapped&&!result.printsCapped);
+            assert(!result.errors.some(line=>!line.startsWith('W ')));
+            assert.equal(result.deviceAppsSeen?.length||0,0);
+            const lines=result.prints.map(x=>x.split('[PolySpecs] ')[1]).filter(Boolean);
+            const backend=previewName==='Simulator'?'NDK':'portable';
+            assert(lines.some(l=>l.includes('ready | '+proof.objects+' objects')&&l.includes(proof.methods+' methods | '+backend)));
+            assert(!lines.some(x=>/FAULT|FAIL|Exception/.test(x)));
+            const matches=lines.map(x=>/^Hold (\d+) and refraction (\d+) effect frames PASS$/.exec(x)).filter(Boolean);
+            assert.equal(matches.length,1);
+            assert(lines.some(x=>/^Level select, 85 cells, ray swipe, move spent, peak \d+ blocks PASS$/.test(x)));
+            const holdFrames=Number(matches[0][1]),refractionFrames=Number(matches[0][2]);
+            assert(holdFrames>0&&refractionFrames>0);
+            runs.push({cycle,backend,holdFrames,refractionFrames});
+            console.log(cycle,backend,holdFrames,refractionFrames);
+        }finally{
+            if(previewName==='Simulator')invoke({mode:'close',previewName});
+        }
+    }
+}
+if(process.argv.includes('--write'))writeFileSync('Validation/gem-effects.json',JSON.stringify({
+    unity:proof.unity,runner:'Lens Studio Preview and Simulator',scriptSha256:proof.scriptSha256,
+    packageSha256:proof.packageSha256,cycles:+cycles,successfulSwipes:runs.length,runs},null,2)+'\n');

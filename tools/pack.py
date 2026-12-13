@@ -31,13 +31,15 @@ REQUIRED = {
               "Editor/LightCompiler.cs", "Editor/LightingCode.cs", "Runtime~/lights.js", "Runtime~/lightPass.js", "Runtime~/shadows.js", "Runtime~/turbulence.js",
               "Editor/PanelMaterials.cs", "Editor/PanelNodes.cs", "Editor/PanelShader.cs", "Editor/LensGraph.cs", "Runtime~/panelPass.js",
               "Runtime~/tileCollision.js", "Runtime~/contours.js", "Runtime~/composites.js", "Runtime~/tiles.js", "Runtime~/display.js", "Runtime~/spriteMasks.js",
-              "Runtime~/locomotion.js", "Runtime~/layout.js", "Runtime~/morphs.js", "Runtime~/video.js",
-              "Runtime~/forward.js", "Runtime~/materialOps.js", "Runtime~/canvasSpace.js", "Editor/SurfaceMaps.cs",
+              "Runtime~/locomotion.js", "Runtime~/comfort.js", "Runtime~/layout.js", "Runtime~/morphs.js", "Runtime~/video.js",
+              "Editor/ParticleCompiler.cs", "Editor/ParticleModules.cs", "Editor/ParticleGeometry.cs",
+              "Runtime~/particles.js", "Runtime~/particleApi.js", "Runtime~/particleModels.js", "Runtime~/particleContacts.js",
+              "Runtime~/canvasMasks.js", "Runtime~/choices.js", "Runtime~/pictures.js", "Runtime~/forward.js", "Runtime~/materialOps.js", "Runtime~/canvasSpace.js", "Editor/SurfaceMaps.cs",
               "Editor/SurfacePass.cs", "Editor/SurfaceUpdates.cs", "Editor/ForwardLighting.cs", "Editor/MaterialVariants.cs",
               "Screen~/SceneColor.screenTexture", "Screen~/SceneColor.screenTexture.meta",
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
-    "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs"],
+    "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
     "samples":["Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs","Editor/PortBuilder.cs","Runtime/PortCargo.cs","Runtime/PortShift.cs","Runtime/DuskRally.cs","Editor/RallyBuilder.cs"]
 }
 

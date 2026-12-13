@@ -1,0 +1,26 @@
+{
+  "label": "sheets",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sheets",
+  "packageSha256": "c64c8ac7c70800c865d41c0f7a0a94dad294a124c4bb431f3e821ccddfdb6fde",
+  "scriptSha256": "f0ddd92db71bfd1d2fcd13df33739e3388f1f1558599bd8bcfddf79618d2ccbd",
+  "packageBytes": 359576,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 0 meshes | 2 methods | NDK",
+    "Six billboard settings, 288 bakes and 3456 coordinates PASS",
+    "60 frames | 8 objects"
+  ]
+}

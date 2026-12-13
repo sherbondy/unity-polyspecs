@@ -1,0 +1,82 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Lens Studio Preview and Simulator",
+  "scriptSha256": "15ff39b02450a6b6278a2b5d3c2357fc93f56ee245f6f9527958ef28ae7784d3",
+  "packageSha256": "02439b6bf573c0e64b35c4b8161283887417c2357e77da4bd1a1771567358de2",
+  "cycles": 6,
+  "successfulSwipes": 12,
+  "runs": [
+    {
+      "cycle": 1,
+      "backend": "portable",
+      "holdFrames": 39,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 1,
+      "backend": "NDK",
+      "holdFrames": 38,
+      "refractionFrames": 96
+    },
+    {
+      "cycle": 2,
+      "backend": "portable",
+      "holdFrames": 39,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 2,
+      "backend": "NDK",
+      "holdFrames": 34,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 3,
+      "backend": "portable",
+      "holdFrames": 38,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 3,
+      "backend": "NDK",
+      "holdFrames": 39,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 4,
+      "backend": "portable",
+      "holdFrames": 39,
+      "refractionFrames": 102
+    },
+    {
+      "cycle": 4,
+      "backend": "NDK",
+      "holdFrames": 40,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 5,
+      "backend": "portable",
+      "holdFrames": 39,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 5,
+      "backend": "NDK",
+      "holdFrames": 39,
+      "refractionFrames": 78
+    },
+    {
+      "cycle": 6,
+      "backend": "portable",
+      "holdFrames": 40,
+      "refractionFrames": 96
+    },
+    {
+      "cycle": 6,
+      "backend": "NDK",
+      "holdFrames": 39,
+      "refractionFrames": 93
+    }
+  ]
+}

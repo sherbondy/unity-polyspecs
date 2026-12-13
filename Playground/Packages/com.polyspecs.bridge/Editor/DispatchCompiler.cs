@@ -38,6 +38,18 @@ namespace PolySpecs.Editor
                 if(types["$structs"]==null)types["$structs"]=new JObject();
                 types["$structs"][key]=true;
             }
+            // XRI calls the property on user-defined providers through
+            // ITunnelingVignetteProvider, including explicit implementations.
+            foreach(var contract in t.GetInterfaces()){
+                if(TypeKey(contract)!="XR.Interaction.Toolkit.Locomotion.Comfort.ITunnelingVignetteProvider")continue;
+                var map=t.GetInterfaceMap(contract);
+                for(int i=0;i<map.InterfaceMethods.Length;i++){
+                    if(map.InterfaceMethods[i].Name!="get_vignetteParameters"||
+                        !scripts.Contains(map.TargetMethods[i].DeclaringType.Assembly))continue;
+                    if(types["$vignette"]==null)types["$vignette"]=new JObject();
+                    types["$vignette"][key]=Id(map.TargetMethods[i]);
+                }
+            }
             if(types["$dispose"]!=null)RegisterDisposer(t);
             foreach(var slot in slots)Bind(t,slot.Key,(JObject)types["$dispatch"][slot.Value]);
             return true;

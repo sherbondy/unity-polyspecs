@@ -64,6 +64,38 @@ Use the XR Origin to move through the virtual world. The physical hands, head po
 
 A simulator cannot judge comfort or physical safety. For a first device session, keep the wearer stationary in a clear area. Start with teleportation. Verify scale and turning in a short session before using continuous motion. Check custom comfort masks, controller haptics, gaze, controller stabilizers and unsupported interaction filters separately.
 
+### Control a vignette
+
+Use XRI’s [Tunneling Vignette Controller](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/tunneling-vignette-controller.html) on the camera rig. Assign a locomotion provider and enable its entry. Keep **Override Default Parameters** off to use the controller settings. For a different aperture during continuous movement, turn on the override for that entry.
+
+To trigger the same effect during a scripted move, attach this component and assign the controller in the Inspector. Wire **Begin** and **End** to your travel events. Keep the same provider object for the entire move.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+
+public sealed class TravelMask : MonoBehaviour, ITunnelingVignetteProvider
+{
+    public TunnelingVignetteController controller;
+    public VignetteParameters settings = new VignetteParameters
+    {
+        apertureSize = 0.6f,
+        featheringEffect = 0.18f,
+        easeInTime = 0.12f,
+        easeOutDelayTime = 0.05f,
+        easeOutTime = 0.2f
+    };
+
+    public VignetteParameters vignetteParameters => settings;
+    public void Begin() => controller.BeginTunnelingVignette(this);
+    public void End() => controller.EndTunnelingVignette(this);
+}
+```
+
+The narrowest active opening wins. Change the blend color during the effect to check that the edge updates. Set `Time.timeScale` to zero during a fade and watch `controller.currentParameters.apertureSize`. The controller uses [elapsed time](https://docs.unity3d.com/6000.0/Documentation/Manual/time-handling-variations.html), so the fade continues. Set `easeInTimeLock` to finish narrowing before reopening after a short move.
+
+The Lens draws a feathered ring around the camera and suppresses the original XRI carrier. This approximation changes rendered pixels only. Check field of view and perceived comfort on glasses. A [72-frame replay](/reports/comfort.json) compared controller values and inspected the projected vertices through pauses, early release, overlapping requests and reversals. The [live test](Player.md#preview-motion-and-effects) also checks color, width and release.
+
 ## Inspect XR Hands
 
 The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](/reports/xr-hand-visualizer.json) with the [Gestures replay](/reports/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) record the user-observed improvement in the smaller mesh test. The full Gestures scene still needs performance work on glasses.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {polyScene} from '../tools/runtime.mjs';
+import {polyScene,polyGraphWarmup} from '../tools/runtime.mjs';
 
 function capture(params={},graph={}){
     const clip={texture:'sheet',seconds:.125,loop:true,delay:.25,gap:.125,
@@ -39,4 +39,64 @@ test('One-shot and older graph caches finish or loop without the new delay metad
     step(2);assert.equal(f.items.length,0);call('Reinit');step();assert.equal(f.count,3);
     const old=capture({delay:undefined,gap:undefined});
     old.step(8);assert.equal(old.f.count,3);
+});
+
+function atlasDoc(){
+    const textures={},textureInfo={},graphs={};
+    function add(id,width,height,loop=false,flow=null){
+        graphs[id]={clip:{texture:id,loop,flow}};
+        textureInfo[id]={width,height};textures[id]='encoded';
+        if(flow){textureInfo[flow]={width,height};textures[flow]='flow'}
+    }
+    return {doc:{graphs,textureInfo,textures},add};
+}
+test('Speculative effect decoding prioritizes small looping feedback and yields to foreground draws',()=>{
+    const {doc,add}=atlasDoc();
+    add('large',1024,1024);
+    add('pulse',220,240);
+    add('hold',248,384,true);
+    add('ripple',192,192,false,'motion');
+    doc.graphs.secondCopy={clip:{texture:'hold'}};
+    doc.graphs.missing={};
+    const pending=[],requested=[],seen=new Set();
+    const tick=polyGraphWarmup(doc,true,(id,done)=>{
+        pending.push(done);requested.push(id);seen.add(id);
+    },id=>seen.has(id));
+    assert.deepEqual(requested,[]);
+    assert(tick());
+    assert.deepEqual(requested,['hold']);
+    assert(tick());
+    assert.deepEqual(requested,['hold','pulse']);
+    tick();tick();
+    assert.equal(pending.length,2);
+    seen.add('ripple');
+    pending.shift()();
+    assert(tick());
+    assert.deepEqual(requested,['hold','pulse','motion']);
+    pending.shift()();
+    assert.equal(tick(),false);
+    assert.deepEqual(requested,['hold','pulse','motion','large']);
+    assert.equal(pending.length,2);
+});
+test('At most 6 MiB of RGBA base levels are prefetched. Refraction pairs are admitted atomically',()=>{
+    const {doc,add}=atlasDoc();
+    add('clouds',1024,1024);
+    add('paired',1024,768,true,'vectors');
+    add('far',1024,1024,true);
+    add('unknown',0,512);
+    const ids=[];
+    const step=polyGraphWarmup(doc,true,(id,done)=>{ids.push(id);done()},()=>false);
+    for(let i=0;i<12;i++)step();
+    assert.deepEqual(ids,['clouds']);
+    const test=atlasDoc();
+    test.add('paired',1024,768,true,'vectors');
+    const order=[];
+    const load=useBackdrop=>polyGraphWarmup(test.doc,useBackdrop,(id,done)=>{order.push(id);done()},()=>false);
+    const panels=load(true);
+    assert.equal(panels(),true);
+    assert.equal(panels(),false);
+    assert.deepEqual(order,['paired','vectors']);
+    order.length=0;
+    assert.equal(load(false)(),false);
+    assert.deepEqual(order,['paired']);
 });

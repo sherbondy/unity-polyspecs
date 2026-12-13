@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.13.0 · Particle motion and XRI comfort
+
+**When upgrading**, rebuild the standalone Lens and the Play to Lens host. Mesh particles can use a longer frame record. Game time now follows the exported maximum delta, while unscaled time reflects the elapsed frame. Check timed input and UI animations after a long frame.
+
+- [Inspect 288 billboard poses](Effects.md#compare-billboard-corners), throw a folded particle, edit bursts and read collision events from C#. The [Starter Assets scene](/reports/xr-confetti.json) now renders its two original mesh bursts and their overlapping ring-buffer lifetimes.
+- [Control an XRI vignette](Rig.md#control-a-vignette) with a locomotion source or an explicit provider. A 72-frame replay checks timing and projected geometry through a pause, reversal and overlapping requests.
+- [Watch live changes](Player.md#preview-motion-and-effects) to particle vertices, edge color and aperture. The Simulator acknowledged 20 updates and snapshots over loopback.
+- Small [planar effects](Projects.md#capture-effects) can begin decoding before their first draw. Verify cold starts, draw cost and the first interaction on SPECS. The new rendering paths have desktop coverage and still need a physical device check.
+
 ## 0.12.0 · Unity UI graphics and interaction
 
 **When upgrading**, rebuild both your standalone Lens and Play to Lens host. Sprite identities, image parameters and mask passes have changed. Recheck hit areas and keep the Lens Studio Text2D preset available for clipped labels.
