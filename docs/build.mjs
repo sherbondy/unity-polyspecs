@@ -1,0 +1,91 @@
+// Build public documentation only from the manual, public SDK packages,
+// reviewed screenshots and an explicit list of validation results.
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync,renameSync,lstatSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {build} from 'esbuild';
+import {runtimeSource} from '../tools/runtime.mjs';
+import {guideGroups} from './content.mjs';
+import {layout,mark,home,esc,pill,icon} from './design.mjs';
+import {manual,markdown,headings,code,bytes,table} from './render.mjs';
+import {poseExample,catalogPages,validation} from './catalog.mjs';
+
+const out='docs/dist';
+const read=path=>readFileSync(path,'utf8');
+const write=(path,body)=>{mkdirSync(dirname(join(out,path)),{recursive:true});writeFileSync(join(out,path),body)};
+function copy(source,path){
+    if(!lstatSync(source).isFile())throw Error('Expected a file: '+source);
+    mkdirSync(dirname(join(out,path)),{recursive:true});
+    copyFileSync(source,join(out,path));
+}
+if(existsSync(out)){
+    if(!lstatSync(out).isDirectory()||!(existsSync(out+'/index.html')||existsSync(out+'/downloads/packages.json')))throw Error('Unexpected docs/dist folder');
+    mkdirSync('.work/sites/previous',{recursive:true});
+    renameSync(out,'.work/sites/previous/'+Date.now());
+}
+execFileSync('python3',['tools/site-kit.py'],{stdio:'inherit'});
+const kit=JSON.parse(read(out+'/downloads/packages.json'));
+const paths=new Set(),search=[],seen=new Set(),images=new Set();
+function index(title,tag,url,detail=''){
+    if(seen.has(url))return;
+    seen.add(url);
+    search.push([title,tag,url,detail]);
+}
+function save(path,site){
+    if(paths.has(path)||!/^\/([a-z0-9-]+\/)*$/.test(path))throw Error('Invalid or duplicated route '+path);
+    paths.add(path);
+    for(const match of site.matchAll(/src="\/images\/([\w.-]+)"/g))images.add(match[1]);
+    write(path+'index.html',site);
+}
+const categories=Object.fromEntries(guideGroups.flatMap(([group,links])=>links.map(([url])=>[url,group])));
+function page(path,title,description,category,raw,wide=false){
+    if(!title||!description)throw Error('No page title or description for '+path);
+    const {body,toc}=headings(raw);
+    index(title,category,path,description);
+    for(const [id,heading] of toc)index(heading,title,path+'#'+id);
+    save(path,layout({path,title,description:description.slice(0,230),category,toc,body,wide}));
+}
+function downloads(){
+    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the seven editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
+    const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
+    return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
+}
+const title='PolySpecs · Build games for Snap SPECS in Unity';
+save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
+for(const [name,path] of Object.entries(manual)){
+    let {title,description,body}=markdown(read('Manual/'+name+'.md'));
+    if(path==='/install/')body=body.replace('</p>','</p>'+downloads());
+    if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/samples/','Browse samples')+'</div>');
+    page(path,title,description,categories[path],body);
+}
+catalogPages(page,index);
+const [vTitle,intro,body]=validation();
+page('/validation/',vTitle,intro,'Test results',body);
+const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
+    .replace('../tests/hand-visuals.test.mjs','/validation/').replace('../Manual/Hands.md','Hands.md')
+    .replace('../Manual/Player.md','Player.md').replace(/\]\((play-to-device(-local)?|live-hands)\.json\)/g,'](/reports/$1.json)');
+const device=markdown(deviceMD);
+page('/validation/device/',device.title,device.description,'Test results',device.body);
+const legal='PolySpecs code and original examples are provided under the MIT license. Platform tools, dependencies and trademarks keep their respective terms.';
+const licenses=[['PolySpecs','LICENSE'],['Three.js','node_modules/three/LICENSE'],['Geist','node_modules/@fontsource-variable/geist/LICENSE'],['Geist Mono','node_modules/@fontsource-variable/geist-mono/LICENSE']];
+for(const n of ['ws','noble-hashes','noble-ciphers'])licenses.push([n,'Playground/Packages/com.polyspecs.bridge/Tools~/'+n+'-LICENSE.txt']);
+page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
+    licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
+for(const name of images)copy('docs/public/images/'+name,'images/'+name);
+for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install']){
+    copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
+}
+for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
+write('assets/search.json',JSON.stringify(search));
+write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
+write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or return to the manual.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
+await build({entryPoints:['docs/web/guide.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+    external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
+    plugins:[{name:'reviewed-orbit',setup(ctx){
+        ctx.onResolve({filter:/^polyspecs:orbit$/},()=>({path:'example',namespace:'sample'}));
+        ctx.onLoad({filter:/.*/,namespace:'sample'},()=>{
+            const scene=read('Examples/orbit-foundry/scene.json'),methods=read('Examples/orbit-foundry/methods.js');
+            return {contents:runtimeSource+'\nconst doc='+scene+';\nconst methods='+methods+';\nexport {polyScene,polyDecode,doc,methods};',loader:'js'};
+        });
+    }}]});
+console.log('Generated',paths.size,'routes,',search.length,'search results,',images.size,'screenshots.');

@@ -115,7 +115,9 @@ namespace PolySpecs.Editor
                 {fontSize=size,fontStyle=FontStyle.Bold,normal={textColor=c},alignment=align};
             GUI.Label(new Rect(61,9,r.width-180,27),"PolySpecs",Style(20,Color.white));
             GUI.Label(new Rect(62,35,r.width-128,18),"UNITY    /    SNAP SPECS",Style(10,new Color(.68f,.74f,.95f)));
-            GUI.Label(new Rect(r.width-175,16,158,30),PlayToLens.Paired?"●  Live":PlayToLens.Enabled?"○  Pairing":"0.1   /   Preview",
+            string state=PlayToLens.MountedDevices>0?"●  SPECS":PlayToLens.DeviceCount>0?"○  Loading":
+                PlayToLens.PreviewCount>0?"●  Studio":PlayToLens.Paired?"●  Paired":PlayToLens.Enabled?"○  Pairing":"0.1   /   Preview";
+            GUI.Label(new Rect(r.width-175,16,158,30),state,
                 Style(11,PlayToLens.Enabled?Mint:new Color(.76f,.8f,.94f),TextAnchor.MiddleRight));
         }
         static void Heading(string text)
@@ -241,6 +243,8 @@ namespace PolySpecs.Editor
             EditorGUILayout.LabelField("SPECS",PlayToLens.DeviceCount+" connected · "+PlayToLens.MountedDevices+" showing this scene");
             if(PlayToLens.WiFi&&PlayToLens.Paired&&PlayToLens.PreviewCount>0&&PlayToLens.DeviceCount==0)
                 EditorGUILayout.HelpBox("Only Lens Studio is reporting a connection. Check the preview on the glasses.",MessageType.Warning);
+            if(PlayToLens.Paired&&!Application.isPlaying)
+                EditorGUILayout.HelpBox("Edit Mode mirrors scene changes. Enter Play Mode to run the game and apply input.",MessageType.Info);
             EditorGUILayout.LabelField("Scene snapshots",PlayToLens.Epoch.ToString());
             EditorGUILayout.LabelField("Frame updates",PlayToLens.Sequence.ToString());
             EditorGUILayout.LabelField("Input events",PlayToLens.Inputs.ToString());

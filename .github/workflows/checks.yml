@@ -24,7 +24,8 @@ jobs:
       - run: npm test
       - run: node tools/bundle-relay.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Tools~
-      - run: python3 tools/pack.py
+      - run: npm run build:docs
+      - run: npm run check:docs
       - run: cd Builds/Unity && sha256sum -c SHA256SUMS
       - run: cmake -S Playground/Packages/com.polyspecs.bridge/Native~ -B .work/native
       - run: cmake --build .work/native

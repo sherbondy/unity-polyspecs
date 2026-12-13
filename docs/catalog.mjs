@@ -1,0 +1,198 @@
+import {apiGroups,apiPath,bindings,catalog,hooks,diagnosticIds} from './reference.mjs';
+import {samples} from './content.mjs';
+import {fixes} from './diagnostics.mjs';
+import {esc,icon,figure,samplePath,sampleTile,resultsFilter,pill} from './design.mjs';
+import {copyText,table,keySlug,code,format,bytes} from './render.mjs';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const data=name=>JSON.parse(readFileSync('Validation/'+name+'.json','utf8'));
+const projects=data('projects.lock'),survey=data('survey'),scenes=data('scenes'),reports=data('arcade');
+export const poseExample=`using PolySpecs;
+using UnityEngine;
+
+public class TipMarker : MonoBehaviour
+{
+    public Transform marker;
+
+    void Update()
+    {
+        bool visible = SpecsHands.TryGetPose(
+            SpatialSource.Right,
+            HandJoint.IndexTip, out Pose tip);
+
+        marker.gameObject.SetActive(visible);
+        if (visible) marker.position = tip.position;
+    }
+}`;
+const examples={
+    SpecsHands:poseExample,
+    LensBridge:`// In Update, send only when the score changes.
+LensBridge.Send("game.score", score.ToString());
+string state = LensBridge.Read("panel.state", "closed");`,
+    SpecsSurface:`if (SpecsSurface.Available)
+{
+    marker.position = SpecsSurface.Point;
+}`,
+    SpecsInput:`if (SpecsInput.Down)
+{
+    StartRound();
+}`,
+    PlayToLens:`// Editor code, with the PolySpecs.Editor assembly.
+PlayToLens.Start();
+var report = PlayToLens.BuildHost("Builds/PrivateHost");
+// Play here. When finished, invalidate local credentials.
+PlayToLens.RotateKeys();`,
+    SpecsPointerVisual:`// Assign a SpecsPointerVisual from the rig.
+pointer.showFingertips = true;
+pointer.showRing = true;
+pointer.showBeam = true;
+pointer.idleDepth = 2.15f;`,
+    SpecsHandVisual:`// Separate estimated joints from measured markers.
+skeleton.showBones = true;
+skeleton.showJoints = true;
+skeleton.showEstimates = false;`,
+    SpecsInteractor:`if (interactor.TryGetAimPoint(out Vector3 point))
+{
+    cursor.position = point;
+}`,
+    SpatialInput:`var right = SpatialInput.Get(SpatialSource.Right);
+if (right.Tracked && !right.Canceled)
+{
+    cursor.position = right.Point;
+}`
+};
+const cross=[
+    [['PlayToLens','PlayInput','LiveTransport'],'/play/','Pair a development Lens'],
+    [['BuildReport','BuildMode','BuildOptions','Issue','LensBuild','PolyIgnore','PolySpecsWindow'],'/build/','Build and verify a Lens'],
+    [['SpecsCanvas','SpecsUIFeedback','SpecsPokeDriver'],'/ui/','Set up poke and Unity UI'],
+    [['LensBridge','SpecsSurface'],'/interop/','Connect a Lens extension'],
+    [['PolyVolume','SpecsInput'],'/author/','Build a spatial scene']
+];
+const usage=n=>cross.find(([names])=>names.includes(n))?.slice(1)||['/hands/','Set up hands and interaction'];
+const heading=(title,summary)=>`<h1>${esc(title)}</h1><p>${esc(summary)}</p>`;
+const members=catalog.types.reduce((sum,t)=>sum+t.members.length,0);
+const inlineList=list=>`<div class="related">${list.map(([path,label])=>`<a href="${path}">${esc(label)}</a>`).join('')}</div>`;
+const byTitle=(a,b)=>a[0].localeCompare(b[0]);
+const groups=Object.entries(bindings).sort(byTitle);
+const typeLabel=t=>t.example?'Sample':t.editor?'Editor':t.assembly.includes('.XR')?'XR':'Runtime';
+
+export function catalogPages(page,index){
+    assert.equal(apiGroups.flatMap(([,list])=>list).length,catalog.types.length);
+    assert.deepEqual(Object.keys(fixes).sort(),diagnosticIds);
+    const apiTitle='C# API reference';
+    const apiSummary=`Explore ${catalog.types.length} public types and ${members} declared members in the bridge, XR tools and sample assemblies. Signatures come from the compiled Unity packages.`;
+    page('/api/',apiTitle,apiSummary,'Overview',heading(apiTitle,apiSummary)+
+        `<p>For calls into Unity and XRI, see the <a href="/bindings/">standalone binding list</a>. Editor helpers run on the authoring machine.</p>`+
+        resultsFilter('Find a type or member', ['Runtime','XR','Editor','Sample'])+
+        apiGroups.map(([family,types])=>`<section data-group><h2>${family}</h2><div class="directory">${types.map(t=>
+            `<a href="${apiPath(t.name)}" data-kind="${typeLabel(t)}" data-item="${esc([t.name,t.ns,t.assembly,t.description,...t.members.map(m=>m.name)].join(' '))}">
+            <span><code>${t.name}</code><small>${t.family}</small></span><p>${esc(t.description)}</p></a>`).join('')}</div></section>`).join(''));
+    for(const [family,types] of apiGroups)for(const t of types){
+        const link=apiPath(t.name),base=[t.baseType,...t.interfaces].filter(Boolean);
+        const example=examples[t.name],members=t.members.slice();
+        if(t.family==='enum')members.sort((a,b)=>Number(a.signature.split('=')[1])-Number(b.signature.split('=')[1]));
+        const details=[['Namespace',t.ns],['Assembly',t.assembly],['Declaration',t.family+(base.length?' · '+base.join(', '):'')]];
+        let body=heading(t.name,t.description)+`<dl class="attributes">${details.map(([k,v])=>`<div><dt>${k}</dt><dd><code>${esc(v)}</code></dd></div>`).join('')}</dl>`;
+        if(t.editor)body+='<p class="note">Use this type in Editor code. Keep it out of runtime scripts compiled into a standalone Lens.</p>';
+        if(example)body+='<h2>Example</h2>'+code(example);
+        const kinds=new Map();
+        for(const m of members){
+            const key=({Property:'Properties',Constant:'Constants',Method:'Methods',Value:'Values',Field:'Fields',Event:'Events',Constructor:'Constructors'})[m.kind]||m.kind;
+            if(!kinds.has(key))kinds.set(key,[]);
+            kinds.get(key).push(m);
+        }
+        if(!members.length)body+='<p>This component has no additional public members. Configure it on its GameObject in the Inspector.</p>';
+        if(t.keys.length)body+=`<p>“Bound” marks an entry by name in the <a href="/bindings/#${keySlug(t.ns+'.'+t.name)}">standalone call list</a>. Check overloads with Analyze. Serialized fields and translated script methods can also work without a named binding.</p>`;
+        if(members.length>=10)body+=resultsFilter('Filter '+t.name+' members');
+        for(const [name,list] of kinds){
+            body+=`<section data-group><h2>${esc(name)}</h2>${list.map(m=>{
+                index(t.name+'.'+m.name,t.name+' · '+m.kind,link+'#'+m.id,m.signature+' '+m.note);
+                const ref=m.mapped.length?'<span class="badge">Bound</span>':'';
+                return `<div class="member" id="${esc(m.id)}" data-item="${esc(m.signature+' '+m.note)}">
+                <div class="member-name"><a href="#${esc(m.id)}">${esc(m.name)}</a>${ref}${copyText(m.name,m.signature,'Copy signature')}</div>
+                <code class="signature">${esc(m.signature)}</code>${m.note?`<p>${esc(m.note)}</p>`:''}</div>`;
+            }).join('')}</section>`;
+        }
+        const refs=samples.filter(s=>s.type===t.name||s.api.includes(t.name)).map(s=>[samplePath(s),s.name]);
+        if(!t.example)refs.unshift(usage(t.name));
+        if(!refs.length)refs.push(['/samples/','Sample projects']);
+        body+='<h2>See also</h2>'+inlineList(refs);
+        page(link,t.name,t.description,family,body);
+    }
+    const support='Standalone Unity bindings';
+    const intent='Search the method and accessor names recognized by the standalone compiler. A name can have unsupported overloads or different runtime behavior. Analyze your scene before relying on a call.';
+    page('/bindings/',support,intent,'Reference',heading(support,intent)+
+        `<p>The list covers ${groups.length} binding groups. <code>get_</code> and <code>set_</code> are property accessors. Some UnityEngine prefixes are omitted. Compiled C# in your own project follows a separate translation path.</p>
+        <h2>Unity messages</h2><div class="words">${hooks.map(k=>`<code>${esc(k)}</code>`).join('')}</div>
+        <h2>Types and methods</h2>${resultsFilter('Filter by type, namespace or method')}`+
+        groups.map(([name,keys])=>{
+            const id=keySlug(name),list=keys.split(' ').filter(Boolean);
+            index(name,'Unity binding','/bindings/#'+id,keys.replaceAll('_',' '));
+            return `<section class="binding" id="${id}" data-item="${esc(name+' '+keys)}"><a href="#${id}"><code>${esc(name)}</code></a><div class="words">${list.map(k=>`<code>${esc(k)}</code>`).join('')}</div></section>`;
+        }).join(''));
+    const diags='Build diagnostics';
+    const diagIntro='Select a code in Unity’s Diagnostics tab to find the affected object. The build report includes the severity and the exact context. Start with the first error, then run Analyze again.';
+    page('/diagnostics/',diags,diagIntro,'Shipping',heading(diags,diagIntro)+resultsFilter('Search a code or remedy')+
+        ['Scene setup','Assets and rendering','Scripts and bindings','Build and transport','XR, input and UI'].map((name,i)=>{
+            const codes=diagnosticIds.filter(code=>Number(code[2])===i);
+            return `<section data-group><h2>${name}</h2>${codes.map(k=>{
+                index(k,'Diagnostic · '+name,'/diagnostics/#'+k,fixes[k]);
+                return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
+            }).join('')}</section>`;
+        }).join(''));
+    const sl='Sample projects',intro='Seven editable games and interaction tests. Install the samples package, then choose a scene from Tools / PolySpecs / Samples.';
+    page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/install/','Get the samples','primary')}<a href="/start/">Run your first Lens</a></div>`+
+        resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
+        `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
+    for(const s of samples){
+        const report=reports.find(r=>r.slug===s.slug);
+        assert.ok(report?.signatureVerified,s.name);
+        const body=heading(s.name,s.intro)+
+            `<div class="actions">${pill('/install/','Install samples','primary')}<a href="${apiPath(s.type)}">${s.type} API</a></div>`+
+            figure(s.lens,s.name+' in Lens Studio Preview.')+
+            `<h2>Open in Unity</h2><p>Save your active scene. Choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong>. Inspect the generated hierarchy and enter Play Mode.</p>`+
+            figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
+            `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.extra?figure(s.extra,s.caption):'')+
+            `<h2>How it works</h2><p>${esc(s.code)}</p><p>${esc(s.experiment)}</p>`+
+            `<h2>Build evidence</h2><p>The recorded standalone package passed the signature and size checks. Actual size varies with settings and the Lens Studio version.</p>`+
+            table(['SPK size','Objects','Triangles','Methods'],[[bytes(report.packageBytes),report.objects,format(report.triangles),report.methods]])+
+            `<p>${['orbit-foundry','lantern-trail'].includes(s.slug)?'This game has run on physical glasses. See the <a href="/validation/device/">device observations</a>.':'Device playthroughs are still to be verified for this sample.'} <a href="/validation/">Review the results</a>.</p>`+
+            '<h2>Related APIs</h2>'+inlineList(s.api.map(k=>[apiPath(k),k]).concat([[s.related,'Read the guide']]));
+        page(samplePath(s),s.name,s.summary,s.focus,body);
+    }
+}
+export function validation(){
+    const mode=data('play-mode'),stats=data('matrix').totals,raw=data('raw').totals,examples=data('behaviours').summary;
+    const results=[
+        ['SDK installation','3 local packages','Rebuilt Orbit Foundry in a second Unity project from the public kit. Verified a 320,128-byte SPK. Lens Studio ran 60 frames with no warnings or errors.'],
+        ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
+        ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
+        ['Physical live session','Orbit Foundry, 3/3 in three grabs','The wearer reported responsive pointers and planet motion after local rendering. No instrumented latency figure.'],
+        ['Synthetic motion','64 alternating poses','Lens Studio rendered fingertip and beam positions before a server response. Separate camera-space tests exercised 32 frames.'],
+        ['Hand shapes','6,400 comparisons','No decision differences in 256 synthetic hand frames with the tested calibration.'],
+        ['Collisions','1,440 rays and 1,048 contacts','Matching decisions on sampled geometry. Dynamics can still diverge.'],
+        ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
+        ['Skinning','8,925 vertices','A six-joint fixture sampled over 25 poses and compared to Unity BakeMesh.']
+    ];
+    const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
+    const body=heading(h,summary)+
+        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and <a href="/reports/kit-install.json">installation test results</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. Each ran for 60 scripted frames in the portable runtime. Lens Studio runs use a separate simulator binary. The package signature verifies integrity, and each test applies only to that build.</p>`+
+        table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+
+        `<p><a href="/reports/arcade.json">Download the recorded sizes and SHA-256 hashes</a>.</p>
+        <h2>Upstream comparisons</h2><p>We surveyed ${survey.length} pinned repositories and indexed ${format(scenes.length)} serialized scenes. We selected a subset for isolated tests. No complete upstream game is certified by these tests.</p>`+
+        table(['Test','Scale','What ran'],[
+            ['Numeric fixtures',stats.fixtures+' from '+stats.projects+' projects','Serialized transforms, built-in geometry and physics values, assembled in isolation.'],
+            ['Data-only scenes',raw.fixtures+' from '+raw.projects+' projects','Restricted scenes with replacement materials and no application logic.'],
+            ['C# behaviours',examples.matched+' from '+examples.projects+' projects','Selected unmodified files. Public fields and trajectories were compared over '+examples.frames+' frames and '+examples.fixedSteps+' fixed steps.']
+        ])+
+        `<h2>Source inventory</h2><p>Use these pinned sources to reproduce the survey. Counts describe indexed files only. Each project retains its own license.</p>${resultsFilter('Filter by project or publisher')}<div class="sources">`+
+        survey.map(s=>{
+            assert.equal(s.revision,projects[s.project]);
+            const count=scenes.filter(x=>x.project===s.project).length;
+            return `<a href="https://github.com/${s.project}/tree/${s.revision}" data-item="${esc(s.project)}"><span>${esc(s.project)}</span><small>${count} ${count===1?'scene':'scenes'} · ${s.revision.slice(0,7)}</small></a>`;
+        }).join('')+'</div>';
+    return [h,summary,body];
+}

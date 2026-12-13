@@ -1,0 +1,26 @@
+{
+  "label": "kit-install",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "ba3fe1808249b04e1e036e515631c3dcf87a3ce73c4fb6c525171379c8be150c",
+  "scriptSha256": "f268c9ca884d6662d2503f5249a714e18f2eca569a88578a486fab7487c0a6fe",
+  "packageBytes": 320128,
+  "signatureVerified": true,
+  "meshCount": 27,
+  "triangles": 5384,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 174,
+  "scripts": 5,
+  "methods": 24,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Orbit Foundry ready | 174 objects | 19 meshes | 24 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent",
+    "60 frames | 174 objects"
+  ]
+}

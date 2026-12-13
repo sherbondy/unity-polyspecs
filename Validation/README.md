@@ -10,8 +10,10 @@ This directory separates measured tests from compatibility estimates. Results us
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry from three local 0.1.0 tarballs in a separate project. A verified 320,128-byte SPK and 60 Lens Studio frames | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
 | [Physical live game](play-to-device.json) | Orbit Foundry win and reset | One WSS tunnel run, user reported lag on the original pointers |
+| [Updated player on SPECS](play-to-device-local.json) | 3/3 with three grabs, paths toggled, both pointers and planet reported responsive | One physical session over WSS with local hand drawing |
 | [Local hand presentation](live-hands.json) | 64 alternating tip and ray positions, then tracking loss | Injected motion in Studio. No physical latency measurement. |
 | [Moving head](simulator/world-hands.json) | Both hands, 32 frames, under 0.1 mm round-trip error | Injected local poses in the simulator. No sensor accuracy claim. |
 | [Curl and orientation](hand-shapes.json) | 6,400 values across 256 hand frames, zero decision differences | Synthetic poses, configured calibration and thresholds |

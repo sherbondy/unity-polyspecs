@@ -1,0 +1,3227 @@
+{
+  "unity": "6000.2.6f2",
+  "types": [
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "Fingers",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "All",
+          "kind": "Value",
+          "signature": "All = 31"
+        },
+        {
+          "name": "Index",
+          "kind": "Value",
+          "signature": "Index = 2"
+        },
+        {
+          "name": "Little",
+          "kind": "Value",
+          "signature": "Little = 16"
+        },
+        {
+          "name": "Middle",
+          "kind": "Value",
+          "signature": "Middle = 4"
+        },
+        {
+          "name": "None",
+          "kind": "Value",
+          "signature": "None = 0"
+        },
+        {
+          "name": "Ring",
+          "kind": "Value",
+          "signature": "Ring = 8"
+        },
+        {
+          "name": "Thumb",
+          "kind": "Value",
+          "signature": "Thumb = 1"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "HandJoint",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "IndexDistal",
+          "kind": "Value",
+          "signature": "IndexDistal = 9"
+        },
+        {
+          "name": "IndexIntermediate",
+          "kind": "Value",
+          "signature": "IndexIntermediate = 8"
+        },
+        {
+          "name": "IndexMetacarpal",
+          "kind": "Value",
+          "signature": "IndexMetacarpal = 6"
+        },
+        {
+          "name": "IndexProximal",
+          "kind": "Value",
+          "signature": "IndexProximal = 7"
+        },
+        {
+          "name": "IndexTip",
+          "kind": "Value",
+          "signature": "IndexTip = 10"
+        },
+        {
+          "name": "LittleDistal",
+          "kind": "Value",
+          "signature": "LittleDistal = 24"
+        },
+        {
+          "name": "LittleIntermediate",
+          "kind": "Value",
+          "signature": "LittleIntermediate = 23"
+        },
+        {
+          "name": "LittleMetacarpal",
+          "kind": "Value",
+          "signature": "LittleMetacarpal = 21"
+        },
+        {
+          "name": "LittleProximal",
+          "kind": "Value",
+          "signature": "LittleProximal = 22"
+        },
+        {
+          "name": "LittleTip",
+          "kind": "Value",
+          "signature": "LittleTip = 25"
+        },
+        {
+          "name": "MiddleDistal",
+          "kind": "Value",
+          "signature": "MiddleDistal = 14"
+        },
+        {
+          "name": "MiddleIntermediate",
+          "kind": "Value",
+          "signature": "MiddleIntermediate = 13"
+        },
+        {
+          "name": "MiddleMetacarpal",
+          "kind": "Value",
+          "signature": "MiddleMetacarpal = 11"
+        },
+        {
+          "name": "MiddleProximal",
+          "kind": "Value",
+          "signature": "MiddleProximal = 12"
+        },
+        {
+          "name": "MiddleTip",
+          "kind": "Value",
+          "signature": "MiddleTip = 15"
+        },
+        {
+          "name": "Palm",
+          "kind": "Value",
+          "signature": "Palm = 1"
+        },
+        {
+          "name": "RingDistal",
+          "kind": "Value",
+          "signature": "RingDistal = 19"
+        },
+        {
+          "name": "RingIntermediate",
+          "kind": "Value",
+          "signature": "RingIntermediate = 18"
+        },
+        {
+          "name": "RingMetacarpal",
+          "kind": "Value",
+          "signature": "RingMetacarpal = 16"
+        },
+        {
+          "name": "RingProximal",
+          "kind": "Value",
+          "signature": "RingProximal = 17"
+        },
+        {
+          "name": "RingTip",
+          "kind": "Value",
+          "signature": "RingTip = 20"
+        },
+        {
+          "name": "ThumbDistal",
+          "kind": "Value",
+          "signature": "ThumbDistal = 4"
+        },
+        {
+          "name": "ThumbMetacarpal",
+          "kind": "Value",
+          "signature": "ThumbMetacarpal = 2"
+        },
+        {
+          "name": "ThumbProximal",
+          "kind": "Value",
+          "signature": "ThumbProximal = 3"
+        },
+        {
+          "name": "ThumbTip",
+          "kind": "Value",
+          "signature": "ThumbTip = 5"
+        },
+        {
+          "name": "Wrist",
+          "kind": "Value",
+          "signature": "Wrist = 0"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "LensBridge",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "OnSend",
+          "kind": "Event",
+          "signature": "static event Action<string, string> OnSend"
+        },
+        {
+          "name": "Read",
+          "kind": "Method",
+          "signature": "static string Read(string topic, string fallback = \"\")"
+        },
+        {
+          "name": "Receive",
+          "kind": "Method",
+          "signature": "static void Receive(string topic, string payload)"
+        },
+        {
+          "name": "Send",
+          "kind": "Method",
+          "signature": "static void Send(string topic, string payload)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "PlayInput",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "BeforeUpdate",
+          "kind": "Property",
+          "signature": "Action BeforeUpdate { get; set; }"
+        },
+        {
+          "name": "ResetOnDisable",
+          "kind": "Property",
+          "signature": "bool ResetOnDisable { get; set; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "PolyIgnore",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": []
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "PolyVolume",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Recenter",
+          "kind": "Method",
+          "signature": "void Recenter()"
+        },
+        {
+          "name": "alignCamera",
+          "kind": "Field",
+          "signature": "bool alignCamera",
+          "tip": "Orient the scene relative to the main Unity camera at load time."
+        },
+        {
+          "name": "centimetersPerUnit",
+          "kind": "Field",
+          "signature": "float centimetersPerUnit",
+          "tip": "Centimeters per Unity world unit. Reduce to fit a large scene into a tabletop volume."
+        },
+        {
+          "name": "followCamera",
+          "kind": "Field",
+          "signature": "bool followCamera",
+          "tip": "Apply movement of the Unity perspective camera to the content, including during Play to Lens."
+        },
+        {
+          "name": "followViewer",
+          "kind": "Field",
+          "signature": "bool followViewer",
+          "tip": "Keep the entire volume relative to the viewer. Leave off for world-locked placement."
+        },
+        {
+          "name": "offset",
+          "kind": "Field",
+          "signature": "Vector3 offset",
+          "tip": "Translate the volume in viewer-relative meters, +Z away from the user."
+        },
+        {
+          "name": "textureLimit",
+          "kind": "Field",
+          "signature": "int textureLimit",
+          "tip": "Farthest dimension in pixels, before PNG encoding."
+        },
+        {
+          "name": "ticksPerSecond",
+          "kind": "Field",
+          "signature": "int ticksPerSecond",
+          "tip": "Fixed update frequency for the portable simulation."
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpatialInput",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Cancel",
+          "kind": "Method",
+          "signature": "static void Cancel(SpatialSource source)"
+        },
+        {
+          "name": "Get",
+          "kind": "Method",
+          "signature": "static SpatialPointer Get(SpatialSource source)"
+        },
+        {
+          "name": "Reset",
+          "kind": "Method",
+          "signature": "static void Reset()"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "static void Submit(SpatialSource source, SpatialMode mode, Vector2 viewport, Ray ray, Vector3 point, Quaternion rotation, GameObject target, bool held, float strength)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpatialMode",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Direct",
+          "kind": "Value",
+          "signature": "Direct = 2"
+        },
+        {
+          "name": "Poke",
+          "kind": "Value",
+          "signature": "Poke = 3"
+        },
+        {
+          "name": "Ray",
+          "kind": "Value",
+          "signature": "Ray = 1"
+        },
+        {
+          "name": "Touch",
+          "kind": "Value",
+          "signature": "Touch = 0"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpatialPointer",
+      "family": "struct",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Canceled",
+          "kind": "Field",
+          "signature": "readonly bool Canceled"
+        },
+        {
+          "name": "Captured",
+          "kind": "Field",
+          "signature": "readonly GameObject Captured"
+        },
+        {
+          "name": "Down",
+          "kind": "Field",
+          "signature": "readonly bool Down"
+        },
+        {
+          "name": "Held",
+          "kind": "Field",
+          "signature": "readonly bool Held"
+        },
+        {
+          "name": "Mode",
+          "kind": "Field",
+          "signature": "readonly SpatialMode Mode"
+        },
+        {
+          "name": "Point",
+          "kind": "Field",
+          "signature": "readonly Vector3 Point"
+        },
+        {
+          "name": "Ray",
+          "kind": "Field",
+          "signature": "readonly Ray Ray"
+        },
+        {
+          "name": "Rotation",
+          "kind": "Field",
+          "signature": "readonly Quaternion Rotation"
+        },
+        {
+          "name": "Source",
+          "kind": "Field",
+          "signature": "readonly SpatialSource Source"
+        },
+        {
+          "name": "Strength",
+          "kind": "Field",
+          "signature": "readonly float Strength"
+        },
+        {
+          "name": "Target",
+          "kind": "Field",
+          "signature": "readonly GameObject Target"
+        },
+        {
+          "name": "Tracked",
+          "kind": "Field",
+          "signature": "readonly bool Tracked"
+        },
+        {
+          "name": "TryProject",
+          "kind": "Method",
+          "signature": "bool TryProject(Vector3 origin, Vector3 normal, out Vector3 point)"
+        },
+        {
+          "name": "Up",
+          "kind": "Field",
+          "signature": "readonly bool Up"
+        },
+        {
+          "name": "Viewport",
+          "kind": "Field",
+          "signature": "readonly Vector2 Viewport"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpatialSource",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Left",
+          "kind": "Value",
+          "signature": "Left = 1"
+        },
+        {
+          "name": "Right",
+          "kind": "Value",
+          "signature": "Right = 2"
+        },
+        {
+          "name": "Touch",
+          "kind": "Value",
+          "signature": "Touch = 0"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpecsHands",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "AllJoints",
+          "kind": "Constant",
+          "signature": "const uint AllJoints = 67108863"
+        },
+        {
+          "name": "Curl",
+          "kind": "Method",
+          "signature": "static float Curl(SpatialSource source, Fingers finger)"
+        },
+        {
+          "name": "Flexion",
+          "kind": "Method",
+          "signature": "static float Flexion(SpatialSource source, Fingers finger)"
+        },
+        {
+          "name": "IsEstimated",
+          "kind": "Method",
+          "signature": "static bool IsEstimated(SpatialSource source, HandJoint joint)"
+        },
+        {
+          "name": "IsTracked",
+          "kind": "Method",
+          "signature": "static bool IsTracked(SpatialSource source)"
+        },
+        {
+          "name": "JointCount",
+          "kind": "Constant",
+          "signature": "const int JointCount = 26"
+        },
+        {
+          "name": "Lost",
+          "kind": "Method",
+          "signature": "static void Lost(SpatialSource source)"
+        },
+        {
+          "name": "Matches",
+          "kind": "Method",
+          "signature": "static bool Matches(SpatialSource source, Fingers extended, Fingers curled, float minPinch = 0f, float maxPinch = 1f, float tolerance = 0.3f)"
+        },
+        {
+          "name": "Matches",
+          "kind": "Method",
+          "signature": "static bool Matches(SpatialSource source, Fingers extended, Fingers curled, float minPinch, float maxPinch, float tolerance, bool includeKnuckles)"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "static void Submit(SpatialSource source, Pose[] poses, uint validMask = 67108863, uint estimatedMask = 0)"
+        },
+        {
+          "name": "TryGetPose",
+          "kind": "Method",
+          "signature": "static bool TryGetPose(SpatialSource source, HandJoint joint, out Pose pose)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpecsInput",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Disconnect",
+          "kind": "Method",
+          "signature": "static void Disconnect()"
+        },
+        {
+          "name": "Down",
+          "kind": "Property",
+          "signature": "static bool Down { get; }"
+        },
+        {
+          "name": "Held",
+          "kind": "Property",
+          "signature": "static bool Held { get; }"
+        },
+        {
+          "name": "Move",
+          "kind": "Property",
+          "signature": "static Vector2 Move { get; }"
+        },
+        {
+          "name": "Pointer",
+          "kind": "Property",
+          "signature": "static Vector2 Pointer { get; }"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "static void Submit(Vector2 viewport, bool active)"
+        },
+        {
+          "name": "Up",
+          "kind": "Property",
+          "signature": "static bool Up { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "SpecsSurface",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Available",
+          "kind": "Property",
+          "signature": "static bool Available { get; }"
+        },
+        {
+          "name": "Clear",
+          "kind": "Method",
+          "signature": "static void Clear()"
+        },
+        {
+          "name": "Normal",
+          "kind": "Property",
+          "signature": "static Vector3 Normal { get; }"
+        },
+        {
+          "name": "Point",
+          "kind": "Property",
+          "signature": "static Vector3 Point { get; }"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "static void Submit(Vector3 point, Vector3 normal)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "BuildMode",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "GeometryOnly",
+          "kind": "Value",
+          "signature": "GeometryOnly = 2"
+        },
+        {
+          "name": "Live",
+          "kind": "Value",
+          "signature": "Live = 1"
+        },
+        {
+          "name": "Standalone",
+          "kind": "Value",
+          "signature": "Standalone = 0"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "BuildOptions",
+      "family": "class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "MaximumBytes",
+          "kind": "Constant",
+          "signature": "const long MaximumBytes = 25000000"
+        },
+        {
+          "name": "budgetBytes",
+          "kind": "Field",
+          "signature": "long budgetBytes"
+        },
+        {
+          "name": "endpoint",
+          "kind": "Field",
+          "signature": "string endpoint"
+        },
+        {
+          "name": "extension",
+          "kind": "Field",
+          "signature": "string extension"
+        },
+        {
+          "name": "fitTextures",
+          "kind": "Field",
+          "signature": "bool fitTextures"
+        },
+        {
+          "name": "lensStudio",
+          "kind": "Field",
+          "signature": "string lensStudio"
+        },
+        {
+          "name": "mode",
+          "kind": "Field",
+          "signature": "BuildMode mode"
+        },
+        {
+          "name": "native",
+          "kind": "Field",
+          "signature": "bool native"
+        },
+        {
+          "name": "packageId",
+          "kind": "Field",
+          "signature": "string packageId"
+        },
+        {
+          "name": "pairingKey",
+          "kind": "Field",
+          "signature": "string pairingKey"
+        },
+        {
+          "name": "textureLimit",
+          "kind": "Field",
+          "signature": "int textureLimit"
+        },
+        {
+          "name": "version",
+          "kind": "Field",
+          "signature": "string version"
+        },
+        {
+          "name": "warningsAsErrors",
+          "kind": "Field",
+          "signature": "bool warningsAsErrors"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "BuildReport",
+      "family": "class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Failed",
+          "kind": "Property",
+          "signature": "bool Failed { get; }"
+        },
+        {
+          "name": "ToJson",
+          "kind": "Method",
+          "signature": "string ToJson()"
+        },
+        {
+          "name": "accepted",
+          "kind": "Field",
+          "signature": "bool accepted"
+        },
+        {
+          "name": "assets",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, long> assets"
+        },
+        {
+          "name": "attempts",
+          "kind": "Field",
+          "signature": "int attempts"
+        },
+        {
+          "name": "budgetBytes",
+          "kind": "Field",
+          "signature": "long budgetBytes"
+        },
+        {
+          "name": "debug",
+          "kind": "Field",
+          "signature": "bool debug"
+        },
+        {
+          "name": "issues",
+          "kind": "Field",
+          "signature": "readonly List<Issue> issues"
+        },
+        {
+          "name": "meshes",
+          "kind": "Field",
+          "signature": "int meshes"
+        },
+        {
+          "name": "methods",
+          "kind": "Field",
+          "signature": "int methods"
+        },
+        {
+          "name": "mode",
+          "kind": "Field",
+          "signature": "string mode"
+        },
+        {
+          "name": "nativeBytes",
+          "kind": "Field",
+          "signature": "long nativeBytes"
+        },
+        {
+          "name": "objects",
+          "kind": "Field",
+          "signature": "int objects"
+        },
+        {
+          "name": "packageBytes",
+          "kind": "Field",
+          "signature": "long packageBytes"
+        },
+        {
+          "name": "packageId",
+          "kind": "Field",
+          "signature": "string packageId"
+        },
+        {
+          "name": "payloadBytes",
+          "kind": "Field",
+          "signature": "long payloadBytes"
+        },
+        {
+          "name": "scene",
+          "kind": "Field",
+          "signature": "string scene"
+        },
+        {
+          "name": "scripts",
+          "kind": "Field",
+          "signature": "int scripts"
+        },
+        {
+          "name": "sha256",
+          "kind": "Field",
+          "signature": "string sha256"
+        },
+        {
+          "name": "signatureVerified",
+          "kind": "Field",
+          "signature": "bool signatureVerified"
+        },
+        {
+          "name": "signingKeySha256",
+          "kind": "Field",
+          "signature": "string signingKeySha256"
+        },
+        {
+          "name": "sourceBytes",
+          "kind": "Field",
+          "signature": "long sourceBytes"
+        },
+        {
+          "name": "textureLimit",
+          "kind": "Field",
+          "signature": "int textureLimit"
+        },
+        {
+          "name": "textures",
+          "kind": "Field",
+          "signature": "int textures"
+        },
+        {
+          "name": "triangles",
+          "kind": "Field",
+          "signature": "int triangles"
+        },
+        {
+          "name": "unity",
+          "kind": "Field",
+          "signature": "string unity"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "Issue",
+      "family": "class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "code",
+          "kind": "Field",
+          "signature": "string code"
+        },
+        {
+          "name": "message",
+          "kind": "Field",
+          "signature": "string message"
+        },
+        {
+          "name": "path",
+          "kind": "Field",
+          "signature": "string path"
+        },
+        {
+          "name": "severity",
+          "kind": "Field",
+          "signature": "string severity"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "LensBuild",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Analyze",
+          "kind": "Method",
+          "signature": "static BuildReport Analyze(BuildOptions options)"
+        },
+        {
+          "name": "Batch",
+          "kind": "Method",
+          "signature": "static void Batch()"
+        },
+        {
+          "name": "Build",
+          "kind": "Method",
+          "signature": "static BuildReport Build(string outputDirectory, BuildOptions options, bool package = true)"
+        },
+        {
+          "name": "Inspect",
+          "kind": "Method",
+          "signature": "static BuildReport Inspect(string file, BuildOptions options)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "PlayToLens",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "BuildHost",
+          "kind": "Method",
+          "signature": "static BuildReport BuildHost(string outputDirectory, bool package = true, string lensStudio = null, bool native = true, string extension = null)"
+        },
+        {
+          "name": "DeviceCount",
+          "kind": "Property",
+          "signature": "static int DeviceCount { get; }"
+        },
+        {
+          "name": "Enabled",
+          "kind": "Property",
+          "signature": "static bool Enabled { get; }"
+        },
+        {
+          "name": "Endpoint",
+          "kind": "Property",
+          "signature": "static string Endpoint { get; }"
+        },
+        {
+          "name": "Epoch",
+          "kind": "Property",
+          "signature": "static int Epoch { get; }"
+        },
+        {
+          "name": "Inputs",
+          "kind": "Property",
+          "signature": "static int Inputs { get; }"
+        },
+        {
+          "name": "LensEndpoint",
+          "kind": "Property",
+          "signature": "static string LensEndpoint { get; }"
+        },
+        {
+          "name": "LocalAddresses",
+          "kind": "Method",
+          "signature": "static string[] LocalAddresses()"
+        },
+        {
+          "name": "MountedDevices",
+          "kind": "Property",
+          "signature": "static int MountedDevices { get; }"
+        },
+        {
+          "name": "Paired",
+          "kind": "Property",
+          "signature": "static bool Paired { get; }"
+        },
+        {
+          "name": "PreviewCount",
+          "kind": "Property",
+          "signature": "static int PreviewCount { get; }"
+        },
+        {
+          "name": "Resync",
+          "kind": "Method",
+          "signature": "static void Resync()"
+        },
+        {
+          "name": "RotateKeys",
+          "kind": "Method",
+          "signature": "static void RotateKeys()"
+        },
+        {
+          "name": "Sequence",
+          "kind": "Property",
+          "signature": "static int Sequence { get; }"
+        },
+        {
+          "name": "Start",
+          "kind": "Method",
+          "signature": "static void Start(string endpoint = \"ws://127.0.0.1:7568\", string lensKey = null, string editorKey = null)"
+        },
+        {
+          "name": "StartTunnel",
+          "kind": "Method",
+          "signature": "static void StartTunnel(string endpoint)"
+        },
+        {
+          "name": "StartWiFi",
+          "kind": "Method",
+          "signature": "static void StartWiFi(string address)"
+        },
+        {
+          "name": "Status",
+          "kind": "Property",
+          "signature": "static string Status { get; }"
+        },
+        {
+          "name": "Stop",
+          "kind": "Method",
+          "signature": "static void Stop()"
+        },
+        {
+          "name": "Tunnel",
+          "kind": "Property",
+          "signature": "static bool Tunnel { get; }"
+        },
+        {
+          "name": "WiFi",
+          "kind": "Property",
+          "signature": "static bool WiFi { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "PolySpecsWindow",
+      "family": "class",
+      "baseType": "EditorWindow",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Analyze",
+          "kind": "Method",
+          "signature": "void Analyze()"
+        },
+        {
+          "name": "Build",
+          "kind": "Method",
+          "signature": "void Build(bool package, bool live = false)"
+        },
+        {
+          "name": "Open",
+          "kind": "Method",
+          "signature": "static void Open()"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "JointDistance",
+      "family": "struct",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Matches",
+          "kind": "Method",
+          "signature": "bool Matches(SpatialSource source)"
+        },
+        {
+          "name": "first",
+          "kind": "Field",
+          "signature": "HandJoint first"
+        },
+        {
+          "name": "maximum",
+          "kind": "Field",
+          "signature": "float maximum"
+        },
+        {
+          "name": "minimum",
+          "kind": "Field",
+          "signature": "float minimum"
+        },
+        {
+          "name": "second",
+          "kind": "Field",
+          "signature": "HandJoint second"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "PolyHands",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Subsystem",
+          "kind": "Property",
+          "signature": "XRHandSubsystem Subsystem { get; }"
+        },
+        {
+          "name": "trackingOrigin",
+          "kind": "Field",
+          "signature": "Transform trackingOrigin",
+          "tip": "Optional XR Origin used to express joint poses in tracking space. Leave empty for Unity world coordinates."
+        },
+        {
+          "name": "worldQueries",
+          "kind": "Field",
+          "signature": "bool worldQueries",
+          "tip": "Query real surfaces in the standalone Lens. Requires a compatible device."
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsCanvas",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": []
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsGesture",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "HoldProgress",
+          "kind": "Property",
+          "signature": "float HoldProgress { get; }"
+        },
+        {
+          "name": "MatchesNow",
+          "kind": "Method",
+          "signature": "bool MatchesNow()"
+        },
+        {
+          "name": "Recognized",
+          "kind": "Property",
+          "signature": "bool Recognized { get; }"
+        },
+        {
+          "name": "curled",
+          "kind": "Field",
+          "signature": "Fingers curled"
+        },
+        {
+          "name": "distances",
+          "kind": "Field",
+          "signature": "JointDistance[] distances",
+          "tip": "Optional spacing checks in Unity world units. Missing joints never satisfy a check."
+        },
+        {
+          "name": "dropoutSeconds",
+          "kind": "Field",
+          "signature": "float dropoutSeconds",
+          "tip": "Pause a pending hold across brief classification misses. Loss of hand tracking always clears it."
+        },
+        {
+          "name": "entered",
+          "kind": "Field",
+          "signature": "UnityEvent entered"
+        },
+        {
+          "name": "exited",
+          "kind": "Field",
+          "signature": "UnityEvent exited"
+        },
+        {
+          "name": "extended",
+          "kind": "Field",
+          "signature": "Fingers extended"
+        },
+        {
+          "name": "holdSeconds",
+          "kind": "Field",
+          "signature": "float holdSeconds"
+        },
+        {
+          "name": "includeKnuckles",
+          "kind": "Field",
+          "signature": "bool includeKnuckles",
+          "tip": "Include flexion at the knuckle when matching the finger masks. Useful for a V sign or a relaxed fist."
+        },
+        {
+          "name": "maxPinch",
+          "kind": "Field",
+          "signature": "float maxPinch"
+        },
+        {
+          "name": "minPinch",
+          "kind": "Field",
+          "signature": "float minPinch"
+        },
+        {
+          "name": "poseTarget",
+          "kind": "Field",
+          "signature": "Transform poseTarget",
+          "tip": "Override the reference for the pose's target conditions on this gesture only."
+        },
+        {
+          "name": "releaseSeconds",
+          "kind": "Field",
+          "signature": "float releaseSeconds"
+        },
+        {
+          "name": "shapeOrPose",
+          "kind": "Field",
+          "signature": "ScriptableObject shapeOrPose",
+          "tip": "Optional XR Hand Shape or XR Hand Pose. Replaces the extended and curled masks. Pinch and distance limits still apply."
+        },
+        {
+          "name": "source",
+          "kind": "Field",
+          "signature": "SpatialSource source"
+        },
+        {
+          "name": "tolerance",
+          "kind": "Field",
+          "signature": "float tolerance"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsHandProvider",
+      "family": "class",
+      "baseType": "XRHandSubsystemProvider",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Destroy",
+          "kind": "Method",
+          "signature": "override void Destroy()"
+        },
+        {
+          "name": "GetHandLayout",
+          "kind": "Method",
+          "signature": "override void GetHandLayout(NativeArray<bool> layout)"
+        },
+        {
+          "name": "Start",
+          "kind": "Method",
+          "signature": "override void Start()"
+        },
+        {
+          "name": "Stop",
+          "kind": "Method",
+          "signature": "override void Stop()"
+        },
+        {
+          "name": "TryGetAimActivateValue",
+          "kind": "Method",
+          "signature": "override bool TryGetAimActivateValue(Handedness side, out float strength)"
+        },
+        {
+          "name": "TryGetAimActivatedState",
+          "kind": "Method",
+          "signature": "override bool TryGetAimActivatedState(Handedness side, out bool active)"
+        },
+        {
+          "name": "TryGetAimPose",
+          "kind": "Method",
+          "signature": "override bool TryGetAimPose(Handedness side, out Pose pose)"
+        },
+        {
+          "name": "TryGetGraspFirmState",
+          "kind": "Method",
+          "signature": "override bool TryGetGraspFirmState(Handedness side, out bool grasped)"
+        },
+        {
+          "name": "TryGetGraspValue",
+          "kind": "Method",
+          "signature": "override bool TryGetGraspValue(Handedness side, out float strength)"
+        },
+        {
+          "name": "TryGetGripPose",
+          "kind": "Method",
+          "signature": "override bool TryGetGripPose(Handedness side, out Pose pose)"
+        },
+        {
+          "name": "TryGetPinchPose",
+          "kind": "Method",
+          "signature": "override bool TryGetPinchPose(Handedness side, out Pose pose)"
+        },
+        {
+          "name": "TryGetPinchTouchedState",
+          "kind": "Method",
+          "signature": "override bool TryGetPinchTouchedState(Handedness side, out bool touched)"
+        },
+        {
+          "name": "TryGetPinchValue",
+          "kind": "Method",
+          "signature": "override bool TryGetPinchValue(Handedness side, out float strength)"
+        },
+        {
+          "name": "TryGetPokePose",
+          "kind": "Method",
+          "signature": "override bool TryGetPokePose(Handedness side, out Pose pose)"
+        },
+        {
+          "name": "TryUpdateHands",
+          "kind": "Method",
+          "signature": "override UpdateSuccessFlags TryUpdateHands(UpdateType type, ref Pose leftRoot, NativeArray<XRHandJoint> left, ref Pose rightRoot, NativeArray<XRHandJoint> right)"
+        },
+        {
+          "name": "canSurfaceCommonPoseData",
+          "kind": "Property",
+          "signature": "override bool canSurfaceCommonPoseData { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsHandSubsystem",
+      "family": "class",
+      "baseType": "XRHandSubsystem",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Id",
+          "kind": "Constant",
+          "signature": "const string Id = \"PolySpecs-Hands\""
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsHandsLoader",
+      "family": "class",
+      "baseType": "XRLoaderHelper",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Deinitialize",
+          "kind": "Method",
+          "signature": "override bool Deinitialize()"
+        },
+        {
+          "name": "Initialize",
+          "kind": "Method",
+          "signature": "override bool Initialize()"
+        },
+        {
+          "name": "Start",
+          "kind": "Method",
+          "signature": "override bool Start()"
+        },
+        {
+          "name": "Stop",
+          "kind": "Method",
+          "signature": "override bool Stop()"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsInteractor",
+      "family": "class",
+      "baseType": "XRBaseInteractor",
+      "interfaces": [
+        "IUIInteractor",
+        "IXRActivateInteractor"
+      ],
+      "members": [
+        {
+          "name": "CanAimFar",
+          "kind": "Property",
+          "signature": "bool CanAimFar { get; }"
+        },
+        {
+          "name": "CanSelect",
+          "kind": "Method",
+          "signature": "override bool CanSelect(IXRSelectInteractable interactable)"
+        },
+        {
+          "name": "GetActivateTargets",
+          "kind": "Method",
+          "signature": "void GetActivateTargets(List<IXRActivateInteractable> targets)"
+        },
+        {
+          "name": "GetValidTargets",
+          "kind": "Method",
+          "signature": "override void GetValidTargets(List<IXRInteractable> targets)"
+        },
+        {
+          "name": "IsActivating",
+          "kind": "Property",
+          "signature": "bool IsActivating { get; }"
+        },
+        {
+          "name": "IsDirect",
+          "kind": "Property",
+          "signature": "bool IsDirect { get; }"
+        },
+        {
+          "name": "IsDirectUI",
+          "kind": "Property",
+          "signature": "bool IsDirectUI { get; }"
+        },
+        {
+          "name": "IsPressed",
+          "kind": "Property",
+          "signature": "bool IsPressed { get; }"
+        },
+        {
+          "name": "PreprocessInteractor",
+          "kind": "Method",
+          "signature": "override void PreprocessInteractor(UpdatePhase phase)"
+        },
+        {
+          "name": "ProcessInteractor",
+          "kind": "Method",
+          "signature": "override void ProcessInteractor(UpdatePhase phase)"
+        },
+        {
+          "name": "SetActivation",
+          "kind": "Method",
+          "signature": "void SetActivation(bool pressed)"
+        },
+        {
+          "name": "Source",
+          "kind": "Property",
+          "signature": "SpatialSource Source { get; }"
+        },
+        {
+          "name": "Target",
+          "kind": "Property",
+          "signature": "GameObject Target { get; }"
+        },
+        {
+          "name": "TryGetAimPoint",
+          "kind": "Method",
+          "signature": "bool TryGetAimPoint(out Vector3 point)"
+        },
+        {
+          "name": "TryGetUIModel",
+          "kind": "Method",
+          "signature": "bool TryGetUIModel(out TrackedDeviceModel model)"
+        },
+        {
+          "name": "UITarget",
+          "kind": "Property",
+          "signature": "GameObject UITarget { get; }"
+        },
+        {
+          "name": "UpdateUIModel",
+          "kind": "Method",
+          "signature": "void UpdateUIModel(ref TrackedDeviceModel model)"
+        },
+        {
+          "name": "activationGesture",
+          "kind": "Field",
+          "signature": "SpecsGesture activationGesture",
+          "tip": "Send activated and deactivated events with a separate gesture, for example a closed fist."
+        },
+        {
+          "name": "allowHoveredActivate",
+          "kind": "Field",
+          "signature": "bool allowHoveredActivate",
+          "tip": "Allow activation on a hovered target when no object is selected."
+        },
+        {
+          "name": "directRadius",
+          "kind": "Field",
+          "signature": "float directRadius"
+        },
+        {
+          "name": "enableUI",
+          "kind": "Field",
+          "signature": "bool enableUI",
+          "tip": "Use the active XR UI Input Module to operate world-space Unity UI."
+        },
+        {
+          "name": "isHoverActive",
+          "kind": "Property",
+          "signature": "override bool isHoverActive { get; }"
+        },
+        {
+          "name": "isSelectActive",
+          "kind": "Property",
+          "signature": "override bool isSelectActive { get; }"
+        },
+        {
+          "name": "physicsMask",
+          "kind": "Field",
+          "signature": "LayerMask physicsMask"
+        },
+        {
+          "name": "pokeButtons",
+          "kind": "Field",
+          "signature": "bool pokeButtons",
+          "tip": "Press simple interactables with the index finger without pinching. Grabs always require a press."
+        },
+        {
+          "name": "pokeRadius",
+          "kind": "Field",
+          "signature": "float pokeRadius"
+        },
+        {
+          "name": "rayDistance",
+          "kind": "Field",
+          "signature": "float rayDistance"
+        },
+        {
+          "name": "selectionGesture",
+          "kind": "Field",
+          "signature": "SpecsGesture selectionGesture",
+          "tip": "Replace pinch selection with this same-hand gesture. Contact still presses simple buttons when poking is enabled."
+        },
+        {
+          "name": "shouldActivate",
+          "kind": "Property",
+          "signature": "bool shouldActivate { get; }"
+        },
+        {
+          "name": "shouldDeactivate",
+          "kind": "Property",
+          "signature": "bool shouldDeactivate { get; }"
+        },
+        {
+          "name": "source",
+          "kind": "Field",
+          "signature": "SpatialSource source"
+        },
+        {
+          "name": "targeting",
+          "kind": "Field",
+          "signature": "TargetMode targeting"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsPokeDriver",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": []
+    },
+    {
+      "assembly": "PolySpecs.XR",
+      "ns": "PolySpecs.XR",
+      "name": "TargetMode",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "DirectOnly",
+          "kind": "Value",
+          "signature": "DirectOnly = 1"
+        },
+        {
+          "name": "NearAndFar",
+          "kind": "Value",
+          "signature": "NearAndFar = 0"
+        },
+        {
+          "name": "PokeOnly",
+          "kind": "Value",
+          "signature": "PokeOnly = 3"
+        },
+        {
+          "name": "RayOnly",
+          "kind": "Value",
+          "signature": "RayOnly = 2"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Editor",
+      "ns": "PolySpecs.XR.Editor",
+      "name": "HandSimulation",
+      "family": "class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "AimAt",
+          "kind": "Method",
+          "signature": "void AimAt(Camera camera, Vector3 worldPoint)"
+        },
+        {
+          "name": "Release",
+          "kind": "Method",
+          "signature": "void Release()"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "void Submit(Camera camera, float unitsPerMeter = 1f)"
+        },
+        {
+          "name": "curled",
+          "kind": "Field",
+          "signature": "Fingers curled"
+        },
+        {
+          "name": "depth",
+          "kind": "Field",
+          "signature": "float depth"
+        },
+        {
+          "name": "direct",
+          "kind": "Field",
+          "signature": "bool direct"
+        },
+        {
+          "name": "euler",
+          "kind": "Field",
+          "signature": "Vector3 euler"
+        },
+        {
+          "name": "joints",
+          "kind": "Field",
+          "signature": "uint joints"
+        },
+        {
+          "name": "pinch",
+          "kind": "Field",
+          "signature": "float pinch"
+        },
+        {
+          "name": "side",
+          "kind": "Field",
+          "signature": "SpatialSource side"
+        },
+        {
+          "name": "tracked",
+          "kind": "Field",
+          "signature": "bool tracked"
+        },
+        {
+          "name": "viewport",
+          "kind": "Field",
+          "signature": "Vector2 viewport"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Editor",
+      "ns": "PolySpecs.XR.Editor",
+      "name": "HandsSimulatorWindow",
+      "family": "class",
+      "baseType": "EditorWindow",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Left",
+          "kind": "Property",
+          "signature": "HandSimulation Left { get; }"
+        },
+        {
+          "name": "Open",
+          "kind": "Method",
+          "signature": "static void Open()"
+        },
+        {
+          "name": "Right",
+          "kind": "Property",
+          "signature": "HandSimulation Right { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Editor",
+      "ns": "PolySpecs.XR.Editor",
+      "name": "VisualSetup",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Install",
+          "kind": "Method",
+          "signature": "static SpecsPointerVisual Install(SpecsInteractor item)"
+        },
+        {
+          "name": "InstallAll",
+          "kind": "Method",
+          "signature": "static void InstallAll()"
+        },
+        {
+          "name": "InstallSkeleton",
+          "kind": "Method",
+          "signature": "static SpecsHandVisual InstallSkeleton(PolyHands provider, Handedness side)"
+        },
+        {
+          "name": "InstallSkeletons",
+          "kind": "Method",
+          "signature": "static void InstallSkeletons()"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Editor",
+      "ns": "PolySpecs.XR.Editor",
+      "name": "XrSetup",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "AddPoke",
+          "kind": "Method",
+          "signature": "static XRPokeInteractor AddPoke(PolyHands hands, SpatialSource side, bool ui = true)"
+        },
+        {
+          "name": "AddRig",
+          "kind": "Method",
+          "signature": "static void AddRig()"
+        },
+        {
+          "name": "ConfigureGrab",
+          "kind": "Method",
+          "signature": "static XRGrabInteractable ConfigureGrab(GameObject target, bool twoHands = true)"
+        },
+        {
+          "name": "PrepareCanvas",
+          "kind": "Method",
+          "signature": "static SpecsCanvas PrepareCanvas(Canvas canvas)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Visuals",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsFocus",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "FocusAmount",
+          "kind": "Property",
+          "signature": "float FocusAmount { get; }"
+        },
+        {
+          "name": "PressAmount",
+          "kind": "Property",
+          "signature": "float PressAmount { get; }"
+        },
+        {
+          "name": "caption",
+          "kind": "Field",
+          "signature": "TextMesh caption"
+        },
+        {
+          "name": "hoverArt",
+          "kind": "Field",
+          "signature": "GameObject hoverArt"
+        },
+        {
+          "name": "hoverScale",
+          "kind": "Field",
+          "signature": "float hoverScale"
+        },
+        {
+          "name": "hoverTint",
+          "kind": "Field",
+          "signature": "Color hoverTint"
+        },
+        {
+          "name": "minimumPress",
+          "kind": "Field",
+          "signature": "float minimumPress",
+          "tip": "Keep brief presses visible for at least this many seconds."
+        },
+        {
+          "name": "pressedArt",
+          "kind": "Field",
+          "signature": "GameObject pressedArt"
+        },
+        {
+          "name": "pressedScale",
+          "kind": "Field",
+          "signature": "float pressedScale"
+        },
+        {
+          "name": "pressedTint",
+          "kind": "Field",
+          "signature": "Color pressedTint"
+        },
+        {
+          "name": "target",
+          "kind": "Field",
+          "signature": "XRBaseInteractable target"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Visuals",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsHandVisual",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "EstimatedCount",
+          "kind": "Property",
+          "signature": "int EstimatedCount { get; }"
+        },
+        {
+          "name": "TrackedCount",
+          "kind": "Property",
+          "signature": "int TrackedCount { get; }"
+        },
+        {
+          "name": "bones",
+          "kind": "Field",
+          "signature": "Transform[] bones"
+        },
+        {
+          "name": "handedness",
+          "kind": "Field",
+          "signature": "Handedness handedness"
+        },
+        {
+          "name": "inferred",
+          "kind": "Field",
+          "signature": "Material inferred"
+        },
+        {
+          "name": "joints",
+          "kind": "Field",
+          "signature": "Transform[] joints"
+        },
+        {
+          "name": "markers",
+          "kind": "Field",
+          "signature": "Renderer[] markers"
+        },
+        {
+          "name": "measured",
+          "kind": "Field",
+          "signature": "Material measured"
+        },
+        {
+          "name": "provider",
+          "kind": "Field",
+          "signature": "PolyHands provider"
+        },
+        {
+          "name": "showBones",
+          "kind": "Field",
+          "signature": "bool showBones"
+        },
+        {
+          "name": "showEstimates",
+          "kind": "Field",
+          "signature": "bool showEstimates"
+        },
+        {
+          "name": "showJoints",
+          "kind": "Field",
+          "signature": "bool showJoints"
+        },
+        {
+          "name": "thickness",
+          "kind": "Field",
+          "signature": "float thickness"
+        },
+        {
+          "name": "trackingOrigin",
+          "kind": "Field",
+          "signature": "Transform trackingOrigin"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Visuals",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsPointerVisual",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "AimPoint",
+          "kind": "Property",
+          "signature": "Vector3 AimPoint { get; }"
+        },
+        {
+          "name": "Direct",
+          "kind": "Property",
+          "signature": "bool Direct { get; }"
+        },
+        {
+          "name": "HasTarget",
+          "kind": "Property",
+          "signature": "bool HasTarget { get; }"
+        },
+        {
+          "name": "Pressed",
+          "kind": "Property",
+          "signature": "bool Pressed { get; }"
+        },
+        {
+          "name": "art",
+          "kind": "Field",
+          "signature": "Transform art"
+        },
+        {
+          "name": "beam",
+          "kind": "Field",
+          "signature": "Transform beam"
+        },
+        {
+          "name": "beamWidth",
+          "kind": "Field",
+          "signature": "float beamWidth"
+        },
+        {
+          "name": "core",
+          "kind": "Field",
+          "signature": "Renderer core"
+        },
+        {
+          "name": "diameter",
+          "kind": "Field",
+          "signature": "float diameter",
+          "tip": "Size at one unit from the viewer. About 1.1 degrees at the default setting."
+        },
+        {
+          "name": "dot",
+          "kind": "Field",
+          "signature": "Transform dot"
+        },
+        {
+          "name": "hover",
+          "kind": "Field",
+          "signature": "Material hover"
+        },
+        {
+          "name": "idle",
+          "kind": "Field",
+          "signature": "Material idle"
+        },
+        {
+          "name": "idleDepth",
+          "kind": "Field",
+          "signature": "float idleDepth",
+          "tip": "Depth of the aiming plane, in Unity units from the view, when the ray misses."
+        },
+        {
+          "name": "index",
+          "kind": "Field",
+          "signature": "Transform index"
+        },
+        {
+          "name": "interactor",
+          "kind": "Field",
+          "signature": "SpecsInteractor interactor"
+        },
+        {
+          "name": "pressed",
+          "kind": "Field",
+          "signature": "Material pressed"
+        },
+        {
+          "name": "rayHover",
+          "kind": "Field",
+          "signature": "Material rayHover"
+        },
+        {
+          "name": "rayIdle",
+          "kind": "Field",
+          "signature": "Material rayIdle"
+        },
+        {
+          "name": "rayPressed",
+          "kind": "Field",
+          "signature": "Material rayPressed"
+        },
+        {
+          "name": "reticle",
+          "kind": "Field",
+          "signature": "Transform reticle"
+        },
+        {
+          "name": "ring",
+          "kind": "Field",
+          "signature": "Renderer ring"
+        },
+        {
+          "name": "shaft",
+          "kind": "Field",
+          "signature": "Renderer shaft"
+        },
+        {
+          "name": "showBeam",
+          "kind": "Field",
+          "signature": "bool showBeam"
+        },
+        {
+          "name": "showFingertips",
+          "kind": "Field",
+          "signature": "bool showFingertips"
+        },
+        {
+          "name": "showRing",
+          "kind": "Field",
+          "signature": "bool showRing"
+        },
+        {
+          "name": "thumb",
+          "kind": "Field",
+          "signature": "Transform thumb"
+        },
+        {
+          "name": "view",
+          "kind": "Field",
+          "signature": "Transform view",
+          "tip": "Optional view reference. Defaults to the main camera."
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.XR.Visuals",
+      "ns": "PolySpecs.XR",
+      "name": "SpecsUIFeedback",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [
+        "IEventSystemHandler",
+        "IPointerDownHandler",
+        "IPointerEnterHandler",
+        "IPointerExitHandler",
+        "IPointerUpHandler"
+      ],
+      "members": [
+        {
+          "name": "FocusAmount",
+          "kind": "Property",
+          "signature": "float FocusAmount { get; }"
+        },
+        {
+          "name": "Hovered",
+          "kind": "Property",
+          "signature": "bool Hovered { get; }"
+        },
+        {
+          "name": "OnPointerDown",
+          "kind": "Method",
+          "signature": "void OnPointerDown(PointerEventData data)"
+        },
+        {
+          "name": "OnPointerEnter",
+          "kind": "Method",
+          "signature": "void OnPointerEnter(PointerEventData data)"
+        },
+        {
+          "name": "OnPointerExit",
+          "kind": "Method",
+          "signature": "void OnPointerExit(PointerEventData data)"
+        },
+        {
+          "name": "OnPointerUp",
+          "kind": "Method",
+          "signature": "void OnPointerUp(PointerEventData data)"
+        },
+        {
+          "name": "PressAmount",
+          "kind": "Property",
+          "signature": "float PressAmount { get; }"
+        },
+        {
+          "name": "Pressed",
+          "kind": "Property",
+          "signature": "bool Pressed { get; }"
+        },
+        {
+          "name": "accents",
+          "kind": "Field",
+          "signature": "Graphic[] accents"
+        },
+        {
+          "name": "focusColor",
+          "kind": "Field",
+          "signature": "Color focusColor"
+        },
+        {
+          "name": "minimumPress",
+          "kind": "Field",
+          "signature": "float minimumPress"
+        },
+        {
+          "name": "outline",
+          "kind": "Field",
+          "signature": "RectTransform outline"
+        },
+        {
+          "name": "pressColor",
+          "kind": "Field",
+          "signature": "Color pressColor"
+        },
+        {
+          "name": "target",
+          "kind": "Field",
+          "signature": "Selectable target"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "CloudPost",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Dispatch",
+          "kind": "Method",
+          "signature": "void Dispatch()"
+        },
+        {
+          "name": "amber",
+          "kind": "Field",
+          "signature": "Color amber"
+        },
+        {
+          "name": "clouds",
+          "kind": "Field",
+          "signature": "Transform clouds"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "coral",
+          "kind": "Field",
+          "signature": "Color coral"
+        },
+        {
+          "name": "delivered",
+          "kind": "Field",
+          "signature": "int delivered"
+        },
+        {
+          "name": "departure",
+          "kind": "Field",
+          "signature": "AudioClip departure"
+        },
+        {
+          "name": "fanfare",
+          "kind": "Field",
+          "signature": "AudioClip fanfare"
+        },
+        {
+          "name": "inFlight",
+          "kind": "Field",
+          "signature": "bool inFlight"
+        },
+        {
+          "name": "indicator",
+          "kind": "Field",
+          "signature": "Text indicator"
+        },
+        {
+          "name": "ink",
+          "kind": "Field",
+          "signature": "Color ink"
+        },
+        {
+          "name": "lamps",
+          "kind": "Field",
+          "signature": "Text lamps"
+        },
+        {
+          "name": "lampsOn",
+          "kind": "Field",
+          "signature": "GameObject lampsOn"
+        },
+        {
+          "name": "level",
+          "kind": "Field",
+          "signature": "Slider level"
+        },
+        {
+          "name": "levels",
+          "kind": "Field",
+          "signature": "int[] levels"
+        },
+        {
+          "name": "lights",
+          "kind": "Field",
+          "signature": "Toggle lights"
+        },
+        {
+          "name": "mistakes",
+          "kind": "Field",
+          "signature": "int mistakes"
+        },
+        {
+          "name": "names",
+          "kind": "Field",
+          "signature": "string[] names"
+        },
+        {
+          "name": "night",
+          "kind": "Field",
+          "signature": "bool[] night"
+        },
+        {
+          "name": "number",
+          "kind": "Field",
+          "signature": "Text number"
+        },
+        {
+          "name": "parcel",
+          "kind": "Field",
+          "signature": "Transform parcel"
+        },
+        {
+          "name": "pearl",
+          "kind": "Field",
+          "signature": "Color pearl"
+        },
+        {
+          "name": "propeller",
+          "kind": "Field",
+          "signature": "Transform propeller"
+        },
+        {
+          "name": "request",
+          "kind": "Field",
+          "signature": "Text request"
+        },
+        {
+          "name": "route",
+          "kind": "Field",
+          "signature": "Dropdown route"
+        },
+        {
+          "name": "routes",
+          "kind": "Field",
+          "signature": "int[] routes"
+        },
+        {
+          "name": "sea",
+          "kind": "Field",
+          "signature": "Color sea"
+        },
+        {
+          "name": "selectTone",
+          "kind": "Field",
+          "signature": "AudioClip selectTone"
+        },
+        {
+          "name": "send",
+          "kind": "Field",
+          "signature": "Button send"
+        },
+        {
+          "name": "sendText",
+          "kind": "Field",
+          "signature": "Text sendText"
+        },
+        {
+          "name": "ship",
+          "kind": "Field",
+          "signature": "Transform ship"
+        },
+        {
+          "name": "speaker",
+          "kind": "Field",
+          "signature": "AudioSource speaker"
+        },
+        {
+          "name": "stamps",
+          "kind": "Field",
+          "signature": "Image[] stamps"
+        },
+        {
+          "name": "status",
+          "kind": "Field",
+          "signature": "Text status"
+        },
+        {
+          "name": "title",
+          "kind": "Field",
+          "signature": "Text title"
+        },
+        {
+          "name": "wrongTone",
+          "kind": "Field",
+          "signature": "AudioClip wrongTone"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "HandLab",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "action",
+          "kind": "Field",
+          "signature": "Text action"
+        },
+        {
+          "name": "entered",
+          "kind": "Field",
+          "signature": "int entered"
+        },
+        {
+          "name": "estimates",
+          "kind": "Field",
+          "signature": "Toggle estimates"
+        },
+        {
+          "name": "exited",
+          "kind": "Field",
+          "signature": "int exited"
+        },
+        {
+          "name": "feedback",
+          "kind": "Field",
+          "signature": "Text feedback"
+        },
+        {
+          "name": "gate",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable gate"
+        },
+        {
+          "name": "gateLabel",
+          "kind": "Field",
+          "signature": "TextMesh gateLabel"
+        },
+        {
+          "name": "left",
+          "kind": "Field",
+          "signature": "SpecsHandVisual left"
+        },
+        {
+          "name": "leftLabel",
+          "kind": "Field",
+          "signature": "Text leftLabel"
+        },
+        {
+          "name": "leftPoke",
+          "kind": "Field",
+          "signature": "XRPokeInteractor leftPoke"
+        },
+        {
+          "name": "level",
+          "kind": "Field",
+          "signature": "Text level"
+        },
+        {
+          "name": "pad",
+          "kind": "Field",
+          "signature": "Button pad"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "right",
+          "kind": "Field",
+          "signature": "SpecsHandVisual right"
+        },
+        {
+          "name": "rightLabel",
+          "kind": "Field",
+          "signature": "Text rightLabel"
+        },
+        {
+          "name": "rightPoke",
+          "kind": "Field",
+          "signature": "XRPokeInteractor rightPoke"
+        },
+        {
+          "name": "taps",
+          "kind": "Field",
+          "signature": "int taps"
+        },
+        {
+          "name": "thickness",
+          "kind": "Field",
+          "signature": "Slider thickness"
+        },
+        {
+          "name": "wires",
+          "kind": "Field",
+          "signature": "Toggle wires"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "LanternTrail",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Choose",
+          "kind": "Method",
+          "signature": "void Choose(int index)"
+        },
+        {
+          "name": "Footfall",
+          "kind": "Method",
+          "signature": "void Footfall(int value)"
+        },
+        {
+          "name": "Hint",
+          "kind": "Method",
+          "signature": "void Hint()"
+        },
+        {
+          "name": "Home",
+          "kind": "Method",
+          "signature": "void Home()"
+        },
+        {
+          "name": "audioOut",
+          "kind": "Field",
+          "signature": "AudioSource audioOut"
+        },
+        {
+          "name": "beats",
+          "kind": "Field",
+          "signature": "int beats"
+        },
+        {
+          "name": "bell",
+          "kind": "Field",
+          "signature": "AudioClip bell"
+        },
+        {
+          "name": "choices",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable[] choices"
+        },
+        {
+          "name": "companion",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable companion"
+        },
+        {
+          "name": "finish",
+          "kind": "Field",
+          "signature": "AudioClip finish"
+        },
+        {
+          "name": "friend",
+          "kind": "Field",
+          "signature": "Animator friend"
+        },
+        {
+          "name": "hearts",
+          "kind": "Field",
+          "signature": "GameObject[] hearts"
+        },
+        {
+          "name": "highlights",
+          "kind": "Field",
+          "signature": "GameObject[] highlights"
+        },
+        {
+          "name": "hintButton",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable hintButton"
+        },
+        {
+          "name": "icons",
+          "kind": "Field",
+          "signature": "Transform[] icons"
+        },
+        {
+          "name": "isMoon",
+          "kind": "Field",
+          "signature": "bool[] isMoon"
+        },
+        {
+          "name": "jump",
+          "kind": "Field",
+          "signature": "AudioClip jump"
+        },
+        {
+          "name": "lanterns",
+          "kind": "Field",
+          "signature": "GameObject[] lanterns"
+        },
+        {
+          "name": "leaping",
+          "kind": "Field",
+          "signature": "bool leaping"
+        },
+        {
+          "name": "light",
+          "kind": "Field",
+          "signature": "AudioClip light"
+        },
+        {
+          "name": "misses",
+          "kind": "Field",
+          "signature": "int misses"
+        },
+        {
+          "name": "moon",
+          "kind": "Field",
+          "signature": "GameObject moon"
+        },
+        {
+          "name": "over",
+          "kind": "Field",
+          "signature": "bool over"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "TextMesh progress"
+        },
+        {
+          "name": "resetButton",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable resetButton"
+        },
+        {
+          "name": "resetLabel",
+          "kind": "Field",
+          "signature": "TextMesh resetLabel"
+        },
+        {
+          "name": "sequence",
+          "kind": "Field",
+          "signature": "bool[] sequence"
+        },
+        {
+          "name": "start",
+          "kind": "Field",
+          "signature": "GameObject start"
+        },
+        {
+          "name": "status",
+          "kind": "Field",
+          "signature": "TextMesh status"
+        },
+        {
+          "name": "step",
+          "kind": "Field",
+          "signature": "int step"
+        },
+        {
+          "name": "sun",
+          "kind": "Field",
+          "signature": "GameObject sun"
+        },
+        {
+          "name": "travel",
+          "kind": "Field",
+          "signature": "float travel"
+        },
+        {
+          "name": "traveler",
+          "kind": "Field",
+          "signature": "Transform traveler"
+        },
+        {
+          "name": "view",
+          "kind": "Field",
+          "signature": "Transform view"
+        },
+        {
+          "name": "wrong",
+          "kind": "Field",
+          "signature": "AudioClip wrong"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "OrbitFoundry",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart(SelectEnterEventArgs args)"
+        },
+        {
+          "name": "ToggleGuide",
+          "kind": "Method",
+          "signature": "void ToggleGuide()"
+        },
+        {
+          "name": "beacons",
+          "kind": "Field",
+          "signature": "GameObject[] beacons"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "AudioClip complete"
+        },
+        {
+          "name": "docks",
+          "kind": "Field",
+          "signature": "XRSocketInteractor[] docks"
+        },
+        {
+          "name": "filled",
+          "kind": "Field",
+          "signature": "int filled"
+        },
+        {
+          "name": "grabs",
+          "kind": "Field",
+          "signature": "int grabs"
+        },
+        {
+          "name": "guide",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable guide"
+        },
+        {
+          "name": "halos",
+          "kind": "Field",
+          "signature": "GameObject[] halos"
+        },
+        {
+          "name": "handCue",
+          "kind": "Field",
+          "signature": "TextMesh handCue"
+        },
+        {
+          "name": "help",
+          "kind": "Field",
+          "signature": "TextMesh help"
+        },
+        {
+          "name": "hold",
+          "kind": "Field",
+          "signature": "Transform hold"
+        },
+        {
+          "name": "homes",
+          "kind": "Field",
+          "signature": "Transform[] homes"
+        },
+        {
+          "name": "output",
+          "kind": "Field",
+          "signature": "AudioSource output"
+        },
+        {
+          "name": "planets",
+          "kind": "Field",
+          "signature": "XRGrabInteractable[] planets"
+        },
+        {
+          "name": "pulse",
+          "kind": "Field",
+          "signature": "float pulse"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "rotors",
+          "kind": "Field",
+          "signature": "Transform[] rotors"
+        },
+        {
+          "name": "routes",
+          "kind": "Field",
+          "signature": "GameObject routes"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "select",
+          "kind": "Field",
+          "signature": "AudioClip select"
+        },
+        {
+          "name": "snap",
+          "kind": "Field",
+          "signature": "AudioClip snap"
+        },
+        {
+          "name": "status",
+          "kind": "Field",
+          "signature": "TextMesh status"
+        },
+        {
+          "name": "vSign",
+          "kind": "Field",
+          "signature": "SpecsGesture vSign"
+        },
+        {
+          "name": "won",
+          "kind": "Field",
+          "signature": "bool won"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "PrismRelay",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Begin",
+          "kind": "Method",
+          "signature": "void Begin()"
+        },
+        {
+          "name": "Strike",
+          "kind": "Method",
+          "signature": "void Strike()"
+        },
+        {
+          "name": "angle",
+          "kind": "Field",
+          "signature": "float angle"
+        },
+        {
+          "name": "audioOut",
+          "kind": "Field",
+          "signature": "AudioSource audioOut"
+        },
+        {
+          "name": "badge",
+          "kind": "Field",
+          "signature": "TextMesh badge"
+        },
+        {
+          "name": "core",
+          "kind": "Field",
+          "signature": "Transform core"
+        },
+        {
+          "name": "ended",
+          "kind": "Field",
+          "signature": "bool ended"
+        },
+        {
+          "name": "finish",
+          "kind": "Field",
+          "signature": "AudioClip finish"
+        },
+        {
+          "name": "gate",
+          "kind": "Field",
+          "signature": "Transform gate"
+        },
+        {
+          "name": "hand",
+          "kind": "Field",
+          "signature": "Transform hand"
+        },
+        {
+          "name": "hint",
+          "kind": "Field",
+          "signature": "TextMesh hint"
+        },
+        {
+          "name": "hit",
+          "kind": "Field",
+          "signature": "AudioClip hit"
+        },
+        {
+          "name": "lives",
+          "kind": "Field",
+          "signature": "GameObject[] lives"
+        },
+        {
+          "name": "miss",
+          "kind": "Field",
+          "signature": "AudioClip miss"
+        },
+        {
+          "name": "mistakes",
+          "kind": "Field",
+          "signature": "int mistakes"
+        },
+        {
+          "name": "playing",
+          "kind": "Field",
+          "signature": "bool playing"
+        },
+        {
+          "name": "points",
+          "kind": "Field",
+          "signature": "int points"
+        },
+        {
+          "name": "pulse",
+          "kind": "Field",
+          "signature": "float pulse"
+        },
+        {
+          "name": "record",
+          "kind": "Field",
+          "signature": "int record"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "sockets",
+          "kind": "Field",
+          "signature": "GameObject[] sockets"
+        },
+        {
+          "name": "sparks",
+          "kind": "Field",
+          "signature": "Transform[] sparks"
+        },
+        {
+          "name": "speed",
+          "kind": "Field",
+          "signature": "float speed"
+        },
+        {
+          "name": "target",
+          "kind": "Field",
+          "signature": "float target"
+        },
+        {
+          "name": "timer",
+          "kind": "Field",
+          "signature": "float timer"
+        },
+        {
+          "name": "window",
+          "kind": "Field",
+          "signature": "float window"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "SignalGarden",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Begin",
+          "kind": "Method",
+          "signature": "void Begin()"
+        },
+        {
+          "name": "Home",
+          "kind": "Method",
+          "signature": "void Home()"
+        },
+        {
+          "name": "demonstrating",
+          "kind": "Field",
+          "signature": "bool demonstrating"
+        },
+        {
+          "name": "echo",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable echo"
+        },
+        {
+          "name": "echoText",
+          "kind": "Field",
+          "signature": "TextMesh echoText"
+        },
+        {
+          "name": "flowers",
+          "kind": "Field",
+          "signature": "Transform[] flowers"
+        },
+        {
+          "name": "grounded",
+          "kind": "Field",
+          "signature": "bool grounded"
+        },
+        {
+          "name": "hands",
+          "kind": "Field",
+          "signature": "PolyHands hands"
+        },
+        {
+          "name": "left",
+          "kind": "Field",
+          "signature": "TextMesh left"
+        },
+        {
+          "name": "leftHand",
+          "kind": "Field",
+          "signature": "SpecsHandVisual leftHand"
+        },
+        {
+          "name": "listening",
+          "kind": "Field",
+          "signature": "bool listening"
+        },
+        {
+          "name": "markers",
+          "kind": "Field",
+          "signature": "Transform[] markers"
+        },
+        {
+          "name": "notes",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable[] notes"
+        },
+        {
+          "name": "notesPlayed",
+          "kind": "Field",
+          "signature": "int notesPlayed"
+        },
+        {
+          "name": "pattern",
+          "kind": "Field",
+          "signature": "int[] pattern"
+        },
+        {
+          "name": "place",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable place"
+        },
+        {
+          "name": "placeText",
+          "kind": "Field",
+          "signature": "TextMesh placeText"
+        },
+        {
+          "name": "points",
+          "kind": "Field",
+          "signature": "TextMesh points"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "TextMesh prompt"
+        },
+        {
+          "name": "pulses",
+          "kind": "Field",
+          "signature": "float[] pulses"
+        },
+        {
+          "name": "right",
+          "kind": "Field",
+          "signature": "TextMesh right"
+        },
+        {
+          "name": "rightHand",
+          "kind": "Field",
+          "signature": "SpecsHandVisual rightHand"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "int score"
+        },
+        {
+          "name": "sparks",
+          "kind": "Field",
+          "signature": "Transform[] sparks"
+        },
+        {
+          "name": "speaker",
+          "kind": "Field",
+          "signature": "AudioSource speaker"
+        },
+        {
+          "name": "stage",
+          "kind": "Field",
+          "signature": "Transform stage"
+        },
+        {
+          "name": "step",
+          "kind": "Field",
+          "signature": "int step"
+        },
+        {
+          "name": "tones",
+          "kind": "Field",
+          "signature": "AudioClip[] tones"
+        },
+        {
+          "name": "victory",
+          "kind": "Field",
+          "signature": "AudioClip victory"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Tidepool",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Home",
+          "kind": "Method",
+          "signature": "void Home()"
+        },
+        {
+          "name": "Swim",
+          "kind": "Method",
+          "signature": "void Swim(Vector2 point)"
+        },
+        {
+          "name": "TogglePause",
+          "kind": "Method",
+          "signature": "void TogglePause()"
+        },
+        {
+          "name": "bubbles",
+          "kind": "Field",
+          "signature": "Transform[] bubbles"
+        },
+        {
+          "name": "click",
+          "kind": "Field",
+          "signature": "AudioClip click"
+        },
+        {
+          "name": "clock",
+          "kind": "Field",
+          "signature": "TextMesh clock"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "AudioClip complete"
+        },
+        {
+          "name": "counter",
+          "kind": "Field",
+          "signature": "TextMesh counter"
+        },
+        {
+          "name": "destination",
+          "kind": "Field",
+          "signature": "Vector2 destination"
+        },
+        {
+          "name": "elapse",
+          "kind": "Field",
+          "signature": "float elapse"
+        },
+        {
+          "name": "ended",
+          "kind": "Field",
+          "signature": "bool ended"
+        },
+        {
+          "name": "find",
+          "kind": "Field",
+          "signature": "AudioClip find"
+        },
+        {
+          "name": "fish",
+          "kind": "Field",
+          "signature": "Rigidbody2D fish"
+        },
+        {
+          "name": "hearts",
+          "kind": "Field",
+          "signature": "GameObject[] hearts"
+        },
+        {
+          "name": "hint",
+          "kind": "Field",
+          "signature": "TextMesh hint"
+        },
+        {
+          "name": "jellies",
+          "kind": "Field",
+          "signature": "Collider2D[] jellies"
+        },
+        {
+          "name": "lives",
+          "kind": "Field",
+          "signature": "int lives"
+        },
+        {
+          "name": "marker",
+          "kind": "Field",
+          "signature": "SpriteRenderer marker"
+        },
+        {
+          "name": "pauseButton",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable pauseButton"
+        },
+        {
+          "name": "pauseLabel",
+          "kind": "Field",
+          "signature": "TextMesh pauseLabel"
+        },
+        {
+          "name": "paused",
+          "kind": "Field",
+          "signature": "bool paused"
+        },
+        {
+          "name": "pearls",
+          "kind": "Field",
+          "signature": "Collider2D[] pearls"
+        },
+        {
+          "name": "portrait",
+          "kind": "Field",
+          "signature": "SpriteRenderer portrait"
+        },
+        {
+          "name": "resetButton",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable resetButton"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "int score"
+        },
+        {
+          "name": "seconds",
+          "kind": "Field",
+          "signature": "float seconds"
+        },
+        {
+          "name": "sparkles",
+          "kind": "Field",
+          "signature": "Transform[] sparkles"
+        },
+        {
+          "name": "speaker",
+          "kind": "Field",
+          "signature": "AudioSource speaker"
+        },
+        {
+          "name": "speed",
+          "kind": "Field",
+          "signature": "float speed"
+        },
+        {
+          "name": "started",
+          "kind": "Field",
+          "signature": "bool started"
+        },
+        {
+          "name": "sting",
+          "kind": "Field",
+          "signature": "AudioClip sting"
+        },
+        {
+          "name": "strokes",
+          "kind": "Field",
+          "signature": "Sprite[] strokes"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade.Editor",
+      "ns": "PolySpecs.Arcade.Editor",
+      "name": "ArcadeBuilder",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Garden",
+          "kind": "Method",
+          "signature": "static string Garden()"
+        },
+        {
+          "name": "Lab",
+          "kind": "Method",
+          "signature": "static string Lab()"
+        },
+        {
+          "name": "Orbit",
+          "kind": "Method",
+          "signature": "static string Orbit()"
+        },
+        {
+          "name": "Post",
+          "kind": "Method",
+          "signature": "static string Post()"
+        },
+        {
+          "name": "Prism",
+          "kind": "Method",
+          "signature": "static string Prism()"
+        },
+        {
+          "name": "Reef",
+          "kind": "Method",
+          "signature": "static string Reef()"
+        },
+        {
+          "name": "Trail",
+          "kind": "Method",
+          "signature": "static string Trail()"
+        }
+      ]
+    }
+  ]
+}

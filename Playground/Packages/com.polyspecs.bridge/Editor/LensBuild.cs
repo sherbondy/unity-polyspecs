@@ -48,7 +48,7 @@ namespace PolySpecs.Editor
                         "Experimental transport with authenticated, encrypted frames. Keep this Lens private.");
                 }
                 else if(options.endpoint?.StartsWith("ws://",StringComparison.OrdinalIgnoreCase)==true)
-                    report.Warn("PS308","Local session","Loopback uses experimental network access. Use a WSS relay for a physical device.");
+                    report.Warn("PS308","Local session","Loopback connects local previews. Use a device connection or WSS tunnel for glasses.");
                 report.scene="Play to Lens";report.unity=Application.unityVersion;report.mode=options.mode.ToString();
                 report.budgetBytes=options.Budget;report.packageId=options.packageId;
                 return null;

@@ -1,0 +1,81 @@
+export const samples = [
+    {
+        slug:'orbit-foundry',type:'OrbitFoundry',name:'Orbit Foundry',area:'Interaction',accent:'#ffca63',
+        summary:'Move three planets into orbit with a pinch, a ray or two hands.',
+        focus:'XRI grabs, sockets and gestures',unity:'orbit-unity.png',lens:'orbit-start.jpg',extra:'orbit-focus.jpg',
+        intro:'The three planets use grab interactables. Their matching rings are XRI sockets. The gold planet goes in the middle, blue on the right and coral on the left.',
+        steps:['Aim at a planet. Check that the reticle follows the target and the beam starts between the thumb and index tips.','Pinch, pull the planet into a matching ring and release. Try a different ring first to see the rejected placement.','Use a second hand on a held planet to test scale and rotation. Repeat with all three colors. Look for “System in balance”.','Point at Show paths and pinch, or touch it with one index finger. A right-hand V toggles the same guides. Open your hand before the next V.'],
+        experiment:'In Play Mode, disable the right pointer and finish the game with the left. Cancel tracking during a grab and confirm the item releases. Test Reset after the third dock with both direct touch and a far pinch.',
+        code:'The right-hand gesture uses extended index and middle fingers, folded ring and little fingers, knuckle flexion and a timed release. Follow the gesture in the Inspector to ToggleGuide().',
+        api:['SpecsInteractor','SpecsPointerVisual','SpecsGesture','SpecsFocus'],related:'/hands/',caption:'An active pointer over the 3D Show paths control.'
+    },
+    {
+        slug:'hand-lab',type:'HandLab',name:'Hand Lab',area:'Interaction',accent:'#70ecc5',
+        summary:'Inspect both skeletons and poke a native world-space Canvas.',
+        focus:'XR Hands, native poke and uGUI',unity:'unity-hand-lab.png',lens:'handlab-start.jpg',
+        intro:'Two stock XR Poke Interactors share a world-space Canvas. The 3D controls use an XR Poke Filter. Each hand has its own UI Interaction setting.',
+        steps:['Raise both hands. Blue marks the left hand, mint marks the right and amber identifies estimated joints.','Approach the count button from the front with one index finger. Hold still at contact, then withdraw. A complete poke increments the count once.','Turn off Right UI with a 3D poke. Repeat on the Canvas. The right finger should leave the counter unchanged. The left one should still work.','Adjust Weight, hide bones and estimates, then use Reset with either hand. The counter clears and both hands can operate the Canvas again.'],
+        experiment:'Mask the right index tip in a test hand or move your hand outside the tracking area. Check that the tip and its incident bone disappear, then reacquire from the front. A stale contact must never press the button.',
+        code:'SpecsPokeDriver moves the interactor attach transform to the index tip. On the Canvas, SpecsUIFeedback receives enter, down, up and exit events. The animation changes a decorative outline and preserves the hit area.',
+        api:['SpecsHandVisual','SpecsPokeDriver','SpecsUIFeedback','PolyHands'],related:'/hands/'
+    },
+    {
+        slug:'lantern-trail',type:'LanternTrail',name:'Lantern Trail',area:'Animation',accent:'#f9ab68',
+        summary:'Lead a fox home over a chain of floating lanterns.',
+        focus:'Generic animation and skinning',unity:'trail-unity.png',lens:'trail-start.jpg',extra:'trail-hop.jpg',
+        intro:'Six choices take Pip across a trail of islands. Transform animation, a skinned tail, camera follow, game state and spatial controls run together.',
+        steps:['Read the sun or moon prompt and select the corresponding lantern with a ray, a pinch or direct contact.','Watch Pip leap and check the tail bends. Aim at a different island during the jump to check that the move cannot be interrupted.','Try Hint, then make one incorrect choice. Watch the hearts and wait for the next prompt.','Finish the trail, press Again and confirm the islands, camera and score return to their initial state.'],
+        experiment:'Scrub the generic animation in Unity and compare the same pose in preview. If a rig freezes, inspect the root bone, bind poses and exported clips before adjusting the camera.',
+        code:'The scene separates game decisions from the character animation. Inspect Choose(), Footfall() and the object references used to advance the sequence.',
+        api:['PolyVolume','SpecsFocus','SpecsInteractor'],related:'/rendering/',caption:'Pip in midair during the Lens Studio playthrough.'
+    },
+    {
+        slug:'cloud-post',type:'CloudPost',name:'Cloud Post',area:'Interface',accent:'#7bdcec',
+        summary:'Route four deliveries using a dropdown, a slider and a toggle.',
+        focus:'World-space Unity UI',unity:'post-unity.png',lens:'post-start.jpg',extra:'post-win.jpg',
+        intro:'Match the printed waybill to a destination, level and lamp setting. The world-space controls are standard Unity UI components.',
+        steps:['Open the route list with the ray and select a destination. Check the highlighted option and caption.','Drag the level slider and toggle the lamps. Try a fingertip as well as a pinch.','Dispatch an incomplete order and read the correction. Then match all three fields and dispatch again.','Complete four deliveries and replay. The final stamp and the correction count should agree in both editors.'],
+        experiment:'Check the EventSystem and Tracked Device Graphic Raycaster. Disable raycasting on the label covering a control and inspect which object receives pointer enter and exit.',
+        code:'Dispatch() reads the selected values from the Unity controls. The moving aircraft and visual feedback remain separate from the Canvas hit rectangles.',
+        api:['SpecsCanvas','SpecsInteractor','SpecsUIFeedback'],related:'/ui/',caption:'The final waybill in Lens Studio after four deliveries.'
+    },
+    {
+        slug:'signal-garden',type:'SignalGarden',name:'Signal Garden',area:'Interaction',accent:'#d4adfc',
+        summary:'Repeat a five-flower pattern and inspect hand tracking.',
+        focus:'Joint poses and surface queries',unity:'garden-unity.png',lens:'garden-start.jpg',extra:'garden-joints.png',
+        intro:'Each flower can be selected by proximity or a ray. The garden displays per-hand joint counts and exposes optional placement against a tracked surface.',
+        steps:['Touch a bloom or pinch from a distance. Compare the left and right joint readouts.','Start Echo and wait until the five highlights finish. Repeat the same order.','Deliberately enter one wrong flower. Start again from the first bloom. A correct pattern ends with Perfect echo.','On compatible hardware, use Place while pointing at a detected surface. Use Bring back to return the garden.'],
+        experiment:'Compare the left and right hand counts while occluding one finger. A mouse-only preview does not supply physical joints. Use the Hands Simulator or a device for this check.',
+        code:'The garden reads the XR Hands provider and uses SpecsSurface for a recent world hit. Placement is conditional on a valid hit. It is not a persistent spatial anchor.',
+        api:['SpecsSurface','SpecsHandVisual','SpecsHands','PolyHands'],related:'/interop/',caption:'A simulated hand and a completed sequence in Unity.'
+    },
+    {
+        slug:'tidepool',type:'Tidepool',name:'Tidepool',area:'Physics',accent:'#54dceb',
+        summary:'Steer a reef fish through 2D triggers to collect six pearls.',
+        focus:'Sprite atlases and 2D physics',unity:'tidepool-unity.png',lens:'tidepool-start.jpg',extra:'tidepool-win.jpg',
+        intro:'A planar game uses a Rigidbody2D, trigger colliders and illustrated sprites. Your pointer is projected onto the reef.',
+        steps:['Point into the reef and guide the fish toward a pearl. Watch its swimming sprite and the target marker.','Collect a pearl, leave the trigger and pass over it again. A pearl counts once.','Avoid the jellyfish and check what happens when one catches the fish. Use Pause, wait, then Resume.','Collect all six before the timer expires. Try Reset during a dive and Again after the result.'],
+        experiment:'Compare trigger boundaries with the sprite outlines. Fast-moving small objects may need a higher tick rate or larger trigger regions. Verify on hardware after every timing change.',
+        code:'Swim() drives the fish. Inspect the trigger callbacks alongside the sprite swaps and the independent pause control.',
+        api:['SpatialPointer','SpatialInput','PolyVolume'],related:'/rendering/',caption:'A completed dive in the SPECS preview.'
+    },
+    {
+        slug:'prism-relay',type:'PrismRelay',name:'Prism Relay',area:'Input',accent:'#73f5bd',
+        summary:'Time each press as a moving indicator crosses a gate.',
+        focus:'Primary action and saved progress',unity:'polyspecs-build.png',lens:'live-prism.jpg',
+        intro:'This is the smallest input example. One action starts the round, locks a move and starts the next attempt. The score uses local persistence.',
+        steps:['Tap, pinch or press Space in Unity to start.','Press again as the indicator enters the mint gate. Watch the score and the next target.','Miss a gate and check the remaining attempts. Restart after the result.','Reopen the same Lens and check the best score. Editor and device storage are independent.'],
+        experiment:'Run the same scene through Play to Lens. The Editor owns the score in this mode. Return to a standalone package to check device-local persistence.',
+        code:'Follow Begin() and Strike(). This example uses primary input and has no two-hand XRI rig. Use Hand Lab to check individual joint poses.',
+        api:['SpecsInput','LensBridge','BuildReport'],related:'/start/'
+    }
+];
+
+export const guideGroups=[
+    ['Getting started',[['/start/','Your first Lens'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
+    ['Development',[['/hands/','Hands and rays'],['/ui/','Poke and Unity UI'],['/rendering/','Art and physics'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/validation/','Validation results'],['/security/','Development security']]],
+    ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
+];
+export const guideList=guideGroups.flatMap(([,items])=>items);
+export const sampleBySlug=Object.fromEntries(samples.map(x=>[x.slug,x]));

@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.sherbondy.chatgpt.site/) • [Download the SDK](https://polyspecs.sherbondy.chatgpt.site/install/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -57,8 +57,14 @@ The default budget is **23,000,000 bytes**. If an export is too large, the build
 npm ci
 npm test
 node tools/bundle-relay.mjs
-python3 tools/pack.py
+npm run build:docs
+npm run check:docs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/dist
 ```
+
+Use Node 22.12+ and Python 3.10+. The docs build packs the Unity packages, renders the [manual](Manual), [API reference](docs/reference.mjs) and [example catalog](docs/catalog.mjs), and bundles a browser demo from the exported Orbit Foundry methods and meshes. Preview it at [localhost](http://127.0.0.1:8080/). Checks cover search results, internal anchors, package contents and download digests. Publish only the checked `docs/dist` output. Keep local Lens projects and private preview keys outside it.
+
+When changing the public C# surface, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through Unity’s script runner in the Playground project, update the type notes in `docs/reference.mjs` and rebuild. For sample gameplay changes, rebuild the Arcade and refresh the reviewed exports before generating the site.
 
 The [validation guide](Validation/README.md) covers Editor checks, native libraries, recorded comparisons and source pins. Read [security notes](SECURITY.md) before opening third-party projects or sharing a player.
 

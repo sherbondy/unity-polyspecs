@@ -1,0 +1,40 @@
+# Test on glasses
+
+A standalone preview and a live development player exercise different paths. Start with a standalone game so you can test tracking and placement independently of network latency.
+
+## Pair with Lens Studio
+
+1. Open the exported `Project/PolySpecs.esproj`. Check the SPECS 27 preview and resolve script or asset errors in the Logger.
+2. Follow Snap’s [device connection guide](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) to pair the glasses with Lens Studio.
+3. Use [Send to SPECS](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) for this project, then open **Preview Lens** on the glasses. A new send can replace the current preview.
+
+![The Orbit Foundry board as it appears in Lens Studio Preview](../docs/public/images/orbit-start.jpg)
+
+## Check alignment
+
+Face an open area where you can comfortably reach the board. Raise one hand. Check the index and thumb markers, then turn your head while keeping that hand still. Repeat at a second depth. The markers should follow the fingertips. The far ray should point at the highlighted target.
+
+If the markers move with your head, verify that the package contains the camera-relative attachment fix. Check the volume scale and remove any additional camera transform in your extension. See [hand coordinates](Hands.md#where-the-ray-starts).
+
+## Complete a round
+
+| Action | What to observe |
+| --- | --- |
+| Aim at Show paths | A hover frame appears before selection. |
+| Approach with the index finger | The beam gives way to the near indicator. |
+| Touch, hold and leave | The button changes once and the frame returns to idle. |
+| Grab a planet | The marker contracts and the planet moves with the grab. |
+| Lose tracking during a grab | The object releases and the art disappears. |
+| Fill all three rings | The count reaches 3 / 3. Reset restores the round. |
+
+![The hover frame on the Show paths control in Lens Studio](../docs/public/images/orbit-focus.jpg)
+
+## Compare live behavior
+
+Use [Play to Lens](Player.md) to build a separate development player. Start Play Mode and check the **SPECS** row in Unity. Change the scene title and confirm that you see it on the glasses. Repeat the same gestures. Compare ray response and movement of held objects separately.
+
+## Record useful evidence
+
+Save the package hash, Unity and Lens Studio versions, device software version, build mode, sample and reproducible actions. Describe the delay or offset relative to a stationary object. Remove keys, URLs and tracking data from shared reports. Capture other people or private surroundings only with permission.
+
+[Device observations](../Validation/device.md) describe what was actually tested. A simulator preview cannot establish sensor accuracy or device frame rate.

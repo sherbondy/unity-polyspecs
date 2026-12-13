@@ -11,7 +11,7 @@ Use this workflow to test native XRI, third-party C# or rapid edits. A scene tha
 1. Open **Orbit Foundry** in Unity. Save it and exit Play Mode. Install Node.js 22.12+ and Lens Studio 5.25.2. Set `POLYSPECS_NODE` to the absolute Node executable path if your Unity Hub environment omits it.
 2. Open **Tools / PolySpecs / Build and Preview / Play to Lens**. Choose **Simulator**, then **Start session**. The relay listens on `127.0.0.1:7568`.
 3. Click **Build host SPK** for a checked development package or **Export host project** for a faster project-only iteration. Use a private, empty output directory. Keep the whole output out of source control.
-4. Choose **Open Lens Studio**. If needed, open `Project/PolySpecs.esproj` from the build. Run the SPECS preview with experimental networking available. In the Unity panel check **Paired** and **Lens Studio previews**. A visible and an offscreen client can both be counted.
+4. Choose **Open Lens Studio**. If needed, open `Project/PolySpecs.esproj` from the build. Run the SPECS preview with experimental networking available. In the Unity panel check **Paired** and **Lens Studio previews**. A visible and an offscreen client can both be counted. In Edit Mode the host mirrors scene changes. Enter Play Mode to run scripts and apply input.
 5. Enter Play Mode. Drag a planet onto a matching socket in preview. Check that the Unity scene responds and that **Input events** increases. Watch **Frame updates** as planets move. Pause Unity to inspect the scene.
 6. Change an object’s transform or a label in Unity. Use **Resync** for a complete scene snapshot. A script recompile can interrupt Play Mode and reset game state. If pairing is interrupted, wait for the player to reconnect or restart the Lens.
 
@@ -27,7 +27,7 @@ A Wi-Fi host is for development. Do not publish it. A successful loopback sessio
 
 ## When Wi-Fi fails
 
-We saw the Studio previews connect on one Mac while a physical device on the same Wi-Fi reported **Check Wi-Fi link**. The Mac received no connection from the glasses. Restarting Unity Play Mode alone cannot fix that condition. On that network a temporary WSS tunnel carried Orbit Foundry through a three-planet win and a reset on physical glasses. Direct IPv4 connectivity remains unverified.
+We saw the Studio previews connect on one Mac while a physical device on the same Wi-Fi reported **Check Wi-Fi link**. The Mac received no connection from the glasses. Restarting Unity Play Mode alone cannot fix that condition. On that network a temporary WSS tunnel carried Orbit Foundry through a three-planet win and a reset on physical glasses. In a second run with the local hand renderer, the wearer reported responsive pointers and planet movement. Direct IPv4 connectivity remains unverified. See the [device results](../Validation/device.md).
 
 A tunnel makes a service reachable over the public internet. Use it only for a short, authorized development session. The tunnel provider can observe connection metadata. The paired Lens and the local relay encrypt scene and input frames with a separate application key. The provider does not need that key. Keep the development Lens, logs and URL private.
 

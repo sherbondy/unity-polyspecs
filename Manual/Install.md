@@ -1,0 +1,11 @@
+# Install PolySpecs
+
+This preview includes the bridge, the XR package and seven editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
+
+1. Unzip the kit into a stable location. Keep the three .tgz archives intact. Copy them into a folder such as `LocalPackages` at the root of your Unity project, next to Assets. This keeps the paths portable.
+2. In Unity, open **Window / Package Management / Package Manager**. Use **Install package from tarball** in the add menu. Install **com.polyspecs.bridge** first, then **com.polyspecs.xr**, then **com.polyspecs.samples**. Let Unity finish resolving dependencies and compiling each package before installing the next.
+3. If Unity prompts to enable the Input System, allow the change and restart. In **Project Settings / Player**, check **Active Input Handling**. Choose **Input System Package (New)** or **Both**.
+4. Save your current scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Pick Right, Tracked and Ray. Drag to aim. Hold a pinch, move a planet onto the matching ring, then release.
+5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**. Select **Analyze**. Resolve any errors, use **Build SPK**, then **Open Lens Studio**. The generated `Project/PolySpecs.esproj` is the entry point for the SPECS preview.
+
+Keep the .tgz files available while the project references them. Never put a private Play to Lens host in a shared package. See SECURITY.md for pairing and signing precautions. The MIT license applies to PolySpecs and its original examples. Third-party tools and dependencies retain their terms.

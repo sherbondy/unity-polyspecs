@@ -1,0 +1,127 @@
+import { readdirSync,readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const json=file=>JSON.parse(readFileSync(file,'utf8'));
+export const catalog=json('docs/api.json');
+export const bindings=json('Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json');
+const folders=['bridge','xr','samples'].map(x=>'Playground/Packages/com.polyspecs.'+x);
+const sources=[];
+function scan(dir){
+    for(const file of readdirSync(dir,{withFileTypes:true})){
+        const path=join(dir,file.name);
+        if(file.isDirectory())scan(path);
+        if(file.isFile()&&file.name.endsWith('.cs'))sources.push({path,body:readFileSync(path,'utf8')});
+    }
+}
+for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(folder,area));
+
+const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+const notes={
+    SpecsHands:'Read joint poses in Unity world space. Check availability on each frame. A wrist enables hand tracking, and a missing tip still makes a tip query fail.',
+    SpecsGesture:'Recognize a pose once after a continuous hold. Require a release before another recognition. Mask-based matching and XR Hand Shape or Pose assets share the timing fields.',
+    PlayToLens:'Run C# in Unity and send snapshots and deltas to a development Lens. Pairing data is private to a session. Switching transports requires a matching host.',
+    SpecsInput:'Read one primary pointer and press state. Use SpatialInput when a left hand, right hand and touch must act independently.',
+    SpecsHandVisual:'Render XR Hands joints and the connecting bones. A missing joint hides every link that touches it. Estimated joints have a separate material.',
+    SpecsFocus:'Use separate artwork for hover and press states on a 3D XRI target. Visual scale changes leave the target collider in place.',
+    SpecsPointerVisual:'Render the hovered point and draw a beam from tracked tips during far interaction. A ring remains possible with aim-only data.',
+    HandSimulation:'Submit a synthetic hand to a running Unity scene. Call Release when the simulator stops owning a hand.',
+    SpecsCanvas:'Register a world-space Unity Canvas with the PolySpecs rig. Select an event camera and add a Tracked Device Graphic Raycaster.',
+    SpecsSurface:'Read a recent world hit after enabling world queries on the rig. Check Available before using either vector.',
+    LensBridge:'Exchange small, named messages with a local JavaScript extension. Poll the most recent inbound value with Read.',
+    ArcadeBuilder:'Generate an editable Unity scene and its assets from the installed samples package. Save your active scene before using a builder.',
+    PolyVolume:'Set the physical scale, placement and simulation rate for an exported scene. A single active volume controls the scene.',
+    BuildOptions:'Choose standalone, geometry-only or live operation. The package cap remains 25,000,000 bytes even when a larger budget is requested.',
+    SpatialInput:'Read a pointer by source on the current frame. Tracking loss cancels active input and releases its captured target.',
+    PlayInput:'Forward live input into Play Mode before interaction scripts update. Play to Lens installs this component while running.',
+    Issue:'Read a diagnostic code, severity, source path and explanation. Select the matching entry in the Diagnostics tab to inspect the affected object.',
+    PolyIgnore:'Exclude a GameObject and its children from the exported scene. Check references to excluded objects before building.',
+    SpecsPokeDriver:'Move a stock XRI poke interactor to a tracked index tip before the interaction update. Tracking loss disables that interactor until a valid tip returns.',
+    PolySpecsWindow:'Open the Unity Editor panel for analysis, export, size inspection and live preview.'
+};
+const extra={
+    'BuildOptions.native':'Include the prebuilt Specs NDK module. Disable it to use the portable decoder.',
+    'BuildOptions.packageId':'Lowercase reverse-DNS identifier with at least three segments. Each segment begins with a letter.',
+    'BuildOptions.mode':'Defaults to Standalone. GeometryOnly drops gameplay. Live expects a paired session.',
+    'BuildOptions.pairingKey':'Private host credential. Prefer PlayToLens.BuildHost so it stays out of ordinary settings and source control.',
+    'BuildOptions.budgetBytes':'Defaults to 23,000,000. The final signed file must fit the smaller of this value and MaximumBytes.',
+    'BuildOptions.warningsAsErrors':'Fail on reported warnings. Strict builds skip automatic texture retries.',
+    'BuildOptions.extension':'Local JavaScript file declaring polyExtension. Review the code before including it.',
+    'BuildOptions.textureLimit':'Maximum image dimension before encoding. Valid range is 32 to 2048 pixels.',
+    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.1.0.',
+    'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
+    'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
+    'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',
+    'BuildReport.packageBytes':'Length of the whole signed SPK on disk.',
+    'BuildReport.signatureVerified':'Signature and payload verified with the embedded key. Publisher identity is a separate check.',
+    'BuildReport.sha256':'SHA-256 digest of the verified file. Recompute and compare after moving or signing it.',
+    'BuildReport.attempts':'Number of packaging passes, including smaller texture retries.',
+    'BuildReport.debug':'Indicates development signing. Use the proper publisher identity for release.',
+    'BuildReport.issues':'Warnings and errors with stable codes and affected paths.',
+    'BuildReport.sourceBytes':'Unpacked project bytes. The signed artifact has a different size.',
+    'SpatialPointer.Point':'Point in Unity world coordinates. Check Target before treating it as a surface hit.',
+    'SpatialPointer.Ray':'World-space origin and normalized direction for targeting.',
+    'SpatialPointer.Strength':'Analog pressure or pinch strength from zero to one.',
+    'SpatialPointer.Viewport':'Normalized camera coordinates with the origin at bottom left.',
+    'SpatialPointer.Canceled':'True when this interaction was interrupted by cancellation or tracking loss.',
+    'SpecsHands.AllJoints':'All 26 low-order bits set. Mask indices follow HandJoint.',
+    'SpecsHands.JointCount':'The number of pose slots per hand including the palm and wrist.',
+    'SpecsHands.IsEstimated':'Query the provider’s estimate mask before treating this point as a tracked landmark.',
+    'SpecsHands.IsTracked':'True when the wrist is valid for a left or right hand.',
+    'SpecsHands.Lost':'Clear the validity and estimate masks of one hand.',
+    'SpecsGesture.holdSeconds':'Minimum matching time, in unscaled seconds, before entering.',
+    'SpecsGesture.releaseSeconds':'Minimum mismatch time before exit. A lost hand exits immediately.',
+    'SpecsGesture.extended':'Required straight fingers. Unspecified fingers are free.',
+    'SpecsGesture.curled':'Required folded fingers. Avoid overlapping the extended mask.',
+    'SpecsGesture.entered':'Invoked once after the candidate has satisfied the hold.',
+    'SpecsGesture.exited':'Invoked when a recognized gesture ends or the component is disabled.',
+    'SpecsGesture.Recognized':'Current latched gesture state. Use HoldProgress to display a pending match.',
+    'SpecsInteractor.directRadius':'Radius in Unity world units for proximity targeting.',
+    'SpecsInteractor.pokeRadius':'Index contact threshold for a direct press.',
+    'SpecsInteractor.rayDistance':'Maximum targeting range in Unity world units.',
+    'SpecsInteractor.physicsMask':'Filter colliders by Unity physics layer before applying XRI interaction rules.',
+    'SpecsInteractor.targeting':'Choose near and far, direct, ray or poke targeting for this pointer.',
+    'SpecsInteractor.source':'Bind this pointer to a hand or the touch slot.',
+    'SpecsSurface.Available':'A hit must have arrived within the last quarter second.',
+    'SpecsSurface.Point':'Latest hit in Unity world space.',
+    'SpecsSurface.Normal':'Surface normal for orienting content at the hit.',
+    'PolyHands.worldQueries':'Enable optional standalone surface queries. Hardware support and permissions apply.',
+    'HandSimulation.joints':'Bit mask of valid joint indices. Clear bit 10 to simulate loss of the index tip.',
+    'HandSimulation.depth':'Distance from the camera to the fingertip plane in Unity units.',
+    'HandSimulation.direct':'When enabled, place the tip at the target. Ray mode keeps the hand near the viewer.',
+    'SpecsUIFeedback.minimumPress':'Minimum visible contact pulse in seconds, including same-frame down and up.',
+    'TargetMode.NearAndFar':'Prefer nearby controls while preserving a ray to distant targets.'
+};
+const comment=/((?:^[ \t]*\/\/\/[^\n]*\n)+)(?:\s*\[[^\]]*\]\s*)*\s*public\s+([^\n{;=]+)/gm;
+const descriptions=new Map();
+for(const t of catalog.types){
+    const typed=sources.filter(src=>new RegExp('\\b(?:class|struct|enum|interface)\\s+'+t.name+'\\b').test(src.body));
+    const found={};
+    for(const src of typed){
+        for(const [,raw,decl] of src.body.matchAll(comment)){
+            const name=decl.match(/\b(?:class|struct|enum|interface)\s+(\w+)/)?.[1]||decl.split('(')[0].trim().split(/\s+/).at(-1);
+            if(name)found[name]=clean(raw);
+        }
+    }
+    t.editor=t.assembly.endsWith('.Editor');
+    t.example=t.assembly.startsWith('PolySpecs.Arcade');
+    t.description=notes[t.name]||found[t.name]||'Public '+t.family+' in '+t.ns+'.';
+    t.source=typed.map(s=>s.path.replace('Playground/Packages/',''));
+    t.keys=(bindings[t.ns+'.'+t.name]||'').split(' ').filter(Boolean);
+    const ids=new Map();
+    for(const member of t.members){
+        const i=ids.get(member.name)||0;ids.set(member.name,i+1);
+        member.id=member.name+(i>0?'-'+(i+1):'');
+        member.note=extra[t.name+'.'+member.name]||member.tip||found[member.name]||'';
+        member.mapped=t.keys.filter(key=>key===member.name||key.replace(/^(get_|set_|add_|remove_)/,'')===member.name);
+    }
+    descriptions.set(t.name,t.description);
+}
+export const summaries=descriptions;
+export const apiGroups=[
+    ['Runtime','PolySpecs'],['XR interaction','PolySpecs.XR'],['XR visuals','PolySpecs.XR.Visuals'],
+    ['Editor','PolySpecs.Editor'],['XR tools','PolySpecs.XR.Editor'],['Sample games','PolySpecs.Arcade'],['Scene builders','PolySpecs.Arcade.Editor']
+].map(([name,asm])=>[name,catalog.types.filter(t=>t.assembly===asm)]);
+export const apiPath=name=>'/api/'+name.toLowerCase()+'/';
+export const hooks=readFileSync('Playground/Packages/com.polyspecs.bridge/Editor/ScriptCompiler.cs','utf8')
+    .match(/string\[\] Hooks\s*=\s*\{([^}]+)\}/)[1].match(/[A-Za-z0-9_]+/g);
+export const diagnosticIds=[...new Set(sources.flatMap(s=>s.body.match(/PS\d{3}/g)||[]))].sort();

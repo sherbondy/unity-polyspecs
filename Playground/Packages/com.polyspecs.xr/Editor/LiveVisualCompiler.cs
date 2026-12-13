@@ -18,7 +18,7 @@ namespace PolySpecs.XR.Editor
             if(component is SpecsPointerVisual p){
                 if(p.enabled&&p.interactor&&p.interactor.enabled&&p.interactor.source!=SpatialSource.Touch){
                     Xr(scene);
-                    scene.liveOptions[Id(p.transform)]=()=>new JArray(p.enabled&&p.interactor&&p.interactor.enabled,p.showBeam,p.showRing,p.showFingertips,p.diameter,p.beamWidth,p.idleDepth);
+                    scene.liveOptions[Id(p.transform)]=()=>p?new JArray(p.enabled&&p.interactor&&p.interactor.enabled,p.showBeam,p.showRing,p.showFingertips,p.diameter,p.beamWidth,p.idleDepth):new JArray(false);
                     node["livePointer"]=new JObject{
                         {"hand",(int)p.interactor.source},{"interactor",Id(p.interactor.transform)},
                         {"art",Id(p.art)},{"beam",Id(p.beam)},{"reticle",Id(p.reticle)},{"ring",Visual(p.ring)},
@@ -38,7 +38,7 @@ namespace PolySpecs.XR.Editor
                     var joints=new JArray();var bones=new JArray();
                     foreach(var j in h.joints)joints.Add(Id(j));
                     foreach(var b in h.bones)bones.Add(Id(b));
-                    scene.liveOptions[Id(h.transform)]=()=>new JArray(h.enabled&&h.provider&&h.provider.enabled,h.showBones,h.showJoints,h.showEstimates,h.thickness);
+                    scene.liveOptions[Id(h.transform)]=()=>h?new JArray(h.enabled&&h.provider&&h.provider.enabled,h.showBones,h.showJoints,h.showEstimates,h.thickness):new JArray(false);
                     node["liveHand"]=new JObject{
                         {"hand",h.handedness==Handedness.Left?1:2},{"joints",joints},{"bones",bones},
                         {"measured",Tint(h.measured)},{"estimated",Tint(h.inferred)},

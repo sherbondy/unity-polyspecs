@@ -1,0 +1,51 @@
+{
+  "scene": "Orbit Foundry",
+  "date": "2026-12-12",
+  "runner": "Unity Play Mode and physical SPECS via Lens Studio",
+  "connection": "Temporary WSS tunnel, authenticated encrypted application frames",
+  "packageBytes": 266772,
+  "signatureVerified": true,
+  "unity": "6000.2.6f2",
+  "lensStudio": "5.25.2",
+  "epoch": 2,
+  "studioClients": 2,
+  "specsClients": 1,
+  "specsMounted": 1,
+  "deviceLogsExtracted": [
+    "Orbit Foundry ready | 171 objects | 19 meshes | 0 methods | NDK",
+    "Live scene received #2 | local hands",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent"
+  ],
+  "observations": [
+    {
+      "inputs": 438,
+      "trackedRight": true,
+      "grabs": 0,
+      "filled": 0
+    },
+    {
+      "inputs": 782,
+      "trackedRight": true,
+      "grabs": 1,
+      "filled": 0
+    },
+    {
+      "inputs": 1223,
+      "trackedRight": true,
+      "grabs": 3,
+      "filled": 3,
+      "won": true
+    },
+    {
+      "inputs": 1681,
+      "trackedRight": true,
+      "grabs": 3,
+      "filled": 3,
+      "won": true,
+      "paths": true
+    }
+  ],
+  "limits": "Observed Unity counters from a shared development session. No external motion-to-photon measurement.",
+  "wearerFeedback": "Both feel responsive",
+  "feedbackContext": "Compared the revised fingertip markers and beam with a grabbed planet on this configuration."
+}

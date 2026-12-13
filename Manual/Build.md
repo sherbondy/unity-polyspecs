@@ -1,0 +1,74 @@
+# Build a Lens under 25 MB
+
+A standalone package contains a Lens scene, translated methods, reachable assets and an optional native module. Unity’s desktop renderer, managed runtime and game assemblies stay on the authoring machine. Size reduction starts with the exported scene and ends with a check of the signed SPK.
+
+## Choose a budget
+
+Use the default **23 MB** to leave 2 MB below the **25,000,000-byte** ceiling. The exporter uses decimal megabytes. Raising the configuration above the ceiling cannot bypass the hard limit. Oversized content can fail a build. No setting can fit every scene without losing content.
+
+Open **Tools / PolySpecs / Build and Preview**. Set **Runtime** to **Standalone game**, use your own lowercase package ID and enter a three-part version. Start with a 512 pixel texture limit. Leave **Retry smaller textures** enabled for the first build.
+
+![Build and Preview panel in Unity](../docs/public/images/polyspecs-build.png)
+
+## Analyze the scene
+
+Click **Analyze**. Select each diagnostic to inspect the affected object. Look for unsupported C# methods, missing references, large meshes and materials that fall back to a simpler shader. The size of source assets differs from the final compressed size. **Export project** is useful for debugging and carries no size certification.
+
+![Asset contributions in the Diagnostics tab](../docs/public/images/polyspecs-audit.png)
+
+## Reduce the largest contributions
+
+1. Exclude tooling, disabled alternatives and debug art you do not need. Use PolyIgnore on an entire branch. Check references from retained scripts.
+2. Share meshes and textures. The exporter deduplicates identical data, uses quantized vertex attributes and limits texture dimensions. Reduce triangles at the source if geometry dominates.
+3. Shorten oversized audio assets or choose smaller variants you have rights to use. Check the timing and quality of the exported clips.
+4. Use **Build SPK**. If the final size exceeds the budget, automatic fitting retries with smaller texture limits, down to 64 pixels for normal Editor profiles. The source assets in Unity stay intact. Check the final limit in the report. Strict mode treats warnings as errors and skips retries.
+
+## Verify the exact artifact
+
+A successful report has **accepted** and **signatureVerified** set, a nonzero package byte count within budget, and a SHA-256 digest of those bytes. In **Advanced settings**, choose **Verify existing SPK** to repeat the check with the current package ID, version and budget. The inspector validates the embedded signature and payload, manifest and required native library. Check the signing identity separately.
+
+The Lens Studio exporter creates a development-signed package. Follow Snap’s current publication and signing requirements. Recheck the release artifact after rebuilding, modifying or signing. A passing artifact can still exceed runtime memory or frame budgets. Profile on the target device.
+
+## Automate an export
+
+Run this from an Editor script in an assembly that references PolySpecs.Editor. Choose an empty path for each build. The scene must already be open in Edit Mode.
+
+```csharp
+using System;
+using PolySpecs.Editor;
+
+public static class LensRelease
+{
+    public static void Build()
+    {
+        var options = new PolySpecs.Editor.BuildOptions {
+            packageId = "dev.example.orbits",
+            version = "1.0.0",
+            budgetBytes = 23000000,
+            textureLimit = 512,
+            fitTextures = true
+        };
+        var output = "Builds/Lens-" + Guid.NewGuid().ToString("N");
+        var report = LensBuild.Build(output, options);
+        if (!report.accepted || !report.signatureVerified)
+            throw new InvalidOperationException(report.ToJson());
+    }
+}
+```
+
+The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build machine, set `UNITY_EDITOR` to the installed Editor executable and run the following from the project directory with the Editor closed. Use a fresh output folder.
+
+```sh
+"$UNITY_EDITOR" -batchmode -quit -projectPath "$PWD" \
+  -executeMethod PolySpecs.Editor.LensBuild.Batch \
+  -polyScene "Assets/PolySpecs Arcade/Orbit Foundry/Orbit Foundry.unity" \
+  -polyMode Standalone -polyId dev.example.orbits -polyVersion 1.0.0 \
+  -polyBudget 23000000 -polyTexture 512 -polyFit true \
+  -polyNative true -polyPackage true -polyOutput Builds/Orbits-1
+```
+
+Add `-polyStrict` for a warning-free gate. Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
+
+## Platform resources
+
+[Snap project settings](https://docs.lensstudio.com/publish/project-settings-and-store-listing/configuring-project-info) · [Specs NDK first build](https://docs.lensstudio.com/develop/specs-ndk/get-started/first-build)

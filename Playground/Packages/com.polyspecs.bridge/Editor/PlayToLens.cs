@@ -47,13 +47,13 @@ namespace PolySpecs.Editor
         public static int DeviceCount=>Paired?connection.Devices:0;
         /// <summary>Number of Lens Studio clients, including off-screen previews.</summary>
         public static int PreviewCount=>Paired?connection.Previews:0;
-        /// <summary>Number of SPECS clients that acknowledged mounting the current Play Mode scene.</summary>
-        public static int MountedDevices=>Paired&&Application.isPlaying&&epoch>0&&connection.Epoch==epoch?connection.Mounted:0;
+        /// <summary>Number of SPECS clients that acknowledged mounting the current scene in Edit or Play Mode.</summary>
+        public static int MountedDevices=>Paired&&epoch>0&&connection.Epoch==epoch?connection.Mounted:0;
         /// <summary>Human-readable connection status.</summary>
         public static string Status=>problem??connection?.Status??"Stopped";
         /// <summary>Count of delta frames sent after the most recent snapshot.</summary>
         public static int Sequence=>sequence;
-        /// <summary>Number of incoming input events applied on Unity's main thread.</summary>
+        /// <summary>Input events applied on Unity’s main thread since this connection started or scripts reloaded.</summary>
         public static int Inputs {get;private set;}
         /// <summary>Most recent full snapshot generation.</summary>
         public static int Epoch=>epoch;
@@ -134,6 +134,7 @@ namespace PolySpecs.Editor
             bool switching=Endpoint!=endpoint||lan!=LanHost||Gateway!=gateway;
             Stop();
             if(switching)Forget();
+            Inputs=0;sequence=0;epoch=0;nextFrame=0;
             SessionState.SetString(Prefix+"lanHost",lan);
             SessionState.SetString(Prefix+"gateway",gateway);
             SessionState.SetString(Prefix+"url",endpoint);

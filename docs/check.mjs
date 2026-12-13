@@ -1,0 +1,87 @@
+// Validate the generated static output without accessing any private host.
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {catalog,apiPath,diagnosticIds} from './reference.mjs';
+import {samples} from './content.mjs';
+
+const base='docs/dist',routes=new Map(),links=[],files=new Set(),host='https://polyspecs.dev';
+let screenshots=0,htmlCount=0;
+const get=p=>readFileSync(join(base,p),'utf8');
+const json=p=>JSON.parse(get(p));
+function enumerate(relative=''){
+    for(const item of readdirSync(join(base,relative),{withFileTypes:true})){
+        assert(!item.name.startsWith('.'),item.name);
+        const name=join(relative,item.name),url='/'+name;
+        if(item.isDirectory()){enumerate(name);continue}
+        assert(item.isFile()&&!item.isSymbolicLink(),name);
+        assert(/\.(woff2|js|svg|html|txt|css|json|zip|tgz|png|jpg)$/.test(name),'unexpected file '+name);
+        files.add(url);
+        assert(statSync(join(base,name)).size>0,name);
+        if(/\.(jpg|png|woff2|zip|tgz)$/.test(url))continue;
+        const data=get(name);
+        assert(!/(?:\/Users\/|\.mcp\.json|trycloudflare\.com|-----BEGIN [A-Z ]*PRIVATE KEY|POLYSPECS_(?:KEY|LAN_KEY)=[a-z0-9]{12,})/i.test(data),'unexpected local data in '+url);
+        if(!url.endsWith('.html'))continue;
+        const path=url.replace(/index\.html$/,'');
+        assert.equal((data.match(/<h1>/g)||[]).length,1,path);
+        assert.match(data,/<title>.+?<\/title>/);
+        assert(!data.includes('[object Object]')&&!data.includes('href="undefined"'),path);
+        assert(!/<a [^>]*>(?:(?!<\/a>)[\s\S])*?<a [^>]*>/i.test(data),'nested link '+path);
+        const ids=[...data.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+        assert.equal(new Set(ids).size,ids.length,'duplicate ID '+path);
+        routes.set(path,new Set(ids));htmlCount++;
+        for(const [,ref] of data.matchAll(/\s(?:href|src)="([^"]+)"/g)){
+            assert(/^(\/|#|https:\/\/)/.test(ref),path+' '+ref);
+            links.push([path,ref]);
+        }
+        for(const [image] of data.matchAll(/<img [^>]+src=[^>]+>/g)){
+            assert.match(image,/alt="[^"]+"/);screenshots++;
+        }
+    }
+}
+enumerate();
+const search=json('/assets/search.json');
+for(const [title,tag,url] of search){assert(title&&tag&&url);links.push(['/',url])}
+assert.equal(search.length,new Set(search.map(row=>row[2])).size);
+const broken=[];
+for(const [from,to] of links){
+    const url=new URL(to,host+from);
+    if(url.origin!==host)continue;
+    const {pathname:path,hash}=url;
+    if(!routes.has(path)&&!files.has(path)||hash&&!routes.get(path)?.has(decodeURIComponent(hash.slice(1))))broken.push([from,to]);
+}
+assert.deepEqual(broken.slice(0,20),[],'broken links '+JSON.stringify(broken.slice(0,20)));
+for(const type of catalog.types){
+    const ids=routes.get(apiPath(type.name));assert(ids,type.name);
+    for(const m of type.members)assert(ids.has(m.id),type.name+'.'+m.id);
+}
+for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
+for(const sample of samples)assert(routes.has('/samples/'+sample.slug+'/'),sample.slug);
+assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length);
+const kit=json('/downloads/packages.json');
+assert.equal(kit.packages.length,3);
+for(const item of [kit,...kit.packages]){
+    const path=join(base,'downloads',item.file||item.bundle),buf=readFileSync(path);
+    assert.equal(createHash('sha256').update(buf).digest('hex'),item.sha256,path);
+    assert.equal(buf.length,item.bytes);
+}
+execFileSync('python3',['-c',`
+from pathlib import Path
+import sys, io, zipfile, tarfile, json, hashlib
+folder=Path(sys.argv[1]); meta=json.loads((folder / 'packages.json').read_text())
+with zipfile.ZipFile(folder / meta['bundle']) as z:
+    assert z.testzip() is None
+    assert set(z.namelist())=={'LICENSE','README.md','SECURITY.md','THIRD_PARTY_NOTICES.md','SHA256SUMS'}|{i['file'] for i in meta['packages']}
+    for item in meta['packages']:
+        archive=z.read(item['file'])
+        assert hashlib.sha256(archive).hexdigest()==item['sha256']
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            for f in tar:
+                path=Path(f.name)
+                assert f.isfile() and path.parts[0]=='package' and '..' not in path.parts and f.name.endswith(('.spk','.pem','.log','.key','.pfx')) is False
+                data=tar.extractfile(f).read()
+                assert not any(marker in data for marker in (b'-----BEGIN PRIVATE KEY',b'.trycloudflare.com',b'/Users/',b'"pairingKey":"')),f.name
+`,join(base,'downloads')]);
+console.log('Verified',htmlCount-1,'pages plus 404,',links.length,'references,',screenshots,'image uses,',search.length,'search results,',files.size,'static files and all SDK hashes.');
