@@ -8,12 +8,13 @@ function polyGeometry(M){
     const sq=x=>dot(x,x);
     const at=(a,d,t)=>add(a,scale(d,t));
     function build(w,source,bodyRotation){
+        if(source.bodyPaths)w={p:w.p,q:w.q,s:v(1,1,1)};
         const d2=!!source.d2,rot=qnorm(d2?q(0,0,w.q.z,w.q.w):w.q);
         const axis=basis.map(b=>rotate(rot,b));
         const half=abs(scale(mul(source.size,w.s),.5));
         // TilemapCollider2D applies the offset in physics body space. Static
         // maps without an attached Rigidbody2D use world axes.
-        const center=add(w.p,source.tileChanges?
+        const center=source.bodyPaths?M.copy(w.p):add(w.p,source.tileChanges?
             (bodyRotation?rotate(bodyRotation,source.center):source.center):rotate(rot,mul(source.center,w.s)));
         if(d2){center.z=0;half.z=0}
         if(source.paths)return polygons.build(w,source,axis,center);

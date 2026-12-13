@@ -3,11 +3,34 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 321,
-  "packageBytes": 8215557,
-  "sha256": "0e8460f1a16eb6fc3cd7c642a379feeaeddf4e7ce05afe22232f353e0618ab02",
+  "packageBytes": 13266891,
+  "sha256": "1c0c2fa122ccc84f2643f5d31bfc888db8d63d9891889ef496016472971c3c99",
   "textureLimit": 2048,
   "audio": false,
   "signatureVerified": true,
+  "terrain": {
+    "collidingCells": 540,
+    "original": [
+      94,
+      97,
+      414,
+      507
+    ],
+    "edited": [
+      4,
+      94,
+      97,
+      414,
+      507
+    ],
+    "restored": [
+      94,
+      97,
+      414,
+      507
+    ],
+    "maxVertexToEdge": 0.000128000000000128
+  },
   "rows": [
     {
       "hz": 60,

@@ -1,0 +1,29 @@
+{
+  "label": "normals",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.normals",
+  "packageSha256": "d2f8699b4f97eb73e4be1ded672c210929405cee13956bc3478b1e042600c9f7",
+  "scriptSha256": "a25e27db53007a28127630dee38b2d8fae69ab7b0176f6ae83d34a437a9adf0a",
+  "packageBytes": 335284,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 5,
+  "nativeBytes": 21792,
+  "objects": 17,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003",
+    "PS160"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 17 objects | 1 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 17 objects"
+  ]
+}

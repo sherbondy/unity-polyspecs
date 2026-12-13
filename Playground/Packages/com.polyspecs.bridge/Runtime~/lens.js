@@ -9,7 +9,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
     const scene=global.scene;
     const white=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
     white.control.setPixels(0,0,1,1,new Uint8Array([255,255,255,255]));
-    let display=null,lightPass=null,comfort=null;
+    let display=null,lightPass=null,comfort=null,panelShader=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
     const log=value=>print('[PolySpecs] '+value);
     function child(parent,name){
@@ -134,6 +134,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(isNull(item.visual)||isNull(item.mat))return;
         if(item.tex===id)item.mat.mainPass.baseTex=asset;
         if(item.buffer&&item.mask===id)item.mat.mainPass.spriteMask=asset;
+        if(item.field===id)item.mat.mainPass.fieldTex=asset;
+        if(item.buffer&&item.normalMap===id)item.mat.mainPass.normalTex=asset;
+        if(item.shaderMaps)for(const key in item.shaderMaps)
+            if(item.shaderMaps[key]===id)item.mat.mainPass[key]=asset;
     }
     function texture(doc,id,item,key='baseTex'){
         const pass=item.pass||(item.pass=item.mat.mainPass);
@@ -164,12 +168,17 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(t.asset)pass[key]=t.asset;
         else t.waiting.add(item);
     }
-    function illumination(doc,item,buffer,mask,swap){
+    function illumination(doc,item,buffer,mask,swap,normal){
         if(!buffer){item.buffer=null;return}
         if(swap||item.buffer!==buffer){
             item.buffer=buffer;
             const pass=item.pass||(item.pass=item.mat.mainPass);
             for(const name in buffer.maps)pass[name]=buffer.maps[name];
+        }
+        if(buffer.normal&&(swap||item.normalMap!==normal||!item.hasNormal)){
+            item.normalMap=normal;item.hasNormal=true;
+            if(normal)texture(doc,normal,item,'normalTex');
+            else item.pass.normalTex=buffer.normal;
         }
         if(buffer.masked&&(swap||item.mask!==mask||!item.hasMask)){
             item.mask=mask;item.hasMask=true;
@@ -215,10 +224,11 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         item.tested=pass;item.mode=mode;item.bits=bits;
     }
-    function applySurface(state,item,part,line=false,plain=false,buffer=null,mask=null,writer=false){
+    function applySurface(state,item,part,line=false,plain=false,buffer=null,mask=null,writer=false,n=null){
         const doc=state.doc,movie=state.video?.outputs.get(part.texture);
         if(movie)part={...part,texture:movie,lit:false};
-        const variant=writer?'stencil':buffer?'litSprite':line?'decal':part.highlight?'highlight':part.lit&&!part.transparent?'surface':part.texture||part.transparent?'decal':'flat';
+        const custom=n?.raw.shader;
+        const variant=writer?'stencil':custom|| (buffer?'litSprite':line?'vertex':part.highlight?'highlight':part.lit&&!part.transparent?'surface':part.texture||part.transparent?'decal':'flat');
         const swap=variant!==item.variant;
         if(swap){
             item.variant=variant;
@@ -228,7 +238,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
             item.last[0]=undefined;
         }
         const pass=item.pass||(item.pass=item.mat.mainPass);
-        illumination(doc,item,buffer,mask,swap);
+        if(custom)panelShader(state,item,n,n.sprite,buffer?.maps,display?.backdrop(),swap);
+        else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
         if(swap||item.tex!==part.texture){
             item.tex=part.texture;
             if(variant!=='flat')texture(doc,part.texture,item);
@@ -248,7 +259,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
             // Opaque URP materials can store zero alpha. The decal shader
             // also serves textured opaque draws. Blending those at alpha
             // zero writes invisible depth and cuts holes in later skins.
-            if((variant==='decal'||variant==='highlight')&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
+            if(custom||line)pass.blendMode=BlendMode.Normal;
+            else if((variant==='decal'||variant==='highlight')&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
             pass.depthWrite=!!part.depthOnly||(!item.alpha&&!item.overlay);
             pass.depthTest=!item.overlay;
         }
@@ -283,46 +295,37 @@ function polyHost(config,library,tracks,extension,handAssets) {
             }
         }
     }
-    // Share a builder between frames of one line. A zero-length segment
-    // hides its renderer without replacing or leaking a mesh.
-    function lineSurface(state,item,n,part,eye){
-        const data=state.lines.geometry(n,eye);
+    // Strip indices can change on a turn even when their count is
+    // unchanged. Upload only when the triangle order actually changed.
+    function lineSurface(state,item,n,part,back){
+        const l=n.line,pose=state.world(n);
+        const fixed=l.localZ,view=item.ribbonView;
+        if(!n.raw.shader)item.mat.mainPass.baseColor=rgba(part.color);
+        else item.mat.mainPass.baseColor=new vec4(1,1,1,1);
+        if(item.line===l&&item.lineRevision===l.revision&&item.lineUV===part.uv&&
+            (fixed&&!l.world||pose===item.linePose)&&
+            (fixed||view&&view.x===back.x&&view.y===back.y&&view.z===back.z))return item.lineDraws;
+        item.line=l;item.lineRevision=l.revision;item.linePose=pose;
+        item.lineUV=part.uv;item.ribbonView=back;
+        const data=state.lines.geometry(n,back,part.uv);
+        item.lineDraws=!!data;
         if(!data)return false;
-        const b=item.ribbon||(item.ribbon=new MeshBuilder([
-            {name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]));
-        const topology=b.getIndicesCount()!==data.indices.length;
-        if(topology){
-            b.topology=MeshTopology.Triangles;b.indexType=MeshIndexType.UInt16;
-            if(b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
+        if(!item.ribbon){
+            item.ribbon=new MeshBuilder([{name:'position',components:3},{name:'normal',components:3},
+                {name:'texture0',components:2},{name:'color',components:4}]);
+            item.ribbon.topology=MeshTopology.Triangles;item.ribbon.indexType=MeshIndexType.UInt16;
         }
+        const b=item.ribbon,ix=item.ribbonIndices;
+        const topology=!ix||ix.length!==data.indices.length||ix.some((k,i)=>k!==data.indices[i]);
+        if(topology&&b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
         if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
         b.appendVerticesInterleaved(data.vertices);
-        if(topology)b.appendIndices(data.indices);
-        if(topology&&!b.isValid())throw Error('Invalid line geometry');
+        if(topology){
+            b.appendIndices(data.indices);item.ribbonIndices=data.indices;
+            if(!b.isValid())throw Error('Invalid line geometry');
+        }
         b.updateMesh();
         if(topology)item.visual.mesh=b.getMesh();
-        const l=n.line,tint=part.color;
-        if(!part.texture&&!l.tile){
-            if(item.gradientLine!==l||item.grad!==l.revision||!item.gradient){
-                item.gradientLine=l;item.grad=l.revision;
-                const ink=item.gradient||(item.gradient=ProceduralTextureProvider.createWithFormat(32,1,TextureFormat.RGBA8Unorm));
-                const pixels=new Uint8Array(128);
-                for(let i=0;i<32;i++){
-                    const c=ar(state.lines.tint(l,i/31));
-                    for(let j=0;j<4;j++)pixels[4*i+j]=Math.round(255*M.clamp(c[j]));
-                }
-                ink.control.setPixels(0,0,32,1,pixels);
-                item.mat.mainPass.baseTex=ink;
-                const sampler=item.mat.mainPass.samplers?.baseTex;
-                if(sampler)sampler.wrap=WrapMode.ClampToEdge;
-            }
-            item.mat.mainPass.baseColor=rgba(tint);
-        }else{
-            if(!part.texture)item.mat.mainPass.baseTex=white;
-            const c=state.lines.tint(l,.5);
-            item.mat.mainPass.baseColor=new vec4(tint.r*c.r,tint.g*c.g,tint.b*c.b,tint.a*c.a);
-            item.grad=-1;
-        }
         return true;
     }
     function clipGraphic(doc,item,part,planes){
@@ -353,7 +356,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
     }
     function drawOrder(n){return n.drawOrder??(n.order+(n.ui?1000000:n.sortLayer*65536))}
     function batches(e,doc,n,parts,culling){
-        const buffer=lightPass?.buffer(n);
+        const field=n.fx?.clip?.flow;
+        const back=field&&display?.backdrop();
+        const buffer=back?null:lightPass?.buffer(n);
+        const variant=n.raw.shader||(back?'refraction':buffer?'litBatch':'vertex');
         e.buffer=buffer;
         if(!e.batches)e.batches=new Map();
         for(const [id,item] of e.batches)if(!parts||!parts.has(id)){
@@ -370,28 +376,32 @@ function polyHost(config,library,tracks,extension,handAssets) {
             }
             if(!item){
                 const visual=child(e.obj,'Batch').createComponent('Component.RenderMeshVisual');
-                const mat=(buffer?script.litBatch:script.vertex).clone();
-                visual.mainMaterial=mat;
-                mat.mainPass.baseColor=new vec4(1,1,1,1);
-                mat.mainPass.blendMode=BlendMode.Normal;
-                mat.mainPass.depthWrite=false;
                 const builder=new MeshBuilder([{name:'position',components:3},{name:'normal',components:3},
                     {name:'texture0',components:2},{name:'color',components:4}]);
                 builder.topology=MeshTopology.Triangles;
                 builder.indexType=MeshIndexType.UInt16;
                 const tex=n.tilemap?data.texture:id;
-                item={visual,mat,builder,tex,lit:!!buffer};e.batches.set(id,item);texture(doc,tex,item);
+                item={visual,builder,tex};e.batches.set(id,item);
             }
-            const swap=!!buffer!==item.lit;
+            const swap=item.variant!==variant;
             if(swap){
-                item.mat=(buffer?script.litBatch:script.vertex).clone();
-                item.visual.mainMaterial=item.mat;item.lit=!!buffer;item.pass=null;
+                item.mat=script[variant].clone();
+                item.visual.mainMaterial=item.mat;item.variant=variant;item.pass=null;
+                item.field=back?field:null;item.back=null;
                 item.mat.mainPass.depthWrite=false;
                 item.mat.mainPass.baseColor=new vec4(1,1,1,1);
                 item.mat.mainPass.blendMode=BlendMode.Normal;
                 texture(doc,item.tex,item);
+                if(item.field)texture(doc,item.field,item,'fieldTex');
             }
-            illumination(doc,item,buffer,data.mask,swap);
+            if(back&&item.back!==back){item.mat.mainPass.backTex=back;item.back=back}
+            if(n.raw.shader)panelShader(world,item,n,data,buffer?.maps,display?.backdrop(),swap);
+            else illumination(doc,item,buffer,data.mask,swap,data.normal);
+            if(n.fx?.graph&&(!textures[item.tex]?.asset||item.field&&!textures[item.field]?.asset)){
+                // Never flash the white placeholder while an atlas decodes.
+                item.visual.enabled=false;item.visible=false;
+                continue;
+            }
             if(item.order!==drawOrder(n)){item.order=drawOrder(n);item.visual.setRenderOrder(item.order)}
             if(!n.tilemap||item.culled||item.visible!==true){
                 item.visual.enabled=true;item.visible=true;item.culled=false;
@@ -487,7 +497,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(last[0]===c.r&&last[1]===c.g&&last[2]===c.b&&last[3]===c.a)return false;
         last[0]=c.r;last[1]=c.g;last[2]=c.b;last[3]=c.a;return true;
     }
-    function update(e,n,enabled,doc,state,eye){
+    function update(e,n,enabled,doc,state,back){
         if(e.parent!==n.parent){
             e.obj.setParent(entries[n.parent]?entries[n.parent].obj:root);
             e.parent=n.parent;e.last=[];
@@ -534,11 +544,11 @@ function polyHost(config,library,tracks,extension,handAssets) {
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],part=n.parts[i];
-            applySurface(state,item,part,!!n.line,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil);
+            applySurface(state,item,part,!!n.line,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             if(state.spriteMasks)stencil(item,n);
             if(n.line){
                 if(order)item.visual.setRenderOrder(drawOrder(n));
-                item.visual.enabled=visible&&lineSurface(state,item,n,part,eye);
+                item.visual.enabled=visible&&lineSurface(state,item,n,part,back);
                 continue;
             }
             if(n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);
@@ -629,7 +639,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         for(const n of state.hidden)if(entries[n.id])update(entries[n.id],n,false,state.doc,state,null);
         state.hidden.clear();
-        let eye=null,reflections=null,axisX=null,axisY=null;
+        let back=null,reflections=null,axisX=null,axisY=null;
         for(const n of state.visible){
             if(state.visibility&&!state.visibility.required(n)){
                 const old=entries[n.id];
@@ -638,14 +648,17 @@ function polyHost(config,library,tracks,extension,handAssets) {
             }
             const e=ensure(state,n);
             if(n.parent!==e.parent)ensure(state,state.map[n.parent]);
-            if(n.visible&&n.line&&!eye)eye=un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition()));
+            if(n.visible&&n.line&&!back)back=state.doc.display&&state.map[state.doc.camera]?
+                rotate(state.world(state.map[state.doc.camera]).q,v(0,0,-1)):
+                unit(un(root.getTransform().getInvertedWorldTransform().mult(camera.getTransform().getWorldTransform())
+                    .multiplyDirection(new vec3(0,0,1))));
             if(display)display.assign(n,e);
-            update(e,n,true,state.doc,state,eye);
+            update(e,n,true,state.doc,state,back);
             if(e.reflect)(reflections||(reflections=[])).push(e);
             if(n.tilemap&&n.kind==='Tilemaps.TilemapRenderer'){
                 const m=n.tilemap;
                 const tileView=state.visibility?.revision,tilePose=state.world(n);
-                if(e.tileView!==tileView||e.tilePose!==tilePose||m.dirty.size||e.buffer!==lightPass?.buffer(n)||e.tileRev!==m.revision||e.tileVisible!==n.visible||e.tileOrder!==drawOrder(n)){
+                if(e.tileView!==tileView||e.tilePose!==tilePose||m.dirty.size||e.buffer!==lightPass?.buffer(n)||e.tileRev!==m.revision||e.tileVisible!==n.visible||e.tileOrder!==drawOrder(n)||n.raw.shader){
                     batches(e,state.doc,n,n.visible?state.tiles.geometry(m,id=>vertices(state.doc,id,null,true)):null,state.visibility);
                     e.tileView=tileView;e.tilePose=tilePose;
                     e.tileRev=m.revision;e.tileVisible=n.visible;e.tileOrder=drawOrder(n);
@@ -720,12 +733,14 @@ function polyHost(config,library,tracks,extension,handAssets) {
             stage.getTransform().setWorldRotation(oldRotation);
         }else placementFrames=4;
         placement(doc);
+        panelShader=doc.panelShaders&&typeof polyPanelPass==='function'?polyPanelPass(M,white,texture):null;
         if(doc.hasDisplay&&typeof polyDisplay==='function')display=polyDisplay(M,stage,root,camera,child,xyz,rot,log,texture,white);
         if(doc.comfort&&typeof polyComfortVisual==='function')comfort=polyComfortVisual(camera,child,white);
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{log,sync,destroy,audio,upload,send,placement,videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
+        world=polyScene(doc,program,{log,sync,destroy,audio,upload,send,placement,
+            shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         const generated=world.nodes.length-(world.scenes?.initial.length??doc.nodes.length);
         log(doc.name+' ready | '+doc.nodes.length+' objects | '+Object.keys(meshes).length+' meshes | '+program.length+
             ' methods | '+(native?'NDK':'portable')+(generated?' | '+generated+' runtime objects':''));
@@ -838,7 +853,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             else if(world){
                 // Local export extensions can replay a test through the same
                 // physical pointer projection as tracked hands, after tracking.
-                if(extension&&extension.beforeTick)extension.beforeTick(world,submit);
+                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries);
                 world.tick(getDeltaTime());
                 if(reset){reset=false;mount(config.data,config.program)}
                 if(++frames===60)log('60 frames | '+world.nodes.length+' objects');

@@ -163,6 +163,13 @@ namespace PolySpecs.Editor
             if(!dynamic)meshCache[mesh]=chunks;
             return Draw(chunks);
         }
+        internal readonly HashSet<Material> panelMaterials=new HashSet<Material>();
+        readonly List<(Material mat,string path,string shader)> reduced=new List<(Material,string,string)>();
+        internal void FinishSurfaces()
+        {
+            foreach(var r in reduced)if(!panelMaterials.Contains(r.mat))
+                report.Warn("PS103",r.path,"Shader "+r.shader+" reduced to unlit base color and texture.");
+        }
         public JObject Surface(Material mat,string path)
         {
             Color color=Color.white;
@@ -178,7 +185,7 @@ namespace PolySpecs.Editor
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
                 if(!lit&&!hand&&!rim&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
-                    report.Warn("PS103",path,"Shader "+shader+" reduced to unlit base color and texture.");
+                    reduced.Add((mat,path,shader));
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
                 if(mat.HasProperty("_BaseMap"))texture=mat.GetTexture("_BaseMap");
@@ -232,6 +239,12 @@ namespace PolySpecs.Editor
             return r;
         }
         public string TextureId(Texture t)=>TextureId(t,false);
+        internal string FlowTexture(Texture t)
+        {
+            var id=TextureId(t,true);
+            textureInfo[id]["filter"]=(int)FilterMode.Bilinear;
+            return id;
+        }
         string TextureId(Texture t,bool linearMask)
         {
             var cache=linearMask?linearMasks:textureCache;
@@ -268,7 +281,7 @@ namespace PolySpecs.Editor
         }
         // Secondary sprite textures use the same UVs as the packed base
         // sprite. Only capture masks for projects that actually sample them.
-        internal void SpriteMasks()
+        internal void SpriteMasks(bool normal=false)
         {
             foreach(var pair in spriteCache)
             {
@@ -278,8 +291,10 @@ namespace PolySpecs.Editor
                 if(count==0)continue;
                 var items=new SecondarySpriteTexture[count];
                 sprite.GetSecondaryTextures(items);
-                foreach(var item in items)
-                    if(item.name=="_MaskTex"&&item.texture)sprites[pair.Value]["mask"]=TextureId(item.texture);
+                foreach(var item in items)if(item.texture){
+                    if(item.name=="_MaskTex")sprites[pair.Value]["mask"]=TextureId(item.texture);
+                    if(normal&&item.name=="_NormalMap")sprites[pair.Value]["normal"]=FlowTexture(item.texture);
+                }
             }
         }
         internal void SpriteRects()

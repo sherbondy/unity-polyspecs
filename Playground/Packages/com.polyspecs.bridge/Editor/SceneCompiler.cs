@@ -136,7 +136,7 @@ namespace PolySpecs.Editor
                 program=scripts.Compile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesAnimator)data["animation"]=true;
-                if(scripts.UsesLines)data["lines"]=true;
+                if(scripts.UsesLines)Lines();
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesPixels){
@@ -159,6 +159,10 @@ namespace PolySpecs.Editor
                     data["particles"]=true;
                     data["curves"]=true;
                     data["particleApi"]=true;
+                    if(program.Contains("\"get_noise\"")||program.Contains("ParticleSystem+NoiseModule")){
+                        data["turbulence"]=true;
+                        foreach(var pair in disabledNoise)ParticleNoise(pair.emitter,pair.system);
+                    }
                 }
                 if(program.Contains("\"RectTransform\"")||program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
                     data["layout"]=true;
@@ -166,6 +170,8 @@ namespace PolySpecs.Editor
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
                 if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\""))data["polygons"]=true;
                 if(scripts.UsesTiles)Tiles();
+                if(program.Contains("get_composite")||program.Contains("UsedByComposite")||program.Contains("usedByComposite")||program.Contains("set_composite"))
+                    data["composites"]=true;
                 if(scripts.UsesCurves)data["curves"]=true;
                 data["types"]=scripts.types;
                 data["init"]=scripts.initializers;
@@ -232,6 +238,8 @@ namespace PolySpecs.Editor
                     {"keys",new JArray(options.PanelKeys)},{"axes",axes}};
             }
             FinishLighting();
+            FinishPanelShaders();
+            assets.FinishSurfaces();
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
             if(assets.textureInfo.Count>0)data["textureInfo"]=assets.textureInfo;
@@ -281,23 +289,32 @@ namespace PolySpecs.Editor
         {
             for(var c=type;c!=typeof(MonoBehaviour)&&c!=null;c=c.BaseType)yield return c;
         }
+        void Lines()
+        {
+            data["lines"]=true;
+            data["curves"]=true;
+            data["linearLines"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
+        }
         internal static JObject LineState(LineRenderer line)
         {
             if(line.positionCount>16384)throw new InvalidOperationException("LineRenderer exceeds 16384 points.");
             var points=new Vector3[line.positionCount];line.GetPositions(points);
             var widths=new JArray();var colors=new JArray();
             var curve=line.widthCurve;var gradient=line.colorGradient;
-            // Keep a linear curve and two-stop gradient compact. Sample other
-            // profiles so the Lens has no dependency on Unity curve objects.
-            int steps=curve.length<=2&&curve.keys.All(k=>k.inTangent==0&&k.outTangent==0)&&line.startWidth==line.endWidth?1:32;
-            for(int i=0;i<=steps;i++)widths.Add(curve.Evaluate(i/(float)steps));
-            steps=gradient.colorKeys.Length<=2&&gradient.alphaKeys.Length<=2&&gradient.mode==GradientMode.Blend&&
-                gradient.colorKeys.First().time==0&&gradient.colorKeys.Last().time==1&&
-                gradient.alphaKeys.First().time==0&&gradient.alphaKeys.Last().time==1?1:32;
-            for(int i=0;i<=steps;i++)colors.Add(V(gradient.Evaluate(i/(float)steps)));
+            // Keep endpoint samples for the Play to Lens wire format. The
+            // renderer evaluates keys at the actual strip positions.
+            widths.Add(curve.Evaluate(0));widths.Add(curve.Evaluate(1));
+            colors.Add(V(gradient.Evaluate(0)));colors.Add(V(gradient.Evaluate(1)));
             return new JObject{{"points",new JArray(points.Select(V))},{"widths",widths},{"colors",colors},
                 {"width",line.widthMultiplier},{"world",line.useWorldSpace},{"loop",line.loop},
-                {"localZ",line.alignment==LineAlignment.TransformZ},{"tile",line.textureMode==LineTextureMode.Tile}};
+                {"localZ",line.alignment==LineAlignment.TransformZ},{"tile",line.textureMode==LineTextureMode.Tile},
+                {"mapping",(int)line.textureMode},{"texScale",V(line.textureScale)},
+                {"curve",CurveData.Curve(curve)},{"ramp",CurveData.Ramp(gradient)},
+                {"corners",line.numCornerVertices},{"caps",line.numCapVertices},
+#if UNITY_6000_2_OR_NEWER
+                {"activeColor",line.applyActiveColorSpace},
+#endif
+                {"lighting",line.generateLightingData}};
         }
         internal JObject Node(Transform t)
         {
@@ -328,7 +345,10 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Renderer>(out var renderer))
             {
                 if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
-                if(Standalone&&IsPlanarSurface(renderer))n["lit2D"]=true;
+                if(Standalone){
+                    if(IsPlanarSurface(renderer))n["lit2D"]=true;
+                    CapturePanelShader(renderer,n,path);
+                }
                 n["visible"]=renderer.enabled;
                 if(renderer.sortingOrder!=0)n["order"]=renderer.sortingOrder;
                 if(renderer.sortingLayerID!=0)n["sortLayer"]=SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
@@ -405,13 +425,17 @@ namespace PolySpecs.Editor
                 else {
                     n["kind"]="LineRenderer";n["line"]=LineState(line);
                     n["parts"]=new JArray(assets.Surface(line.sharedMaterial,path));
-                    data["lines"]=true;
-                    if(line.numCapVertices>0||line.numCornerVertices>0||line.sharedMaterials.Length>1||
-                       line.textureMode!=LineTextureMode.Stretch&&line.textureMode!=LineTextureMode.Tile||
-                       line.sharedMaterial&&line.startColor!=line.endColor&&
-                       (line.sharedMaterial.HasProperty("_BaseMap")&&line.sharedMaterial.GetTexture("_BaseMap")||
-                        line.sharedMaterial.HasProperty("_MainTex")&&line.sharedMaterial.GetTexture("_MainTex")))
-                        report.Warn("PS113",path,"Lines use one surface and a ribbon with square joins. Textured gradients use one tint. Check caps, corners and UVs.");
+                    Lines();
+                    if(line.maskInteraction!=SpriteMaskInteraction.None){
+                        n["maskInteraction"]=(int)line.maskInteraction;
+                        data["spriteMasks"]=true;
+                    }
+                    long pairs=line.positionCount+(line.loop?1:0);
+                    long vertices=2*pairs+2*Math.Max(pairs-2+(line.loop?1:0),0)*line.numCornerVertices+
+                        (!line.loop&&line.numCapVertices>0?2L*(line.numCapVertices+3L):0);
+                    if(vertices>65535||line.numCornerVertices>256||line.numCapVertices>256||
+                       line.sharedMaterials.Length>1||line.generateLightingData||line.textureMode==LineTextureMode.Static)
+                        report.Warn("PS113",path,"Lines use the first material, unlit normals and distance-based Static UVs. Extra cap and corner segments are reduced above 256 per join or 65535 vertices per renderer.");
                 }
             }
             else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
@@ -466,7 +490,7 @@ namespace PolySpecs.Editor
                 if(type==typeof(UnityEngine.EventSystems.EventTrigger))continue; // Listener modes and routing captured by CaptureUI.
                 if(c is Behaviour spriteComponent&&(CaptureLibrary(spriteComponent,n,path)||CaptureIK(spriteComponent,n,path)))continue;
                 if(c is UnityEngine.Animations.IConstraint constraint&&c is Behaviour){CaptureConstraint(constraint,n,path);continue;}
-                if(c is Behaviour rig&&(CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)))continue;
+                if(c is Behaviour rig&&(CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)||CapturePlanarCaster(rig,n,path)))continue;
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
@@ -571,6 +595,12 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(c.offset,new Vector3(size.x,size.y,1),c is CircleCollider2D,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,true);
                 shape["kind"]=c is UnityEngine.Tilemaps.TilemapCollider2D?"Tilemaps.TilemapCollider2D":c.GetType().Name;
+                if(Standalone&&c.compositeCapable){
+                    shape["compositeOperation"]=(int)c.compositeOperation;
+                    shape["compositeOrder"]=c.compositeOrder;
+                    var target=c.composite?c.composite:c.attachedRigidbody?c.attachedRigidbody.GetComponent<CompositeCollider2D>():null;
+                    if(target)shape["compositeId"]=Id(target.transform);
+                }
                 if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)shape["merged"]=true;
                 if(c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is UnityEngine.Tilemaps.TilemapCollider2D)
                     CapturePaths(shape,c,path);

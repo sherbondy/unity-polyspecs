@@ -244,6 +244,7 @@ function polyPathMember(S,shape,method,a,b,buffer){
         while(next.length<i)next.push([]);
         next[i]=values;
         shape.pieces=null;shape.empty=false;
+        if(shape.merged)S.composites?.changed(shape);
     }
     switch(method){
         case 'get_edgeRadius':return shape.edge||0;
@@ -254,6 +255,7 @@ function polyPathMember(S,shape,method,a,b,buffer){
             if(a<0||a>2048)throw S.exception('Invalid path count');
             shape.paths=paths.slice(0,a);shape.pieces=null;
             while(shape.paths.length<a)shape.paths.push([]);
+            if(shape.merged)S.composites?.changed(shape);
             return;
         }
         case 'get_pointCount':case 'GetTotalPointCount':return paths.reduce((n,r)=>n+r.length/2,0);

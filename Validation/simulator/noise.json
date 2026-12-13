@@ -1,0 +1,28 @@
+{
+  "label": "noise",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.noise",
+  "packageSha256": "9788f0b31fb7e7a964c7356c60f418322c1a8ee89b1f16e8d7882d15aa648ccf",
+  "scriptSha256": "77c7cf08c854c1c27e84de351d3e3a38d850edca2fa2413beb578af29e1f61f1",
+  "packageBytes": 271527,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS173"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 2 methods | NDK",
+    "60 frames | 5 objects",
+    "Three noise tiers, scripted remap, rotation and mesh size PASS"
+  ]
+}

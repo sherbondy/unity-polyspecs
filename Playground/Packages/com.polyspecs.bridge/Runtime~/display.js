@@ -215,6 +215,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const cursors=[],images=[],cache=new Map();
     let inputScreen=null,config=null;
     let board=null,panel=null,maskVersion=0;
+    let backdrop=null,requiresScene=false;
     function renderTexture(w,h){
         const tex=scene.createRenderTargetTexture(),control=tex.control;
         const factor=Math.min(1,1024/Math.max(w,h));
@@ -314,9 +315,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const info=doc.textureInfo[id];
         return targets[id]||(targets[id]=renderTexture(info.width,info.height));
     }
-    function view(index){
+    function view(index,capture){
+        if(index>=(capture?9:8))throw Error('At most eight active render cameras are supported');
         if(views[index])return views[index];
-        if(index>=8)throw Error('At most eight active render cameras are supported');
         const obj=child(root,'Camera '+index);
         const c=obj.createComponent('Component.Camera');
         c.enabled=false;
@@ -349,9 +350,10 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             panel.obj.enabled=!!aspect;
             if(aspect&&!board)board=polyScreenMapping(aspect);
         }
-        function drive(n,tex,order){
+        function drive(n,tex,order,capture=false){
             if(!n||!n.projection||!state.active(n)||!n.components.Camera.$enabled||!tex)return;
-            const info=n.projection,w=state.world(n),entry=view(next++),c=entry.c;
+            const info=n.projection,w=state.world(n),entry=view(next++,capture),c=entry.c;
+            if(entry.capture!==capture){entry.capture=capture;dirty=true}
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             if(entry.texture!==tex){entry.texture=tex;c.renderTarget=tex}
             c.renderOrder=order;
@@ -371,28 +373,41 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             c.clearColor=background;
             entry.t.setLocalPosition(xyz(w.p));
             entry.t.setLocalRotation(rot(w.q));
-            c.enabled=true;
+            c.enabled=!capture||requiresScene||!!state.graphs?.needsBackdrop();
         }
         if(aspect)drive(state.map[doc.camera],panel.texture,camera.renderOrder-1);
         for(const n of state.nodes)if(n.projection?.target&&!n.dead&&!n.prefab)
-            drive(n,target(doc,n.projection.target),camera.renderOrder-10+next);
+            drive(n,target(doc,n.projection.target),camera.renderOrder-11+next);
+        // Capture the lower sorting layers independently. Never sample the
+        // render target currently being drawn. Reuse its camera and disable
+        // the pass between bursts, including during the initial delay.
+        if(aspect&&doc.captureLayer!=null){
+            requiresScene=false;
+            if(doc.panelShaders)for(const n of state.visible)if(n.visible&&!n.culled&&n.raw.readsBackdrop){requiresScene=true;break}
+            if(!backdrop||backdrop.aspect!==aspect)
+                backdrop={aspect,texture:renderTexture(1024,1024/aspect)};
+            drive(state.map[doc.camera],backdrop.texture,camera.renderOrder-2,true);
+        }
         for(let i=next;i<views.length;i++)if(views[i].used){
             views[i].c.enabled=false;views[i].used=false;dirty=true;
         }
         if(dirty){cache.clear();maskVersion++}
         controls(state);
     }
-    function layer(index){
-        if(cache.has(index))return cache.get(index);
+    function layer(index,behind){
+        const key=index+(behind?32:0);
+        if(cache.has(key))return cache.get(key);
         let set=board?null:main;
-        for(const e of views)if(e.used&&(e.mask&(1<<index)))set=set?set.union(e.layer):e.layer;
+        for(const e of views)if(e.used&&(!e.capture||behind)&&(e.mask&(1<<index)))set=set?set.union(e.layer):e.layer;
         if(!set)set=main.except(main);
-        cache.set(index,set);return set;
+        cache.set(key,set);return set;
     }
     function assign(n,e){
-        if(e.maskVersion===maskVersion&&e.layer===n.layer)return;
-        e.maskVersion=maskVersion;e.layer=n.layer;
-        const set=layer(n.layer);
+        const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!n.raw.readsBackdrop&&
+            (n.lightLayer??n.sortLayer??0)<=config.captureLayer);
+        if(e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind)return;
+        e.maskVersion=maskVersion;e.layer=n.layer;e.behind=behind;
+        const set=layer(n.layer,behind);
         e.obj.layer=set;
         // Submeshes, text and tile batches live on renderer-only children.
         for(const item of e.visuals)item.visual.getSceneObject().layer=set;
@@ -439,5 +454,5 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         cursor.t.setLocalScale(new vec3(size,size,1));
         return result;
     }
-    return {update,assign,pointer,target,active:()=>!!board};
+    return {update,assign,pointer,target,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

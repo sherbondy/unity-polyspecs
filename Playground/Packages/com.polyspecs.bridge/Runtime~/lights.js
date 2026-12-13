@@ -8,7 +8,9 @@ function polyLights(M,S){
     function attach(n,data){
         const c=n.light2D=S.attach(n,'Rendering.Universal.Light2D');
         Object.assign(c,{pointLightOuterRadius:1,pointLightInnerRadius:0,pointLightOuterAngle:360,
-            pointLightInnerAngle:360,shapeLightFalloffSize:.5,falloffIntensity:.5},data);
+            pointLightInnerAngle:360,shapeLightFalloffSize:.5,falloffIntensity:.5,
+            normalMapQuality:data.normalMapDistance===undefined?2:1,normalMapDistance:3,
+            shadowIntensity:1,shadowsEnabled:false,shadowSoftness:0,shadowSoftnessFalloffIntensity:.5},data);
         c.$enabled=data.enabled!==false;
         c.color=color(...data.color);c.shapePath=(data.path||[]).map(vec);
         c.lightCookieSprite=S.visual.sprites[data.cookie]||null;
@@ -22,6 +24,8 @@ function polyLights(M,S){
         }
         const key=name.slice(4);
         if(name.startsWith('get_'))return copy(c[key]);
+        if(key==='shadowIntensity'||key==='shadowSoftnessFalloffIntensity')value=clamp(value);
+        if(key==='shadowsEnabled')value=!!value;
         c[key]=copy(value);
         if(key==='overlapOperation')c.alpha=value===1;
         if(key==='lightType')routing=null;
@@ -96,26 +100,74 @@ function polyLights(M,S){
     // Lighting membership is independent of animation, color and intensity.
     // Rebuild only when a light changes its style/order or enters/leaves a
     // layer. Camera motion and moving sources keep the same render targets.
+    // Screens may also contain a RenderTexture from a second camera. A
+    // light map is in camera screen space, so even an identical set of lights
+    // needs a separate projection when viewed by a second camera.
+    const routes=new Map(),secondary=[];
+    function projectLevels(primary){
+        routes.clear();secondary.length=0;
+        for(const n of S.visible)if(n!==primary&&n.projection?.target&&n.projection.ortho&&n.components.Camera.$enabled)
+            secondary.push(n);
+        function inside(view,w){
+            const pose=S.world(view),lens=view.projection;
+            const p=M.rotate(M.inv(pose.q),sub(w.p,pose.p));
+            return Math.abs(p.x)<=lens.size*lens.aspect&&Math.abs(p.y)<=lens.size&&p.z>=lens.near&&p.z<=lens.far;
+        }
+        for(const n of S.visible)if(n.raw.lit2D){
+            const level=n.lightLayer??n.sortLayer,bit=1<<n.layer;
+            let camera=(primary.projection.mask&bit)?primary:null;
+            for(const other of secondary){
+                if(!(other.projection.mask&bit))continue;
+                const pose=S.world(n);
+                // A shared renderer has one material. Keep its primary
+                // view when it lies in both camera frusta.
+                if(camera&&inside(camera,pose))break;
+                if(!camera||inside(other,pose))camera=other;
+            }
+            if(!camera){n.lightingKey=null;continue}
+            const key=n.lightingKey=camera===primary?level:camera.instance+'/'+level;
+            if(!routes.has(key))routes.set(key,{level,camera,mask:camera.projection.mask});
+        }
+        return routes;
+    }
     function plan(levels,limit=12){
-        let count=0,changed=!routing||routing.limit!==limit||routing.slots.size!==levels.size;
-        if(!changed)for(const level of levels)if(!routing.slots.has(level)){changed=true;break}
+        const casters=S.shadow2D?.active();
+        let count=0,changed=!routing||routing.casters!==casters||routing.limit!==limit||routing.slots.size!==levels.size;
+        const views=typeof levels.get==='function'?levels:null;
+        if(!changed)for(const key of levels.keys()){
+            if(!routing.slots.has(key)||routing.masks.get(key)!==(views?views.get(key).mask:-1)||
+               routing.views.get(key)!==(views?views.get(key).camera:null)){changed=true;break}
+        }
         for(const c of entries)if(c.$enabled&&S.active(c.$node)){
-            if(!changed&&(routing.original[count]!==c||c.$style!==c.blendStyleIndex||c.$order!==c.lightOrder))changed=true;
+            if(!changed&&(routing.original[count]!==c||c.$style!==c.blendStyleIndex||c.$order!==c.lightOrder||c.$layer!==c.$node.layer||c.$kind!==c.lightType||c.$shadow!==c.shadowsEnabled))changed=true;
             count++;
         }
         if(!changed&&count===routing.original.length)return routing;
         const original=[],groups=[],keys=new Map(),slots=new Map();
+        const masks=new Map(),cameras=[],assigned=new Map(),directions=[],shadowSets=new Map();
         for(const c of entries)if(c.$enabled&&S.active(c.$node)){
-            c.$style=c.blendStyleIndex;c.$order=c.lightOrder;c.$mask=0;original.push(c);
+            c.$style=c.blendStyleIndex;c.$order=c.lightOrder;c.$layer=c.$node.layer;c.$kind=c.lightType;c.$mask=0;c.$direction=0;c.$shadow=c.shadowsEnabled;
+            c.$variants=null;original.push(c);
         }
         const lights=original.slice().sort((a,b)=>a.lightOrder-b.lightOrder||a.$node.instance-b.$node.instance);
         let overflow=false;
-        for(const level of levels){
+        for(const slot of levels.keys()){
+            const row=views?.get(slot),camera=row?.camera||null,mask=row?.mask??-1,level=row?.level??slot;
+            assigned.set(slot,camera);masks.set(slot,mask);
             const indices=[];
             for(const style of styles){
-                const members=lights.filter(l=>l.blendStyleIndex===style[0]&&(!l.layers||l.layers.includes(level)));
+                const members=lights.filter(l=>(mask&(1<<l.$node.layer))&&l.blendStyleIndex===style[0]&&(!l.layers||l.layers.includes(level)));
                 if(!members.length){indices.push(-1);continue}
-                const key=members.map(l=>l.$node.instance).join(',');
+                let shadow=null;
+                if(casters?.length&&members.some(l=>l.shadowsEnabled&&l.lightType!==4)){
+                    const candidates=casters.filter(c=>(mask&(1<<c.$layer))&&(!c.layers||c.layers.includes(level)));
+                    if(candidates.length){
+                        const id=candidates.map(c=>c.$node.instance).join(',');
+                        shadow=shadowSets.get(id);
+                        if(!shadow){shadow={id,casters:candidates};shadowSets.set(id,shadow)}
+                    }
+                }
+                const key=(camera?camera.instance+'/':'')+members.map(l=>l.$node.instance).join(',')+(shadow?'#'+shadow.id:'');
                 let index=keys.get(key);
                 if(index===undefined){
                     if(groups.length>=limit){overflow=true;indices.push(-1);continue}
@@ -123,15 +175,25 @@ function polyLights(M,S){
                     const ambient=[];
                     for(const lamp of members){
                         if(lamp.lightType===4)ambient.push(lamp);
-                        else lamp.$mask|=1<<index;
+                        else{
+                            lamp.$mask|=1<<index;
+                            if(shadow&&lamp.shadowsEnabled){
+                                const list=lamp.$variants||(lamp.$variants=[]);
+                                let item=list.find(v=>v.shadow===shadow);
+                                if(!item)list.push(item={shadow,light:lamp,mask:0});
+                                item.mask|=1<<index;
+                            }
+                            if(style[3]&&lamp.normalMapQuality!==2)lamp.$direction|=1<<index;
+                        }
                     }
-                    groups.push(ambient);
+                    directions.push(members.some(l=>l.$direction&(1<<index)));
+                    cameras.push(camera);groups.push(ambient);
                 }
                 indices.push(index);
             }
-            slots.set(level,indices);
+            slots.set(slot,indices);
         }
-        return routing={styles,masked,limit,original,lights,slots,groups,overflow,revision:++revision};
+        return routing={styles,masked,limit,casters,original,lights,slots,groups,cameras,masks,directions,views:assigned,overflow,revision:++revision};
     }
-    return {entries,attach,release,call,geometry,plan,falloff};
+    return {entries,attach,release,call,geometry,plan,projectLevels,falloff};
 }

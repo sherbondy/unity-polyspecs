@@ -206,13 +206,14 @@ function polyXRRig(M,S){
             line.world=true;line.loop=false;line.localZ=false;
             line.points=[add(origin,scale(dir,start)),add(origin,scale(dir,finish))];n.visible=true;
             const key=p.uiTarget?(p.pressed?'press':'ui'):p.selected?'select':p.hovered?'hover':'idle';
+            line.revision++;
             if(key===visual.key)continue;
             visual.key=key;
             const style=cfg[key],base=n.raw.line;
             line.colors=(style?.colors||base.colors).map(a=>color(...a));
             line.widths=style?.widths||base.widths;
             line.width=style?.widths?1:base.width;
-            line.revision++;
+            S.lines.profile(line,base,style);
         }
     }
     function deactivate(n,component){

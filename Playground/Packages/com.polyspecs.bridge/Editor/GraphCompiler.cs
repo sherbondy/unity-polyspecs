@@ -31,9 +31,19 @@ namespace PolySpecs.Editor
                             if(!image.LoadImage(File.ReadAllBytes(VfxBaker.Image(key))))throw new IOException("Invalid cache image.");
                             var meta=JObject.Parse(File.ReadAllText(VfxBaker.Manifest(key)));
                             meta["texture"]=assets.TextureId(image);
-                            entry["clip"]=meta;
                             var warning=(bool)meta["edge"]?" Some frames reach the capture boundary.":"";
-                            report.Warn("PS155",path,"Baked planar effect. Timing and parameter edits are approximate. Distortion, output events and view-dependent shaders are unavailable."+warning);
+                            if((bool?)meta["flow"]==true){
+                                var field=new Texture2D(2,2,TextureFormat.RGBA32,false,true){name="Refraction "+index,wrapMode=TextureWrapMode.Clamp};
+                                try{
+                                    if(!field.LoadImage(File.ReadAllBytes(VfxBaker.Flow(key)))||field.width!=image.width||field.height!=image.height)
+                                        throw new IOException("Invalid refraction cache.");
+                                    meta["flow"]=assets.FlowTexture(field);
+                                    data["captureLayer"]=(int)meta["bound"];
+                                    warning+=" Refraction samples the primary panel through the baked sorting layer. Other cameras and overlapping distortions can differ.";
+                                }finally{Object.DestroyImmediate(field);}
+                            }
+                            entry["clip"]=meta;
+                            report.Warn("PS155",path,"Baked planar effect. Timing, view-dependent shading and parameter edits are approximate. Output events require the Unity host."+warning);
                         }finally{Object.DestroyImmediate(image);}
                     }catch(Exception ex){report.Warn("PS154",path,"Could not load the baked graph. "+ex.Message);}
                 }

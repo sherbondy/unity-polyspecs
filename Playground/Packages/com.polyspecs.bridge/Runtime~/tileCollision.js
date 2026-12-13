@@ -62,9 +62,9 @@ function polyTileCollision(M,S){
         }
         return parts;
     }
-    function flush(m){
+    function flush(m,initial=false){
         const edits=m?.cellEdits,c=m?.collision;
-        if(!edits||!c?.enabled||!S.active(m.$node))return;
+        if(!edits||!c||!initial&&(!c.enabled||!S.active(m.$node)))return;
         const b=basis(m),all=!m.hulls||edits.size>c.maximumTileChangeCount;
         const groups=all?new Map():m.hulls;
         for(const key of all?m.groups.keys():edits){
@@ -83,6 +83,15 @@ function polyTileCollision(M,S){
         }
         c.pieces=pieces;c.empty=!pieces.length;c.rebuild=false;
         m.hulls=groups;m.cellEdits=null;
+        if(!initial&&c.merged)S.composites?.changed(c);
     }
-    return {init,mark,flush};
+    function seed(m){
+        // A merged source has no GetShapes of its own. Snapshot the
+        // initial cells before edits are allowed to enter the next batch.
+        if(m.collision?.merged&&!m.collision.pieces){
+            m.cellEdits=new Set(m.groups.keys());
+            flush(m,true);
+        }
+    }
+    return {init,mark,flush,seed};
 }

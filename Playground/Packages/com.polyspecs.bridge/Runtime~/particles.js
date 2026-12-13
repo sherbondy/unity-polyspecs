@@ -94,7 +94,7 @@ function polyParticles(M,S){
         if(!restart&&f.paused){f.paused=false;active.add(f);return}
         if(f.running&&!restart)return;
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
-        f.running=true;f.paused=false;
+        f.running=true;f.paused=false;f.scroll=0;
         f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
@@ -143,6 +143,10 @@ function polyParticles(M,S){
     }
     function advance(f,dt,w){
         const c=f.cfg,items=f.items;
+        if(c.noise?.enabled){
+            const phase=clamp(f.clock/Math.max(.0001,c.duration));
+            f.scroll=(f.scroll||0)+dt*value(c.noise.scrollSpeed,phase,.5);
+        }
         let write=0;
         for(const p of items){
             const t=clamp(p.age/p.life);
@@ -159,6 +163,7 @@ function polyParticles(M,S){
                 speed=add(speed,dir(xyz(c.velocity,t,p.u),c.velocityWorld));
                 speed=add(speed,scale(p.d,value(c.radial,t,p.k)));
             }
+            if(c.noise?.enabled)speed=add(speed,S.turbulence.sample(f,p,t,dt));
             if(c.limit?.enabled)speed=limit(c,p,t,dt,w,speed);
             if(c.velocity)speed=scale(speed,value(c.modifier,t,p.u));
             p.total=speed;
@@ -334,7 +339,8 @@ function polyParticles(M,S){
             const center=c.world?div(rotate(iq,sub(p.p,w.p)),w.s):p.p;
             const dim=!c.live&&c.sizeLife!==undefined?value(c.sizeLife,t,p.k):1;
             const height=!c.live&&c.heightLife!==undefined?value(c.heightLife,t,p.k):dim;
-            const width=p.width*dim*Math.abs(size.x),h=p.height*height*Math.abs(size.y);
+            const gain=!c.live&&c.noise?.enabled?p.noiseScale??1:1;
+            const width=p.width*dim*Math.abs(size.x)*gain,h=p.height*height*Math.abs(size.y)*gain;
             if(S.visibility?.enabled){
                 const radius=Math.hypot((.5+Math.abs(pivot[0]))*width,(.5+Math.abs(pivot[1]))*h);
                 const point=c.world?p.p:S.project(n,center);

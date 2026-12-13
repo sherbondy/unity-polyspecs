@@ -1,0 +1,29 @@
+{
+  "label": "shadows",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shadows",
+  "packageSha256": "708b17996cd14286d87f75dbf704441c1e666dcaaa40458b78af69e79ddd5b0d",
+  "scriptSha256": "5ab75b3683444e23ec9f6f6c2cae8fb40627eab5f9753dc407bf21fff6ac3fe3",
+  "packageBytes": 349402,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 18,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003",
+    "PS160"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 18 objects | 2 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 18 objects"
+  ]
+}

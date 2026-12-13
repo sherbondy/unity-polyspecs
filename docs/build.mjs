@@ -9,6 +9,7 @@ import {panelDemo} from './panel.mjs';
 import {guideGroups} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
+import {lightsDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
 
 const out='docs/dist';
@@ -60,7 +61,8 @@ const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
-    if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>');
+    if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
+        .replace('<h3>Compare the captures</h3>','<h3>Compare the captures</h3>'+lightsDemo(copy));
     if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eight scenes ready to edit.</p>');
     if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
         .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
@@ -88,14 +90,15 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
-    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil',
+    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows',
     ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
         'motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
-        'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles']
+        'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles','lines','noise','composite']
         .map(key=>'simulator/'+key)]){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');
 }
+for(const key of ['normals','shadows'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));

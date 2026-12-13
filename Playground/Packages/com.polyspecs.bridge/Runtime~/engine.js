@@ -229,6 +229,9 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polySlices!=='undefined'&&doc.slices)S.slices=polySlices(M,S);
     if(typeof polySpriteMasks!=='undefined'&&doc.spriteMasks)S.spriteMasks=polySpriteMasks(M,S);
     if(typeof polyTileCollision!=='undefined'&&doc.tileCollision)S.tileCollision=polyTileCollision(M,S);
+    if(typeof polyShadows!=='undefined'&&doc.shadow2D)S.shadow2D=polyShadows(M,S);
+    if(typeof polyTurbulence!=='undefined'&&doc.turbulence)S.turbulence=polyTurbulence(M,S);
+    if(typeof polyComposites!=='undefined'&&doc.composites)S.composites=polyComposites(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
@@ -487,6 +490,7 @@ function polyScene(doc,program,adapter={},native=null) {
         attach(n,'GameObject');attach(n,'Transform');
         if(raw.sortingGroup)S.sorting.attach(n,raw.sortingGroup);
         if(raw.light2D)S.light2D.attach(n,raw.light2D);
+        if(raw.shadow2D)S.shadow2D.attach(n,raw.shadow2D);
         if(raw.cameraRig)S.cinema.attach(n,raw);
         if(raw.constraints)S.constraints.attach(n,raw.constraints);
         if(raw.ikManager||raw.ikSolver)S.ik.attach(n,raw);
@@ -557,6 +561,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.constraints)S.constraints.hydrate(n,remap);
         if(n.ikManager||n.ikSolver)S.ik.hydrate(n,remap);
         if(n.tilemap)S.tiles.hydrate(n.tilemap,remap);
+        if(n.shapes&&S.composites)S.composites.link(n,remap);
         if(n.video)S.video.hydrate(n,remap);
         if(n.animator)S.animation.prepare(n.animator,remap);
         if(S.interaction)S.interaction.hydrate(n,remap);
@@ -693,9 +698,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
         if(n.light2D)S.light2D.release(n);
+        if(n.shadow2D)S.shadow2D.release(n);
         if(n.cameraRig)S.cinema.release(n);
         if(n.constraints)S.constraints.release(n);
         if(n.ikManager)S.ik.release(n.ikManager);
+        if(n.shapes&&S.composites)S.composites.detach(n);
         if(n.tilemap)S.tiles.release(n.tilemap);
         if(n.fx)(n.fx.graph?S.graphs:S.particles).release(n);
         if(n.document)S.toolkit.release(n);
@@ -893,6 +900,7 @@ function polyScene(doc,program,adapter={},native=null) {
         resume('update');
         if(S.animation)S.animation.tick(false);
         if(S.tiles)S.tiles.tick();
+        if(S.composites)S.composites.tick();
         if(S.particles)S.particles.tick();
         if(S.graphs)S.graphs.tick();
         for(const n of clips)if(active(n))animate(n);

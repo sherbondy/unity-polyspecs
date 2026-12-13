@@ -8,9 +8,43 @@ Choose a triangle mesh and one material per submesh. For a predictable color sta
 
 Geometry is stored with 16-bit position and UV components inside each mesh’s bounds. Normals use signed bytes. The decoder reflects the Z axis and converts winding for the Lens host. Splitting large geometry into local pieces can improve precision. Mesh deduplication helps repeated props.
 
+## Draw lines and rays
+
+Use one material per [LineRenderer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.html). A hit ray usually uses **View** and **Use World Space**. For a path drawn on a board, **Transform Z** keeps the stroke on the board as the viewer moves. Set local points relative to that board. World-space data already includes the board transform.
+
+```csharp
+using UnityEngine;
+
+public class BoardPath : MonoBehaviour
+{
+    public LineRenderer line;
+    public Gradient colors;
+
+    public void Draw(Vector3[] localPoints)
+    {
+        line.useWorldSpace = false;
+        line.alignment = LineAlignment.TransformZ;
+        line.positionCount = localPoints.Length;
+        line.SetPositions(localPoints);
+        line.widthCurve = AnimationCurve.Linear(0, 1, 1, 0.35f);
+        line.widthMultiplier = 0.012f;
+        line.colorGradient = colors;
+        line.textureMode = LineTextureMode.Tile;
+        line.numCornerVertices = 4;
+        line.numCapVertices = 5;
+    }
+}
+```
+
+- Width and color keys are evaluated at the strip points. Add a point where a narrow color or width change should be visible. XRI rays with a sampled interaction gradient add intermediate points automatically.
+- **Stretch** and **Tile** use distance along the line. **Distribute Per Segment** and **Repeat Per Segment** use point order. Compare a short segment next to a long one. **Static** uses the current distance. The bridge does not retain texture coordinates from a moving trail. See [Unity texture modes](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineTextureMode.html).
+- Use one unlit surface. Textures multiply the vertex colors. Custom panel shaders can read them separately. Lighting data, view alignment at extreme angles, coincident points, variable-width joins and sharp reversals can differ. The point limit is 16,384. Subdivisions are reduced above 256 per cap or join and to keep the generated mesh within 65,535 vertices.
+
+The [line test](/reports/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
+
 ## Stage and camera
 
-Author in Unity’s left-handed world coordinates. Leave a single perspective camera tagged MainCamera. A PolyVolume determines the conversion to centimeters, initial placement and follow behavior. Check the near plane and comfort at two different head distances. An orthographic Unity camera maps to a perspective approximation. Stacked cameras, a second spectator view and platform system windows need separate designs.
+Author in Unity’s left-handed world coordinates. Leave a single perspective camera tagged MainCamera. A PolyVolume determines the conversion to centimeters, initial placement and follow behavior. Check the near plane and comfort at two different head distances. An orthographic game without a PolyVolume uses the [spatial panel](Panels.md). Check the projection separately for an orthographic camera inside a volume. Stacked cameras, a second spectator view and platform system windows need separate designs.
 
 ## Animation
 
@@ -43,6 +77,7 @@ For orthographic games, see [2D games](Panels.md) for editable maps, sprite mask
 ## Effects and video
 
 - Compare particle counts and trajectories with the same fixed step. The [particle test](/reports/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
+- Shuriken’s [Noise module](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysNoiseModule.html) uses a portable turbulence field. Tune strength, frequency, scroll and remapping at the same fixed step. Check displacement, rotation and visible quad size. The [noise test](/reports/noise.json) covers Low, Medium and High. PS173 means individual paths can differ, even with the same random seed. Use explicit transforms for an effect that must land on a target.
 - Assign a local VideoClip to a VideoPlayer and choose Material Override or Render Texture. Install an FFmpeg executable with libx264 on the build machine. Set `POLYSPECS_FFMPEG` to its absolute path before opening Unity if needed. PolySpecs exports a silent H.264 image stream. It omits audio tracks and metadata. A custom URL or camera-plane player needs an adapter.
 - Check the first visible frame, pause, seek, resume and final state in Preview. The Lens [video texture provider](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.VideoTextureProvider.html) can finish a seek asynchronously. See the [seek trace](/reports/video.json).
 

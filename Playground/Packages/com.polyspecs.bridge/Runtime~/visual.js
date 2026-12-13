@@ -85,11 +85,15 @@ function polyVisual(M,S){
         if(!x)return null;
         const id=x.materialId;
         if(!clone&&id!==undefined&&shared[id])return shared[id];
+        if(id!==undefined&&S.doc.paints?.[id])x=S.doc.paints[id];
         const m={$type:'Material',name:x.name||'Material',lit:!!x.lit,transparent:!!x.transparent,overlay:!!x.overlay,
             highlight:x.highlight,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
-        if(m.highlight)for(const key in m.values)if(Array.isArray(m.values[key]))m.values[key]=color(...m.values[key]);
+        if(m.highlight||id!==undefined&&S.doc.paints?.[id])for(const key in m.values){
+            const a=m.values[key];
+            if(Array.isArray(a))m.values[key]=x.vectors?.includes(key)?M.q(a[0],a[1],a[2]||0,a[3]||0):color(...a);
+        }
         if(!clone&&id!==undefined){shared[id]=m;m.id=id}
         return m;
     }
@@ -101,6 +105,13 @@ function polyVisual(M,S){
         }
         if(raw.slice)n.slice=raw.slice.slice();
         if((raw.kind==='SpriteRenderer'||raw.kind==='SpriteMask')&&raw.sprite!==undefined)sprite(n,raw.sprite);
+        if(raw.paint!==undefined){
+            const source=S.doc.paints[raw.paint];
+            // Renderer material properties are independent from the Sprite,
+            // Tilemap or ParticleSystem color supplied by its vertex stream.
+            n.paint={source};n.paintParts=[n.paint];
+            set(n.paint,asset(source),false);
+        }
         if(!n.parts)return;
         for(let i=0;i<n.parts.length;i++){
             const p=n.parts[i],id=p.materialId;
@@ -116,6 +127,7 @@ function polyVisual(M,S){
         }
     }
     function release(n){
+        if(n.paint?.material)n.paint.material.users.delete(n.paint);
         if(n.parts)for(const p of n.parts){
             if(p.material)p.material.users.delete(p);
             if(p.materialId!==undefined&&users[p.materialId])users[p.materialId].delete(p);
@@ -165,8 +177,9 @@ function polyVisual(M,S){
     function updateBlock(n,index,values){
         const data=values&&Object.assign(Object.create(null),values);
         if(index===undefined)n.block=data;
-        for(let i=0;i<n.parts.length;i++){
-            const p=n.parts[i];
+        const parts=n.paintParts||n.parts;
+        for(let i=0;i<parts.length;i++){
+            const p=parts[i];
             if(index!==undefined){
                 if((p.slot??i)!==index)continue;
                 p.localBlock=data;
@@ -177,7 +190,7 @@ function polyVisual(M,S){
         }
     }
     function readSlot(n,index,clone){
-        const p=(n.slots||n.parts)[index];
+        const p=(n.paintParts||n.slots||n.parts)[index];
         const m=get(p,clone);
         if(n.slots&&clone)for(const other of n.parts){
             if(other.slot===index&&other!==p&&other.material!==m)set(other,m,true);
@@ -185,7 +198,7 @@ function polyVisual(M,S){
         return m;
     }
     function writeSlot(n,index,key,value){
-        const p=(n.slots||n.parts)?.[index];
+        const p=(n.paintParts||n.slots||n.parts)?.[index];
         if(!p)return;
         if(!p.localBlock)updateBlock(n,index,p.overrides===n.block?{}:p.overrides||{});
         property(p,key,value);
@@ -227,7 +240,7 @@ function polyVisual(M,S){
             return sprite(x.$node,a?a.index:-1);
         }
         if(type==='Renderer'){
-            const n=x.$node,parts=n.parts||[],slots=n.slots||parts;
+            const n=x.$node,parts=n.paintParts||n.parts||[],slots=n.slots||parts;
             if(name==='HasPropertyBlock')return +(!!n.block||parts.some(p=>p.localBlock||p.overrides));
             if(name==='GetPropertyBlock'){
                 const values=b===undefined?n.block:slots[b]?.localBlock;

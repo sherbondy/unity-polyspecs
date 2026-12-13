@@ -1,0 +1,274 @@
+using System;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class PanelShader
+    {
+        internal static double FixedThreshold(double start,double end)=>start+Math.Max(0,end-start)*.01;
+
+        sealed partial class Stage
+        {
+            static int Resolve(params Expr[] terms)
+            {
+                if(terms.Any(t=>t.width<1))throw Gap("texture or gradient used as a number");
+                return terms.Where(t=>t.width>1).Select(t=>t.width).DefaultIfEmpty(1).Min();
+            }
+            Expr Swizzle(Expr a,int slot)=>slot>=a.width?new Expr("0.0"):a.width==1?a:new Expr("("+a+")."+"xyzw"[slot]);
+            Expr Operation(Context context,JObject node,int port)
+            {
+                string kind=Kind(node);
+                Expr At(int i)=>Input(context,node,i);
+                Expr Unary(string f){var a=At(0);return new Expr(f+"("+a+")",a.width);}
+                Expr Binary(string op,bool function=false)
+                {
+                    var a=At(0);var b=At(1);
+                    int n=Resolve(a,b);
+                    return new Expr(function?op+"("+a.As(n)+","+b.As(n)+")":"("+a.As(n)+" "+op+" "+b.As(n)+")",n);
+                }
+                Expr Ternary(string fun)
+                {
+                    var a=At(0);var b=At(1);var c=At(2);int n=Resolve(a,b,c);
+                    return new Expr(fun+"("+a.As(n)+","+b.As(n)+","+c.As(n)+")",n);
+                }
+                switch(kind){
+                    case "Property":return Property(context,node);
+                    case "SubGraph":return Sub(context,node,port);
+                    case "Texture2DAsset":return ConstantTexture(node["m_Texture"]);
+                    case "LightTexture":return Light((int?)node["m_BlendStyle"]??0);
+                    case "SampleTexture2D":{
+                        if(vert||(int?)node["m_MipSamplingMode"]>0||context.source.Edge(node,3)!=null)
+                            throw Gap("custom sampler, mip level or vertex texture");
+                        var tex=At(1);var uv=At(2);
+                        if(tex.width!=0)throw Gap("texture sample source");
+                        string key=Key(Id(node),-992);
+                        if(!context.registers.TryGetValue(key,out var sample)){
+                            sample=Temp(new Expr(tex+".sample("+uv.As(2)+")",4));
+                            var binding=graph.inputs.FirstOrDefault(p=>p.slot+"Input"==tex.code);
+                            if(binding?.kind=="light")sample=Temp(new Expr("vec4("+sample+".rgb * 4.0, "+sample+".a)",4));
+                            else if((int?)node["m_TextureType"]==1){
+                                var xy=Temp(new Expr("vec2("+sample+".r * "+sample+".a,"+sample+".g) * 2.0 - 1.0",2));
+                                sample=Temp(new Expr("vec4("+xy+", sqrt(max(0.0, 1.0-dot("+xy+","+xy+"))), "+sample+".a)",4));
+                            }else if(graph.linear){
+                                library.Add("decode");
+                                sample=Temp(new Expr("vec4(psLinear("+sample+".rgb), "+sample+".a)",4));
+                            }
+                            context.registers[key]=sample;
+                        }
+                        if(port==0)return sample;
+                        if(port<4||port>7)throw Gap("texture channel");
+                        return Swizzle(sample,port-4);
+                    }
+                    case "VertexColor":
+                        if(!vert)tint=true;
+                        return new Expr(ColorInput,4);
+                    case "ScreenPosition":
+                        if(vert||(int?)node["m_ScreenSpaceType"]>0)throw Gap("screen position mode");
+                        return new Expr("vec4(system.getScreenUVCoord(), 0.0, 1.0)",4);
+                    case "UV":
+                        if((int?)node["m_OutputChannel"]>0)throw Gap("additional UV set");
+                        return new Expr("vec4(system.getSurfaceUVCoord0(), 0.0, 0.0)",4);
+                    case "Time":{
+                        if(port<0||port>4)throw Gap("time port");
+                        var clock=Binding("time","time",4);
+                        return Swizzle(clock,Math.Min(port,3));
+                    }
+                    case "Position":return Position((int?)node["m_Space"]??0);
+                    case "NormalVector":return new Expr("system.getSurfaceNormalObjectSpace() * vec3(1.0,1.0,-1.0)",3);
+                    case "Transform":{
+                        var conversion=node["m_Conversion"];
+                        return Transform(At(0),(int)conversion["from"],(int)conversion["to"],(int?)node["m_ConversionType"]??0,
+                            (bool?)node["m_Normalize"]??false);
+                    }
+                    case "Color":return Literal(node["m_Color"]?["color"]??node["m_Color"]??node["m_Value"],4);
+                    case "Boolean":return Literal(node["m_Value"],1);
+                    case "Vector1":return At(1).Cast(1);
+                    case "Vector2":case "Vector3":case "Vector4":{
+                        int n=kind[6]-'0';
+                        return new Expr(Type(n)+"("+string.Join(",",Enumerable.Range(1,n).Select(i=>At(i).As(1)))+")",n);
+                    }
+                    case "Split":
+                        if(port<1||port>4)throw Gap("split output");
+                        return Swizzle(At(0),port-1);
+                    case "Combine":{
+                        int n=port==4?4:port==5?3:2;
+                        return new Expr(Type(n)+"("+string.Join(",",Enumerable.Range(0,n).Select(i=>At(i).As(1)))+")",n);
+                    }
+                    case "Add":return Binary("+");
+                    case "Subtract":return Binary("-");
+                    case "Multiply":return Binary("*");
+                    case "Divide":return Binary("/");
+                    case "Minimum":return Binary("min",true);
+                    case "Maximum":return Binary("max",true);
+                    case "Modulo":{
+                        var a=At(0);var b=At(1);int n=Resolve(a,b);
+                        return new Expr("sign("+a.As(n)+") * mod(abs("+a.As(n)+"), abs("+b.As(n)+"))",n);
+                    }
+                    case "Power":{
+                        var a=At(0);var b=At(1);int n=Resolve(a,b);
+                        return new Expr("pow(abs("+a.As(n)+"),"+b.As(n)+")",n);
+                    }
+                    case "SquareRoot":return Unary("sqrt");
+                    case "Exponential":return Unary((int?)node["m_ExponentialBase"]==1?"exp2":"exp");
+                    case "Sine":return Unary("sin");case "Cosine":return Unary("cos");
+                    case "Tangent":return Unary("tan");case "Arctangent":return Unary("atan");
+                    case "Arcsine":return Unary("asin");case "Arccosine":return Unary("acos");
+                    case "Absolute":return Unary("abs");case "Floor":return Unary("floor");
+                    case "Ceiling":return Unary("ceil");case "Fraction":return Unary("fract");
+                    case "Sign":return Unary("sign");case "Normalize":return Unary("normalize");
+                    case "Negate":return Unary("-");
+                    case "OneMinus":{var a=At(0);return new Expr("1.0 - ("+a+")",a.width);}
+                    case "Saturate":{var a=At(0);return new Expr("clamp("+a+", 0.0, 1.0)",a.width);}
+                    case "Step":return Binary("step",true);
+                    case "Smoothstep":case "SmoothStep":return Ternary("smoothstep");
+                    case "Lerp":return Ternary("mix");
+                    case "Clamp":return Ternary("clamp");
+                    case "Branch":{
+                        var a=At(1);var b=At(2);int n=Resolve(a,b);
+                        return new Expr("("+At(0).As(1)+" > 0.0 ? "+a.As(n)+" : "+b.As(n)+")",n);
+                    }
+                    case "DotProduct":case "Distance":{
+                        var a=At(0);var b=At(1);int n=Resolve(a,b);
+                        return new Expr((kind=="DotProduct"?"dot":"distance")+"("+a.As(n)+","+b.As(n)+")");
+                    }
+                    case "CrossProduct":return new Expr("cross("+At(0).As(3)+","+At(1).As(3)+")",3);
+                    case "Length":return new Expr("length("+At(0)+")");
+                    case "Remap":{
+                        var a=At(0);var l=At(1);var r=At(2);
+                        return new Expr(r+".x + ("+a+" - "+l+".x) * ("+r+".y - "+r+".x) / ("+l+".y - "+l+".x)",a.width);
+                    }
+                    case "TilingAndOffset":return new Expr(At(0).As(2)+" * "+At(1).As(2)+" + "+At(2).As(2),2);
+                    case "RotateAboutAxis":{
+                        var a=At(0).As(3);var axis=Temp(new Expr("normalize("+At(1).As(3)+")",3));
+                        var angle=Temp(new Expr(At(2).As(1)+((int?)node["m_Unit"]==1?" * 0.01745329252":"")));
+                        return new Expr(a+" * cos("+angle+") + cross("+axis+","+a+") * sin("+angle+") + "+
+                            axis+" * dot("+axis+","+a+") * (1.0 - cos("+angle+"))",3);
+                    }
+                    case "Gradient":return new Expr("",-1,node);
+                    case "SampleGradient":return Gradient(At(0).gradient,At(1));
+                    case "NormalFromHeight":{
+                        if(vert)throw Gap("vertex derivative");
+                        var h=At(0);var strength=At(2);
+                        return new Expr("normalize(vec3(-dFdx("+h+"),-dFdy("+h+"),1.0/max("+strength+",0.0001)))",3);
+                    }
+                    case "GradientNoise":case "Noise":{
+                        library.Add("hash");
+                        library.Add("noise");
+                        return new Expr((kind=="GradientNoise"?"psGradient":"psNoise")+"("+At(0).As(2)+" * "+At(1).As(1)+")");
+                    }
+                    case "Voronoi":{
+                        library.Add("hash");library.Add("cells");
+                        return new Expr("psCells("+At(0).As(2)+" * "+At(2).As(1)+","+At(1).As(1)+")"+(port==4?".y":".x"));
+                    }
+                    default:throw Gap("unsupported "+kind);
+                }
+            }
+
+            Expr Position(int space)
+            {
+                var p=new Expr("(system.getSurfacePositionObjectSpace() * vec3(1.0,1.0,-1.0))",3);
+                return Transform(p,0,space,0,false);
+            }
+            Expr Transform(Expr expr,int from,int to,int kind,bool normalize)
+            {
+                if(from==4)from=2;
+                if(to==4)to=2;
+                if(from==to)return expr.Cast(3);
+                if((from!=0&&from!=2)||(to!=0&&to!=2)||kind>1)throw Gap("transform space");
+                library.Add("rotation");
+                string p=expr.As(3);
+                string scale=Binding("scale","scale",3).code;
+                string q=Binding("rotation","rotation",4).code;
+                string translation=kind==0?Binding("position","position",3).code:"vec3(0.0)";
+                string transformed=from==0?"psTurn("+q+", "+p+" * "+scale+") + "+translation:
+                    "psTurn(vec4(-"+q+".xyz,"+q+".w), "+p+" - "+translation+") / "+scale;
+                return new Expr(kind!=0&&normalize?"normalize("+transformed+")":transformed,3);
+            }
+            Expr Gradient(JObject ramp,Expr at)
+            {
+                if(ramp==null)throw Gap("missing gradient keys");
+                Expr Interpolate(string key,int size,string time)
+                {
+                    var keys=(JArray)ramp[key];
+                    if(keys==null||keys.Count<1||keys.Count>8)throw Gap("gradient key count");
+                    var v=Literal(keys[0],size);
+                    for(int i=1;i<keys.Count;i++){
+                        double a=(double)keys[i-1][time],b=(double)keys[i][time];
+                        // Fixed gradients change just after the preceding
+                        // key. Using the end key overlaps adjacent transform
+                        // bands and adds two positions for the same vertex.
+                        string t=(int?)ramp["m_SerializableMode"]==1||b<=a?
+                            "step("+Scalar(FixedThreshold(a,b))+","+at+")":"clamp(("+at+" - "+Scalar(a)+") / "+Scalar(b-a)+",0.0,1.0)";
+                        v=Temp(new Expr("mix("+v+","+Literal(keys[i],size)+","+t+")",size));
+                    }
+                    return v;
+                }
+                var color=Interpolate("m_SerializableColorKeys",3,"w");
+                var alpha=Interpolate("m_SerializableAlphaKeys",1,"y");
+                if(graph.linear)library.Add("decode");
+                return new Expr("vec4("+(graph.linear?"psLinear("+color+")":color.code)+","+alpha+")",4);
+            }
+            // Noise and Voronoi use deterministic spatial hashes. Their seeds
+            // differ from Unity's platform-specific HLSL implementations.
+            internal string Helpers=>(library.Contains("decode")?@"
+            vec3 psLinear(vec3 c) {
+                return mix(c / 12.92, pow((max(c,vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045),c));
+            }
+": "")+(library.Contains("rotation")?@"
+            vec3 psTurn(vec4 q, vec3 v) {
+                return v + 2.0 * cross(q.xyz, cross(q.xyz,v) + q.w*v);
+            }
+": "")+(library.Contains("hash")?@"
+            vec2 psHash(vec2 u) {
+                vec2 a = mod(u,vec2(251.0));
+                vec2 b = fract(a * vec2(0.1731,0.2571) + a.yx * vec2(0.7913,0.1411));
+                b += dot(b.yx,b+13.15);
+                return fract(b*b + b.yx*11.7);
+            }
+": "")+(library.Contains("noise")?@"
+            float psCorner(vec2 cell, vec2 at) {
+                float t = psHash(cell).x * 6.2831853;
+                return dot(vec2(cos(t),sin(t)),at);
+            }
+            float psGradient(vec2 p) {
+                vec2 x = vec2(1.0,0.0);
+                vec2 y = x.yx;
+                vec2 c = floor(p);
+                vec2 f = fract(p);
+                vec2 t = f*f*f*(f*(6.0*f-15.0)+10.0);
+                float l = mix(psCorner(c,f),psCorner(c+x,f-x),t.x);
+                float h = mix(psCorner(c+y,f-y),psCorner(c+x+y,f-x-y),t.x);
+                return 0.5 + mix(l,h,t.y);
+            }
+            float psValue(vec2 p) {
+                vec2 x = vec2(1.0,0.0);
+                vec2 y = x.yx;
+                vec2 c = floor(p);
+                vec2 f = fract(p);
+                vec2 t = f*f*(3.0-2.0*f);
+                return mix(mix(psHash(c).x,psHash(c+x).x,t.x),mix(psHash(c+y).x,psHash(c+x+y).x,t.x),t.y);
+            }
+            float psNoise(vec2 p) {
+                return 0.125*psValue(p)+0.25*psValue(p*0.5)+0.5*psValue(p*0.25);
+            }
+": "")+(library.Contains("cells")?@"
+            vec2 psCells(vec2 p,float angle) {
+                vec2 cell = floor(p);
+                vec2 local = fract(p);
+                vec2 nearest = vec2(10.0,0.0);
+                for (int row=0;row<3;row++) {
+                    for (int col=0;col<3;col++) {
+                        vec2 offset = vec2(float(col)-1.0,float(row)-1.0);
+                        vec2 h = psHash(cell+offset);
+                        vec2 point = 0.5 + 0.5 * vec2(sin(angle*h.y),cos(angle*h.x));
+                        float d = length(offset+point-local);
+                        if (d<nearest.x) nearest=vec2(d,point.x);
+                    }
+                }
+                return nearest;
+            }
+": "");
+        }
+    }
+}

@@ -230,6 +230,8 @@ namespace PolySpecs.Editor
                         if(p=="m_PointLightInnerRadius")key="planarInner";
                         if(p=="m_PointLightOuterRadius")key="planarOuter";
                         if(p=="m_FalloffIntensity")key="planarFalloff";
+                        if(p=="m_ShadowIntensity")key="planarShadow";
+                        if(p=="m_ShadowSoftness")key="planarSoftness";
                         if(p=="m_Enabled")key="planarEnabled";
                     }
                     if(channel.type.FullName==ResolverType&&(p=="m_SpriteHash"||p=="m_SpriteKey"))key="spriteHash";

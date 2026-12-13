@@ -15,6 +15,46 @@ assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000)
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
 const trace=readFileSync(new URL('../Validation/Interop/FarmTrace.js',import.meta.url),'utf8');
 const rows=[],M=polyMath();
+// After the input-only exercise, run a separate edit on the in-memory
+// terrain. Neither the game code nor a saved Unity scene is changed.
+function terrainCheck(s){
+    const map=s.find('ElevationTiles').tilemap;
+    const wall=s.component(map.$node,'Tilemaps.TilemapCollider2D');
+    const collider=s.component(map.$node,'CompositeCollider2D').shape;
+    const old=collider.paths;
+    const cells=Array.from(map.cells.values()).filter(c=>c.entry.collider);
+    const cell=cells[Math.floor(cells.length/2)];
+    function change(tile){
+        s.call(map.$type,'SetTile',map,[cell.p,tile]);
+        assert(s.call(wall.$type,'get_hasTilemapChanges',wall,[]));
+        s.call(wall.$type,'ProcessTilemapChanges',wall,[]);
+        assert(!s.call(wall.$type,'get_hasTilemapChanges',wall,[]));
+    }
+    function distance(from,to){
+        let maximum=0;
+        for(const p of from)for(let i=0;i<p.length;i+=2){
+            const x=p[i],y=p[i+1];let best=Infinity;
+            for(const q of to)for(let k=q.length-2,j=0;j<q.length;k=j,j+=2){
+                const a=q[k],b=q[k+1],dx=q[j]-a,dy=q[j+1]-b,len=dx*dx+dy*dy;
+                const t=Math.max(0,Math.min(1,len?((x-a)*dx+(y-b)*dy)/len:0));
+                best=Math.min(best,(x-a-t*dx)**2+(y-b-t*dy)**2);
+            }
+            maximum=Math.max(maximum,best);
+        }
+        return Math.sqrt(maximum);
+    }
+    function counts(paths){return paths.map(p=>p.length/2).sort((a,b)=>a-b)}
+    change(null);
+    const edited=collider.paths;
+    assert.notDeepEqual(counts(edited),counts(old));
+    change(cell.tile);
+    const restored=collider.paths;
+    assert.deepEqual(counts(restored),counts(old));
+    const maxVertexToEdge=Math.max(distance(old,restored),distance(restored,old));
+    assert(maxVertexToEdge<.0005);
+    return {collidingCells:cells.length,original:counts(old),edited:counts(edited),restored:counts(restored),maxVertexToEdge};
+}
+let terrain;
 for(const hz of [60,30,10,'variable']){
     const {state:s,tick,logs,audio,storage}=fromProject(join(folder,'Project'));
     const milestones=[],phases=new Set();
@@ -57,9 +97,10 @@ for(const hz of [60,30,10,'variable']){
     assert.equal(logs.length,0);
     assert(audio.every(([,clip])=>clip==null));
     assert.equal(M.len(s.panel.axis),0);
+    if(hz===30)terrain=terrainCheck(s);
     rows.push(result);
 }
 const summary={sample:'Happy Harvest',runner:'Generated Bridge.js, offline hand input, in-memory store',unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,textureLimit:report.textureLimit,
-    audio:false,signatureVerified:report.signatureVerified,rows};
+    audio:false,signatureVerified:report.signatureVerified,terrain,rows};
 if(process.argv.includes('--write'))writeFileSync('Validation/farm.json',JSON.stringify(summary,null,2)+'\n');

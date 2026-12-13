@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using System.Text;
+
+namespace PolySpecs.Editor
+{
+    public static partial class LensBuild
+    {
+        // Bind fixed parameter types in a copy of the developer's local Code
+        // Node template. UI labels and node IDs from Unity stay out of it.
+        internal static string PanelProgram(string preset,PanelShader shader)
+        {
+            int Locate(string s){
+                int index=preset.IndexOf(s,StringComparison.Ordinal);
+                if(index<0)throw new InvalidDataException("Incompatible Lens Studio Code Node preset.");
+                return index;
+            }
+            int a=Locate("    Node0:\n"),b=Locate("    Node1:\n"),c=Locate("    Node2:\n"),d=Locate("    Node3:\n");
+            int begin=Locate("            input_texture_2d "),end=Locate("        CustomCodeNodeAsset:");
+            int ports=Locate("        baseTexture:\n"),ui=Locate("        ngs_Height:\n");
+            int flags=Locate("  IsSubGraph0: true");
+            if(preset.Contains("    Node4:\n")||!(a<b&&b<c&&c<begin&&begin<end&&end<ports&&ports<ui&&ui<d&&d<flags))
+                throw new InvalidDataException("Check the Code Node graph format installed with Lens Studio.");
+            string Range(int from,int to)=>preset.Substring(from,to-from);
+            string template=Range(a,b),parameter=Range(b,c);
+            int Level(int i)=>i==4?3:i;
+            var extra=new StringBuilder();
+            var tags=new StringBuilder();
+            string NewNode(string node,int current,int id,int level)
+            {
+                tags.AppendLine("  IsSubGraph"+id+": true");
+                return node.Replace("    Node"+current+":\n","    Node"+id+":\n")
+                    .Replace("      DependencyIndex: "+current+"\n","      DependencyIndex: "+id+"\n")
+                    .Replace("      LevelID: "+(2-current)+"\n","      LevelID: "+level+"\n");
+            }
+            for(int i=0;i<shader.inputs.Count;i++){
+                var input=shader.inputs[i];
+                int id=i+4;
+                var text=NewNode(input.Sampler?template:parameter,input.Sampler?0:1,id,Level(id))
+                    .Replace(input.Sampler?"baseTex":"baseColor",input.slot)
+                    .Replace(input.Sampler?"Base Tex":"Base Color","Parameter "+i)
+                    .Replace("PositionY: "+(input.Sampler?54:176),"PositionY: "+(-210*(i+1)));
+                extra.Append(text);
+            }
+            string Stage(bool vertex)
+            {
+                var code=new StringBuilder();
+                var links=new StringBuilder();
+                void Connect(string name,int level,bool sampler)
+                {
+                    code.Append("            input_").Append(sampler?"texture_2d ":"vec4 ").Append(name).AppendLine(";");
+                    links.Append("        ").Append(name).AppendLine(":");
+                    if(sampler)links.AppendLine("          ClassType2: TEXTURE_OBJECT_2D");
+                    links.AppendLine("          Connection0:");
+                    links.Append("            NodeLevelID: ").AppendLine(level.ToString());
+                    links.Append("            PortID: ").AppendLine(sampler?"Texture":"Output");
+                    if(!sampler)links.AppendLine("          Variable: [0.0, 0.0, 0.0, 0.0]");
+                }
+                if(!vertex)Connect("baseTexture",2,true);
+                Connect("colorInput1",1,false);
+                for(int i=0;i<shader.inputs.Count;i++){
+                    var param=shader.inputs[i];
+                    if(vertex?param.vertex:param.pixel)Connect(param.slot+"Input",Level(i+4),param.Sampler);
+                }
+                code.AppendLine(vertex?"            output_vec3 point;":"            output_vec4 result;");
+                code.Append(shader.Glsl(vertex));
+                code.AppendLine("            void main() {");
+                code.Append(vertex?shader.Vertex:shader.Pixel);
+                code.AppendLine("            }");
+                var block=Range(c,begin)+code+Range(end,ports)+links+Range(ui,d);
+                if(!vertex)return block;
+                int output=block.IndexOf("        result:\n",StringComparison.Ordinal);
+                int next=block.IndexOf("      PositionX:",output,StringComparison.Ordinal);
+                block=block.Substring(0,output)+"        point:\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0]\n"+block.Substring(next);
+                return block.Replace("Stage:\n          ItemIndex: 1","Stage:\n          ItemIndex: 0")
+                    .Replace("ID:\n          Variable: 0","ID:\n          Variable: 1").Replace("PositionY: 91","PositionY: -480");
+            }
+            string final=Range(d,flags);
+            if(shader.Vertex.Length>0){
+                int id=shader.inputs.Count+4,level=Level(id);
+                extra.Append(NewNode(Stage(true),2,id,level));
+                final=final.Replace("        WorldPosition:\n","        WorldPosition:\n          Connection0:\n            NodeLevelID: "+level+"\n            PortID: point\n");
+            }
+            return Range(0,c)+Stage(false)+final+extra+preset.Substring(flags).Replace("  IsSubGraph3: true\n","  IsSubGraph3: true\n"+tags);
+        }
+    }
+}

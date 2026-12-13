@@ -47,6 +47,7 @@ function polyTiles(M,S){
                 if(entry.frames?.length)m.animated.add(cell);
             }
         }
+        S.tileCollision?.seed(m);
     }
     function snapshot(m){
         const data={copied:true,enabled:m.$enabled,origin:ar(m.origin),size:ar(m.size),anchor:ar(m.tileAnchor),color:ar(m.color),
@@ -248,7 +249,9 @@ function polyTiles(M,S){
             if(name==='ProcessTilemapChanges')return S.tileCollision?.flush(board);
             if(name==='get_hasTilemapChanges')return +!!board?.cellEdits;
             if(name.startsWith('get_'))return m.shape[p]??0;
-            m.shape[p]=Math.max(0,a);return;
+            m.shape[p]=Math.max(0,a);
+            if(p==='extrusionFactor'&&m.shape.merged)S.composites?.changed(m.shape);
+            return;
         }
         if(type==='Tilemaps.TileBase'){
             if(name==='StartUp')return 1;
@@ -375,10 +378,10 @@ function polyTiles(M,S){
                 let mesh=meshes.get(sprite.mesh);
                 if(!mesh){mesh=decode(sprite.mesh);meshes.set(sprite.mesh,mesh)}
                 const image=sprite.texture,raw=mesh.vertices;
-                const material=sprite.mask?image+'@'+sprite.mask:image;
+                const material=(sprite.mask?image+'@'+sprite.mask:image)+(sprite.normal?'#'+sprite.normal:'');
                 let part=groups.get(material);
                 if(!part||part.vertices.length/12+raw.length/8>65535){
-                    part={vertices:[],indices:[],texture:image,mask:sprite.mask,slot:part?part.slot+1:0};
+                    part={vertices:[],indices:[],texture:image,mask:sprite.mask,normal:sprite.normal,slot:part?part.slot+1:0};
                     groups.set(material,part);m.parts.set(prefix+material+'|'+part.slot,part);
                 }
                 const offset=part.vertices.length/12,paint=rgb(m.color,tint(entry.color));

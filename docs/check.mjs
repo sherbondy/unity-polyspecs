@@ -60,6 +60,19 @@ for(const type of catalog.types){
 for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
 for(const sample of samples)assert(routes.has('/samples/'+sample.slug+'/'),sample.slug);
 assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length);
+const panel=get('/2d/index.html');
+assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
+for(const key of ['lights','normals','shadows']){
+    assert.ok(panel.includes('data-chart="'+key+'"')&&panel.includes('data-chapter="'+key+'"'),key);
+    for(const image of ['unity.png','simulator.jpg']){
+        const file='/charts/'+key+'-'+image;
+        assert.ok(panel.includes('src="'+file+'"'));
+        assert.deepEqual(readFileSync(join(base,file)),readFileSync(join('Validation/Fixtures',key,image)));
+    }
+    const report=json('/reports/'+(key==='lights'?'lighting':key)+'.json');
+    assert.equal(report.samples,48);
+    assert.ok(report.meanAbsoluteChannelError<2&&report.maxChannelError<=6);
+}
 const kit=json('/downloads/packages.json');
 const verified=new Set();
 for(const line of get('/downloads/SHA256SUMS.txt').trim().split('\n')){

@@ -1,0 +1,22 @@
+.light-diff{--split:50%;margin:1.75rem 0 1rem;border:1px solid var(--bound);border-radius:var(--round);overflow:hidden;background:var(--subtle)}
+.light-diff .mapping-top>span{color:var(--dim)}
+.diff-stack{position:relative;aspect-ratio:3/2;background:black;overflow:hidden}
+.diff-stack img,.diff-crop{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;max-height:none}
+.diff-crop{overflow:hidden;clip-path:inset(0 0 0 var(--split))}
+/* Calibrated chart rectangles in 512 × 384 runtime views. See compare-lighting.swift. */
+.diff-crop img{inset:-68.75% auto auto -6.888889%;width:113.777778%;height:200%}
+[data-chapter="lights"] .diff-crop img{inset:-117.073171% auto auto -16.666667%;width:133.333333%;height:234.146341%}
+.diff-stack input{position:absolute;inset:0;height:100%;width:100%;cursor:ew-resize;opacity:0;margin:0;touch-action:pan-y}
+.diff-rule{position:absolute;top:0;bottom:0;width:2px;background:#ffea43;left:var(--split);transform:translateX(-50%);box-shadow:0 0 2px #000}
+.diff-rule:after{content:"‹ ›";color:#101116;background:#ffea43;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:2rem;height:2rem;font:600 1.25rem/1 var(--font);box-shadow:0 1px 6px #0005;white-space:pre}
+.diff-stack:has(input:focus-visible) .diff-rule:after{outline:3px solid #6379ee;outline-offset:3px}
+.diff-source,.diff-source:visited{position:absolute;top:.8rem;padding:.3rem .58rem;background:#151826e6;border:1px solid #ffffff30;border-radius:.45rem;font:500 .75rem/1.4 var(--font);color:#fff;text-decoration:none}
+.diff-source:first-of-type{left:.8rem}
+.diff-source:last-of-type{right:.8rem}
+.diff-source:hover{color:#ffea43}
+.diff-meta{padding:1rem 1.25rem}
+.diff-meta strong{font-size:.94rem;line-height:1.5}
+.diff-meta>div{display:flex;align-items:center;gap:.35rem 1.2rem;flex-wrap:wrap;margin-top:.45rem;font-size:.82rem;color:var(--dim)}
+.diff-meta b{font:500 .8rem var(--mono);color:var(--text)}
+.diff-meta a{margin-left:auto}
+@media(max-width:34rem){.diff-meta{padding:.85rem}.diff-meta>div{gap:.5rem 1rem}.diff-meta a{margin-left:0}.light-diff .mapping-top{justify-content:space-between}.light-diff .mapping-ratios{width:100%}.light-diff .mapping-ratios button{flex:1 0 auto;min-height:2.5rem}.diff-source,.diff-source:visited{top:.4rem;font-size:.73rem}.diff-source:first-of-type{left:.4rem}.diff-source:last-of-type{right:.4rem}}

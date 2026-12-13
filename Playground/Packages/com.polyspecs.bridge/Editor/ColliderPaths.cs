@@ -37,6 +37,22 @@ namespace PolySpecs.Editor
                 if(edge.edgeRadius>0)output["edge"]=edge.edgeRadius;
             }
             if(c is CompositeCollider2D composite){
+                if(Standalone){
+                    // Composite paths are already expressed in the scaled
+                    // Rigidbody2D frame and include the composite offset.
+                    output["bodyPaths"]=true;
+                    output["generationType"]=(int)composite.generationType;
+                    output["offsetDistance"]=composite.offsetDistance;
+                    output["vertexDistance"]=composite.vertexDistance;
+                    output["useDelaunayMesh"]=composite.useDelaunayMesh;
+                    var sources=new List<Collider2D>();
+                    composite.GetCompositedColliders(sources);
+                    if(sources.Any(x=>!(x is PolygonCollider2D||x is BoxCollider2D||x is TilemapCollider2D)||Id(x.transform)==0)){
+                        output["fixedComposite"]=true;
+                        report.Warn("PS127",path,"Composite keeps the baked paths. Use box, polygon or tilemap sources inside the exported hierarchy for runtime regeneration.");
+                    }
+                    data["composites"]=true;
+                }
                 for(int i=0;i<composite.pathCount;i++){
                     var points=new Vector2[composite.GetPathPointCount(i)];
                     composite.GetPath(i,points);
@@ -52,9 +68,7 @@ namespace PolySpecs.Editor
             {
                 output["maximumTileChangeCount"]=map.maximumTileChangeCount;
                 output["extrusionFactor"]=map.extrusionFactor;
-                if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)
-                    report.Warn("PS127",path,"Composite tile collision keeps Unity's exported union or outlines after cell edits. Use a separate TilemapCollider2D for editable terrain.");
-                else if(Standalone)
+                if(Standalone)
                 {
                     data["tileCollision"]=true;
                     output["tileChanges"]=true;
@@ -67,6 +81,7 @@ namespace PolySpecs.Editor
                 if(paths.Count==0){
                     output["empty"]=true;
                     if(output["tileChanges"]!=null)output["rebuild"]=true;
+                    else if(output["bodyPaths"]!=null)output["empty"]=true;
                     else report.Warn("PS128",path,"No baked 2D collision paths. Enable the collider and generate its geometry before export.");
                 }
                 return;
@@ -76,9 +91,11 @@ namespace PolySpecs.Editor
                 return;
             }
             var transform=c.transform.worldToLocalMatrix*group.localToWorldMatrix;
+            if(output["bodyPaths"]!=null)
+                transform=Matrix4x4.TRS(c.transform.position,c.transform.rotation,Vector3.one).inverse*group.localToWorldMatrix;
             var vertices=new List<Vector2>();
             var pieces=new JArray();
-            var offset=c.offset;
+            var offset=output["bodyPaths"]!=null?Vector2.zero:c.offset;
             for(int i=0;i<count;i++){
                 var part=group.GetShape(i);
                 if(part.shapeType!=PhysicsShapeType2D.Polygon&&part.shapeType!=PhysicsShapeType2D.Edges){

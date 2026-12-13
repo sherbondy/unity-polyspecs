@@ -63,7 +63,22 @@ public sealed class DigCell : MonoBehaviour
 }
 ```
 
-A disabled collider defers work. A composite collider keeps the exported geometry after edits. Place changeable terrain on its own map if PS127 appears. Rectangular, hexagonal and isometric queries are covered by [the terrain test](/reports/terrain.json). Inspect unusual swizzles, 3D orientations and mid-session changes to the grid dimensions separately.
+A disabled collider defers work. Rectangular, hexagonal and isometric queries are covered by [the terrain test](/reports/terrain.json). Inspect unusual swizzles, 3D orientations and mid-session changes to the grid dimensions separately.
+
+### Edit a combined collider
+
+Put box, polygon and tilemap colliders on a common body with a [CompositeCollider2D](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/CompositeCollider2D.html). Preserve the source hierarchy when instantiating a prefab. The bridge tracks source changes, including child transforms, and applies Merge, Intersect, Difference and Flip in composite order. Test a hole as well as an outside edge.
+
+For synchronous generation the next collision query sees changes after the tile shapes are up to date. With **Manual** generation, finish a batch before rebuilding the combined shape.
+
+```csharp
+wall.ProcessTilemapChanges();
+if (outline.generationType == CompositeCollider2D.GenerationType.Manual)
+    outline.GenerateGeometry();
+bool blocksPath = outline.OverlapPoint(hit);
+```
+
+PS127 identifies a composite that stays baked. Check the sources and keep changing tiles on a separate map if a source cannot be represented. Compare narrow gaps and sloped joins. The polygon solver welds very small seams and can choose a different starting vertex or path order from Unity. The [composite test](/reports/composite.json) checks 14 states and 2,002 point queries. The [farm replay](/reports/farm.json) removes and replaces a cell in a 540-cell collision map.
 
 ### Check mask coverage
 
@@ -73,11 +88,30 @@ Assign an explicit [Sprite Mask](https://docs.unity3d.com/6000.0/Documentation/M
 
 ### Inspect URP 2D lights
 
-The portable renderer builds light textures by sorting layer and blends them with the artwork. Check the primary 2D renderer and its first four blend styles. Start with a global light, add one local light and then verify affected layers, color masks and intensity. Test the same object in a bright and a dark area. A shader graph can use inputs the bridge does not read.
+The portable renderer groups sorting layers by the lights that affect them. Check the primary 2D renderer and its first four blend styles. Start with a global light, add one local light and verify affected layers, color masks and intensity. A separate camera for a portrait or inventory preview needs its own projection and culling mask.
 
 ![Lens Studio lighting test. Each row uses a different base color or mask to reveal the two local lights.](../docs/public/images/light-buffers.jpg)
 
-Custom shaders, normal response, shadows, HDR and post-processing can change the result. Compare the image in motion, especially when a character passes a tree, a lamp or a wall. The [sample trials](Projects.md) distinguish gameplay checks from visual comparisons.
+1. Set the normal map as a secondary sprite texture named `_NormalMap`. Enable normal maps on the local light and change its distance. Check the highlight direction after a flip. Overlapping lights use an intensity-weighted direction per blend style. This can soften opposing highlights.
+2. Add a Shadow Caster 2D. Use a closed Shape Editor outline, a SpriteRenderer or an attached box, circle, capsule or polygon Collider2D. Move the caster between a lamp and the ground. Then switch between casting, self shadowing and both. PS172 points to a missing or unsupported silhouette.
+3. Compare shadow strength, soft edges, moving attachments and layer changes. The portable renderer samples a radial depth texture per shadow light. Thin outlines, multiple overlapping silhouettes, volumetric light, cookies, HDR and post-processing can differ. Confirm frame time separately.
+
+### Compare the captures
+
+The charts use the same test scene in Unity and Lens Studio. The comparison aligns the chart edges to remove the simulator viewport margins. Open either label for the original capture. Each test compares 48 locations, taking the mean of a three-by-three pixel block in the simulator. Error is the absolute difference per red, green or blue channel on a 0–255 scale. The result applies to those samples. Inspect the edges and moving sprites as well.
+
+[Light masks](/reports/lighting.json) · [Normal maps](/reports/normals.json) · [Shadows](/reports/shadows.json)
+
+## Bring over a Shader Graph
+
+Use a URP Sprite Lit, Sprite Unlit, Sprite Custom Lit or Unlit graph on a SpriteRenderer, TilemapRenderer, ParticleSystemRenderer or LineRenderer. Select **Analyze** and find the shader in the report.
+
+- **PS170** means the exporter translated the connected graph into a Lens material. Inspect the result in motion. The compiler reads typed inputs, selected subgraphs and the connected vertex and fragment operations. It supports common texture, UV, color, math, gradient, time, light texture and procedural noise nodes. Normal reconstruction, animated noise and coordinate conversions are approximations.
+- **PS171** identifies a fallback. Follow the message to the first unsupported operation or resource limit. Replace a custom function with supported nodes, bake a static result into a texture or simplify the graph. Arbitrary HLSL, render passes and custom lighting code require separate work.
+
+For refraction, configure the camera sorting layer texture on the primary 2D renderer. Keep the background below the capture boundary and the refracting objects above it. Move the camera and check that the water distorts the background without duplicating foreground objects.
+
+Keep each translated program within 40 material inputs, eight material samplers and 12 samplers including lighting. At most 32 graph files including the root can be visited. Review [Lens Studio Code Nodes](https://developers.snap.com/lens-studio/features/graphics/materials/material-editor/code-node/code-node-reference) for the target shading language. The [project trials](Projects.md) cover specific graph configurations.
 
 ## Ship more than one scene
 

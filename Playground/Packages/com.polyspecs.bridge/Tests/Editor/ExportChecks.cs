@@ -20,6 +20,54 @@ namespace PolySpecs.Checks.Editor
             mode=BuildMode.Live, pairingKey=Guid.NewGuid().ToString("N")
         };
 
+        [Test]
+        public void SeparatesDisplacementFromAForegroundOverlay()
+        {
+            var reference=new Color(.4f,.7f,.95f);
+            var d=new Color(.2f,.4f,.1f);
+            var transmission=new Color(.3f,.5f,.9f);
+            var flat=VfxRefraction.Encode(d,d+transmission,d+transmission*reference,reference,out bool crosses);
+            Assert.IsFalse(crosses);
+            Assert.AreEqual(VfxRefraction.Neutral,flat);
+            var displaced=VfxRefraction.Encode(d,d+transmission,d+transmission*new Color(.43f,.64f,.2f),reference,out crosses);
+            Assert.IsTrue(crosses);
+            Assert.AreEqual(159,displaced.r);
+            Assert.AreEqual(67,displaced.g);
+            Assert.AreEqual(255,displaced.b);
+            Assert.AreEqual(VfxRefraction.Neutral,VfxRefraction.Encode(d,d,d,reference,out _));
+        }
+
+        [Test]
+        public void BakesDelayedEmissionsWithoutAllocatingTheirBlankFrames()
+        {
+            var w=new VfxBaker.CaptureWindow();
+            for(int i=0;i<147;i++)Assert.IsFalse(w.Sample(false));
+            for(int i=0;i<38;i++)Assert.IsTrue(w.Sample(true));
+            for(int i=0;i<4;i++)Assert.IsFalse(w.Sample(false));
+            Assert.IsFalse(w.Sample(true));
+            Assert.IsTrue(w.Complete&&w.Loop);
+            Assert.AreEqual(147,w.Lead);
+            Assert.AreEqual(38,w.Length);
+            Assert.AreEqual(4,w.Gap);
+        }
+
+        [Test]
+        public void CaptureTerminatesForEmptySingleAndContinuousEffects()
+        {
+            var w=new VfxBaker.CaptureWindow();
+            for(int i=0;i<240;i++)Assert.IsFalse(w.Sample(false));
+            Assert.IsTrue(w.Complete&&!w.Loop);
+            Assert.AreEqual(0,w.Length);
+            w=default;
+            for(int i=0;i<36;i++)w.Sample(i<9);
+            Assert.IsTrue(w.Complete&&!w.Loop);
+            Assert.AreEqual(9,w.Length);
+            w=default;
+            for(int i=0;i<60;i++)Assert.IsTrue(w.Sample(true));
+            Assert.IsTrue(w.Complete&&w.Loop);
+            Assert.AreEqual(60,w.Length);
+        }
+
         [TestCase(100000000L,25000000L)]
         [TestCase(0L,1L)]
         [TestCase(23000000L,23000000L)]

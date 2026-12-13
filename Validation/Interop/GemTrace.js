@@ -2,16 +2,24 @@
 // input runs through the board, virtual camera and Unity Input System.
 function polyExtension(){}
 polyExtension.beforeTick=(function(){
-    let phase=0,at=0,from,to,moves,high=0;
+    let phase=0,at=0,from,to,moves,high=0,heldFrames=0,refracted=0;
     const math=polyMath();
     function check(value,message){
         if(!value)throw Error("FAIL level probe "+message);
     }
-    return function(s,submit){
+    return function(s,submit,entries){
         if(phase===8)return;
         const t=s.time.unscaledTime;
         high=Math.max(high,s.lastWork||0);
         check(t<36,'timed out at phase '+phase);
+        if(entries&&phase>=5)for(const n of s.visible){
+            if(!n.visible||!n.fx?.graph||!n.fx.items.length)continue;
+            const batch=entries[n.id]?.batches?.get(n.fx.clip.texture);
+            if(!batch?.visible||!batch.visual.enabled||!batch.visual.mesh)continue;
+            if(n.name.startsWith('VFX_CellHold'))heldFrames++;
+            if(n.fx.clip.flow&&batch.variant==='refraction'&&batch.back&&batch.field&&
+               batch.mat.mainPass.backTex&&batch.mat.mainPass.fieldTex)refracted++;
+        }
         if(t<at)return;
         const board=polyScreenMapping(s.doc.aspect);
         function ray(position,held=false){
@@ -48,9 +56,14 @@ polyExtension.beforeTick=(function(){
         else{
             if(level['<RemainingMove>k__BackingField']===moves||b.m_SwapStage||!b.m_InputEnabled||s.time.frameCount<62)return;
             check(level['<RemainingMove>k__BackingField']===moves-1,'move count');
+            if(entries){
+                check(heldFrames>0,'no visible hold effect');
+                check(refracted>0,'no visible refraction batch');
+                print('[PolySpecs] Hold '+heldFrames+' and refraction '+refracted+' effect frames PASS');
+            }
             submit({slot:2,cancel:true});
             print('[PolySpecs] Level select, '+b.CellContent.map.size+' cells, ray swipe, move spent, peak '+high+' blocks PASS');
         }
-        phase++;at=t+(phase===7?2.6:.13);
+        phase++;at=t+(phase===7?2.6:phase===5?1.2:.13);
     };
 })();

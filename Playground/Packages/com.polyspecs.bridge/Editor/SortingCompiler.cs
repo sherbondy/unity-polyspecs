@@ -23,7 +23,7 @@ namespace PolySpecs.Editor
         }
         // Renderer2DData keeps the distance settings on its renderer asset.
         // Use the camera's selected renderer without taking a URP dependency.
-        static Object RendererData(Camera camera)
+        internal static Object RendererData(Camera camera)
         {
             var pipeline=GraphicsSettings.currentRenderPipeline;
             if(!pipeline)return null;
@@ -39,6 +39,16 @@ namespace PolySpecs.Editor
             }
             if(index<0||index>=renderers.arraySize)index=settings.FindProperty("m_DefaultRendererIndex")?.intValue??0;
             return index>=0&&index<renderers.arraySize?renderers.GetArrayElementAtIndex(index).objectReferenceValue:null;
+        }
+        internal static int? CameraTextureLayer(Camera camera)
+        {
+            var asset=RendererData(camera);
+            if(!asset)return null;
+            using var source=new SerializedObject(asset);
+            if(source.FindProperty("m_UseCameraSortingLayersTexture")?.boolValue!=true)return null;
+            int? id=source.FindProperty("m_CameraSortingLayersTextureBound")?.intValue;
+            if(!id.HasValue||!SortingLayer.IsValid(id.Value))return null;
+            return SortingLayer.GetLayerValueFromID(id.Value);
         }
         static void SortDistance(Camera camera,JObject projection)
         {

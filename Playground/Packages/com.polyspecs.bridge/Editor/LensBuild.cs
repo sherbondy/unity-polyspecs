@@ -14,7 +14,7 @@ using static PolySpecs.Editor.Format;
 namespace PolySpecs.Editor
 {
     /// <summary>Scene audit, deterministic source emission and isolated Lens Studio package builds.</summary>
-    public static class LensBuild
+    public static partial class LensBuild
     {
         /// <summary>Validate the active scene without writing output.</summary>
         public static BuildReport Analyze(BuildOptions options)
@@ -171,12 +171,118 @@ namespace PolySpecs.Editor
                 ("f5a56761-ed9d-5749-8631-c1cfb23e243b","24b84f27-281a-4389-941e-c61c09648448"));
             Variant("Stage.scene","Stage.scene",("  ScriptTypes:","      vertex: !<reference.Material> "+material+"\n  ScriptTypes:"));
         }
+        static void OcclusionCode(Action<string,string> texture,Action<string> emit)
+        {
+            texture("occlusionTex","Contour depths");
+            // Smooth only when requested. A single strip is shared by
+            // the radiance and direction passes for the same lamp.
+            emit("vec2 location = system.getSurfacePositionObjectSpace().xy * contourInfoInput.x;");
+            emit("float distanceXY = min(0.998, length(location));");
+            emit("float axis = location.x / max(0.00001, abs(location.x) + abs(location.y));");
+            emit("float angle = (location.y < 0.0 ? 3.0 + axis : 1.0 - axis) * 0.25;");
+            emit("float width = contourInfoInput.z * distanceXY;");
+            emit("float total = 0.0;");
+            for(int i=0;i<5;i++){
+                string suffix=i.ToString(),sample="depths"+suffix;
+                string offset=new[]{"-1.0","-0.5","0.0","0.5","1.0"}[i];
+                string weight=new[]{"0.08","0.24","0.36","0.24","0.08"}[i];
+                emit("vec3 "+sample+" = occlusionTexInput.sample(vec2(fract(angle + "+offset+" * width), 0.5)).rgb;");
+                emit("total += "+weight+" * max(step("+sample+".r, distanceXY), step("+sample+".g, distanceXY) * step(distanceXY, "+sample+".b));");
+            }
+            emit("float shade = mix(total, smoothstep(0.0,1.0,total),contourInfoInput.w);");
+            emit("coverage.a *= 1.0 - contourInfoInput.y * shade;");
+        }
+        static void LightVolume(string assets,string presets,bool cookie,bool shadow=false,bool color=false)
+        {
+            string slot=(shadow?(cookie?"shadedCookie":"shadedLamp"):(cookie?"cookie":"lamp"))+(color?"Color":"Direction");
+            int first=shadow?2000+(cookie?10:0)+(color?5:0):cookie?55:45;
+            PanelSurface(assets,presets,slot,first,(Texture,Emit)=>{
+                Emit("vec4 coverage = baseTexture.sample(system.getSurfaceUVCoord0());");
+                if(!cookie)Emit("coverage *= system.getSurfaceColor();");
+                if(shadow)OcclusionCode(Texture,Emit);
+                if(color){
+                    Emit("result = coverage * colorInput1;");
+                    return;
+                }
+                Emit("mat4 view = system.getMatrixViewWorld();");
+                Emit("vec2 offset = (view * vec4(-system.getSurfacePositionObjectSpace(),0.0)).xy;");
+                Emit("float scale = length((view * vec4(0.0,0.0,1.0,0.0)).xyz);");
+                Emit("vec3 direction = normalize(vec3(offset,max(0.00001,scale * colorInput1.g)));");
+                Emit("float energy = colorInput1.r * dot(coverage.rgb,vec3(0.299,0.587,0.114));");
+                Emit("result = vec4(energy * vec3(0.5 + direction.xy * 0.5, 1.0), coverage.a * colorInput1.a);");
+            },shadow);
+        }
+        static void RefractionSurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"refraction",50,(Texture,Emit)=>{
+                Texture("fieldTex","Screen displacement");
+                Texture("backTex","Sorting layer");
+                Emit("vec2 uv = system.getSurfaceUVCoord0();");
+                Emit("vec4 foreground = baseTexture.sample(uv) * colorInput1 * system.getSurfaceColor();");
+                Emit("vec3 field = fieldTexInput.sample(uv).rgb;");
+                Emit("vec2 offset = (field.rg - vec2(128.0 / 255.0)) * 0.25;");
+                Emit("vec2 screen = clamp(system.getScreenUVCoord() + offset, vec2(0.0), vec2(1.0));");
+                Emit("vec4 sceneColor = backTexInput.sample(screen);");
+                Emit("float background = (1.0 - foreground.a) * field.b * sceneColor.a;");
+                Emit("float opacity = foreground.a + background;");
+                Emit("vec3 mixed = (foreground.rgb * foreground.a + sceneColor.rgb * background) / max(opacity, 0.00001);");
+                Emit("result = vec4(mixed, opacity);");
+            });
+        }
         // Generate the extra texture connection in the developer's own Code
         // Node preset. The pixel program is shared between sprites and batched
         // tile meshes, with vertex tint enabled only where a color stream exists.
         static void LightSurface(string assets,string presets,bool batch,bool linear,JArray styles)
         {
-            string slot=batch?"litBatch":"litSprite";
+            PanelSurface(assets,presets,batch?"litBatch":"litSprite",batch?20:10,(Texture,Emit)=>{
+                string Decode(string c)=>linear?"mix("+c+" / 12.92, pow(("+c+" + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), "+c+"))":c;
+                bool masked=styles.Any(s=>(int)s[2]!=0);
+                Emit("vec2 uv = system.getSurfaceUVCoord0();");
+                Emit("vec4 surfaceColor = baseTexture.sample(uv) * colorInput1;");
+                if(batch)Emit("surfaceColor *= system.getSurfaceColor();");
+                Emit("vec3 c = max(surfaceColor.rgb, vec3(0.0));");
+                Emit("vec3 albedo = "+Decode("c")+";");
+                if(masked){
+                    Texture("spriteMask","Sprite mask");
+                    Emit("vec4 maskValue = spriteMaskInput.sample(uv);");
+                    if(linear)Emit("maskValue.rgb = "+Decode("maskValue.rgb")+";");
+                }
+                Emit("vec2 screen = system.getScreenUVCoord();");
+                if(styles.Any(s=>s.Count()>3&&(bool)s[3])){
+                    Texture("normalTex","Sprite normal");
+                    Emit("vec4 sampleN = normalTexInput.sample(uv);");
+                    Emit("vec2 normalXY = vec2(sampleN.r * sampleN.a, sampleN.g) * 2.0 - 1.0;");
+                    LightingCode.Normal(Emit,"vec3(normalXY,sqrt(max(0.0,1.0-dot(normalXY,normalXY))))");
+                }
+                Emit("vec3 shaded = vec3(0.0);");
+                foreach(var style in styles)
+                {
+                    int index=(int)style[0],mode=(int)style[1],mask=(int)style[2];
+                    string sampler="lightBuffer"+index;
+                    Texture(sampler,"Light buffer "+index);
+                    string gate="";
+                    if(mask!=0){
+                        string channel="maskValue."+"rgba"[(mask-1)%4];
+                        gate=mask>4?" * (1.0 - "+channel+")":" * "+channel;
+                    }
+                    string factor=mode==1?"albedo * ":"";
+                    string light="lobe"+index;
+                    Emit("vec3 "+light+" = "+sampler+"Input.sample(screen).rgb;");
+                    if(style.Count()>3&&(bool)style[3]){
+                        Texture("direction"+index,"Light direction "+index);
+                        LightingCode.Response(Emit,light,"direction"+index+"Input",index);
+                    }
+                    Emit("shaded "+(mode==2?"-=":"+=")+" "+factor+light+" * 4.0"+gate+";");
+                }
+                if(linear){
+                    Emit("shaded = max(shaded, vec3(0.0));");
+                    Emit("shaded = mix(12.92 * shaded, 1.055 * pow(shaded, vec3(0.416666667)) - 0.055, step(vec3(0.0031308), shaded));");
+                }
+                Emit("result = vec4(shaded, surfaceColor.a);");
+            });
+        }
+        static void PanelSurface(string assets,string presets,string slot,int first,Action<Action<string,string>,Action<string>> compile,bool contour=false)
+        {
             var preset=Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader");
             var source=File.ReadAllText(preset).Replace("\r\n","\n");
             int start=source.IndexOf("    Node0:\n",StringComparison.Ordinal);
@@ -185,7 +291,7 @@ namespace PolySpecs.Editor
             int finish=source.IndexOf("        CustomCodeNodeAsset:",StringComparison.Ordinal);
             if(start<0||end<=start||code<end||finish<=code||!source.Contains("  IsSubGraph3: true")||
                 !source.Contains("        colorInput1:\n")||source.Contains("    Node4:\n"))
-                throw new InvalidDataException("Install the Lens Studio Code Node material preset for 2D lighting.");
+                throw new InvalidDataException("Install the Lens Studio Code Node material preset for panel shaders.");
             var extra=new StringBuilder();
             var links=new StringBuilder();
             var flags=new StringBuilder();
@@ -203,45 +309,26 @@ namespace PolySpecs.Editor
                 declarations.Append("            input_texture_2d "+binding+"Input;\n");
             }
             void Emit(string statement)=>body.Append("                "+statement+"\n");
-            string Decode(string c)=>linear?"mix("+c+" / 12.92, pow(("+c+" + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), "+c+"))":c;
-            bool masked=styles.Any(s=>(int)s[2]!=0);
-            Emit("vec2 uv = system.getSurfaceUVCoord0();");
-            Emit("vec4 surfaceColor = baseTexture.sample(uv) * colorInput1;");
-            if(batch)Emit("surfaceColor *= system.getSurfaceColor();");
-            Emit("vec3 c = max(surfaceColor.rgb, vec3(0.0));");
-            Emit("vec3 albedo = "+Decode("c")+";");
-            if(masked){
-                Texture("spriteMask","Sprite mask");
-                Emit("vec4 maskValue = spriteMaskInput.sample(uv);");
-                if(linear)Emit("maskValue.rgb = "+Decode("maskValue.rgb")+";");
+            compile(Texture,Emit);
+            if(contour){
+                int id=slotIndex++,level=id==4?3:id;
+                int endParameter=source.IndexOf("    Node2:\n",StringComparison.Ordinal);
+                if(endParameter<=end)throw new InvalidDataException("Code Node preset lacks a color parameter.");
+                extra.Append(source.Substring(end,endParameter-end).Replace("Node1:","Node"+id+":")
+                    .Replace("DependencyIndex: 1","DependencyIndex: "+id).Replace("LevelID: 1","LevelID: "+level)
+                    .Replace("baseColor","contourInfo").Replace("Base Color","Shadow options").Replace("PositionY: 176","PositionY: 440"));
+                flags.Append("\n  IsSubGraph"+id+": true");
+                links.Append("        contourInfoInput:\n          Connection0:\n            NodeLevelID: "+level+
+                    "\n            PortID: Output\n          Variable: [0.0, 0.0, 0.0, 0.0]\n");
+                declarations.Append("            input_vec4 contourInfoInput;\n");
             }
-            Emit("vec2 screen = system.getScreenUVCoord();");
-            Emit("vec3 shaded = vec3(0.0);");
-            foreach(var style in styles)
-            {
-                int index=(int)style[0],mode=(int)style[1],mask=(int)style[2];
-                string sampler="lightBuffer"+index;
-                Texture(sampler,"Light buffer "+index);
-                string gate="";
-                if(mask!=0){
-                    string channel="maskValue."+"rgba"[(mask-1)%4];
-                    gate=mask>4?" * (1.0 - "+channel+")":" * "+channel;
-                }
-                string factor=mode==1?"albedo * ":"";
-                Emit("shaded "+(mode==2?"-=":"+=")+" "+factor+sampler+"Input.sample(screen).rgb * 4.0"+gate+";");
-            }
-            if(linear){
-                Emit("shaded = max(shaded, vec3(0.0));");
-                Emit("shaded = mix(12.92 * shaded, 1.055 * pow(shaded, vec3(0.416666667)) - 0.055, step(vec3(0.0031308), shaded));");
-            }
-            Emit("result = vec4(shaded, surfaceColor.a);");
             string program="            input_texture_2d baseTexture;\n"+declarations+
                 "            input_vec4 colorInput1;\n            output_vec4 result;\n            void main() {\n"+body+"            }\n";
             source=(source.Substring(0,code)+program+source.Substring(finish))
                 .Replace("        colorInput1:\n",links+"        colorInput1:\n")
                 .Replace("  IsSubGraph0: true",extra+"  IsSubGraph0: true")
                 .Replace("  IsSubGraph3: true","  IsSubGraph3: true"+flags);
-            WriteCodeSurface(assets,slot,batch?20:10,source);
+            WriteCodeSurface(assets,slot,first,source);
         }
         // Match the XRI hand mask's five independent finger bits, green
         // highlight weight and view-dependent edge. Other fresnel materials
@@ -360,15 +447,45 @@ namespace PolySpecs.Editor
                 HighlightSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material highlight");
             }
+            if(scene!=null&&scene.shaders.Count>0){
+                var preset=Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader");
+                string graph=File.ReadAllText(preset).Replace("\r\n","\n");
+                for(int i=0;i<scene.shaders.Count;i++){
+                    var shader=scene.shaders[i];
+                    WriteCodeSurface(assets,shader.id,60+5*i,PanelProgram(graph,shader));
+                    js.AppendLine("// @input Asset.Material "+shader.id);
+                }
+                js.AppendLine(Source("panelPass.js"));
+            }
+            if(scene?.data["captureLayer"]!=null&&scene.data["hasDisplay"]!=null&&scene.data["graphs"]!=null){
+                RefractionSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material refraction");
+            }
             if(litPanel){
                 bool linear=(bool?)scene.data["linear2D"]==true;
                 var styles=(JArray)scene.data["lightStyles"];
+                if(scene.data["normal2D"]!=null){
+                    LightVolume(assets,presets,false);
+                    LightVolume(assets,presets,true);
+                    js.AppendLine("// @input Asset.Material lampDirection\n// @input Asset.Material cookieDirection");
+                }
+                if(scene.data["shadow2D"]!=null){
+                    foreach(bool cookie in new[]{false,true}){
+                        string name=cookie?"shadedCookie":"shadedLamp";
+                        LightVolume(assets,presets,cookie,true,true);
+                        js.AppendLine("// @input Asset.Material "+name+"Color");
+                        if(scene.data["normal2D"]!=null){
+                            LightVolume(assets,presets,cookie,true);
+                            js.AppendLine("// @input Asset.Material "+name+"Direction");
+                        }
+                    }
+                }
                 LightSurface(assets,presets,false,linear,styles);
                 LightSurface(assets,presets,true,linear,styles);
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
             }
-            if(live||litPanel||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            if(live||litPanel||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
@@ -411,6 +528,12 @@ namespace PolySpecs.Editor
             if(live||scene?.data["slices"]!=null)js.AppendLine(Source("slices.js"));
             if(live||scene?.data["spriteMasks"]!=null)js.AppendLine(Source("spriteMasks.js"));
             if(scene?.data["tileCollision"]!=null)js.AppendLine(Source("tileCollision.js"));
+            if(scene?.data["shadow2D"]!=null)js.AppendLine(Source("shadows.js"));
+            if(scene?.data["turbulence"]!=null)js.AppendLine(Source("turbulence.js"));
+            if(scene?.data["composites"]!=null){
+                js.AppendLine(Source("contours.js"));
+                js.AppendLine(Source("composites.js"));
+            }
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));

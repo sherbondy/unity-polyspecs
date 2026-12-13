@@ -141,11 +141,18 @@ function polyParticleApi(M,S){
     const main={startSize:'size',startSizeX:'size',startSizeY:'height',startLifetime:'life',startSpeed:'speed',startDelay:'delay',gravityModifier:'gravity',startRotation:'spin',startRotationZ:'spin'};
     const emission={rateOverTime:'rate',rateOverDistance:'distance'};
     const limiter={limit:'speed',limitX:0,limitY:1,limitZ:2,drag:'drag'};
+    const turbulence={strength:'strengthX',strengthX:'strengthX',strengthY:'strengthY',strengthZ:'strengthZ',
+        remap:'remapX',remapX:'remapX',remapY:'remapY',remapZ:'remapZ',scrollSpeed:'scrollSpeed',
+        positionAmount:'positionAmount',rotationAmount:'rotationAmount',sizeAmount:'sizeAmount'};
     const options={separateAxes:'axes',multiplyDragByParticleSize:'bySize',multiplyDragByParticleVelocity:'bySpeed'};
     function moduleCall(f,type,name,x,args){
         const c=f.cfg,read=name.startsWith('get_'),a=args[0],k=name.slice(4);
         let fields,settings=c;
         switch(type){
+            case 'ParticleSystem+NoiseModule':
+                fields=turbulence;
+                settings=c.noise||(c.noise=S.turbulence.defaults());
+                break;
             case 'ParticleSystem+LimitVelocityOverLifetimeModule':
                 fields=limiter;
                 settings=c.limit||(c.limit={enabled:false,speed:1,drag:0,dampen:0,bySize:true,bySpeed:true,axes:false,world:false});
@@ -180,6 +187,13 @@ function polyParticleApi(M,S){
             else settings[field]=pack(a);
             return;
         }
+        if(fields===turbulence){
+            if(read)return typeof settings[k]==='boolean'?+settings[k]:settings[k];
+            if(k==='quality'||k==='octaveCount')settings[k]=clamp(a|0,k==='quality'?0:1,k==='quality'?2:4);
+            else if(k==='frequency'||k==='octaveScale'||k==='octaveMultiplier')settings[k]=Math.max(0,a);
+            else settings[k]=!!a;
+            return;
+        }
         if(settings!==c){
             const key=options[k]||k;
             if(read)return typeof settings[key]==='boolean'?+settings[key]:settings[key];
@@ -193,7 +207,7 @@ function polyParticleApi(M,S){
         const f=x.$node.fx;
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
         if(name==='GetParticles'||name==='SetParticles')return transfer(f,name,args);
-        if(name==='get_limitVelocityOverLifetime'||name==='get_inheritVelocity'){
+        if(name==='get_noise'||name==='get_limitVelocityOverLifetime'||name==='get_inheritVelocity'){
             return {$type:'ParticleSystem+'+name[4].toUpperCase()+name.slice(5)+'Module',$node:f.n};
         }
         if(name==='get_emitterVelocity')return copy(f.overrideMotion||f.motion||v());

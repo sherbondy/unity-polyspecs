@@ -3,6 +3,14 @@
   "mode": "Edit Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.BakesDelayedEmissionsWithoutAllocatingTheirBlankFrames",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CaptureTerminatesForEmptySingleAndContinuousEffects",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift\",1.75f,null)",
       "result": "Passed"
     },
@@ -40,6 +48,26 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.DistinguishesAnUnusedEventSlotFromABrokenReceiver(\"OnClick\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SeparatesDisplacementFromAForegroundOverlay",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelShaderChecks.BothSpriteOutputLayoutsBindTypedProperties(\"SurfaceDescription.BaseColor\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelShaderChecks.BothSpriteOutputLayoutsBindTypedProperties(\"SurfaceDescription.SpriteColor\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelShaderChecks.FixedGradientMasksPartitionTheGeometry",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PanelShaderChecks.RejectsUnsupportedReachableOperationsAndCycles",
       "result": "Passed"
     }
   ]

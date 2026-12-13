@@ -14,7 +14,9 @@ Use one reproducible route through a game to find the first point where the Lens
 
 With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Rebuild after changing these dependencies.
 
-PS154 means the exported effect lacks usable baked frames. Check that the effect emits visible particles in the preview. PS155 marks a planar playback approximation. View-dependent distortion, graph feedback and output events can differ. Keep essential game state independent of emitted particles. A cached animation can reproduce a look without simulating its graph.
+The baker looks ahead for delayed emissions, discards empty lead-in frames from the texture atlas and records the wait separately. Effects that sample the sorting layer can include a second texture for distortion. Check the color, timing and background as you move the camera. Re-bake older projects before exporting with 0.5.
+
+PS154 means the exported effect lacks usable frames. Check that it emits visible particles in the preview. PS155 marks planar playback. View-dependent effects, graph feedback and output events can differ. Keep essential game state independent of emitted particles. PS156 flags output event handlers that still need Unity or an adapter.
 
 ### Build from a script
 
@@ -65,7 +67,7 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
 - In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. In [offline gameplay](/reports/board.json) the generated Lens code won and replayed all three boards. The offline test did not render frames.
 
-The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. Inspect particle artwork, VFX Graph bakes and custom shaders in motion. A win confirms the tested game logic. It cannot establish a pixel match.
+The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
 ## Happy Harvest
 
@@ -75,7 +77,7 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
 - The [simulator trace](/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](/reports/farm.json) also checked reload and inventory at 60, 30, 10 and variable simulation steps per second. These are input schedules, not device frame rates.
 
-The [four-scene build](/reports/harvest-scenes.json) included 321 translated methods. Compare animated materials, 2D lighting, vegetation, effects and object order behind obstacles. One composite collider retains baked geometry. Inspect the [coverage table](Compatibility.md) before treating other maps as editable.
+The [four-scene build](/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 30 planar effects with no missing bakes. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
 
 ## Record the evidence
 

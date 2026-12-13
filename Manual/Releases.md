@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.5.0 · 2D lighting and effects
+
+[Compare three lighting tests](Panels.md) and [inspect signed project builds](/validation/#original-unity-projects). The two silent sample games fit within the default budget. Both have simulator playthroughs for selected actions. Neither has a measured hardware frame rate.
+
+- Added selected Shader Graph vertex and pixel operations on sprites, tiles, particles and lines. Check PS170 for translated programs and PS171 for fallbacks.
+- Added normal map response, camera-specific light buffers, selected 2D shadow casters and background refraction. The [VFX Graph baker](Projects.md) captures delayed and transparent effects.
+- [Editable terrain](Panels.md) now rebuilds selected CompositeCollider2D shapes, including manual generation. PS127 identifies cases that stay baked.
+- [LineRenderer](Rendering.md) preserves width and color keys, textured gradients, rounded ends and corners. Shuriken noise uses a portable field. Verify highlights, shadow edges, particle motion and ray width on the target.
+- The full XRI Hands sample stalled on two simulator launches before succeeding on repeat attempts. A successful launch does not establish cold-start reliability.
+
+**Upgrade** all three packages together. Bake Visual Effect Graphs again in Edit Mode, rebuild the Lens and check size. Additional effect textures can increase the export. Rebuild the Play to Lens preview before sending line data. The previous [0.4.0 SDK](/downloads/polyspecs-0.4.0.zip) and [0.4.0 starter](/downloads/polyspecs-arcade-0.4.0.zip) remain available.
+
 ## 0.4.0 · Existing Unity projects
 
 The standalone exporter can now build the tested XR Hands and XRI sample scenes plus two complete, multi-scene 2D project bundles. [Inspect the signed sizes and interaction traces](/validation/#original-unity-projects). The SDK includes eight original samples. Obtain Unity’s projects separately.

@@ -43,6 +43,24 @@ namespace PolySpecs.Editor
         static JObject Bursts(PS.Burst b)=>new JObject{{"at",b.time},{"count",Range(b.count)},{"cycles",b.cycleCount},
             {"every",b.repeatInterval},{"probability",b.probability}};
         static bool Nonzero(PS.MinMaxCurve range)=>range.mode!=ParticleSystemCurveMode.Constant||range.constant!=0;
+        readonly List<(JObject emitter,PS system)> disabledNoise=new List<(JObject,PS)>();
+        bool noiseNotice;
+        void ParticleNoise(JObject emitter,PS system)
+        {
+            var n=system.noise;
+            emitter["noise"]=new JObject{
+                {"enabled",n.enabled},{"separateAxes",n.separateAxes},{"quality",(int)n.quality},
+                {"strengthX",Range(n.strengthX)},{"strengthY",Range(n.strengthY)},{"strengthZ",Range(n.strengthZ)},
+                {"frequency",n.frequency},{"damping",n.damping},{"scrollSpeed",Range(n.scrollSpeed)},
+                {"octaveCount",n.octaveCount},{"octaveMultiplier",n.octaveMultiplier},{"octaveScale",n.octaveScale},
+                {"remapEnabled",n.remapEnabled},{"remapX",Range(n.remapX)},{"remapY",Range(n.remapY)},{"remapZ",Range(n.remapZ)},
+                {"positionAmount",Range(n.positionAmount)},{"rotationAmount",Range(n.rotationAmount)},{"sizeAmount",Range(n.sizeAmount)}};
+            data["turbulence"]=true;
+            if(!noiseNotice){
+                report.Warn("PS173",system.name,"Particle noise uses a portable curl field. Compare the motion visually. Individual trajectories can differ from Unity.");
+                noiseNotice=true;
+            }
+        }
         void Particles(JObject node,PS system,ParticleSystemRenderer renderer,string path)
         {
             data["curves"]=true;
@@ -97,7 +115,10 @@ namespace PolySpecs.Editor
                 em["force"]=new JArray(Range(fl.x),Range(fl.y),Range(fl.z));
                 em["forceWorld"]=fl.space==ParticleSystemSimulationSpace.World;
             }
-            if(system.noise.enabled)gaps.Add("noise");
+            if(!live){
+                if(system.noise.enabled)ParticleNoise(em,system);
+                else disabledNoise.Add((em,system));
+            }
             if(system.collision.enabled||system.trigger.enabled)gaps.Add("particle collisions");
             if(system.trails.enabled)gaps.Add("trails");
             if(system.subEmitters.enabled)gaps.Add("sub-emitters");
@@ -124,7 +145,8 @@ namespace PolySpecs.Editor
             if(mat){
                 foreach(string key in new[]{"_BaseMap","_MainTex","_BaseTex"})if(mat.HasProperty(key)&&(texture=mat.GetTexture(key)))break;
                 foreach(string key in new[]{"_BaseColor","_Color","_TintColor"})if(mat.HasProperty(key)){tint=mat.GetColor(key);break;}
-                if(mat.shader&&mat.shader.name.StartsWith("Shader Graphs/"))gaps.Add("custom shader");
+                if(node["paint"]!=null)tint=Color.white;
+                else if(mat.shader&&mat.shader.name.StartsWith("Shader Graphs/"))gaps.Add("custom shader");
             }
             var atlas=system.textureSheetAnimation;
             var frames=new JArray();

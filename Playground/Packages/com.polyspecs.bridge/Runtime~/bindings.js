@@ -245,6 +245,7 @@ function polyBindings(M,S) {
         else if(x.shape){
             x.shape.enabled=x.$enabled=!!a;
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
+            if(x.shape.merged||x.shape.bodyPaths)S.composites?.changed(x.shape);
         }
         else if(x.$type==='Light')n.light.enabled=!!a;
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||x.$type==='TMPro.TMP_Text'){x.$enabled=!!a;n.visible=!!a}
@@ -312,6 +313,7 @@ function polyBindings(M,S) {
             type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
         if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
         if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);
+        if(type==='Rendering.Universal.ShadowCaster2D')return S.shadow2D.call(name,x,a);
         if(type.startsWith('Unity.Cinemachine.'))return S.cinema.call(type,name,x,args);
         if(type.startsWith('U2D.IK.'))return S.ik.call(type,name,x,args);
         if(type.startsWith('Tilemaps.'))return S.tiles.call(type,name,x,args,generic);
@@ -840,12 +842,18 @@ function polyBindings(M,S) {
         }
         if(x&&x.shape){
             const raw=x.shape;
+            if(raw.d2&&S.composites&&(
+                name.includes('composite')||name.endsWith('usedByComposite')||
+                raw.bodyPaths&&['GenerateGeometry','GetCompositedColliders','get_generationType','set_generationType',
+                    'get_geometryType','set_geometryType','get_useDelaunayMesh','set_useDelaunayMesh',
+                    'get_vertexDistance','set_vertexDistance','get_offsetDistance','set_offsetDistance'].includes(name)))
+                return S.composites.call(raw,name,a);
             const axis=raw.capsule===undefined?1:raw.capsule;
             const lateral=['x','y','z'][axis===0?1:0],long=['x','y','z'][axis];
             const vecOut=p=>raw.d2?v2(p.x,p.y):copy(p);
             switch(name){
                 case 'get_enabled':return +!!raw.enabled;
-                case 'set_enabled':raw.enabled=x.$enabled=!!a;if(a&&raw.tileChanges)S.tileCollision.flush(n.tilemap);return;
+                case 'set_enabled':enabled(type,x,a);return;
                 case 'get_isTrigger':return +!!raw.trigger;
                 case 'set_isTrigger':raw.trigger=!!a;return;
                 case 'get_attachedRigidbody':return component(S.physics.attached(x),raw.d2?'Rigidbody2D':'Rigidbody');
@@ -854,9 +862,9 @@ function polyBindings(M,S) {
                 case 'get_shapeCount':return !raw.enabled||raw.merged||raw.empty||!S.active(n)?0:raw.paths?S.physics.shape(n,raw).count:1;
                 case 'ClosestPoint':return vecOut(S.physics.closest(S.physics.shape(n,raw),v3(a)));
                 case 'get_center':case 'get_offset':return vecOut(raw.center);
-                case 'set_center':case 'set_offset':raw.center=v3(a);return;
+                case 'set_center':case 'set_offset':raw.center=v3(a);if(raw.merged||raw.bodyPaths)S.composites?.changed(raw);return;
                 case 'get_size':return vecOut(raw.size);
-                case 'set_size':raw.size=v3(a);return;
+                case 'set_size':raw.size=v3(a);if(raw.merged)S.composites?.changed(raw);return;
                 case 'get_radius':return raw.size[lateral]*.5;
                 case 'set_radius':
                     for(const k of ['x','y','z'])if(k!==long||raw.sphere)raw.size[k]=a*2;

@@ -41,7 +41,7 @@ function polyAnimation(M,S){
         }))};
     }
     const lightKeys={planarColor:'color',planarIntensity:'intensity',planarInner:'pointLightInnerRadius',
-        planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
+        planarShadow:'shadowIntensity',planarSoftness:'shadowSoftness',planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
     function rest(n,key){
         if(lightKeys[key])return copy(n.light2D?.[lightKeys[key]]??(key==='planarColor'?color():0));
         if(key==='cineSize'||key==='cineFov')return n.cameraRig?.virtual?.Lens[key==='cineSize'?'OrthographicSize':'FieldOfView']||0;

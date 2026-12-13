@@ -13,6 +13,7 @@ namespace PolySpecs.Editor
         const string PlanarLight="UnityEngine.Rendering.Universal.Light2D";
         readonly HashSet<string> planarWarnings=new HashSet<string>();
         readonly SortedSet<int> lightStyles=new SortedSet<int>();
+        readonly HashSet<int> normalStyles=new HashSet<int>();
         void FinishLighting()
         {
             if(lightStyles.Count==0||data["hasDisplay"]==null)return;
@@ -28,11 +29,14 @@ namespace PolySpecs.Editor
                 var style=list!=null&&i<list.arraySize?list.GetArrayElementAtIndex(i):null;
                 int mode=style?.FindPropertyRelative("blendMode")?.intValue??(1-i%2);
                 int mask=style?.FindPropertyRelative("maskTextureChannel")?.intValue??(i<2?0:1);
-                styles.Add(new JArray(i,Mathf.Clamp(mode,0,2),Mathf.Clamp(mask,0,8)));
+                var row=new JArray(i,Mathf.Clamp(mode,0,2),Mathf.Clamp(mask,0,8));
+                if(normalStyles.Contains(i)||normalStyles.Count>0&&program.Contains("\"set_blendStyleIndex\""))row.Add(true);
+                styles.Add(row);
             }
             if(styles.Count==0)styles.Add(new JArray(0,1,0));
             data["lightStyles"]=styles;
-            if(styles.Any(s=>(int)s[2]!=0))assets.SpriteMasks();
+            if(normalStyles.Count>0)data["normal2D"]=true;
+            if(normalStyles.Count>0||styles.Any(s=>(int)s[2]!=0))assets.SpriteMasks(normalStyles.Count>0);
         }
         static bool IsPlanarSurface(Renderer renderer)
         {
@@ -42,6 +46,50 @@ namespace PolySpecs.Editor
             var name=m.shader.name;
             return (name.Contains("Sprite-Lit")||name.Contains("Sprite-Light")||name.StartsWith("Shader Graphs/",StringComparison.Ordinal))&&
                 name.IndexOf("unlit",StringComparison.OrdinalIgnoreCase)<0;
+        }
+        static void LightLayers(Behaviour component,JObject record)
+        {
+            using var source=new SerializedObject(component);
+            var prop=source.FindProperty("m_ApplyToSortingLayers");
+            if(prop!=null)record["layers"]=new JArray(Enumerable.Range(0,prop.arraySize)
+                .Select(i=>SortingLayer.GetLayerValueFromID(prop.GetArrayElementAtIndex(i).intValue)).Distinct().OrderBy(x=>x));
+        }
+        bool CapturePlanarCaster(Behaviour caster,JObject node,string path)
+        {
+            if(caster.GetType().FullName!="UnityEngine.Rendering.Universal.ShadowCaster2D")return false;
+            if(!Standalone)return true;
+            var points=ReadMember(caster,"shapePath",Array.Empty<Vector3>());
+            using var source=new SerializedObject(caster);
+            int? provider=source.FindProperty("m_ShadowCastingSource")?.intValue;
+            if(provider==0)return true;
+            bool sprite=false;
+            int collider=-1;
+            if(provider==2){
+                var supplied=source.FindProperty("m_ShadowShape2DComponent")?.objectReferenceValue as Component;
+                if(supplied&&supplied.gameObject==caster.gameObject){
+                    sprite=supplied is SpriteRenderer;
+                    if(supplied is BoxCollider2D||supplied is CircleCollider2D||supplied is CapsuleCollider2D||supplied is PolygonCollider2D){
+                        var options=caster.GetComponents<Collider2D>().Where(SupportedShape).ToList();
+                        collider=options.IndexOf((Collider2D)supplied);
+                    }
+                }
+            }
+            if(provider==2?!sprite&&collider<0:points==null||points.Length<3||points.Length>2048){
+                report.Warn("PS172",path,"2D shadow needs a closed Shape Editor contour with 3–2048 points, a SpriteRenderer or a local box, circle, capsule or polygon Collider2D. This silhouette does not cast.");
+                return true;
+            }
+            var option=PropertyOrField(caster,"castingOption");
+            int flags=option!=null?Convert.ToInt32(option):
+                ReadMember(caster,"castsShadows",true)?ReadMember(caster,"selfShadows",false)?2:1:ReadMember(caster,"selfShadows",false)?0:3;
+            var record=new JObject{{"enabled",caster.enabled},{"castingOption",flags},
+                {"face",collider>=0||caster.TryGetComponent<Renderer>(out var renderer)&&renderer.sharedMaterials.Length>0},
+                {"path",new JArray((points??Array.Empty<Vector3>()).Select(p=>V(p)))}};
+            if(sprite)record["sprite"]=true;
+            if(collider>=0)record["collider"]=collider;
+            LightLayers(caster,record);
+            node["shadow2D"]=record;
+            data["shadow2D"]=true;
+            return true;
         }
         bool CapturePlanarLight(Behaviour light,JObject node,string path)
         {
@@ -56,11 +104,20 @@ namespace PolySpecs.Editor
                 {"overlapOperation",Convert.ToInt32(PropertyOrField(light,"overlapOperation"))},
                 {"alpha",PropertyOrField(light,"overlapOperation")?.ToString()=="AlphaBlend"}};
             lightStyles.Add((int)record["blendStyleIndex"]);
-            using(var source=new SerializedObject(light)){
-                var prop=source.FindProperty("m_ApplyToSortingLayers");
-                if(prop!=null)record["layers"]=new JArray(Enumerable.Range(0,prop.arraySize)
-                    .Select(i=>SortingLayer.GetLayerValueFromID(prop.GetArrayElementAtIndex(i).intValue)).Distinct().OrderBy(x=>x));
+            var quality=PropertyOrField(light,"normalMapQuality");
+            if(quality!=null)record["normalMapQuality"]=Convert.ToInt32(quality);
+            // Distance is readable even for a light whose normal map is
+            // disabled, including global lights. Keep it separate from the
+            // flag which determines the direction buffer membership.
+            record["normalMapDistance"]=ReadMember(light,"normalMapDistance",3f);
+            if(quality!=null&&quality.ToString()!="Disabled"){
+                normalStyles.Add((int)record["blendStyleIndex"]);
             }
+            LightLayers(light,record);
+            record["shadowsEnabled"]=ReadMember(light,"shadowsEnabled",false);
+            record["shadowIntensity"]=ReadMember(light,"shadowIntensity",1f);
+            record["shadowSoftness"]=ReadMember(light,"shadowSoftness",0f);
+            record["shadowSoftnessFalloffIntensity"]=ReadMember(light,"shadowSoftnessFalloffIntensity",.5f);
             if(type==2||type==3){
                 var cookie=PropertyOrField(light,"lightCookieSprite") as Sprite;
                 if(cookie)record["cookie"]=assets.SpriteId(cookie);
@@ -77,7 +134,7 @@ namespace PolySpecs.Editor
             data["light2D"]=true;
             if(QualitySettings.activeColorSpace==ColorSpace.Linear)data["linear2D"]=true;
             if(planarWarnings.Add(light.gameObject.scene.path))
-                report.Warn("PS160",path,"2D lights use offscreen color buffers on orthographic panels. The primary renderer supplies up to four blend styles. Cookie falloff, normals, shadows, custom shaders and volumetric lighting can differ from URP.");
+                report.Warn("PS160",path,"2D lights use offscreen color buffers on orthographic panels. The primary renderer supplies up to four blend styles. Lights with normal maps use the intensity-weighted direction per blend style. Shape Editor shadow contours use a radial depth profile. Check cookie falloff, overlapping highlights, shadow edges and volumetric lighting.");
             return true;
         }
     }

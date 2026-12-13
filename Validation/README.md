@@ -10,9 +10,9 @@ This directory separates measured tests from compatibility estimates. Results us
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
-| [Editor policy](edit-mode.json) | Ten checks covering budget clamps, panel configuration and event diagnostics | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.4.0 tarballs in a separate project. Verified 343,049-byte, 310,272-byte and 510,594-byte SPKs and 60 Lens Studio frames each | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported at 343,082 bytes | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Editor policy](edit-mode.json) | 17 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.5.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Standalone text entry](simulator/keyboard.json) | Actual Lens Studio keyboard simulation, one submitted code | [Separate full-round trace](simulator/beacon-trace.json) uses injected text events |
 | [Live text entry](live-ui.json) | 3/3, Replay and a row drag with two paired Studio previews | No physical keyboard test |
 | [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
@@ -75,9 +75,18 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 | Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [three wins and replays offline](board.json) |
 | Happy Harvest | [Four scenes](simulator/harvest-scenes.json) | [Two items harvested in Lens Studio](simulator/harvest-walk.json), [inventory and reload offline](farm.json) |
 
+Two early launches of the full XRI Hands Interaction Demo reached a Lens reset but timed out before the Simulator reported startup. The same signed build subsequently passed multiple launches, including a fresh project switch. The cause remains unconfirmed. The injected interaction trace also passed separately.
+
 Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project>` or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
 
 [Terrain](simulator/terrain.json) compares 1,120 point queries after tile changes, including negative cell coordinates, negative scale, rotated maps, offsets, disabled components and an attached body. [Stencil](stencil.json) compares samples inside, outside and beyond sprite masks. [Motion](simulator/motion.json), [layout](simulator/layout.json), [blend shapes](simulator/morphs.json) and [particle buffers](simulator/drag.json) have separate focused runs.
+
+### 2D visual comparisons and editable terrain
+
+- [Light masks](lighting.json), [normal maps](normals.json) and [shadows](shadows.json) each compare a Unity render to a separate Lens Studio capture. Run `swift tools/compare-lighting.swift` on macOS, then repeat with `--normals` and `--shadows`. Each case has 48 probe locations, 144 channel measurements and an explicit error threshold. See the fixture directories for the source images. Unmeasured pixels, visual motion and hardware costs remain open.
+- The [composite trial](simulator/composite.json) compares generation timing, source identity and overlap results across 14 geometry states. The private farm check also changes one tile, compares the regenerated world-space contours to Unity and restores the original footprint.
+- The [line trial](simulator/lines.json) uses seven strips with 262 vertices and 501 indices. [Node checks](../tests/lines.test.mjs) compare the Unity BakeMesh results to the portable buffers with reflected winding. The variable-width loop allows 0.00075 units of drift, other positions allow 0.00001 and colors allow one byte.
+- The [noise trial](simulator/noise.json) checks buffer values and quad width with a constant remap. [Field tests](../tests/turbulence.test.mjs) compare mean and RMS speed for 133,152 particles in 24 populations. Individual trajectories and frame rate are outside that check.
 
 Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
 

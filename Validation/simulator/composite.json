@@ -1,0 +1,29 @@
+{
+  "label": "composite",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.composite",
+  "packageSha256": "9b4be763f2b7de7e2414ab6b448dcbfd8ebc45cd30cee9124595a00cf7bd2914",
+  "scriptSha256": "a7f9860bece7d9276d07ed1eb95dee2650ce639a744e3b6bc4deaf4083bb085e",
+  "packageBytes": 392690,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 3 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "14 states, 2002 point queries and tile composition PASS",
+    "60 frames | 4 objects"
+  ]
+}
