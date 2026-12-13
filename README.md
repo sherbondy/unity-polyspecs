@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all ten scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all eleven scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -18,6 +18,8 @@ Build small spatial games in the Unity Editor, then play them as native Snap SPE
 4. Open the generated **Project/PolySpecs.esproj** in Lens Studio. Set the preview device to **SPECS 27**. Drag the planets into the rings. For glasses, follow Snap’s [connection](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) and [send](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) instructions.
 
 The development SPK is signed with a temporary key. Treat a successful report as a check of those exact bytes and their integrity. Use your own signing process for release, check the final artifact again and meet Snap's review requirements. Orbit Foundry and Lantern Trail have run on physical glasses. See the [device notes](Validation/device.md) for the hand-placement fix and remaining checks.
+
+Try [Glasswing](Manual/Touch.md) for two-hand play. The sample maps direct index contact and far pinches onto an ordinary Unity touchscreen. The [API usage explorer](https://polyspecs.dev/usage/) shows the Unity calls found in 41 public sources and can inspect a local JSON report.
 
 ### Install in another project
 

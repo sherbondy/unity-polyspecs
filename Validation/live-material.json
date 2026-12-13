@@ -3,10 +3,14 @@
   "changedFrames": 16,
   "unnecessaryRestarts": 0,
   "assetSnapshots": 3,
-  "acknowledged": 20,
+  "acknowledged": 27,
+  "contactDown": 4,
+  "contactMove": 1,
+  "contactUp": 1,
+  "contactCanceled": 3,
   "runner": "Unity Play Mode and Lens Studio Simulator",
   "transport": "Loopback",
-  "packageBytes": 629118,
+  "packageBytes": 635603,
   "signatureVerified": true,
   "errors": 0,
   "steps": [
@@ -29,6 +33,13 @@
     "Open a motion vignette",
     "Change edge color at constant aperture",
     "Narrow the aperture",
-    "Remove the vignette"
+    "Remove the vignette",
+    "Start a screen contact",
+    "Press a second finger",
+    "Move the second finger",
+    "Release the first finger",
+    "Cancel the second finger",
+    "Press both hand rays",
+    "Lose tracking on both hands"
   ]
 }

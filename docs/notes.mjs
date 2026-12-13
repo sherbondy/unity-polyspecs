@@ -529,3 +529,24 @@ describe('Tidepool',{
     sting:'Sound effect when a jellyfish damages the fish.',
     strokes:'Sprite sequence displayed at eight stroke frames per second.'
 });
+
+describe('Glasswing',{
+    view:'Main orthographic camera. ScreenToWorldPoint uses this projection to place the lights in the XY plane.',
+    butterfly:'Shared transform at the midpoint between the two lights. The angle follows the line between the wings.',
+    body:'Center artwork. Its scale pulses with the wing beat.',
+    restart:'Background of Reset or Again. Hover and press scale this transform without changing the touch area.',
+    wings:'Mint and coral wing sprites. Each one scales with the current span.',
+    tips:'Draggable light markers in left, right order. Follow the contact ID through release.',
+    flowers:'Targets for the current pair. A nearby light makes its flower grow.',
+    pollen:'Burst sprites reused during the short transition between pairs.',
+    guides:'Four directional dots per wing. The trail disappears close to a target.',
+    stars:'Background highlights with staggered pulse timing.',
+    rings:'Active halos when the corresponding light is close to its flower.',
+    lit:'One score marker for each completed pair. NewFlight clears the whole row.',
+    instruction:'Caption telling the player which light to move next.',
+    resetLabel:'Button caption. Completing the flight changes Reset to Again.',
+    leftTargets:'Sequence of mint flower positions in local scene units. Keep the list the same length as rightTargets and lit.',
+    rightTargets:'Sequence of coral flower positions. Use positive X coordinates within the right wing’s reach.',
+    radius:'Distance in scene units for matching a flower. Releasing inside 1.25 times this radius also snaps to the center.',
+    settleSeconds:'Unscaled time for which both lights must stay in range before the pair counts.'
+});

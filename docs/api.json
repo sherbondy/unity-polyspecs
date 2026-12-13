@@ -245,6 +245,41 @@
     {
       "assembly": "PolySpecs",
       "ns": "PolySpecs",
+      "name": "PolyScreen",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "allowPoke",
+          "kind": "Field",
+          "signature": "bool allowPoke"
+        },
+        {
+          "name": "aspectRatio",
+          "kind": "Field",
+          "signature": "float aspectRatio"
+        },
+        {
+          "name": "distanceMeters",
+          "kind": "Field",
+          "signature": "float distanceMeters"
+        },
+        {
+          "name": "pointerOnly",
+          "kind": "Field",
+          "signature": "bool pointerOnly"
+        },
+        {
+          "name": "widthMeters",
+          "kind": "Field",
+          "signature": "float widthMeters"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
       "name": "PolyVolume",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -1131,6 +1166,16 @@
           "name": "TextInput",
           "kind": "Property",
           "signature": "static bool TextInput { get; set; }"
+        },
+        {
+          "name": "TouchCount",
+          "kind": "Property",
+          "signature": "static int TouchCount { get; }"
+        },
+        {
+          "name": "TouchInput",
+          "kind": "Property",
+          "signature": "static bool TouchInput { get; set; }"
         },
         {
           "name": "Tunnel",
@@ -2833,6 +2878,131 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "Glasswing",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Blooms",
+          "kind": "Property",
+          "signature": "int Blooms { get; }"
+        },
+        {
+          "name": "Complete",
+          "kind": "Property",
+          "signature": "bool Complete { get; }"
+        },
+        {
+          "name": "HeldWings",
+          "kind": "Property",
+          "signature": "int HeldWings { get; }"
+        },
+        {
+          "name": "NewFlight",
+          "kind": "Method",
+          "signature": "void NewFlight()"
+        },
+        {
+          "name": "Progress",
+          "kind": "Property",
+          "signature": "float Progress { get; }"
+        },
+        {
+          "name": "body",
+          "kind": "Field",
+          "signature": "Transform body"
+        },
+        {
+          "name": "butterfly",
+          "kind": "Field",
+          "signature": "Transform butterfly"
+        },
+        {
+          "name": "flowers",
+          "kind": "Field",
+          "signature": "Transform[] flowers"
+        },
+        {
+          "name": "guides",
+          "kind": "Field",
+          "signature": "Transform[] guides"
+        },
+        {
+          "name": "instruction",
+          "kind": "Field",
+          "signature": "TextMesh instruction"
+        },
+        {
+          "name": "leftTargets",
+          "kind": "Field",
+          "signature": "Vector2[] leftTargets"
+        },
+        {
+          "name": "lit",
+          "kind": "Field",
+          "signature": "GameObject[] lit"
+        },
+        {
+          "name": "pollen",
+          "kind": "Field",
+          "signature": "Transform[] pollen"
+        },
+        {
+          "name": "radius",
+          "kind": "Field",
+          "signature": "float radius"
+        },
+        {
+          "name": "resetLabel",
+          "kind": "Field",
+          "signature": "TextMesh resetLabel"
+        },
+        {
+          "name": "restart",
+          "kind": "Field",
+          "signature": "Transform restart"
+        },
+        {
+          "name": "rightTargets",
+          "kind": "Field",
+          "signature": "Vector2[] rightTargets"
+        },
+        {
+          "name": "rings",
+          "kind": "Field",
+          "signature": "GameObject[] rings"
+        },
+        {
+          "name": "settleSeconds",
+          "kind": "Field",
+          "signature": "float settleSeconds"
+        },
+        {
+          "name": "stars",
+          "kind": "Field",
+          "signature": "Transform[] stars"
+        },
+        {
+          "name": "tips",
+          "kind": "Field",
+          "signature": "Transform[] tips"
+        },
+        {
+          "name": "view",
+          "kind": "Field",
+          "signature": "Camera view"
+        },
+        {
+          "name": "wings",
+          "kind": "Field",
+          "signature": "Transform[] wings"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "HandLab",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -3961,6 +4131,11 @@
           "name": "Trail",
           "kind": "Method",
           "signature": "static string Trail()"
+        },
+        {
+          "name": "WingGarden",
+          "kind": "Method",
+          "signature": "static string WingGarden()"
         }
       ]
     }

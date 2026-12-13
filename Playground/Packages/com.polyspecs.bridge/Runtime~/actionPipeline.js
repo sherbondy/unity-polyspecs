@@ -52,6 +52,10 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         }
         return value;
     }
+    function expand(path){
+        if(!/^<touchscreen>\/touch\*(?:\/|$)/i.test(path))return [path];
+        return Array.from({length:10},(_,i)=>path.replace('*',String(i)));
+    }
     function compile(a){
         const result=[],bindings=a.bindings;
         const actionProcessors=parse(a.processors),actionInteractions=parse(a.interaction);
@@ -68,7 +72,10 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
                     entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:parse(part.processors)});
                 }
                 if(!entry.composite)continue;
-            }else if(b.path)entry.c=control(b.path,a);
+            }else if(b.path){
+                for(const path of expand(b.path))result.push({...entry,c:control(path,a)});
+                continue;
+            }
             else continue;
             result.push(entry);
         }
@@ -121,6 +128,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         return {value,used,strength:len(value)};
     }
     function zero(value){
+        if(value?.$type==='InputSystem.LowLevel.TouchState')return {$type:value.$type,$struct:true,position:v2(),delta:v2(),startPosition:v2(),radius:v2(),touchId:0,phaseId:0,flags:0,startTime:0,tapCount:0,pressure:0,displayIndex:0};
         if(value?.isTracked!==undefined)return {position:v(),rotation:M.q(0,0,0,0),isTracked:0,trackingState:0};
         if(value&&typeof value==='object')return value.w!==undefined?M.q(0,0,0,0):value.z!==undefined?v():v2();
         return 0;
@@ -147,5 +155,5 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         best.value=process(best.entry.pipe,best.value);
         return best;
     }
-    return {sample,zero};
+    return {sample,zero,expand};
 }

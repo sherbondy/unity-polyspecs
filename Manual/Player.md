@@ -64,7 +64,19 @@ Change the size and rotation of a [mesh particle](Effects.md) in Play Mode. Clea
 
 On an [XRI vignette](Rig.md#control-a-vignette), hold the aperture constant and change the edge color. Then adjust the opening and end the effect. Unity runs the providers and sends the current appearance. The live player draws the annulus relative to the viewer.
 
-In the [20-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
+In the [27-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
+
+## Enable a virtual touchscreen
+
+For a game that reads `Touchscreen.current`, Input Actions or Enhanced Touch, turn on **Virtual touchscreen** in Play to Lens. Use matching packages and a freshly built host. Load [Glasswing](Touch.md), set a 16:10 Game view and enter Play Mode. Press on each side, move just one contact and then release it. A tracked hand can also cancel without completing the drag.
+
+The relay delivers normalized positions to a temporary Input System device named `PolySpecsTouchscreen`. Unity applies them on the next player input update. `PlayToLens.TouchCount` reports held contacts on the Editor side. The virtual device does not affect the operating system or enable legacy touch emulation in Unity. Avoid binding multiple UI input modules to the same press.
+
+On a game screen, the Lens sends the game-camera ray and its orientation. It omits tracked joints in physical room coordinates from that projected pointer. Use a spatial scene for XR Hands poses.
+
+In [Glasswing’s 28-step loopback run](/reports/live-wing.json), the native Simulator checked the two returned light positions for each pair, including a pair reached by direct contact. Unity received a canceled drag, matched all five pairs and restarted with no extra snapshot during the round.
+
+The [loopback test](/reports/live-material.json) includes seven input steps. The Editor received four starts, one move, one release and three cancellations, including two lost hand rays. The test uses synthetic input in Lens Studio Simulator. Real-device latency for this path remains unmeasured.
 
 ## Enable XR text input
 

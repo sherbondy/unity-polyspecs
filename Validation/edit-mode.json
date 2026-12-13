@@ -71,6 +71,22 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,True,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,False,True,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,True,False,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(True,True,True,True)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,False,False,False,null)",
       "result": "Passed"
     },
@@ -100,6 +116,30 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SeparatesDisplacementFromAForegroundOverlay",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"perspective\",\"PS001\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"volume\",\"PS001\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"secondary\",\"PS001\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"aspect\",\"PS311\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"distance\",\"PS314\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"width\",\"PS314\")",
       "result": "Passed"
     },
     {

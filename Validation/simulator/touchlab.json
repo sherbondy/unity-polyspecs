@@ -1,0 +1,29 @@
+{
+  "label": "touchlab",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.touchlab",
+  "packageSha256": "65bd0d38367d79e7e06a0670ae8e75b7f707f6a3aaf5f534724c090f25b72295",
+  "scriptSha256": "54d4f930db17a6cbe57514559b2245809534b2121937d7e518b5fc6dd150a146",
+  "packageBytes": 554689,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 94,
+  "scripts": 4,
+  "methods": 43,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 94 objects | 0 meshes | 43 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 94 objects",
+    "Two Unity input APIs, 18 contacts, marker reuse and canvas timeout PASS"
+  ]
+}

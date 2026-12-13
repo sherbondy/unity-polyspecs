@@ -1,6 +1,6 @@
 // Maintain one actionable explanation per public compiler diagnostic.
 export const fixes={
-PS001:'Keep only one active PolyVolume in the exported scene.',
+PS001:'Keep only one active PolyVolume per scene. PolyScreen needs an orthographic main camera with no target texture and no active PolyVolume.',
 PS002:'Add a main camera for predictable placement. Without one the scene is centered two meters ahead.',
 PS003:'An orthographic game uses a spatial screen. Check aspect and input mapping, or add PolyVolume to render objects directly in the room.',
 PS004:'Open the failing path in Unity. Inspect the component and the original exception in the report.',
@@ -103,11 +103,11 @@ PS309:'Automatic fitting reduced texture resolution. Inspect the final image and
 PS310:'This development host uses encrypted frames over an experimental WebSocket. Keep its files private.',
 PS398:'Check the package path, signed format, manifest, payload, package identity and embedded native library. Rebuild a clean artifact.',
 PS399:'Read the exporter exception and build.log. Check the executable, file permissions and Lens Studio import errors.',
-PS311:'Set the display aspect to 0 for automatic sizing or a width divided by height between 0.1 and 10.',
+PS311:'Set the camera’s PolyScreen aspect to width divided by height between 0.1 and 10. In Build Options, 0 uses the scene setting.',
 PS315:'Choose Adaptive or enable native libraries for PhysX.',
 PS317:'The hinge and Rigidbody rotation locks can fight each other. Let the hinge guide rotation or test the joint with Enable Preprocessing off.',
 PS316:'3D joints need native libraries and Adaptive or PhysX. Use a Rigidbody connection or a world anchor. ArticulationBody is unsupported.',
-PS314:'Use metres. Set distance to 0.25–5, width to 0.1–3 or use 0 for an automatic value.',
+PS314:'In meters, set the distance to 0.25–5 and the width to 0.1–3. A build override of 0 uses the scene value.',
 PS313:'Bluetooth gamepad requests experimental Lens APIs. Disable the option for distribution.',
 PS312:'Choose a screen control mode and up to six space-separated keys from A–Z, 0–9, F1–F12, Esc, Tab, Shift, Ctrl and Alt.',
 PS432:'Assign a teleport destination and review the volume selection and orientation policy with a tracked rig.',

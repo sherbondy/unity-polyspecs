@@ -5,9 +5,9 @@ An orthographic game can stay in its own world. PolySpecs draws it on a panel, l
 ## Start with one scene
 
 1. Open the scene that normally starts the game. Make its main camera **Orthographic**. Leave **PolyVolume** out of this scene. A volume puts the objects directly in the room.
-2. Open **Tools / PolySpecs / Build and Preview** and choose **Standalone game**. Set **Screen aspect** to the width divided by the height. Try `1.7778` for a landscape game or `0.5625` for portrait. The default `0` uses camera and player settings.
+2. Open **Tools / PolySpecs / Build and Preview** and choose **Standalone game**. Set **Screen aspect** to the width divided by the height. Try `1.7778` for a landscape game or `0.5625` for portrait. The default `0` uses PolyScreen when present, then camera and player settings.
 3. Choose **Screen controls**. Start with **Pointer Only** for a matching game or **Adaptive** for a walking game.
-4. Run **Analyze**. PS003 confirms the orthographic panel. Resolve errors, check camera placement and build to a fresh directory. Open the exported project in Lens Studio.
+4. Run **Analyze**. PS003 marks an automatic panel. A valid authored PolyScreen needs no warning. Resolve errors, check camera placement and build to a fresh directory. Open the exported project in Lens Studio.
 5. Point at both corners of the panel and then its center. A swipe that starts close to an edge should keep the same target while you drag. Repeat after the game camera moves.
 
 ## Map a hand ray
@@ -15,6 +15,8 @@ An orthographic game can stay in its own world. PolySpecs draws it on a panel, l
 The standard panel sits 112 cm away and fits inside 60 by 52 cm. Its aspect matches the game. The lower left corner maps to viewport `(0, 0)`. The upper right maps to `(1, 1)`. A moving Cinemachine camera changes the world position behind the pointer.
 
 ## Put the panel within reach
+
+To set the size separately for each level, add **PolySpecs / Game Screen** to the main camera. The [Glasswing walkthrough](Touch.md#place-the-screen) uses a 46 cm panel and two independent contacts. A positive build setting takes precedence over the same setting on the camera.
 
 Try **Screen distance (m)** at `0.5` with **Screen width (m)** at `0` and **Screen poke** on. At 16:9 the automatic panel is about 26.8 cm wide at this distance. To make it larger, try `0.38` for width. Check that the corners are still reachable. The controls accept metres. `0` restores the automatic value, including the default distance of 1.12 m.
 

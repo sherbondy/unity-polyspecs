@@ -45,7 +45,7 @@ function polyScenes(M,S){
         if(!scene||!loaded.includes(scene))return 0;
         if(active===scene)return 1;
         const previous=active;active=scene;
-        for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','dt'])
+        for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','pointerOnly','dt'])
             doc[k]=scene.entry[k];
         S.time.fixedDeltaTime=doc.dt;
         S.time.loadedAt=S.time.time;

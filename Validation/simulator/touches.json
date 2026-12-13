@@ -1,0 +1,27 @@
+{
+  "label": "touches",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.touches",
+  "packageSha256": "d566b70a62c4692f5ba63780b66b2c29feb883e81816c79e517e1debc20874cd",
+  "scriptSha256": "3280622bd1170b38b58c92929f1616318f1247977dbfe0a388c948cade656906",
+  "packageBytes": 420096,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Enhanced Touch, raw controls, history and 105 action callbacks and 3980 Unity values PASS",
+    "60 frames | 2 objects"
+  ]
+}

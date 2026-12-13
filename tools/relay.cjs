@@ -39,6 +39,30 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     // input. Never fan it out to background Studio previews. Scene changes
     // (including visible labels) are still shared with all paired clients.
     let nextPeer=0,keyboard=null;
+    let touchOwner=null;
+    const contacts=new Set();
+    function clearContacts(notify){
+        if(notify&&contacts.size)send(unity,JSON.stringify({v:1,t:'touches',e:unity.epoch,
+            rows:Array.from(contacts,slot=>[slot,0,0,false,0,true])}));
+        contacts.clear();touchOwner=null;
+    }
+    function touches(ws,obj){
+        if(!unity?.monitor||!unity.epoch||!ws.report||ws.mounted!==unity.epoch||obj.e!==ws.mounted||
+            touchOwner&&touchOwner!==ws)return;
+        const rows=obj.rows,seen=new Set(),clean=[];
+        if(!Array.isArray(rows)||rows.length<1||rows.length>13)return ws.close(1008);
+        for(const row of rows){
+            if(!Array.isArray(row)||row.length!==6)return ws.close(1008);
+            const [slot,x,y,held,pressure,cancel]=row;
+            if(!Number.isInteger(slot)||slot<0||slot>12||seen.has(slot)||!bounded([x,y,pressure],3)||
+                typeof held!=='boolean'||typeof cancel!=='boolean'||held&&cancel)return ws.close(1008);
+            seen.add(slot);
+            clean.push([slot,unit(x),unit(y),held,held?unit(pressure):0,cancel]);
+        }
+        for(const [slot,,,held] of clean)if(held)contacts.add(slot);else contacts.delete(slot);
+        touchOwner=contacts.size?ws:null;
+        send(unity,JSON.stringify({v:1,t:'touches',e:ws.mounted,rows:clean}));
+    }
     const keyboardLayouts=new Set(['Text','Num','Url','Email','Phone']);
     function stamp(ws,event){
         if(unity?.textInput&&ws.textInput&&ws.mounted&&ws.mounted===unity.epoch){
@@ -131,10 +155,11 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
     }
     function clear(ws) {
         if(ws===unity){
-            dismissKeyboard();unity=null;owner=last=null;owners.fill(null);
+            dismissKeyboard();clearContacts(false);unity=null;owner=last=null;owners.fill(null);
             for(const lens of lenses)send(lens,waiting);
         }else if(lenses.delete(ws)){
             if(keyboard?.lens===ws)dismissKeyboard(true);
+            if(touchOwner===ws)clearContacts(true);
             if(owner===ws){
                 owner=null;
                 if(last)send(unity,JSON.stringify({...last,held:false,id:0}));
@@ -213,6 +238,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
                 }
                 if(obj.t==='text'&&ws.textInput)return textEdit(ws,obj);
                 if(obj.t==='spatial')return spatial(ws,obj);
+                if(obj.t==='touches')return touches(ws,obj);
                 if(obj.t==='surface'){
                     if(obj.hit!==null&&!bounded(obj.hit,6))return ws.close(1008);
                     return send(unity,JSON.stringify({v:1,t:'surface',hit:obj.hit}));
@@ -231,7 +257,7 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
             } else if(obj.t==='text'&&ws.textInput)textCommand(obj);
             else if(['chunk','frame','message','idle'].includes(obj.t)){
                 if(obj.t==='idle'||obj.t==='chunk'&&obj.i===0){
-                    dismissKeyboard();
+                    dismissKeyboard();clearContacts(false);
                     ws.epoch=obj.t==='idle'?0:obj.e;
                     for(const lens of lenses)lens.mounted=0;
                     peers();

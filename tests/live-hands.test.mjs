@@ -223,3 +223,26 @@ test('Image deltas change sprite, borders, pivot, fill and scale without replaci
     assert.equal(c.sent.filter(r=>r.t==='mounted').length,1);
     c.bridge.close();
 });
+
+test('A live game screen sends a complete camera-space ray to the relay without stage-space joints',()=>{
+    const host=client('glasswing',true,doc=>{doc.remoteTouches=true});
+    const ray=[0,1,-3,0.6,0,0.8];
+    const input=(slot,x,held)=>({slot,mode:slot?1:0,x,y:.5,held,id:0,screenDirect:slot===2,ray:[...ray],point:[1.2,1,-1.4],strength:+held});
+    host.frame(input(1,.1,true),input(2,.8,true));
+    host.frame(input(1,.3,true),input(2,.8,false));
+    host.frame({slot:1,cancel:true},input(0,.4,true));
+    host.frame(input(0,.4,false));
+    const touches=host.sent.filter(p=>p.t==='touches').flatMap(msg=>msg.rows);
+    assert.deepEqual(touches.map(([slot,x,y,held,,cancel])=>[slot,x,held,cancel]),[
+        [1,.1,true,false],[2,.8,true,false],[1,.3,true,false],[2,.8,false,false],[1,0,false,true],
+        [0,.4,true,false],[0,.4,false,false]
+    ]);
+    const hands=host.sent.filter(p=>p.t==='spatial'&&!p.cancel);
+    assert.equal(hands.length,6);
+    for(const item of hands){
+        assert.equal(item.rotation?.length,4);
+        close(M.rotate(M.vec(item.rotation),M.v(0,0,1)),M.vec(ray.slice(3)));
+        assert.deepEqual(item.ray,ray);
+        if(item.slot)assert.deepEqual([item.mask,item.estimated,item.joints],[0,0,[]]);
+    }
+});

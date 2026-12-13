@@ -130,7 +130,7 @@ function polyScreenPad(M,S){
         return +!!(key&&(method.endsWith('Down')?key.down===frame():method.endsWith('Up')?key.up===frame():key.held));
     }
     function rebuild(){
-        const on=S.doc.display&&cfg.mode!=='PointerOnly';
+        const on=S.doc.display&&!S.doc.pointerOnly&&cfg.mode!=='PointerOnly';
         const profile=on&&S.actions?.profile();
         const stick=!!(on&&(cfg.mode==='Movement'||cfg.axes||profile?.movement));
         const extras=on?(cfg.keys?.length?cfg.keys:(profile?.keys||'')):'';
@@ -493,5 +493,5 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         cursor.t.setLocalScale(new vec3(size,size,1));
         return result;
     }
-    return {update,assign,pointer,target,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
+    return {update,assign,pointer,target,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

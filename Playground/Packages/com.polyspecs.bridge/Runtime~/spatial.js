@@ -120,6 +120,7 @@ function polySpatial(M,S){
         if(S.panel?.route(source,data))data={cancel:true};
         p.screenDirect=!!data.screenDirect;
         if(data.cancel){
+            if(S.contacts)S.contacts.end(source);
             p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
             if(p.Held)p.Up=1;
             p.Held=0;
@@ -129,6 +130,7 @@ function polySpatial(M,S){
         }
         const [x,y]=[clamp(data.x),clamp(data.y)];
         if(!Number.isFinite(x)||!Number.isFinite(y))return;
+        if(S.contacts)S.contacts.sample(source,x,y,!!data.held,source?data.strength:undefined);
         p.Tracked=1;p.Canceled=0;p.Mode=data.mode||0;
         p.Viewport=v2(x,y);p.Strength=clamp(data.strength===undefined?+data.held:data.strength);
         const ray=data.ray;

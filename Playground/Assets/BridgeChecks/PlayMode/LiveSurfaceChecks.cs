@@ -6,6 +6,9 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Contact=UnityEngine.InputSystem.EnhancedTouch.Touch;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
 using PS=UnityEngine.ParticleSystem;
 using Object=UnityEngine.Object;
@@ -20,6 +23,34 @@ namespace PolySpecs.Measurements
         static T Read<T>(string key)=>(T)Player.GetProperty(key).GetValue(null);
         static int Epoch=>Read<int>("Epoch");
         static void Snapshot()=>Player.GetMethod("Resync").Invoke(null,null);
+        bool? oldTouch;
+        InputAction any;
+        int began,moved,ended,canceled;
+        void Down(Finger f){if(f.screen.name=="PolySpecsTouchscreen")began++;}
+        void Move(Finger f){if(f.screen.name=="PolySpecsTouchscreen")moved++;}
+        void Up(Finger f)
+        {
+            if(f.screen.name!="PolySpecsTouchscreen")return;
+            if(f.currentTouch.phase==UnityEngine.InputSystem.TouchPhase.Canceled)canceled++;
+            else ended++;
+        }
+        void CheckPoint(int count,int index=0,float x=0,float y=0)
+        {
+            var screen=Touchscreen.current;
+            Assert.NotNull(screen);
+            Assert.AreEqual("PolySpecsTouchscreen",screen.name);
+            int active=0;
+            foreach(var t in screen.touches)if(t.isInProgress)active++;
+            string info=$"virtual {Read<int>("TouchCount")} held, {active} active, {screen.touches[0].phase.ReadValue()}, device enabled {screen.enabled}, events {began}/{moved}/{ended}/{canceled}, focus {Application.isFocused}, batch {Application.isBatchMode}, mode {InputSystem.settings.updateMode}";
+            Assert.AreEqual(count,Read<int>("TouchCount"),"Relay to Editor - "+info);
+            Assert.AreEqual(count,active,"Input System - "+info);
+            Assert.AreEqual(count>0,any.IsPressed(),"Touch action - "+info);
+            if(count==0)return;
+            var control=screen.touches[index];
+            Assert.That(control.press.isPressed);
+            Assert.That(control.position.ReadValue().x,Is.EqualTo(x*Screen.width).Within(.001f));
+            Assert.That(control.position.ReadValue().y,Is.EqualTo(y*Screen.height).Within(.001f));
+        }
         GameObject card,source,eye,palm,canvas,mask;
         PS paper;
         Mesh fold;
@@ -40,6 +71,12 @@ namespace PolySpecs.Measurements
 
         [TearDown] public void Close()
         {
+            if(oldTouch.HasValue){
+                any?.Dispose();
+                Contact.onFingerDown-=Down;Contact.onFingerMove-=Move;Contact.onFingerUp-=Up;
+                EnhancedTouchSupport.Disable();
+                Player.GetProperty("TouchInput").SetValue(null,oldTouch.Value);
+            }
             foreach(var o in new Object[]{card,source,eye,palm,canvas,mask,paper?paper.gameObject:null,fold,paperInk,first,frame,unseen,paint,ink,original,replacement,large})if(o)Object.Destroy(o);
         }
 
@@ -60,6 +97,12 @@ namespace PolySpecs.Measurements
         {
             if(Player==null||!Read<bool>("Enabled")||Read<bool>("WiFi")||Read<string>("Endpoint")!="ws://127.0.0.1:7568")
                 Assert.Ignore("Start the private LiveSurfaceTrials host on loopback first.");
+            oldTouch=Read<bool>("TouchInput");
+            Player.GetProperty("TouchInput").SetValue(null,true);
+            EnhancedTouchSupport.Enable();
+            any=new InputAction("any touch",InputActionType.Button,"<Touchscreen>/touch*/press");
+            any.Enable();
+            Contact.onFingerDown+=Down;Contact.onFingerMove+=Move;Contact.onFingerUp+=Up;
             eye=new GameObject("Live chart eye");
             var camera=eye.AddComponent<Camera>();camera.tag="MainCamera";camera.transform.position=Vector3.back*2;
             card=GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -199,14 +242,25 @@ namespace PolySpecs.Measurements
             Assert.AreEqual(updated,Epoch,"A particle or comfort delta restarted the scene");
             int effects=Read<int>("Sequence")-imageFrame;
             Assert.GreaterOrEqual(effects,7);
+            yield return Verify(21);CheckPoint(1,0,.25f,.6f);
+            yield return Verify(22);CheckPoint(2,1,.65f,.2f);
+            yield return Verify(23);CheckPoint(2,1,.7f,.25f);
+            yield return Verify(24);CheckPoint(1,1,.7f,.25f);
+            yield return Verify(25);CheckPoint(0);
+            yield return Verify(26);CheckPoint(2,0,.4f,.5f);CheckPoint(2,1,.6f,.5f);
+            yield return Verify(27);CheckPoint(0);
+            Assert.AreEqual(4,began);Assert.AreEqual(1,moved);Assert.AreEqual(1,ended);Assert.AreEqual(3,canceled);
+            Assert.AreEqual(updated,Epoch,"Input restarted the scene");
             File.WriteAllText("Builds/live-surface-check.json",JsonUtility.ToJson(new Result{
+                contactDown=began,contactMove=moved,contactUp=ended,contactCanceled=canceled,
                 changedFrames=frames+known+effects,unnecessaryRestarts=values-before+Epoch-skin-1,assetSnapshots=Epoch-values
             },true));
         }
         [Serializable] sealed class Result
         {
             public string unity=Application.unityVersion;
-            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=20;
+            public int changedFrames,unnecessaryRestarts,assetSnapshots,acknowledged=27;
+            public int contactDown,contactMove,contactUp,contactCanceled;
         }
     }
 }

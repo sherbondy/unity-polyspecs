@@ -35,6 +35,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.GlasswingChecks.TwoContactsAndIndependentRelease",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.GraphicChecks.GraphicRendererAndCanvasGroupOpacity",
       "result": "Passed"
     },
@@ -116,6 +120,10 @@
     },
     {
       "name": "PolySpecs.Checks.TidepoolChecks.CollectPauseResumeAndReplayWithBothRays",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.TouchChecks.RecordEnhancedAndRawTouches",
       "result": "Passed"
     },
     {

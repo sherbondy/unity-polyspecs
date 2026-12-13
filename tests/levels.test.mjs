@@ -89,3 +89,21 @@ test('Failed requests leave the current scene intact and repeated single loads r
         assert.equal(Object.keys(s.map).length,2);assert.equal(s.visible.size,2);
     }
 });
+
+test('Each active game screen restores its authored dimensions, poke setting and adaptive controls',()=>{
+    const common={scale:100,offset:[0,0,0],rotation:[0,0,0,1],origin:[0,0,-2],dt:.02,fov:40,ortho:3,display:true};
+    const near={...common,index:0,name:'Butterfly',camera:1,aspect:1.6,screenWidth:46,screenDistance:56,pointerOnly:true};
+    const far={...common,index:1,name:'Tower',camera:2,aspect:.75,screenWidth:28,screenDistance:125,screenPoke:false};
+    const auto={...common,index:2,name:'Pier',camera:3,aspect:1.5};
+    const scenes=[near,far,auto];
+    const nodes=scenes.map(s=>({name:s.name,id:s.camera,scene:s.index,camera:true,ortho:s.ortho}));
+    const s=polyScene({...near,v:1,hasDisplay:true,nodes,scenes,panelInput:{mode:'Adaptive',axes:true}},[]);
+    for(const target of [far,auto,near,auto,far,near]){
+        s.call(scene,'LoadScene',null,[target.index]);
+        s.tick(.02);s.tick(.02);
+        const d=s.doc;
+        for(const field of ['name','aspect','screenWidth','screenDistance','screenPoke','pointerOnly'])
+            assert.equal(d[field],target[field],target.name+' '+field);
+        assert.equal(s.panel.enabled,!target.pointerOnly);
+    }
+});

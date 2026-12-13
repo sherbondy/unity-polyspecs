@@ -1,0 +1,181 @@
+"""Find Unity API calls in pinned sample scripts without executing a Unity project.
+
+Use Python 3.10+, a .NET 10 SDK and Unity 6000.2.6f2 with a compiled Playground.
+Pass --assets to survey your own local Assets directory. No source code or paths
+go into the report. The collector never follows symbolic links to other files.
+"""
+import argparse
+from collections import Counter, defaultdict
+from hashlib import sha1, sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from upstream import PINS, ROOT, location, git
+
+DEFAULT = Path("/Applications/Unity/Hub/Editor/6000.2.6f2/Unity.app/Contents")
+ASSEMBLIES = ROOT / "Playground" / "Library" / "ScriptAssemblies"
+BINDINGS = ROOT / "Playground" / "Packages" / "com.polyspecs.bridge" / "Runtime~" / "bindings.json"
+SKIP = frozenset({
+    "editor", "editmode", "tests", "test", "editor tests", "plugins", "documentation~",
+    "third party", "thirdparty", "third-party", "textmesh pro", "demigiant",
+    "external", "external packages", "standard assets", "node_modules"
+})
+
+
+def include(rel):
+    return (rel.suffix == ".cs" and not rel.name.lower().endswith((".generated.cs", ".g.cs"))
+            and not any(s.lower() in SKIP or s.startswith(".") for s in rel.parts))
+
+
+def select(root, rel, digest, oid=None):
+    if rel.is_absolute() or ".." in rel.parts:
+        raise RuntimeError("Source path must stay inside the selected directory.")
+    if not include(rel):
+        return False
+    p = root / rel
+    if p.resolve() != p or not p.is_file():
+        raise RuntimeError("Input missing or outside Assets. Check the checkout and sparse patterns.")
+    if p.stat().st_size > 1024 * 1024:
+        return False
+    data = p.read_bytes()
+    if oid and sha1(b"blob %d\0" % len(data) + data).hexdigest() != oid:
+        raise RuntimeError("Upstream .cs bytes differ from pin. Run this in an unmodified sparse checkout.")
+    if data.startswith(b"version https://git-lfs.github.com/") or re.search(rb"<auto[- ]?generated", data[:1200], re.I):
+        return False
+    digest.update(rel.as_posix().encode() + b"\0" + sha256(data).digest())
+    return True
+
+
+def corpus(pins, digest):
+    for name in pins:
+        root = location(name)
+        if root != root.resolve():
+            raise RuntimeError("Use an unlinked sample cache inside .work/upstream.")
+        if not root.is_dir() or git(root, "rev-parse", "HEAD") != PINS[name]:
+            raise RuntimeError("Missing pin for " + name + ". Run python3 tools/upstream.py first.")
+        files = defaultdict(list)
+        for line in git(root, "ls-tree", "-r", "-z", "HEAD").split("\0"):
+            if not line or not line.endswith(".cs"):
+                continue
+            meta, path = line.split("\t", 1)
+            mode, kind, oid = meta.split()
+            rel = Path(path)
+            if kind != "blob" or mode == "120000":
+                continue
+            # Keep app scripts in each Unity project separate from other
+            # projects and library package implementations in that repository.
+            if "Assets" in rel.parts:
+                group = rel.parts[:rel.parts.index("Assets")]
+            elif len(rel.parts) == 1:
+                group = ()
+            else:
+                continue
+            if "Packages" in group or "LocalPackages" in group:
+                continue
+            if select(root, rel, digest, oid):
+                files[group].append(str(root / rel))
+        if not files:
+            raise RuntimeError("Empty application scope in " + name)
+        yield name, list(files.values())
+
+
+def own(root, digest):
+    if root.is_symlink():
+        raise ValueError("Choose the real Assets directory.")
+    root = root.resolve(strict=True)
+    if not root.is_dir() or root.name != "Assets":
+        raise ValueError("Pass one project's Assets directory.")
+    files = [str(p) for p in sorted(root.rglob("*.cs")) if not p.is_symlink()
+             and select(root, p.relative_to(root), digest)]
+    if not files:
+        raise RuntimeError("No runtime scripts found.")
+    return {"local": [files]}
+
+
+def run(contents, groups):
+    env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
+               DOTNET_CLI_HOME=str(ROOT / ".work/dotnet"), DOTNET_NOLOGO="1")
+    tool = ROOT / "tools/usage"
+    subprocess.run(["dotnet", "build", tool, "-c", "Release", "--verbosity", "quiet"],
+                   env=env, cwd=ROOT, check=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / ".work") as tmp:
+        paths = Path(tmp) / "input.json"
+        paths.write_text(json.dumps(groups))
+        result = subprocess.run(["dotnet", tool / "bin/Release/net10.0/Usage.dll",
+                                 contents.resolve(), ASSEMBLIES, paths],
+                                env=env, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
+    versions, *rows = map(json.loads, result.stdout.splitlines())
+    if list(groups) != [r["project"] for r in rows]:
+        raise RuntimeError("Incomplete Roslyn survey")
+    return versions, rows
+
+
+def report(versions, rows, digest):
+    ids = defaultdict(list)
+    files, sites = Counter(), Counter()
+    for i, row in enumerate(rows):
+        calls = row.pop("calls")
+        row["members"] = len(calls)
+        if row["project"] in PINS:
+            row["sha"] = PINS[row["project"]]
+        for use in calls:
+            key = use["member"]
+            ids[key].append(i)
+            files[key] += use["files"]
+            sites[key] += use["sites"]
+    ordered = sorted(ids, key=lambda k: (-len(ids[k]), -files[k], -sites[k], k))
+    return {"format": 1, "digest": digest.hexdigest(), "environment": versions, "samples": rows,
+            "columns": ["member", "files", "sites", "sampleIndices"],
+            "members": [[k, files[k], sites[k], ids[k]] for k in ordered]}
+
+
+def summary(data, limit, match):
+    known = {kind + "." + method for kind, entries in json.loads(BINDINGS.read_text()).items()
+             for method in entries.split()}
+    inputs = data["samples"]
+    print(len(inputs), "sources,", sum(s["files"] for s in inputs), "scripts,",
+          sum(s["errors"] for s in inputs), "scripts with diagnostics,", len(data["members"]), "Unity members.")
+    print("Resolved names absent from bindings.json (repositories, files, call sites)")
+    print("A name match cannot verify any specific overload or behavior.")
+    missing = [v for v in data["members"] if v[0] not in known and match.lower() in v[0].lower()]
+    for key, files, sites, indices in missing[:limit]:
+        print(f"{len(indices):3} {files:4} {sites:5}  {key}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--unity", type=Path, default=DEFAULT, help="Trusted Unity installation Contents directory")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--assets", type=Path, help="Inspect one local Assets directory")
+    group.add_argument("--samples", nargs="+", choices=PINS, help="Only the named pinned repositories")
+    group.add_argument("--read", type=Path, help="Reuse a saved report, no .NET or Unity needed")
+    parser.add_argument("--save", type=Path, help="Write aggregate member names and counts")
+    parser.add_argument("--limit", type=int, default=25)
+    parser.add_argument("--match", default="", help="Filter unlisted names by substring")
+    args = parser.parse_args()
+    if args.limit < 0:
+        parser.error("--limit must be at least zero")
+    if args.save and (args.save.suffix != ".json" or args.save.is_symlink()):
+        parser.error("Choose a .json file to save the report.")
+    if args.samples and len(args.samples) != len(set(args.samples)):
+        parser.error("Specify each repository only once.")
+    if args.read:
+        data = json.loads(args.read.read_text())
+    else:
+        work = ROOT / ".work"
+        if work.is_symlink():
+            raise ValueError("Use a real directory for .work.")
+        work.mkdir(exist_ok=True)
+        digest = sha256()
+        inputs = own(args.assets, digest) if args.assets else dict(corpus(args.samples or PINS, digest))
+        data = report(*run(args.unity, inputs), digest)
+    if args.save:
+        args.save.write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    summary(data, args.limit, args.match)
+
+
+if __name__ == "__main__":
+    main()

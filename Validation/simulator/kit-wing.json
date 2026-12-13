@@ -1,0 +1,26 @@
+{
+  "label": "kit-wing",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "9234583d6e4c806861cf46f252d6a25446782350bbd42a3818fd51a8d6dd6459",
+  "scriptSha256": "59c8b904d8cb24a6c07050171f275c606ca15e4133bfec36f89a677850e9fc7a",
+  "packageBytes": 734309,
+  "signatureVerified": true,
+  "meshCount": 13,
+  "triangles": 26,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 66,
+  "scripts": 1,
+  "methods": 19,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Glasswing ready | 66 objects | 11 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 66 objects"
+  ]
+}

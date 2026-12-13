@@ -31,6 +31,9 @@ namespace PolySpecs.Checks
         }
         [Test] public void RecordInputSystemAndXriSectorReference()
         {
+            // Exercise only the map under test. Project-wide actions can
+            // retain controls belonging to an earlier mock runtime.
+            InputSystem.actions?.Disable();
             InputSystem.RegisterInteraction<UnityEngine.XR.Interaction.Toolkit.Inputs.Interactions.SectorInteraction>("Sector");
             using var map=InputProbe.Profile();
             var pad=InputSystem.AddDevice<Gamepad>();

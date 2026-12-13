@@ -82,16 +82,16 @@ function polyActionDevices(M,S,settings){
     function diff(a,b){return v2(a.x-b.x,a.y-b.y)}
     function center(a,b){return v2((a.x+b.x)/2,(a.y+b.y)/2)}
     function gestures(){
-        const slots=S.spatial?.slots||[],active=[];
+        const slots=S.contacts?S.contacts.gestureSlots():S.spatial?.slots||[],active=[];
         for(const p of slots)if(p.Held&&p.Tracked&&!p.Canceled)active.push(p);
-        if(!active.length&&S.input.held&&!slots.some(p=>p.Canceled&&p.Up))
+        if(!S.contacts&&!active.length&&S.input.held&&!slots.some(p=>p.Canceled&&p.Up))
             active.push({Source:3,Viewport:S.input.point});
         const g=gesture=Object.create(null),now=S.time.unscaledTime;
         g.fingercount=active.length;
         if(active.length!==1&&active.length!==2){
             if(!active.length&&touches?.canTap&&now-touches.time<=settings.defaultTapTime){
-                const p=slots[touches.id];
-                if((!p||p.Up&&!p.Canceled)&&len(sub(pixels(p?p.Viewport:S.input.point),touches.a))<=settings.tapRadius)
+                const p=slots.find(s=>s.Source===touches.id);
+                if((!p&&!S.contacts||p?.Up&&!p.Canceled)&&len(sub(pixels(p?p.Viewport:S.input.point),touches.a))<=settings.tapRadius)
                     g.tapstartposition=touches.a;
             }
             touches=null;
@@ -264,5 +264,5 @@ function polyActionDevices(M,S,settings){
         if(k==='a'||k==='leftarrow')return +(p.x<.28);
         return 0;
     }
-    return {raw,available,tick,suspend,hasGamepad:()=>!!pad,hasKeys:()=>!!keys,setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    return {raw,available,tick,suspend,hasGamepad:()=>!!pad,hasKeys:()=>!!keys,hasMouse:()=>!!mouse,setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

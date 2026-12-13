@@ -1,0 +1,27 @@
+{
+  "label": "glasswing-trace",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.wing",
+  "packageSha256": "7be7364ab7acebbf24533c5efbcd0126548485df50a2287c4fe9b1ad0f6f3c77",
+  "scriptSha256": "f5f6164c79e336e0ffd7f95f717fa8373f346bb9dd9aedfd95e7399ec53a5b63",
+  "packageBytes": 737244,
+  "signatureVerified": true,
+  "meshCount": 13,
+  "triangles": 26,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 66,
+  "scripts": 1,
+  "methods": 19,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Glasswing ready | 66 objects | 11 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 66 objects",
+    "Glasswing two rays, two pokes, lost contact, five blooms and reset PASS"
+  ]
+}

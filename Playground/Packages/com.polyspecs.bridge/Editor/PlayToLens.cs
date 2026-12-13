@@ -37,6 +37,22 @@ namespace PolySpecs.Editor
         static readonly List<GameObject> roots=new List<GameObject>();
         static bool snapshot;
         static readonly LiveKeyboard keyboard=new LiveKeyboard();
+        static readonly LiveTouchscreen touches=new LiveTouchscreen();
+        /// <summary>Route tracked presses to a virtual Unity Input System Touchscreen in Play Mode. Off by default.</summary>
+        public static bool TouchInput
+        {
+            get=>SessionState.GetBool(Prefix+"touchInput",false);
+            set{
+                if(value==TouchInput)return;
+                SessionState.SetBool(Prefix+"touchInput",value);
+                if(!value)touches.Close();
+                Resync();
+            }
+        }
+        /// <summary>Held contacts received for the virtual touchscreen, before Unity applies the queued input events.</summary>
+        public static int TouchCount=>touches.Count;
+        static bool RoutesUi=>TouchInput&&UnityEngine.EventSystems.EventSystem.current&&
+            UnityEngine.EventSystems.EventSystem.current.currentInputModule is UnityEngine.InputSystem.UI.InputSystemUIInputModule;
         /// <summary>Allow non-sensitive single-line XR text input during Play Mode. Off by default. Rebuild the host after enabling.</summary>
         public static bool TextInput
         {
@@ -202,13 +218,14 @@ namespace PolySpecs.Editor
         /// <summary>Stop any connection, invalidate both keys and require a new development Lens.</summary>
         public static void RotateKeys()
         {
-            Stop();TextInput=false;Forget();
+            Stop();TextInput=false;TouchInput=false;Forget();
         }
         static void Forget(){
             foreach(var key in new[]{"lens","unity","lanKey","lanHost","gateway"})SessionState.EraseString(Prefix+key);
         }
         static void Shutdown()
         {
+            touches.Close();
             keyboard.Reset(connection);
             connection?.Dispose();connection=null;
             LensBridge.OnSend-=Send;
@@ -257,7 +274,7 @@ namespace PolySpecs.Editor
             var item=id!=0?tracked?.Find(o=>o.id==id):null;
             var go=item!=null&&item.t?item.t.gameObject:null;
             bool held=(bool)m["held"];
-            if(held&&go&&!SpatialInput.Get(slot).Held&&go.TryGetComponent<Button>(out var btn)&&btn.isActiveAndEnabled&&btn.IsInteractable())
+            if(held&&go&&!RoutesUi&&!SpatialInput.Get(slot).Held&&go.TryGetComponent<Button>(out var btn)&&btn.isActiveAndEnabled&&btn.IsInteractable())
                 btn.onClick.Invoke();
             SpatialInput.Submit(slot,(SpatialMode)(int)m["mode"],new Vector2((float)m["x"],(float)m["y"]),
                 new Ray(Point(ray),Point(ray,3)),Point(m["point"]),Orientation(m["rotation"]),go,held,(float)m["strength"]);
@@ -270,7 +287,10 @@ namespace PolySpecs.Editor
                 switch((string)m["t"])
                 {
                     case "ready":case "resync":Resync();break;
-                    case "waiting":keyboard.Reset(connection);SpatialInput.Reset();break;
+                    case "waiting":touches.Close();keyboard.Reset(connection);SpatialInput.Reset();break;
+                    case "touches":
+                        if(Application.isPlaying&&!EditorApplication.isPaused&&TouchInput&&touches.Receive(m,epoch))Inputs++;
+                        break;
                     case "text":if(keyboard.Receive(m,connection))Inputs++;break;
                     case "message":LensBridge.Receive((string)m["topic"],(string)m["value"]);break;
                     case "surface":
@@ -285,7 +305,7 @@ namespace PolySpecs.Editor
                         var pointer=new Vector2((float)m["x"],(float)m["y"]);
                         bool pressed=(bool)m["held"];
                         int target=(int)m["id"];
-                        if(pressed&&!SpecsInput.Held&&target!=0&&tracked!=null)
+                        if(pressed&&!RoutesUi&&!SpecsInput.Held&&target!=0&&tracked!=null)
                         {
                             var item=tracked.Find(o=>o.id==target);
                             if(item!=null&&item.t&&item.t.TryGetComponent<Button>(out var button)&&button.isActiveAndEnabled&&button.IsInteractable())
@@ -324,6 +344,7 @@ namespace PolySpecs.Editor
                     Application.isPlaying==EditorApplication.isPlayingOrWillChangePlaymode)Rebind();
                 if(connection==null)return;
             }
+            if(EditorApplication.isPaused)touches.Cancel();
             if(!Application.isPlaying||EditorApplication.isPaused||!pump)Drain();
             double now=EditorApplication.timeSinceStartup;
             if(!Paired||connection==null||connection.Pending>4||now<nextFrame||problem!=null)return;
@@ -388,6 +409,11 @@ namespace PolySpecs.Editor
             members.Clear();
             foreach(var item in tracked)members.Add(item.id);
             treeChanged=false;sequence=0;epoch++;
+            touches.Cancel();
+            if(TouchInput&&Application.isPlaying){
+                touches.Open();
+                scene.data["remoteTouches"]=true;
+            }
             var json=scene.data.ToString(Formatting.None);
             if(json.Length>32*1024*1024)throw new InvalidDataException("Live scene exceeds 32 Mi characters. Reduce geometry or add PolyIgnore.");
             const int chunk=32768;

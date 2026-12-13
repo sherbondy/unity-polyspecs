@@ -13,6 +13,7 @@ import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,frameChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
+import {touchView,usageView} from './inspection.mjs';
 import {pictureDemo} from './pictures.mjs';
 import {lightsDemo,surfaceDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
@@ -54,11 +55,11 @@ function page(path,title,description,category,raw,wide=false){
 }
 function starterDownload(){
     const s=kit.starter;
-    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Ten scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
+    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Eleven scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
         `<details><summary>Verify the download</summary><p>Compare the SHA-256 with the <a href="/downloads/SHA256SUMS.txt">checksum list</a>.</p>${code('shasum -a 256 '+s.file,'bash')}</details>`;
 }
 function downloads(){
-    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the ten editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
+    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the eleven editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
     const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
     return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
 }
@@ -73,16 +74,18 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
+    if(path==='/touch/')body=body.replace('<h2>Replay a touch</h2>','<h2>Replay a touch</h2>'+touchView(copy));
+    if(path==='/usage/')body=body.replace('<h2>Explore member names</h2>','<h2>Explore member names</h2>'+usageView(write));
     if(path==='/effects/')body=body.replace('<h2>Compare billboard corners</h2>','<h2>Compare billboard corners</h2>'+effectsPlot(write));
     if(path==='/rendering/')body=body.replace('<h2>Compare lit materials</h2>','<h2>Compare lit materials</h2>'+surfaceDemo(copy));
     if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
         .replace('<h3>Compare the captures</h3>','<h3>Compare the captures</h3>'+lightsDemo(copy));
-    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all ten scenes ready to edit.</p>');
+    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eleven scenes ready to edit.</p>');
     if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
         .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
         .replace('</ol>','</ol>'+figure('orbit-unity.png','Orbit Foundry in the Unity Editor. Select an object in the hierarchy to inspect the scene.')+
             '<h2>Compare your preview</h2>'+figure('orbit-start.jpg','The three planets and their sockets in Lens Studio Preview.')+
-            '<p>All ten scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
+            '<p>All eleven scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
     if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/arcade/','Open the starter')+'</div>');
     page(path,title,description,categories[path],body);
 }
@@ -102,8 +105,8 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx'])licenses.pu
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
-    'simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
+for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'usage','live-wing','simulator/touches','simulator/touchlab','simulator/glasswing-trace','simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
     'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms',

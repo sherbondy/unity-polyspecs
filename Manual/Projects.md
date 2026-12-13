@@ -2,6 +2,8 @@
 
 Use one reproducible route through a game to find the first point where the Lens and Unity differ. Start with a fresh copy, keep the original gameplay scripts and record every adaptation you make.
 
+For a large project, [scan Unity API usage](Usage.md) before you choose the first scene. The explorer also shows common calls in the public PICO spatial samples and Unity projects. The scanner cannot see which paths actually run.
+
 ## Prepare a baseline
 
 1. Play the scene in Unity. Record the starting camera, a meaningful action, an observable result and how to restart. For a board game, record the move counter before and after one valid swipe.

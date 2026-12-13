@@ -14,7 +14,7 @@ namespace PolySpecs.Editor
     {
         readonly Dictionary<object,int> ids=new Dictionary<object,int>();
         internal readonly JArray data=new JArray();
-        internal bool hands;
+        internal bool hands,touches;
         readonly BuildReport report;
         readonly HashSet<string> optional=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public ActionCatalog(BuildReport target)=>report=target;
@@ -102,7 +102,9 @@ namespace PolySpecs.Editor
                     b["composite"]=control;
                 }else{
                     bool hand=HandPath.IsMatch(control);
-                    hands|=hand||control.StartsWith("<TouchscreenGestureInputController>",StringComparison.OrdinalIgnoreCase);
+                    touches|=control.StartsWith("<Touchscreen>",StringComparison.OrdinalIgnoreCase)||
+                        control.StartsWith("<TouchscreenGestureInputController>",StringComparison.OrdinalIgnoreCase);
+                    hands|=hand||touches;
                     // Optional channels are disconnected until an extension supplies them.
                     // Report once per layout even if several maps declare the same fallback.
                     if(hand&&(control.StartsWith("<EyeGaze>",StringComparison.OrdinalIgnoreCase)||

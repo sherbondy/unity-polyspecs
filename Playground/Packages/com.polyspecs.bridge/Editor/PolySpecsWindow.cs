@@ -313,6 +313,10 @@ namespace PolySpecs.Editor
                 if(ActionButton("Forget keys"))Try(PlayToLens.RotateKeys);
             }
             Heading("Development Lens");
+            bool touch=EditorGUILayout.Toggle("Virtual touchscreen",PlayToLens.TouchInput);
+            if(touch!=PlayToLens.TouchInput)PlayToLens.TouchInput=touch;
+            if(touch)EditorGUILayout.LabelField("Touch contacts",PlayToLens.TouchCount.ToString());
+            if(touch)EditorGUILayout.HelpBox("Pinches, panel pokes and screen contacts feed a Unity Input System Touchscreen in Play Mode. Use one input path per action to avoid duplicate selection.",MessageType.Info);
             bool typing=EditorGUILayout.Toggle("XR text input",PlayToLens.TextInput);
             if(typing!=PlayToLens.TextInput)PlayToLens.TextInput=typing;
             if(typing)EditorGUILayout.HelpBox("Rebuild the host to enable the SPECS keyboard. Use non-sensitive test text only. Other paired previews see scene text. Password fields are excluded.",MessageType.Warning);

@@ -8,6 +8,24 @@ function polyExtension(topic,payload,post,entries,native){
     const [step,id]=payload.split(" ").map(Number);
     const obj=global.PolySpecs.object(id);
     if(!obj||isNull(obj))return;
+    if(step>20){
+        if(step!==finishStep){
+            const host=global.PolySpecs;
+            if(step<=25){
+                const event=[[43,.25,.6,'down'],[618,.65,.2,'down'],[618,.7,.25,'move'],
+                    [43,.25,.6,'up'],[618,.7,.25,'cancel']][step-21];
+                if(!host.touch(...event))return;
+            }else{
+                for(const slot of [1,2]){
+                    const x=slot===1?.4:.6;
+                    if(step===26)host.submit({slot,x,y:.5,held:true,mode:1,id:0,ray:[0,0,-2,0,0,1],
+                        point:[0,0,0],rotation:[0,0,0,1],strength:.8,mask:0,estimated:0,joints:[]});
+                    else host.submit({slot,cancel:true});
+                }
+            }
+        }
+        accept(step,post);return;
+    }
     if(step>=17){
         const camera=script.getSceneObject();
         let overlay;
@@ -86,7 +104,7 @@ function accept(step,post){
     if(step!==finishStep){
         finishStep=step;
         print('[PolySpecs] Live lit step '+step+' PASS');
-        if(step===20)print('[PolySpecs] Live material, graphic, indexed override, light and asset replacement PASS');
+        if(step===27)print('[PolySpecs] Live touch, material, graphic, indexed override, light and asset replacement PASS');
     }
     post('finish.ack',String(step));
 }

@@ -69,6 +69,7 @@ if (right.Tracked && !right.Canceled)
 }`
 };
 const cross=[
+    [['PolyScreen','Glasswing'],'/touch/','Drive a game with two contacts'],
     [['PlayToLens','PlayInput','LiveTransport'],'/play/','Pair a development Lens'],
     [['BuildReport','BuildMode','BuildOptions','Issue','LensBuild','PolyIgnore','PolySpecsWindow'],'/build/','Build and verify a Lens'],
     [['SpecsCanvas','SpecsUIFeedback','SpecsPokeDriver'],'/ui/','Set up poke and Unity UI'],
@@ -129,7 +130,7 @@ export function catalogPages(page,index,kit){
     const support='Standalone Unity bindings';
     const intent='Search the method and accessor names recognized by the standalone compiler. A name can have unsupported overloads or different runtime behavior. Analyze your scene before relying on a call.';
     page('/bindings/',support,intent,'Reference',heading(support,intent)+
-        `<p>The list covers ${groups.length} binding groups. <code>get_</code> and <code>set_</code> are property accessors. Some UnityEngine prefixes are omitted. Compiled C# in your own project follows a separate translation path.</p>
+        `<p>The list covers ${groups.length} binding groups. <code>get_</code> and <code>set_</code> are property accessors. Some UnityEngine prefixes are omitted. Use the <a href="/usage/">API usage explorer</a> to find names in a project. Compiled C# in your own project follows a separate translation path.</p>
         <h2>Unity messages</h2><div class="words">${hooks.map(k=>`<code>${esc(k)}</code>`).join('')}</div>
         <h2>Types and methods</h2>${resultsFilter('Filter by type, namespace or method')}`+
         groups.map(([name,keys])=>{
@@ -147,7 +148,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download ten editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download eleven editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -156,10 +157,11 @@ export function catalogPages(page,index,kit){
         assert.ok(report?.signatureVerified,s.name);
         const body=heading(s.name,s.intro)+
             `<div class="actions">${pill('/arcade/','Get the project','primary')}<a href="${apiPath(s.type)}">${s.type} API</a></div>`+
-            figure(s.lens,['port-shift','dusk-rally'].includes(s.slug)?s.name+' in Lens Studio Simulator. The test camera isolates the game layer.':s.name+' in Lens Studio Preview.')+
+            figure(s.lens,s.slug==='glasswing'?'Glasswing in Lens Studio Simulator. The capture comes directly from the game screen.':['port-shift','dusk-rally'].includes(s.slug)?s.name+' in Lens Studio Simulator. The test camera isolates the game layer.':s.name+' in Lens Studio Preview.')+
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='glasswing'?'<p><a href="/touch/#replay-a-touch">Step through a touch capture</a> to see when an ID becomes available. The <a href="/reports/glasswing-trace.json">Simulator test</a> uses rays, direct contact, tracking loss and restart.</p>':'')+
             (s.slug==='port-shift'?'<p><a href="/physics/#replay-a-drop">Replay 240 drops</a> to inspect the release time and compare each impact with Unity.</p>':'')+
             (s.slug==='dusk-rally'?'<p><a href="/physics/#test-the-braking-window">Try the braking replay</a> to see which inputs park successfully. The <a href="/reports/rally-trace.json">Simulator trace</a> deliberately misses the first stop and reverses to complete the course.</p>':'')+
             (s.extra?figure(s.extra,s.caption):'')+
@@ -205,8 +207,8 @@ export function validation(){
     const edit=data('edit-mode'),board=data('board'),farm=data('farm');
     const results=[
         ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
-        ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift and Dusk Rally in a separate Unity project from the three released tarballs. All five signed packages passed verification and ran for 60 frames in Lens Studio.'],
-        ['Starter project','10 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+        ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift, Dusk Rally and Glasswing in a separate Unity project from the three released tarballs. All six signed packages passed verification and ran for 60 frames in Lens Studio.'],
+        ['Starter project','11 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
@@ -214,7 +216,10 @@ export function validation(){
         ['Particle geometry','3,456 coordinates','<a href="/effects/#compare-billboard-corners">288 billboard pairs</a> across six settings. A separate <a href="/reports/confetti.json">mesh comparison</a> includes 432 contact values and ring lifetimes.'],
         ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.'],
         ['XRI vignette','72 frames','<a href="/reports/comfort.json">Controller values and native mesh readback</a> during a pause, two overlapping requests and a reversal.'],
-        ['Live edits','20 native acknowledgements','Unity Play Mode over loopback. Initial state, 16 value and geometry changes, three asset snapshots and <a href="/reports/live-material.json">no unnecessary restarts</a>.'],
+        ['Live Glasswing','5/5 and restart','<a href="/reports/live-wing.json">28 native replies</a> over loopback. A 16:10 Unity camera, two rays, two direct tips, interrupted contact and native readback of the two light positions. No extra snapshot during the round.'],
+        ['Multi-touch','3,980 comparisons','<a href="/touch/#replay-a-touch">29 Unity updates</a> including 105 callbacks, two finger holds, short taps and slot reuse. <a href="/reports/glasswing-trace.json">Glasswing</a> tests independent rays, direct pokes, lost tracking, all five pairs and restart.'],
+        ['API usage','41 pinned sources','The <a href="/usage/">usage explorer</a> reports resolved names in 4,222 scripts and counts files with unresolved code separately.'],
+        ['Live edits','27 native acknowledgements','Unity Play Mode over loopback. Initial state, 16 value and geometry changes, three asset snapshots, seven input steps and <a href="/reports/live-material.json">no unnecessary restarts</a>.'],
         ['UI rendering','261,406 shape pixels','<a href="/ui/#compare-unity-ui-renders">Compare six captures</a> with two blend settings. All sampled areas had the same coverage. Text edges are reported separately.'],
         ['Menus and transitions','25 checks and 20 states','The <a href="/reports/choices.json">menu replay</a> instantiates edited controls and tests choice callbacks. The <a href="/reports/transitions.json">transition replay</a> follows a ray and poke through a real Animator.'],
         ['Scrolling','2,352 fields','<a href="/reports/scroll.json">48 layouts</a> compared with Unity, including resizing the viewport when a second scrollbar appears.'],
@@ -235,7 +240,7 @@ export function validation(){
     ];
     const h='Validation results',summary='Each row describes a different test. A scene inventory, a scripted simulation and a physical playthrough answer different questions.';
     const body=heading(h,summary)+
-        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a>, <a href="/reports/kit-hands.json">Hand Lab</a>, <a href="/reports/kit-port.json">Port Shift</a> and <a href="/reports/kit-rally.json">Dusk Rally</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
+        `<h2>Measured checks</h2>${table(['Check','Result','Scope'],results)}<p><a href="/validation/device/">Read the hardware test notes</a> and installation results for <a href="/reports/kit-install.json">Orbit Foundry</a>, <a href="/reports/kit-beacon.json">Beacon Atlas</a>, <a href="/reports/kit-hands.json">Hand Lab</a>, <a href="/reports/kit-port.json">Port Shift</a>, <a href="/reports/kit-rally.json">Dusk Rally</a> and <a href="/reports/kit-wing.json">Glasswing</a>. The <a href="/reports/play-mode.json">Play Mode test list</a> includes the individual checks.</p>
         <h2>XR Hands</h2><p>Inspect the <a href="/reports/hand-lab-skin.json">Hand Lab simulator trace</a>, <a href="/reports/hand-simulation.json">pose comparison</a> and <a href="/reports/hand-skin.json">skin comparison</a>. The original <a href="/reports/xr-hand-visualizer-clean.json">HandVisualizer</a> and <a href="/reports/xr-gestures-clean.json">Gestures</a> samples launched in the simulator. Separate runs replayed synthetic hand motion in <a href="/reports/xr-hand-visualizer.json">HandVisualizer</a> and <a href="/reports/xr-gestures-poses.json">Gestures</a>. The full Gestures scene felt slow during a physical test.</p>
         <h2>Sample builds</h2><p>The final standalone artifacts included the ARM64 library. For each sample, a separate test ran 60 frames in the portable runtime and 60 frames in Lens Studio Simulator. The simulator uses the desktop library. See the <a href="/reports/live-ui.json">live keyboard check</a> and <a href="/reports/beacon-trace.json">standalone trace</a>. The package signature verifies integrity, and each test applies only to that build.</p>`+
         table(['Scene','Package','Objects','Meshes','Methods'],reports.map(r=>[`<a href="/samples/${r.slug}/">${esc(r.scene)}</a>`,bytes(r.packageBytes),format(r.objects),r.meshes,r.methods]))+

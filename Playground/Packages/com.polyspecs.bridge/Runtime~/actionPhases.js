@@ -193,5 +193,16 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock){
         }
         advance(a,s);
     }
-    return {cancel,step};
+    // A full TouchControl has no scalar actuation magnitude. Value
+    // actions keep their first driving slot. PassThrough reports each slot.
+    function touch(a,c,value){
+        if(a.kind===1||a.kind===0&&a.activeControl&&a.activeControl!==c)return;
+        a.activeControl=c;a.value=value;
+        if(a.kind===2){
+            a.start=clock();fire(a,3);return;
+        }
+        if(a.phase===1&&!begin(a))return;
+        if(fire(a,3))a.phase=2;
+    }
+    return {cancel,step,touch,advance,equal};
 }

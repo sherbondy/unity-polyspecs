@@ -150,6 +150,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
+        if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
+        if(type==='InputSystem.EnhancedTouch.Touch')return {$type:type,valid:false};
         if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
         if(type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
@@ -947,6 +949,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.interaction)S.interaction.tick();
             S.spatial.finish();
         }
+        if(paused&&S.contacts)S.contacts.suspend();
         if(paused&&S.actions)S.actions.suspend();
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
@@ -974,6 +977,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // still see the actual wall-clock frame, even while paused.
         time.unscaledDeltaTime=dt;time.unscaledTime+=dt;time.realtimeSinceStartup+=dt;
         time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
+        if(S.contacts)S.contacts.tick();
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
         // An inactive prefab may contain thousands of dormant behaviours.
@@ -1097,6 +1101,9 @@ function polyScene(doc,program,adapter={},native=null) {
     if(S.toolkit)S.toolkit.refresh();
     if(S.ui)S.ui.refresh();
     if(adapter.sync)adapter.sync(S);
-    const screen=S.spatial?(x,y,held,id)=>S.spatial.update({slot:0,x,y,held,id}):pointer;
+    const screen=S.spatial?(x,y,held,id)=>S.spatial.update({slot:0,x,y,held,id}):(x,y,held,id)=>{
+            if(S.contacts)S.contacts.sample(0,x,y,held);
+            pointer(x,y,held,id);
+        };
     return Object.assign(S,{tick,pointer:screen,pause,activate});
 }

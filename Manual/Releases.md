@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.14.0 · Two hands on a game screen
+
+**When upgrading**, rebuild the standalone Lens and the private live host. Virtual touchscreen input is opt-in. Use the same kit for the Editor and Lens.
+
+- Play [Glasswing](Touch.md) with two hands, one contact at a time or a mouse. The eleventh Arcade scene includes editable art and a five-pair flight. Use `PolyScreen` on the main camera to keep display dimensions and direct touch settings with each scene.
+- Read [Enhanced Touch and raw controls](Touch.md#choose-the-api-for-your-project), individual finger lifetimes, 64-record history and selected wildcard input actions. The [29-frame comparison](Touch.md#replay-a-touch) checks 3,980 values against Unity. Legacy touch IDs now follow reusable slots.
+- Enable a [virtual touchscreen](Player.md#enable-a-virtual-touchscreen) for Play to Lens. The Editor receives multiple contacts without changing global input settings. The 27-step Simulator test includes losing tracking on both hands. A separate [28-step live flight](/reports/live-wing.json) checks camera-projected input, both returned light positions and a restart.
+- [Inspect Unity calls](Usage.md) across 41 pinned repositories or a local project. Unresolved code and exact overloads need separate review. Five original input scripts ran in a small [Simulator scene](/reports/touchlab.json).
+- These changes have Unity and desktop Simulator coverage. Glasswing and live touchscreen behavior still need testing on glasses.
+
 ## 0.13.0 · Particle motion and XRI comfort
 
 **When upgrading**, rebuild the standalone Lens and the Play to Lens host. Mesh particles can use a longer frame record. Game time now follows the exported maximum delta, while unscaled time reflects the elapsed frame. Check timed input and UI animations after a long frame.

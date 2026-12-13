@@ -187,3 +187,42 @@ for(const [name,implementation] of [['source',relay],['UPM',bundled]]){
         assert.equal((await editor.next()).clients,1);
     });
 }
+
+for(const [name,implementation] of [['source',relay],['packaged',bundled]]){
+    test(name+' relay associates a touch batch with one mounted host and cancels it on disconnect',{timeout:5000},async t=>{
+        const join=await start(t,implementation);
+        const editor=await join('unity',editorKey,{},{monitor:true});
+        await editor.next();
+        const pair=async()=>{
+            const lens=await join('lens',lensKey,{},{report:true,client:'studio'});
+            await lens.next();await editor.next();
+            return lens;
+        };
+        const a=await pair(),b=await pair();
+        editor.send({t:'chunk',e:8,i:0,n:1,data:'{}'});
+        await editor.next();await a.next();await b.next();
+        const send=(lens,rows,e=8)=>lens.send({t:'touches',e,rows});
+        const hold=[0,.15,.7,true,.8,false],extra=[3,.25,.33,true,1,false];
+        send(a,[hold]);
+        a.send({t:'mounted',e:8});
+        assert.equal((await editor.next()).t,'peers');
+        b.send({t:'mounted',e:8});
+        await editor.next();
+        send(a,[hold],7);send(a,[hold,extra]);
+        assert.deepEqual(await editor.next(),{v:1,t:'touches',e:8,rows:[hold,extra]});
+        send(b,[[3,.1,.1,false,0,true]]);
+        b.send({t:'message',topic:'barrier',value:'ok'});
+        assert.equal((await editor.next()).topic,'barrier');
+        send(a,[[0,-.2,.6,true,2,false]]);
+        assert.deepEqual((await editor.next()).rows,[[0,0,.6,true,1,false]]);
+        a.ws.close();
+        assert.deepEqual((await editor.next()).rows,[[0,0,0,false,0,true],[3,0,0,false,0,true]]);
+        assert.equal((await editor.next()).clients,1);
+        send(b,[extra]);
+        assert.deepEqual((await editor.next()).rows,[extra]);
+        send(b,[hold,hold]);
+        assert.equal((await b.next()).closed,1008);
+        assert.deepEqual((await editor.next()).rows,[[3,0,0,false,0,true]]);
+        assert.equal((await editor.next()).t,'waiting');
+    });
+}

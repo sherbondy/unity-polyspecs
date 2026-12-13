@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.13.0.zip",
-  "sha256": "d3f82aa12c6c43e8b8dca766ea0a2b2b6101617334b8ccc9f4049d4fa7b3c6f2",
-  "bytes": 5069578,
+  "file": "polyspecs-arcade-0.14.0.zip",
+  "sha256": "2f0b4fdbb6ca4096a779d9b0d5c97cc6e3de537b9d9b6a4a11b19a61eeab1715",
+  "bytes": 5581907,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "source": "Embedded"
     }
   ],
@@ -97,6 +97,14 @@
       "scene": "Dusk Rally",
       "objects": 121,
       "methods": 35,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Glasswing",
+      "objects": 66,
+      "methods": 19,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

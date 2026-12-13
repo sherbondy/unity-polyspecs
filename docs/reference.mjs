@@ -18,6 +18,8 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    Glasswing:'Move two lights using independent touches or a sequence of single drags. Inspect the camera and the two target lists in the Glasswing sample.',
+    PolyScreen:'Choose how an orthographic game fits into the room and whether an index fingertip can press its surface. Put this on the main camera.',
     SpecsHands:'Read joint poses in Unity world space. Check availability on each frame. A wrist enables hand tracking, and a missing tip still makes a tip query fail.',
     SpecsGesture:'Recognize a pose once after a continuous hold. Require a release before another recognition. Mask-based matching and XR Hand Shape or Pose assets share the timing fields.',
     BeaconAtlas:'Find named stations in a scrollable directory and submit three-letter codes. This sample uses a uGUI InputField, ScrollRect, linked Scrollbar and ordinary buttons.',
@@ -73,13 +75,15 @@ const extra={
     'BuildOptions.packageId':'Lowercase reverse-DNS identifier with at least three segments. Each segment begins with a letter.',
     'BuildOptions.mode':'Defaults to Standalone. GeometryOnly drops gameplay. Live expects a paired session.',
     'BuildOptions.liveTextInput':'Include the native keyboard module when building a private live host. Turn on PlayToLens.TextInput in the editor as well.',
+    'PlayToLens.TouchInput':'Enable a virtual Touchscreen for the current Unity Editor session. Leave it off when a project already handles the same hands through XR input.',
+    'PlayToLens.TouchCount':'Count contacts held by the remote touchscreen before the next Input System update. Ends and cancellations release them.',
     'PlayToLens.TextInput':'Opt in to keyboard input on non-sensitive test fields for this Unity session. Rebuild your host. Forget keys clears this option.',
     'BuildOptions.pairingKey':'Private host credential. Prefer PlayToLens.BuildHost so it stays out of ordinary settings and source control.',
     'BuildOptions.budgetBytes':'Defaults to 23,000,000. The final signed file must fit the smaller of this value and MaximumBytes.',
     'BuildOptions.warningsAsErrors':'Fail on reported warnings. Strict builds skip automatic texture retries.',
     'BuildOptions.extension':'Local JavaScript file declaring polyExtension. Review the code before including it.',
     'BuildOptions.textureLimit':'Maximum image dimension before encoding. Valid range is 32 to 2048 pixels.',
-    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.13.0.',
+    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.14.0.',
     'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
     'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
     'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',

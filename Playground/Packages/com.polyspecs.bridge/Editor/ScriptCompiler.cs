@@ -59,6 +59,7 @@ namespace PolySpecs.Editor
         internal bool UsesPixels {get;private set;}
         internal bool UsesVideo {get;private set;}
         internal bool UsesInput {get;private set;}
+        internal bool UsesTouches {get;private set;}
         internal readonly JObject initializers=new JObject();
         internal readonly JObject staticFields=new JObject();
         internal readonly JObject types=new JObject();
@@ -551,6 +552,13 @@ namespace PolySpecs.Editor
                             }
                             call="R.enumName("+Quote(enumKey)+","+self+")";
                         }
+                        else if(callee.Name=="ToString"&&count==0&&index>0&&il[index-1].code=="constrained."&&
+                            il[index-1].operand is Type valueType&&
+                            (valueType==typeof(Vector2)||valueType==typeof(Vector3)||valueType==typeof(Vector4)||
+                             valueType==typeof(Vector2Int)||valueType==typeof(Vector3Int)||valueType==typeof(Color)||
+                             valueType==typeof(Color32)||valueType==typeof(Quaternion))){
+                            call="R.call("+Quote(TypeKey(valueType))+",\"ToString\","+self+",[])";
+                        }
                         else call=TranslateCall(callee,ctor,self,args,op=="callvirt");
                         if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
                         else Emit(call+";");
@@ -622,6 +630,11 @@ namespace PolySpecs.Editor
             if(type=="Animator"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            if(type=="Touch"||type=="Input"&&name.IndexOf("touch",StringComparison.OrdinalIgnoreCase)>=0||
+                type=="InputSystem.Touchscreen"||type=="InputSystem.Controls.TouchControl"||
+                type.StartsWith("InputSystem.EnhancedTouch.",StringComparison.Ordinal)){
+                UsesTouches=true;UsesInput=true;UsesHands=true;
+            }
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
                type.StartsWith("XR.",StringComparison.Ordinal)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
@@ -702,6 +715,8 @@ namespace PolySpecs.Editor
             if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
                 (pars.Length!=2||pars[0].ParameterType!=typeof(Vector3[]).MakeByRefType()))
                 throw new NotSupportedException("Use the GetLinePoints overload with a Vector3 array.");
+            if(type=="InputSystem.InputSystem"&&name=="GetDevice"&&(!m.IsGenericMethod||pars.Length!=0))
+                throw new NotSupportedException("Use InputSystem.GetDevice<TDevice>() without a usage filter.");
             if(type=="InputSystem.InputActionSetupExtensions"&&(pars.Length<2||TypeKey(pars[0].ParameterType)!="InputSystem.InputAction"||pars[1].ParameterType!=typeof(string)))
                 throw new NotSupportedException("Use a string control path or composite on an InputAction.");
             if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&(pars.Length!=1||pars[0].ParameterType!=typeof(string)))

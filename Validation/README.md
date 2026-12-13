@@ -4,17 +4,20 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record ten signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record eleven signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 41 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 43 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [Glasswing](simulator/glasswing-trace.json) | Five pairs with simultaneous rays, one hand, two direct pokes, interruption and a poke to restart | Separate Unity Play Mode test including a mouse-to-touch handoff, six offline rates and Lens Studio Simulator |
+| [Touch recording](simulator/touches.json) | 29 updates and 3,980 values, including 105 callback records | Unity Input System 1.14.2, standalone Simulator and portable JS |
+| [Upstream input scripts](simulator/touchlab.json) | 18 contacts, legacy and raw device markers, 293 offline assertions, reused controls and idle timeout | Five byte-verified scripts on original test objects. Excludes full upstream projects |
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
-| [Editor policy](edit-mode.json) | 29 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json) and [Dusk Rally](simulator/kit-rally.json) from three local tarballs in a separate project. Verified all five signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all ten scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Editor policy](edit-mode.json) | 39 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json) and [Glasswing](simulator/kit-wing.json) from three local tarballs in a separate project. Verified all six signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all eleven scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -45,7 +48,8 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Folded mesh](simulator/confetti.json) | 1,728 coordinates, 432 motion values, 106 ring positions and a collision callback | Selected plane and world hits |
 | [Runtime emitter](simulator/flight.json) | 96 paths and 1,632 values | Creates the emitter in C#, reads back velocity and sprite sheet UVs |
 | [XRI vignette](simulator/comfort.json) | 72 captured frames of overlap, interruption, unscaled time and release | Replays Unity’s elapsed intervals and reads the Simulator aperture |
-| [Live materials and graphics](live-material.json) | 20 native acknowledgements including the initial state, 16 frame updates and three asset refreshes | Unity Play Mode and Lens Studio Simulator over loopback |
+| [Live Glasswing](live-wing.json) | 28 acknowledgements. Native Simulator checked both lights after each matched gesture. Five pairs, lost tracking, restart and no extra snapshot during the flight | Unity Play Mode with a matched 16:10 camera and synthetic input over loopback |
+| [Live materials and graphics](live-material.json) | 27 native acknowledgements including the initial state, 16 frame updates, three asset refreshes and seven multi-touch steps | Unity Play Mode and Lens Studio Simulator over loopback |
 | [Geometry](geometry.json) | 1,440 rays and 1,048 contact comparisons, no classification disagreements | Sampled supported shapes. Full dynamics can diverge. |
 | [Animation](animation.json) | 200 frames, including 40 blend frames, no state differences | Selected controller, parameters and tracks |
 | [Skin](skinning.json) | 8,925 vertex comparisons over 25 poses, maximum error below 0.000006 world units | One six-joint fixture compared with BakeMesh |
@@ -188,7 +192,17 @@ An earlier standard Preview run missed the hold effect. Six subsequent diagnosti
 
 The private imports were compared with the downloaded Asset Store archives using [verify-sample-import.py](../tools/verify-sample-import.py). The comparisons matched 449 of 453 and 949 of 959 asset payloads, including all inspected scripts, scenes and prefabs. Unity changed 12 materials and two URP settings across the two imports. The Gem Hunter Match test copy also required a Level1 build settings reference repair. No third-party project content is included in the SDK.
 
+## Repeat the touch checks
+
+Run the Unity Play Mode suite in Playground. `TouchChecks` records the Unity control, Enhanced Touch and action states under `Builds/Tests/touch-reference.json`. `GlasswingChecks` uses a real virtual mouse and touchscreen and loads the editable scene additively. Run [TouchTrials.cs](Editor/TouchTrials.cs) in the Editor scripting context to export the comparison Lens. Its [extension](Interop/TouchTrace.js) runs the synthetic schedule and stops on a mismatch. For the portable checks, run `node --test tests/touches.test.mjs tests/glasswing.test.mjs`.
+
+For live play, run [LiveWingTrials.cs](Editor/LiveWingTrials.cs) in an idle batch Editor. Open the private host on loopback, start a Lens Studio Simulator capture and run only `PolySpecs.Measurements.LiveWingChecks` in Play Mode. The [test extension](Interop/LiveWingTrace.js) checks the visual reply from the Editor. Pass the Simulator JSON to `node tools/verify-live-wing.mjs`, then stop the session and close the Simulator. Keep the host and logs private.
+
+For the separate private script lab, see [the staging tool](../tools/touch-lab.py) and [the isolated scene builder](Editor/UpstreamTouchTrials.cs). The inputs come from the pinned InputSystem and Unity-Atrio-Demo sources. Keep the resulting project and package local. Only the [aggregate test log](simulator/touchlab.json) goes into the SDK repository.
+
 ## Third-party trials
+
+Use [Inspect API usage](../Manual/Usage.md) to read the [Roslyn survey](usage.json) and reproduce the source selection. A resolved member name does not certify its overload or any project’s playability.
 
 1. Review each upstream license and pin. `python3 tools/upstream.py Pico-Developer/Unity-Spatial-Samples-ForProjectSwan` fetches one sparse pinned source. Omit the repository argument for the full set. `python3 tools/survey.py` inventories the checkouts.
 2. Use `python3 tools/fixtures.py` for filtered, numeric data. Keep the resulting sandbox outside packages. The Editor probes `VerifyPrimitives.cs` and `VerifyScenes.cs` run in a separate disposable project under `.work/SampleLab` with the PolySpecs packages installed. See their guards for input requirements. Run `node tools/matrix.mjs` on the results.

@@ -215,7 +215,31 @@ assert.equal(effects.packageSha256,json('/reports/gem-swipe.json').packageSha256
 assert(effects.runs.length>=12&&effects.runs.length===effects.cycles*2);
 assert(effects.runs.every(r=>r.holdFrames>0&&r.refractionFrames>0));
 const delta=json('/reports/live-material.json');
-assert.equal(delta.acknowledged,20);assert.equal(delta.steps.length,20);
+assert.equal(delta.acknowledged,27);assert.equal(delta.steps.length,27);
+assert.deepEqual([delta.contactDown,delta.contactMove,delta.contactUp,delta.contactCanceled],[4,1,1,3]);
+assert(get('/touch/index.html').includes('data-touch-view'));
+assert(get('/usage/index.html').includes('data-usage-view'));
+const contacts=json('/reports/touch-reference.json');
+assert.equal(contacts.frames.length,29);
+assert.equal(contacts.frames.reduce((sum,f)=>sum+f.actions.length,0),105);
+const touchFields=['active','fingers','controls','changes','actions'];
+assert.equal(contacts.frames.flatMap(f=>touchFields.flatMap(k=>f[k])).reduce((count,row)=>count+row.values.length,0),3980);
+for(const [name,marker] of [['touches','3980 Unity values PASS'],['touchlab','marker reuse and canvas timeout PASS'],
+    ['glasswing-trace','five blooms and reset PASS'],['kit-wing','60 frames |']]){
+    const report=json('/reports/'+name+'.json');
+    assert(report.signatureVerified&&!report.errors&&report.checkpoints.some(line=>line.includes(marker)));
+}
+const liveWing=json('/reports/live-wing.json');
+assert(liveWing.signatureVerified&&liveWing.restarted&&!liveWing.errors);
+assert.equal(liveWing.score,5);assert.equal(liveWing.unexpectedSnapshots,0);
+assert.equal(liveWing.acknowledged,28);
+assert.equal(liveWing.trace.filter(name=>name==='positions').length,5);
+const usage=json('/reports/usage.json');
+assert.equal(usage.format,1);assert.equal(usage.samples.length,41);
+assert.equal(usage.samples.reduce((sum,s)=>sum+s.files,0),4222);
+assert.equal(usage.samples.reduce((sum,s)=>sum+s.errors,0),1808);
+assert.equal(usage.members.length,3536);
+for(const [,slug] of json('/reports/catalog.json'))assert(routes.get('/bindings/').has(slug),slug);
 assert.equal(delta.unnecessaryRestarts,0);
 const board=json('/reports/board.json');
 assert.equal(board.rates.length,5);
@@ -255,6 +279,22 @@ for(const key of ['lights','normals','shadows']){
     assert.ok(report.meanAbsoluteChannelError<2&&report.maxChannelError<=6);
 }
 const kit=json('/downloads/packages.json');
+const starter=json('/reports/starter.json');
+for(const key of ['file','bytes','sha256'])assert.equal(starter[key],kit.starter[key],'Tested starter '+key);
+assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).sort());
+assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
+assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
+assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
+for(const name of ['starter','install','beacon','hands','port','rally','wing']){
+    const report=json('/reports/kit-'+name+'.json');
+    assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
+    assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);
+}
+for(const mode of ['play-mode','edit-mode']){
+    const rows=json('/reports/'+mode+'.json').checks;
+    assert(rows.length&&rows.every(row=>row.result==='Passed'));
+    assert.equal(new Set(rows.map(row=>row.name)).size,rows.length);
+}
 const verified=new Set();
 for(const line of get('/downloads/SHA256SUMS.txt').trim().split('\n')){
     const [digest,path]=line.split(/\s+/);

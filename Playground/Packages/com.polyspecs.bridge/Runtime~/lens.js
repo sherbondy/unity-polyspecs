@@ -1,3 +1,35 @@
+// IDs supplied by Lens can be sparse and can be reused immediately after up.
+// Only the first contact owns compatibility mouse and pointer callbacks.
+// A remaining finger must never take over the previous finger's drag.
+function polyTouchRouter(dispatch){
+    const active=new Map();
+    function routeTouch(e,phase){
+        const id=typeof e.getTouchId==='function'?e.getTouchId():0;
+        if(!Number.isFinite(id))return;
+        let slot=active.get(id);
+        const pos=e.getTouchPosition();
+        if(phase===1){
+            if(slot!==undefined||active.size>=10||!pos||!Number.isFinite(pos.x+pos.y))return;
+            slot=0;
+            if(active.size){
+                const used=new Set(active.values());
+                slot=3;
+                while(used.has(slot))slot++;
+            }
+            active.set(id,slot);
+        }else if(slot===undefined)return;
+        const invalid=!pos||!Number.isFinite(pos.x+pos.y);
+        const canceled=invalid||phase===3&&typeof e.isCancelled==='function'&&e.isCancelled();
+        if(canceled||phase===3)active.delete(id);
+        dispatch(invalid?{x:0,y:0}:pos,phase!==3&&!canceled,slot,canceled);
+    }
+    function reset(){
+        for(const slot of active.values())dispatch({x:0,y:0},false,slot,true);
+        active.clear();
+    }
+    return {receive:routeTouch,reset};
+}
+
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
 function polyHost(config,library,tracks,extension,handAssets) {
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
@@ -889,6 +921,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         t.setLocalPosition(xyz(position));t.setLocalRotation(rot(view));t.setLocalScale(new vec3(doc.scale,doc.scale,doc.scale));
     }
     function mount(doc,program) {
+        if(world)touchStream.reset();
         // A new snapshot replaces objects without recentering an anchored board.
         const preserve=stage&&!isNull(stage)&&world&&world.doc.name===doc.name;
         const previous=preserve&&stage.getTransform();
@@ -954,15 +987,30 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         if(bridge)bridge.spatial(data);
         else if(world.spatial)world.spatial.update(data);
-        else world.pointer(data.x,data.y,data.held,data.id);
+        else {
+            if(data.cancel)world.contacts?.end(0);
+            world.pointer(data.x,data.y,data.held,data.id);
+        }
     }
     function surface(hit){
         if(bridge)bridge.surface(hit);
         else if(world&&world.spatial)world.spatial.surface(hit);
     }
     const tracking=handAssets?polyTracking(M,handAssets,scene,camera,()=>display?.active()?stage.getTransform():root&&root.getTransform(),submit,surface,log):null;
-    function point(pos,pressed){
-        lastPoint=pos;
+    function additional(slot,x,y,held,cancel){
+        if(bridge)bridge.contact(slot,x,y,held,cancel);
+        else if(world?.contacts){
+            if(cancel)world.contacts.end(slot);
+            else world.contacts.sample(slot,x,y,held);
+        }
+    }
+    function point(pos,pressed,slot=0,canceled=false){
+        if(canceled){
+            if(slot)additional(slot,0,0,false,true);
+            else submit({slot:0,x:lastPoint.x,y:1-lastPoint.y,held:false,id:0,cancel:true});
+            return;
+        }
+        if(!slot)lastPoint=pos;
         const x=pos.x,y=1-pos.y;
         let id=0,ray=null;
         if(world) {
@@ -972,6 +1020,11 @@ function polyHost(config,library,tracks,extension,handAssets) {
             const end=un(matrix.multiplyPoint(camera.screenSpaceToWorldSpace(screen,100)));
             const direction=unit(sub(end,origin));
             ray=ar(origin).concat(ar(direction));
+            if(slot){
+                const hit=display?.active()?display.map(ray):{x,y};
+                additional(slot,hit?.x||0,hit?.y||0,pressed&&!!hit,!hit);
+                return;
+            }
             if(display?.active()){submit({slot:0,x,y,held:pressed,id,mode:0,strength:+pressed,ray});return}
             if(world.ui)world.ui.ray({origin,direction});
             const hit=world.physics.raycast({origin,direction});
@@ -989,9 +1042,20 @@ function polyHost(config,library,tracks,extension,handAssets) {
         else if(world)world.pointer(x,y,pressed,id);
     }
     function event(name,handle){script.createEvent(name).bind(handle)}
-    event('TouchStartEvent',e=>point(e.getTouchPosition(),true));
-    event('TouchMoveEvent',e=>point(e.getTouchPosition(),true));
-    event('TouchEndEvent',e=>point(e.getTouchPosition(),false));
+    const touchStream=polyTouchRouter(point);
+    // Optional extensions can inject a normalized camera contact. Keep
+    // synthetic IDs disjoint from the native TouchEvent ID space.
+    function touch(id,x,y,phase){
+        if(!world||!Number.isInteger(id)||id<0||id>2147483647||
+            !Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1||
+            !['down','move','up','cancel'].includes(phase))return false;
+        touchStream.receive({getTouchId:()=>id+4294967296,getTouchPosition:()=>({x,y:1-y}),
+            isCancelled:()=>phase==='cancel'},phase==='down'?1:phase==='move'?2:3);
+        return true;
+    }
+    event('TouchStartEvent',e=>touchStream.receive(e,1));
+    event('TouchMoveEvent',e=>touchStream.receive(e,2));
+    event('TouchEndEvent',e=>touchStream.receive(e,3));
     try {
         const gesture=require('LensStudio:GestureModule');
         for(const hand of [GestureModule.HandType.Left,GestureModule.HandType.Right]){
@@ -1009,7 +1073,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             gesture.getPinchUpEvent(hand).add(()=>{pinched=false;if(detailed())tracking.pinch(side,false);else point(targeting||lastPoint,false)});
         }
     }catch(error){log('Pinch provider unavailable. Touch enabled. '+error)}
-    event('OnPauseEvent',()=>{if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
+    event('OnPauseEvent',()=>{touchStream.reset();if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
     event('OnResumeEvent',()=>{if(pad)pad.pause(false);if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
         disposed=true;if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
@@ -1049,7 +1113,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
                 // Local export extensions can replay a test through the same
                 // physical pointer projection as tracked hands, after tracking.
                 if(pad)pad.tick(world.actions);
-                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries,comfort?.mesh());
+                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries,comfort?.mesh(),display?.output());
                 world.tick(getDeltaTime());
                 if(reset){reset=false;mount(config.data,config.program)}
                 if(++frames===60)log('60 frames | '+world.nodes.length+' objects');
@@ -1082,7 +1146,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
-        global.PolySpecs={receive,submit,surface,setController:(side,state)=>world?.actions?.setController(side,state),
+        global.PolySpecs={receive,submit,surface,touch,setController:(side,state)=>world?.actions?.setController(side,state),
             setMouse:state=>world?.actions?.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }

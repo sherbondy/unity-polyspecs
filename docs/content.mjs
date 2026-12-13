@@ -10,6 +10,16 @@ export const samples = [
         api:['SpecsInteractor','SpecsPointerVisual','SpecsGesture','SpecsFocus'],related:'/hands/',caption:'An active pointer over the 3D Show paths control.'
     },
     {
+        slug:'glasswing',type:'Glasswing',name:'Glasswing',area:'2D',accent:'#91deb9',
+        summary:'Guide two wing lights to five pairs of flowers by moonlight.',
+        focus:'Enhanced Touch, rays and direct touch',unity:'wing-unity.png',lens:'wing-start.jpg',extra:'wing-win.jpg',
+        intro:'Each light follows one contact. Use two hands together or park one light at a time. The same Unity scene accepts desktop mouse drags, tracked pinches and direct pokes.',
+        steps:['Drag the mint light to its flower. Release near the center to leave it in place.','Match the coral side. Keep both lights inside their rings until one of the five stars lights up.','On the next pair, pinch with both hands. Move just one hand. The other light should stay put.','Touch the panel with both index tips and slide them to the next flowers. Try pulling out of tracking during a drag. That light should return to its starting point.','After the fifth pair, press Again. You can also start over at any point with Reset.'],
+        experiment:'Set Allow Poke off on the camera’s PolyScreen and rebuild. Fingertips can still hover, and far pinches still control both lights. Switch it back on to compare near and far interaction.',
+        code:'Update reads Touch.activeTouches. Follow keeps the touch ID that started each drag until it ends or is canceled. NewFlight clears the captures and restores the first pair of flowers.',
+        api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
+    },
+    {
         slug:'hand-lab',type:'HandLab',name:'Hand Lab',area:'Interaction',accent:'#70ecc5',
         summary:'Inspect two articulated hand meshes and poke a world-space Canvas.',
         focus:'XR Hands, native poke and uGUI',unity:'unity-hand-lab.png',lens:'handlab-start.jpg',extra:'hand-lab-mesh.png',caption:'Two synthetic poses rendered by Lens Studio. The left hand is open and the right hand is making a fist.',
@@ -105,8 +115,8 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
-    ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/validation/','Validation results'],['/security/','Development security']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];
 export const guideList=guideGroups.flatMap(([,items])=>items);

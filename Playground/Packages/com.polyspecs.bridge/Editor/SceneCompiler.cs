@@ -220,6 +220,7 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesInput||inputs.data.Count>0||data["readers"]!=null){
                     data["input"]=inputs.data;
+                    if(scripts.UsesTouches||inputs.touches)data["touches"]=true;
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
@@ -265,11 +266,6 @@ namespace PolySpecs.Editor
             if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
             if(data["slices"]!=null)assets.SpriteRects();
             if(data["toolkit"]!=null)assets.PanelSprites();
-            if(data["hasDisplay"]!=null){
-                if(options.screenDistance>0)data["screenDistance"]=options.screenDistance*100;
-                if(options.screenWidth>0)data["screenWidth"]=options.screenWidth*100;
-                if(!options.screenPoke)data["screenPoke"]=false;
-            }
             if(Standalone&&data["hasDisplay"]!=null)
             {
                 bool axes=(program.Contains("\"GetAxis\"")||program.Contains("\"GetAxisRaw\""))&&
@@ -383,6 +379,12 @@ namespace PolySpecs.Editor
                 var rect=Measured(rtSource);
                 n["rect"]=new JArray(rect.rect.xMin,rect.rect.yMin,rect.rect.width,rect.rect.height);
                 if(rect!=rtSource)n["p"]=V(rect.localPosition);
+            }
+            if(go.TryGetComponent<PolyScreen>(out var panel)&&panel.isActiveAndEnabled&&!templates.Contains(t))
+            {
+                var selected=sceneCameras.TryGetValue(go.scene,out var primary)?primary:camera;
+                if(!selected||selected.gameObject!=go)
+                    report.Error("PS001",path,"Place PolyScreen on the scene's active main camera. Check the MainCamera tag, target texture and camera depth.");
             }
             if(go.TryGetComponent<Canvas>(out var canvas)&&canvas.isRootCanvas&&canvas.renderMode!=RenderMode.WorldSpace)
             {
@@ -571,7 +573,7 @@ namespace PolySpecs.Editor
                 // Preserve authored button subclasses (including their own
                 // EventSystem overrides). The uGUI layer owns the base state.
                 var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
-                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyIgnore||
+                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyScreen||c is PolyIgnore||
                     c is UnityEngine.EventSystems.UIBehaviour&&!customButton||c is TMP_Text)continue;
                 var assembly=type.Assembly.GetName().Name;
                 if(assembly.StartsWith("Unity.RenderPipelines.")||assembly=="Unity.TextMeshPro")continue;

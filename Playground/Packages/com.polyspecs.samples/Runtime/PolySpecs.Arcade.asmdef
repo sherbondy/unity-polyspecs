@@ -1,1 +1,1 @@
-{"name":"PolySpecs.Arcade","references":["PolySpecs","UnityEngine.UI","PolySpecs.XR","PolySpecs.XR.Visuals","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","Unity.XR.CoreUtils"]}
+{"name":"PolySpecs.Arcade","references":["PolySpecs","UnityEngine.UI","Unity.InputSystem","PolySpecs.XR","PolySpecs.XR.Visuals","Unity.XR.Interaction.Toolkit","Unity.XR.Hands","Unity.XR.CoreUtils"]}

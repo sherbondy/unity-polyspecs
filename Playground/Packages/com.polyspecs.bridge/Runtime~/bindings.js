@@ -22,6 +22,13 @@ function polyBindings(M,S) {
         }
         return two?v2():v();
     }
+    function tupleText(x,fmt,type){
+        const integral=type==='Color32'||type?.endsWith('Int');
+        const decimals=type==='Color'?3:type==='Quaternion'?5:2;
+        const digits=typeof fmt==='string'&&/^f[0-9]{1,2}$/i.test(fmt)?Number(fmt.slice(1)):decimals;
+        const prefix=type==='Color'||type==='Color32'?'RGBA(':'(';
+        return prefix+ar(x).map(n=>integral?String(n):n.toFixed(digits)).join(', ')+')';
+    }
     function format(x,f) {
         if(x===null||x===undefined)return '';
         if(typeof x==='number'&&typeof f==='string'&&f){
@@ -30,6 +37,9 @@ function polyBindings(M,S) {
             if(/^0\.0+$/.test(f))return x.toFixed(f.length-2);
         }
         if(x.$node)return x.$node.name;
+        if(typeof x.x==='number'&&typeof x.y==='number'&&x.width===undefined)
+            return tupleText(x,f,x.$type);
+        if(typeof x.r==='number'&&typeof x.a==='number')return tupleText(x,f,'Color');
         return String(x);
     }
     function fmt(template,args){
@@ -551,6 +561,8 @@ function polyBindings(M,S) {
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
+        if(name==='ToString'&&/^(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?)$/.test(type))
+            return tupleText(x,a,type);
         if(type==='Assertions.Assert'){
             const ok=name==='IsTrue'?!!a:name==='IsFalse'?!a:name==='IsNull'?!isAlive(a):!!isAlive(a);
             if(!ok)throw S.exception(b||'Unity assertion '+name+' failed');
@@ -949,7 +961,16 @@ function polyBindings(M,S) {
             if(name==='Receive')return S.receive(a,b);
             return S.inbox[a]===undefined?b:S.inbox[a];
         }
+        if(type==='Touch'){
+            const key=name.slice(4);
+            if(name.startsWith('set_')){x[key]=copy(a);return}
+            return copy(x[key]??0);
+        }
         if(type==='Input'){
+            if(S.contacts){
+                if(/touch/i.test(name))return S.contacts.input(name,a);
+                if(!S.contacts.simulateMouse&&name.startsWith('GetMouseButton'))return 0;
+            }
             if(name==='get_mousePosition')return v(input.point.x*width,input.point.y*Math.round(width/(doc.aspect||1.5)));
             if(S.panel&&doc.display){
                 if(name==='GetAxis'||name==='GetAxisRaw')return a==='Horizontal'?S.panel.axis.x:a==='Vertical'?S.panel.axis.y:0;

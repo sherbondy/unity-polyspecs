@@ -29,6 +29,7 @@ function polyLive(config,mount,log,send) {
         }
         localHands=null;dirty=false;pending=null;state=null;
         point=null;previous=false;held.fill(false);frames.fill(null);
+        contactMoves.clear();contactHeld.clear();
     }
     function resync(){detach();status('Resyncing');transmit({t:'resync'})}
     function apply(message){
@@ -51,6 +52,7 @@ function polyLive(config,mount,log,send) {
                 const doc=JSON.parse(pending.parts.join(''));
                 if(doc.types||doc.init||doc.symbols||!Array.isArray(doc.nodes)||doc.nodes.some(n=>n.scripts||n.clip))throw Error('Unexpected executable scene data');
                 epoch=pending.epoch;sequence=0;pending=null;
+                contactMoves.clear();contactHeld.clear();
                 state=mount(doc,[]);dirty=true;
                 localHands=polyLiveHands(M,state);
                 if(report)transmit({t:'mounted',e:epoch});
@@ -178,6 +180,23 @@ function polyLive(config,mount,log,send) {
             };
         }catch(e){log('Connection failed '+e);offline(socket)}
     }
+    // The Unity host opts in per snapshot. Keep all fingers from one
+    // Lens together. Moves share one packet per preview tick. Never merge
+    // a down/up edge into the following move or into a reused finger.
+    const contactMoves=new Map(),contactHeld=new Set();
+    function flushContacts(){
+        if(!contactMoves.size)return;
+        transmit({t:'touches',e:epoch,rows:Array.from(contactMoves.values())});
+        contactMoves.clear();
+    }
+    function contact(slot,x,y,held,cancel=false,pressure=1){
+        if(!state?.doc?.remoteTouches||pending)return;
+        const before=contactHeld.has(slot),down=!!held&&!cancel;
+        if(!before&&!down)return;
+        if(down)contactHeld.add(slot);else contactHeld.delete(slot);
+        contactMoves.set(slot,[slot,cancel?0:x,cancel?0:y,down,down?pressure:0,!!cancel]);
+        if(before!==down)flushContacts();
+    }
     let previous=false,point=null;
     const frames=[null,null,null],held=[false,false,false];
     // Preserve full-precision data for drawing. On the wire, trim decimal
@@ -190,15 +209,26 @@ function polyLive(config,mount,log,send) {
     }
     connect();
     return {
+        contact,
         pointer(x,y,held,id){
+            contact(0,x,y,held);
             if(!state)return;
             point={t:'input',x,y,held,id};
             if(previous!==held){transmit(point);point=null;previous=held}
         },
         spatial(data){
             if(!state)return;
+            if(state.doc.display&&!data.cancel&&data.ray){
+                // Panel projection replaces the stage ray with a ray from
+                // the Unity camera. Its pose and any tracked skeleton would
+                // otherwise refer to different spaces. Send aim alone and
+                // still satisfy the same relay contract as a spatial Lens.
+                const rotation=M.ar(M.look(M.vec(data.ray.slice(3))));
+                data={...data,rotation,mask:0,estimated:0,joints:[]};
+            }
             if(localHands)localHands.input(data);
             const slot=data.slot;
+            contact(slot,data.x,data.y,data.held,data.cancel,slot?data.strength:1);
             data.t='spatial';
             if(data.mask===0)data.joints=[];
             if(data.cancel||held[slot]!==data.held){sendHand(data);frames[slot]=null;held[slot]=!!data.held}
@@ -216,6 +246,7 @@ function polyLive(config,mount,log,send) {
             elapsed+=dt;
             if(!socket&&!closed&&(retry-=dt)<=0)connect();
             if(elapsed>=1/30){
+                flushContacts();
                 if(point){transmit(point);point=null}
                 for(let i=0;i<3;i++)if(frames[i]){sendHand(frames[i]);frames[i]=null}
                 elapsed%=1/30;

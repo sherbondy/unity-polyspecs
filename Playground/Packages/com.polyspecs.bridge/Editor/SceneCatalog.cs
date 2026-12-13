@@ -77,6 +77,8 @@ namespace PolySpecs.Editor
             float fallback=source?source.aspect:1.5f;
             if(spatial||source&&(!source.orthographic||source.targetTexture))return fallback;
             if(options.displayAspect>0)return options.displayAspect;
+            if(source&&source.TryGetComponent<PolyScreen>(out var panel)&&panel.isActiveAndEnabled&&
+               float.IsFinite(panel.aspectRatio)&&panel.aspectRatio>=.1f&&panel.aspectRatio<=10)return panel.aspectRatio;
             // Batch Editor cameras inherit a placeholder Game view. Preserve an
             // explicit camera ratio, otherwise use the project's player shape.
             var view=Screen.width/(float)Mathf.Max(1,Screen.height);
@@ -100,6 +102,17 @@ namespace PolySpecs.Editor
             if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
                 report.Error("PS005",volume.name,"Choose positive physical scale and 15–120 simulation ticks per second.");
             if(!camera)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
+            var panel=camera?camera.GetComponent<PolyScreen>():null;
+            if(panel&&!panel.isActiveAndEnabled)panel=null;
+            if(panel){
+                if(volume||!camera.orthographic||camera.targetTexture)
+                    report.Error("PS001",camera.name,"Use PolyScreen on the main orthographic camera without PolyVolume or a target texture.");
+                if(!float.IsFinite(panel.aspectRatio)||panel.aspectRatio<.1f||panel.aspectRatio>10)
+                    report.Error("PS311",camera.name,"PolyScreen aspect ratio must be in the range 0.1–10.");
+                if(!float.IsFinite(panel.widthMeters)||panel.widthMeters<.1f||panel.widthMeters>3||
+                   !float.IsFinite(panel.distanceMeters)||panel.distanceMeters<.25f||panel.distanceMeters>5)
+                    report.Error("PS314",camera.name,"Use a distance from 0.25 to 5 m and a width from 0.1 to 3 m on PolyScreen.");
+            }
             bool align=camera&&(!volume||volume.alignCamera);
             float scale=volume?volume.centimetersPerUnit:100;
             var origin=align?camera.transform.position:new Vector3(0,0,-200/scale);
@@ -112,7 +125,13 @@ namespace PolySpecs.Editor
                     entry["display"]=true;
                     data["hasDisplay"]=true;
                     if(data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
-                    report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyVolume to place objects directly in the room.");
+                    float distance=options.screenDistance>0?options.screenDistance:panel?panel.distanceMeters:0;
+                    float width=options.screenWidth>0?options.screenWidth:panel?panel.widthMeters:0;
+                    if(distance>0&&float.IsFinite(distance))entry["screenDistance"]=distance*100;
+                    if(width>0&&float.IsFinite(width))entry["screenWidth"]=width*100;
+                    if(!options.screenPoke||panel&&!panel.allowPoke)entry["screenPoke"]=false;
+                    if(panel&&panel.pointerOnly&&options.screenControls==ScreenControls.Adaptive)entry["pointerOnly"]=true;
+                    if(!panel)report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyScreen to author its size or PolyVolume for room placement.");
                 }else{
                     float target=Mathf.Max(.01f,camera.orthographicSize)*3;
                     origin=camera.transform.position+camera.transform.forward*(Mathf.Abs(Vector3.Dot(camera.transform.forward,-camera.transform.position))-target);
@@ -153,7 +172,7 @@ namespace PolySpecs.Editor
                 if(!sceneIndices.TryGetValue(scene,out var index))continue;
                 var entry=new JObject{{"index",index},{"path",scene.path}};
                 if(scene==first){
-                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display"})
+                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display","screenDistance","screenWidth","screenPoke","pointerOnly"})
                         if(data[key]!=null)entry[key]=data[key];
                 }else{
                     var volumes=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PolyVolume>())

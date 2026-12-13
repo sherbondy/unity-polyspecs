@@ -45,6 +45,7 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
 | [Input System](Input.md) | Partial | Selected serialized and runtime actions, composites, fallbacks, processors, press, tap and hold interactions. Multiple changes in a frame can collapse. Rebinding UI, custom devices and exact timing need separate tests. |
+| [Multi-touch](Touch.md) | Partial | Legacy touch reads, raw touchscreen, selected wildcard actions, Enhanced Touch polling, history and finger callbacks. Camera panels accept two hands. No measured pressure, multiple displays or stylus input. |
 | [Controllers and gaze](Input.md) | Partial | Hand aliases, injected axes, gamepad states, head pose fallback, optional gaze and spatial mouse poses. No automatic eye tracker. Bluetooth and rumble are experimental and unverified on hardware. |
 | [XRI rays and grabs](Input.md) | Partial | Straight, projectile and Bézier paths, snap volumes, directional controls, selected grab transformers and stabilized visuals. Verify curved paths against narrow colliders. Custom filters, momentum and exact PhysX behavior are outside these tests. |
 | AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems are not drop-in. |
@@ -71,7 +72,9 @@ The portable locomotion path covers selected teleportation, continuous movement,
 
 ## Original sample projects
 
-All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.13.0. HandVisualizer had no warnings. The other fourteen scenes had one or more warnings. Across the same 15 scenes, total warnings fell from 436 in 0.10 to 335 in 0.11, 300 in 0.12 and 297 in 0.13. This count includes repeated [missing debug listeners](Rig.md#read-missing-listener-warnings). All six XR sample scenes passed without PS407. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
+[Explore API usage](Usage.md) in the pinned samples. The source collector finds method names and accessors in 4,222 scripts, including scripts with unresolved dependencies. Check the concrete runtime results below before drawing conclusions from a name match.
+
+All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.14.0. HandVisualizer had no warnings. The other fourteen scenes had one or more warnings. Across the same 15 scenes, total warnings fell from 436 in 0.10 to 335 in 0.11, 300 in 0.12 and 297 in both 0.13 and 0.14. This count includes repeated [missing debug listeners](Rig.md#read-missing-listener-warnings). All six XR sample scenes passed without PS407. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
 
 ## Budget and verification
 

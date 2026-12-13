@@ -122,6 +122,73 @@ namespace PolySpecs.Checks.Editor
             if(issue!=null)Assert.IsTrue(report.issues.Any(i=>i.code==issue));
         }
 
+        [TestCase(false,true,true,true)]
+        [TestCase(false,false,true,false)]
+        [TestCase(false,true,false,false)]
+        [TestCase(true,true,true,true)]
+        public void ResolvesAuthoredScreenAndBuildOverrides(bool force,bool buildPoke,bool scenePoke,bool expected)
+        {
+            var root=new GameObject("Test game screen",typeof(Camera),typeof(PolyScreen));
+            try
+            {
+                root.tag="MainCamera";
+                root.GetComponent<Camera>().depth=12;
+                var panel=root.GetComponent<PolyScreen>();
+                root.GetComponent<Camera>().orthographic=true;
+                panel.aspectRatio=1.6f;panel.distanceMeters=.56f;panel.widthMeters=.46f;
+                panel.allowPoke=scenePoke;
+                var profile=new BuildOptions{screenPoke=buildPoke,includeAudio=false};
+                if(force){
+                    profile.screenDistance=.73f;profile.screenWidth=.52f;profile.displayAspect=1.4f;
+                    profile.screenControls=ScreenControls.Movement;
+                }
+                var report=new BuildReport();
+                var compiler=new SceneCompiler(profile,report);
+                compiler.Capture();
+                Assert.IsFalse(report.Failed,report.ToJson());
+                Assert.IsFalse(report.issues.Any(i=>i.code=="PS003"));
+                var doc=compiler.data;
+                Assert.That((bool)doc["display"]);
+                Assert.That((float)doc["aspect"],Is.EqualTo(force?1.4f:1.6f).Within(.001f));
+                Assert.That((float)doc["screenDistance"],Is.EqualTo(force?73:56).Within(.001f));
+                Assert.That((float)doc["screenWidth"],Is.EqualTo(force?52:46).Within(.001f));
+                Assert.AreEqual(expected,(bool?)doc["screenPoke"]??true);
+                Assert.AreEqual(!force,(bool?)doc["pointerOnly"]??false);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
+        [TestCase("perspective","PS001")]
+        [TestCase("volume","PS001")]
+        [TestCase("secondary","PS001")]
+        [TestCase("aspect","PS311")]
+        [TestCase("distance","PS314")]
+        [TestCase("width","PS314")]
+        public void ValidatesSceneScreen(string conflict,string expected)
+        {
+            var root=new GameObject("Invalid screen",typeof(Camera),typeof(PolyScreen));
+            try
+            {
+                root.tag="MainCamera";
+                root.GetComponent<Camera>().depth=12;
+                var panel=root.GetComponent<PolyScreen>();
+                root.GetComponent<Camera>().orthographic=conflict!="perspective";
+                if(conflict=="volume")root.AddComponent<PolyVolume>();
+                if(conflict=="secondary"){
+                    var other=new GameObject("Main",typeof(Camera)){tag="MainCamera"};
+                    other.transform.SetParent(root.transform);
+                    other.GetComponent<Camera>().depth=16;
+                }
+                if(conflict=="aspect")panel.aspectRatio=float.PositiveInfinity;
+                if(conflict=="width")panel.widthMeters=3.01f;
+                if(conflict=="distance")panel.distanceMeters=.22f;
+                var report=LensBuild.Analyze(new BuildOptions{includeAudio=false});
+                Assert.IsTrue(report.Failed,report.ToJson());
+                Assert.IsTrue(report.issues.Any(i=>i.code==expected),report.ToJson());
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [TestCase(RigidbodyConstraints.FreezePositionZ,true,false)]
         [TestCase(RigidbodyConstraints.FreezeRotationX,true,true)]
         [TestCase(RigidbodyConstraints.FreezeRotationX,false,false)]
