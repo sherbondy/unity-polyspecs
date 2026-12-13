@@ -11,14 +11,14 @@ function polyQueries2D(M,S){
     const unit=p=>{const d=length(p);return d>1e-10?scale(p,1/d):v2()};
     const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
     const at=(a,b,t)=>point(a,minus(b,a),t);
-    const emptyHit=()=>({normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null});
+    const emptyHit=()=>S.zero('RaycastHit2D');
     const shapeCache=new WeakMap();
     function pieces(b){
         if(shapeCache.has(b))return shapeCache.get(b);
-        const out=[];
+        const out=[],margin=b.source.skin2D??(b.n?skin:P.simulation.defaultContactOffset);
         if(b.tree){
             function visit(t){
-                if(t.parts)for(const p of t.parts)out.push({points:p.points,r:p.kind<2?p.padding:Math.max(skin,p.padding||0)});
+                if(t.parts)for(const p of t.parts)out.push({points:p.points,r:p.kind<2?p.padding:margin+(p.padding||0)});
                 else{visit(t.left);visit(t.right)}
             }
             visit(b.tree);
@@ -26,7 +26,7 @@ function polyQueries2D(M,S){
         else{
             const x=scale(b.axis[0],b.half.x),y=scale(b.axis[1],b.half.y);
             const l=minus(b.center,x),h=point(b.center,x);
-            out.push({points:[minus(l,y),minus(h,y),point(h,y),point(l,y)],r:Math.max(skin,b.source.edge||0)});
+            out.push({points:[minus(l,y),minus(h,y),point(h,y),point(l,y)],r:margin+(b.source.edge||0)});
         }
         shapeCache.set(b,out);return out;
     }
@@ -176,7 +176,7 @@ function polyQueries2D(M,S){
         for(const box of P.all(true,mask(f))){
             const item=box.source.component;
             if(!accepted(item,f))continue;
-            const margin=Math.max(skin,box.source.edge||0);
+            const margin=(box.source.skin2D??skin)+(box.source.edge||0);
             if(box.max.x+margin<x||box.max.y+margin<y||box.min.x-margin>x1||box.min.y-margin>y1)continue;
             let closest=null;
             for(const b of src){
@@ -190,8 +190,8 @@ function polyQueries2D(M,S){
                     const h=sweep(a,target,offset,dir,closest?closest.distance:limit);
                     if(!h||filterName(f,'NormalAngle',h.normal)||slide&&dot(dir,h.normal)>=-1e-8)continue;
                     if(!closest||h.distance<closest.distance){
-                        closest={...h,centroid:point(point(b.center,offset),dir,h.distance),
-                            fraction:limit>0?h.distance/limit:0,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
+                        closest={$type:'RaycastHit2D',$struct:true,...h,centroid:point(point(b.center,offset),dir,h.distance),
+                            fraction:limit===Infinity?h.distance:limit>0?h.distance/limit:0,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
                             transform:S.component(box.owner||box.n,'Transform')};
                     }
                 }
@@ -200,27 +200,63 @@ function polyQueries2D(M,S){
         }
         return found.sort(dir?(a,b)=>a.distance-b.distance:(a,b)=>S.world(a.$node).p.z-S.world(b.$node).p.z);
     }
-    function query(name,args,flags){
+    function intersection(name,args,flags){
+        const ray=args[0],legacy=Array.isArray(args[1]);
+        const buffer=legacy?args[1]:Array.isArray(args[2])?args[2]:null;
+        const limit=args[legacy?2:1]??Infinity,mask=args[buffer?3:2]??-5,hits=[];
+        const o=ray.origin,d=ray.direction,len=Math.hypot(d.x,d.y,d.z);
+        const planar=Math.hypot(d.x,d.y);
+        if(Math.abs(d.z)>1e-10&&len>1e-10&&limit>0){
+            for(const b of P.all(true,mask)){
+                if(b.source.trigger&&S.doc.queriesHitTriggers2D===false)continue;
+                // A 3D ray meets each 2D collider at its actual Z plane.
+                // The centroid and normal describe the projected XY cast.
+                const t=(S.world(b.n).p.z-o.z)/d.z,distance=len*t;
+                if(t<=0||distance>limit+1e-7)continue;
+                const at=v2(o.x+d.x*t,o.y+d.y*t);
+                if(!P.overlapPoint(b.n,b.source,at))continue;
+                const origin=v2(o.x,o.y);
+                const cast=planar>1e-9?P.cast({origin,direction:v2(d.x,d.y)},t*planar+1e-6,
+                    mask,0,true,-Infinity,Infinity,[b],true)[0]:null;
+                hits.push({$struct:true,$type:'RaycastHit2D',point:at,centroid:cast?.point||origin,
+                    normal:cast?.normal||v2(),distance,fraction:limit===Infinity?distance:distance/limit,
+                    collider:b.source.component,rigidbody:S.component(b.owner,'Rigidbody2D'),
+                    transform:S.component(b.owner||b.n,'Transform')});
+            }
+            hits.sort((a,b)=>a.distance-b.distance);
+        }
+        if(buffer)return output(buffer,hits,flags);
+        return name.endsWith('All')?hits:hits[0]||emptyHit();
+    }
+    function query(name,args,flags,scene=false){
+        if(name.startsWith('GetRayIntersection'))return intersection(name,args,flags);
         const overlap=name.startsWith('Overlap'),line=name.startsWith('Linecast'),ray=line||name.startsWith('Raycast');
         const box=name.includes('Box'),cap=name.includes('Capsule'),area=name.includes('Area'),pt=name.includes('Point');
         let p=args[0],i=pt?1:cap?4:box?3:2,size=args[1],rotation=cap?args[3]:box?args[2]:0;
         if(area){p=at(args[0],args[1],.5);size=v2(Math.abs(args[0].x-args[1].x),Math.abs(args[0].y-args[1].y))}
         const direction=overlap?null:line?minus(args[1],p):ray?args[1]:args[i++];
+        // PhysicsScene2D puts distance ahead of filter/buffer. The static
+        // Physics2D overloads place it after them.
+        const early=scene&&!overlap&&!line,reach=early?args[i++]??Infinity:0;
         const custom=args[i]?.$type==='ContactFilter2D';
         const f=custom?args[i++]:null;
         const buffer=Array.isArray(args[i])?args[i++]:null;
-        const distance=overlap?0:line?length(direction):args[i++]??Infinity;
+        const distance=overlap?0:line?length(direction):early?reach:args[i++]??Infinity;
         const check=f||filter(args[i]??-5,args[i+1],args[i+2]);
         let hits=[];
         if(ray){
             hits=P.cast({origin:p,direction},distance,mask(check),check.useTriggers?2:1,true)
                 .filter(h=>accepted(h.collider,check)&&!filterName(check,'NormalAngle',h.normal));
+        }else if(pt){
+            // Point queries exclude the contact margin, including the
+            // ContactFilter2D overload that writes into a supplied buffer.
+            hits=P.overlap(p,0,mask(check),check.useTriggers?2:1,true).filter(c=>accepted(c,check));
         }else{
-            const round=!box&&!area&&!cap,r=pt?0:size;
+            const round=!box&&!area&&!cap,r=size;
             const raw={size:round?v(r*2,r*2,1):v(size.x,size.y,1),center:v(),sphere:round,d2:true};
             if(cap)raw.capsule=args[2]===0?1:0;
             const shape=P.capsule({p:v(p.x,p.y),s:v(1,1,1),q:euler(0,0,rotation)},raw);
-            if(!round||r>0||pt)hits=scan([shape],v2(),direction,distance,check);
+            if(!round||r>0)hits=scan([shape],v2(),direction,distance,check);
         }
         if(buffer)return output(buffer,hits,flags);
         return name.endsWith('All')?hits:hits[0]||(overlap?null:emptyHit());
@@ -235,7 +271,7 @@ function polyQueries2D(M,S){
             if(!invert&&!matches(pair.a,obj))continue;
             const a=invert?pair.b:pair.a,b=invert?pair.a:pair.b;
             const collider=b.source.component;
-            if(other&&!matches(b,other)||!accepted(collider,k)||!((a.source.capture??-1)&(1<<b.n.layer)))continue;
+            if(other&&!matches(b,other)||!accepted(collider,k)||!P.captured(a,b))continue;
             const sign=invert?-1:1,normal=scale(pair.normal,sign);
             if(filterName(k,'NormalAngle',normal))continue;
             if(name!=='GetContacts')return 1;
@@ -243,7 +279,7 @@ function polyQueries2D(M,S){
             if(a.source.trigger||b.source.trigger)continue;
             for(const hit of pair.contacts||[{point:pair.point,normal:pair.normal}])
                 hits.push({...hit,normal:scale(hit.normal,sign),collider,otherCollider:a.source.component,
-                    enabled:1,relativeVelocity:scale(pair.relative||v2(),sign),
+                    enabled:1,relativeVelocity:scale(hit.relativeVelocity||pair.relative||v2(),sign),
                     rigidbody:S.component(b.owner,'Rigidbody2D'),otherRigidbody:S.component(a.owner,'Rigidbody2D')});
         }
         return name==='GetContacts'?output(args.find(Array.isArray),hits,flags):0;
@@ -329,7 +365,16 @@ function polyQueries2D(M,S){
         result.position=pos;
         return result;
     }
+    function overlapCollider(args,flags){
+        const placed=args[0]?.x!==undefined;
+        const obj=args[placed?2:0],buffer=args.find(Array.isArray);
+        const f=args.find(x=>x?.$type==='ContactFilter2D')||filter(!placed&&Array.isArray(args[1])?args[2]??-1:-1);
+        const src=sources(obj,placed?args[0]:null,placed?args[1]:0);
+        return output(buffer,scan(src,v2(),null,0,f),flags);
+    }
     function handles(type,name,args){
+        if(type==='PhysicsScene2D'||type==='PhysicsSceneExtensions2D'||type==='Physics2D'&&
+            (name==='get_defaultPhysicsScene'||name.startsWith('GetRayIntersection')))return true;
         if(type==='ContactFilter2D'||type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide'))return true;
         if(type!=='Rigidbody2D'&&type!=='Collider2D'&&type!=='Physics2D')return false;
         if(name.startsWith('IsTouching')||name==='Distance'||name==='Cast'||name==='GetContacts'||name==='OverlapCollider'||name==='Overlap')return true;
@@ -341,6 +386,25 @@ function polyQueries2D(M,S){
     }
     function call(type,name,target,args,flags){
         const obj=S.get(target),[a,b,c]=args;
+        if(type==='PhysicsSceneExtensions2D'||type==='Physics2D'&&name==='get_defaultPhysicsScene')
+            return S.zero('PhysicsScene2D');
+        if(type==='PhysicsScene2D'){
+            // Standalone additive scenes share one physics world.
+            switch(name){
+                case 'get_subStepCount':return P.simulation.subStepCount;
+                case 'get_subStepLostTime':return P.simulation.subStepLostTime;
+                case 'ToString':return '(0)';
+                case 'GetHashCode':case 'op_Inequality':return 0;
+                case 'IsValid':case 'op_Equality':return 1;
+                case 'Equals':return +(a?.$type==='PhysicsScene2D');
+                case 'IsEmpty':
+                    for(const n of S.physical)if(S.active(n)&&(n.body?.d2||n.shapes?.some(s=>s.d2&&s.enabled)))return 0;
+                    return 1;
+                case 'Simulate':return P.simulate(a,b);
+                case 'OverlapCollider':return overlapCollider(args,flags);
+                default:return query(name,args,flags,true);
+            }
+        }
         if(type==='ContactFilter2D')return filterCall(obj,name,a,b);
         if(type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide')){
             if(name==='.ctor'){
@@ -359,7 +423,8 @@ function polyQueries2D(M,S){
         if(name==='Distance')return args.length===2?distance(sources(a),sources(b)):
             distance(sources(a,b,c),sources(args[3],args[4],args[5]));
         if(name==='ClosestPoint')return attached(b,name,[a],flags);
-        if(name==='OverlapCollider'||name==='GetContacts'||name.startsWith('IsTouching'))
+        if(name==='OverlapCollider')return overlapCollider(args,flags);
+        if(name==='GetContacts'||name.startsWith('IsTouching'))
             return attached(a,name,args.slice(1),flags);
         return query(name,args,flags);
     }

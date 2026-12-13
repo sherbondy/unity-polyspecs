@@ -42,3 +42,23 @@
     .port-result [data-summary]{font-size:.8125rem}
     .port-result dt,.port-result dd{font-size:.75rem}
 }
+
+.rally-lab{font-size:.86rem}
+.rally-lab [data-course]{width:100%;display:block;background:#12192e;overflow:hidden}
+.rally-lab [data-course] text{font-family:var(--mono);font-weight:500}
+.rally-lab [data-drive]{min-height:2.5rem;padding:.4rem .9rem;font-weight:500;background:var(--text);color:var(--bg);border-radius:.46rem}
+.rally-lab [data-drive]:disabled{opacity:.5}
+.rally-lab [data-drive]:hover{opacity:.85}
+.rally-lab input{min-height:1.75rem}
+.rally-examples{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;border-top:1px solid var(--bound);padding:.8rem 1.25rem}
+.rally-examples button{line-height:2;color:var(--link)}
+.rally-examples [aria-pressed=true]{text-decoration:underline;text-underline-offset:.25rem;color:var(--text)}
+.rally-examples button:hover{text-decoration:underline}
+.rally-lab .port-result dd{font-size:clamp(.7rem,2.55vw,.875rem)}
+@media(max-width:420px){
+    .rally-lab .mapping-top{gap:.4rem}
+    .rally-lab .mapping-ratios,.rally-lab [data-drive]{width:100%}
+    .rally-lab .mapping-ratios button{flex:1}
+    .rally-examples{display:grid;grid-template-columns:1fr 1fr;padding:.65rem .8rem;gap:.25rem}
+    .rally-lab .port-result dl{grid-template-columns:1fr 1fr auto}
+}

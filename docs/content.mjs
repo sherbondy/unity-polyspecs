@@ -20,6 +20,17 @@ export const samples = [
         api:['SpecsHandVisual','SpecsPokeDriver','SpecsUIFeedback','PolyHands','VisualSetup'],related:'/hands/'
     },
     {
+        slug:'dusk-rally',type:'DuskRally',name:'Dusk Rally',area:'Physics',accent:'#59e5c9',
+        summary:'Drive the mountain pass and park on three illuminated strips. Overshoot a stop and you’ll need to reverse.',
+        focus:'WheelJoint2D, contacts and XRI controls',unity:'rally-unity.png',lens:'rally-start.jpg',extra:'rally-win.jpg',
+        intro:'Get the buggy to three checkpoints in order. A tap sets the gear, so your hand is free to aim for Brake. A local record keeps your fastest time.',
+        steps:['Start the scene in Play Mode or run its standalone build in Lens Studio Simulator. Aim a ray at Drive and pinch, or reach forward and press it with an index finger.','When the buggy reaches the lit strip, tap Brake. The strip fills after both wheels touch the road and the body settles. Wait until the stop turns mint.','Drive past the next strip on purpose. Select Reverse, then Brake as the buggy rolls back. Clear all three stops and press Again. Try a fingertip Reset during a run.'],
+        experiment:'Change the suspension frequency on both WheelJoint2D components, drive over the crest and watch for a longer period with a tire in the air. Increase the motor speed next and repeat the same brake timing.',
+        code:'SetDrive updates the two joint motors. A zero target speed brakes the wheels. FixedUpdate checks chassis speed, position and two Rigidbody2D.IsTouching calls. A detached wheel cannot earn a stamp. The 3D XRI controls sit in front of the 2D road.',
+        api:['DuskRally','SpecsInteractor','SpecsFocus','PolyVolume','BuildOptions'],related:'/physics/#park-at-a-checkpoint',
+        caption:'The final strip in Lens Studio Simulator. All three stations have recorded a stop. The replay camera captures only the game layer.'
+    },
+    {
         slug:'port-shift',type:'PortShift',name:'Port Shift',area:'Physics',accent:'#ffca63',
         summary:'Release a swinging crate onto the marked dock. The crane keeps moving between deliveries.',
         focus:'Native PhysX, XRI and contact events',unity:'port-unity.png',lens:'port-start.jpg',extra:'port-win.jpg',

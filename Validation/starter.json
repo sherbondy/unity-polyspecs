@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.8.0.zip",
-  "sha256": "5471efc3be26c29fe51b5fa5c4f616b2b19433b23691fec1cd54282cd46370c3",
-  "bytes": 4743625,
+  "file": "polyspecs-arcade-0.9.0.zip",
+  "sha256": "f281ed9c77cb8d39210b21efbbab7c4c8b866c2c459819d595f0e9d1e866add7",
+  "bytes": 4981326,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "source": "Embedded"
     }
   ],
@@ -89,6 +89,14 @@
       "scene": "Port Shift",
       "objects": 105,
       "methods": 32,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Dusk Rally",
+      "objects": 121,
+      "methods": 35,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

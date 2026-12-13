@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using static PolySpecs.Editor.Format;
@@ -25,6 +28,23 @@ namespace PolySpecs.Editor
             return new JObject{{"$physicsMaterial2D",id}};
         }
 
+        readonly List<(Component component,JObject record)> solverOrder2D=new List<(Component,JObject)>();
+
+        // In a saved scene the first body visited in a connected assembly
+        // need not be the first child in the Hierarchy. Preserve relative
+        // file order, never an instance ID, GUID or a machine-local value.
+        void CaptureSolverOrder2D()
+        {
+            var saved=solverOrder2D.Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path)).ToArray();
+            if(saved.Length<2)return;
+            var ids=new GlobalObjectId[saved.Length];
+            GlobalObjectId.GetGlobalObjectIdsSlow(saved.Select(e=>e.component).ToArray(),ids);
+            int rank=0;
+            foreach(int i in Enumerable.Range(0,saved.Length).Where(i=>ids[i].targetObjectId!=0)
+                .OrderBy(i=>ids[i].targetPrefabId).ThenBy(i=>ids[i].targetObjectId))
+                saved[i].record["solverOrder"]=++rank;
+        }
+
         void SelectSolver2D()
         {
             // Inspect after the script and prefab queues have drained. AddComponent
@@ -32,19 +52,32 @@ namespace PolySpecs.Editor
             bool joints=joints2D||program.Contains("Joint2D\"");
             bool effectors=data["effectors2D"]!=null||program.Contains("Effector2D\"")||program.Contains("\"ConstantForce2D\"");
             if(effectors)data["effectors2D"]=true;
-            bool manual=program.Contains("\"Physics2D\"")&&(program.Contains("imulationMode")||program.Contains("imulationLayers")||program.Contains("\"Simulate\""));
+            bool manual=(program.Contains("\"Physics2D\"")||program.Contains("\"PhysicsScene2D\""))&&(program.Contains("imulationMode")||program.Contains("imulationLayers")||program.Contains("\"Simulate\""));
             if(options.physics2D==PhysicsBackend2D.Compact)
             {
                 if(joints||manual||effectors)report.Error("PS119","Build","Joint2D, 2D effectors and manual simulation require Adaptive or Box2D under 2D physics.");
                 return;
             }
             if(options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!program.Contains("\"Rigidbody2D\""))return;
+            CaptureSolverOrder2D();
             data["world2D"]=new JObject{
                 {"simulationMode",(int)Physics2D.simulationMode},
                 {"simulationLayers",Physics2D.simulationLayers.value},
                 {"velocityIterations",Physics2D.velocityIterations},
                 {"positionIterations",Physics2D.positionIterations},
+                {"callbacksOnDisable",Physics2D.callbacksOnDisable},
+                {"useSubStepping",Physics2D.useSubStepping},
+                {"useSubStepContacts",Physics2D.useSubStepContacts},
+                {"minSubStepFPS",Physics2D.minSubStepFPS},
+                {"maxSubStepCount",Physics2D.maxSubStepCount},
                 {"bounceThreshold",Physics2D.bounceThreshold},
+                {"maxLinearCorrection",Physics2D.maxLinearCorrection},
+                {"maxAngularCorrection",Physics2D.maxAngularCorrection},
+                {"baumgarteScale",Physics2D.baumgarteScale},
+                {"baumgarteTOIScale",Physics2D.baumgarteTOIScale},
+                {"timeToSleep",Physics2D.timeToSleep},
+                {"linearSleepTolerance",Physics2D.linearSleepTolerance},
+                {"angularSleepTolerance",Physics2D.angularSleepTolerance},
                 {"maxTranslation",Physics2D.maxTranslationSpeed},
                 {"maxRotation",Physics2D.maxRotationSpeed}
             };
@@ -86,6 +119,7 @@ namespace PolySpecs.Editor
         void Dynamics2D(JObject n,Rigidbody2D body,string path)
         {
             var data2D=(JObject)n["body"];
+            solverOrder2D.Add((body,data2D));
             dynamic2D|=body.bodyType==RigidbodyType2D.Dynamic;
             if(body.interpolation!=RigidbodyInterpolation2D.None)data2D["interpolation"]=(int)body.interpolation;
             if(body.sharedMaterial)data2D["material2D"]=ContactMaterial(body.sharedMaterial);
@@ -149,6 +183,7 @@ namespace PolySpecs.Editor
                         item["angularOffset"]=r.angularOffset;break;
                     default:report.Error("PS120",path,"Unsupported 2D joint "+j.GetType().Name);break;
                 }
+                solverOrder2D.Add((j,item));
                 output.Add(item);
             }
             n["joints2D"]=output;

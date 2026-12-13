@@ -2,7 +2,7 @@
 // rotation towards the connected body. A missing connection means the world.
 // Only TargetJoint2D uses Box2D's ground -> dragged body convention.
 function polyJoints2D(M,S,B,world,ground){
-    const {v2,rad,deg,copy,clamp}=M;
+    const {v2,rad,deg,copy}=M;
     const built=new Map();
     const types={
         HingeJoint2D:B.b2RevoluteJointDef,SliderJoint2D:B.b2PrismaticJointDef,WheelJoint2D:B.b2WheelJointDef,
@@ -61,6 +61,23 @@ function polyJoints2D(M,S,B,world,ground){
         (n.joints2D||(n.joints2D=[])).push(c);
         return c;
     }
+    // An instantiated joint keeps its live settings. Connections inside
+    // the copied hierarchy resolve through remap after all bodies exist.
+    // Discard the old solver rank, reaction impulses and measured speeds.
+    function snapshot(n){
+        return n.joints2D.filter(c=>!c.$dead).map(c=>{
+            const j=c.$joint,b=j.connectedBody;
+            const raw={kind:c.$type,enabled:c.$enabled,
+                connectedBody:b&&!b.$dead&&!b.$node.dead?{$id:b.$node.id,kind:'Rigidbody2D'}:null};
+            for(const k of ['anchor','connectedAnchor','target','linearOffset'])if(j[k])raw[k]=[j[k].x,j[k].y];
+            for(const k of ['enableCollision','breakAction','breakForce','breakTorque','useConnectedAnchor',
+                'autoConfigureConnectedAnchor','autoConfigureAngle','autoConfigureDistance','autoConfigureOffset',
+                'autoConfigureTarget','useMotor','motor','suspension','useLimits','limits','angle','distance',
+                'maxDistanceOnly','maxForce','maxTorque','correctionScale','angularOffset','frequency','dampingRatio'])
+                if(j[k]!==undefined)raw[k]=copy(j[k]);
+            return raw;
+        });
+    }
     function hydrate(n,remap){
         for(const c of n.joints2D){
             const j=c.$joint;
@@ -101,13 +118,13 @@ function polyJoints2D(M,S,B,world,ground){
     function remove(c){forget(c);c.$enabled=false;c.$dead=true}
     function call(c,name,a){
         const j=c.$joint,entry=built.get(c),constraint=entry?.constraint;
-        const k=name.slice(4);
+        const k=name.endsWith('_collideConnected')?'enableCollision':name.slice(4);
         switch(name){
             case 'get_attachedRigidbody':return S.component(c.$node,'Rigidbody2D');
-            case 'get_connectedBody':return j.connectedBody?.$node.dead?null:j.connectedBody;
+            case 'get_connectedBody':return j.connectedBody?.$dead||j.connectedBody?.$node.dead?null:j.connectedBody;
             case 'GetReactionForce':return a>0?v2(j.reactionForce.x*(j.dt||0)/a,j.reactionForce.y*(j.dt||0)/a):v2();
             case 'GetReactionTorque':return a>0?j.reactionTorque*(j.dt||0)/a:0;
-            case 'GetMotorTorque':return a>0&&constraint?(entry.free?(entry.impulse||0)/a:constraint.GetMotorTorque(1/a)):0;
+            case 'GetMotorTorque':return a>0&&constraint?constraint.GetMotorTorque(1/a):0;
             case 'GetMotorForce':return a>0&&constraint?constraint.GetMotorForce(1/a):0;
             case 'get_target':
                 if(c.$type==='RelativeJoint2D'){
@@ -126,30 +143,25 @@ function polyJoints2D(M,S,B,world,ground){
         // Keep warm starting when scripts drive the motor or drag target on every tick.
         if(constraint&&k==='target'){constraint.SetTarget(a);return}
         if(constraint&&(k==='motor'||k==='useMotor')){
-            if(!entry.free){
-                constraint.EnableMotor(!!j.useMotor);
-                const slider=c.$type==='SliderJoint2D';
-                constraint.SetMotorSpeed(j.motor.motorSpeed*(slider?1:rad));
-                if(slider)constraint.SetMaxMotorForce(j.motor.maxMotorTorque);
-                else constraint.SetMaxMotorTorque(j.motor.maxMotorTorque);
-            }
+            constraint.EnableMotor(!!j.useMotor);
+            const slider=c.$type==='SliderJoint2D';
+            constraint.SetMotorSpeed(j.motor.motorSpeed*(slider?1:rad));
+            if(slider)constraint.SetMaxMotorForce(j.motor.maxMotorTorque);
+            else constraint.SetMaxMotorTorque(j.motor.maxMotorTorque);
             return;
         }
         forget(c);
     }
     function create(c,a,b){
         const j=c.$joint,kind=c.$type;
-        // When useConnectedAnchor is disabled Unity constrains only the angle.
-        // A force-free joint still manages island membership and collision masks.
-        const free=kind==='HingeJoint2D'&&!j.useConnectedAnchor;
-        const d=free?new B.b2FrictionJointDef():new types[kind]();
+        const d=new types[kind]();
         d.bodyA=a;d.bodyB=b;d.collideConnected=!!j.enableCollision;
         if(anchored(kind)){
             d.localAnchorA.Copy(scaled(c.$node,j.anchor));
             d.localAnchorB.Copy(scaled(j.connectedBody?.$node,j.connectedAnchor));
             d.referenceAngle=j.referenceAngle*rad;
         }
-        if(j.motor&&!free){
+        if(j.motor){
             const slider=kind==='SliderJoint2D';
             d.enableMotor=!!j.useMotor;d.motorSpeed=j.motor.motorSpeed*(slider?1:rad);
             d.maxMotorTorque=d.maxMotorForce=Math.max(0,j.motor.maxMotorTorque);
@@ -172,7 +184,6 @@ function polyJoints2D(M,S,B,world,ground){
             case 'WheelJoint2D':case 'SliderJoint2D':{
                 const u=j.suspension||j,axis=u.angle*rad;
                 d.localAxisA.Set(Math.cos(axis),Math.sin(axis));
-                if(j.suspension)B.b2LinearStiffness(d,u.frequency,u.dampingRatio,a,b);
                 break;
             }
             case 'FixedJoint2D':
@@ -191,54 +202,43 @@ function polyJoints2D(M,S,B,world,ground){
                 break;
         }
         const constraint=world.CreateJoint(d);
+        if(kind==='WheelJoint2D'){
+            constraint.polyOmega=Math.PI*2*Math.max(0,j.suspension.frequency);
+            constraint.polyRatio=j.suspension.dampingRatio;
+        }
+        if(kind==='HingeJoint2D')constraint.polyAngularOnly=!j.useConnectedAnchor;
         if(kind==='TargetJoint2D')constraint.SetTarget(j.target);
         a.SetAwake(true);b.SetAwake(true);
         const u=S.world(c.$node).s,v=j.connectedBody?S.world(j.connectedBody.$node).s:null;
-        const entry={a,b,constraint,free,ax:u.x,ay:u.y,bx:v?.x,by:v?.y};
+        const entry={a,b,constraint,ax:u.x,ay:u.y,bx:v?.x,by:v?.y};
         built.set(c,entry);
         return entry;
     }
-    function angularOnly(e,j,dt){
-        const {a,b}=e;
-        const inertia=body=>{
-            const p=body.GetLocalCenter();
-            const i=body.GetInertia()-body.GetMass()*(p.x*p.x+p.y*p.y);
-            return i>0&&!body.IsFixedRotation()?1/i:0;
-        };
-        const sum=inertia(a)+inertia(b);
-        if(!sum)return;
-        const relative=b.GetAngularVelocity()-a.GetAngularVelocity();
-        const desired=j.useMotor?j.motor.motorSpeed*rad:relative;
-        const cap=dt*j.motor.maxMotorTorque;
-        const da=1+dt*a.GetAngularDamping(),db=1+dt*b.GetAngularDamping();
-        const damped=b.GetAngularVelocity()/db-a.GetAngularVelocity()/da;
-        let impulse=e.impulse=j.useMotor?clamp((desired-damped)/(inertia(a)/da+inertia(b)/db),-cap,cap):0;
-        if(j.useLimits){
-            const angle=b.GetAngle()-a.GetAngle()-j.referenceAngle*rad;
-            impulse=clamp(impulse,((j.limits.min*rad-angle)/dt-relative)/sum,((j.limits.max*rad-angle)/dt-relative)/sum);
-        }
-        a.ApplyAngularImpulse(-impulse,true);b.ApplyAngularImpulse(impulse,true);
-        e.torque=impulse/dt;
-    }
-    function prepare(bodies,dt){
+    function prepare(bodies){
         for(const [c,e] of built){
             const m=c.$joint.connectedBody?.$node;
-            if(c.$dead||!c.$enabled||bodies.get(c.$node)?.body!==e.a||(m?bodies.get(m)?.body:ground)!==e.b){
+            if(c.$joint.connectedBody?.$dead||c.$dead||!c.$enabled||bodies.get(c.$node)?.body!==e.a||(m?bodies.get(m)?.body:ground)!==e.b){
                 forget(c);continue;
             }
             const u=S.world(c.$node).s,v=m?S.world(m).s:null;
             if(e.ax!==u.x||e.ay!==u.y||e.bx!==v?.x||e.by!==v?.y)forget(c);
         }
+        let pending=null;
         for(const [node,r] of bodies)if(node.joints2D){
             for(const c of node.joints2D){
                 if(!c.$enabled||c.$dead)continue;
-                const j=c.$joint,m=j.connectedBody?.$node;
+                const j=c.$joint;
+                if(j.connectedBody?.$dead||j.connectedBody?.$node.dead)j.connectedBody=null;
+                const m=j.connectedBody?.$node;
                 if(!m&&c.$type==='WheelJoint2D')continue;
                 const b=m?bodies.get(m)?.body:ground;
                 if(!b||b===r.body)continue;
-                const e=built.get(c)||create(c,r.body,b);
-                if(e.free)angularOnly(e,j,dt);
+                if(!built.has(c))(pending||(pending=[])).push({c,a:r.body,b});
             }
+        }
+        if(pending){
+            pending.sort((x,y)=>(x.c.$joint.solverOrder||0)-(y.c.$joint.solverOrder||0));
+            for(const {c,a,b} of pending)create(c,a,b);
         }
     }
     function finish(dt){
@@ -248,18 +248,13 @@ function polyJoints2D(M,S,B,world,ground){
             j.dt=dt;
             const f=k.GetReactionForce(1/dt,new B.b2Vec2());
             j.reactionForce=v2(f.x,f.y);
-            j.reactionTorque=e.free?e.torque:k.GetReactionTorque(1/dt);
-            if(e.free){
-                j.jointAngle=(e.b.GetAngle()-e.a.GetAngle())*deg-j.referenceAngle;
-                j.jointSpeed=(e.b.GetAngularVelocity()-e.a.GetAngularVelocity())*deg;
-            }else{
-                if(k.GetJointAngle)j.jointAngle=k.GetJointAngle()*deg;
-                if(k.GetJointTranslation)j.jointTranslation=k.GetJointTranslation();
-                if(k.GetJointSpeed)j.jointSpeed=k.GetJointSpeed()*deg;
-                if(k.GetJointLinearSpeed){
-                    j.jointSpeed=k.GetJointAngularSpeed()*deg;
-                    j.jointLinearSpeed=k.GetJointLinearSpeed();
-                }
+            j.reactionTorque=k.GetReactionTorque(1/dt);
+            if(k.GetJointAngle)j.jointAngle=k.GetJointAngle()*deg;
+            if(k.GetJointTranslation)j.jointTranslation=k.GetJointTranslation();
+            if(k.GetJointSpeed)j.jointSpeed=k.GetJointSpeed()*deg;
+            if(k.GetJointLinearSpeed){
+                j.jointSpeed=k.GetJointAngularSpeed()*deg;
+                j.jointLinearSpeed=k.GetJointLinearSpeed();
             }
             if(j.limits){
                 const value=c.$type==='SliderJoint2D'?j.jointTranslation:j.jointAngle;
@@ -276,5 +271,5 @@ function polyJoints2D(M,S,B,world,ground){
             else if(action===2){forget(c);c.$enabled=false}
         }
     }
-    return {attach,add,hydrate,matches,call,remove,prepare,finish};
+    return {attach,add,hydrate,snapshot,matches,call,remove,prepare,finish};
 }

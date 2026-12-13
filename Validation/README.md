@@ -4,16 +4,17 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record nine signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record ten signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 30 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 33 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
-| [Editor policy](edit-mode.json) | 27 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json) and [Port Shift](simulator/kit-port.json) from three local 0.8.0 tarballs in a separate project. Verified all four signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all nine scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Editor policy](edit-mode.json) | 28 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json) and [Dusk Rally](simulator/kit-rally.json) from three local 0.9.0 tarballs in a separate project. Verified all four signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all ten scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
 | [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
 | [XRI manipulation](simulator/manipulation.json) | Axis changes, simulated haptic request and release. 400 offline comparisons across five rates | Selected transformer operations |
@@ -77,7 +78,7 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 | XRI Hands Interaction | [Launch](simulator/xr-hands.json) | [Video timeline and seek](simulator/xr-hands-input.json) |
 | XRI World Space UI | [Launch](simulator/xr-ui.json) | [Poke, drag, dropdown and dynamic panel dismissal](simulator/xr-ui-input.json) |
 | XRI Spatial Keyboard | [Launch](simulator/xr-keys.json) | [Far focus and 11 edits](simulator/xr-keys-input.json) |
-| Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [three wins and replays offline](board.json) |
+| Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [level outcomes and replays offline](board.json) |
 | Happy Harvest | [Four scenes](simulator/harvest-scenes.json) | [Two items harvested in Lens Studio](simulator/harvest-walk.json), [inventory and reload offline](farm.json) |
 
 In 0.5.0, two early launches of the full XRI Hands Interaction Demo reached a Lens reset but timed out before the Simulator reported startup. The same signed build subsequently passed multiple launches, including a fresh project switch. The cause remains unconfirmed. The injected interaction trace also passed separately.
@@ -106,6 +107,14 @@ Run `PolySpecs.Measurements.PortCaptureChecks` in Unity Play Mode. It uses an is
 
 Use `--write` on the comparison command only after reviewing new reference captures. Without a host driver, the general test suite skips native replays. The signed Simulator traces and standalone SPKs use the distributed libraries independently.
 
+### Dusk Rally
+
+Run `PolySpecs.Measurements.RallyCaptureChecks` in Unity Play Mode. The tests use a local 2D physics scene. One opens the saved scene for every trial. The second instantiates the disabled course, enables the copy, then discards it after each run. Both let the buggy settle for 20 steps and set the motor speed through the game’s own `SetDrive`. Brake after each of 60 through 150 driving steps and observe 60 more steps. Each capture includes one continuous drive for the forward reference.
+
+Copy `Playground/Builds/Captures/rally.json` and `rally-clone.json` to [rally-unity.json](rally-unity.json) and [rally-clone-unity.json](rally-clone-unity.json). Rebuild Arcade and run `node tools/arcade.mjs --write`. Run `node tools/rally-motion.mjs --write` and `node --test tests/rally.test.mjs`. The report includes source hashes, all 182 outcomes and the rendered trajectories. A fresh translated world receives each timed XRI input. Each group contains 151 approach poses and 91 final poses. The cloned Unity case reuses the local physics world between copies. The CPU runner creates a fresh application for each trial.
+
+All 182 scores, stamp times and brake-zone checks agreed, as did both tire contacts at 484 poses. In 480 of 484 poses all three centres agreed within 1 mm. All four larger gaps occurred with instantiated copies. Signed Simulator input and standalone startup run separately. Neither is a device frame-rate benchmark.
+
 ### Dynamics, geometry and screen controls
 
 [Physics](physics.json) compares the portable runtime to isolated Unity Edit Mode simulations. Regenerate the summary with `node tools/compare-physics.mjs --write` after running the corresponding [Editor captures](Editor). Use [the manual](../Manual/Physics.md) to inspect the inputs and limitations.
@@ -117,12 +126,16 @@ Use `--write` on the comparison command only after reviewing new reference captu
 | [2D casts and slides](simulator/slides.json) | 1,080 cast decisions agree, one hit distance differs by more than 1 mm. 56 wall slides agree within 1 mm | Simple slide geometry |
 | [Joints](simulator/joints.json) and [effectors](simulator/effectors.json) | 1,900 and 840 recorded poses within 1 mm and 1° | Purpose-built mechanisms |
 | [Mutable meshes](simulator/meshes.json) | Copies, shared assets, generated geometry and custom collider shapes | Dynamic triangles, selected channels |
+| [Suspension and seams](simulator/road.json) | Wheel springs, edge adjacency, hinges and capsule contacts | Compare 600 poses with `tests/road.test.mjs` |
+| [Planar impacts](simulator/impact.json) | Contact filters, continuous impacts, velocities, normals and impulses | Separate Unity Play Mode and host checks |
+| [Ray depth](simulator/planes.json) | Ray buffers and collider bounds | 517 depth and layer decisions, 92 hits |
+| [Simulation clock](simulator/substep.json) | Substeps, limits and sleep | 81 step cases with a separate contact check |
 | [Tiled shapes](simulator/tiling.json) | 5,184 point queries across 36 cases | Auto-tiled boxes and polygons, bordered test sprite |
 | [IMGUI](simulator/immediate.json) | Ray, direct touch and drag controls | Synthetic poses. The separate Play Mode test injects UI events into the control drawing code. |
 
 #### PhysicsExamples2D
 
-The [94-scene report](mechanisms.json) covers the OldPhysics2D folder from the pinned Unity repository. The individual scripted exports ran for 11,280 frames locally and the 12 [Simulator batches](simulator/physics-01.json) completed 5,640 frames. The larger cases took longer than the default log window. A passing batch checks finite values, scene changes and specific mesh or UI actions. It provides no minimum frame rate. In the script-free run, 39 of 54 scenes with dynamic bodies met both pose tolerances at all samples. Follow the listed exceptions when comparing your own game.
+The [94-scene report](mechanisms.json) covers the OldPhysics2D folder from the pinned Unity repository. The individual scripted exports ran for 11,280 frames locally and the 12 [Simulator batches](simulator/physics-01.json) completed 5,640 frames. The larger cases took longer than the default log window. A passing batch checks finite values, scene changes and specific mesh or UI actions. It provides no minimum frame rate. In the script-free run, 51 of 54 scenes with dynamic bodies met both tolerance limits in the first Unity capture. Five independent captures yielded 51, 50, 50, 50 and 51 passes. The intersection is 50 scenes. Separate same-engine comparisons identify three scenes with more than 1 cm or 1° of spread between Unity runs. `CompositeCollider2D_Stacked` exceeded tolerance despite a stable Unity baseline. The [manual](../Manual/Physics.md) lists all four cases. A separate reparenting control preserves the earlier protocol for comparison.
 
 For a new local capture, use the pinned checkout in [projects.lock.json](projects.lock.json). Review its scripts first. Run `python3 tools/mechanisms.py` and `python3 tools/mechanisms.py --scripts` to stage two private projects. Keep their source, scene data, simulator captures and builds out of Git. With the bridge installed, evaluate [MechanismTrials](Editor/MechanismTrials.cs) in the data-only project, then [DynamicsTrials](Editor/DynamicsTrials.cs) and [DynamicsBundles](Editor/DynamicsBundles.cs) in the scripted one. Use [the trace](Interop/DynamicsTrace.js) and verify the 12 Simulator checkpoints and package signatures before running `node tools/compare-mechanisms.mjs --write`. The script verifies hashes and scene ordering before releasing aggregate results.
 

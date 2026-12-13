@@ -189,7 +189,9 @@ function polyEffectors2D(M,S,B){
             if(!(body.constraints&1))vel.x+=impulse*tx;
             if(!(body.constraints&2))vel.y+=impulse*ty;
             if(e.useContactForce&&body.inertia&&!(body.constraints&4)){
-                const p=pair.point;
+                // Surface force runs after position correction. Use the
+                // resolved lever arm. Callbacks retain the incoming point.
+                const p=pair.solvedPoint||pair.point;
                 body.angular.z+=body.mass*impulse*((p.x-com.x)*ty-(p.y-com.y)*tx)/body.inertia;
             }
             return;

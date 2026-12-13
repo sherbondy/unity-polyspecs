@@ -21,6 +21,16 @@ namespace PolySpecs.Checks.Editor
         };
 
         [Test]
+        public void PreserveAuthoredFixedStepUntilTheFrequencyChanges()
+        {
+            const float unityStep=.0199999921f;
+            Assert.AreEqual((double)unityStep,SceneCompiler.FixedStep(unityStep,null));
+            Assert.AreEqual((double)unityStep,SceneCompiler.FixedStep(unityStep,50));
+            Assert.AreEqual((double)(1f/60),SceneCompiler.FixedStep(unityStep,60));
+            Assert.Less(18*SceneCompiler.FixedStep(unityStep,50),.36);
+        }
+
+        [Test]
         public void SeparatesDisplacementFromAForegroundOverlay()
         {
             var reference=new Color(.4f,.7f,.95f);

@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     26,
-    "90b7bd91199cb0c6fa557d7201fde97a9eabb967ef8e272b42dfea16d04c1d28"
+    "be2c51a1f3e89b24a978cda69b8df1e48dc8f7727951de38bb4f594dcefc5874"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "17cbcb5cfc5d51e304e1ccb9e1fe2a579bf194c6b680921fedea0c78804746b7"
+    "f6a0d4786a5c1635250c27fe00e200c278b491cb29d7fcc5e3c7b1723a99baa5"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -58,6 +58,10 @@
   "Assets/PolySpecs Arcade/Port Shift": [
     55,
     "43942a40f60947741b4dbd8b1ef6b37a92c66c97853b9ff09b5e37cf3a7a6351"
+  ],
+  "Assets/PolySpecs Arcade/Dusk Rally": [
+    45,
+    "cbdab2140214709a2801836b0d5dd28ee1456e51f15737f6c30d0d483cee7557"
   ],
   "Assets/PolySpecs Arcade.meta": [
     1,

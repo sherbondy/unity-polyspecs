@@ -1,6 +1,7 @@
 import { readdirSync,readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import memberNotes from './notes.mjs';
 const json=file=>JSON.parse(readFileSync(file,'utf8'));
 export const catalog=json('docs/api.json');
 export const bindings=json('Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json');
@@ -78,7 +79,7 @@ const extra={
     'BuildOptions.warningsAsErrors':'Fail on reported warnings. Strict builds skip automatic texture retries.',
     'BuildOptions.extension':'Local JavaScript file declaring polyExtension. Review the code before including it.',
     'BuildOptions.textureLimit':'Maximum image dimension before encoding. Valid range is 32 to 2048 pixels.',
-    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.8.0.',
+    'BuildOptions.version':'Three numeric parts separated by periods. The initial value is 0.9.0.',
     'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
     'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
     'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',
@@ -142,7 +143,7 @@ for(const t of catalog.types){
     for(const member of t.members){
         const i=ids.get(member.name)||0;ids.set(member.name,i+1);
         member.id=member.name+(i>0?'-'+(i+1):'');
-        member.note=extra[t.name+'.'+member.name]||member.tip||found[member.name]||'';
+        member.note=extra[t.name+'.'+member.name]||member.tip||found[member.name]||memberNotes[t.name+'.'+member.name]||'';
         member.mapped=t.keys.filter(key=>key===member.name||key.replace(/^(get_|set_|add_|remove_)/,'')===member.name);
     }
     descriptions.set(t.name,t.description);

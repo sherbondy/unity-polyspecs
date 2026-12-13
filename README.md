@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all nine scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all ten scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -44,12 +44,13 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | [Beacon Atlas](Manual/UI.md) | Scroll a station chart, poke a row or type a call sign with the SPECS keyboard, and light three beacons. |
 | Cloud Post | Set up a flight with a world-space panel, a slider and dropdown choices. |
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
+| [Dusk Rally](Manual/Physics.md#park-at-a-checkpoint) | Drive a buggy over the pass. Work two wheel motors and park on all three strips using ray or poke. |
 | [Port Shift](Manual/Physics.md#time-a-crane-release) | Time a crane release with a ray or direct poke. A hinged load scores on contact with the right dock. |
 | Prism Relay | Time a primary press inside a moving gate and save your best score. |
 
 ## Test an existing project
 
-[Compare Unity and PolySpecs physics](https://polyspecs.dev/physics/) with an interactive set of 1,080 casts. Start with Adaptive for native PhysX and planar Box2D. In the [3D comparison](Validation/native-physics.json), 40 bodies stayed within 1 mm and 1° of their Unity poses over 120 steps. In the [94-scene study](Validation/mechanisms.json), 39 of 54 script-free scenes with dynamic bodies kept every sampled pose within 1 cm and 1°. See [deep contacts and solver limits](Manual/Physics.md) before relying on a precise result.
+[Compare Unity and PolySpecs physics](https://polyspecs.dev/physics/) with an interactive set of 1,080 casts. Start with Adaptive for native PhysX and planar Box2D. In the [3D comparison](Validation/native-physics.json), 40 bodies stayed within 1 mm and 1° of their Unity poses over 120 steps. In the [94-scene study](Validation/mechanisms.json), 50 of 54 script-free scenes with dynamic bodies kept every sampled pose within 1 cm and 1° across five Unity captures. [Replay Dusk Rally](https://polyspecs.dev/physics/#test-the-braking-window) to compare 182 parking decisions. See [deep contacts and solver limits](Manual/Physics.md) before relying on a precise result.
 
 The [2D guide](https://polyspecs.dev/2d/) shows how an orthographic scene becomes an interactive panel. Use [XRI sample rigs](https://polyspecs.dev/rigs/) for spatial scenes and [inspect input actions and curved rays](https://polyspecs.dev/input/). The [project guide](Manual/Projects.md) includes an Editor build example and the import settings used in the private trials.
 

@@ -63,6 +63,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.PreserveAuthoredFixedStepUntilTheFrequencyChanges",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,False,False,False,null)",
       "result": "Passed"
     },

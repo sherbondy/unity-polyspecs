@@ -175,7 +175,9 @@ namespace PolySpecs.Editor
                     data["layout"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
-                if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\""))data["polygons"]=true;
+                if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||
+                    program.Contains("\"BoxCollider2D\"")||program.Contains("\"PhysicsScene2D\"")||program.Contains("\"Physics2D\"")&&program.Contains("\"Overlap"))
+                    data["polygons"]=true;
                 if(program.Contains("_autoTiling\"")){data["polygons"]=true;data["slices"]=true;}
                 if(program.Contains("\"SphereCast")||program.Contains("\"CapsuleCast")||
                     program.Contains("\"BoxCast")||program.Contains("\"SweepTest"))data["sweeps"]=true;
@@ -647,6 +649,11 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(c.offset,new Vector3(size.x,size.y,1),c is CircleCollider2D,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,true);
                 if(Standalone){
+                    if(c.errorState!=ColliderErrorState2D.None)shape["errorState"]=(int)c.errorState;
+                    if(c.attachedRigidbody&&c.attachedRigidbody.attachedColliderCount>1){
+                        int rank=Attachment2D(c);
+                        if(rank>=0)shape["attachment"]=rank;
+                    }
                     if(c.usedByEffector)shape["effector"]=true;
                     if(c.sharedMaterial)shape["material2D"]=ContactMaterial(c.sharedMaterial);
                     shape["friction"]=c.friction;
@@ -654,7 +661,7 @@ namespace PolySpecs.Editor
                     if(c.density!=1)shape["density"]=c.density;
                     if(c.frictionCombine!=PhysicsMaterialCombine2D.Mean)shape["frictionCombine"]=(int)c.frictionCombine;
                     if(c.bounceCombine!=PhysicsMaterialCombine2D.Maximum)shape["bounceCombine"]=(int)c.bounceCombine;
-                    if(c.includeLayers.value!=0||c.excludeLayers.value!=0){
+                    if(c.includeLayers.value!=0||c.excludeLayers.value!=0||c.layerOverridePriority!=0){
                         shape["include"]=c.includeLayers.value;shape["exclude"]=c.excludeLayers.value;
                         shape["priority"]=c.layerOverridePriority;
                     }
@@ -678,7 +685,7 @@ namespace PolySpecs.Editor
                     CapturePaths(shape,c,path);
                 if(c is BoxCollider2D rounded&&rounded.edgeRadius>0){
                     shape["edge"]=rounded.edgeRadius;
-                    report.Warn("PS125",path,"Rounded box edges affect Box2D contacts and closest-point queries. Raycasts use the box faces.");
+                    data["polygons"]=true;
                 }
                 if(c is CapsuleCollider2D capsule)shape["capsule"]=capsule.direction==CapsuleDirection2D.Horizontal?0:1;
                 shapes.Add(shape);

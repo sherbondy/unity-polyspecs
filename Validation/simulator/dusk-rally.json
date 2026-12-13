@@ -1,0 +1,26 @@
+{
+  "label": "dusk-rally",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.rally",
+  "packageSha256": "59f57b33b0d0274f5776e05b6208a8ba3bd0c1e89aad6fb503f927b0869208c5",
+  "scriptSha256": "8e112156aaa3a2cabc72b4b6900abfe170e7fb2b1976b9c8ba848705daf11319",
+  "packageBytes": 723775,
+  "signatureVerified": true,
+  "meshCount": 17,
+  "triangles": 494,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 121,
+  "scripts": 7,
+  "methods": 35,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Dusk Rally ready | 121 objects | 11 meshes | 35 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 121 objects"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "label": "road",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.road",
+  "packageSha256": "d06a3f0e23702dd1e1e74e633be0826516149d53487b99371a532d34c2bd94c1",
+  "scriptSha256": "8bdd3301a43959cd654cf2967f03ff617ead4f445c7fb431b36c2a42719d907b",
+  "packageBytes": 504306,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 11,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 11 objects | 0 meshes | 2 methods | NDK",
+    "Suspension, edge neighbours, hinges and capsule stability PASS",
+    "60 frames | 11 objects"
+  ]
+}

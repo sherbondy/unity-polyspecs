@@ -181,6 +181,8 @@ function polyBindings(M,S) {
         const degrees=u=>typeof u==='number'?u:angles(u).z;
         const full=S.physics.planar;
         switch(name){
+            case 'get_isKinematic':return +(b.bodyType===1);
+            case 'set_isKinematic':b.bodyType=a?1:0;b.kinematic=!!a;return;
             case 'get_rotation':{
                 const raw=rotation*deg;
                 return b.angle==null?raw:raw+360*Math.round((b.angle-raw)/360);
@@ -211,12 +213,16 @@ function polyBindings(M,S) {
             case 'set_inertia':b.inertia=b.customInertia=Math.max(0,a);return;
             case 'get_useAutoMass':return +!!b.autoMass;
             case 'set_useAutoMass':b.autoMass=!!a;return;
-            case 'get_freezeRotation':return +!!(b.constraints&4);
-            case 'set_freezeRotation':b.constraints=a?b.constraints|4:b.constraints&~4;return;
+            case 'get_fixedAngle':case 'get_freezeRotation':return +!!(b.constraints&4);
+            case 'set_fixedAngle':case 'set_freezeRotation':b.constraints=a?b.constraints|4:b.constraints&~4;return;
             case 'get_collisionDetectionMode':return +!!b.continuous;
             case 'set_collisionDetectionMode':b.continuous=!!a;return;
             case 'get_sleepMode':return b.sleepMode??1;
             case 'set_sleepMode':b.sleepMode=a;return;
+            case 'get_includeLayers':return b.include||0;
+            case 'get_excludeLayers':return b.exclude||0;
+            case 'set_includeLayers':b.include=a;S.physics.refilter();return;
+            case 'set_excludeLayers':b.exclude=a;S.physics.refilter();return;
             case 'get_useFullKinematicContacts':return +!!b.fullKinematic;
             case 'set_useFullKinematicContacts':b.fullKinematic=!!a;return;
             case 'IsSleeping':return +!!(b.sleep??b.asleep??(b.sleepMode===2));
@@ -230,9 +236,7 @@ function polyBindings(M,S) {
                 return v2(b.velocity.x-z*(pt.y-k.y),b.velocity.y+z*(pt.x-k.x));
             }
             case 'GetAttachedColliders':case 'get_attachedColliderCount':{
-                const hits=[];
-                for(const node of S.physical)if(node.shapes&&S.physics.owner(node,true)===n)
-                    for(const sh of node.shapes)if(sh.d2&&sh.enabled&&!sh.merged&&active(node))hits.push(sh.component);
+                const hits=S.physics.attached2D(n);
                 if(name==='get_attachedColliderCount')return hits.length;
                 if(second){a.length=0;for(const hit of hits)a.push(hit);return a.length}
                 return writeHits(a,hits);
@@ -385,10 +389,10 @@ function polyBindings(M,S) {
             case 'MovePosition':case 'set_position':return S.move(n,b.d2?v(a.x,a.y,world(n).p.z):a);
             case 'get_rotation':return b.d2?angles(world(n).q).z:copy(world(n).q);
             case 'MoveRotation':case 'set_rotation':return S.turn(n,b.d2?euler(0,0,a):a);
-            case 'get_linearVelocityX':return b.velocity.x;
-            case 'get_linearVelocityY':return b.velocity.y;
-            case 'set_linearVelocityX':b.velocity.x=a;return;
-            case 'set_linearVelocityY':b.velocity.y=a;return;
+            case 'get_velocityX':case 'get_linearVelocityX':return b.velocity.x;
+            case 'get_velocityY':case 'get_linearVelocityY':return b.velocity.y;
+            case 'set_velocityX':case 'set_linearVelocityX':b.velocity.x=a;return;
+            case 'set_velocityY':case 'set_linearVelocityY':b.velocity.y=a;return;
             case 'get_maxAngularVelocity':return b.maxAngularVelocity===undefined?7:b.maxAngularVelocity;
             case 'set_maxAngularVelocity':b.maxAngularVelocity=Math.max(0,a);return;
             case 'AddForceX':case 'AddForceY':case 'AddRelativeForceX':case 'AddRelativeForceY':
@@ -463,6 +467,14 @@ function polyBindings(M,S) {
         const c=shape||(n.bounds?{center:vec(n.bounds.center),size:vec(n.bounds.size)}:
             n.shapes&&n.shapes[0]||{center:v(),size:v(1,1,1)});
         const b=S.physics.shape(n,c);
+        if(c.d2){
+            // Keep the hit margin out of the published planar AABB. The
+            // broad phase still covers the complete rounded geometry.
+            const r=c.edge||0;
+            const h=v(Math.max(0,b.h.x-r),Math.max(0,b.h.y-r),0);
+            const center=v(b.center.x,b.center.y,world(n).p.z);
+            return {center,size:scale(h,2),extents:h,min:sub(center,h),max:add(center,h)};
+        }
         return {center:b.center,size:scale(b.h,2),extents:b.h,min:b.min,max:b.max};
     }
     // Common IL dispatch paths are shared by the fast and generic calls.
@@ -768,7 +780,8 @@ function polyBindings(M,S) {
             return S.listen(x,name,args);
         }
         if(S.shapes2D&&(type==='PhysicsShapeGroup2D'||type==='PhysicsShape2D'||type==='CustomCollider2D'||
-            type==='Collider2D'&&(name==='GetShapes'||name==='get_localToWorldMatrix'||name==='CreateMesh')))
+            type==='Rigidbody2D'&&(name==='GetShapes'||name==='get_localToWorldMatrix')||
+            type==='Collider2D'&&['GetShapes','get_localToWorldMatrix','GetShapeBounds','GetShapeHash','CreateMesh'].includes(name)))
             return S.shapes2D.call(type,name,x,args);
         if(S.queries2D&&S.queries2D.handles(type,name,args))
             return S.queries2D.call(type,name,target,args,second||0);
@@ -986,7 +999,10 @@ function polyBindings(M,S) {
         }
         if(name==='ToString')return type==='System.Boolean'?(x?'True':'False'):format(x,a);
         if(name==='Equals'||name==='ReferenceEquals')return +(target===null?a===b:x===a);
-        if(name==='CompareTo')return Math.sign(x-a);
+        if(name==='CompareTo'){
+            if(type==='RaycastHit2D')return !x.collider?1:!a.collider?-1:Math.sign(x.fraction-a.fraction);
+            return Math.sign(x-a);
+        }
         if(type==='Camera')return projection(n,name,a);
         if(type==='Unity.XR.CoreUtils.TransformExtensions'){
             const node=a.$node;
@@ -1025,14 +1041,15 @@ function polyBindings(M,S) {
         }
         if(type==='Physics'||type==='Physics2D'){
             const two=type==='Physics2D';
+            const p=S.physics;
+            if(name==='IgnoreLayerCollision'){p.layer(a,b,c===undefined?true:!!c,two);return}
+            if(name==='GetIgnoreLayerCollision')return +p.layer(a,b,undefined,two);
+            if(name==='IgnoreCollision'){p.ignore(a?.shape,b?.shape,c===undefined?true:!!c);return}
+            if(name==='GetIgnoreCollision')return +p.ignores(a?.shape,b?.shape);
             if(!two) {
                 if(name==='SyncTransforms')return;
-                const p=S.physics,settings=p.spatialSettings;
+                const settings=p.spatialSettings;
                 if(name==='Simulate'){if(settings.simulationMode===2)p.simulate3D(a);return}
-                if(name==='IgnoreLayerCollision'){p.layer(a,b,c===undefined?true:!!c);return}
-                if(name==='GetIgnoreLayerCollision')return +p.layer(a,b);
-                if(name==='IgnoreCollision'){p.ignore(a?.shape,b?.shape,c===undefined?true:!!c);return}
-                if(name==='GetIgnoreCollision')return +p.ignores(a?.shape,b?.shape);
                 const key=({simulationMode:'simulationMode',defaultSolverIterations:'iterations',defaultSolverVelocityIterations:'velocityIterations',
                     defaultMaxAngularSpeed:'maxAngularVelocity',defaultMaxDepenetrationVelocity:'depenetration',
                     defaultContactOffset:'contactOffset',sleepThreshold:'sleepThreshold',bounceThreshold:'bounceThreshold'})[name.slice(4)];
@@ -1046,12 +1063,25 @@ function polyBindings(M,S) {
             if(two){
                 if(name==='SyncTransforms')return;
                 if(name==='Simulate')return S.physics.simulate(a,b);
+                if(name==='GetLayerCollisionMask'||name==='SetLayerCollisionMask')return p.layerMask(a,b);
                 if(name==='get_queriesStartInColliders')return +(doc.queriesStartInColliders!==false);
                 if(name==='set_queriesStartInColliders'){doc.queriesStartInColliders=!!a;return}
-                const key=name.slice(4);
-                if(['simulationLayers','simulationMode','positionIterations','velocityIterations'].includes(key)){
-                    if(name.startsWith('set_')){S.physics.simulation[key]=a;return}
-                    return S.physics.simulation[key];
+                const raw=name.slice(4),settings=p.simulation;
+                const key=raw==='maxTranslationSpeed'?'maxTranslation':raw==='maxRotationSpeed'?'maxRotation':raw;
+                if(Object.prototype.hasOwnProperty.call(settings,key)){
+                    if(name.startsWith('get_'))return typeof settings[key]==='boolean'?+settings[key]:settings[key];
+                    if(typeof settings[key]==='boolean')settings[key]=!!a;
+                    else switch(key){
+                        case 'simulationLayers':settings[key]=a|0;break;
+                        case 'simulationMode':settings[key]=clamp(a,0,2);break;
+                        case 'minSubStepFPS':settings[key]=Math.max(1,a);break;
+                        case 'maxSubStepCount':settings[key]=Math.max(2,a|0);break;
+                        case 'positionIterations':case 'velocityIterations':settings[key]=clamp(a,1,128);break;
+                        case 'defaultContactOffset':settings[key]=clamp(a,.0001,1);break;
+                        case 'bounceThreshold':settings[key]=Math.max(0,a);break;
+                        default:settings[key]=Math.max(.0001,a);
+                    }
+                    return;
                 }
             }
             if(!two&&(name.startsWith('BoxCast')||name.startsWith('SphereCast')||name.startsWith('CapsuleCast')))
@@ -1089,7 +1119,7 @@ function polyBindings(M,S) {
                 const direction=line?sub(b,a):b;
                 const offset=line?2:3;
                 const hits=S.physics.cast({origin:a,direction},line?len(direction):c,args[offset],0,true,args[offset+1],args[offset+2]);
-                return name.endsWith('All')?hits:hits[0]||{collider:null,transform:null,rigidbody:null,point:v2(),normal:v2(),centroid:v2(),distance:0,fraction:0};
+                return name.endsWith('All')?hits:hits[0]||S.zero('RaycastHit2D');
             }
             if(name==='Linecast'){
                 const out=c?.$ref?c:null,k=out?3:2,direction=sub(b,a);
@@ -1102,7 +1132,11 @@ function polyBindings(M,S) {
             if(name==='RaycastNonAlloc')return writeHits(out,hits);
             return writeHit(out,hits[0]);
         }
-        if(type==='RaycastHit2D'&&name==='op_Implicit')return +!!(a&&a.collider);
+        if(type==='RaycastHit2D'){
+            if(name==='op_Implicit')return +!!a?.collider;
+            if(name.startsWith('set_')){x[name.slice(4)]=copy(a);return}
+            return copy(x[name.slice(4)]);
+        }
         if(type==='Ray'&&name==='GetPoint')return add(x.origin,scale(x.direction,a));
         if(type==='Bounds'&&name==='Contains')return +['x','y','z'].every(k=>a[k]>=x.min[k]&&a[k]<=x.max[k]);
         if((type==='Collision2D'||type==='Collision')&&name==='get_contacts')return (x.contacts||(x.contactCount?[x]:[])).slice();
@@ -1150,7 +1184,7 @@ function polyBindings(M,S) {
                     if(b>0)S.delay(null,()=>S.physics.planar.fields.remove(a),b);else S.physics.planar.fields.remove(a);
                     return;
                 }
-                if(a?.$type==='Rigidbody'||a?.shape&&!a.shape.d2){
+                if(a?.$type==='Rigidbody'||a?.$type==='Rigidbody2D'||a?.shape){
                     if(b>0)S.delay(null,()=>S.physics.destroy(a),b);else S.physics.destroy(a);
                     return;
                 }
@@ -1248,12 +1282,15 @@ function polyBindings(M,S) {
                         raw.clonedSurface=true;
                     }
                     return raw.material3D;
+                case 'get_errorState':return raw.errorState||0;
+                case 'get_contactMask':return S.physics.contactMask(x);
+                case 'CanContact':return +S.physics.canContact(x,a);
                 case 'get_includeLayers':return raw.include||0;
-                case 'set_includeLayers':raw.include=a;return;
+                case 'set_includeLayers':raw.include=a;if(raw.d2)S.physics.refilter();return;
                 case 'get_excludeLayers':return raw.exclude||0;
-                case 'set_excludeLayers':raw.exclude=a;return;
+                case 'set_excludeLayers':raw.exclude=a;if(raw.d2)S.physics.refilter();return;
                 case 'get_layerOverridePriority':return raw.priority||0;
-                case 'set_layerOverridePriority':raw.priority=a;return;
+                case 'set_layerOverridePriority':raw.priority=a;if(raw.d2)S.physics.refilter();return;
                 case 'get_contactOffset':return raw.offset3D??S.physics.spatialSettings.contactOffset;
                 case 'set_contactOffset':raw.offset3D=Math.max(.000001,a);return;
                 case 'get_providesContacts':return +!!raw.provides;
@@ -1368,6 +1405,7 @@ function polyBindings(M,S) {
                 }
                 const capsule=generic.startsWith('Capsule')||generic==='CharacterController';
                 const kind={d2,kind:generic,size:[1,capsule?2:1,1],sphere:generic==='SphereCollider'||generic==='CircleCollider2D'};
+                if(d2)kind.skin2D=S.physics.simulation.defaultContactOffset;
                 if(generic==='CustomCollider2D'){kind.paths=[];kind.custom=[];kind.empty=true}
                 if(generic==='PolygonCollider2D'){
                     const points=[];

@@ -74,19 +74,21 @@ function polyPolygons(M){
         const pieces=source.pieces||source.paths;
         const elements=source.custom||(source.pieces||source.lines?pieces:pieces.flatMap(slice));
         const output=[];
-        const pad=(source.edge||0)*Math.max(Math.abs(w.s.x),Math.abs(w.s.y));
+        // Unity stores edge radius in physics units even on scaled outlines.
+        const pad=source.edge||0;
         for(let index=0;index<elements.length;index++){
             const item=elements[index],piece=source.custom?item.p:item;
             const points=[];
-            for(let i=0;i<piece.length;i+=2){
-                const x=piece[i]*w.s.x,y=piece[i+1]*w.s.y;
-                points.push(v(base.x+axis[0].x*x+axis[1].x*y,base.y+axis[0].y*x+axis[1].y*y));
-            }
+            const at=(p,i=0)=>{
+                const x=p[i]*w.s.x,y=p[i+1]*w.s.y;
+                return v(base.x+axis[0].x*x+axis[1].x*y,base.y+axis[0].y*x+axis[1].y*y);
+            };
+            for(let i=0;i<piece.length;i+=2)points.push(at(piece,i));
             const radius=source.custom?item.r:pad;
             function emit(p,r,kind){
                 const part=cell(p,r);
                 part.index=index;part.ordinal=output.length;part.kind=kind;
-                output.push(part);
+                output.push(part);return part;
             }
             if(source.custom&&item.type<2){
                 // Circle radii scale along the largest axis. Custom
@@ -94,15 +96,28 @@ function polyPolygons(M){
                 if(points.length)emit(points,item.type===0?radius*Math.max(Math.abs(w.s.x),Math.abs(w.s.y)):radius,item.type);
             }else if(source.custom?item.type===3:source.lines){
                 if(source.closed&&!source.pieces&&points.length>2)points.push(points[0]);
+                const start=source.custom?item.start:source.useStart&&source.start;
+                const end=source.custom?item.end:source.useEnd&&source.end;
+                const last=points.length-1,loop=source.closed&&last>2&&
+                    points[0].x===points[last].x&&points[0].y===points[last].y;
+                const before=start?at(start):loop?points[last-1]:null;
+                const after=end?at(end):loop?points[1]:null;
                 for(let i=1;i<points.length;i++){
                     const a=points[i-1],b=points[i];
-                    if(a.x!==b.x||a.y!==b.y)emit([a,b],radius,3);
+                    if(a.x===b.x&&a.y===b.y)continue;
+                    const part=emit([a,b],radius,3);
+                    part.before=points[i-2]||before;
+                    part.after=points[i+1]||after;
+                    if(i===1&&start)part.start=before;
+                    if(i===last&&end)part.end=after;
                 }
             }else if(points.length>=3)emit(points,source.custom?radius:0,2);
         }
-        const tree=output.length?bounds(output):{parts:[],min:base,max:base};
+        // The broad phase partitions a copy. Keep GetShapes and fixture
+        // creation in exported order regardless of pose or BVH sorting.
+        const tree=output.length?bounds(output.length>6?output.slice():output):{parts:[],min:base,max:base};
         const h=scale(sub(tree.max,tree.min),.5),center=scale(add(tree.min,tree.max),.5);
-        return {source,d2:true,tree,axis,min:tree.min,max:tree.max,center,h,half:h,empty:!output.length,count:elements.length};
+        return {source,d2:true,tree,parts:output,axis,min:tree.min,max:tree.max,center,h,half:h,empty:!output.length,count:elements.length};
     }
     function each(root,test,visit){
         if(!test(root))return;
@@ -125,14 +140,14 @@ function polyPolygons(M){
         if(edge&&best>0)return add(point,scale(sub(p,point),edge/Math.sqrt(best)));
         return point;
     }
-    function closest(box,p){
+    function closest(box,p,skin=0){
         let best=Infinity,result=null;
         each(box.tree,b=>{
             if(best===0)return false;
             const x=Math.max(0,b.min.x-p.x,p.x-b.max.x),y=Math.max(0,b.min.y-p.y,p.y-b.max.y);
-            return x*x+y*y<best;
+            return skin?Math.hypot(x,y)<Math.sqrt(best)+skin:x*x+y*y<best;
         },c=>{
-            const q=nearest(c.points,p,c.padding),d=sub(p,q),r=dot(d,d);
+            const q=nearest(c.points,p,c.padding+(c.kind<2?0:skin)),d=sub(p,q),r=dot(d,d);
             if(r<best){best=r;result=q}
         });
         return result||p;
@@ -162,7 +177,7 @@ function polyPolygons(M){
         for(const shape of [a,b])if(!shape.round)for(const d of shape.axes)if(!test(d))return null;
         // A point or a segment swept by a radius needs a corner
         // separation axis as well as the polygon face normals.
-        if(!a.round&&!b.round&&(a.padding>0||b.padding>0)){
+        if(!a.round&&!b.round&&(padding>0||a.padding>0||b.padding>0)){
             for(const p of a.points)for(const q of b.points)if(!test(unit(sub(p,q))))return null;
         }
         if(a.round||b.round){
@@ -185,9 +200,10 @@ function polyPolygons(M){
             return b.min?b:{...b,min:sub(b.center,r),max:add(b.center,r)};
         }
         const x=scale(b.axis[0],b.half.x),y=scale(b.axis[1],b.half.y),p=b.center;
-        return cell([sub(sub(p,x),y),add(sub(p,y),x),add(add(p,x),y),add(sub(p,x),y)]);
+        return cell([sub(sub(p,x),y),add(sub(p,y),x),add(add(p,x),y),add(sub(p,x),y)],b.source?.edge||0);
     }
     function contact(a,b,padding=0){
+        if(!a.tree&&!b.tree)return sat(primitive(a),primitive(b),padding);
         const flip=!a.tree,shape=flip?b:a,other=flip?a:b;
         const partner=other.tree?other:primitive(other);
         let best=null;
@@ -204,7 +220,8 @@ function polyPolygons(M){
     function ray(shape,o,d,maxDistance,rayRound){
         let best=maxDistance,result=null;
         const dx=Math.abs(d.x)>epsilon?1/d.x:0,dy=Math.abs(d.y)>epsilon?1/d.y:0;
-        each(shape.tree,part=>{
+        const core=shape.tree?null:primitive(shape);
+        each(shape.tree||{parts:[core],min:core.min,max:core.max},part=>{
             if(!dx&&(o.x<part.min.x||o.x>part.max.x)||!dy&&(o.y<part.min.y||o.y>part.max.y))return false;
             const l=(part.min.x-o.x)*dx,r=(part.max.x-o.x)*dx,t=(part.min.y-o.y)*dy,b=(part.max.y-o.y)*dy;
             return Math.max(0,dx?Math.min(l,r):0,dy?Math.min(t,b):0)<=Math.min(best,dx?Math.max(l,r):best,dy?Math.max(t,b):best)+epsilon;
@@ -215,11 +232,17 @@ function polyPolygons(M){
                 if(hit&&hit.distance<=best){result=hit;best=hit.distance}
                 return;
             }
-            if(c.padding>0&&points.length===2){
-                const line=sub(points[1],points[0]),speed=dot(line,line);
-                const hit=rayRound({a:points[0],b:points[1],center:scale(add(points[0],points[1]),.5),
-                    r:c.padding,span:Math.sqrt(speed)*.5,dir:unit(line)},o,d);
-                if(hit&&hit.distance<=best){result=hit;best=hit.distance}
+            if(c.padding>0){
+                // A rounded polygon is the union of the core and the
+                // capsules along its sides. The caller handles inside hits.
+                const total=points.length===2?1:points.length;
+                for(let i=0;i<total;i++){
+                    const a=points[i],b=points[(i+1)%points.length];
+                    const line=sub(b,a),speed=dot(line,line);
+                    const hit=rayRound({a,b,center:scale(add(a,b),.5),r:c.padding,
+                        span:Math.sqrt(speed)*.5,dir:unit(line)},o,d);
+                    if(hit&&hit.distance<=best){result=hit;best=hit.distance}
+                }
                 return;
             }
             for(let i=0,j=points.length-1;i<points.length;j=i++){
@@ -268,7 +291,20 @@ function polyPathMember(S,shape,method,a,b,buffer){
         if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
         if(shape.merged)S.composites?.changed(shape);
     }
+    function adjacent(k,value){
+        shape[k]=value;
+        // Update ghost vertices in the solver without rebaking the path.
+        shape.paths=paths.slice();
+    }
     switch(method){
+        case 'get_useAdjacentStartPoint':return +!!shape.useStart;
+        case 'get_useAdjacentEndPoint':return +!!shape.useEnd;
+        case 'get_adjacentStartPoint':return S.v2(...(shape.start||[]));
+        case 'get_adjacentEndPoint':return S.v2(...(shape.end||[]));
+        case 'set_useAdjacentStartPoint':adjacent('useStart',!!a);return;
+        case 'set_useAdjacentEndPoint':adjacent('useEnd',!!a);return;
+        case 'set_adjacentStartPoint':adjacent('start',[a.x,a.y]);return;
+        case 'set_adjacentEndPoint':adjacent('end',[a.x,a.y]);return;
         case 'get_edgeRadius':return shape.edge||0;
         case 'set_edgeRadius':shape.edge=Math.max(0,a);return;
         case 'get_geometryType':return shape.lines?0:1;

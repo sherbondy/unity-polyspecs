@@ -3,6 +3,7 @@ import './lighting.js';
 import './rays.js';
 import './physics.js';
 import './port.js';
+import './rally.js';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
 const show=d=>{if(!d.open)d.showModal()};

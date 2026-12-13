@@ -33,7 +33,13 @@ function update(counter,d,a){
     counter.maxPositionErrorMm=Math.max(counter.maxPositionErrorMm,1000*d);
     counter.maxAngleErrorDegrees=Math.max(counter.maxAngleErrorDegrees,a);
 }
-function compare(dir,rows){
+function compare(dir,rows,file='reference.json'){
+    // Always use the first direct capture as the primary reference. Record
+    // the spread across all runs separately. Never select a best match.
+    const repeats=file==='reference.json'?5:1;
+    const extra=Array.from({length:repeats},()=>({within1cmAnd1deg:0,dynamic:metrics()}));
+    const differences=[];
+    let stable=0,every=0,stableWithin=0;
     const all=metrics(),dynamic=metrics(),first=metrics(),groups={},misses=[];
     let compared=0,within1cmAnd1deg=0,withoutDynamicBody=0;
     for(const test of rows){
@@ -43,8 +49,12 @@ function compare(dir,rows){
         assert.equal(test.status,'compared');
         const folder=resolve(dir,test.name);
         const doc=json(resolve(folder,'scene.json'));
-        const ref=json(resolve(folder,'reference.json'));
-        assert.equal(ref.length,12);
+        if(repeats>1)assert.equal(test.repeats,repeats);
+        const refs=extra.map((_,k)=>json(resolve(folder,k?'reference-'+k+'.json':file)));
+        for(const sample of refs)assert.equal(sample.length,12);
+        const ref=refs[0];
+        const results=extra.map(()=>true);
+        let pGap=0,rGap=0;
         const s=polyScene(doc,[]);
         const bodies=Array.from({length:test.bodies},(_,i)=>s.find('Body '+i));
         const live=new Set(bodies.filter(n=>s.active(n)&&n.body.simulated&&n.body.bodyType===0));
@@ -66,17 +76,43 @@ function compare(dir,rows){
                 }
                 update(all,d,da);
                 if(!live.has(n))continue;
+                for(const [k,set] of refs.entries()){
+                    const entry=set[i<2?i:1+i/10];
+                    assert.equal(entry.length,bodies.length);
+                    const [px,py,ra]=entry[j];
+                    const e=Math.hypot(px-w.p.x,py-w.p.y);
+                    const t=Math.abs(((ra-a+180)%360+360)%360-180);
+                    assert(Number.isFinite(e+t));
+                    update(extra[k].dynamic,e,t);
+                    if(e>.01||t>1)results[k]=false;
+                    for(let previous=0;previous<k;previous++){
+                        const [x0,y0,r0]=refs[previous][i<2?i:1+i/10][j];
+                        pGap=Math.max(pGap,Math.hypot(px-x0,py-y0));
+                        rGap=Math.max(rGap,Math.abs(((ra-r0+180)%360+360)%360-180));
+                    }
+                }
                 update(g.dynamic,d,da);update(dynamic,d,da);
                 if(i===1)update(first,d,da);
                 max=Math.max(max,d);turn=Math.max(turn,da);
             }
         }
+        for(let k=0;k<repeats;k++)if(results[k])extra[k].within1cmAnd1deg++;
+        if(results.every(Boolean))every++;
+        if(pGap<=.01&&rGap<=1){
+            stable++;
+            if(results.every(Boolean))stableWithin++;
+        }
+        if(pGap>.001||rGap>.1||results.some(x=>x!==results[0]))
+            differences.push({scene:test.name,positionSpreadMm:1000*pGap,angleSpreadDegrees:rGap,passes:results.filter(Boolean).length});
         compared++;g.compared++;
         if(max<=.01&&turn<=1){within1cmAnd1deg++;g.within1cmAnd1deg++}
         else misses.push({scene:test.name,maxPositionErrorMm:1000*max,maxAngleErrorDegrees:turn});
     }
     return {scope:'Serialized physics only. No scripts, renderers, initial velocities from gameplay or player input. 100 steps at 20 ms. Compare step 1 and every tenth step. A scene passes when every active dynamic body stays within both limits.',
-        compared,withoutDynamicBody,within1cmAnd1deg,first,dynamic,all,groups,misses};
+        compared,withoutDynamicBody,within1cmAnd1deg,first,dynamic,all,groups,misses,
+        repetitions:{count:repeats,alwaysWithin1cmAnd1deg:every,stableScenes:stable,stableAndAlwaysWithin:stableWithin,
+            scope:'Maximum pairwise differences between Unity runs at the same body and step. A stable scene stays within 1 cm and 1 degree. List changes over 1 mm, 0.1 degree or differing pass outcomes.',
+            runs:extra,differences}};
 }
 function run(dir,rows){
     let compiled=0,ran=0,frames=0,peakObjects=0,animated=0,immediate=0;
@@ -141,6 +177,12 @@ assert.deepEqual(codeRows.map(r=>r.name),dataRows.map(r=>r.name));
 const report={project,commit:pin,unity:'6000.2.6f2',subset:'OldPhysics2D',scenes:codeRows.length,
     inputs:'Scenes, prefabs, physics materials and 48 example C# files. No third-party visual assets, audio or project settings. No visual parity or hardware claim.',
     reference:compare(physics,dataRows)};
+report.reference.capture='OpenPreviewScene on the original scene. All body types, active states and starting poses checked against the exporter.';
+const control=compare(physics,dataRows,'reparented.json');
+assert.equal(control.compared,report.reference.compared);
+assert.equal(control.dynamic.samples,report.reference.dynamic.samples);
+report.reparented={capture:'Earlier protocol retained for comparison. Moving all roots into a new preview scene can change joint and contact order or detach old composite sources.',
+    compared:control.compared,within1cmAnd1deg:control.within1cmAnd1deg,dynamic:control.dynamic,misses:control.misses};
 if(!process.argv.includes('--reference-only')){
     report.behaviours=run(behaviours,codeRows);
     report.simulator=simulator(local('Dynamics','series'),codeRows);

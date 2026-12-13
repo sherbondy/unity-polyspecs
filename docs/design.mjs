@@ -86,7 +86,7 @@ export function home(version,block){
     </div>${orbit()}</section>
     <section class="inner pathway"><div class="section-head"><h2>From Unity to SPECS</h2><a href="/workflow/">Compare workflows</a></div>
     <div class="pathways">${outline.map(([ico,title,detail,href])=>`<a href="${href}"><div class="guide-glyph">${icon(ico)}</div><h3>${title}</h3><p>${detail}</p></a>`).join('')}</div></section>
-    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All nine projects</a></div>
+    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All ten projects</a></div>
     <div class="sample-grid">${[samples[0],samples[1],samples[2]].map(sampleTile).join('')}</div></div></section>
     <section class="inner api-tease"><div><span class="eyebrow">C# in Unity</span><h2>Read a fingertip pose</h2><p>Ask for a tracked joint on each frame. If the tip goes out of view, hide its marker until tracking returns.</p>
     <div class="actions">${pill('/api/specshands/','SpecsHands API','primary')}<a href="/support/">Check compatibility</a></div></div>${block}</section></main>`;

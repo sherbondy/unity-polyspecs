@@ -706,14 +706,17 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Use managed mesh arrays or lists and the default LOD.");
             }
             if(type=="PhysicsShapeGroup2D"||type=="PhysicsShape2D"||type=="CustomCollider2D"||
-               type=="Collider2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix"||name=="CreateMesh")){
+               type=="Rigidbody2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix")||
+               type=="Collider2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix"||name=="GetShapeBounds"||name=="GetShapeHash"||name=="CreateMesh")){
                 if(pars.Any(p=>p.ParameterType.Name.StartsWith("NativeArray",StringComparison.Ordinal)))
                     throw new NotSupportedException("Use PhysicsShapeGroup2D and managed vertex lists for portable geometry.");
                 UsesShapes2D=true;
             }
-            bool planar=type=="Physics2D"||type=="Collider2D"||type=="Rigidbody2D";
+            bool planar=type=="PhysicsScene2D"||type=="Physics2D"||type=="Collider2D"||type=="Rigidbody2D";
             bool queryBuffer=planar&&pars.Any(p=>p.ParameterType.IsArray||p.ParameterType.IsGenericType);
-            if(type=="ContactFilter2D"||type=="ColliderDistance2D"||type.StartsWith("Rigidbody2D+Slide",StringComparison.Ordinal)||
+            if(type=="PhysicsScene2D"||type=="PhysicsSceneExtensions2D"||type=="Physics2D"&&
+               (name=="get_defaultPhysicsScene"||name.StartsWith("GetRayIntersection",StringComparison.Ordinal))||
+               type=="ContactFilter2D"||type=="ColliderDistance2D"||type.StartsWith("Rigidbody2D+Slide",StringComparison.Ordinal)||
                queryBuffer||planar&&(name=="Cast"||name=="Slide"||name=="Distance"||name.StartsWith("IsTouching",StringComparison.Ordinal)||
                name.StartsWith("BoxCast",StringComparison.Ordinal)||name.StartsWith("CircleCast",StringComparison.Ordinal)||
                name.StartsWith("CapsuleCast",StringComparison.Ordinal)||name.StartsWith("OverlapCapsule",StringComparison.Ordinal)||name.StartsWith("OverlapArea",StringComparison.Ordinal)||

@@ -1,0 +1,26 @@
+{
+  "label": "planes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.planes",
+  "packageSha256": "a074626942d8d39e601725206a4175d57288a3e71a487e6353a84de371046af1",
+  "scriptSha256": "7ffe8d099a0a28adcbf270d3890f8a675dec0f20dc7bf188022d42294f6ed2f9",
+  "packageBytes": 572859,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 0 meshes | 1 methods | NDK",
+    "Depth planes, ray buffers, world queries and compound shape bounds PASS",
+    "60 frames | 8 objects"
+  ]
+}

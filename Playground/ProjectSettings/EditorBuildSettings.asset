@@ -32,6 +32,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Port Shift/Port Shift.unity
     guid: 46c19ac81a8f9482b8d1939f2e4aefdb
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Dusk Rally/Dusk Rally.unity
+    guid: fbed4de9d9b184c08b0045f507ea1251
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

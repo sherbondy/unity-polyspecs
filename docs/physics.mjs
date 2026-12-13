@@ -118,3 +118,58 @@ export function portViewer(){
         <div class="ray-foot"><button type="button" data-largest-gap>Show largest gap</button><a href="/reports/port-motion.json">240 releases ↗</a></div>
     </section>`;
 }
+
+export function rallyViewer(copy){
+    // These are the unmodified Unity-generated textures. Sprite rectangles
+    // below use the same pixels-per-unit and pivots as the scene builder.
+    for(const [file,slug] of [['Sunset pass.png','pass'],['Dusk rally.png','atlas']])
+        copy('Playground/Assets/PolySpecs Arcade/Dusk Rally/'+file,'assets/rally-'+slug+'.png');
+    const tire=key=>`<g data-${key}><svg x="-22.5" y="-22.5" width="45" height="45" viewBox="388 341 160 160"><use href="#rally-page"/></svg></g>`;
+    return `<section class="panel-demo rally-lab" data-rally aria-label="Dusk Rally recorded braking trials">
+        <div class="mapping-top">
+            <div class="mapping-ratios" role="group" aria-label="Unity setup">
+                <button type="button" data-mode="loaded" aria-pressed="true">Scene</button>
+                <button type="button" data-mode="instantiated" aria-pressed="false">Clone</button>
+            </div>
+            <button type="button" data-drive disabled>Play approach</button>
+        </div>
+        <svg viewBox="21 126 705 425" role="img" aria-label="The buggy, its braking point and the first parking zone" data-course>
+            <defs>
+                <image id="rally-page" href="/assets/rally-atlas.png" width="768" height="512"/>
+                <linearGradient id="rally-light" x2="0" y2="1"><stop stop-color="#ffdc73" stop-opacity="0"/><stop offset="1" stop-color="#ffdc73" stop-opacity=".25"/></linearGradient>
+            </defs>
+            <image href="/assets/rally-pass.png" width="1280" height="720"/>
+            <path fill="url(#rally-light)" d="M354 249h112V402H354z"/>
+            <path stroke="#ffd571" fill="none" stroke-width="3" stroke-dasharray="5 6" d="M354 320v82m112-82v82"/>
+            <rect data-zone x="354" y="412" width="112" height="10" rx="3" fill="#ffca63"/>
+            <path data-stop-line stroke="#fff3d4" stroke-width="2.5" stroke-dasharray="4 5"/>
+            <g fill="#14203d" font-size="21" text-anchor="middle">
+                <circle cx="410" cy="263" r="28" stroke="#ffca63" stroke-width="4"/>
+                <text x="410" y="270" fill="white">01</text>
+            </g>
+            <g data-marker transform="translate(370 181)">
+                <rect x="-53" y="-18" width="106" height="37" rx="18.5" fill="#17233c"/>
+                <text y="7" fill="#fce6bd" text-anchor="middle" font-size="20">Brake</text>
+                <path d="M-6 18h12L0 25z" fill="#17233c"/>
+            </g>
+            <g data-body><svg x="-81.8" y="-54.53" width="163.6" height="109.06" viewBox="0 256 384 256"><use href="#rally-page"/></svg></g>
+            ${tire('front')}${tire('rear')}
+            <path data-position d="M-5 -5H5L0 4z" fill="white"/>
+        </svg>
+        <div class="mapping-values">
+            <label>Brake after <output data-brake-time>2.18 s</output>
+            <input type="range" min="1200" max="3000" step="20" value="2180" aria-label="Brake time in milliseconds" disabled></label>
+        </div>
+        <div class="port-result">
+            <p data-summary aria-live="polite" aria-atomic="true">Loading the recorded positions…</p>
+            <dl><div><dt>Speed</dt><dd data-speed>—</dd></div><div><dt>Stop offset</dt><dd data-offset>—</dd></div>
+                <div><dt>Unity gap</dt><dd data-difference>—</dd></div></dl>
+        </div>
+        <div class="rally-examples" role="group" aria-label="Braking examples">
+            <button type="button" data-brake="1840">Too early</button>
+            <button type="button" data-brake="1860">First success</button>
+            <button type="button" data-brake="2180">Centre</button>
+            <button type="button" data-brake="2500">Too late</button>
+        </div>
+    </section>`;
+}

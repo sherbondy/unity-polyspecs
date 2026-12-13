@@ -1,0 +1,26 @@
+{
+  "label": "impact",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.impact",
+  "packageSha256": "f9dbb9dd04be048d296bd5fbef76b56d9fb4ff97564636f4959d9d33b37402ae",
+  "scriptSha256": "1bd4062356456d03c730c222ec40f24cd01817e280672f7f9357efe73d654517",
+  "packageBytes": 515364,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 3,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 0 meshes | 4 methods | NDK",
+    "Planar contact filters, signed velocities and impact impulses PASS",
+    "60 frames | 8 objects"
+  ]
+}

@@ -35,6 +35,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.ImpactChecks.ContinuousAndDiscreteImpactsKeepIncomingVelocityAndImpulse",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.InputValueChecks.RecordInputSystemAndXriSectorReference",
       "result": "Passed"
     },
@@ -60,6 +64,14 @@
     },
     {
       "name": "PolySpecs.Checks.PortChecks.SameStepDockContactsScoreOnceInEitherOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.RallyChecks.CloneKeepsLiveSettingsWithFreshMassAndWheelLinks",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.RallyChecks.DrivePastFirstStopReverseParkAndRestart",
       "result": "Passed"
     },
     {

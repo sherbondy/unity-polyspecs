@@ -94,3 +94,33 @@ test('Planar world honours authored high-speed translation and spin caps',()=>{
     assert(Math.abs(s.map[1].p.x-100)<1e-6);
     assert(Math.abs(s.map[1].body.angle-360)<1e-5);
 });
+
+test('Removing a 2D body or a single delayed collider keeps the object and its other components',()=>{
+    const source=box(1),target=box(2,.5);
+    source.shapes[0].trigger=true;
+    const s=run(source,target),n=s.map[1],go=s.component(n,'GameObject');
+    const sensor=s.component(n,'BoxCollider2D'),old=s.component(n,'Rigidbody2D');
+    const add=type=>s.call('GameObject','AddComponent',go,[],type);
+    const remove=(item,delay=0)=>s.call('Object','Destroy',null,[item,delay]);
+    const alive=item=>!!s.call('Object','op_Implicit',null,[item]);
+    const circle=add('CircleCollider2D');
+    s.call('Collider2D','set_isTrigger',circle,[1]);
+    step(s);assert.equal(s.physics.pairs2D().length,2);
+    remove(sensor,.03);
+    s.tick(.02);assert(alive(sensor));
+    s.tick(.02);assert(!alive(sensor));
+    assert(alive(circle)&&alive(old)&&alive(go));
+    assert.equal(s.physics.pairs2D().length,1);
+    remove(old);step(s);
+    assert(alive(circle)&&!alive(old)&&alive(go));
+    assert.equal(s.call('Collider2D','get_attachedRigidbody',circle,[]),null);
+    assert.equal(s.physics.pairs2D().length,1);
+    const body=add('Rigidbody2D');
+    assert.notEqual(old,body);
+    s.call('Rigidbody2D','set_isKinematic',body,[1]);
+    assert.equal(s.call('Rigidbody2D','get_bodyType',body,[]),1);
+    step(s);assert.equal(s.call('Collider2D','get_attachedRigidbody',circle,[]),body);
+    remove(circle);step(s);
+    assert.equal(s.physics.pairs2D().length,0);
+    assert(alive(go)&&alive(body));
+});

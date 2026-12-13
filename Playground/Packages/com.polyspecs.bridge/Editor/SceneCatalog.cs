@@ -85,6 +85,16 @@ namespace PolySpecs.Editor
             int w=PlayerSettings.defaultScreenWidth,h=PlayerSettings.defaultScreenHeight;
             return w>0&&h>0?Mathf.Clamp(w/(float)h,.1f,10f):fallback;
         }
+        // Unity's nominal 50 Hz step can be 0.0199999921 seconds. Replacing
+        // it with 0.02 advances exact-threshold timers by a tick. Preserve
+        // even the last float bit unless the volume explicitly changes Hz.
+        internal static double FixedStep(float authoredStep,int? frequency)
+        {
+            if(!frequency.HasValue)return authoredStep;
+            float requestedStep=1f/frequency.Value;
+            return Mathf.Approximately(requestedStep,authoredStep)?authoredStep:requestedStep;
+        }
+
         void Placement(JObject entry,Scene scene,PolyVolume volume,Camera camera)
         {
             if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
@@ -129,7 +139,7 @@ namespace PolySpecs.Editor
             entry["followCamera"]=volume&&volume.followCamera&&align&&camera&&!camera.orthographic;
             entry["followViewer"]=volume&&volume.followViewer;
             entry["origin"]=V(origin);entry["rotation"]=V(rotation);
-            entry["dt"]=volume?1f/volume.ticksPerSecond:Time.fixedDeltaTime;
+            entry["dt"]=FixedStep(Time.fixedDeltaTime,volume?(int?)volume.ticksPerSecond:null);
             entry["camera"]=camera?Id(camera.transform):0;
             entry["fov"]=camera?camera.fieldOfView:40f;
             entry["aspect"]=ScreenAspect(camera,volume);

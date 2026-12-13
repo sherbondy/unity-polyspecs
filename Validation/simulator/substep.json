@@ -1,0 +1,26 @@
+{
+  "label": "substep",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.substep",
+  "packageSha256": "ce873fb68adb970cd3746b89abb1804f4327d8faea0710db3e39597ce0416544",
+  "scriptSha256": "2c53e2b0e557fc05360430e3c6ccbf8b0d798adf9082f41962ffdb89921b861b",
+  "packageBytes": 562957,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 1 methods | NDK",
+    "PhysicsScene2D manual stepping, sleep and motion limits PASS",
+    "60 frames | 7 objects"
+  ]
+}

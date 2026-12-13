@@ -21,7 +21,8 @@ var samples=new Dictionary<string,string>{
     {"Prism Relay","prism"},
     {"Hand Lab","handlab"},
     {"Beacon Atlas","beacon"},
-    {"Port Shift","port"}
+    {"Port Shift","port"},
+    {"Dusk Rally","rally"}
 };
 var dir=Path.GetFullPath("Builds/Arcade-"+Guid.NewGuid().ToString("N"));
 var report=new List<object>();

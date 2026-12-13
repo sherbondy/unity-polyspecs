@@ -46,8 +46,9 @@ namespace PolySpecs.Arcade.Editor
                 t.gameObject.SetActive(false);
                 return t.gameObject;
             }
-            feedback.hoverArt=Frame("Hover frame",accent,.006f);
-            feedback.pressedArt=Frame("Contact frame",Gold,.011f);
+            float scale=height>.2f?height/.112f:1;
+            feedback.hoverArt=Frame("Hover frame",accent,.006f*scale);
+            feedback.pressedArt=Frame("Contact frame",Gold,.011f*scale);
             return target;
         }
         static SpecsGesture VictorySign(Transform root)

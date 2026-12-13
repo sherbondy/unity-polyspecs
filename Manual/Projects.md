@@ -65,7 +65,8 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 - Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
-- In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. In [offline gameplay](/reports/board.json) the generated Lens code won and replayed all three boards. The offline test did not render frames.
+- In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. The [offline gameplay test](/reports/board.json) followed the game’s hints on all three levels at 15, 30, 60, 90 and 120 Hz. All 15 runs reached a result and reloaded the selected level. Nine were wins. Level 2 ran out of moves all five times, as did level 3 at 30 Hz. These are simulated input schedules without rendering.
+- A separate level 2 test chose available swaps near remaining objectives. It won at 30, 60, 90 and 120 Hz and ran out of moves at 15 Hz. All five level 2 trials replayed successfully. The tests read the board to choose a swipe, then exercise the normal ray, pinch, drag and release path.
 
 The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 

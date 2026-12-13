@@ -48,20 +48,12 @@ function polyShapes2D(M,S){
         const point=p=>pack(rotate(inverse,sub(v(p.x,p.y),frame.pos)));
         if(b.empty||!b.source.enabled||b.source.merged||!S.active(b.n))return out;
         if(b.tree){
-            const pieces=[];
-            function visit(t){
-                if(t.parts)for(const p of t.parts)pieces.push(p);
-                else{visit(t.left);visit(t.right)}
-            }
-            visit(b.tree);
-            const sorted=pieces.sort((a,b)=>a.index-b.index||a.ordinal-b.ordinal);
             let last=-1;
-            for(const p of sorted){
+            for(const p of b.parts){
                 if(p.kind===3&&last===p.index)out[out.length-1].p.push(...point(p.points[1]));
-                else{
-                    const s=b.source.custom?.[p.index];
-                    out.push({type:p.kind,r:p.padding,p:p.points.flatMap(point),start:s?.start,end:s?.end});
-                }
+                else out.push({type:p.kind,r:p.padding,p:p.points.flatMap(point)});
+                if(p.start)out[out.length-1].start=point(p.start);
+                if(p.end)out[out.length-1].end=point(p.end);
                 last=p.index;
             }
         }else if(b.round){
@@ -72,6 +64,47 @@ function polyShapes2D(M,S){
             out.push({type:2,r:b.source.edge||0,p:[sub(h,y),add(h,y),add(l,y),sub(l,y)].flatMap(point)});
         }
         return out;
+    }
+    function bounds(list,world,frame,rows,radii,node,skin){
+        const z=S.world(node).p.z;
+        function box(x,y,u,w){
+            const min=v(x,y,z),max=v(u,w,z),size=sub(max,min);
+            return {min,max,size,center:scale(add(min,max),.5),extents:scale(size,.5)};
+        }
+        if(!rows.length){
+            const p=S.world(node).p;
+            return box(p.x,p.y,p.x,p.y);
+        }
+        list.length=0;list.$version=(list.$version||0)+1;
+        let x=Infinity,y=Infinity,u=-Infinity,w=-Infinity;
+        for(const shape of rows){
+            const p=shape.p;
+            // GetShapeBounds always counts a circle or capsule radius.
+            // For polygons with no authored radius it uses contact offset.
+            const r=shape.type<2?shape.r:radii?(shape.r||skin||S.doc.skin2D||.01):0;
+            let l=Infinity,b=Infinity,t=-Infinity,h=-Infinity;
+            for(let i=0;i<p.length;i+=2){
+                const a=v(p[i],p[i+1]);
+                const q=world?add(rotate(frame.q,a),frame.pos):a;
+                l=Math.min(l,q.x-r);b=Math.min(b,q.y-r);
+                h=Math.max(h,q.x+r);t=Math.max(t,q.y+r);
+            }
+            x=Math.min(x,l);y=Math.min(y,b);u=Math.max(u,h);w=Math.max(w,t);
+            list.push(box(l,b,h,t));
+        }
+        return box(x,y,u,w);
+    }
+    function hash(rows){
+        // A portable geometry change token. Ignore numerical noise from
+        // converting a moving shape back into its rigidbody's local frame.
+        let value=2166136261;
+        const feed=n=>{value=Math.imul(value^n,16777619)};
+        const vector=p=>{feed(p?.length||0);if(p)for(const v of p)feed(Math.round(v*1e6))};
+        for(const s of rows){
+            feed(s.type);feed(Math.round(s.r*1e6));
+            vector(s.p);vector(s.start);vector(s.end);
+        }
+        return value>>>0;
     }
     function call(type,name,x,args){
         const [a,b,c,d,e,f]=args;
@@ -98,10 +131,22 @@ function polyShapes2D(M,S){
                 }
             }
         }
+        if(type==='Rigidbody2D'){
+            const frame=local({owner:x.$node});
+            if(name==='get_localToWorldMatrix')return frame.matrix;
+            const rows=[];
+            for(const item of S.physics.attached2D(x.$node)){
+                const shape=S.physics.shape(item.$node,item.shape);
+                for(const record of cooked(shape,frame))rows.push(record);
+            }
+            return replace(a,rows,0,rows.length,frame.matrix);
+        }
         if(type==='Collider2D'){
             const shape=S.physics.shape(x.$node,x.shape),frame=local(shape);
             if(name==='get_localToWorldMatrix')return frame.matrix;
             const records=cooked(shape,frame);
+            if(name==='GetShapeBounds')return bounds(a,c,frame,records,b,x.$node,x.shape.skin2D);
+            if(name==='GetShapeHash')return hash(records);
             if(name==='CreateMesh')return S.meshes.collider(records,frame,args);
             return replace(a,records,b,c,frame.matrix);
         }

@@ -9,39 +9,39 @@
     "scope": "Serialized physics only. No scripts, renderers, initial velocities from gameplay or player input. 100 steps at 20 ms. Compare step 1 and every tenth step. A scene passes when every active dynamic body stays within both limits.",
     "compared": 54,
     "withoutDynamicBody": 40,
-    "within1cmAnd1deg": 39,
+    "within1cmAnd1deg": 51,
     "first": {
       "samples": 351,
-      "within1mmAnd1deg": 347,
-      "within1cmAnd1deg": 349,
-      "maxPositionErrorMm": 12.5981,
-      "maxAngleErrorDegrees": 0.3663
+      "within1mmAnd1deg": 351,
+      "within1cmAnd1deg": 351,
+      "maxPositionErrorMm": 0.4686,
+      "maxAngleErrorDegrees": 0.0658
     },
     "dynamic": {
       "samples": 3861,
-      "within1mmAnd1deg": 3459,
-      "within1cmAnd1deg": 3648,
-      "maxPositionErrorMm": 3613.2406,
-      "maxAngleErrorDegrees": 171.1788
+      "within1mmAnd1deg": 3685,
+      "within1cmAnd1deg": 3811,
+      "maxPositionErrorMm": 8461.6807,
+      "maxAngleErrorDegrees": 175.164
     },
     "all": {
       "samples": 4994,
-      "within1mmAnd1deg": 4592,
-      "within1cmAnd1deg": 4781,
-      "maxPositionErrorMm": 3613.2406,
-      "maxAngleErrorDegrees": 171.1788
+      "within1mmAnd1deg": 4818,
+      "within1cmAnd1deg": 4944,
+      "maxPositionErrorMm": 8461.6807,
+      "maxAngleErrorDegrees": 175.164
     },
     "groups": {
       "Colliders": {
         "scenes": 23,
         "compared": 15,
-        "within1cmAnd1deg": 7,
+        "within1cmAnd1deg": 14,
         "dynamic": {
           "samples": 968,
-          "within1mmAnd1deg": 736,
-          "within1cmAnd1deg": 858,
-          "maxPositionErrorMm": 366.8131,
-          "maxAngleErrorDegrees": 50.9607
+          "within1mmAnd1deg": 908,
+          "within1cmAnd1deg": 954,
+          "maxPositionErrorMm": 92.7182,
+          "maxAngleErrorDegrees": 2.1707
         }
       },
       "Effectors": {
@@ -59,13 +59,13 @@
       "Joints": {
         "scenes": 22,
         "compared": 20,
-        "within1cmAnd1deg": 14,
+        "within1cmAnd1deg": 18,
         "dynamic": {
           "samples": 1969,
-          "within1mmAnd1deg": 1802,
-          "within1cmAnd1deg": 1867,
-          "maxPositionErrorMm": 3613.2406,
-          "maxAngleErrorDegrees": 171.1788
+          "within1mmAnd1deg": 1854,
+          "within1cmAnd1deg": 1933,
+          "maxPositionErrorMm": 8461.6807,
+          "maxAngleErrorDegrees": 175.164
         }
       },
       "Materials": {
@@ -83,13 +83,13 @@
       "Miscellaneous": {
         "scenes": 7,
         "compared": 4,
-        "within1cmAnd1deg": 3,
+        "within1cmAnd1deg": 4,
         "dynamic": {
           "samples": 121,
-          "within1mmAnd1deg": 118,
-          "within1cmAnd1deg": 120,
-          "maxPositionErrorMm": 12.5981,
-          "maxAngleErrorDegrees": 0.1103
+          "within1mmAnd1deg": 120,
+          "within1cmAnd1deg": 121,
+          "maxPositionErrorMm": 1.0272,
+          "maxAngleErrorDegrees": 0.0149
         }
       },
       "Physics2D": {
@@ -100,7 +100,7 @@
           "samples": 66,
           "within1mmAnd1deg": 66,
           "within1cmAnd1deg": 66,
-          "maxPositionErrorMm": 0.2402,
+          "maxPositionErrorMm": 0.2401,
           "maxAngleErrorDegrees": 0
         }
       },
@@ -112,61 +112,140 @@
           "samples": 517,
           "within1mmAnd1deg": 517,
           "within1cmAnd1deg": 517,
-          "maxPositionErrorMm": 0.0313,
+          "maxPositionErrorMm": 0.0004,
           "maxAngleErrorDegrees": 0
         }
       }
     },
     "misses": [
       {
-        "scene": "BoxCollider2D",
-        "maxPositionErrorMm": 68.4673,
-        "maxAngleErrorDegrees": 3.6065
+        "scene": "CompositeCollider2D_Stacked",
+        "maxPositionErrorMm": 92.7182,
+        "maxAngleErrorDegrees": 2.1707
       },
       {
-        "scene": "CapsuleCollider2D",
-        "maxPositionErrorMm": 13.9526,
-        "maxAngleErrorDegrees": 0.0899
+        "scene": "HingeJoint2D_Limits",
+        "maxPositionErrorMm": 198.5269,
+        "maxAngleErrorDegrees": 105.1408
       },
+      {
+        "scene": "RelativeJoint2D_AngularOffset",
+        "maxPositionErrorMm": 8461.6807,
+        "maxAngleErrorDegrees": 175.164
+      }
+    ],
+    "repetitions": {
+      "count": 5,
+      "alwaysWithin1cmAnd1deg": 50,
+      "stableScenes": 51,
+      "stableAndAlwaysWithin": 50,
+      "scope": "Maximum pairwise differences between Unity runs at the same body and step. A stable scene stays within 1 cm and 1 degree. List changes over 1 mm, 0.1 degree or differing pass outcomes.",
+      "runs": [
+        {
+          "within1cmAnd1deg": 51,
+          "dynamic": {
+            "samples": 3861,
+            "within1mmAnd1deg": 3685,
+            "within1cmAnd1deg": 3811,
+            "maxPositionErrorMm": 8461.6807,
+            "maxAngleErrorDegrees": 175.164
+          }
+        },
+        {
+          "within1cmAnd1deg": 50,
+          "dynamic": {
+            "samples": 3861,
+            "within1mmAnd1deg": 3683,
+            "within1cmAnd1deg": 3803,
+            "maxPositionErrorMm": 8121.3138,
+            "maxAngleErrorDegrees": 175.7842
+          }
+        },
+        {
+          "within1cmAnd1deg": 50,
+          "dynamic": {
+            "samples": 3861,
+            "within1mmAnd1deg": 3684,
+            "within1cmAnd1deg": 3810,
+            "maxPositionErrorMm": 6894.351,
+            "maxAngleErrorDegrees": 170.0818
+          }
+        },
+        {
+          "within1cmAnd1deg": 50,
+          "dynamic": {
+            "samples": 3861,
+            "within1mmAnd1deg": 3681,
+            "within1cmAnd1deg": 3805,
+            "maxPositionErrorMm": 9406.0856,
+            "maxAngleErrorDegrees": 172.2635
+          }
+        },
+        {
+          "within1cmAnd1deg": 51,
+          "dynamic": {
+            "samples": 3861,
+            "within1mmAnd1deg": 3685,
+            "within1cmAnd1deg": 3811,
+            "maxPositionErrorMm": 8217.2521,
+            "maxAngleErrorDegrees": 177.3435
+          }
+        }
+      ],
+      "differences": [
+        {
+          "scene": "CircleCollider2D",
+          "positionSpreadMm": 13.1708,
+          "angleSpreadDegrees": 1.2302,
+          "passes": 2
+        },
+        {
+          "scene": "HingeJoint2D_Limits",
+          "positionSpreadMm": 353.2367,
+          "angleSpreadDegrees": 105.1444,
+          "passes": 0
+        },
+        {
+          "scene": "RelativeJoint2D_AngularOffset",
+          "positionSpreadMm": 9958.1238,
+          "angleSpreadDegrees": 178.0649,
+          "passes": 0
+        }
+      ]
+    },
+    "capture": "OpenPreviewScene on the original scene. All body types, active states and starting poses checked against the exporter."
+  },
+  "reparented": {
+    "capture": "Earlier protocol retained for comparison. Moving all roots into a new preview scene can change joint and contact order or detach old composite sources.",
+    "compared": 54,
+    "within1cmAnd1deg": 48,
+    "dynamic": {
+      "samples": 3861,
+      "within1mmAnd1deg": 3657,
+      "within1cmAnd1deg": 3771,
+      "maxPositionErrorMm": 2465.9226,
+      "maxAngleErrorDegrees": 156.1209
+    },
+    "misses": [
       {
         "scene": "CircleCollider2D",
-        "maxPositionErrorMm": 23.8408,
-        "maxAngleErrorDegrees": 1.5978
-      },
-      {
-        "scene": "CompositeCollider2D_NewOperations",
-        "maxPositionErrorMm": 366.8131,
-        "maxAngleErrorDegrees": 50.9607
+        "maxPositionErrorMm": 13.134,
+        "maxAngleErrorDegrees": 0.8847
       },
       {
         "scene": "CompositeCollider2D_Outlines",
-        "maxPositionErrorMm": 90.489,
-        "maxAngleErrorDegrees": 0.016
+        "maxPositionErrorMm": 100.5683,
+        "maxAngleErrorDegrees": 0.0345
       },
       {
         "scene": "CompositeCollider2D_Stacked",
-        "maxPositionErrorMm": 75.1414,
-        "maxAngleErrorDegrees": 0.6337
-      },
-      {
-        "scene": "CustomCollider2D_Logo",
-        "maxPositionErrorMm": 10.5745,
-        "maxAngleErrorDegrees": 0.8734
-      },
-      {
-        "scene": "EdgeCollider2D",
-        "maxPositionErrorMm": 10.1102,
-        "maxAngleErrorDegrees": 0.1241
+        "maxPositionErrorMm": 78.5392,
+        "maxAngleErrorDegrees": 0.9211
       },
       {
         "scene": "DistanceJoint2D_MaxDistanceOnly_Chain",
-        "maxPositionErrorMm": 13.1786,
-        "maxAngleErrorDegrees": 3.2192
-      },
-      {
-        "scene": "FrictionJoint2D_LinearFriction",
-        "maxPositionErrorMm": 12.8916,
-        "maxAngleErrorDegrees": 0
+        "maxPositionErrorMm": 8.0077,
+        "maxAngleErrorDegrees": 1.9021
       },
       {
         "scene": "HingeJoint2D_Limits",
@@ -174,24 +253,9 @@
         "maxAngleErrorDegrees": 105.1408
       },
       {
-        "scene": "HingeJoint2D_UseConnectedAnchor",
-        "maxPositionErrorMm": 4.7348,
-        "maxAngleErrorDegrees": 1.1963
-      },
-      {
         "scene": "RelativeJoint2D_AngularOffset",
-        "maxPositionErrorMm": 3613.2406,
-        "maxAngleErrorDegrees": 171.1788
-      },
-      {
-        "scene": "WheelJoint2D_Truck",
-        "maxPositionErrorMm": 46.0663,
-        "maxAngleErrorDegrees": 6.9783
-      },
-      {
-        "scene": "SeeSaw",
-        "maxPositionErrorMm": 12.5981,
-        "maxAngleErrorDegrees": 0.1103
+        "maxPositionErrorMm": 2465.9226,
+        "maxAngleErrorDegrees": 156.1209
       }
     ]
   },
@@ -224,7 +288,7 @@
     "scenes": 94,
     "frames": 5640,
     "controls": 3,
-    "smallestBytes": 617583,
-    "largestBytes": 775799
+    "smallestBytes": 642224,
+    "largestBytes": 796166
   }
 }

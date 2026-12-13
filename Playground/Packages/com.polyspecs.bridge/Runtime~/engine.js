@@ -149,7 +149,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
-        if(type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
+        if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
+        if(type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
         if(type==='JointLimits')return {$type:type,$struct:true,min:0,max:0,bounciness:0,bounceMinVelocity:0,contactDistance:0};
         if(type==='JointSpring')return {$type:type,$struct:true,spring:0,damper:0,targetPosition:0};
@@ -562,7 +563,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.body){
             attach(n,raw.body.d2?'Rigidbody2D':'Rigidbody');
             n.body=Object.assign({velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0},raw.body);
-            if(n.body.material2D)n.body.material2D=decode(n.body.material2D);
+            if(n.body.material2D&&!n.body.material2D.$type)n.body.material2D=decode(n.body.material2D);
             if(n.body.initialVelocity)n.body.velocity=v(...n.body.initialVelocity);
             if(n.body.initialAngular)n.body.angular=vec(n.body.initialAngular);
             if(n.body.inertiaRotation)n.body.inertiaRotation=vec(n.body.inertiaRotation);
@@ -656,7 +657,16 @@ function polyScene(doc,program,adapter={},native=null) {
                     'initialVelocity','initialAngular'])delete body[name];
                 for(const name of ['com','inertia','inertiaRotation'])if(b[name])body[name]=ar(b[name]);
                 raw.body=body;
-            }else if(!n.body)delete raw.body;
+            }else if(n.body){
+                // A new Rigidbody2D starts at rest, with live serialized
+                // properties. Its local mass centre and inertia come from
+                // the new fixtures. Scene file ranks don't survive cloning.
+                const body=raw.body={d2:true};
+                for(const k of ['mass','autoMass','gravity','drag','angularDrag','bodyType','simulated','kinematic',
+                    'fullKinematic','continuous','constraints','interpolation','material2D','include','exclude','sleepMode'])
+                    if(n.body[k]!==undefined)body[k]=n.body[k];
+            }else delete raw.body;
+            if(n.joints2D)raw.joints2D=physics.planar.joints.snapshot(n);
             if(n.joints3D)raw.joints3D=physics.joints3D.snapshot(n);
             if(n.effectors2D)raw.effectors2D=physics.planar.fields.snapshot(n);
             if(n.shapes)raw.shapes=n.shapes.filter(c=>!c.panelCollider).map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
@@ -732,6 +742,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
         if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
         if(!on)for(const script of n.scripts)stopRoutines(script);
+        if(!on&&n.shapes)physics.deactivate2D(n);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
         for(const s of n.scripts){

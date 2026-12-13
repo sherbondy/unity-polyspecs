@@ -14,12 +14,60 @@ assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000)
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
 const metrics=read('expected-hud.txt').split(/\r?\n/).map(row=>row.split(' ').map(Number));
 const M=polyMath();
-const rows=[];
-for(let level=1;level<=3;level++){
+// Observe the board like a player. Prefer clears next to a damageable
+// objective and avoid wasting several hits on the same remaining unit.
+function selectMove(board,level){
+    const types=new Set(level.Goals.filter(g=>g.Count>0).map(g=>g.Gem.GemType));
+    const cells=new Map();
+    for(const {Key:p,Value:cell} of board.CellContent.map.values())
+        if(cell.ContainingGem)cells.set(p.x+','+p.y,cell.ContainingGem);
+    const at=(x,y)=>cells.get(x+','+y);
+    const neighbors=[[0,1],[1,0],[0,-1],[-1,0]];
+    function score({StartPosition:p,Direction:d}){
+        const x=p.x+d.x,y=p.y+d.y;
+        const gem=(a,b)=>a===x&&b===y?at(p.x,p.y):a===p.x&&b===p.y?at(x,y):at(a,b);
+        let points=0,proximity=0;
+        const goals=Array.from(cells).filter(([,item])=>item.CanBeDestroyedWithAdjacentMatch&&types.has(item.GemType)).map(([cell])=>cell.split(',').map(Number));
+        const near=new Set(),cleared=new Set();
+        for(const [i,j] of [[p.x,p.y],[x,y]]){
+            const type=gem(i,j)?.GemType;
+            if(type==null)continue;
+            for(const [u,v] of [[1,0],[0,1]]){
+                const line=[[i,j]];
+                for(const sign of [-1,1])for(let k=sign;gem(i+k*u,j+k*v)?.GemType===type;k+=sign)
+                    line.push([i+k*u,j+k*v]);
+                if(line.length<3)continue;
+                points+=line.length>=4?20:1;
+                for(const [a,b] of line){
+                    cleared.add(a+','+b);
+                    for(const [gx,gy] of goals)proximity+=1/(1+Math.abs(gx-a)+Math.abs(gy-b));
+                    for(const [dx,dy] of neighbors){
+                        const item=gem(a+dx,b+dy);
+                        if(item?.CanBeDestroyedWithAdjacentMatch&&types.has(item.GemType))near.add(item);
+                    }
+                }
+            }
+        }
+        return near.size*100+cleared.size+points+proximity;
+    }
+    let best=board.m_PossibleSwaps[board.m_PickedSwap],value=score(best);
+    for(const swap of board.m_PossibleSwaps){
+        const v=score(swap);
+        if(v>value){best=swap;value=v}
+    }
+    return best;
+}
+const rows=[],objective=[];
+// Preserve the original 60 Hz gesture cadence. Scale the waits in real
+// seconds for other rates. Keep every terminal result including a loss.
+const rates=[60,30,15,90,120];
+for(const hz of rates)for(const choice of [1,2,3,'target']){
+    const target=choice==='target',level=target?2:choice;
     const {state:s,script,tick,logs,audio}=fromProject(join(folder,'Project'));
     let high=0,frames=0,peak=0;
-    const advance=count=>{
-        while(count--){tick();frames++;high=Math.max(high,s.lastWork);peak=Math.max(peak,s.nodes.length)}
+    const advance=(units,single=false)=>{
+        let count=single?1:Math.max(1,Math.round(units*hz/60));
+        while(count--){tick(1,1/hz);frames++;high=Math.max(high,s.lastWork);peak=Math.max(peak,s.nodes.length)}
     };
     function viewport(position){
         const view=s.component(s.map[s.doc.camera],'Camera');
@@ -30,7 +78,7 @@ for(let level=1;level<=3;level++){
         const hit=panel.map([0,0,0,panel.width*(p.x-.5),panel.height*(p.y-.5),panel.distance]);
         assert(hit,'pointer ray must intersect the physical panel');
         s.spatial.update({slot:2,...hit,held,mode:0});
-        advance(1);
+        advance(1,true);
     }
     function click(n){
         const point=viewport(s.world(n).p);
@@ -57,10 +105,11 @@ for(let level=1;level<=3;level++){
     const moves=()=>lv['<RemainingMove>k__BackingField'],goals=()=>lv['<GoalLeft>k__BackingField'];
     const initial=moves(),goalCount=goals(),cells=b.CellContent.map.size;
     let gestures=0,consumed=0;
-    // Pick the game's hint without invoking any gameplay code directly. Only
-    // aim, pinch, move and release. An animation can still reject a gesture.
+    // Follow the sample's hint on all three levels. Compare a separate
+    // objective-aware pass on level two through the same panel input.
+    // An animation can reject a gesture. Never call gameplay to force it.
     while(moves()>0&&goals()>0&&gestures<initial*2){
-        const hint=b.m_PossibleSwaps[b.m_PickedSwap];assert(hint);
+        const hint=target?selectMove(b,lv):b.m_PossibleSwaps[b.m_PickedSwap];assert(hint);
         const point=cell=>viewport(s.call('Grid','GetCellCenterWorld',b.m_Grid,[cell]));
         const p=point(hint.StartPosition),q=point(M.add(hint.StartPosition,hint.Direction));
         const before=moves();
@@ -78,11 +127,11 @@ for(let level=1;level<=3;level++){
     assert.equal(script('LevelData')['<RemainingMove>k__BackingField'],initial);
     assert(script('Board').m_InputEnabled&&script('Board').m_BoardWasInit);
     assert.equal(logs.length,0);assert(audio.every(([,clip])=>clip==null),'No audio assets in this validation build');
-    const row={level,cells,goalCount,gestures,consumed,remaining,goalsLeft,result,replay:true,frames,
+    const row={hz,level,cells,goalCount,gestures,consumed,remaining,goalsLeft,result,replay:true,frames,
         maxLayoutError,checkedRects:layout.length/4,peakNodes:peak,peakBlocks:high};
-    console.log(row);rows.push(row);
+    console.log(row);(target?objective:rows).push(row);
 }
-const summary={sample:'Gem Hunter Match',runner:'Generated Bridge.js, offline replay, 60 Hz',unity:report.unity,
+const summary={sample:'Gem Hunter Match',runner:'Generated Bridge.js, offline ray input and replay. Rows follow hints. Objective trials prefer legal matches near remaining level-two objectives.',rates,unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,
-    audio:false,signatureVerified:report.signatureVerified,rows};
+    audio:false,signatureVerified:report.signatureVerified,rows,objective};
 if(process.argv.includes('--write'))writeFileSync('Validation/board.json',JSON.stringify(summary,null,2)+'\n');

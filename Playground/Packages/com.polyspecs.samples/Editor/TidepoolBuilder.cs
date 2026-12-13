@@ -47,8 +47,8 @@ namespace PolySpecs.Arcade.Editor
             var manager=Object.FindFirstObjectByType<XRInteractionManager>();
             foreach(var h in manager.GetComponentsInChildren<PolySpecs.XR.SpecsInteractor>())
             {h.directRadius=.086f;h.pokeRadius=.02f;}
-            var swimmers=ReefTexture(ReefArt.Atlas());
-            var sea=ReefTexture(ReefArt.Lagoon());
+            var swimmers=ReefTexture(SpriteArt.Atlas());
+            var sea=ReefTexture(SpriteArt.Lagoon());
             string[] names={"Stroke","Stroke Up","Stroke Down","Jelly","Pearl","Heart","Bubble","Glint","Ripple","Kelp","Dulse","Coral"};
             var atlas=new Sprite[names.Length];
             for(int i=0;i<names.Length;i++)atlas[i]=ReefSprite(swimmers,names[i],i);

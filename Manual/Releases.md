@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.9.0 · Wheel suspension, contact rules and Dusk Rally
+
+**When upgrading**, rebuild standalone Lenses and rerun timed interactions. The default fixed step now preserves Unity’s project value when the volume requests the same frequency. An exact-threshold timer can move by one tick. Existing overrides at different rates still apply.
+
+- Drive the [new mountain course](Physics.md#park-at-a-checkpoint) with two wheel motors and four XRI buttons. The Arcade project now includes ten editable scenes. The online replay uses measured travel for 182 braking trials, including the difference between opening a scene and instantiating it.
+- Updated planar wheel springs, hinges, neighbouring edges and capsule contacts. Clones keep motor settings, keep connections inside the copied hierarchy and start with fresh motion. Compound shape queries preserve collider order.
+- Added depth-aware `Physics2D.GetRayIntersection` variants, layer overrides, contact filtering, signed point velocities, continuous impact impulses and manual substeps. See [planar contacts and stepping](Physics.md#contacts-ray-depth-and-stepping) for limitations.
+- Repeated the script-free comparison against Unity’s 2D physics examples five times. The [four remaining exceptions](Physics.md#what-happened-on-unity-s-own-examples) include a stable stack that still diverges. The scripted Simulator checks cover startup and selected actions for all 94 scenes.
+- Expanded offline input coverage for the two private 2D projects. The [project guide](Projects.md) now distinguishes finishing a level from winning it. Neither project has been validated on glasses.
+
 ## 0.8.0 · Native 3D physics and Port Shift
 
 **When upgrading**, install matching versions of the three packages. The default Adaptive setting now adds PhysX to selected standalone games. Check package size, initial overlaps, reset logic and any code that relies on collision order. Use Lens Studio **Simulator** for joints. The regular preview pane can show only the layout when native code is unavailable.

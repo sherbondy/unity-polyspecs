@@ -1,0 +1,531 @@
+// Context that cannot be inferred from C# signatures or Inspector tooltips.
+const notes=Object.create(null);
+function describe(type,members){
+    for(const [name,description] of Object.entries(members)){
+        const key=type+'.'+name;
+        if(notes[key])throw Error('Duplicate member description '+key);
+        notes[key]=description;
+    }
+}
+export default notes;
+
+describe('Fingers',{
+    None:'An empty mask. Use it when a rule places no requirement on a set of fingers.',
+    All:'All five digits. Combine individual flags with bitwise OR to test a subset.',
+    Thumb:'Bit 0. Use with an index distance check when testing pinch shapes.',
+    Index:'Bit 1. A common requirement for pointing and poke poses.',
+    Middle:'Bit 2. Combine with Index to test a two-finger pose.',
+    Ring:'Bit 3. Put this in the curled mask to distinguish a V from an open hand.',
+    Little:'Bit 4. This is the pinky finger.'
+});
+describe('HandJoint',{
+    Wrist:'Base of the tracked hand. Losing this joint invalidates hand tracking for the frame.',
+    Palm:'Estimated palm centre. Check IsEstimated when using this joint to orient a tool.',
+    ThumbMetacarpal:'Base joint of the thumb near the wrist.',
+    ThumbProximal:'Thumb knuckle between the metacarpal and the proximal phalanx.',
+    ThumbDistal:'Last bending joint before the tip of the thumb.',
+    ThumbTip:'End of the thumb. Query this pose and IndexTip in the same frame for a pinch.'
+});
+for(const digit of ['Index','Middle','Ring','Little']){
+    const finger=digit.toLowerCase()+' finger';
+    describe('HandJoint',{
+        [digit+'Metacarpal']:'Base of the '+finger+' near the wrist. Estimated from the tracked palm geometry.',
+        [digit+'Proximal']:'Knuckle where the '+finger+' meets the palm.',
+        [digit+'Intermediate']:'Middle bending joint of the '+finger+'.',
+        [digit+'Distal']:'Last bending joint before the tip of the '+finger+'.',
+        [digit+'Tip']:'End of the '+finger+'.'+(digit==='Index'?' The poke driver places its attach transform here.':'')
+    });
+}
+describe('SpatialMode',{
+    Direct:'Choose an object within the hand’s proximity volume.',
+    Poke:'Press using a fingertip moving through the target’s contact region.',
+    Ray:'Point along the tracked aim ray to reach a distant surface.',
+    Touch:'Use a screen position from a mouse, touch or simulated pointer.'
+});
+describe('SpatialSource',{
+    Touch:'Screen pointer in slot 0. It has a separate capture from both hands.',
+    Left:'The wearer’s left hand, assigned to slot 1.',
+    Right:'The wearer’s right hand, assigned to slot 2.'
+});
+describe('SpatialPointer',{
+    Down:'The press began on this frame. Use this edge for a one-shot action.',
+    Held:'True while the source is pressing. Use Captured to keep a drag with its original target.',
+    Mode:'How this pointer is targeting the scene. The same source can switch between contact and ray targeting.',
+    Rotation:'World-space orientation supplied with the pointer pose.',
+    Source:'Input slot that owns the press and its capture.',
+    Tracked:'The pointer has a valid sample. Individual finger joints have their own validity checks.',
+    Up:'The press ended on this frame. Check Canceled before committing a drop.'
+});
+describe('SpecsSurface',{Clear:'Invalidate the last surface hit and reset its point and normal.'});
+describe('BuildMode',{
+    GeometryOnly:'Export the visual scene for layout checks without running translated gameplay.',
+    Live:'Build a paired host for Unity Play Mode. Keep its endpoint and pairing data private.',
+    Standalone:'Compile supported gameplay and referenced content into a Lens that runs without the Unity host.'
+});
+describe('BuildOptions',{MaximumBytes:'Hard ceiling of 25,000,000 bytes for the final signed package. The default working budget is smaller.'});
+describe('BuildReport',{
+    Failed:'True when at least one issue has error severity. Check accepted separately before distributing a package.',
+    assets:'Asset names and size estimates sorted by key. Use the largest entries to choose textures or meshes to simplify.',
+    budgetBytes:'Effective budget in decimal bytes after clamping the requested build limit.',
+    meshes:'Number of mesh resources counted by the exporter. Instances can share a resource.',
+    methods:'Translated method count. This includes reachable helper methods in the compiled program.',
+    mode:'Build mode used when the report was produced.',
+    nativeBytes:'Bytes attributed to the packaged native module. Check physX to identify the selected 3D solver.',
+    objects:'Exported scene and prefab object count. Runtime instantiation can increase the active count.',
+    packageId:'Reverse-DNS identifier checked against the built Lens.',
+    payloadBytes:'Size of the package payload checked by the verifier. Use packageBytes for the final size gate.',
+    scene:'Name of the starting Unity scene.',
+    scripts:'Number of script components counted during scene compilation.',
+    signingKeySha256:'SHA-256 fingerprint of the signing public key. Compare with a separately trusted publisher fingerprint.',
+    textureLimit:'Final maximum texture dimension in pixels. An automatic fit retry can reduce it.',
+    textures:'Number of texture resources recorded during export.',
+    triangles:'Triangles counted while exporting mesh resources. Instancing and runtime geometry affect the actual frame.',
+    unity:'Unity Editor version that generated this report.'
+});
+describe('Issue',{
+    code:'Stable diagnostic code. Search for this value in the diagnostics guide.',
+    message:'Explanation and suggested action from the compiler or package verifier.',
+    path:'Scene hierarchy, asset or build stage responsible for the diagnostic.',
+    severity:'An error blocks acceptance. Warnings can also block builds with warningsAsErrors enabled.'
+});
+describe('PhysicsBackend2D',{
+    Adaptive:'Select Box2D for scenes that require planar dynamics and the smaller contact path for simpler scenes.',
+    Box2D:'Always include the planar rigid body and joint solver. Useful for runtime-created mechanisms.',
+    Compact:'Limit planar physics to simple contacts and triggers. The exporter rejects unsupported joint and effector workloads.'
+});
+describe('PhysicsBackend3D',{
+    Adaptive:'Use native PhysX for detected 3D dynamics when native code is enabled. Check the resulting report.',
+    Compact:'Use the portable solver for simple contacts, queries and triggers.',
+    PhysX:'Require the native CPU solver. Launch the Simulator to load the Mac library.'
+});
+describe('ScreenControls',{
+    Adaptive:'Infer pointer and movement controls from the project’s input mappings.',
+    Movement:'Reserve the left hand for movement. Use the right hand to point at the panel.',
+    PointerOnly:'Keep both hands available for pointing. Hide the movement and action buttons.'
+});
+describe('JointDistance',{
+    first:'First endpoint on the selected hand.',
+    second:'Second endpoint on that same hand.',
+    minimum:'Inclusive lower distance in Unity world units.',
+    maximum:'Inclusive upper distance. Keep this at least as large as minimum.',
+    Matches:'Return true when both poses exist and their world-space separation is inside the interval.'
+});
+describe('SpecsGesture',{
+    minPinch:'Smallest pinch strength that qualifies, from 0 to 1.',
+    maxPinch:'Largest pinch strength that qualifies. Lower this to require an open pinch.',
+    source:'Hand slot to evaluate. Choose Left or Right for joint-based tests.',
+    tolerance:'An extended finger may curl up to this fraction. A curled finger must reach one minus this fraction.'
+});
+describe('SpecsHandProvider',{
+    Start:'Provider lifecycle hook. The subsystem starts the XR Hands updater.',
+    Stop:'Provider lifecycle hook. The subsystem stops the updater.',
+    Destroy:'Provider teardown hook. The subsystem owns the update loop and device cleanup.',
+    GetHandLayout:'Mark the first 26 XR Hands slots as supported. Check each joint’s tracking state for the current frame.',
+    TryUpdateHands:'Write both hands in tracking space and return flags for the root poses and joint arrays that were updated.',
+    canSurfaceCommonPoseData:'The provider implements the common hand pose queries. Each query still reports its own validity.',
+    TryGetAimActivateValue:'Read the same strength as the pinch channel for aim activation.',
+    TryGetAimActivatedState:'Read the held pinch state used to activate the aim ray.',
+    TryGetAimPose:'Return the tracked ray origin and an orientation along its direction in tracking space.',
+    TryGetGraspFirmState:'Report a firm grasp when all four non-thumb curls are valid and their mean exceeds 0.7.',
+    TryGetGraspValue:'Average index through little finger curl. Fails if a required joint is unavailable.',
+    TryGetGripPose:'Read the tracking-space palm pose. The palm is estimated on SPECS.',
+    TryGetPinchPose:'Place the pose halfway between index and thumb tips with the index orientation. Both tips must be valid.',
+    TryGetPinchTouchedState:'Read whether the tracked pointer holds a pinch. A false return means the source is unavailable.',
+    TryGetPinchValue:'Read the normalized strength from the hand’s tracked pointer.',
+    TryGetPokePose:'Read the tracking-space index tip for near contact.'
+});
+describe('SpecsHandSubsystem',{Id:'Descriptor identifier PolySpecs-Hands. Use it to distinguish this provider in a subsystem list.'});
+describe('SpecsHandsLoader',{
+    Initialize:'Create the PolySpecs hand subsystem. Returns false if a matching descriptor cannot be loaded.',
+    Start:'Start the loaded hand subsystem and its update loop.',
+    Stop:'Stop hand updates while keeping the subsystem available for restart.',
+    Deinitialize:'Destroy the loaded hand subsystem and release the loader’s reference.'
+});
+describe('SpecsInteractor',{
+    CanSelect:'Keep a current selection on its original target, then apply the base XRI selection rules.',
+    GetActivateTargets:'Replace the result list with the current activation target when available.',
+    GetValidTargets:'Replace the result list with the current target if its transform is still valid.',
+    ProcessInteractor:'Process the normal XRI phase and update activation input during the Dynamic phase.',
+    isHoverActive:'Require tracking, no cancellation and a valid base hover state.',
+    isSelectActive:'True for an active, tracked press that has not been canceled.'
+});
+describe('TargetMode',{
+    DirectOnly:'Limit targeting to nearby interactables within the direct radius.',
+    PokeOnly:'Use index contact to press a target in reach.',
+    RayOnly:'Use aim-ray targeting even when a nearer direct target is available.'
+});
+describe('HandSimulation',{
+    curled:'Mask of folded fingers in this simulated pose.',
+    euler:'Rotation of the simulated hand in Euler degrees.',
+    pinch:'Simulated pinch input. Use it to exercise press and release.',
+    side:'Which hand slot receives the generated pose.',
+    tracked:'Turn off to simulate the hand leaving view.',
+    viewport:'Normalized position in the camera view with the origin at bottom left.'
+});
+
+describe('VisualSetup',{
+    InstallAll:'Add pointer visuals to each non-touch SpecsInteractor in the active scene, including inactive rigs.',
+    InstallSkeletons:'Set up the hand rig and install a joint-and-bone visual for each hand in the active scene.'
+});
+describe('SpecsFocus',{
+    target:'XRI interactable whose hover and selection drive this effect.',
+    caption:'Optional TextMesh. The component restores its starting colour and scale when disabled.',
+    hoverArt:'Decoration shown as a pointer enters the target. Keep it separate from the hit collider.',
+    pressedArt:'Decoration animated during selection and the minimum press pulse.',
+    hoverScale:'Caption scale relative to its initial size while the target is hovered.',
+    pressedScale:'Caption scale during a press. A value below 1 makes the label recede.',
+    hoverTint:'Caption colour for a hovered control.',
+    pressedTint:'Caption colour for a pressed control.'
+});
+describe('SpecsHandVisual',{
+    provider:'PolyHands rig that supplies the tracked hand.',
+    handedness:'Choose which XR hand to draw. Install one visual per side.',
+    trackingOrigin:'Reference transform for converting XR hand poses to scene coordinates.',
+    joints:'Array of 26 marker transforms in HandJoint order. A missing pose hides its marker.',
+    bones:'Array of 28 links across the fingers, wrist and palm. A link needs two valid endpoints.',
+    markers:'One renderer per joint. The visual changes material when a joint changes estimation state.',
+    inferred:'Material for estimated landmarks such as the palm.',
+    measured:'Material for directly tracked landmarks.',
+    showBones:'Show the line segments between available joints.',
+    showJoints:'Show the marker at each available joint.',
+    showEstimates:'Include inferred joints in the skeleton display. Turn off to inspect raw coverage.',
+    thickness:'Multiplier for joint and link size. The Inspector range is 0.25 to 3.'
+});
+describe('SpecsPointerVisual',{
+    Direct:'True during close-range interaction, including a fingertip over a UI target.',
+    Pressed:'The associated interactor reports an active press.',
+    interactor:'Input source for the pointer’s selection, target and contact mode.',
+    art:'Parent transform of the pointer graphics. A tracking loss hides this group.',
+    beam:'Transform spanning the measured hand origin and the reticle.',
+    beamWidth:'Base beam width in scene units. Tune this for the scale of the interaction rig.',
+    reticle:'Transform positioned at the current aim or contact point.',
+    dot:'Centre marker. Its scale changes between free aim, hover and press.',
+    thumb:'Marker positioned at a valid thumb tip.',
+    index:'Marker for a tracked index tip. In direct mode the reticle marks the contact.',
+    ring:'Renderer around the aim point. Its material communicates focus and press state.',
+    core:'Renderer for the contrasting centre of the reticle.',
+    shaft:'Renderer for the far interaction beam.',
+    showBeam:'Show a beam for far targets when the hand provides a valid origin.',
+    showFingertips:'Draw the available fingertip markers.',
+    showRing:'Show the reticle at the target or idle depth.',
+    hover:'Reticle material used on a valid target.',
+    idle:'Reticle material used while pointing into empty space.',
+    pressed:'Reticle material used during selection.',
+    rayHover:'Beam material while pointing at a target.',
+    rayIdle:'Beam material when the ray misses.',
+    rayPressed:'Beam material during selection.'
+});
+describe('SpecsUIFeedback',{
+    FocusAmount:'Animated hover amount. Read it to synchronize other artwork with the outline.',
+    PressAmount:'Animated compression amount, including the short pulse after a quick press.',
+    Hovered:'True while at least one pointer is over the control.',
+    Pressed:'True while at least one pointer remains down.',
+    OnPointerEnter:'Register another pointer hovering over this control.',
+    OnPointerExit:'Remove one hover. A second hand can keep the control highlighted.',
+    OnPointerDown:'Register a press and start the minimum visible press pulse.',
+    OnPointerUp:'Release one press. The compressed appearance can persist until the pulse finishes.',
+    accents:'Graphics tinted with the control’s hover and press colours.',
+    focusColor:'Accent colour while a pointer hovers over the control.',
+    pressColor:'Accent colour during a press.',
+    outline:'Animated decorative rectangle. Give the actual control a stable raycast region.',
+    target:'Unity UI Selectable whose interactable state gates the feedback.'
+});
+describe('DuskRally',{
+    chassis:'Dynamic body carrying the shell and both WheelJoint2D components.',
+    front:'Front tire body. This tire must contact the road to count a stop.',
+    rear:'Rear tire body. Parking requires contact on both wheels at the same time.',
+    frontAxle:'Front joint on the chassis. Edit the suspension here and on rearAxle.',
+    rearAxle:'Rear joint on the chassis. Shares the front motor command.',
+    road:'EdgeCollider2D following the road profile drawn on the background.',
+    wheelBase:'Distance between wheel centres in local scene units at reset.',
+    clearance:'Vertical offset from the chassis origin down to each axle at reset.',
+    home:'Starting position of the chassis in the simulation plane.',
+    motorSpeed:'Forward motor speed magnitude in degrees per second. Reverse uses 72 percent of it.',
+    parkingRadius:'Maximum horizontal centre offset for a valid stop, in scene units.',
+    dwell:'Required uninterrupted settling time in seconds.',
+    clock:'Elapsed fixed-step time in seconds since the first driving command.',
+    parked:'Current continuous settling time in seconds. Cleared when a tire leaves the road or the buggy moves.',
+    inZone:'The chassis is close enough to the current station. Speed and tire contacts still gate the stamp.',
+    best:'Fastest completed time rounded up to tenths of a second. Zero means the player has no record.',
+    finished:'True once every checkpoint has a stamp.',
+    started:'True after the first forward or reverse command and until restart.',
+    direction:'Latched gear. Use SetDrive to change the gear and both motors together.',
+    station:'Zero-based target index. Equals the station count after the last stop.',
+    stops:'Station transforms in route order. Their X and Y positions define the parking tests.',
+    lamps:'Illuminated strip and lamps at the next station.',
+    stamps:'Mint markers for the completed stations, in route order.',
+    modeLights:'Active gear indicators in reverse, brake and drive order.',
+    pointer:'Animated marker above the next checkpoint.',
+    progress:'Bar that fills while the parking conditions remain true.',
+    prompt:'Current driving, recovery or finish instruction.',
+    score:'Label showing completed stops and the route length.',
+    timeLabel:'Displayed elapsed time in seconds.',
+    driveLabel:'Caption that changes from Drive to Again at the finish.',
+    drive:'XRI control for forward motion or restarting a finished run.',
+    brake:'XRI control that sets both motor speeds to zero and holds the brake.',
+    reverse:'XRI control for backing up after an overshoot.',
+    reset:'XRI control that returns the buggy to the start while retaining the best time.'
+});
+
+describe('PortCargo',{crane:'Owning PortShift controller that receives this crate’s contact notifications.'});
+describe('PortShift',{
+    aligned:'True when the predicted landing is inside the guide tolerance. Actual contact decides the score.',
+    arrow:'Arrow renderer that indicates the current drop prediction.',
+    attempts:'Number of accepted drops, including misses.',
+    button:'Release button caption. Shows when a new crate is ready.',
+    caption:'Dock number, predicted alignment or delivery result.',
+    cargo:'Falling rigid body. A temporary fixed joint secures it to the hook until release.',
+    clack:'Mechanical release sound effect.',
+    complete:'All three deliveries have reached the right docks.',
+    count:'Number of successful deliveries this run.',
+    delivered:'Completed load visuals, shown after each successful drop.',
+    docks:'Collider references used to verify where a crate lands.',
+    falling:'True while the released cargo is in flight. Further drops are ignored.',
+    foot:'Renderer at the projected landing point.',
+    guide:'Transform placed at the predicted horizontal landing position.',
+    hinge:'Joint connecting the suspended hook to the moving trolley.',
+    land:'Sound effect for a delivery.',
+    markers:'Target indicators that identify the next dock.',
+    output:'Audio source for release, delivery and miss effects.',
+    pendant:'Dynamic hook body suspended from the hinge.',
+    ready:'Guide material when a release is predicted to land on target.',
+    release:'XRI control for dropping the current load or playing again.',
+    reset:'XRI control that restores the initial load and clears the attempt counter.',
+    score:'Completed deliveries out of three.',
+    slip:'Sound effect for an unsuccessful drop.',
+    trolley:'Moving rigid body that drives the crane along the rail.',
+    wait:'Guide material when the predicted landing is outside the suggested window.',
+    wheel:'Decorative wheel rotated by the horizontal motion of the trolley.'
+});
+describe('BeaconAtlas',{
+    Choose:'Copy the code at a valid zero-based chart row into the entry field during play.',
+    ResetAtlas:'Clear the route and return the chart and entry field to their starting state.',
+    Transmit:'Submit the current code or restart a completed route. An incorrect code increments misses.',
+    action:'Button caption that switches between Send and Replay.',
+    active:'Stamp colour for a station already linked.',
+    chart:'ScrollRect containing the directory of stations and three-letter codes.',
+    codes:'Three-letter strings ordered to match names.',
+    complete:'True after the final station accepts its code.',
+    entry:'Single code input field. The chart and keyboard write to the same field.',
+    idle:'Stamp colour for stations still to reach.',
+    island:'Island model animated while the chart is open.',
+    lights:'Station light objects enabled as the player progresses.',
+    linked:'Number of completed transmissions. Also selects the next index in stations.',
+    markers:'Indicators identifying the active station on the island.',
+    misses:'Number of incorrect transmissions during this run.',
+    names:'Station names in directory order.',
+    paper:'Neutral status text colour.',
+    prompt:'Name of the next station to locate.',
+    send:'Button that submits a code and starts a new run after completion.',
+    stamps:'One progress image per required transmission.',
+    stations:'Ordered directory indices for the route. Each index addresses names and codes.',
+    status:'Instructions and response to the most recent code.',
+    step:'Completed transmission count and route length.',
+    sweep:'Rotating visual attached to the beacon.',
+    warning:'Status text colour for an incorrect code.'
+});
+describe('HandLab',{
+    action:'Caption with the current number of completed button contacts.',
+    entered:'Number of pointer enter notifications received by the feedback listeners.',
+    estimates:'Toggle for inferred joints. Compare joint counts with the raw measured landmarks.',
+    exited:'Number of pointer exit notifications received by the feedback listeners.',
+    feedback:'Text describing the latest hover or contact.',
+    gate:'XRI button that toggles right-hand UI interaction.',
+    gateLabel:'Shows whether the right poke interactor is allowed to interact with UI.',
+    left:'Left debug skeleton visual.',
+    leftLabel:'Left tracked and estimated joint counts.',
+    leftPoke:'Left XRPokeInteractor. It can operate the Canvas while right-hand UI is disabled.',
+    level:'Skeleton thickness displayed as a percentage.',
+    pad:'Unity UI button that counts completed presses.',
+    reset:'XRI button that restores the lab’s default controls.',
+    right:'Right debug skeleton visual.',
+    rightLabel:'Right tracked and estimated joint counts.',
+    rightPoke:'Right XRPokeInteractor. The gate changes its enableUIInteraction setting.',
+    taps:'Completed presses on the count pad.',
+    thickness:'Slider that adjusts the size of the skeleton markers and links.',
+    wires:'Toggle for the skeleton display.'
+});
+describe('CloudPost',{
+    amber:'Status colour while the airship is in flight.',
+    clouds:'Cloud layer moved by the scene controller.',
+    complete:'True when all four waybills have been delivered.',
+    coral:'Status colour for a rejected dispatch.',
+    delivered:'Count of completed deliveries. Also indexes the current waybill.',
+    departure:'Takeoff sound effect.',
+    fanfare:'Completion sound effect for the fourth delivery.',
+    inFlight:'True during the departure sequence. Wait for arrival before dispatching the next waybill.',
+    indicator:'Number of deliveries completed out of four.',
+    ink:'Dark palette colour exposed by the sample.',
+    lamps:'Text showing the selected lamp state.',
+    lampsOn:'Airship lamp visuals controlled by the lighting toggle.',
+    level:'Slider for the integer flight level.',
+    levels:'Requested flight level for each waybill, in delivery order.',
+    lights:'Toggle for turning the lamps on and off.',
+    mistakes:'Number of dispatch attempts that required a correction.',
+    names:'Destination names in dropdown order.',
+    night:'Required lamp state per waybill. True means lights on.',
+    number:'Label showing the current slider level.',
+    parcel:'Package transform animated during dispatch.',
+    pearl:'Neutral text and pending stamp colour.',
+    propeller:'Spinning part of the airship.',
+    request:'Requested destination, flight level and lamp state.',
+    route:'Dropdown used to select a destination.',
+    routes:'Destination index for each waybill. Each value refers to a row in names.',
+    sea:'Colour for ready status and completed delivery stamps.',
+    selectTone:'Selection feedback effect.',
+    send:'Button used to dispatch the current shipment.',
+    sendText:'Caption for dispatch, flight or replay.',
+    ship:'Transform moved by the departure sequence.',
+    speaker:'Audio source for control feedback and flight effects.',
+    stamps:'One progress image per waybill.',
+    status:'Validation message, flight status or final result.',
+    title:'Header that switches to the delivered state after the last arrival.',
+    wrongTone:'Sound effect when the selected settings do not match the waybill.'
+});
+
+describe('OrbitFoundry',{
+    beacons:'Dock indicators active when their matching planets are seated.',
+    complete:'Sound effect when all three sockets are occupied.',
+    docks:'XRI sockets that accept matching planets.',
+    filled:'Number of currently occupied matching docks.',
+    grabs:'Count of planet grabs during the run.',
+    guide:'XRI control that toggles the dotted paths.',
+    halos:'Focus graphics that help identify the targeted planet.',
+    handCue:'Right-hand tracking and gesture guidance.',
+    help:'Show paths or Hide paths caption on the guide button.',
+    hold:'Progress bar displayed while a right-hand V is being recognized.',
+    homes:'Initial poses used to return each planet to its starting position.',
+    output:'Audio source for selection and docking effects.',
+    planets:'Grab interactables in the same order as their matching homes and docks.',
+    pulse:'Amount of the temporary score highlight. Decays toward zero each frame.',
+    reset:'XRI button for restoring the initial planet positions.',
+    rotors:'Transforms used for decorative orbital rotation.',
+    routes:'Parent of the dotted guides from the planets toward their sockets.',
+    score:'Text showing the number of matching placements out of three.',
+    select:'Feedback sound for a grab or guide change.',
+    snap:'Feedback sound when a planet docks before the final placement.',
+    status:'Current instruction, gesture progress hint or completion message.',
+    vSign:'Right-hand gesture bound to the same path toggle as the guide control.',
+    won:'True when the three planets are seated correctly.'
+});
+describe('LanternTrail',{
+    audioOut:'Audio source for movement, feedback and reset effects.',
+    beats:'Accumulated value of Footfall animation events.',
+    bell:'Feedback effect when the player returns home.',
+    choices:'XRI targets for the pairs of sun and moon lanterns.',
+    companion:'XRI target on the travelling companion. Select it to trigger its response.',
+    finish:'Sound effect at the end of a successful trail.',
+    friend:'Animator controlling the rigged companion.',
+    hearts:'Remaining lives shown after each incorrect choice.',
+    highlights:'Lighted decorations used by hover feedback and the timed hint.',
+    hintButton:'XRI control that briefly highlights a valid destination.',
+    icons:'Transforms of the animated lantern symbols.',
+    isMoon:'Per-choice symbol flag. True means moon and false means sun.',
+    jump:'Sound effect for the start of a leap.',
+    lanterns:'Lit lantern objects marking the chosen landing in the current column.',
+    leaping:'True while the traveller is moving. Further choices wait until landing.',
+    light:'Sound effect associated with lighting a lantern.',
+    misses:'Incorrect choices on this trip.',
+    moon:'Moon prompt shown when the next choice requires a moon.',
+    over:'The trail has ended. Use Home to return to the first choice.',
+    progress:'Text showing progress along the trail.',
+    resetButton:'XRI control to start a new trip.',
+    resetLabel:'Caption for the reset control.',
+    sequence:'Required symbol at each step, in travel order.',
+    start:'Starting marker shown at step zero.',
+    status:'Current trail instruction or outcome.',
+    step:'Number of completed landings. Also the next entry in sequence.',
+    sun:'Sun prompt shown when the next choice requires a sun.',
+    travel:'Normalized progress through the current 0.72-second leap.',
+    traveler:'Transform moved along the arc between lanterns.',
+    view:'Camera transform that follows the traveller.',
+    wrong:'Sound effect for an incorrect symbol.'
+});
+describe('PrismRelay',{
+    Begin:'Start a 30-second run with zero points, no mistakes and a target at 90 degrees.',
+    Strike:'Start an idle game or compare the hand angle with the gate. Hits advance the target. Misses consume lives.',
+    angle:'Current angle of the rotating pointer in degrees.',
+    audioOut:'Audio source for hit, miss and finish effects.',
+    badge:'Label for the best score stored on this installation.',
+    core:'Central element animated by the feedback pulse.',
+    ended:'True after the circuit ends, including a timeout or exhausted lives.',
+    finish:'Sound effect when the final socket fills.',
+    gate:'Transform identifying the angular target.',
+    hand:'Dial pointer transform rotated around local Z.',
+    hint:'Current input instruction, retry prompt or success message.',
+    hit:'Feedback effect for a successful strike.',
+    lives:'Indicators that disappear after missed strikes. Their count sets the mistake limit.',
+    miss:'Feedback effect when the strike falls outside the gate.',
+    mistakes:'Misses during the current run.',
+    playing:'True while the clock is counting down and strikes can score.',
+    points:'Sockets filled in the active run.',
+    pulse:'Signed feedback amount. Positive values mark hits and negative values mark misses.',
+    record:'Highest points stored in PlayerPrefs under prism.best.',
+    score:'Current points and total sockets.',
+    sockets:'Progress graphics. Filling the last socket ends the run.',
+    sparks:'Decorative transforms animated around the dial.',
+    speed:'Starting speed in degrees per second. Each point adds another 16 degrees per second.',
+    target:'Centre angle of the current gate in degrees.',
+    timer:'Time left in seconds.',
+    window:'Maximum absolute angle difference in degrees that scores a hit.'
+});
+describe('SignalGarden',{
+    demonstrating:'True while the garden plays back the pattern.',
+    echo:'XRI control that begins the demonstration.',
+    echoText:'Caption for the pattern or replay control.',
+    flowers:'Flower transforms animated when the corresponding target is activated.',
+    grounded:'True once the stage has been placed at a surface hit.',
+    hands:'Rig supplying hand tracking and optional surface queries.',
+    left:'Text showing joint coverage and pinch strength for the left hand.',
+    leftHand:'Left skeleton visual used for tracking feedback.',
+    listening:'True when selections count toward the active pattern.',
+    markers:'Marker transforms supplied by the scene builder.',
+    notes:'XRI interactables in flower order.',
+    notesPlayed:'Player selections counted during the round.',
+    pattern:'Ordered zero-based flower indices that the player must repeat.',
+    place:'XRI control that places the stage or brings it back.',
+    placeText:'Caption showing the current placement action.',
+    points:'Demonstration progress or number of correct selections.',
+    prompt:'Prompt for the current demonstration, input or completion phase.',
+    pulses:'Per-flower visual feedback levels.',
+    right:'Text showing joint coverage and pinch strength for the right hand.',
+    rightHand:'Right skeleton visual used for tracking feedback.',
+    score:'Length of the current correct sequence. A mismatch returns it to zero.',
+    sparks:'Per-flower burst graphics shown as pulses rise.',
+    speaker:'Audio source that plays the assigned interaction effects.',
+    stage:'Movable garden root, repositioned by surface placement.',
+    step:'Index of the next flower in the demonstration.',
+    tones:'Interaction sound effects assigned by flower index.',
+    victory:'Completion sound effect for a correct sequence.'
+});
+describe('Tidepool',{
+    bubbles:'Transforms of the drifting background bubbles.',
+    click:'Control feedback sound effect.',
+    clock:'Countdown label displayed on the game panel.',
+    complete:'Sound effect for collecting all the pearls.',
+    counter:'Pearl count label.',
+    destination:'Current target in the 2D swimming plane.',
+    elapse:'Elapsed animation time in seconds. Drives strokes and environmental movement.',
+    ended:'The round is over. Use Home to reset the game.',
+    find:'Sound effect for collecting a pearl.',
+    fish:'Rigidbody2D that moves toward the destination and interacts with the playfield.',
+    hearts:'Indicators for the remaining lives.',
+    hint:'Current instruction or end-of-round message.',
+    jellies:'Jellyfish colliders that can cost a life on contact.',
+    lives:'Remaining hits the fish can take.',
+    marker:'Sprite that indicates the swimming destination.',
+    pauseButton:'XRI control for pausing or resuming play.',
+    pauseLabel:'Caption showing the next pause or resume action.',
+    paused:'True while gameplay is suspended.',
+    pearls:'Collectible colliders in the game plane.',
+    portrait:'Fish SpriteRenderer. Its frame, facing and tint respond to motion and temporary immunity.',
+    resetButton:'XRI control for returning to the starting state.',
+    score:'Number of pearls collected in the active round.',
+    seconds:'Remaining time before the round ends.',
+    sparkles:'Transforms used to animate a burst around a pickup.',
+    speaker:'Audio source for pickup, hazard and button effects.',
+    speed:'Swimming speed setting in scene units per second.',
+    started:'A swimming command has started the timed round.',
+    sting:'Sound effect when a jellyfish damages the fish.',
+    strokes:'Sprite sequence displayed at eight stroke frames per second.'
+});

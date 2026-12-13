@@ -7,6 +7,9 @@ import {createHash} from 'node:crypto';
 import {catalog,apiPath,diagnosticIds} from './reference.mjs';
 import {samples} from './content.mjs';
 
+for(const t of catalog.types)for(const member of t.members){
+    assert(member.note.trim(),t.name+'.'+member.name+' has no reference note');
+}
 const base='docs/dist',routes=new Map(),links=[],files=new Set(),host='https://polyspecs.dev';
 let screenshots=0,htmlCount=0;
 const get=p=>readFileSync(join(base,p),'utf8');
@@ -77,6 +80,42 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/physics/index.html').includes('data-cast-lab'));
 assert(get('/physics/index.html').includes('data-port-replay'));
+assert(get('/physics/index.html').includes('data-rally'));
+const rally=json('/reports/rally-motion.json');
+for(const [field,file] of [['sceneSha256','scene.json'],['methodsSha256','methods.js']])
+    assert.equal(rally[field],createHash('sha256').update(readFileSync('Examples/dusk-rally/'+file)).digest('hex'));
+for(const [key,file] of [['loaded','rally-unity'],['instantiated','rally-clone-unity']]){
+    const {stats,forward,stops,drive,braking}=rally[key];
+    const original=get('/reports/'+file+'.json'),reference=JSON.parse(original);
+    assert.equal(stats.sha256,createHash('sha256').update(original).digest('hex'));
+    assert.equal(reference.instantiated,key==='instantiated');
+    assert.equal(forward.length,151);
+    assert.equal(drive.length,151);
+    assert.equal(stops.length,91);
+    assert.equal(braking.length,91);
+    assert.equal(stats.contactsMatched,484);
+    assert.equal(stats.matchingArrival,91);
+    assert.equal(stats.matchingStation,91);
+    assert.equal(stats.matchingZone,91);
+    assert.equal(stats.passes,32);
+    for(const [i,row] of stops.entries()){
+        const u=reference.stops[i];
+        assert.equal(row[0],1200+i*20);
+        assert.equal(row[2],Math.round(u.rest.chassis.x*1000));
+        assert.equal(row[3],u.arrival*20);
+        assert.equal(row[4],row[3]);
+        assert.equal(row[5],+u.inZone);
+        assert.equal(row[6],row[5]);
+        assert.equal(row[7],u.station);
+        assert.equal(row[8],u.station);
+        assert.equal(!!u.station,row[0]>=1860&&row[0]<=2480);
+        assert.equal(braking[i].length,60);
+        assert.equal(braking[i].at(-1)[0],row[1]);
+        assert(row[9]<=stats.maxChassisMm);
+    }
+    for(const pose of drive.concat(braking.flat()))
+        assert(pose.length===9&&pose.every(Number.isInteger));
+}
 const motion=json('/reports/port-motion.json');
 for(const [field,file] of [['sceneSha256','scene.json'],['methodsSha256','methods.js']]){
     assert.equal(motion[field],createHash('sha256').update(readFileSync('Examples/port-shift/'+file)).digest('hex'));
@@ -125,6 +164,16 @@ const worst=casts.rows[casts.largest.i].hits[casts.largest.shape];
 assert.equal(Math.max(...deltas),Math.abs(worst.unity-worst.portable)*1000);
 assert.equal(deltas.length,Object.values(physics.casts2D).reduce((s,item)=>s+item.hits,0));
 assert.equal(deltas.filter(x=>x<=1).length,Object.values(physics.casts2D).reduce((s,item)=>s+item.distancesWithin1mm,0));
+const board=json('/reports/board.json');
+assert.equal(board.rates.length,5);
+assert.equal(board.rows.length,15);
+assert.equal(board.objective.length,5);
+for(const trial of [...board.rows,...board.objective]){
+    assert(trial.replay&&trial.consumed>0&&trial.maxLayoutError<=.51);
+    assert.equal(trial.goalsLeft===0,trial.result==='won');
+}
+assert.equal(board.rows.filter(t=>t.result==='won').length,9);
+assert.equal(board.objective.filter(t=>t.result==='won').length,4);
 const study=json('/reports/mechanisms.json');
 assert.equal(study.behaviours.compiled,study.scenes);
 assert.equal(study.behaviours.ran,study.scenes);

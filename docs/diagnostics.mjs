@@ -25,7 +25,6 @@ PS121:'This mesh collider falls back to bounds. Check triangle data, hull constr
 PS122:'Replace the reported shape with a box, sphere, circle or capsule of the correct dimension.',
 PS123:'Reduce the active shape count to at most 1,024. Split distant or decorative geometry from interaction.',
 PS124:'Reduce the scene below the 16,384-object guard. Exclude unused roots with PolyIgnore.',
-PS125:'Rounded corners affect Box2D contacts and closest-point queries. Check raycasts against the flat box faces.',
 PS126:'Bake sliced or tiled sprites into the correct shape. The fallback uses the base sprite.',
 PS127:'The reported composite keeps its baked paths. Keep box, polygon and tilemap sources in the exported hierarchy for runtime regeneration.',
 PS128:'Enable the collider, verify the generated 2D shape and check its paths before export.',

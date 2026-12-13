@@ -34,6 +34,7 @@ function polyGeometry(M,S){
             h=v();
             for(let i=0;i<3;i++)h=add(h,abs(scale(axis[i],half[keys[i]])));
         }
+        if(d2&&!round&&source.edge){h.x+=source.edge;h.y+=source.edge}
         if(d2)h.z=1;
         const bnd={source,d2,rotation:rot,axis,half,center,h,round,r,span,a,b,dir,min:sub(center,h),max:add(center,h)};
         return source.surface===undefined?bnd:surfaces.bind(bnd,w);
@@ -54,11 +55,16 @@ function polyGeometry(M,S){
         }
         return result;
     }
-    function closest(box,p){
+    function closest(box,p,skin=0){
         if(box.d2)p=v(p.x,p.y);
         if(box.surface)return surfaces.closest(box,p);
-        if(box.tree)return polygons.closest(box,p);
-        if(!box.round)return boxPoint(box,p);
+        if(box.tree)return polygons.closest(box,p,skin);
+        if(!box.round){
+            const foot=boxPoint(box,p),r=box.d2?skin+(box.source?.edge||0):0;
+            if(!r)return foot;
+            const delta=sub(p,foot);
+            return sq(delta)<=r*r?p:at(foot,unit(delta),r);
+        }
         const c=nearestOnLine(p,box.a,box.b),d=sub(p,c);
         return sq(d)<=box.r*box.r?p:at(c,unit(d),box.r);
     }
@@ -134,7 +140,8 @@ function polyGeometry(M,S){
     }
     function contact(a,b,padding=0,oneSided=false){
         if(a.surface||b.surface)return surfaces.contact(a,b,padding,oneSided);
-        if(a.tree||b.tree)return polygons.contact(a,b,padding);
+        if(a.tree||b.tree||a.d2&&b.d2&&(padding||a.source?.edge||b.source?.edge)&&!(a.round&&b.round))
+            return polygons.contact(a,b,padding);
         if(!a.round&&!b.round)return separatingAxes(a,b);
         if(a.round&&b.round){
             const [p,t]=linePair(a,b),d=sub(p,t),k=len(d),r=a.r+b.r;
@@ -178,7 +185,7 @@ function polyGeometry(M,S){
         if(shape.surface)return surfaces.ray(shape,origin,direction,maxDistance);
         if(sq(sub(closest(shape,origin),origin))<=EPS*EPS)
             return inside?{distance:0,normal:scale(direction,-1)}:null;
-        if(shape.tree)return polygons.ray(shape,origin,direction,maxDistance,rayRound);
+        if(shape.tree||shape.d2&&shape.source?.edge)return polygons.ray(shape,origin,direction,maxDistance,rayRound);
         if(shape.round){
             const hit=rayRound(shape,origin,direction);
             return hit&&hit.distance<=maxDistance?hit:null;

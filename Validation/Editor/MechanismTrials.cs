@@ -28,7 +28,7 @@ foreach(string path in files)
     var label=Path.GetFileNameWithoutExtension(path);
     var row=new JObject{{"name",label},{"group",path.Split('/')[3]}};
     summary.Add(row);
-    Scene scene=default,preview=default;
+    Scene scene=default,preview=default,original=default;
     try{
         scene=EditorSceneManager.OpenScene(path,OpenSceneMode.Additive);
         SceneManager.SetActiveScene(scene);
@@ -54,6 +54,7 @@ foreach(string path in files)
         row["effectors"]=all.Sum(go=>go.GetComponents<Effector2D>().Length);
         row["colliders"]=all.Sum(go=>go.GetComponents<Collider2D>().Length);
         if((int)row["dynamic"]==0){row["status"]="no-dynamic";continue;}
+        var names=bodies.Select(b=>b.name).ToArray();
         for(int i=0;i<bodies.Length;i++)bodies[i].name="Body "+i;
         Physics2D.SyncTransforms();
         var opts=new PolySpecs.Editor.BuildOptions{includeAudio=false,native=false,packageId="dev.polyspecs.mechanisms"};
@@ -61,26 +62,47 @@ foreach(string path in files)
         var report=LensBuild.Build(folder,opts,false);
         row["diagnostics"]=new JArray(report.issues.Select(item=>item.code).Distinct().OrderBy(id=>id));
         if(report.Failed){row["status"]="export";continue;}
+        void Record(Scene world,Rigidbody2D[] targets,string file){
+            var physics=world.GetPhysicsScene2D();
+            if(!physics.IsValid()||physics==Physics2D.defaultPhysicsScene)throw new Exception("Use a separate physics world.");
+            var rows=new List<float[][]>();
+            for(int frame=0;frame<=100;frame++){
+                if(frame>0&&!physics.Simulate(.02f))throw new Exception("Could not step simulation");
+                if(frame==0||frame==1||frame%10==0)
+                    rows.Add(targets.Select(b=>new[]{b.position.x,b.position.y,b.rotation}).ToArray());
+            }
+            File.WriteAllText(Path.Combine(folder,file),JsonConvert.SerializeObject(rows));
+        }
+        // Open the original roots directly in their own physics world.
+        // Moving them into another scene can change creation order and
+        // disconnect legacy composite sources on deserialization.
+        const int repeats=5;
+        row["repeats"]=repeats;
+        for(int run=0;run<repeats;run++){
+            original=EditorSceneManager.OpenPreviewScene(path);
+            var loaded=original.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Rigidbody2D>(true)).ToArray();
+            if(loaded.Length!=bodies.Length||loaded.Where((b,i)=>
+                b.name!=names[i]||b.bodyType!=bodies[i].bodyType||b.simulated!=bodies[i].simulated||
+                b.gameObject.activeInHierarchy!=bodies[i].gameObject.activeInHierarchy||
+                Vector2.Distance(b.position,bodies[i].position)>.0001f||
+                Mathf.Abs(Mathf.DeltaAngle(b.rotation,bodies[i].rotation))>.001f).Any())
+                throw new Exception("Source and export no longer agree on body order or initial pose.");
+            Record(original,loaded,run==0?"reference.json":$"reference-{run}.json");
+            EditorSceneManager.ClosePreviewScene(original);
+            original=default;
+        }
+        // Retain the original 0.8 measurement procedure as a control.
         preview=EditorSceneManager.NewPreviewScene();
-        var physics=preview.GetPhysicsScene2D();
-        if(!physics.IsValid()||physics==Physics2D.defaultPhysicsScene)throw new Exception("Use a separate physics world.");
-        // Move all roots together to preserve cross-root joints.
         var group=new GameObject("Bench");
         foreach(var root in roots)root.transform.SetParent(group.transform,false);
         SceneManager.MoveGameObjectToScene(group,preview);
-        var rows=new List<float[][]>();
-        for(int frame=0;frame<=100;frame++)
-        {
-            if(frame>0&&!physics.Simulate(.02f))throw new Exception("Could not step simulation");
-            if(frame==0||frame==1||frame%10==0)
-                rows.Add(bodies.Select(b=>new[]{b.position.x,b.position.y,b.rotation}).ToArray());
-        }
-        File.WriteAllText(Path.Combine(folder,"reference.json"),JsonConvert.SerializeObject(rows));
+        Record(preview,bodies,"reparented.json");
         row["status"]="compared";
     }
     catch(Exception ex){row["status"]="capture";row["error"]=ex.Message;}
     finally{
         SceneManager.SetActiveScene(prev);
+        if(original.IsValid())EditorSceneManager.ClosePreviewScene(original);
         if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
         if(scene.IsValid())EditorSceneManager.CloseScene(scene,true);
     }

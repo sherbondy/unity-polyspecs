@@ -3,8 +3,8 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 321,
-  "packageBytes": 13545913,
-  "sha256": "2e2671b10e6dc5d597f4c113e779aaedf9289ed217b83c968e3597c335874f89",
+  "packageBytes": 13565562,
+  "sha256": "e7591b3b4668df4478d59f44d1a9cbaff0e3a8692d5660b95831a484785d6414",
   "textureLimit": 2048,
   "audio": false,
   "signatureVerified": true,
@@ -83,11 +83,11 @@
           "event": "Menu, house, doorway, farm walk, 436 lights, camera follow PASS"
         },
         {
-          "frame": 522,
+          "frame": 523,
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 963,
+          "frame": 964,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
@@ -138,8 +138,8 @@
         "Farm_Outdoor"
       ],
       "peakNodes": 2859,
-      "peakBlocks": 9087,
-      "peakSprites": 996,
+      "peakBlocks": 9095,
+      "peakSprites": 997,
       "peakLights": 436,
       "milestones": [
         {

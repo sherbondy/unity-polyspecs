@@ -2638,6 +2638,196 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "DuskRally",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "SetDrive",
+          "kind": "Method",
+          "signature": "void SetDrive(int gear)"
+        },
+        {
+          "name": "best",
+          "kind": "Field",
+          "signature": "int best"
+        },
+        {
+          "name": "brake",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable brake"
+        },
+        {
+          "name": "chassis",
+          "kind": "Field",
+          "signature": "Rigidbody2D chassis"
+        },
+        {
+          "name": "clearance",
+          "kind": "Field",
+          "signature": "float clearance"
+        },
+        {
+          "name": "clock",
+          "kind": "Field",
+          "signature": "float clock"
+        },
+        {
+          "name": "direction",
+          "kind": "Field",
+          "signature": "int direction"
+        },
+        {
+          "name": "drive",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable drive"
+        },
+        {
+          "name": "driveLabel",
+          "kind": "Field",
+          "signature": "TextMesh driveLabel"
+        },
+        {
+          "name": "dwell",
+          "kind": "Field",
+          "signature": "float dwell"
+        },
+        {
+          "name": "finished",
+          "kind": "Field",
+          "signature": "bool finished"
+        },
+        {
+          "name": "front",
+          "kind": "Field",
+          "signature": "Rigidbody2D front"
+        },
+        {
+          "name": "frontAxle",
+          "kind": "Field",
+          "signature": "WheelJoint2D frontAxle"
+        },
+        {
+          "name": "home",
+          "kind": "Field",
+          "signature": "Vector2 home"
+        },
+        {
+          "name": "inZone",
+          "kind": "Field",
+          "signature": "bool inZone"
+        },
+        {
+          "name": "lamps",
+          "kind": "Field",
+          "signature": "GameObject[] lamps"
+        },
+        {
+          "name": "modeLights",
+          "kind": "Field",
+          "signature": "GameObject[] modeLights"
+        },
+        {
+          "name": "motorSpeed",
+          "kind": "Field",
+          "signature": "float motorSpeed"
+        },
+        {
+          "name": "parked",
+          "kind": "Field",
+          "signature": "float parked"
+        },
+        {
+          "name": "parkingRadius",
+          "kind": "Field",
+          "signature": "float parkingRadius"
+        },
+        {
+          "name": "pointer",
+          "kind": "Field",
+          "signature": "Transform pointer"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "Transform progress"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "TextMesh prompt"
+        },
+        {
+          "name": "rear",
+          "kind": "Field",
+          "signature": "Rigidbody2D rear"
+        },
+        {
+          "name": "rearAxle",
+          "kind": "Field",
+          "signature": "WheelJoint2D rearAxle"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "reverse",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reverse"
+        },
+        {
+          "name": "road",
+          "kind": "Field",
+          "signature": "EdgeCollider2D road"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "stamps",
+          "kind": "Field",
+          "signature": "GameObject[] stamps"
+        },
+        {
+          "name": "started",
+          "kind": "Field",
+          "signature": "bool started"
+        },
+        {
+          "name": "station",
+          "kind": "Field",
+          "signature": "int station"
+        },
+        {
+          "name": "stops",
+          "kind": "Field",
+          "signature": "Transform[] stops"
+        },
+        {
+          "name": "timeLabel",
+          "kind": "Field",
+          "signature": "TextMesh timeLabel"
+        },
+        {
+          "name": "wheelBase",
+          "kind": "Field",
+          "signature": "float wheelBase"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "HandLab",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -3751,6 +3941,11 @@
           "name": "Prism",
           "kind": "Method",
           "signature": "static string Prism()"
+        },
+        {
+          "name": "Rally",
+          "kind": "Method",
+          "signature": "static string Rally()"
         },
         {
           "name": "Reef",

@@ -92,6 +92,55 @@ Open **Tools / PolySpecs / Build and Preview**, choose a standalone build, then 
 
 Pass `-polyPhysics2D Adaptive` on the [command line](Build.md) or set `BuildOptions.physics2D` to `PhysicsBackend2D.Adaptive`. The 3D solver is separate. Play to Lens runs gameplay in Unity, so always test physics again in a standalone build.
 
+## Park at a checkpoint
+
+Open **Dusk Rally** in the [Arcade starter](Arcade.md). Select **Drive** with a ray or a finger, release, then select **Brake** when the buggy reaches the gold strip. If you pass the strip, use **Reverse** to return. Both tires must touch the road and the chassis must settle before the stop counts. The controls use 3D XRI hit boxes. The tires, terrain and suspension run in a separate 2D world.
+
+### Test the braking window
+
+Try **Too early** at 1.84 s, then **First success** at 1.86 s. The extra physics tick brings the centre into range. **Play approach** replays the measured body and wheel transforms. Move the slider with the arrow keys to advance by a single tick. The vertical line marks the brake command. The triangle above the car marks the centre of the chassis.
+
+Speed is the horizontal speed at the brake command. Stop offset is the final horizontal distance from the middle of strip 01, measured after 60 braking steps. A negative value means the car stopped to the left of the centre. Unity gap compares both coordinates of the chassis before rounding. All dimensions are in Unity simulation units, with one unit treated as a metre.
+
+| First checkpoint | Scene opened from disk | Instantiated copy |
+| --- | --- | --- |
+| Brake commands | 91 | 91 |
+| Successful stops | 32 | 32 |
+| Scores and scoring steps matching Unity | 91 | 91 |
+| Both tires and body within 1 mm | 242 of 242 poses | 238 of 242 poses |
+| Largest tire position gap | 0.013 mm | 2.717 mm |
+
+**Scene** opens a separate physics scene for each trial. **Clone** instantiates an inactive template then enables the copy. Unity can visit the bodies in a different order in these two cases. The exporter preserves relative creation order for saved bodies. A clone starts with fresh mass properties and joint links. These small changes can matter after contact.
+
+The [replay recording](/reports/rally-motion.json) comes from the translated game on the CPU host. It compares against Unity Play Mode for the [original scene](/reports/rally-unity.json) and [instantiated course](/reports/rally-clone-unity.json). The [Lens Studio input test](/reports/rally-trace.json) drives past the first stop, reverses, parks at all three and pokes Reset. It uses synthetic hand input. Check real reach and performance on glasses before shipping.
+
+### Wire a wheel motor
+
+Put a `Rigidbody2D` on the chassis and one on each wheel. Use `WheelJoint2D` on the chassis, assign the wheel body to `connectedBody` and place the anchor at the wheel centre. Point the suspension along local Y with an angle of 90°. Give each tire a circle collider. Draw the road and set the points on one `EdgeCollider2D` from the same array.
+
+```csharp
+static void DriveWheel(WheelJoint2D axle, float speed)
+{
+    var motor = axle.motor;
+    motor.motorSpeed = speed;
+    motor.maxMotorTorque = speed == 0 ? 2.35f : 1.4f;
+    axle.motor = motor;
+    axle.useMotor = true;
+    axle.attachedRigidbody.WakeUp();
+    axle.connectedBody.WakeUp();
+}
+```
+
+With this layout, −440 degrees per second drives forward. A speed of zero brakes the tire. Keep the motor enabled for braking. Change both joints together. Accumulate the dwell time in `FixedUpdate` and clear the timer whenever a tire loses contact. Read `Time.fixedDeltaTime` instead of assuming that 50 Hz produces exactly 0.02 seconds. PolySpecs keeps Unity’s authored step unless the volume requests a different frequency.
+
+### Contacts, ray depth and stepping
+
+- `Physics2D.GetRayIntersection` intersects the XY plane of each candidate at its own Z. A tilted camera can hit a deeper collider at a different XY point. Check layer masks, the near plane and whether the ray starts inside the shape. The [depth probe](/reports/planes.json) exercises single, buffered and array results. A 2D raycast projects directly in XY.
+- `Collider2D.includeLayers` and `excludeLayers`, layer override priority, contact capture and callback layers have different jobs. A body can respond physically while reporting no callback. `Physics2D.IgnoreCollision` controls a specific pair. The [impact probe](/reports/impact.json) checks point velocities and accumulated impulses on discrete and continuous contacts.
+- For moving wheels, keep neighbouring road segments in one edge collider. When splitting the road, supply the adjacent endpoints so the contact normal at the seam has a neighbouring segment. The [suspension test](/reports/road.json) also exercises the hinge anchor switch and round-ended capsules.
+- `Physics2D.defaultPhysicsScene` and `Physics2D.Simulate` step the same portable 2D world. Use script simulation mode when your game owns the clock. The [step probe](/reports/substep.json) covers substeps, motion limits and sleeping. No independent local physics scenes or Unity job scheduling run in the Lens. Split very large manual steps. The runtime bounds a call to 512 substeps.
+- `GetShapeHash` is useful as a change detector within one runtime. Its numeric value can differ from Unity’s. Mesh, composite and effectors can still produce different contact order, especially when several fixtures overlap.
+
 ## Compare a cast
 
 Choose a collider in purple and a shape in mint. The solid segment ends at Unity’s centroid. The yellow mark shows its contact point and outward normal. Each grid square spans 0.5 m. Adjust height relative to the target’s centre. Each preset selects a recorded combination of origin, direction, size and rotation. The two distances below the drawing come from the same inputs.
@@ -177,7 +226,16 @@ These are short, controlled comparisons. A different timing sequence can change 
 The [94-scene study](/reports/mechanisms.json) uses the OldPhysics2D folder in [PhysicsExamples2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a). It separates execution from numerical agreement.
 
 - **Execution.** With the example scripts, the local runner checked each exported scene for 120 frames. The Simulator switched through the scenes in 12 batches, 60 frames each. These checks look for exceptions and invalid motion, plus selected mesh and control changes. They exclude upstream visual assets, audio and project settings.
-- **Motion.** With scripts disabled, 54 scenes began with active dynamic bodies. At the first step and every tenth step through step 100, 3,648 of 3,861 sampled poses stayed within 1 cm and 1°. Only 39 scenes met both tolerances on every sample. The remaining 40 of the 94 scenes had no dynamic body to compare.
-- **Largest drift.** The spinning RelativeJoint2D arrangement diverged by up to 3.61 m after impacts. Recheck linked bodies, limits and composite operations before depending on the same outcome. Use a recorded input sequence, compare the first divergent step and check the outcome again after contact.
+- **Motion.** The script-free test opened each original scene directly in an isolated Unity physics world. It compared the first step and every tenth step through step 100. The first capture put 3,811 of 3,861 dynamic poses within 1 cm and 1° of Unity. In 51 of 54 scenes, every sampled pose passed. The other 40 scenes had no active dynamic body without their scripts.
+- **Repeatability.** We captured all scenes in Unity five times. PolySpecs passed every capture for 50 of the 54 scenes. Unity’s own results stayed within those limits between captures for 51 scenes. The separate control that moves objects into a new scene passed 48 of 54. Moving the original hierarchy can change contact order and legacy composite geometry.
+
+| Scene | PolySpecs passes against five Unity captures | What to investigate |
+| --- | --- | --- |
+| `CircleCollider2D` | 2 of 5 | Unity’s captures differed by up to 13.2 mm and 1.23° after rolling contacts. |
+| `CompositeCollider2D_Stacked` | 0 of 5 | Unity was stable. PolySpecs drifted by up to 92.8 mm and 2.18°. The scene has overlapping child and composite colliders. |
+| `HingeJoint2D_Limits` | 0 of 5 | The assembly diverged between Unity runs and in the exported result. Check the first limit impact. |
+| `RelativeJoint2D_AngularOffset` | 0 of 5 | The first cross-engine comparison diverged by up to 8.47 m and 175.2°. Repeated Unity runs differed by up to 9.96 m. |
+
+The comparisons count every miss, including cases where Unity itself varied. For outcomes that decide a win or collision, compare contact events and scores as well as poses. See the [scene report](/reports/mechanisms.json) for all five runs and the reparenting control.
 
 See [validation](../Validation/README.md) for project and version details. Report a reproduction with the timestep, body and collider settings, first unexpected contact and a minimal scene you can share.

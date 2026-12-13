@@ -10,6 +10,22 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        readonly Dictionary<Rigidbody2D,Dictionary<Collider2D,int>> attachmentOrder=
+            new Dictionary<Rigidbody2D,Dictionary<Collider2D,int>>();
+
+        int Attachment2D(Collider2D c)
+        {
+            var body=c.attachedRigidbody;
+            if(!attachmentOrder.TryGetValue(body,out var order))
+            {
+                order=attachmentOrder[body]=new Dictionary<Collider2D,int>();
+                var colliders=new List<Collider2D>();
+                body.GetAttachedColliders(colliders);
+                for(int i=0;i<colliders.Count;i++)order[colliders[i]]=i;
+            }
+            return order.TryGetValue(c,out int rank)?rank:-1;
+        }
+
         static bool SupportedShape(Collider2D c)=>c is BoxCollider2D||c is CircleCollider2D||c is CapsuleCollider2D||
             c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is TilemapCollider2D;
 
@@ -60,6 +76,13 @@ namespace PolySpecs.Editor
                 paths.Add(Pack(edge.points));
                 output["lines"]=true;
                 if(edge.edgeRadius>0)output["edge"]=edge.edgeRadius;
+                if(edge.useAdjacentStartPoint)output["useStart"]=true;
+                if(edge.useAdjacentEndPoint)output["useEnd"]=true;
+                // A script can enable the stored point after export.
+                if(edge.useAdjacentStartPoint||!edge.adjacentStartPoint.Equals(Vector2.zero))
+                    output["start"]=V(edge.adjacentStartPoint);
+                if(edge.useAdjacentEndPoint||!edge.adjacentEndPoint.Equals(Vector2.zero))
+                    output["end"]=V(edge.adjacentEndPoint);
             }
             if(c is CompositeCollider2D composite){
                 if(Standalone){

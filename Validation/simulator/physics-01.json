@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.dynamics1",
-  "packageSha256": "d21c78d00b2d9fcb050a1ea3dd2d46ddfa28493ba92002b3ccbc6304806edec0",
-  "scriptSha256": "88dc9eb3c3eabab6657fd6c159231c123b8ac04bb4e1badc94348ece7675fb93",
-  "packageBytes": 687742,
+  "packageSha256": "4ac16ac5c3c4ee40fa137f49229a8a16bcc428972312a9bff89914101a3cb7d4",
+  "scriptSha256": "da25fb623ac2b60bd96ce0597912987a2c7dc6ca5630c79a76e671218c9a8faf",
+  "packageBytes": 708199,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -17,10 +17,6 @@
   "methods": 16,
   "diagnostics": [
     "PS003",
-    "PS125",
-    "PS125",
-    "PS125",
-    "PS125",
     "PS103",
     "PS103"
   ],

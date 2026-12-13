@@ -508,6 +508,7 @@ namespace PolySpecs.Editor
             if(scene?.data["world3D"]!=null)js.AppendLine(Source("world3D.js"));
             if(scene?.data["world2D"]!=null){
                 js.AppendLine(Source("boxCore.js"));
+                js.AppendLine(Source("capsules2D.js"));
                 js.AppendLine(Source("joints2D.js"));
                 if(scene.data["effectors2D"]!=null)js.AppendLine(Source("effectors2D.js"));
                 js.AppendLine(Source("world2D.js"));
