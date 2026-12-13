@@ -32,6 +32,8 @@ namespace PolySpecs.Editor
         public bool native = true;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
+        /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
+        public bool bluetoothGamepad;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>
         public bool includeBuildScenes;
         /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
@@ -43,7 +45,7 @@ namespace PolySpecs.Editor
         public bool fitTextures = true;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.5.0";
+        public string version = "0.6.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";

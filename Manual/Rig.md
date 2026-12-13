@@ -2,6 +2,8 @@
 
 Start with the rig and input actions your project already uses. Test one interaction at a time. PolySpecs can translate selected XR Interaction Toolkit components in place. A rig that also expects controllers, a particular OpenXR runtime or vendor services may still need input changes.
 
+For an unresponsive rig, check [input actions, fallback devices and interactors](Input.md). Compare [nine ray paths](Input.md#inspect-a-ray) before changing control points or editing the original prefab.
+
 ## Establish a baseline
 
 1. In a separate Unity project, [install the SDK](Install.md) and use Package Manager to import **Starter Assets** from XR Interaction Toolkit 3.7.0. Install any sample dependencies shown by Unity.
@@ -18,7 +20,7 @@ Start with the rig and input actions your project already uses. Test one interac
 | --- | --- | --- |
 | Starter Assets | Aim at the dynamic attach torus, pinch, move diagonally and release | One selector, movement, affordance transitions and changes to material properties. [Trace](/reports/xr-start-input.json) |
 | Hands Interaction Demo | Pause the tutorial and drag its timeline | The sample’s slider, time label and seek to 70 percent. [Trace](/reports/xr-hands-input.json) |
-| World Space UI | Use an index tip, drag a slider and select a dropdown item | Poke acquisition, value changes and dropdown selection on uGUI and UI Toolkit. [Trace](/reports/xr-ui-input.json) |
+| World Space UI | Use an index tip, drag a slider and select a dropdown item | Poke acquisition, value changes and dropdown selection. A far selection also disables a world panel and releases its collider, hover and selector. [Trace](/reports/xr-ui-input.json) |
 | Spatial Keyboard | Focus the field by ray and alternate hands on the keys | Eleven pokes, modifiers, insertion, deletion, clear and submit. [Trace](/reports/xr-keys-input.json) |
 
 Each trace adds a simulator-only input driver to a separate build. It supplies poses and checks the result through the exported scene. The [unassisted launches](/validation/#original-unity-projects) run without this driver. The original project files and tutorial media are separate Unity downloads.

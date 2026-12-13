@@ -58,6 +58,8 @@ namespace PolySpecs.Editor
                 report.budgetBytes=options.Budget;report.packageId=options.packageId;
                 return null;
             }
+            if(options.bluetoothGamepad&&options.mode==BuildMode.Standalone)
+                report.Warn("PS313","Bluetooth gamepad","This build requests experimental Lens APIs. Use it for private testing and disable Bluetooth gamepad for distribution.");
             var compiler=new SceneCompiler(options,report);
             compiler.Capture();
             if(options.warningsAsErrors&&report.issues.Any(x=>x.severity=="warning"))
@@ -429,7 +431,8 @@ namespace PolySpecs.Editor
             if(string.IsNullOrEmpty(label))label="PolySpecs";
             var text=File.ReadAllText(template).Replace("lensName: PolySpecs","lensName: "+Quote(label))
                 .Replace("dev.polyspecs.arcade",options.packageId).Replace("packageVersion: \"0.1.0\"","packageVersion: "+Quote(options.version));
-            if(options.mode==BuildMode.Live && options.endpoint.StartsWith("ws://",StringComparison.OrdinalIgnoreCase))
+            if((options.mode==BuildMode.Live&&options.endpoint.StartsWith("ws://",StringComparison.OrdinalIgnoreCase))||
+                (options.mode==BuildMode.Standalone&&options.bluetoothGamepad))
                 text=text.Replace("  lensName:", "  lensDescriptors: [EXPERIMENTAL_API]\n  lensName:");
             File.WriteAllText(template,text);
             // Use the graph presets shipped with the developer's own installation.
@@ -540,11 +543,15 @@ namespace PolySpecs.Editor
             if(live||scene?.data["clip"]!=null)js.AppendLine(Source("clipping.js"));
             if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("textInput.js")).AppendLine(Source("keyboard.js"));
-            if(scene?.data["input"]!=null)js.AppendLine(Source("input.js"));
+            if(scene?.data["input"]!=null)js.AppendLine(Source("actionPipeline.js")).AppendLine(Source("actionDevices.js")).AppendLine(Source("actionPhases.js")).AppendLine(Source("input.js"));
+            if(options.mode==BuildMode.Standalone&&options.bluetoothGamepad)js.AppendLine(Source("bluetooth.js"));
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
                 Copy(Path.Combine(source,"XR~","Tracking"),Path.Combine(assets,"Tracking"));
-                if(!live&&scene?.data["xr"]?["rig"]!=null)js.AppendLine(Source("xrRig.js"));
+                if(!live&&scene?.data["xr"]?["haptics"]!=null)js.AppendLine(Source("haptics.js"));
+                if(!live&&scene?.data["xr"]?["grabs"]!=null)js.AppendLine(Source("xrGrabs.js"));
+                if(!live&&scene?.data["xr"]?["follow"]!=null)js.AppendLine(Source("xrFollow.js"));
+                if(!live&&scene?.data["xr"]?["rig"]!=null)js.AppendLine(Source("xrPaths.js")).AppendLine(Source("xrManipulation.js")).AppendLine(Source("xrRig.js"));
                 if(scene?.data["xr"]?["limits"]!=null)js.AppendLine(Source("handshapes.js"));
                 js.AppendLine(Source("spatial.js")).AppendLine(Source("interaction.js")).AppendLine(Source("tracking.js"));
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");
@@ -621,6 +628,7 @@ namespace PolySpecs.Editor
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
+            opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenControls=(ScreenControls)Enum.Parse(typeof(ScreenControls),Option("-polyControls","Adaptive"),true);
             opts.screenKeys=Option("-polyKeys","");

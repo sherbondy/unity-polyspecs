@@ -118,3 +118,165 @@ test('Hand modality switches each side independently and tracked poses move unde
     step(hand(1,.3,.3,.3));assert(active(14)&&active(15));
     step(lost);assert(active(14)&&!active(15));step({slot:1,cancel:true});assert(!active(14));
 });
+
+test('Head gaze respects per-target opt-in, dwell, auto-release and reacquisition',()=>{
+    const {p,x,step,s}=make((doc,base,extras,target)=>{
+        Object.assign(base,{type:xr+'Interactors.XRGazeInteractor',gaze:true,mode:2,source:-1,keep:false,
+            hoverToSelect:true,hoverTimeToSelect:2,autoDeselect:true,timeToAutoDeselect:1});
+        Object.assign(target.interactable,{allowGazeInteraction:false,allowGazeSelect:true,overrideGazeTimeToSelect:true,
+            gazeTimeToSelect:.1,overrideTimeToAutoDeselectGaze:true,timeToAutoDeselectGaze:.2});
+        doc.input=[];
+    });
+    const aim=position=>s.actions.setGaze({position,rotation:[0,0,0,1]});
+    const w=s.world(x.$node),origin=[w.p.x,w.p.y,w.p.z-.6];
+    aim(origin);step();assert(!p.hovered);
+    x.config.allowGazeInteraction=true;
+    step();assert(p.hovered===x);
+    for(let i=0;i<4;i++)step();
+    assert(!p.selected);
+    for(let i=0;i<5;i++)step();assert(p.selected===x);
+    for(let i=0;i<15;i++)step();assert(!p.selected);
+    for(let i=0;i<10;i++)step();assert(!p.selected);
+    aim([10,1,0]);step();assert(!p.hovered);
+    aim(origin);for(let i=0;i<9;i++)step();assert(p.selected===x);
+    aim([10,1,0]);step();assert(!p.selected);
+});
+test('XRI Select Action Trigger supports state, state change, toggle and sticky release',()=>{
+    for(let mode=0;mode<4;mode++){
+        const {p,x,step,s}=make((doc,base)=>{
+            doc.readers=true;
+            doc.input=[{type:'action',name:'Grip',kind:1,bindings:[{path:'<XRController>{RightHand}/primaryButton'}]}];
+            Object.assign(base,{selectActionTrigger:mode,selectInput:{button:true,inputSourceMode:1,inputActionPerformed:{$action:0}}});
+        });
+        const press=held=>{s.actions.setController(2,{primaryButton:held});step(testFrame(.2))};
+        press(false);assert.equal(p.hovered===x,true);
+        press(true);assert.equal(p.selected===x,true,'mode '+mode);
+        press(false);assert.equal(p.selected===x,mode>=2);
+        press(true);assert.equal(p.selected===x,mode!==2);
+        press(false);assert.equal(p.selected===x,false);
+        press(true);step(lost);assert.equal(p.selected,null);
+    }
+});
+
+test('Snap volumes expand far acquisition without overriding trigger policy or nearer geometry',()=>{
+    const {s,p,x,step}=make((doc,base,extras,target)=>{
+        Object.assign(base,{snapVolumes:1,triggers:1,mode:2});
+        const shape={...target.shapes[0],trigger:true,size:[.42,.42,.42]};
+        extras.push({id:21,p:[5,0,.4],shapes:[{...shape,trigger:false}]});
+        extras.push({id:20,p:[0,0,1],shapes:[shape],snapVolume:{type:xr+'Interactables.XRInteractableSnapVolume',
+            collider:{$id:20,$shape:0},target:6,disable:true}});
+    });
+    const aim=()=>step(testFrame(.2,false,[.17,0,0,0,0,1]));
+    aim();assert(p.hovered===x);close(p.pose.position,s.world(x.$node).p);
+    assert(p.currentHit.collider===s.map[20].shapes[0].component);
+    const snap=s.map[20].snapVolume;
+    s.call(snap.$type,'set_snapToCollider',snap,[s.map[6].shapes[0].component]);
+    aim();assert(Math.abs(p.pose.position.x-.08)<.00001);
+    p.config.snapVolumes=0;p.config.triggers=2;aim();assert(!p.hovered);
+    p.config.snapVolumes=1;p.config.triggers=1;
+    s.map[20].snapVolume.$enabled=false;aim();assert(!p.hovered);
+    snap.$enabled=true;aim();assert(p.hovered===x);
+    s.move(s.map[21],v(.17,0,.4));
+    aim();assert(p.hovered!==x);
+});
+
+function trackedGrab(mode,extra={}){
+    const app=make((doc,base,extras,target)=>{
+        Object.assign(base,{mode:2,near:false});
+        doc.xr.grabs=true;
+        Object.assign(target.body,{kinematic:false,gravity:0,drag:.16,angularDrag:.11});
+        Object.assign(target.interactable,{throw:true,rotation:true,position:true,dynamic:true,motion:{
+            movementType:mode,velocityDamping:1,velocityScale:.8,angularVelocityDamping:1,angularVelocityScale:.8,
+            throwSmoothingDuration:.15,throwVelocityScale:.9,throwAngularVelocityScale:1.1,matchAttachPosition:true,
+            matchAttachRotation:true,snapToColliderVolume:true,...extra}});
+    });
+    const {s,x}=app;
+    const input=(x,pressed=true,angle=0,dt=1/60)=>{
+        const h=testFrame(.1,pressed,[x,0,0,0,0,1]);
+        h.rotation=[0,Math.sin(angle/2),0,Math.cos(angle/2)];
+        s.spatial.update(h);s.tick(dt);
+    };
+    return {...app,input,pos:()=>s.world(x.$node).p,body:x.$node.body};
+}
+test('Three grab modes converge under uneven input and restore the original body on tracking loss',()=>{
+    for(const mode of [0,1,2])for(const hz of [24,60,90]){
+        const {s,x,input,body,pos,step}=trackedGrab(mode,{smoothPosition:true,smoothPositionAmount:8,tightenPosition:.1});
+        input(0);assert.equal(x.selectors.length,1);
+        assert.equal(!!body.kinematic,mode!==0);
+        input(.5,true,0,1/hz);assert(pos().x<.4);
+        for(let i=0;i<hz;i++)input(.5,true,0,1/hz);
+        assert(Math.abs(pos().x-.5)<.001,'mode '+mode+' at '+hz+'Hz '+pos().x);
+        input(.62);step(lost);assert(!body.kinematic);
+        assert.equal(body.drag,.16);assert.equal(body.angularDrag,.11);
+        assert.equal(len(body.velocity),0);assert.equal(len(body.angular),0);
+        assert(!x.follow);assert.equal(x.selectors.length,0);
+    }
+});
+test('Ease in, authored damping, throw clamps, angular velocity and API setters',()=>{
+    const {s,x,input,pos,body}=trackedGrab(2,{attachEaseInTime:.1,limitLinearVelocity:true,maxLinearVelocityDelta:.5,
+        limitAngularVelocity:true,maxAngularVelocityDelta:1.2});
+    const invoke=(name,...args)=>s.call(x.$type,name,x,args);
+    input(0,true,0,.02);input(.5,true,0,.02);
+    assert(Math.abs(pos().x-.1)<1e-5);
+    invoke('set_attachEaseInTime',0);invoke('set_smoothPosition',true);
+    invoke('set_smoothPositionAmount',10);invoke('set_tightenPosition',.25);
+    input(.5,true,0,.02);assert(Math.abs(pos().x-.26)<1e-5);
+    const position=invoke('GetTargetPose').position;assert(Math.abs(position.x-.26)<1e-5);
+    position.x=42;assert(Math.abs(invoke('GetTargetPose').position.x-.26)<1e-5);
+    for(let i=0;i<10;i++)input(.5+i*.04,true,.07*i,.02);
+    input(.86,false,.63,.02);
+    assert(body.velocity.x>.43&&len(body.velocity)<=.5);
+    assert(body.angular.y>1&&len(body.angular)<=1.2);
+});
+
+test('XRI haptics route to the selected hand, honor overrides, cancellation and disabled players',()=>{
+    const type=xr+'Inputs.Haptics.HapticImpulsePlayer',feedback=xr+'Feedback.SimpleHapticFeedback';
+    const {s,step,p}=make((doc,base,extra)=>{
+        doc.xr.haptics=true;
+        extra.push({id:20,hapticPlayer:{type,multiplier:.5,side:0}},
+            {id:21,hapticFeedback:[{type:feedback,interactor:5,player:20,enabled:true,
+                playHoverEntered:true,hoverEnteredData:[.25,.01,80],playSelectEntered:true,selectEnteredData:[.8,.2,120],
+                playSelectExited:true,selectExitedData:[.6,.1,0],playSelectCanceled:true,selectCanceledData:[.2,.5,0]}]});
+    });
+    const player=s.map[20].hapticPlayer,handler=s.map[21].hapticFeedback[0],calls=[];
+    assert.equal(s.call(type,'SendHapticImpulse',player,[1,.1]),0);
+    s.adapter.haptic=(...args)=>{calls.push(args);return true};
+    assert.equal(s.call(feedback,'GetInteractorSource',handler,[]),p);
+    step(testFrame());step(testFrame(.3,true));step(testFrame());step(testFrame(.3,true));step(lost);
+    assert.deepEqual(calls,[[2,.125,.01,80],[2,.4,.2,120],[2,.3,.1,0],[2,.4,.2,120],[2,.1,.5,0]]);
+    s.call(type,'set_amplitudeMultiplier',player,[2]);
+    player.config.side=1;
+    assert.equal(s.call(type,'SendHapticImpulse',player,[.8,.5]),1);
+    assert.deepEqual(calls.at(-1),[1,1,.5,0]);
+    assert.equal(s.call(type,'SendHapticImpulse',player,[.8,Infinity]),0);
+    s.call('Behaviour','set_enabled',player,[0]);
+    assert.equal(s.call(type,'SendHapticImpulse',player,[.8,.5]),0);
+    step(testFrame());assert.equal(calls.length,6);
+    s.call('Behaviour','set_enabled',player,[1]);s.call(feedback,'SetInteractorSource',handler,[null]);
+    step(testFrame(.3,true));assert.equal(calls.length,6);
+});
+
+
+test('gaze fallback borrows direction while keeping the tracked hand, selection lock and loss semantics',()=>{
+    const {p,x,step,s,l}=make((doc,base,extras,target)=>{
+        doc.input=[];
+        extras.push({id:23,interactor:{type:xr+'Interactors.XRGazeInteractor',mode:2,gaze:true,source:-1,hover:false,select:false,
+            mask:-5,ui:false,enabled:true,events:{}}},{id:24,gazeAssistance:{type:xr+'Gaze.XRGazeAssistance',enabled:true,
+                angle:45,hide:true,gaze:23,rays:[[5,false]]}});
+        target.interactable.allowGazeInteraction=false;
+    });
+    const a=s.map[24].gazeAssistance,r=a.rayInteractors[0];
+    const offAxis=(pressed=false)=>testFrame(.3,pressed,[.35,0,0,1,0,0]);
+    s.actions.setGaze({position:[0,0,0],rotation:[0,0,0,1]});
+    step(offAxis());
+    assert(r.fallback);assert.equal(p.hovered,x);assert(l.line.points[0].x>.3);
+    close(s.spatial.slots[2].Ray.origin,v(.35));
+    step(offAxis(true));assert.equal(p.selected,x);
+    step(testFrame(.3,true));assert(r.fallback);
+    step(lost);assert(!r.fallback);assert(!p.hovered);assert(!p.selected);
+    step(testFrame());assert(!r.fallback);assert(a.gazeInteractor.hideCursor);
+    s.call('Behaviour','set_enabled',a,[0]);step(offAxis());assert(!p.hovered);
+    s.call('Behaviour','set_enabled',a,[1]);step(offAxis());assert(r.fallback);
+    s.call('Behaviour','set_enabled',a.gazeInteractor,[0]);step(offAxis());assert(!r.fallback);
+    assert(!p.hovered);
+});

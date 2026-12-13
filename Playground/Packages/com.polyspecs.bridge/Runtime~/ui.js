@@ -303,7 +303,17 @@ function polyUI(M,S){
         data.position=xy;data.used=0;
         data.pointerCurrentRaycast={gameObject:gameObject(hit?.n),worldPosition:hit?.point||v(),
             worldNormal:hit?rotate(S.world(hit.n).q,v(0,0,-1)):v(),distance:hit?.depth||0,screenPosition:xy};
+        const scroll=p.owner?.uiScrollInput&&S.readers?S.readers.read(p.owner.uiScrollInput,'ReadValue'):null;
+        const speed=S.doc.xr?.trackedScrollDeltaMultiplier??5;
+        data.scrollDelta=scroll?v2(scroll.x*speed,scroll.y*speed):v2();
         hoverPath(p,next);
+        if(data.scrollDelta.x||data.scrollDelta.y){
+            const first=next.find(n=>scrolling?.ready(n.scroll)||handler([n],'OnScroll'));
+            if(first){
+                route(first,'OnScroll',data);
+                if(first.scroll)scrolling.wheel(first.scroll,data.scrollDelta);
+            }
+        }
         if(down){
             const clickTarget=handler(next,'OnPointerClick',true);
             p.press=handler(next,'OnPointerDown',true)||clickTarget;
@@ -354,8 +364,9 @@ function polyUI(M,S){
         const candidates=S.rig?S.rig.uiOrder(pair):pair;
         const active=candidates.filter(x=>S.active(x.$node)&&x.$enabled&&x.config.ui!==false&&
             (!x.config.nearFar||S.rig?.far(x)));
-        if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&x.config.blockUI!==false))){cancel(p);return}
-        const ray=input.Ray,joint=index&&S.spatial.pose(index,10);
+        if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&!x.panelTarget&&x.config.blockUI!==false))){cancel(p);return}
+        let ray=input.Ray;
+        const joint=index&&S.spatial.pose(index,10);
         const tip=joint?joint.position:null;
         // A near hit wins over a ray for the same hand. The active pointer owns
         // the press until release, even if the fingertip leaves the button.
@@ -372,20 +383,29 @@ function polyUI(M,S){
         if(!a)a=(p.capture||p.scroll)&&active.includes(p.owner)?p.owner:active.find(x=>x.config.mode===0||x.config.mode===2)||active[0];
         if(a!==p.owner&&p.owner)cancel(p);
         p.owner=a;
+        if(a&&S.rig&&(a.rayOrigin||a.assisted))ray=S.rig.slotFor(a)?.Ray||ray;
         const cfg=a?a.config:{},mask=cfg.mask??-5;
         let candidate=near||null;
         if(!near&&cfg.mode!==1&&cfg.mode!==3){
-            candidate=hit(ray,null,cfg.distance||12,mask);
-            if(candidate&&candidate.depth>.0001){
-                // A world-space UIDocument's own interactable collider
-                // provides XRI focus. Ignore that collider only, even when
-                // it belongs to a grabbable parent Rigidbody. A closer prop
-                // still occludes the panel.
-                const doc=panelOf(candidate.n);
+            const curve=cfg.lineType&&S.rig?S.rig.paths.path(a,ray):null;
+            const boxes=curve?S.physics.all():null;
+            const chords=curve?curve.segments:[{...ray,length:cfg.distance||12,index:1,start:0}];
+            for(const chord of chords){
+                if(chord.length<1e-7)continue;
+                candidate=hit(chord,null,chord.length,mask);
+                if(!candidate&&!curve)break;
+                // Test each chord in order. A nearer wall blocks every later
+                // segment. A UIDocument can own its own focus collider.
+                const doc=candidate&&panelOf(candidate.n);
                 const owner=doc?.space&&S.doc.xr?.toolkit!==false&&doc.$node.target?doc.$node:null;
-                const blocked=owner?S.physics.cast(ray,candidate.depth-.0001,mask,2).some(hit=>hit.collider.$node!==owner):
-                    S.physics.raycast(ray,candidate.depth-.0001,mask,2);
-                if(blocked)candidate=null;
+                const span=candidate?candidate.depth-.0001:chord.length;
+                const blocked=span>0&&(owner?S.physics.cast(chord,span,mask,2,false,-Infinity,Infinity,boxes).some(h=>h.collider.$node!==owner):
+                    S.physics.raycast(chord,span,mask,2,boxes));
+                if(blocked){candidate=null;break}
+                if(candidate){
+                    ray=chord;candidate.endpoint=chord.index;candidate.travel=chord.start+candidate.depth;
+                    break;
+                }
             }
         }
         const target=candidate&&candidate.control;
@@ -404,10 +424,12 @@ function polyUI(M,S){
         }
         if(p.scroll?.direct&&p.poke)poke=scrolling.contact(p,tip,cfg);
         p.prevTip=tip;
-        const selection=a&&a.selectGesture?a.selectGesture.recognized:input.Held;
+        const selection=a&&a.selectGesture?a.selectGesture.recognized:a?.buttons?.ui??input.Held;
         const held=!!(cfg.select!==false&&(poke||cfg.mode!==3&&selection));
-        const down=cfg.select!==false&&!p.held&&(held||!a?.selectGesture&&input.Down&&cfg.mode!==3);
+        const down=cfg.select!==false&&!p.held&&(held||!a?.selectGesture&&(a?.buttons?.down??input.Down)&&cfg.mode!==3);
         const up=(p.held||down)&&!held;
+        const owner=candidate&&panelOf(candidate.n);
+        if(owner?.space&&owner.$node.target&&S.doc.xr?.toolkit!==false)candidate.panelTarget=owner.$node.target;
         p.hit=candidate;p.hover=usable(target)?target:null;p.direct=!!near;
         p.held=held;p.poke=poke;
         if(down){

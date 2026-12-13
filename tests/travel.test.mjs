@@ -90,3 +90,20 @@ test('persistent uGUI listener, direct C# TeleportRequest and provider disable',
     probe.provider.$enabled=true;app.tick(12);
     close(s.locomotion.ground(),v(-3,1,2));
 });
+
+test('directional teleport follows the manipulated attach heading and keeps the viewer floor pivot',()=>{
+    const {s,probe,pointer:p,send,app}=fixture();
+    const target=s.find('Landing pad').target;
+    target.matchDirectionalInput=true;target.matchOrientation=0;
+    p.directionalManipulationInput={inputSourceMode:4,manualValue:M.v2(1,0)};
+    p.manipulateAttachTransform=true;p.rotateMode=1;
+    s.readers={read:r=>r.manualValue,direct(){}};
+    send();send(true);send(true);send();
+    const req=probe.provider.request;
+    assert(req);assert.equal(req.matchOrientation,2);
+    close(rotate(req.destinationRotation,v(0,0,1)),v(1));
+    app.tick(10);
+    const eye=s.world(s.map[s.doc.camera]);
+    close(rotate(eye.q,v(0,0,1)),v(1));
+    close(s.locomotion.ground(),v(2,.3,2));
+});

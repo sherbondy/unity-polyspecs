@@ -46,6 +46,14 @@ function polyToolkit(M,S){
         const width=(space?.mode&&space.width)||layout.width||1080,height=(space?.mode&&space.height)||layout.height||720;
         c.root=element(layout.root||{rect:[0,0,width,height]});
         const panel=c.panel={document:c,width,height,dirty:true,root:c.root,shown:false,draw:null};
+        if(space?.autoCollider){
+            panel.collider=S.addShape(n,{panelCollider:true,kind:'BoxCollider',trigger:!!space.isTrigger,enabled:false});
+            if(n.target){
+                if(!n.target.colliderIds.includes(n.id))n.target.colliderIds.push(n.id);
+                const provider=n.target.provider||n.pokeProvider;
+                if(provider&&!provider.pokeCollider)provider.pokeCollider=panel.collider;
+            }
+        }
         visit(c.root,e=>{e.panel=panel});
         panels.add(panel);
     }
@@ -354,6 +362,12 @@ function polyToolkit(M,S){
             const x=[1,4,6].includes(pivot)?.5:[3,5,8].includes(pivot)?-.5:0;
             const y=pivot>=6?.5:pivot>=1&&pivot<=3?-.5:0;
             panel.draw.p=v(x*width*px,y*height*px);panel.draw.q=q();
+            // UI Toolkit maps planar graphics to a thin box in document
+            // coordinates. Follow panel pivot and scale once at layout.
+            if(panel.collider){
+                panel.collider.shape.center=copy(panel.draw.p);
+                panel.collider.shape.size=v(width*px,height*px,Math.max(.0001,px*.1));
+            }
         }else{
             panel.draw.p=add(position,rotate(orientation,v(0,0,z)));
             panel.draw.q=orientation;
@@ -427,6 +441,7 @@ function polyToolkit(M,S){
                 }
             }
             if(panel.draw&&panel.shown!==visible)S.enable(panel.draw,visible);
+            if(panel.collider&&panel.shown!==visible)panel.collider.shape.enabled=panel.collider.$enabled=visible;
             panel.shown=visible;
         }
     }

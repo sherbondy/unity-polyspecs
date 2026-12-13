@@ -9,6 +9,7 @@ import {panelDemo} from './panel.mjs';
 import {guideGroups} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
+import {rayDemo} from './rays.mjs';
 import {lightsDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
 
@@ -61,6 +62,7 @@ const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
+    if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
     if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
         .replace('<h3>Compare the captures</h3>','<h3>Compare the captures</h3>'+lightsDemo(copy));
     if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all eight scenes ready to edit.</p>');
@@ -93,7 +95,7 @@ for(const name of ['play-to-device','play-to-device-local','live-hands','play-to
     'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows',
     ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
-        'motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
+        'inputs','follow','rays','manipulation','motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
         'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles','lines','noise','composite']
         .map(key=>'simulator/'+key)]){
     copy('Validation/'+name+'.json','reports/'+name.split('/').at(-1)+'.json');

@@ -1,0 +1,29 @@
+{
+  "label": "manipulation",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.manipulation",
+  "packageSha256": "ed7a1ff1af2f34638f7740f7c91e8f9ebf8dbd867e402abc8f6c4f1ace92e076",
+  "scriptSha256": "46d8c78f686bbf4ca4b69ff97c9f3bbc6d29ea41f24d6a99d5dc814dfe4441f3",
+  "packageBytes": 365499,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS437"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 0 meshes | 0 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "XRI manipulation PASS",
+    "60 frames | 6 objects"
+  ]
+}

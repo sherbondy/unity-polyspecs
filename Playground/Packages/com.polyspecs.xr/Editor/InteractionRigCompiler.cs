@@ -11,6 +11,7 @@ using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Inputs;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
+using UnityEngine.XR.Interaction.Toolkit.Gaze;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 using static PolySpecs.Editor.Format;
 
@@ -28,6 +29,17 @@ namespace PolySpecs.XR.Editor
         {
             if(!(c is UnityEngine.InputSystem.XR.TrackedPoseDriver driver))return false;
             int side=0;
+            string Viewer(InputAction action,string suffix){
+                if(action==null)return null;
+                bool head=false,gaze=false;
+                foreach(var binding in action.bindings){
+                    var path=binding.effectivePath;
+                    if(string.IsNullOrEmpty(path)||!path.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))continue;
+                    head|=path.StartsWith("<XRHMD>/",StringComparison.OrdinalIgnoreCase)||path.StartsWith("<HandheldARInputDevice>/",StringComparison.OrdinalIgnoreCase);
+                    gaze|=path.StartsWith("<EyeGaze>/",StringComparison.OrdinalIgnoreCase);
+                }
+                return gaze?(head?"gazeOrHead":"gaze"):head?"head":null;
+            }
             string Read(InputAction action,string suffix){
                 if(action==null)return null;
                 foreach(var binding in action.bindings){
@@ -47,6 +59,11 @@ namespace PolySpecs.XR.Editor
             }
             var position=trackingType==1?null:Read(driver.positionInput.action,"position");
             var rotation=trackingType==2?null:Read(driver.rotationInput.action,"rotation");
+            if(side==0){
+                position=trackingType==1?null:Viewer(driver.positionInput.action,"position");
+                rotation=trackingType==2?null:Viewer(driver.rotationInput.action,"rotation");
+                if(position!=null||rotation!=null)side=-1;
+            }
             if(position==null&&trackingType!=1||rotation==null&&trackingType!=2)return false;
             Rig(scene);
             node["poseDriver"]=new JObject{{"type",TypeKey(c.GetType())},{"enabled",driver.enabled},{"source",side},
@@ -106,6 +123,7 @@ namespace PolySpecs.XR.Editor
             if(n.farInteractionCaster is CurveInteractionCaster curve&&curve){
                 settings["mask"]=curve.raycastMask.value;
                 settings["triggers"]=(int)curve.raycastTriggerInteraction;
+                settings["snapVolumes"]=(int)curve.raycastSnapVolumeInteraction;
                 settings["distance"]=curve.castDistance;
                 settings["cast"]=(int)curve.hitDetectionType;
                 settings["sphereRadius"]=curve.sphereCastRadius;
@@ -130,11 +148,32 @@ namespace PolySpecs.XR.Editor
 
         bool CaptureRig(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(CaptureFollow(component,node,scene,path))return true;
+            if(component is XRGazeAssistance gaze){
+                Rig(scene);
+                var pairs=new JArray();
+                foreach(var item in gaze.rayInteractors){
+                    if(item?.interactor is Component target&&target&&scene.Id(target.transform)!=0)
+                        pairs.Add(new JArray(scene.Id(target.transform),item.teleportRay));
+                }
+                node["gazeAssistance"]=new JObject{{"type",TypeKey(gaze.GetType())},{"enabled",gaze.enabled},
+                    {"gaze",scene.Id(gaze.gazeInteractor?gaze.gazeInteractor.transform:null)},
+                    {"rays",pairs},{"angle",gaze.fallbackDivergence},{"hide",gaze.hideCursorWithNoActiveRays}};
+                if(!gaze.gazeInteractor||pairs.Count==0)
+                    scene.Report.Warn("PS438",path,"Assign a Gaze Interactor and at least one ray for gaze fallback.");
+                return true;
+            }
             if(component is InteractionAttachController controller){
                 Rig(scene);
                 var data=new JObject{{"type",TypeKey(controller.GetType())},{"enabled",controller.enabled},
                     {"transformToFollow",scene.Reference(controller.transformToFollow,path)},
-                    {"useManipulationInput",controller.useManipulationInput}};
+                    {"useManipulationInput",controller.useManipulationInput},
+                    {"manipulationXAxisMode",(int)controller.manipulationXAxisMode},
+                    {"manipulationYAxisMode",(int)controller.manipulationYAxisMode},
+                    {"combineManipulationAxes",controller.combineManipulationAxes},
+                    {"manipulationTranslateSpeed",controller.manipulationTranslateSpeed},
+                    {"manipulationRotateSpeed",controller.manipulationRotateSpeed},
+                    {"manipulationRotateReferenceFrame",scene.Reference(controller.manipulationRotateReferenceFrame,path)}};
                 if(scene.Standalone&&controller.manipulationInput!=null)
                     data["manipulationInput"]=scene.Reader(controller.manipulationInput,path);
                 node["attachController"]=data;

@@ -192,9 +192,11 @@ namespace PolySpecs.Editor
                 type=="XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationAnchor"&&m.Name=="RequestTeleport"||
                 type.StartsWith("XR.Interaction.Toolkit.Interactors.",StringComparison.Ordinal);
         }
+        internal bool IsGameMethod(MethodInfo method)=>scripts.Contains(method.DeclaringType.Assembly);
         internal int RegisterCallback(MethodInfo m)
         {
-            Register(m.DeclaringType);
+            if(m.IsStatic)EnsureInitializer(m.DeclaringType);
+            else Register(m.DeclaringType);
             return Id(m);
         }
         internal bool RegisterAction(Type type,string name,out int id)
@@ -668,6 +670,13 @@ namespace PolySpecs.Editor
                 report.Warn("PS167",m.ToString(),"Shader.Find supports Standard, Unlit, Sprites/Default, UI/Default and URP Lit or Unlit. Custom shaders require a mapped material asset.");
             if(type=="SubsystemManager"&&(!m.IsGenericMethod||TypeKey(m.GetGenericArguments()[0])!="XR.Hands.XRHandSubsystem"))
                 throw new NotSupportedException("Only the XRHandSubsystem is exposed.");
+            if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
+                (pars.Length!=2||pars[0].ParameterType!=typeof(Vector3[]).MakeByRefType()))
+                throw new NotSupportedException("Use the GetLinePoints overload with a Vector3 array.");
+            if(type=="InputSystem.InputActionSetupExtensions"&&(pars.Length<2||TypeKey(pars[0].ParameterType)!="InputSystem.InputAction"||pars[1].ParameterType!=typeof(string)))
+                throw new NotSupportedException("Use a string control path or composite on an InputAction.");
+            if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&(pars.Length!=1||pars[0].ParameterType!=typeof(string)))
+                throw new NotSupportedException("Describe the interaction or processor by name.");
             if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0)
                 throw new NotSupportedException("Use ReadValue<T>() without an unsafe buffer.");
             if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");

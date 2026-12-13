@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.State;
 using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Primitives;
+using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Audio;
 using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Rendering;
 using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Transformation;
 using UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Rendering;
@@ -37,7 +38,7 @@ namespace PolySpecs.XR.Editor
         {
             if(!(c is XRInteractableAffordanceStateProvider||c is XRInteractorAffordanceStateProvider||
                  c is MaterialPropertyBlockHelper||c is ColorAffordanceReceiver||c is FloatAffordanceReceiver||
-                 c is Vector3AffordanceReceiver))return false;
+                 c is Vector3AffordanceReceiver||c is AudioAffordanceReceiver))return false;
             Xr(scene);
             if(!scene.Standalone)return true;
             scene.data["affordances"]=scene.data["reactive"]=scene.data["curves"]=scene.data["feedback"]=true;
@@ -100,6 +101,23 @@ namespace PolySpecs.XR.Editor
                     item["rendererTarget"]=Ref(h.rendererTarget?h.rendererTarget:h.GetComponentInParent<Renderer>(true));
                     item["materialIndex"]=h.materialIndex;
                     break;
+                case AudioAffordanceReceiver audio:
+                {
+                    item["role"]="sound";
+                    item["affordanceStateProvider"]=Ref(audio.affordanceStateProvider?audio.affordanceStateProvider:
+                        c.GetComponentInParent<BaseAffordanceStateProvider>(true));
+                    item["audioSource"]=Ref(audio.audioSource?audio.audioSource:c.GetComponent<AudioSource>());
+                    var theme=audio.affordanceThemeDatum?.Value;
+                    var cues=new JArray();
+                    if(theme!=null)for(byte i=0;i<=6;i++){
+                        var data=theme.GetAffordanceThemeDataForIndex(i);
+                        if(data==null)break;
+                        cues.Add(new JArray(data.stateEntered?Ref(data.stateEntered):JValue.CreateNull(),
+                            data.stateExited?Ref(data.stateExited):JValue.CreateNull()));
+                    }
+                    item["states"]=cues;
+                    break;
+                }
                 case ColorAffordanceReceiver tint:
                     item["role"]="color";
                     Receiver(tint.affordanceStateProvider,tint.replaceIdleStateValueWithInitialValue,tint.valueUpdated);

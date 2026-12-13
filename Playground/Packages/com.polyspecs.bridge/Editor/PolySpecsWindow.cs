@@ -167,6 +167,7 @@ namespace PolySpecs.Editor
             using(new EditorGUI.DisabledScope(options.warningsAsErrors))
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
+            options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
             if(options.mode==BuildMode.Standalone){
                 options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
                 options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive shows a stick for active movement bindings. Pointer Only keeps both hands for pointing."),options.screenControls);

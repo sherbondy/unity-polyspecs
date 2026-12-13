@@ -31,6 +31,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.InputValueChecks.RecordInputSystemAndXriSectorReference",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.LanternTrailChecks.TraverseAndReplayWithAnimatedCompanion",
       "result": "Passed"
     },
@@ -44,6 +48,10 @@
     },
     {
       "name": "PolySpecs.Checks.NativePokeChecks.UiInteractionGateIsPerHandAndLeaves3DPokesActive",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.RayCurveChecks.RecordRaySamplesAndFirstHit",
       "result": "Passed"
     },
     {

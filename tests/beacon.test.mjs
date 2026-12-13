@@ -189,3 +189,19 @@ test('TMP field differentiates typed edits and programmatic assignment and prese
     assert.deepEqual(events.map(x=>x[0]),['onSelect','onValueChanged','onValueChanged','onSubmit','onEndEdit','onDeselect']);
     assert.equal(events.at(-1)[1],'a🚀');
 });
+
+test('XRI scroll axis routes to the closest ScrollRect with module sensitivity, respects clamping and stops on exit',()=>{
+    const {s,g,aim,at,tick,call}=atlas(),c=g.chart;
+    s.doc.xr.trackedScrollDeltaMultiplier=8;
+    call(c,'set_verticalNormalizedPosition',.5);call(c,'set_scrollSensitivity',3);call(c,'set_movementType',2);tick();
+    const point=at(s.map[c.viewport]),content=s.map[c.content];
+    aim(point);
+    const slot=s.ui.slots[2],reader={inputSourceMode:4,manualValue:M.v2(0,1)};
+    slot.owner.uiScrollInput=reader;s.readers={read:r=>r.manualValue,direct(){}};
+    const start=content.p.y;
+    aim(point);assert.equal(slot.data.scrollDelta.y,8);assert.equal(content.p.y,start-24);
+    reader.manualValue=M.v2(0,-100);aim(point);
+    assert.equal(call(c,'get_verticalNormalizedPosition'),0);
+    reader.manualValue=M.v2(0,1);aim(M.v(3,2,0));tick();
+    assert.equal(call(c,'get_verticalNormalizedPosition'),0);assert.equal(g.entry.value,'');
+});

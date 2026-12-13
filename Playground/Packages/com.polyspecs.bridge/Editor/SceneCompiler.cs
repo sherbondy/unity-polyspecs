@@ -184,7 +184,10 @@ namespace PolySpecs.Editor
                         properties[key]=Shader.PropertyToID(key);
                     data["shaderProperties"]=properties;
                 }
-                if(scripts.UsesInput||inputs.data.Count>0||data["readers"]!=null)data["input"]=inputs.data;
+                if(scripts.UsesInput||inputs.data.Count>0||data["readers"]!=null){
+                    data["input"]=inputs.data;
+                    data["inputSettings"]=ActionCatalog.Settings();
+                }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
                 if(scripts.types["$primitive"]!=null)
                 {

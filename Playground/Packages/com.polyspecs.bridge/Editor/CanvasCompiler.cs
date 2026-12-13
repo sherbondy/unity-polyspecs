@@ -37,7 +37,18 @@ namespace PolySpecs.Editor
                 if(!target&&string.IsNullOrEmpty(name)&&
                     call?.FindPropertyRelative("m_Target")?.objectReferenceInstanceIDValue==0&&
                     string.IsNullOrEmpty(call.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue))continue;
-                if(!target||string.IsNullOrEmpty(name)){report.Warn("PS218",path,"Missing UnityEvent receiver.");continue;}
+                var receiverName=call?.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue;
+                void Missing()
+                {
+                    var label=string.IsNullOrEmpty(receiverName)?"unknown":receiverName.Split(',')[0];
+                    report.Warn("PS218",path,$"Missing UnityEvent receiver at listener {i+1} ({label}.{name}).");
+                }
+                Type type=target?target.GetType():null;
+                if(!target&&!string.IsNullOrEmpty(receiverName))
+                {
+                    try{type=Type.GetType(receiverName,false);}catch(ArgumentException){/* stale serialized type */}
+                }
+                if(type==null||string.IsNullOrEmpty(name)){Missing();continue;}
                 var mode=call?.FindPropertyRelative("m_Mode")?.intValue??-1;
                 var args=call?.FindPropertyRelative("m_Arguments");
                 Type argument=eventArgument;
@@ -52,15 +63,18 @@ namespace PolySpecs.Editor
                 if(mode==4){argument=typeof(float);constant=args.FindPropertyRelative("m_FloatArgument").floatValue;}
                 if(mode==5){argument=typeof(string);constant=args.FindPropertyRelative("m_StringArgument").stringValue;}
                 if(mode==6){argument=typeof(bool);constant=args.FindPropertyRelative("m_BoolArgument").boolValue?1:0;}
-                var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
-                var type=target.GetType();
+                var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|
+                    (target?BindingFlags.Instance:BindingFlags.Default);
                 var action=argument==null?null:type.GetMethod(name,flags,null,new[]{argument},null);
                 if(action==null&&(mode<0||argument==null))action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
+                if(action==null&&!target){Missing();continue;}
                 if(action==null||action.ReturnType!=typeof(void))
                 {report.Error(eventCode,path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
-                var record=new JObject{{"target",Reference(target,path)},{"args",action.GetParameters().Length}};
+                var record=new JObject{{"target",action.IsStatic?null:Reference(target,path)},{"args",action.GetParameters().Length}};
                 if(constant!=null)record["constant"]=constant;
-                if(scripts.SupportsListener(action))
+                if(action.IsStatic&&scripts.IsGameMethod(action))
+                    record["method"]=scripts.RegisterCallback(action);
+                else if(scripts.SupportsListener(action))
                     record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
                 else if(target is MonoBehaviour receiver&&((type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")||
                     AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(receiver)).StartsWith("Assets/",StringComparison.Ordinal)))

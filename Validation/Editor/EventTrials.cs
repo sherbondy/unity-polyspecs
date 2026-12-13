@@ -56,6 +56,7 @@ try{
     UnityEventTools.AddBoolPersistentListener(nested.fire,
         (UnityAction<bool>)System.Delegate.CreateDelegate(typeof(UnityAction<bool>),lamp.GetComponent<MeshRenderer>(),"set_enabled"),false);
     UnityEventTools.AddPersistentListener<float>(meter.onValueChanged,receive.Value);
+    UnityEventTools.AddPersistentListener<float>(meter.onValueChanged,SignalReceiver.ReadMeter);
     var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.signals",includeAudio=false};
     var r=LensBuild.Build(dir,opts,false);
     if(!r.Failed)File.WriteAllText("Builds/latest-events.txt",dir);

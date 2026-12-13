@@ -4,15 +4,15 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.motion",
-  "packageSha256": "e236dd2459328e07d64699f073e324cfbd5890b70e1fb90d338c760a87f4fff2",
-  "scriptSha256": "0fbaf011a29b8f9e043152aee2aeb767f28146d52bbad5ea79f260f0ffe0f6c2",
-  "packageBytes": 330787,
+  "packageSha256": "c76b02283449511090ea80603f7b348fca8b9efd2bf9bf76ec09b7a84df6c491",
+  "scriptSha256": "623a045e307fee554a5b4e5f8a0dd61c5fc77add7691275ae530bf56512cafa0",
+  "packageBytes": 408175,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 14,
   "textures": 0,
   "nativeBytes": 21792,
-  "objects": 13,
+  "objects": 16,
   "scripts": 3,
   "methods": 11,
   "diagnostics": [
@@ -21,9 +21,9 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 13 objects | 2 meshes | 11 methods | NDK",
+    "ready | 16 objects | 2 meshes | 11 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Grab override, climb, move, snap and jump PASS",
-    "60 frames | 13 objects"
+    "60 frames | 16 objects"
   ]
 }

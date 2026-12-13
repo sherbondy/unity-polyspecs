@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { play,polyMath,pkg } from '../tools/runtime.mjs';
+import { loadExample,play,polyMath,pkg } from '../tools/runtime.mjs';
 import { hand } from '../tools/hands.mjs';
 
 const M=polyMath(),{v,q,ar,add,sub,scale,rotate,inv,product,euler,len}=M;
@@ -192,4 +192,21 @@ test('A moving camera transports device-local joints exactly once and never re-t
     assert.equal(frames[2].joints.length,0);
     input.tick(.15,{hands:true});
     assert.ok(frames[2].cancel);
+});
+
+test('an authored hand subsystem manager gates XR Hands independently of the physical ray',()=>{
+    const sample=loadExample('orbit-foundry');
+    const type='XR.Hands.OpenXR.OpenXRHandSubsystemManager',node=sample.doc.nodes.find(n=>n.camera);
+    node.handManager={type,enabled:true};
+    const {state:s,tick}=play(null,new Map(),{},sample);
+    const manager=s.map[node.id].handManager,subsystem=s.spatial.subsystem,handValue=subsystem.rightHand;
+    const active=()=>s.call('XR.Hands.XRHand','get_isTracked',handValue,[]);
+    const run=()=>{s.spatial.update(hand(2,.15,.24,.36,false));tick()};
+    run();assert(active());assert.equal(subsystem.updateSuccessFlags,12);
+    s.call('Behaviour','set_enabled',manager,[false]);run();
+    assert(!active());assert(!subsystem.running);assert.equal(subsystem.updateSuccessFlags,0);
+    assert.equal(s.spatial.trackingPose(2,10),null);assert(s.spatial.pose(2,10));assert(s.spatial.slots[2].Tracked);
+    s.call('Behaviour','set_enabled',manager,[true]);run();assert(active());
+    s.call('SubsystemsImplementation.SubsystemWithProvider','Stop',subsystem,[]);run();assert(!active());
+    s.call('ISubsystem','Start',subsystem,[]);run();assert(active());assert(s.spatial.trackingPose(2,10));
 });

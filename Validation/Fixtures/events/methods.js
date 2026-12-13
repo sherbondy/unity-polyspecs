@@ -1,10 +1,13 @@
-[function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"enters",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"enters",r1);r0=a[0];r1=a[1];r1=R.call("EventSystems.PointerEventData","get_pointerId",r1,[],"","");R.set(r0,"pointer",r1);return;},
+[function(R,a){var r0,r1,x,y,z,p=0;R.step();r0=a[0];r1=R.call("System.Collections.Generic.List`1",".ctor",null,[],null,"");R.set(r0,"entries",r1);r0=a[0];void 0;return;},
+function(R,a){var r0,r1,x,y,z,p=0;R.step();r0=a[0];r1=R.call("Events.UnityEvent",".ctor",null,[],"","");R.set(r0,"fire",r1);r0=a[0];R.call("System.Object",".ctor",r0,[],"","");return;},
+function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"enters",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"enters",r1);r0=a[0];r1=a[1];r1=R.call("EventSystems.PointerEventData","get_pointerId",r1,[],"","");R.set(r0,"pointer",r1);return;},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"exits",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"exits",r1);return;},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"downs",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"downs",r1);return;},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"ups",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"ups",r1);return;},
-function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"clicks",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"clicks",r1);r0=a[0];r0=R.field(r0,"entries",null);r1=0;r0=R.at(r0,r1);r0=R.field(r0,"fire",null);R.call("Events.UnityEvent","Invoke",r0,[],"","");return;},
+function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"clicks",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"clicks",r1);r0=a[0];r0=R.field(r0,"entries",null);r1=0;r0=R.at(r0,r1);r0=R.field(r0,"fire",null);R.call("Events.UnityEvent","Invoke",r0,[],"","");r0=a[0];r1=R.field(R.statics,"PolySpecs.Checks.SignalReceiver.lastMeter",0);R.set(r0,"staticMeter",r1);return;},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"begins",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"begins",r1);return;},
 function(R,a){var r0,r1,r2,l=[0],x,y,z,p=0;for(;;){R.step();switch(p){case 0:r0=a[1];r0=R.call("EventSystems.PointerEventData","get_dragging",r0,[],"","");l[0]=r0;r0=l[0];if(!R.truth(r0)){p=30;continue;}r0=a[0];r1=a[0];r1=R.field(r1,"drags",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"drags",r1);case 30:return;default:throw Error('Invalid branch '+p);}}},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"ends",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"ends",r1);return;},
 function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[0];r1=R.field(r1,"drops",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"drops",r1);return;},
-function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[1];R.set(r0,"value",r1);r0=a[0];r1=a[0];r1=R.field(r1,"changeCount",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"changeCount",r1);return;}]
+function(R,a){var r0,r1,r2,x,y,z,p=0;R.step();r0=a[0];r1=a[1];R.set(r0,"value",r1);r0=a[0];r1=a[0];r1=R.field(r1,"changeCount",0);r2=1;y=r2;x=r1;r1=(x+y)|0;R.set(r0,"changeCount",r1);return;},
+function(R,a){var r0,x,y,z,p=0;R.step();r0=a[0];R.set(R.statics,"PolySpecs.Checks.SignalReceiver.lastMeter",r0);return;}]

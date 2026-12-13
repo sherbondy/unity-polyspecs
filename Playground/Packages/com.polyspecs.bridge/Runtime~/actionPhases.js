@@ -1,0 +1,197 @@
+// Phase transitions are separate from physical press/release edges. For
+// example, a held thumbstick outside an XRI sector may stay pressed while
+// the associated action is waiting. Keep a single unscaled clock for both.
+function polyActionPhases(M,S,settings,pipeline,frame,clock){
+    const {zero}=pipeline;
+    const event=['','','started','performed','canceled'];
+    function equal(a,b){
+        if(a===b)return true;
+        if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+        if(a.isTracked!==undefined)return a.isTracked===b.isTracked&&equal(a.position,b.position)&&equal(a.rotation,b.rotation);
+        return a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w;
+    }
+    function fire(a,phase){
+        if(phase===3)a.performedFrame=frame();
+        if(a.phase===3&&phase!==3)a.completedFrame=frame();
+        a.phase=phase;
+        const time=clock(),startTime=a.start??time;
+        if(a[event[phase]])S.broadcast(a[event[phase]],[{action:a,control:a.activeControl,phase,
+            value:a.value,duration:time-startTime,startTime,time}]);
+        return a.enabled;
+    }
+    function reset(a){
+        a.activeControl=null;a.value=zero(a.value);a.timeout=null;
+        a.phase=a.enabled?1:0;
+    }
+    function end(a,force=false){
+        const active=a.phase===2||a.phase===3;
+        a.value=zero(a.value);
+        if(active||force)fire(a,4);
+        reset(a);
+    }
+    function cancel(a){
+        a.pressed=false;a.driving=null;a.raw=undefined;a.handler=null;a.pending=null;a.plan=null;
+        end(a);
+    }
+    function begin(a,start=clock()){
+        a.start=start;
+        return fire(a,2);
+    }
+    function pulse(a,canceled=false){
+        if(!fire(a,3))return;
+        if(canceled)end(a);
+        else reset(a);
+    }
+    function physical(a,size){
+        const point=settings.defaultButtonPressPoint;
+        const next=a.pressed?size>point*settings.buttonReleaseThreshold:size>=point;
+        if(next!==a.pressed){
+            a.pressed=next;
+            a[next?'pressFrame':'releaseFrame']=frame();
+        }
+    }
+    function button(a,size,p){
+        const point=p?.presspoint>0?p.presspoint:settings.defaultButtonPressPoint;
+        const behavior=p?.behavior||0;
+        if(a.latched){
+            if(size<=point*settings.buttonReleaseThreshold){
+                a.latched=false;
+                if(behavior)pulse(a,behavior===1||!size);
+                else if(!size)end(a);
+                else begin(a);
+            }
+            return;
+        }
+        if(size>0&&a.phase===1&&!begin(a))return;
+        if(size>=point){
+            a.latched=true;
+            if(behavior!==1)fire(a,3);
+        }else if(!size&&a.phase===2)end(a);
+    }
+    function sector(a,s,changed){
+        if(!changed)return;
+        const {value,strength,used}=s;
+        const direction=Math.abs(value.x)>Math.abs(value.y)?(value.x>0?4:8):(value.y>0?1:2);
+        for(const p of s.entry.interactions){
+            if(p.name!=='sector')continue;
+            const active=strength>=(p.presspoint>=0?p.presspoint:.5);
+            const allowed=!!(direction&(p.directions||0)),mode=p.sweepbehavior||0;
+            let enter=false,exit=false;
+            if(!active){
+                exit=p.engaged;p.engaged=false;
+            }else if(!p.engaged){
+                p.engaged=true;p.validStart=allowed;enter=allowed;
+            }else if(mode===3||mode&&p.validStart){
+                if(!p.valid&&allowed&&mode!==2)enter=true;
+                if(p.valid&&!allowed)exit=true;
+            }
+            p.valid=allowed;
+            if(enter){
+                a.activeControl=used;a.value=value;
+                if(begin(a))fire(a,3);
+            }else if(exit){
+                a.activeControl=used;end(a,true);
+            }
+            if(!a.enabled)return;
+        }
+    }
+    function delay(a,start,duration){a.timeout={start,duration}}
+    function timed(a,s,changed){
+        const now=clock(),size=s.strength,chain=s.entry.interactions;
+        const point=p=>p.presspoint>0?p.presspoint:settings.defaultButtonPressPoint;
+        const duration=p=>p.duration>0?p.duration:p.name==='hold'?settings.defaultHoldTime:
+            p.name==='slowtap'?settings.defaultSlowTapTime:settings.defaultTapTime;
+        const tapTime=p=>p.taptime>0?p.taptime:settings.defaultTapTime;
+        const gap=p=>p.tapdelay>0?p.tapdelay:settings.multiTapDelayTime;
+        function start(i,when){
+            const p=chain[i];
+            a.handler={i,when,taps:0,down:true};
+            a.activeControl=s.used;a.value=s.value;
+            delay(a,when,p.name==='multitap'?tapTime(p):duration(p));
+            return begin(a,when);
+        }
+        if(!a.handler){
+            if(!changed||a.blocked&&size>0)return;
+            a.blocked=false;
+            const i=chain.findIndex(p=>size>=point(p));
+            if(i<0)return;
+            if(!start(i,now))return;
+        }
+        let h=a.handler,p=chain[h.i];
+        const elapsed=now-h.when;
+        if(p.name==='tap'&&elapsed>duration(p)){
+            a.handler=null;
+            end(a);
+            if(!a.enabled)return;
+            // A longer interaction in a tap/slowTap or tap/hold chain
+            // inherits the time at which the same press actually began.
+            const next=chain.findIndex((op,i)=>i>h.i&&(op.name==='slowtap'||op.name==='hold'));
+            if(next<0){a.blocked=size>0;return}
+            if(!start(next,h.when))return;
+            h=a.handler;p=chain[h.i];
+        }
+        if(p.name==='hold'){
+            if(a.phase===2&&elapsed>=duration(p)&&!fire(a,3))return;
+            if(a.phase===3?size<point(p):!size){a.handler=null;end(a)}
+        }else if(p.name==='slowtap'){
+            if(size<point(p)){
+                a.handler=null;
+                if(elapsed>=duration(p))pulse(a);else end(a);
+            }
+        }else if(p.name==='tap'){
+            if(size<point(p)*settings.buttonReleaseThreshold){a.handler=null;pulse(a)}
+        }else if(p.name==='multitap'){
+            if(elapsed>(h.down?tapTime(p):gap(p))){
+                a.handler=null;a.blocked=size>0;end(a);
+            }else if(h.down&&size<point(p)*settings.buttonReleaseThreshold){
+                if(++h.taps>=(p.tapcount||2)){a.handler=null;pulse(a)}
+                else{h.down=false;h.when=now;delay(a,now,gap(p))}
+            }else if(!h.down&&size>=point(p)){
+                h.down=true;h.when=now;delay(a,now,tapTime(p));
+            }
+        }
+    }
+    function advance(a,s){
+        const {entry,strength,used,value}=s;
+        const changed=a.driving!==entry||!equal(a.raw,s.raw);
+        physical(a,strength);
+        if(!entry){
+            if(a.driving){cancel(a);a.phase=a.enabled?1:0}
+            return;
+        }
+        if(a.driving!==entry){
+            if(a.driving&&(a.handler||a.driving.interactions.length)){
+                end(a);if(!a.enabled)return;
+            }
+            a.handler=null;a.latched=a.phase===3&&a.kind===1;a.blocked=false;
+        }
+        a.driving=entry;a.raw=s.raw;
+        if(a.phase>1||strength>0){
+            a.activeControl=used;a.value=value;
+        }else a.value=zero(value);
+        const p=entry.interactions[0];
+        if(p?.name==='sector')sector(a,s,changed);
+        else if(p&&p.name!=='press')timed(a,s,changed);
+        else if(p||a.kind===1){
+            if(changed)button(a,strength,p);
+        }else if(a.kind===2){
+            if(changed&&(strength||a.phase===3)){
+                a.start=clock();a.value=value;a.activeControl=used;fire(a,3);
+            }
+        }else if(strength>1e-6){
+            const waiting=a.phase===1;
+            if(waiting&&!begin(a))return;
+            if((changed||waiting)&&fire(a,3))a.phase=2;
+        }else if(a.phase!==1)end(a);
+        if(a.phase===1)reset(a);
+    }
+    function step(a){
+        const s=pipeline.sample(a),c=s.used;
+        if(c&&!s.strength&&c.down===frame()&&c.up===frame()&&!s.entry.composite){
+            advance(a,{...s,strength:1,raw:1,value:1});
+            if(!a.enabled)return;
+        }
+        advance(a,s);
+    }
+    return {cancel,step};
+}

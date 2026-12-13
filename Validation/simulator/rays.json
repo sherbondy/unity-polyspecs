@@ -1,0 +1,27 @@
+{
+  "label": "rays",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.rays",
+  "packageSha256": "77126f074ee7f0dd7572c36bd44bf8aab98fa25fe7bba7d040076838fe38520c",
+  "scriptSha256": "f7a9b0310c769df26943715eb96147e80857183747b0b3ee5bcf7a7513093103",
+  "packageBytes": 340481,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 0 meshes | 1 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "XRI curves PASS",
+    "60 frames | 6 objects"
+  ]
+}

@@ -1,0 +1,12 @@
+.ray-viewer{font-size:.85rem;margin:1.5rem 0;border:1px solid var(--bound);border-radius:var(--round);overflow:hidden;background:var(--subtle)}
+.ray-viewer svg{display:block;background:radial-gradient(ellipse at 50% 100%,#1c2b47,#0b101c);width:100%}
+.ray-viewer text{font:16px var(--mono)}
+.ray-viewer label,.ray-foot,.ray-info{display:flex;align-items:center;gap:.55rem}
+.ray-viewer select{padding:.5rem .65rem;border-radius:.45rem;background:var(--paper);border:1px solid var(--strong);font:inherit;color:var(--text);cursor:pointer}
+.ray-viewer label{cursor:pointer}
+.ray-viewer input{accent-color:var(--link)}
+.ray-plain .ray-nodes{visibility:hidden}
+.ray-info,.ray-foot{padding:1rem 1.25rem;line-height:1.55;flex-wrap:wrap}
+.ray-info{font-variant-numeric:tabular-nums;column-gap:1rem}
+.ray-foot{padding-block:.75rem;border-top:1px solid var(--bound);color:var(--dim);justify-content:space-between}
+@media(max-width:540px){.ray-viewer .mapping-top,.ray-info,.ray-foot{padding:.85rem}.ray-viewer .mapping-ratios button{padding-inline:.55rem}.ray-viewer text{font-size:21px}}

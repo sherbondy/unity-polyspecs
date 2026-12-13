@@ -17,13 +17,16 @@ namespace PolySpecs.Checks
         public List<Entry> entries = new List<Entry>();
         public int enters, exits, downs, clicks, drags, begins, ends, drops, ups;
         public int changeCount;
+        static float lastMeter;
+        public static void ReadMeter(float amount) => lastMeter=amount;
+        public float staticMeter;
         public float value;
         public int pointer;
 
         public void Enter(BaseEventData data) { enters++; pointer=((PointerEventData)data).pointerId; }
         public void Exit() => exits++;
         public void Down() => downs++;
-        public void Click() { clicks++; entries[0].fire.Invoke(); }
+        public void Click() { clicks++; entries[0].fire.Invoke(); staticMeter=lastMeter; }
         public void Drag(BaseEventData data) { if(((PointerEventData)data).dragging)drags++; }
         public void Begin() => begins++;
         public void End() => ends++;

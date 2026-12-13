@@ -19,6 +19,7 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Climbing;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 var previous=SceneManager.GetActiveScene();
@@ -104,6 +105,9 @@ try{
     var grab=block.AddComponent<XRGrabInteractable>();
     grab.movementType=XRBaseInteractable.MovementType.Instantaneous;
     grab.useDynamicAttach=true;grab.throwOnDetach=false;
+    // Measure the custom transformer's output immediately. The separate
+    // grab trajectory fixture covers nonzero easing and smoothing.
+    grab.attachEaseInTime=0;
     block.GetComponent<Rigidbody>().isKinematic=true;
     probe.constraint=block.AddComponent<TravelLock>();
     grab.startingSingleGrabTransformers.Add(probe.constraint);
@@ -113,6 +117,17 @@ try{
     rung.GetComponent<Rigidbody>().isKinematic=true;
     handle.climbProvider=climb;handle.filterInteractionByDistance=false;handle.climbTransform=rung.transform;
     handle.climbSettingsOverride=climb.climbSettings;
+    var assistance=new GameObject("Climb assist").AddComponent<ClimbTeleportInteractor>();
+    assistance.climbProvider=climb;
+    var teleport=Provider<TeleportationProvider>();teleport.delayTime=.04f;
+    var landing=new GameObject("Climb landing").transform;landing.position=new Vector3(1,0,1);
+    var zone=new GameObject("Climb volume");zone.transform.position=Vector3.left*5;
+    zone.AddComponent<BoxCollider>();
+    var volume=zone.AddComponent<TeleportationMultiAnchorVolume>();
+    volume.anchorTransforms.Add(landing);
+    volume.teleportationProvider=teleport;
+    handle.climbAssistanceTeleportVolume=volume;
+    assistance.enabled=false;
     opts.extension=Path.GetFullPath("../Validation/Interop/MotionTrace.js");
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.Failed,issues=report.issues.Where(x=>x.severity=="error").Take(6).ToList()};

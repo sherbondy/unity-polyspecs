@@ -48,7 +48,7 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 
 ## Test an existing project
 
-The [2D guide](https://polyspecs.dev/2d/) shows how an orthographic scene becomes an interactive panel. Use [XRI sample rigs](https://polyspecs.dev/rigs/) for spatial scenes. The [project guide](Manual/Projects.md) includes an Editor build example and the import settings used in the private trials.
+The [2D guide](https://polyspecs.dev/2d/) shows how an orthographic scene becomes an interactive panel. Use [XRI sample rigs](https://polyspecs.dev/rigs/) for spatial scenes and [inspect input actions and curved rays](https://polyspecs.dev/input/). The [project guide](Manual/Projects.md) includes an Editor build example and the import settings used in the private trials.
 
 Six Unity package demos and two multi-scene Asset Store projects produced signed standalone Lenses. The [simulator traces](https://polyspecs.dev/validation/#original-unity-projects) include a grab, keyboard input, world-space UI, video seeking, a board swipe and a harvest. The two 2D builds excluded audio. Graphics, input and hardware gaps remain. Unity’s original sample assets are separate downloads.
 

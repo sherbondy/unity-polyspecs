@@ -29,6 +29,7 @@ namespace PolySpecs.XR.Editor
             scene.data["movement"]=true;
             value["climb"]=new JObject{
                 {"climbProvider",scene.Reference(climb.climbProvider,path)},
+                {"climbAssistanceTeleportVolume",scene.Reference(climb.climbAssistanceTeleportVolume,path)},
                 {"climbTransform",scene.Reference(climb.climbTransform,path)},
                 {"axis",Axes(climb.climbSettingsOverride?.Value)},
                 {"filterInteractionByDistance",climb.filterInteractionByDistance},
@@ -216,8 +217,6 @@ namespace PolySpecs.XR.Editor
                     scene.Report.Warn("PS432",path,"Custom teleport volume filter uses the farthest active anchor on SPECS.");
                 }
             }else if(!(target is TeleportationArea))return false;
-            if(target.matchDirectionalInput)
-                scene.Report.Warn("PS432",path,"Hand teleport uses ray direction in place of a controller thumbstick heading.");
             value["teleport"]=spec;
             var callbacks=scene.Callbacks(path+".teleporting",target.teleporting,target,"m_Teleporting","PS411");
             if(callbacks.Count>0)value["events"]["teleporting"]=callbacks;

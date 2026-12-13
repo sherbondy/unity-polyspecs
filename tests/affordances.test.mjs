@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {play} from '../tools/runtime.mjs';
+import {play,loadExample} from '../tools/runtime.mjs';
 
 const fixture='../Validation/Fixtures/responses';
 test('XRI state providers, material tint, scale tween, persistent callbacks and receiver swap at six rates',()=>{
@@ -45,4 +45,18 @@ test('Toggling a receiver restores its original captured uniform scale',()=>{
         app.tick();
     }
     assert.ok(Math.abs(probe.$node.s.x-.45)<1e-5);
+});
+
+test('feedback routes transition cues once and suppresses select-to-hover repeats without playing any clips',()=>{
+    const sample=loadExample(fixture);
+    const n=sample.doc.nodes.find(node=>node.name==='Press');
+    n.sound={enabled:true,volume:1};
+    n.responses.find(r=>r.role==='target').clickAnimationDuration=0;
+    const states=Array.from({length:7},(_,i)=>['in'+i,'out'+i]);
+    n.responses.push({type:'XR.Interaction.Toolkit.AffordanceSystem.Receiver.Audio.AudioAffordanceReceiver',role:'sound',enabled:true,
+        audioSource:{$id:n.id,kind:'AudioSource'},affordanceStateProvider:n.responses.find(r=>r.role==='color').affordanceStateProvider,states});
+    const {state:s,tick,audio}=play(null,new Map(),{},sample);
+    const aim=(x,held=false)=>{s.spatial.update({slot:2,x:.5,y:.5,held,ray:[x,0,-2,0,0,1]});tick(2)};
+    aim(1);aim(0);aim(0,true);aim(0,true);aim(0);aim(1);
+    assert.deepEqual(audio.map(msg=>msg[1]),['out0','in1','out1','in2','out2','in4','out2','in1']);
 });

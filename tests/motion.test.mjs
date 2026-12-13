@@ -62,3 +62,26 @@ test('Pulling one hand translates once, two hands take over scaling without move
     assert.equal(find('gravity').blocked,false);
     assert.equal(pair.locomotionState,0);
 });
+
+test('climb assist owns a teleport volume only during the climb and cancels safely on loss for every trigger',()=>{
+    for(const trigger of [0,1,2,3])for(const end of ['release','lost','disable']){
+        const {s,app}=create();
+        const p=s.find('Climb assist').pointer,zone=s.find('Climb volume').target;
+        zone.teleportTrigger=trigger;zone.delay=5;zone.poll=.27;
+        s.call('Behaviour','set_enabled',p,[true]);
+        const ray=held=>{s.spatial.update({slot:2,x:.5,y:.5,held,ray:[-.4,1.36,-.35,0,0,1]});app.tick()};
+        ray(false);assert(!p.hovered);ray(true);ray(true);
+        assert.equal(p.hovered,zone);assert.equal(zone.delay,0);
+        assert.equal(zone.destinationAnchor.$node.name,'Climb landing');
+        if(end==='lost'){s.spatial.update({slot:2,cancel:true});app.tick()}
+        else{
+            if(end==='disable')s.call('Behaviour','set_enabled',p,[false]);
+            ray(false);
+        }
+        assert(!p.hovered);assert.equal(zone.poll,.27);assert.equal(zone.delay,5);
+        assert.equal(!!zone.teleportationProvider.request,end==='release',trigger+' '+end);
+        app.tick(8);
+        const dst=v(1,0,1);
+        assert.equal(len(sub(s.locomotion.ground(),dst))<1e-6,end==='release');
+    }
+});

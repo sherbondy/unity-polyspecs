@@ -189,6 +189,7 @@ function polyLocomotion(M,S){
     }
     function selectable(x,p){
         if(x.config.climb)return !!S.movement&&S.movement.selectable(x,p);
+        if(p?.config.climbAssist)return !!(x.anchorTransforms&&p.hovered===x&&x.destinationAnchor);
         const hit=p?.teleHit;
         if(!hit)return !p||!!p.near&&'teleportAnchorTransform' in x;
         if(!hit.collider||!x.colliderIds.includes(hit.collider.$node.id))return false;
@@ -206,7 +207,7 @@ function polyLocomotion(M,S){
         let mode=x.matchOrientation,rotation=target.q;
         if(x.matchDirectionalInput&&p&&(mode===0||mode===1)){
             const axis=mode===1?up(x.$node):U;
-            const dir=S.spatial.slots[p.config.source]?.Ray.direction;
+            const dir=p.pose?.rotation?rotate(p.pose.rotation,F):S.spatial.slots[p.config.source]?.Ray.direction;
             const yaw=dir&&horizontal(dir,axis);
             if(yaw&&len(yaw)>1e-6){mode=2;rotation=look(yaw,axis)}
         }
@@ -219,7 +220,7 @@ function polyLocomotion(M,S){
     }
     const triggers=['selectExited','selectEntered','activated','deactivated'];
     function event(x,name,p,canceled){
-        if(x.config.climb)return S.movement?.climbEvent(x,name,p);
+        if(x.config.climb)return S.movement?.climbEvent(x,name,p,canceled);
         if(x.anchorTransforms&&name.startsWith('hover'))evaluate(x);
         if(!canceled&&name===triggers[x.teleportTrigger])request(x,p);
     }

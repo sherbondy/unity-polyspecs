@@ -387,7 +387,10 @@ function polyBindings(M,S) {
             if(name==='get_name')return valid?doc.name:'';
             return +valid;
         }
-        if(type==='SubsystemsImplementation.SubsystemWithProvider'&&name==='get_running')return +!!(x&&x.running);
+        if(type==='SubsystemsImplementation.SubsystemWithProvider'||type==='ISubsystem'){
+            if(name==='get_running')return +!!x?.running;
+            if(S.spatial&&x===S.spatial.subsystem&&(name==='Start'||name==='Stop'))return S.spatial.setRunning(name==='Start');
+        }
         if(S.animation&&(type==='Animator'||type==='Animation'||type==='AnimationState'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);

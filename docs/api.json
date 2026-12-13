@@ -649,6 +649,11 @@
           "signature": "string[] additionalScenes"
         },
         {
+          "name": "bluetoothGamepad",
+          "kind": "Field",
+          "signature": "bool bluetoothGamepad"
+        },
+        {
           "name": "budgetBytes",
           "kind": "Field",
           "signature": "long budgetBytes"

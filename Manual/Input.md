@@ -1,0 +1,105 @@
+# Input actions and XRI interactors
+
+Start with the input asset your game already uses. Follow one action from a binding to the moment a hand hovers, selects and releases an object. The same test works with the [XRI Starter Assets](Rig.md) and an original scene.
+
+## Inspect a ray
+
+Choose a line type and an aim angle. Each view uses a separate **Unity Play Mode capture**. The heading and reference frame also vary across cases. Mint shows travel up to the first collision. Dashes continue to the end of the sampled path. The chart projects the points along the initial heading and rescales each view to fit. Vertical guides are one metre apart.
+
+A curved ray tests consecutive straight segments. The distance in `RaycastHit.distance` starts at the beginning of the segment that hit. To place a marker at the target, use the hit point. To measure how far along the path a grab travels, add the lengths of earlier segments. A straight-line distance from the hand will usually be shorter.
+
+The standalone query, pointer, UI hit test and line visual share the sampled path. The [comparison test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/xr-paths.test.mjs) checks 147 points, six first hits and three misses against Unity. The [Lens Studio trace](/reports/rays.json) exercises the exported C# probe. Keep **Sample Frequency** at or below 128 and test fast motion against narrow colliders. A different reference transform or a missing layer mask can move a landing point.
+
+## Follow a binding
+
+1. In the Input Actions editor find the action bound to the interactor’s **Select** reader. Check the action type, device usage, binding path and interaction. Make sure the map gets enabled.
+2. For a rig with hand bindings, test the hand control first. On a controller-only map, a hand can supply trigger and grip aliases. A matching native hand binding on the same side suppresses the automatic controller alias to avoid duplicate presses. Stick directions and physical face buttons still need a source.
+3. Check **Activate** and **UI Press** separately. A UI press may use a different reader from object selection. Test a slow pinch, a hold and a release outside the original collider. Verify that exactly one source selects.
+4. For a sticky or toggle reader, repeat the press and check that the expected edge ends the interaction. For direct touch follow [Poke and Unity UI](UI.md). Tracking loss should cancel any active interaction.
+
+An unconnected control and a connected control reading zero can have different effects. XRI fallback composites can use a secondary source when the primary device is absent. A supported device reading zero still owns its control. PS421 flags optional layouts that require an explicit adapter, including eye gaze and the spatial Android mouse.
+
+## Use an action in C#
+
+The following component reads a controller trigger and counts performed events. Place it on an active GameObject. Set a breakpoint in Unity first, then display the values on a label or inspect them in a test. A hand-only map with its own native controls should bind the action directly to those controls.
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public sealed class TriggerProbe : MonoBehaviour
+{
+    public float pressure;
+    public int presses;
+    InputAction select;
+
+    void OnEnable()
+    {
+        select = new InputAction("Select", InputActionType.Button);
+        select.AddBinding("<XRController>{RightHand}/{Trigger}")
+              .WithProcessor("scale(factor=0.75)")
+              .WithInteraction("press");
+        select.performed += Count;
+        select.Enable();
+    }
+
+    void Count(InputAction.CallbackContext context) => presses++;
+    void Update() => pressure = select.ReadValue<float>();
+    void OnDisable() => select.Dispose();
+}
+```
+
+A processor changes the value you read. Button thresholds, press interactions and action phase can use different information. Verify all three when tuning a gesture. The [Input System reference test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/input-pipeline.test.mjs) compares 22 actions over 15 gamepad states. A separate [Lens Studio probe](/reports/inputs.json) checks generated bindings, axis values, callback delivery and release.
+
+| Layer | Portable subset | Check in your scene |
+| --- | --- | --- |
+| Sources | Hands, wrist, poke and aim poses, selected HMD controls, pointer, pinch and twist, injected keys, gamepad and controller controls | Handedness, tracking flags and whether a fallback is active |
+| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Serialized maps, selected runtime actions, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
+| Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants | Order and parameters on both binding and action |
+| [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
+
+Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, per-user pairing, rebinding UI, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
+
+## Adapt an input source
+
+For a private simulator test, add a [Lens extension](Interop.md) and send `LensBridge.Send("test.pad", "down")` from a Unity script. Send `"up"` on a later frame and `"disconnect"` when finished. Bind an action to `<Gamepad>/rightTrigger` to observe both the analog value and release.
+
+```javascript
+function polyExtension(topic, value) {
+    if (topic !== "test.pad") return
+    const api = global.PolySpecs
+    if (value === "down") {
+        api.setGamepad({ rightTrigger: 0.8, leftStick: [0.3, 0] })
+    } else if (value === "up") {
+        api.setGamepad({})
+    } else if (value === "disconnect") {
+        api.setGamepad(null)
+    }
+}
+```
+
+The standalone host accepts complete states. Send neutral values for a release and `null` for disconnect. Pausing clears injected sources. Avoid two writers on one channel. Disable the private driver before testing real input.
+
+| Call on `global.PolySpecs` | Values |
+| --- | --- |
+| `setController(2, state)` | 1 for left or 2 for right. Supply `primary2DAxis`, `secondary2DAxis`, `trigger`, `grip`, selected buttons, clicks and touches. Tracking poses come from the spatial input path. |
+| `setGamepad(state)` | Left and right sticks, triggers, shoulders, stick buttons, face buttons, d-pad, start and select. Use two numbers per axis pair and 0–1 for triggers. |
+| `setKeys(["a", "space"])` | The set of held key names. Use an empty array to release all keys. |
+| `setGaze(pose)` | A Unity world position in metres and a normalized rotation in x, y, z, w order. This requires a real source or an explicit test pose. |
+| `setMouse(state)` | Optional world pose, `scroll` pair, `click`, `secondaryClick` and `tertiaryClick` for spatial mouse bindings. |
+
+## Tune an existing rig
+
+- **Gaze**. A gaze interactor can use head pose or a supplied gaze pose. Set target-specific dwell and auto-release times. Gaze assistance can switch divergent rays and hold the choice during selection. This does not provide eye tracking or trajectory correction.
+- **Snap volumes**. Assign a trigger collider and target. Check closest-point selection with an obstacle in front. Test the disable-while-selected option. PS435 identifies incomplete volumes.
+- **Grab movement**. Compare Instantaneous, Kinematic and Velocity Tracking with a moving hand. Check attach easing, smoothing, damping, throw direction and rotation. Try the same object with frame timing changes. The standalone solver approximates the physics response.
+- **Distance manipulation**. With an axis bound, rotate, translate and scale an attached object. Check scroll input separately over a ScrollRect. The [manipulation trace](/reports/manipulation.json) checks a directional control, simulated haptic routing and release. Momentum and custom transformers need separate verification.
+- **Hand menus**. Bind palm anchors, menu UI and the tracking preset. Check the palm-facing threshold and the return after tracking loss. PS436 identifies incomplete settings. Compare [follow and stabilization](/reports/follow.json) with the raw pose. The pose used to draw a displaced finger can differ from the joint used by gameplay.
+
+## Test haptics and a Bluetooth gamepad
+
+Keep **Bluetooth gamepad** off for distribution. In a private standalone build choose the option in Build and Preview, set `BuildOptions.bluetoothGamepad`, or pass `-polyBluetoothGamepad true`. This requests experimental Lens APIs and emits PS313. The adapter uses Snap’s [GameControllerModule](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerModule.html) and [GameControllerSession](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerSession.html) for a single connected pad. Test disconnect and reconnect before relying on it.
+
+The editor uses injected states. Two early simulator runs crashed Lens Studio when switching projects with a native controller session open. The adapter now skips that session in the editor. Switching projects passed after this change. Hardware pairing and motor output remain unverified.
+
+`HapticImpulsePlayer` and `SimpleHapticFeedback` can route to a compatible extension. Set `polyExtension.haptic = function(side, amplitude, duration, frequency) { ... }` and return `true` only if the output accepted the request. Duration is in seconds. This callback takes priority over pad rumble. A dual-motor pad approximates frequency and cannot address each hand separately. Rumble requests are bounded to five seconds. Hand tracking alone has no actuator. Use a visible hover and press response even when testing haptics.

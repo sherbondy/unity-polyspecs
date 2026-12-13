@@ -2,10 +2,13 @@
 // refer to the XR tracking space; casts and visual positions use world space.
 function polyXRRig(M,S){
     const {v,add,sub,scale,dot,len,unit,copy,look,color}=M;
-    const groups=[],modalities=[],drivers=[],visuals=[];
-    const lists={interactionGroup:groups,modality:modalities,poseDriver:drivers,interactorVisual:visuals};
+    const manipulation=polyXRManipulation(M,S);
+    const follow=typeof polyXRFollow==='function'&&S.doc.xr.follow?polyXRFollow(M,S):null;
+    const groups=[],modalities=[],drivers=[],visuals=[],volumes=[],assists=[];
+    const lists={interactionGroup:groups,modality:modalities,poseDriver:drivers,interactorVisual:visuals,snapVolume:volumes,gazeAssistance:assists};
     const live=c=>!!(c&&c.$enabled&&S.active(c.$node));
     function attach(n,raw){
+        if(follow)follow.attach(n,raw);
         for(const key of ['sphereCaster','curveCaster',...Object.keys(lists)]){
             const data=raw[key];if(!data)continue;
             const c=n[key]=S.attach(n,data.type);
@@ -14,9 +17,11 @@ function polyXRRig(M,S){
         }
     }
     function hydrate(n,remap){
+        if(follow)follow.hydrate(n,remap);
         const node=id=>S.map[remap&&remap[id]||id],g=n.interactionGroup,m=n.modality;
         if(n.pointer){
             const p=n.pointer;
+            p.rayOrigin=node(p.config.rayOrigin);
             p.nearCaster=node(p.config.nearCaster)?.sphereCaster;
             p.farCaster=node(p.config.farCaster)?.curveCaster;
         }
@@ -39,12 +44,62 @@ function polyXRRig(M,S){
             for(const name of Object.keys(m.config.events||{}))
                 m.events[name]=S.listeners(m.config.events[name],remap);
         }
+        if(n.snapVolume){
+            const c=n.snapVolume;
+            c.interactable=node(c.config.target)?.target||null;
+            c.snapToCollider=S.decode(c.config.snapTo,remap);
+            c.disableSnapColliderWhenSelected=c.config.disable;
+            setSnap(c,S.decode(c.config.collider,remap));
+        }
+        if(n.gazeAssistance){
+            const a=n.gazeAssistance;
+            a.gazeInteractor=node(a.config.gaze)?.pointer||null;
+            a.fallbackDivergence=a.config.angle;
+            a.hideCursorWithNoActiveRays=a.config.hide;
+            a.rayInteractors=a.config.rays.map(([id,teleportRay])=>({interactor:node(id)?.pointer,teleportRay,fallback:false}));
+        }
         const visual=n.interactorVisual;
         if(visual){
             visual.pointer=node(visual.config.pointer)?.pointer;
             visual.reticle=S.component(node(visual.config.reticle),'GameObject');
             visual.target=node(visual.config.line);
         }
+    }
+    function setSnap(c,collider){
+        if(c.snapCollider?.snapVolume===c)c.snapCollider.snapVolume=null;
+        c.snapCollider=collider;
+        if(collider)collider.snapVolume=c;
+    }
+    function volumeFor(collider){
+        const c=collider?.snapVolume;
+        return live(c)&&live(c.interactable)&&(!c.disableSnapColliderWhenSelected||!c.interactable.selectors.length)?c:null;
+    }
+    function snapPoint(c,point,attach){
+        const x=c.interactable,n=attach&&x?.attach&&S.map[x.attach]||x?.$node||c.$node;
+        const source=c.snapToCollider;
+        const center=S.world(n).p;
+        if(!source?.shape?.enabled||!S.active(source.$node))return copy(center);
+        return S.physics.closest(S.physics.shape(source.$node,source.shape),attach?center:point);
+    }
+    function volumeCall(x,name,args){
+        if(name==='GetClosestPoint')return snapPoint(x,args[0],false);
+        if(name==='GetClosestPointOfAttachTransform')return snapPoint(x,null,true);
+        const prop=name.slice(4)==='interactableObject'?'interactable':name.slice(4);
+        if(name.startsWith('set_')){
+            if(prop==='snapCollider')setSnap(x,args[0]);
+            else x[prop]=args[0];
+            return;
+        }
+        return typeof x[prop]==='boolean'?+x[prop]:x[prop]??null;
+    }
+    function filterVolumes(p,boxes){
+        if(!volumes.length||p.config.snapVolumes===undefined)return boxes;
+        const trigger=p.config.triggers??2,include=trigger===2||trigger===0&&S.doc.queriesHitTriggers!==false;
+        return boxes.filter(b=>{
+            const c=b.source.component;
+            if(c?.snapVolume)return p.config.snapVolumes===1&&!!volumeFor(c);
+            return !b.source.trigger||include;
+        });
     }
     function modalitiesChanged(initial=false){
         for(const c of modalities){
@@ -72,6 +127,13 @@ function polyXRRig(M,S){
     }
     function pose(side,role){
         if(!role)return null;
+        if(side===-1){
+            const gaze=S.actions?.gaze();
+            if(role==='gaze'||role==='gazeOrHead'&&gaze)return gaze;
+            const viewer=S.map[S.doc.camera];
+            if(!viewer)return null;
+            const w=S.world(viewer);return {position:w.p,rotation:w.q};
+        }
         const raw=i=>S.spatial.pose(side,i);
         if(role==='wrist')return raw(0);
         if(role==='poke')return raw(10);
@@ -86,9 +148,67 @@ function polyXRRig(M,S){
     function poses(){
         for(const c of drivers)if(live(c)){
             const cfg=c.config,p=pose(cfg.source,cfg.position),r=pose(cfg.source,cfg.rotation);
+            c.hasPose=!!(p||r);
             if(p)S.move(c.$node,p.position);
             if(r)S.turn(c.$node,r.rotation);
         }
+        if(follow)follow.poses();
+    }
+    // Resolve a single assisted pose per source and frame before UI or
+    // physics queries. Never manufacture a tracked hand from a head pose.
+    function assist(){
+        for(const a of assists){
+            const gaze=live(a)&&live(a.gazeInteractor)?unassisted(a.gazeInteractor):null;
+            let lock=a.rayInteractors.find(r=>r.fallback&&!r.teleportRay&&live(r.interactor)&&r.interactor.selected);
+            let any=false;
+            for(const row of a.rayInteractors){
+                const p=row.interactor,slot=live(p)&&unassisted(p);
+                if(!gaze||!slot||!slot.Tracked||slot.Canceled||p===a.gazeInteractor){row.fallback=false;continue}
+                const pressed=p.buttons?.press??slot.Held;
+                if(!pressed&&!p.selected){
+                    row.fallback=(!lock||row===lock)&&dot(unit(slot.Ray.direction),unit(gaze.Ray.direction))<
+                        Math.cos(M.clamp(a.fallbackDivergence,0,90)*M.rad);
+                }
+                if(!row.fallback||lock&&lock!==row)continue;
+                const selected=!row.teleportRay&&p.selected;
+                if(selected)lock=row;
+                let origin=gaze.Ray.origin,rotation=gaze.Rotation;
+                if(selected){
+                    const weight=M.clamp(len(sub(p.pose.position,origin))/.5);
+                    origin=add(slot.Ray.origin,scale(sub(origin,slot.Ray.origin),weight));
+                    const start=slot.Rotation,sign=M.dot(start,rotation)+start.w*rotation.w<0?-1:1;
+                    const blend=k=>(1-weight)*start[k]+weight*sign*rotation[k];
+                    rotation=M.qnorm(M.q(blend('x'),blend('y'),blend('z'),blend('w')));
+                }
+                const direction=M.rotate(rotation,v(0,0,1));
+                p.assisted={frame:S.time.frameCount,teleport:row.teleportRay,hand:slot.Ray,
+                    slot:{...slot,Ray:{origin,direction},Rotation:rotation,Point:add(origin,direction)}};
+                any=true;
+            }
+            if(a.gazeInteractor)a.gazeInteractor.hideCursor=live(a)&&a.hideCursorWithNoActiveRays&&(!any||!!lock);
+        }
+    }
+    function slotFor(p){return p.assisted?.frame===S.time.frameCount?p.assisted.slot:unassisted(p)}
+    function unassisted(p){
+        const slot=S.spatial.slots[p.config.source];
+        if(p.rayOrigin&&S.active(p.rayOrigin)&&(p.config.gaze||slot?.Tracked)){
+            // A ray-only sample may lack wrist joints. Only replace its
+            // measured ray when a driver actually supplied the authored pose.
+            let target=p.rayOrigin.stabilizer?.targetTransform?.$node||p.rayOrigin;
+            while(target&&!target.poseDriver)target=S.map[target.parent];
+            if(target?.poseDriver?.hasPose&&live(target.poseDriver)){
+                const w=S.world(p.rayOrigin),direction=M.rotate(w.q,v(0,0,1));
+                return {...slot,Tracked:true,Ray:{origin:w.p,direction},Point:add(w.p,direction),Rotation:w.q};
+            }
+        }
+        if(!p.config.gaze)return slot;
+        const driver=p.$node.poseDriver;
+        const role=driver?.config?.rotation||'gazeOrHead';
+        const poseValue=pose(-1,role);
+        if(!poseValue)return null;
+        const origin=poseValue.position,direction=M.rotate(poseValue.rotation,v(0,0,1));
+        const ray={origin,direction};
+        return {Tracked:true,Held:false,Down:false,Ray:ray,Rotation:poseValue.rotation,Point:add(origin,direction)};
     }
     function near(p){return p.config.near!==false&&(!p.nearCaster||live(p.nearCaster))}
     function far(p){return p.config.far!==false&&(!p.farCaster||live(p.farCaster))}
@@ -115,9 +235,9 @@ function polyXRRig(M,S){
         const p=member.active||member;
         if(!live(p)||!p.config||p.items)return false;
         if(p.config.socket)return !!(p.config.active&&p.selected);
-        const slot=S.spatial.slots[p.config.source];
+        const slot=slotFor(p);
         return !!(slot&&slot.Tracked&&!slot.Canceled&&(p.selected||p.hovered&&
-            (p.selectGesture?p.selectGesture.recognized:slot.Held||slot.Down)));
+            (p.selectGesture?p.selectGesture.recognized:p.buttons?p.buttons.press:slot.Held||slot.Down)));
     }
     function interact(pointers,run,cancel,canOverride){
         const visited=new Set();
@@ -160,15 +280,16 @@ function polyXRRig(M,S){
     // Conservative advancement against the same oriented geometry as raycasts.
     // A cone uses a radius that increases with distance. Always prefer a
     // straight hit and never acquire a target behind a direct occluder.
-    function cast(p,ray,boxes){
-        const c=p.config,trigger=c.triggers??2;
-        const direct=S.physics.raycast(ray,c.distance,c.mask,trigger,boxes);
+    const paths=polyXRPaths(M,S,straight);
+    function straight(p,ray,boxes,distance){
+        const c=p.config,trigger=volumes.length&&c.snapVolumes!==undefined?2:c.triggers??2;
+        const direct=S.physics.raycast(ray,distance,c.mask,trigger,boxes);
         if(!c.cast||direct&&c.cast===2)return direct;
         const slope=c.cast===2?Math.tan(Math.min(80,Math.max(0,c.coneAngle||0))*M.rad):0;
         const radius=c.cast===1?Math.max(0,c.sphereRadius||0):0;
         if(!radius&&!slope)return direct;
         const dir=unit(ray.direction);
-        let best=direct,limit=best?best.distance:c.distance;
+        let best=direct,limit=best?best.distance:distance;
         for(const b of boxes){
             if(b.d2||!(c.mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||!trigger&&S.doc.queriesHitTriggers===false))continue;
             const delta=sub(b.center,ray.origin),depth=dot(delta,dir),bound=len(b.h)+radius;
@@ -179,7 +300,8 @@ function polyXRRig(M,S){
                 const gap=len(sub(center,point))-radius-slope*d;
                 if(gap<1e-5){
                     if(d>0&&(!best||d<limit)){
-                        limit=d;best={point,distance:d,collider:b.source.component,normal:unit(sub(center,point))};
+                        limit=d;best={point,distance:d,collider:b.source.component,normal:unit(sub(center,point)),
+                            transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')};
                     }
                     break;
                 }
@@ -192,19 +314,22 @@ function polyXRRig(M,S){
         for(const visual of visuals){
             const p=visual.pointer,n=visual.target;
             if(!n||!n.line||n.dead)continue;
-            const slot=p&&S.spatial.slots[p.config.source];
-            const shown=live(visual)&&live(p)&&!p.blocked&&slot&&slot.Tracked&&!slot.Canceled&&!p.near&&!p.uiNear&&far(p);
+            const slot=p&&slotFor(p);
+            const assisted=p?.assisted?.frame===S.time.frameCount?p.assisted:null;
+            const shown=live(visual)&&live(p)&&!p.hideCursor&&!p.blocked&&slot&&slot.Tracked&&!slot.Canceled&&!p.near&&!p.uiNear&&far(p);
             if(!shown){n.visible=false;continue}
-            const cfg=visual.config,origin=slot.Ray.origin;
+            const cfg=visual.config,origin=assisted?.hand.origin||slot.Ray.origin;
             const aim=p.uiTarget?S.ui?.slots[p.config.source]?.hit?.point:p.hovered||p.selected?p.pose.position:null;
             const max=cfg.length||p.config.distance||10;
             const end=aim||add(origin,scale(slot.Ray.direction,cfg.extend?max:Math.min(max,cfg.rest??.3)));
             const diff=sub(end,origin),span=Math.min(max,len(diff)),dir=unit(diff);
             const start=Math.max(0,cfg.start||0),finish=span-Math.max(0,cfg.end||0);
-            if(finish<=start){n.visible=false;continue}
+            if(!p.config.lineType&&finish<=start){n.visible=false;continue}
             const line=n.line;
             line.world=true;line.loop=false;line.localZ=false;
-            line.points=[add(origin,scale(dir,start)),add(origin,scale(dir,finish))];n.visible=true;
+            const drawRay=assisted?{origin,direction:slot.Ray.direction}:slot.Ray;
+            line.points=p.config.lineType?paths.render(p,drawRay,cfg,aim):[add(origin,scale(dir,start)),add(origin,scale(dir,finish))];
+            n.visible=line.points.length>1;
             const key=p.uiTarget?(p.pressed?'press':'ui'):p.selected?'select':p.hovered?'hover':'idle';
             line.revision++;
             if(key===visual.key)continue;
@@ -224,6 +349,8 @@ function polyXRRig(M,S){
         if(n.modality&&(!component||n.modality===component))n.modality.state=-1;
     }
     function dispose(n){
+        if(follow)follow.dispose(n);
+        if(n.snapVolume)setSnap(n.snapVolume,null);
         for(const c of [n.pointer,n.interactionGroup])if(c){
             if(c.group)c.group.items=c.group.items.filter(child=>child!==c);
             if(c.items)for(const child of c.items)child.group=null;
@@ -232,5 +359,6 @@ function polyXRRig(M,S){
             const index=items.indexOf(n[key]);if(index>=0)items.splice(index,1);
         }
     }
-    return {attach,hydrate,modalitiesChanged,poses,near,far,uiOrder,interact,cast,draw,deactivate,dispose};
+    return {attach,hydrate,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
+        cast:(p,ray,boxes)=>paths.cast(p,ray,filterVolumes(p,boxes)),draw,deactivate,dispose};
 }

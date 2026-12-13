@@ -42,22 +42,38 @@ function polySpatial(M,S){
         }
         processed[side]=next;
     }
-    let primary=-1,lastFlags=0;
+    const managers=new Set();
+    let primary=-1,lastFlags=0,manual=null,previousManager=null;
+    function setRunning(on){manual=!!on;subsystem.running=+manual}
     function updateHands(phase){
-        const flags=(tracked(1)?3:0)|(tracked(2)?12:0);
+        let managed=null;
+        for(const manager of managers){
+            if(manager.$node.prefab)continue;
+            if(manager.$enabled&&S.active(manager.$node)){managed=true;break}
+            managed=false;
+        }
+        if(managed!==previousManager){
+            if(previousManager!==null)manual=managed===null?false:null;
+            else if(managed!==null)manual=null;
+            previousManager=managed;
+        }
+        const running=manual??managed??true;
+        subsystem.running=+running;
+        const flags=running?(tracked(1)?3:0)|(tracked(2)?12:0):0;
         subsystem.updateSuccessFlags=flags;
         processed[1]=processed[2]=null;
-        for(const p of processors.slice()){
+        if(!running&&!lastFlags){if(S.interaction)S.interaction.handEvents(phase,subsystem);return}
+        if(running)for(const p of processors.slice()){
             if(p.instance.$dead||p.instance.$node?.dead){processor(false,p.instance);continue}
             if(processors.includes(p))S.run(p.run,[p.instance,subsystem,flags,phase]);
         }
         const changed=flags^lastFlags;
         lastFlags=flags;
         for(const side of [1,2])if(changed&(side===1?3:12))
-            S.broadcast(deviceEvents[connected(sources[side])?'deviceConnected':'deviceDisconnected'],[sources[side]]);
+            S.broadcast(deviceEvents[running&&connected(sources[side])?'deviceConnected':'deviceDisconnected'],[sources[side]]);
         if(changed&3)S.broadcast(flags&3?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.leftHand]);
         if(changed&12)S.broadcast(flags&12?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.rightHand]);
-        S.broadcast(subsystem.updatedHands,[subsystem,flags,phase]);
+        if(running)S.broadcast(subsystem.updatedHands,[subsystem,flags,phase]);
         if(S.interaction)S.interaction.handEvents(phase,subsystem);
     }
     function pose(side,joint) {
@@ -67,7 +83,7 @@ function polySpatial(M,S){
     }
     function tracked(side){return !!pose(side,0)}
     function trackingPose(side,joint) {
-        if(!tracked(side))return null;
+        if(!subsystem.running||!tracked(side))return null;
         if(processed[side])return M.copy(processed[side][joint]||null);
         const raw=pose(side,joint);
         if(!raw)return null;
@@ -85,6 +101,10 @@ function polySpatial(M,S){
         const origin=S.map[S.doc.xr?.origin??S.doc.xr?.trackingSpace];
         if(!raw||!origin)return M.copy(raw);
         return relativePose(raw,S.world(origin));
+    }
+    function offset(rig,worldOffset){
+        const parent=S.map[rig.root?.$node?.parent];
+        rig.shift=parent?rotate(inv(S.world(parent).q),worldOffset):M.copy(worldOffset);
     }
     function relativePose(raw,w){
         const inverse=inv(w.q);
@@ -341,7 +361,7 @@ function polySpatial(M,S){
             if(name==='get_handTrackingEvents')return x.tracker;
             if(name==='set_rootTransform'){x.root=a;return}
             if(name==='set_handTrackingEvents'){x.tracker=a;return}
-            if(name==='ApplyRootPoseOffset'){x.shift=M.copy(a);return}
+            if(name==='ApplyRootPoseOffset'){offset(x,a);return}
             if(name==='ResetRootPoseOffset'){x.shift=v();return}
         }
         if(type==='XR.Hands.XRHandJointsUpdatedEventArgs')return x.subsystem;
@@ -375,7 +395,7 @@ function polySpatial(M,S){
         }
         if(type==='XR.Hands.XRCommonHandGestures')return common(x.side,name,a);
         if(type==='XR.Hands.XRHand'){
-            if(name==='get_isTracked')return +tracked(x.side);
+            if(name==='get_isTracked')return +(subsystem.running&&tracked(x.side));
             if(name==='get_handedness')return x.side;
             if(name==='get_rootPose')return trackingPose(x.side,0)||emptyPose();
             if(name==='GetJoint')return {side:x.side,index:a-1};
@@ -393,5 +413,5 @@ function polySpatial(M,S){
         }
         throw Error('Unsupported spatial operation '+type+'.'+name);
     }
-    return {slots,rebase,pose,tracked,trackingPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
+    return {slots,managers,setRunning,rebase,offset,pose,tracked,trackingPose,localPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
 }

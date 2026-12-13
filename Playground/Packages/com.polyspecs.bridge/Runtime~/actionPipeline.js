@@ -1,0 +1,151 @@
+// Compile the serialized Input System expressions once per action. These are
+// named operations with numeric parameters, never evaluated JavaScript.
+function polyActionPipeline(M,S,settings,control,read,magnitude,available){
+    const {v,v2,clamp,len}=M;
+    function parse(text){
+        if(!text||typeof text!=='string'||text.length>4096)return [];
+        const chain=[],pattern=/([a-z0-9]+)\s*(?:\(([^()]*)\))?\s*(?:[,;]|$)/ig;
+        let match;
+        while((match=pattern.exec(text))){
+            const p=Object.create(null);
+            p.name=match[1].toLowerCase();
+            for(const arg of (match[2]||'').split(',')){
+                const pair=arg.trim().toLowerCase().split('='),key=pair[0].trim();
+                if(!key||key==='name')continue;
+                const raw=(pair[1]||'true').trim(),x=raw==='true'?1:raw==='false'?0:Number(raw);
+                if(Number.isFinite(x))p[key]=x;
+            }
+            chain.push(p);
+        }
+        return chain;
+    }
+    function deadzone(x,p){
+        const lo=p.min||settings.defaultDeadzoneMin,hi=p.max||settings.defaultDeadzoneMax;
+        return x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
+    }
+    function process(chain,value){
+        for(const p of chain){
+            if(typeof value==='number'){
+                switch(p.name){
+                    case 'axisdeadzone':value=Math.sign(value)*deadzone(Math.abs(value),p);break;
+                    case 'clamp':value=clamp(value,p.min??0,p.max??0);break;
+                    case 'invert':value=-value;break;
+                    case 'normalize':{
+                        const lo=p.min??0,range=(p.max??0)-lo,percent=range?(value-lo)/range:0;
+                        value=lo<(p.zero??0)?2*percent-1:percent;break;
+                    }
+                    case 'scale':value*=p.factor??1;break;
+                }
+            }else if(value&&value.x!==undefined&&value.w===undefined){
+                const three=value.z!==undefined;
+                if(p.name==='stickdeadzone'&&!three||p.name===(three?'normalizevector3':'normalizevector2')){
+                    const d=len(value),factor=d>1e-6?(p.name==='stickdeadzone'?deadzone(d,p):1)/d:0;
+                    value=three?v(value.x*factor,value.y*factor,value.z*factor):v2(value.x*factor,value.y*factor);
+                }else if(p.name===(three?'scalevector3':'scalevector2')){
+                    const x=value.x*(p.x??1),y=value.y*(p.y??1);
+                    value=three?v(x,y,value.z*(p.z??1)):v2(x,y);
+                }else if(p.name===(three?'invertvector3':'invertvector2')){
+                    const x=p.invertx===0?value.x:-value.x,y=p.inverty===0?value.y:-value.y;
+                    value=three?v(x,y,p.invertz===0?value.z:-value.z):v2(x,y);
+                }
+            }
+        }
+        return value;
+    }
+    function compile(a){
+        const result=[],bindings=a.bindings;
+        const actionProcessors=parse(a.processors),actionInteractions=parse(a.interaction);
+        for(let i=0;i<bindings.length;i++){
+            const b=bindings[i];
+            if(b.part)continue;
+            const entry={pipe:parse(b.processors).concat(actionProcessors),
+                interactions:parse(b.interaction).concat(actionInteractions).filter(p=>/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
+            if(b.composite){
+                entry.composite=parse(b.composite)[0];
+                entry.parts=[];
+                while(i+1<bindings.length&&bindings[i+1].part){
+                    const part=bindings[++i];
+                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:parse(part.processors)});
+                }
+                if(!entry.composite)continue;
+            }else if(b.path)entry.c=control(b.path,a);
+            else continue;
+            result.push(entry);
+        }
+        return result;
+    }
+    const isButton=c=>c.device==='keyboard'||/(press(ed)?|touched|activated|button|click|touch|firm|tip)$/.test(c.name)||/^button/.test(c.name);
+    function composite(entry,previous){
+        const spec=entry.composite,kind=spec.name,parts=Object.create(null);
+        let used=null,strongest=-1;
+        for(const p of entry.parts){
+            const c=p.c;
+            if(!available(c))continue;
+            const value=process(p.pipe,read(c)),d=magnitude(value),part=parts[p.key];
+            if(!part||d>part.d||d===part.d&&c===previous)parts[p.key]={value,d,c};
+            if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
+        }
+        if(!used)return null;
+        if(kind.endsWith('fallback')){
+            const x=parts.first||parts.second||parts.third;
+            return x?{value:x.value,used:x.c,strength:x.d}:null;
+        }
+        if(kind.endsWith('modifier')||kind.endsWith('modifiers')){
+            const target=parts.binding;
+            if(!target)return null;
+            const ordered=spec.modifiersorder===1||!spec.modifiersorder&&!spec.overridemodifiersneedtobepressedfirst&&settings.shortcutKeysConsumeInput;
+            const down=p=>p?.c.pressed&&(!ordered||!isButton(target.c)||p.c.down<=target.c.down);
+            const ok=kind.endsWith('modifiers')?down(parts.modifier1)&&down(parts.modifier2):down(parts.modifier);
+            return {value:ok?target.value:zero(target.value),strength:ok?target.d:0,used:target.c};
+        }
+        const amount=name=>parts[name]?.d||0;
+        if(kind==='1daxis'||kind==='axis'){
+            let n=amount('negative'),p=amount('positive');
+            const lo=spec.minvalue??-1,hi=spec.maxvalue??1,mid=(lo+hi)/2;
+            if(n&&p){
+                if(spec.whichsidewins===1)n=0;
+                else if(spec.whichsidewins===2)p=0;
+                else n=p=0;
+            }
+            const value=mid+p*(hi-mid)-n*(mid-lo),edge=Math.abs(value<mid?lo:hi);
+            return {value,used,strength:edge?Math.abs(value-mid)/edge:0};
+        }
+        const three=kind==='3dvector';
+        if(!three&&kind!=='2dvector'&&kind!=='dpad')return null;
+        const mode=spec.mode??(spec.normalize===0&&!three?1:0);
+        const analog=mode===(three?0:2),normalize=mode===(three?1:0);
+        const get=k=>analog?amount(k):+(!!parts[k]?.c.pressed);
+        let x=get('right')-get('left'),y=get('up')-get('down'),z=get('forward')-get('backward');
+        const d=normalize?Math.max(1,Math.sqrt(x*x+y*y+z*z)):1;
+        const value=three?v(x/d,y/d,z/d):v2(x/d,y/d);
+        return {value,used,strength:len(value)};
+    }
+    function zero(value){
+        if(value?.isTracked!==undefined)return {position:v(),rotation:M.q(0,0,0,0),isTracked:0,trackingState:0};
+        if(value&&typeof value==='object')return value.w!==undefined?M.q(0,0,0,0):value.z!==undefined?v():v2();
+        return 0;
+    }
+    function sample(a){
+        if(!a.plan)a.plan=compile(a);
+        let best=null;
+        for(const entry of a.plan){
+            let current;
+            if(entry.c){
+                if(!available(entry.c))continue;
+                const value=read(entry.c);
+                current={value,used:entry.c,strength:magnitude(value)};
+            }else current=composite(entry,a.activeControl);
+            if(!current)continue;
+            if(!best||current.strength>best.strength||current.strength===best.strength&&entry===a.driving){
+                best=current;best.entry=entry;
+            }
+        }
+        if(!best)return {value:zero(a.value),raw:0,strength:0,used:null,entry:null};
+        // Processors affect reads. Unity evaluates button actuation against
+        // the underlying control or composite magnitude.
+        best.raw=best.value;
+        best.value=process(best.entry.pipe,best.value);
+        return best;
+    }
+    return {sample,zero};
+}

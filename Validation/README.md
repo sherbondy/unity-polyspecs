@@ -11,8 +11,12 @@ This directory separates measured tests from compatibility estimates. Results us
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
 | [Editor policy](edit-mode.json) | 17 checks including budget clamps, panel configuration, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.5.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json) and [Hand Lab](simulator/kit-hands.json) from three local 0.6.0 tarballs in a separate project. Verified all three signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
 | [Starter project](starter.json) | Clean extraction, all eight scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
+| [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
+| [XRI manipulation](simulator/manipulation.json) | Axis changes, simulated haptic request and release. 400 offline comparisons across five rates | Selected transformer operations |
+| [XRI follow](simulator/follow.json) | Menu and stabilization checks. 84 offline comparisons of world and local poses | Captured stabilizer math and synthetic input |
 | [Standalone text entry](simulator/keyboard.json) | Actual Lens Studio keyboard simulation, one submitted code | [Separate full-round trace](simulator/beacon-trace.json) uses injected text events |
 | [Live text entry](live-ui.json) | 3/3, Replay and a row drag with two paired Studio previews | No physical keyboard test |
 | [Play to Lens](play-to-lens.json) | Three drops, resync and reset in Lens Studio | Unity Play Mode over an encrypted local link |
@@ -67,15 +71,15 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 
 | Original sample | Launch | Additional evidence |
 | --- | --- | --- |
-| XR Hands | [Visualizer](simulator/xr-visualizer.json), [Gestures](simulator/xr-gestures.json) | Earlier [joint motion](simulator/xr-hand-visualizer.json) and [tracking loss](simulator/xr-gestures-poses.json) trials |
+| XR Hands | [Visualizer](simulator/xr-visualizer.json), [Gestures](simulator/xr-gestures.json) | [Joint motion](simulator/xr-hand-visualizer.json) and [tracking loss](simulator/xr-gestures-poses.json) trials |
 | XRI Starter Assets | [Launch](simulator/xr-start.json) | [Far grab, property block and release](simulator/xr-start-input.json) |
 | XRI Hands Interaction | [Launch](simulator/xr-hands.json) | [Video timeline and seek](simulator/xr-hands-input.json) |
-| XRI World Space UI | [Launch](simulator/xr-ui.json) | [Poke, drag and dropdown in both UI systems](simulator/xr-ui-input.json) |
+| XRI World Space UI | [Launch](simulator/xr-ui.json) | [Poke, drag, dropdown and dynamic panel dismissal](simulator/xr-ui-input.json) |
 | XRI Spatial Keyboard | [Launch](simulator/xr-keys.json) | [Far focus and 11 edits](simulator/xr-keys-input.json) |
 | Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [three wins and replays offline](board.json) |
 | Happy Harvest | [Four scenes](simulator/harvest-scenes.json) | [Two items harvested in Lens Studio](simulator/harvest-walk.json), [inventory and reload offline](farm.json) |
 
-Two early launches of the full XRI Hands Interaction Demo reached a Lens reset but timed out before the Simulator reported startup. The same signed build subsequently passed multiple launches, including a fresh project switch. The cause remains unconfirmed. The injected interaction trace also passed separately.
+In 0.5.0, two early launches of the full XRI Hands Interaction Demo reached a Lens reset but timed out before the Simulator reported startup. The same signed build subsequently passed multiple launches, including a fresh project switch. The cause remains unconfirmed. The injected interaction trace also passed separately.
 
 Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project>` or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
 

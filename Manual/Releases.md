@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.6.0 · Input actions and XRI rigs
+
+[Inspect a ray](Input.md#inspect-a-ray) from the Unity test scene or [check an existing rig](Rig.md) without adding a second set of hands. The six XR audit scenes no longer emit PS407. They still have other warnings. Review [the full matrix](Compatibility.md) and the [signed simulator traces](/validation/#original-unity-projects).
+
+- Added selected runtime and serialized action bindings, processors, interaction phases, XRI fallbacks and controller input adapters. Compare 330 action states with Play Mode in the [input tests](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/input-pipeline.test.mjs).
+- Added projectile and Bézier rays, snap volumes, head or supplied gaze, interaction readers, grab movement modes, distance controls, stabilization and hand menus. Check throw velocity and collision response on your own objects.
+- Improved UI Toolkit collider tracking, panel dismissal and handling of multiple hand sources. The World Space UI replay covers poke and far selection from 15 to 120 Hz.
+- Added haptic routing and a private [Bluetooth gamepad option](Input.md#test-haptics-and-a-bluetooth-gamepad). The adapter skips native sessions in the editor after crashes in early tests. The hardware path remains unverified. Keep this setting off in distribution builds.
+
 ## 0.5.0 · 2D lighting and effects
 
 [Compare three lighting tests](Panels.md) and [inspect signed project builds](/validation/#original-unity-projects). The two silent sample games fit within the default budget. Both have simulator playthroughs for selected actions. Neither has a measured hardware frame rate.

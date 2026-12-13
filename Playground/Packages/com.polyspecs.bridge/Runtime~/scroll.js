@@ -93,6 +93,19 @@ function polyScroll(M,S,local,project,set,update){
         }
         d.moved=true;
     }
+    function wheel(c,delta){
+        if(!ready(c))return;
+        let x=delta.x,y=-delta.y;
+        if(c.vertical&&!c.horizontal&&Math.abs(x)>Math.abs(y))y=x;
+        if(c.horizontal&&!c.vertical&&Math.abs(y)>Math.abs(x))x=y;
+        const t=at(c.content);
+        for(let i=0;i<2;i++){
+            if(!c[fields[i]])continue;
+            const k=keys[i],b=bounds(c,i);
+            const next=t.p[k]+(i?y:x)*(c.scrollSensitivity??1);
+            t.p[k]=c.movementType===2?clamp(next,b.low,b.high):next;
+        }
+    }
     function end(p,canceled){
         if(!p.scroll)return;
         const c=p.scroll.c;
@@ -169,5 +182,5 @@ function polyScroll(M,S,local,project,set,update){
         }
         throw Error('Unsupported ScrollRect API '+name);
     }
-    return {attach,hydrate,ready,call,begin,contact,drag,end,layout,dispose,setAxis};
+    return {attach,hydrate,ready,call,begin,contact,drag,wheel,end,layout,dispose,setAxis};
 }

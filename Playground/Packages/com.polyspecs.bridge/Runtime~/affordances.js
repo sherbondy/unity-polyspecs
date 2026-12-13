@@ -141,12 +141,26 @@ function polyAffordances(M,S){
         if(c.blend===2)return mix(c.initial,goal,c.amount);
         return goal;
     }
+    function cue(c,next){
+        const last=c.lastIndex||0;
+        if(last===next)return;
+        c.lastIndex=next;
+        const play=clip=>{
+            if(clip&&active(c.audioSource))S.call('AudioSource','PlayOneShot',c.audioSource,[clip,1]);
+        };
+        // Mirror XRI 3.7 transition suppression. Releasing to hover
+        // does not replay the cue for entering hover.
+        if(last===4&&next===2)return;
+        if(!(last===4&&next===5))play(c.states[last]?.[1]);
+        if(!(last===5&&next===4))play(c.states[next]?.[0]);
+    }
     function tick(){
         const dt=S.time.deltaTime;
         for(const c of providers)refresh(c,dt);
         for(const c of receivers){
             const p=c.affordanceStateProvider;
             if(!active(c)||!active(p)||!c.states?.length){c.bound=null;continue}
+            if(c.role==='sound'){cue(c,p.currentAffordanceStateData.Value.stateIndex);continue}
             const first=c.bound!==p;
             if(first){c.bound=p;c.current=c.initial=capture(c)}
             if(first||c.revision!==p.revision){

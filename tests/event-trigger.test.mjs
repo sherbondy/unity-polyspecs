@@ -20,6 +20,7 @@ test('EventTrigger routes hover, press, drag, drop, release and nested event con
     for(const name of ['enters','exits','downs','ups','clicks','begins','ends','drops','changeCount'])assert.equal(g[name],1,name);
     assert.equal(g.drags,2);
     assert.equal(g.value,.625);
+    assert.equal(g.staticMeter,.625);
     assert.equal(s.find('Indicator').visible,false);
     assert.equal(g.pointer,0);
 });

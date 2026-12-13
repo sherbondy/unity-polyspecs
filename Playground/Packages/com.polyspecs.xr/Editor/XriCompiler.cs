@@ -48,8 +48,16 @@ namespace PolySpecs.XR.Editor
             var ids=new HashSet<int>();
             IEnumerable<Collider> colliders=x.colliders.Count>0?x.colliders:x.GetComponentsInChildren<Collider>(true).Where(c=>c.GetComponentInParent<XRBaseInteractable>(true)==x);
             foreach(var collider in colliders)
-                if(collider&&scene.Id(collider.transform)!=0)ids.Add(scene.Id(collider.transform));
-            if(ids.Count==0)scene.Report.Warn("PS402",path,"No exported 3D collider on this XRI target.");
+                if(collider&&scene.Id(collider.transform)!=0&&
+                    !(collider.TryGetComponent<XRInteractableSnapVolume>(out var volume)&&volume.snapCollider==collider))
+                    ids.Add(scene.Id(collider.transform));
+            bool panelCollider=SceneCompiler.UsesPanelCollider(x.gameObject);
+            if(panelCollider)ids.Add(scene.Id(x.transform));
+            if(ids.Count==0){
+                bool snapOnly=x.GetComponentsInChildren<XRInteractableSnapVolume>(true).Any(s=>s.enabled&&s.snapCollider&&
+                    scene.Id(s.snapCollider.transform)!=0&&(s.interactableObject?s.interactableObject==x:s.GetComponentInParent<XRBaseInteractable>(true)==x));
+                if(!snapOnly)scene.Report.Warn("PS402",path,"No exported 3D collider or snap volume on this XRI target.");
+            }
             var value=new JObject{
                 {"type",TypeKey(x.GetType())},{"enabled",x.enabled},{"grab",grab},{"layers",x.interactionLayers.value},
                 {"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
@@ -57,6 +65,13 @@ namespace PolySpecs.XR.Editor
                     ("selectExited",x.selectExited),("firstHoverEntered",x.firstHoverEntered),("lastHoverExited",x.lastHoverExited),
                     ("firstSelectEntered",x.firstSelectEntered),("lastSelectExited",x.lastSelectExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
+            value["allowGazeInteraction"]=x.allowGazeInteraction;
+            value["allowGazeSelect"]=x.allowGazeSelect;
+            value["allowGazeAssistance"]=x.allowGazeAssistance;
+            value["overrideGazeTimeToSelect"]=x.overrideGazeTimeToSelect;
+            value["gazeTimeToSelect"]=x.gazeTimeToSelect;
+            value["overrideTimeToAutoDeselectGaze"]=x.overrideTimeToAutoDeselectGaze;
+            value["timeToAutoDeselectGaze"]=x.timeToAutoDeselectGaze;
             if(x is ClimbInteractable climb)CaptureClimb(climb,value,scene,path);
             else if(!grab&&!(x is XRSimpleInteractable)&&!CaptureTeleport(x as BaseTeleportationInteractable,value,scene,path))
                 scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
@@ -65,14 +80,19 @@ namespace PolySpecs.XR.Editor
             if(filter){
                 var data=filter.pokeConfiguration?.Value;
                 value["filterId"]=scene.Id(filter.transform);
-                if(data==null||!filter.pokeCollider)scene.Report.Warn("PS427",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
+                if(data==null||!filter.pokeCollider&&!panelCollider)scene.Report.Warn("PS427",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
                 else value["pokeFilter"]=new JObject{
-                    {"collider",scene.Id(filter.pokeCollider.transform)},{"attach",scene.Id(x.GetAttachTransform(null))},
+                    {"collider",scene.Id(filter.pokeCollider?filter.pokeCollider.transform:x.transform)},{"attach",scene.Id(x.GetAttachTransform(null))},
                     {"direction",(int)data.pokeDirection},{"offset",data.interactionDepthOffset},
                     {"angle",data.enablePokeAngleThreshold?data.pokeAngleThreshold:180f}};
             }
             if(x is XRGrabInteractable g)
             {
+                var one=g.startingSingleGrabTransformers?.OfType<XRGeneralGrabTransformer>().FirstOrDefault()??g.GetComponent<XRGeneralGrabTransformer>();
+                if(one&&one.allowOneHandedScaling){
+                    value["oneHandedScaleSpeed"]=one.oneHandedScaleSpeed;
+                    if(one.clampScaling){value["minOne"]=one.minimumScaleRatio;value["maxOne"]=one.maximumScaleRatio;}
+                }
                 var general=g.startingMultipleGrabTransformers?.OfType<XRGeneralGrabTransformer>().FirstOrDefault()??x.GetComponent<XRGeneralGrabTransformer>();
                 JArray Custom(IEnumerable<IXRGrabTransformer> items)=>new JArray(
                     (items??Enumerable.Empty<IXRGrabTransformer>()).OfType<XRBaseGrabTransformer>()
@@ -84,7 +104,7 @@ namespace PolySpecs.XR.Editor
                 if(single.Count>0)value["single"]=single;
                 if(multiple.Count>0)value["multi"]=multiple;
                 value["position"]=g.trackPosition;value["rotation"]=g.trackRotation;
-                if(single.Count+multiple.Count>0)value["trackScale"]=g.trackScale;
+                value["trackScale"]=g.trackScale;
                 value["scale"]=g.trackScale&&general&&general.allowTwoHandedScaling;
                 value["dynamic"]=g.useDynamicAttach;value["attach"]=scene.Id(g.attachTransform);
                 value["throw"]=g.throwOnDetach;value["velocityScale"]=g.throwVelocityScale;
@@ -93,8 +113,40 @@ namespace PolySpecs.XR.Editor
                     value["threshold"]=general.thresholdMoveRatioForScale;value["multiplier"]=general.scaleMultiplier;
                     if(general.clampScaling){value["minScale"]=general.minimumScaleRatio;value["maxScale"]=general.maximumScaleRatio;}
                 }
-                if(g.movementType!=XRBaseInteractable.MovementType.Instantaneous||g.smoothPosition||g.smoothRotation||g.smoothScale)
-                    scene.Report.Warn("PS403",path,"Standalone grabs follow the attach pose immediately. Unity handles smoothing and velocity tracking in Play to Lens.");
+                if(scene.Standalone){
+                    Xr(scene)["grabs"]=true;
+                    scene.data["curves"]=true;
+                    value["motion"]=new JObject{
+                        {"movementType",(int)g.movementType},
+                        {"attachEaseInTime",g.attachEaseInTime},
+                        {"velocityDamping",g.velocityDamping},
+                        {"velocityScale",g.velocityScale},
+                        {"angularVelocityDamping",g.angularVelocityDamping},
+                        {"angularVelocityScale",g.angularVelocityScale},
+                        {"smoothPositionAmount",g.smoothPositionAmount},
+                        {"tightenPosition",g.tightenPosition},
+                        {"smoothRotationAmount",g.smoothRotationAmount},
+                        {"tightenRotation",g.tightenRotation},
+                        {"smoothScaleAmount",g.smoothScaleAmount},
+                        {"tightenScale",g.tightenScale},
+                        {"throwSmoothingDuration",g.throwSmoothingDuration},
+                        {"throwVelocityScale",g.throwVelocityScale},
+                        {"throwAngularVelocityScale",g.throwAngularVelocityScale},
+                        {"maxLinearVelocityDelta",g.maxLinearVelocityDelta},
+                        {"maxAngularVelocityDelta",g.maxAngularVelocityDelta},
+                        {"matchAttachPosition",g.matchAttachPosition},
+                        {"matchAttachRotation",g.matchAttachRotation},
+                        {"snapToColliderVolume",g.snapToColliderVolume},
+                        {"smoothPosition",g.smoothPosition},
+                        {"smoothRotation",g.smoothRotation},
+                        {"smoothScale",g.smoothScale},
+                        {"limitLinearVelocity",g.limitLinearVelocity},
+                        {"limitAngularVelocity",g.limitAngularVelocity},
+                        {"throwSmoothingCurve",g.throwSmoothingCurve!=null?CurveData.Curve(g.throwSmoothingCurve):null}
+                    };
+                    if(!g.TryGetComponent<Rigidbody>(out _))
+                        scene.Report.Warn("PS403",path,"Add a Rigidbody for fixed-step grab motion. A transform without a body follows the target directly.");
+                }
             }
             node["interactable"]=value;
         }
@@ -105,7 +157,18 @@ namespace PolySpecs.XR.Editor
                 {"attach",scene.Id(interactor.attachTransform)},{"events",Signals(scene,path,interactor,
                     ("selectEntered",interactor.selectEntered),("selectExited",interactor.selectExited),
                     ("hoverEntered",interactor.hoverEntered),("hoverExited",interactor.hoverExited))}};
-            if(interactor is XRSocketInteractor socket)
+            if(interactor is ClimbTeleportInteractor climb){
+                Locomotion(scene);
+                settings["climbAssist"]=true;
+                settings["ui"]=false;
+                settings["climbProvider"]=scene.Reference(climb.climbProvider,path);
+                var policy=climb.destinationEvaluationSettings?.Value;
+                if(policy!=null){
+                    settings["delay"]=policy.enableDestinationEvaluationDelay?policy.destinationEvaluationDelayTime:0;
+                    settings["poll"]=policy.pollForDestinationChange?policy.destinationPollFrequency:0;
+                }
+            }
+            else if(interactor is XRSocketInteractor socket)
             {
                 settings["socket"]=true;settings["active"]=socket.socketActive;
                 settings["radius"]=socket.socketSnappingRadius;settings["delay"]=socket.recycleDelayTime;
@@ -142,9 +205,31 @@ namespace PolySpecs.XR.Editor
                     foreach(var pair in extra)events[pair.Key]=pair.Value;
                 }
                 settings["keep"]=interactor.keepSelectedTargetValid;
-                if(interactor is XRBaseInputInteractor input)settings["hoverActivate"]=input.allowHoveredActivate;
+                void Button(string role,UnityEngine.XR.Interaction.Toolkit.Inputs.Readers.XRInputButtonReader button)
+                {
+                    if(!scene.Standalone||button==null)return;
+                    int mode=(int)button.inputSourceMode;
+                    if(mode==0||mode==1&&(button.inputActionPerformed?.bindings.Count??0)==0||
+                       mode==2&&!button.inputActionReferencePerformed||mode==3&&button.GetObjectReference()==null)return;
+                    settings[role]=scene.Reader(button,path+"."+role);
+                }
+                void Axis<T>(string role,UnityEngine.XR.Interaction.Toolkit.Inputs.Readers.XRInputValueReader<T> reader) where T:struct
+                {
+                    if(!scene.Standalone||reader==null)return;
+                    int mode=(int)reader.inputSourceMode;
+                    if(mode==0||mode==1&&(reader.inputAction?.bindings.Count??0)==0||
+                       mode==2&&!reader.inputActionReference||mode==3&&reader.GetObjectReference()==null)return;
+                    settings[role]=scene.Reader(reader,path+"."+role);
+                }
+                if(interactor is XRBaseInputInteractor input){
+                    settings["hoverActivate"]=input.allowHoveredActivate;
+                    settings["selectActionTrigger"]=(int)input.selectActionTrigger;
+                    Button("selectInput",input.selectInput);Button("activateInput",input.activateInput);
+                }
                 if(interactor is NearFarInteractor nearFar){
                     Casters(nearFar,settings,scene,path);
+                    Button("uiPressInput",nearFar.uiPressInput);
+                    Axis("uiScrollInput",nearFar.uiScrollInput);
                     HoverEvents(nearFar.uiHoverEntered,nearFar.uiHoverExited);
                 }
                 if(interactor is XRDirectInteractor direct){
@@ -157,13 +242,41 @@ namespace PolySpecs.XR.Editor
                     }
                 }
                 if(interactor is XRRayInteractor ray){
-                    if((int)ray.hitDetectionType!=0)Rig(scene);
+                    Rig(scene);
+                    settings["lineType"]=(int)ray.lineType;
+                    settings["referenceFrame"]=scene.Id(ray.referenceFrame);
+                    if(ray.rayOriginTransform&&ray.rayOriginTransform!=ray.transform)settings["rayOrigin"]=scene.Id(ray.rayOriginTransform);
+                    settings["sampleFrequency"]=Mathf.Clamp(ray.sampleFrequency,2,128);
+                    if(ray.sampleFrequency>128)scene.Report.Warn("PS405",path,"Ray sample frequency is capped at 128 per frame.");
+                    settings["velocity"]=ray.velocity;settings["acceleration"]=ray.acceleration;
+                    settings["additionalGroundHeight"]=ray.additionalGroundHeight;settings["additionalFlightTime"]=ray.additionalFlightTime;
+                    settings["endPointDistance"]=ray.endPointDistance;settings["endPointHeight"]=ray.endPointHeight;
+                    settings["controlPointDistance"]=ray.controlPointDistance;settings["controlPointHeight"]=ray.controlPointHeight;
+                    settings["hoverToSelect"]=ray.hoverToSelect;
+                    settings["hoverTimeToSelect"]=ray.hoverTimeToSelect;
+                    settings["autoDeselect"]=ray.autoDeselect;
+                    settings["timeToAutoDeselect"]=ray.timeToAutoDeselect;
+                    if(ray is XRGazeInteractor){
+                        settings["gaze"]=true;settings["source"]=-1;
+                        settings["keep"]=false;
+                    }
+                    Button("uiPressInput",ray.uiPressInput);
+                    Axis("uiScrollInput",ray.uiScrollInput);
+                    Axis("rotateManipulationInput",ray.rotateManipulationInput);
+                    Axis("translateManipulationInput",ray.translateManipulationInput);
+                    Axis("directionalManipulationInput",ray.directionalManipulationInput);
+                    Axis("scaleDistanceDeltaInput",ray.scaleDistanceDeltaInput);
+                    Axis("scaleOverTimeInput",ray.scaleOverTimeInput);
+                    Button("scaleToggleInput",ray.scaleToggleInput);
+                    settings["rotateSpeed"]=ray.rotateSpeed;settings["translateSpeed"]=ray.translateSpeed;
+                    settings["rotateMode"]=(int)ray.rotateMode;settings["scaleMode"]=(int)ray.scaleMode;
                     settings["cast"]=(int)ray.hitDetectionType;
                     settings["manipulate"]=ray.manipulateAttachTransform;
                     settings["rotateReferenceFrame"]=scene.Id(ray.rotateReferenceFrame);
                     settings["sphereRadius"]=ray.sphereCastRadius;
                     settings["coneAngle"]=ray.coneCastAngle;
                     settings["triggers"]=(int)ray.raycastTriggerInteraction;
+                    settings["snapVolumes"]=(int)ray.raycastSnapVolumeInteraction;
                     settings["forceGrab"]=ray.useForceGrab;
                     settings["blockUI"]=ray.blockUIOnInteractableSelection;
                     settings["distance"]=ray.maxRaycastDistance;settings["mask"]=ray.raycastMask.value;
@@ -182,7 +295,9 @@ namespace PolySpecs.XR.Editor
                     if(interactor.handedness==InteractorHandedness.None)
                         scene.Report.Warn("PS426",path,"Set left or right Handedness on the XR Poke Interactor. Touch has no index joint.");
                 }
-                else scene.Report.Warn("PS405",path,interactor.GetType().Name+" uses SPECS hand or touch input and straight-line targeting. Check Handedness. Use SpecsInteractor for matching editor behavior.");
+                else if(scene.Standalone&&!(interactor is XRGazeInteractor)&&
+                    (settings["selectInput"]==null||interactor.handedness==InteractorHandedness.None))
+                    scene.Report.Warn("PS405",path,"Check "+interactor.GetType().Name+" handedness and Select Input. An unbound interactor falls back to pinch or touch.");
             }
             node["interactor"]=settings;
         }
@@ -190,9 +305,22 @@ namespace PolySpecs.XR.Editor
         public bool Capture(Component component,JObject node,SceneCompiler scene,string path)
         {
             if(scene.Live&&CaptureLiveVisual(component,node,scene))return true;
+            if(CaptureHaptics(component,node,scene,path))return true;
             if(CaptureAffordance(component,node,scene,path))return true;
             if(CaptureLocomotion(component,node,scene,path))return true;
             if(CaptureHands(component,node,scene,path)||CaptureRig(component,node,scene,path))return true;
+            if(component is XRInteractableSnapVolume volume){
+                Rig(scene);
+                var bound=volume.interactableObject as XRBaseInteractable;
+                if(!bound)bound=volume.GetComponentInParent<XRBaseInteractable>(true);
+                var snap=volume.snapCollider?volume.snapCollider:volume.GetComponent<Collider>();
+                if(!snap||!bound)scene.Report.Warn("PS435",path,"Assign an XR Interactable Snap Volume collider and target.");
+                node["snapVolume"]=new JObject{{"type",TypeKey(volume.GetType())},{"enabled",volume.enabled},
+                    {"target",bound?scene.Id(bound.transform):0},{"collider",snap?scene.Reference(snap,path+".snapCollider"):null},
+                    {"snapTo",volume.snapToCollider?scene.Reference(volume.snapToCollider,path+".snapToCollider"):null},
+                    {"disable",volume.disableSnapColliderWhenSelected}};
+                return true;
+            }
             if(component is SpecsCanvas panel)
             {
                 Xr(scene);
@@ -216,7 +344,8 @@ namespace PolySpecs.XR.Editor
                 return true;
             }
             if(component is XRUIInputModule module){
-                Xr(scene)["uiInput"]=module.enabled&&module.enableXRInput;return true;
+                Xr(scene)["uiInput"]=module.enabled&&module.enableXRInput;
+                Xr(scene)["trackedScrollDeltaMultiplier"]=module.trackedScrollDeltaMultiplier;return true;
             }
             if(component is XRPokeFilter filter){
                 Xr(scene);
@@ -235,6 +364,11 @@ namespace PolySpecs.XR.Editor
             {
                 var xr=Xr(scene);xr["surfaces"]=driver.worldQueries;xr["origin"]=scene.Id(driver.trackingOrigin);
                 node["handDriver"]=true;
+                return true;
+            }
+            if(component.GetType().FullName=="UnityEngine.XR.Hands.OpenXR.OpenXRHandSubsystemManager"){
+                Xr(scene);
+                node["handManager"]=new JObject{{"type",TypeKey(component.GetType())},{"enabled",((Behaviour)component).enabled}};
                 return true;
             }
             if(component is XRHandTrackingEvents tracker)

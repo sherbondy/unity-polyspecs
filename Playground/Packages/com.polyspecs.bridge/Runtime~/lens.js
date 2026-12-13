@@ -12,6 +12,14 @@ function polyHost(config,library,tracks,extension,handAssets) {
     let display=null,lightPass=null,comfort=null,panelShader=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
     const log=value=>print('[PolySpecs] '+value);
+    const pad=typeof polyBluetooth==='function'?polyBluetooth(log):null;
+    function haptic(side,amplitude,duration,frequency){
+        if(extension?.haptic)return extension.haptic(side,amplitude,duration,frequency)===true;
+        // A dual-motor gamepad cannot target a hand or set a precise Hz value.
+        if(!pad)return false;
+        const mix=frequency?Math.min(1,frequency/250):.5;
+        return pad.rumble(amplitude*(1-mix),amplitude*mix,duration);
+    }
     function child(parent,name){
         const obj=scene.createSceneObject(name);
         if(parent){obj.setParent(parent);if(display)obj.layer=parent.layer}
@@ -739,7 +747,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(doc.light2D&&typeof polyLightPass==='function')lightPass=polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log);
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{log,sync,destroy,audio,upload,send,placement,
+        world=polyScene(doc,program,{log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         const generated=world.nodes.length-(world.scenes?.initial.length??doc.nodes.length);
         log(doc.name+' ready | '+doc.nodes.length+' objects | '+Object.keys(meshes).length+' meshes | '+program.length+
@@ -819,10 +827,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
             gesture.getPinchUpEvent(hand).add(()=>{pinched=false;if(detailed())tracking.pinch(side,false);else point(targeting||lastPoint,false)});
         }
     }catch(error){log('Pinch provider unavailable. Touch enabled. '+error)}
-    event('OnPauseEvent',()=>{if(tracking)tracking.pause();if(world)world.pause(true)});
-    event('OnResumeEvent',()=>{if(world)world.pause(false)});
+    event('OnPauseEvent',()=>{if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
+    event('OnResumeEvent',()=>{if(pad)pad.pause(false);if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
-        disposed=true;if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
+        disposed=true;if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();
         if(world?.video)world.video.close();
         if(stage&&!isNull(stage))stage.destroy();
@@ -853,6 +861,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             else if(world){
                 // Local export extensions can replay a test through the same
                 // physical pointer projection as tracked hands, after tracking.
+                if(pad)pad.tick(world.actions);
                 if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries);
                 world.tick(getDeltaTime());
                 if(reset){reset=false;mount(config.data,config.program)}
@@ -868,7 +877,9 @@ function polyHost(config,library,tracks,extension,handAssets) {
     function startScene(){
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
-        global.PolySpecs={receive,submit,surface,recenter:()=>{placementFrames=1},object};
+        global.PolySpecs={receive,submit,surface,setController:(side,state)=>world?.actions?.setController(side,state),
+            setMouse:state=>world?.actions?.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
+            setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     if(library)library.load().then(module=>{
         if(module.version===1)native=module;

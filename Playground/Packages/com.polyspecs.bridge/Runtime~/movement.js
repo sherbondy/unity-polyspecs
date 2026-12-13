@@ -23,7 +23,7 @@ function polyMovement(M,S){
         if(S.readers)for(const name of inputFields)if(c[name])S.readers.direct(c[name],on);
         if(!on){
             c.last=null;c.pending=0;c.air=v();c.fall=0;c.isJumping=false;
-            if(c.grabs){c.grabs=[];chooseGrab(c)}
+            if(c.grabs){c.grabs=[];chooseGrab(c,true)}
         }
     }
     function inputs(){for(const c of providers)enable(c,active(c))}
@@ -149,11 +149,11 @@ function polyMovement(M,S){
         }
         return closest<=x.maxInteractionDistance;
     }
-    function chooseGrab(c){
+    function chooseGrab(c,canceled=false){
         const item=c.grabs[c.grabs.length-1];
-        const prior=c.climbAnchorInteractor;
+        const prior=c.climbAnchorInteractor,previous=c.climbAnchorInteractable;
         c.climbAnchorInteractable=item?.x||null;c.climbAnchorInteractor=item?.p||null;
-        if(prior===c.climbAnchorInteractor)return;
+        if(prior===c.climbAnchorInteractor&&previous===c.climbAnchorInteractable)return;
         if(item){
             const n=item.x.climbTransform?.$node||item.x.$node;
             item.local=S.project(n,item.p.pose.position,true);
@@ -161,24 +161,25 @@ function polyMovement(M,S){
             const g=gravity(c);
             if(g&&c.enableGravityOnClimbEnd)g.useGravity=true;
         }
+        S.interaction?.climbAssist(c,c.climbAnchorInteractable,canceled);
         S.broadcast(c.climbAnchorUpdated,[c]);
     }
-    function grip(c,p,x){
+    function grip(c,p,x,canceled=false){
         c.grabs=(c.grabs||[]).filter(t=>t.p!==p);
         if(x&&p?.pose)c.grabs.push({x,p});
-        chooseGrab(c);
+        chooseGrab(c,canceled);
     }
-    function climbEvent(x,name,p){
+    function climbEvent(x,name,p,canceled){
         const c=x.climbProvider||find('climb');
         if(!active(c))return;
         if(name==='selectEntered')grip(c,p,x);
-        if(name==='selectExited')grip(c,p,null);
+        if(name==='selectExited')grip(c,p,null,canceled);
     }
     function climb(c){
         const item=c.grabs?.[c.grabs.length-1];
         if(!item)return idle(c);
         const {x,p,local}=item;
-        if(!active(x)||!active(p)||!p.pose){grip(c,p,null);return}
+        if(!active(x)||!active(p)||!p.pose){grip(c,p,null,true);return}
         const n=x.climbTransform?.$node||x.$node,space=w(n);
         const delta=sub(local,S.project(n,p.pose.position,true)),axes=x.axis||c.axis;
         if(axes)for(const [i,k] of ['x','y','z'].entries())if(!axes[i])delta[k]=0;

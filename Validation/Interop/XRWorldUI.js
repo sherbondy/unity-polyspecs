@@ -10,7 +10,28 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
         q.tick=0;
     }
     const panel=Math.floor(q.tick/45),step=q.tick++%45;
-    if(panel===2)return pass('uGUI and UI Toolkit poke, drag and dropdown, world controls');
+    if(panel>=2){
+        if(!q.dynamic){
+            const n=s.find('UI Dynamic Collider');
+            q.dynamic=n;q.button=s.nodes.find(t=>t.element?.panel?.document===n.document&&t.name==='EventButton');
+            q.box=n.document?.panel?.collider;
+            check(q.button&&q.box?.shape.enabled&&n.pokeProvider.pokeCollider===q.box,'automatic panel collider');
+        }
+        const n=q.dynamic;
+        if(step===0){cancel(1);cancel(2);return}
+        if(step<5){
+            if(step===4)check(n.target.hovers.length===1,'panel XRI hover');
+            point(center(q.button));return;
+        }
+        if(step<9){
+            if(step===8)check(n.target.selectors.length===1,'panel XRI press');
+            point(center(q.button),true);return;
+        }
+        if(step<12){point(center(q.button));return}
+        cancel(2);
+        check(!s.active(n)&&!q.box.shape.enabled&&!n.target.selectors.length&&!n.target.hovers.length,'panel callback and collider removal');
+        return pass('uGUI and UI Toolkit poke, drag, dropdown, dynamic collider and world controls');
+    }
     const {toggle,slider,menu}=q.panels[panel];
     const poke=[.14,.063,.022,.008,.001,-.006,-.011,.015,.045,.14];
     if(step<poke.length){

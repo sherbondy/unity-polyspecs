@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.5.0",
+  "release": "0.6.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -12,11 +12,10 @@
       "objects": 136,
       "methods": 33,
       "errors": 0,
-      "warnings": 4,
+      "warnings": 3,
       "diagnostics": {
         "PS103": 2,
-        "PS105": 1,
-        "PS407": 1
+        "PS105": 1
       }
     },
     {
@@ -26,11 +25,11 @@
       "objects": 4224,
       "methods": 67,
       "errors": 0,
-      "warnings": 37,
+      "warnings": 69,
       "diagnostics": {
         "PS103": 2,
         "PS105": 1,
-        "PS218": 32,
+        "PS218": 64,
         "PS220": 2
       }
     },
@@ -41,7 +40,7 @@
       "objects": 523,
       "methods": 86,
       "errors": 0,
-      "warnings": 188,
+      "warnings": 72,
       "diagnostics": {
         "PS103": 5,
         "PS104": 45,
@@ -50,15 +49,8 @@
         "PS142": 2,
         "PS222": 5,
         "PS225": 1,
-        "PS403": 2,
-        "PS405": 6,
-        "PS407": 17,
-        "PS420": 11,
-        "PS421": 60,
-        "PS422": 12,
-        "PS423": 6,
-        "PS428": 1,
-        "PS432": 4
+        "PS421": 2,
+        "PS437": 1
       }
     },
     {
@@ -68,7 +60,7 @@
       "objects": 926,
       "methods": 245,
       "errors": 0,
-      "warnings": 212,
+      "warnings": 63,
       "diagnostics": {
         "PS103": 9,
         "PS104": 1,
@@ -80,15 +72,8 @@
         "PS168": 4,
         "PS222": 15,
         "PS225": 3,
-        "PS403": 9,
-        "PS405": 9,
-        "PS407": 38,
-        "PS420": 11,
-        "PS421": 60,
-        "PS422": 12,
-        "PS423": 6,
-        "PS428": 1,
-        "PS432": 6
+        "PS421": 2,
+        "PS437": 1
       }
     },
     {
@@ -98,7 +83,7 @@
       "objects": 360,
       "methods": 192,
       "errors": 0,
-      "warnings": 152,
+      "warnings": 32,
       "diagnostics": {
         "PS103": 9,
         "PS111": 1,
@@ -108,16 +93,8 @@
         "PS168": 4,
         "PS222": 5,
         "PS225": 1,
-        "PS402": 1,
-        "PS405": 9,
-        "PS407": 21,
-        "PS420": 11,
-        "PS421": 60,
-        "PS422": 12,
-        "PS423": 6,
-        "PS427": 1,
-        "PS428": 1,
-        "PS432": 1
+        "PS421": 2,
+        "PS437": 1
       }
     },
     {
@@ -127,21 +104,14 @@
       "objects": 968,
       "methods": 372,
       "errors": 0,
-      "warnings": 140,
+      "warnings": 22,
       "diagnostics": {
         "PS103": 9,
         "PS121": 5,
         "PS168": 4,
         "PS218": 1,
-        "PS403": 1,
-        "PS405": 9,
-        "PS407": 20,
-        "PS420": 11,
-        "PS421": 60,
-        "PS422": 12,
-        "PS423": 6,
-        "PS428": 1,
-        "PS432": 1
+        "PS421": 2,
+        "PS437": 1
       }
     },
     {

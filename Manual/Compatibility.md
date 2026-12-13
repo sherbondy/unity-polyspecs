@@ -37,7 +37,9 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 | [Text input](Text.md) | Partial | Single-line uGUI and TMP fields, built-in filters, changes, submit and end edit. A Play to Lens build needs explicit opt-in. No live password fields. Custom validation, composition, caret rendering and device keyboards need separate checks. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
-| Input System | Partial | Common hand device controls, InputAction maps and selected built-in interactions. Unsupported composites, processors, rebinding and OpenXR controls need adapters. |
+| [Input System](Input.md) | Partial | Selected serialized and runtime actions, composites, fallbacks, processors, press, tap and hold interactions. Multiple changes in a frame can collapse. Rebinding UI, custom devices and exact timing need separate tests. |
+| [Controllers and gaze](Input.md) | Partial | Hand aliases, injected axes, gamepad states, head pose fallback, optional gaze and spatial mouse poses. No automatic eye tracker. Bluetooth and rumble are experimental and unverified on hardware. |
+| [XRI rays and grabs](Input.md) | Partial | Straight, projectile and Bézier paths, snap volumes, directional controls, selected grab transformers and stabilized visuals. Verify curved paths against narrow colliders. Custom filters, momentum and exact PhysX behavior are outside these tests. |
 | AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems are not drop-in. |
 | App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
 | High-end demos | No general support | HDRP, DOTS, Burst jobs, compute, interactive VFX Graph workloads, proprietary extensions and large content libraries require adaptation. A project survey is not a port. |
@@ -53,7 +55,7 @@ The portable locomotion path covers selected teleportation, continuous movement,
 - Index proximity has priority over the ray. Simple buttons accept a poke. Grabs use a pinch or a selection gesture. A second same-hand gesture can activate a selected object.
 - With a stock XR Poke Interactor, assign handedness and enable UI Interaction per hand. Hand Lab exercises native hover events, click-on-down, loss of the index tip and a 3D poke filter. The standalone implementation approximates approach, depth and angle, with a single active control per pointer. Multi-interactor arbitration and custom UI event modules need testing.
 - Keep colliders on the interactable or its children. Include disabled-at-start targets. Confirm Unity physics layers as well as XRI interaction layers.
-- Grabs support dynamic attach, two-hand scaling and rotation, sockets, hover, select, release and cancellation. Standalone movement follows the attach pose immediately. Play to Lens uses Unity’s XRI movement, transformers and smoothing.
+- Grabs support dynamic attach, two-hand scaling and rotation, sockets, hover, select, release and cancellation. Standalone has instantaneous, kinematic and velocity tracking paths with selected smoothing, easing and throw settings. Compare release motion with Unity, especially across fixed time steps. Play to Lens uses Unity’s XRI movement and transformers.
 - XR Hands has 26 pose slots on each hand. A full SPECS input frame has 21 tracked landmarks plus five estimates for the palm and four metacarpals. Failed joints stay invalid. Radius and velocity are unavailable. A valid aim ray alone is insufficient to infer a hand skeleton.
 - XR Hand Mesh Controller toggles a renderer on tracking changes. XR Hand Skeleton Driver consumes joint poses in the tracking origin. Check your bind pose and local axes. Custom drivers, partial joint loss and remapped bone chains can diverge.
 - Unity’s HandVisualizer and HandGestures sample scenes passed signed standalone builds and simulator startup. Their tracking checks use injected landmarks. The larger Gestures scene still needs hardware performance work. These results do not establish compatibility with every XR Interaction Toolkit sample.
@@ -62,7 +64,7 @@ The portable locomotion path covers selected teleportation, continuous movement,
 
 ## Original sample projects
 
-All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.5.0. Each scene still emits warnings. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
+All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.6.0. All six XR sample scenes passed without PS407. Each scene still emits warnings. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
 
 ## Budget and verification
 

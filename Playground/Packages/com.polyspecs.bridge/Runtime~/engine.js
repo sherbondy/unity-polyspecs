@@ -597,7 +597,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 raw.sprite=n.sprite?n.sprite.index:-1;raw.flipX=n.flipX;raw.flipY=n.flipY;
                 if(n.spriteRig)raw.spriteRig=Object.assign({},n.spriteRig,{enabled:n.components['U2D.Animation.SpriteSkin'].$enabled});
             }
-            if(n.shapes)raw.shapes=n.shapes.map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
+            if(n.shapes)raw.shapes=n.shapes.filter(c=>!c.panelCollider).map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
             const child=makeNode(raw);created.push(child);
             for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
@@ -827,6 +827,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.interaction)S.interaction.tick();
             S.spatial.finish();
         }
+        if(paused&&S.actions)S.actions.suspend();
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
     }
@@ -859,7 +860,10 @@ function polyScene(doc,program,adapter={},native=null) {
         alignScreens();
         if(S.panel)S.panel.tick();
         if(S.movement)S.movement.inputs();
+        if(S.interaction)S.interaction.inputs();
         if(S.actions)S.actions.tick();
+        if(S.interaction)S.interaction.buttons();
+        if(S.rig)S.rig.assist();
         if(S.toolkit)S.toolkit.tick();
         if(S.ui)S.ui.tick();
         if(S.interaction)S.interaction.tick();
@@ -892,6 +896,7 @@ function polyScene(doc,program,adapter={},native=null) {
             time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
             phase('FixedUpdate');
             if(S.animation)S.animation.tick(true);
+            if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
             physics.step(time.fixedDeltaTime);
             resume('fixed');
         }
@@ -907,6 +912,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.constraints)S.constraints.tick();
         if(S.ik)S.ik.tick();
         phase('LateUpdate');
+        if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
         resume('end');
         input.down=input.up=false;

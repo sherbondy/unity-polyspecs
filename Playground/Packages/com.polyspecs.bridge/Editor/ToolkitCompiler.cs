@@ -50,6 +50,13 @@ namespace PolySpecs.Editor
             data["panelInput"]=input;
             return true;
         }
+        internal static bool UsesPanelCollider(GameObject owner)
+        {
+            if(!owner.TryGetComponent<UIE.UIDocument>(out var doc)||!doc.panelSettings)return false;
+            using var settings=new SerializedObject(doc.panelSettings);
+            return settings.FindProperty("m_RenderMode")?.intValue==1&&
+                settings.FindProperty("m_ColliderUpdateMode")?.intValue==0;
+        }
         void CaptureDocument(JObject n,UIE.UIDocument doc,string path)
         {
             if(!Standalone){
@@ -76,6 +83,10 @@ namespace PolySpecs.Editor
                     var pivot=view.FindProperty("m_Pivot")?.intValue??0;
                     entry["space"]=new JObject{{"pixels",pixels>0?pixels:100},{"mode",mode},{"pivot",pivot},
                         {"width",width},{"height",height}};
+                    if(so.FindProperty("m_ColliderUpdateMode")?.intValue==0){
+                        entry["space"]["autoCollider"]=true;
+                        entry["space"]["isTrigger"]=so.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
+                    }
                     if(tree)entry["layout"]=PanelLayout(tree,panel,path,null,doc);
                     if(mode==0||doc.parentUI)
                         report.Warn("PS162",path,"Check dynamic sizing or nested world-space documents. Bounds use the measured layout.");
