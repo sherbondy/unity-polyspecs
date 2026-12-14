@@ -1,0 +1,424 @@
+// Unity's projection and view matrices use a right-handed camera frame.
+// The Transform and every external position remain left-handed Unity units.
+// None of these transforms move the tracked viewer or the physical panel.
+function polyCameras(M,S){
+    const {v,v2,q,ar,vec,copy,color,add,sub,scale,dot,len,cross,unit,rotate,inv,rad,deg,clamp}=M;
+    const matrix=(method,x,...args)=>S.values.call('Matrix4x4',method,x,args);
+    const product=(a,b)=>matrix('op_Multiply',null,a,b);
+    const inverse=m=>matrix('Inverse',null,m);
+    const vec4=(m,a)=>product(m,a);
+    const position=(m,a)=>matrix('MultiplyPoint3x4',m,a);
+    const from=(...xs)=>S.values.decode('Matrix4x4',xs);
+    const defaultRect=[0,0,1,1];
+    const toFov=(f,h)=>2*Math.atan(.5*h/f)*deg;
+    const toFocal=(f,h)=>.5*h/Math.tan(.5*f*rad);
+    function fit(mode,aspect,sensor,shift,reading=false){
+        const [w,h]=sensor,[x,y]=shift,k=aspect*h/w;
+        if(!aspect||!mode&&!reading)return {w,h,x,y};
+        // Vertical keeps sensor height. Horizontal keeps sensor width.
+        const width=mode===2||mode===3&&k>1||mode===4&&k<1;
+        return width?{w,h:h/k,x,y:y*k}:{w:w*k,h,x:x/k,y};
+    }
+    function optics(l,reading=false){
+        if(!l.physical)return {fov:l.fov,aspect:l.aspect,x:0,y:0};
+        const f=fit(l.gateFit??2,l.aspect,l.sensorSize||[36,24],l.lensShift||[0,0],reading);
+        return {fov:toFov(l.focalLength??50,f.h),aspect:f.w/f.h,x:f.x,y:f.y};
+    }
+    function frustum(l,r,b,t,n,f,ortho=false){
+        const w=1/(r-l),h=1/(t-b),z=1/(f-n);
+        return ortho?from(2*w,0,0,0,0,2*h,0,0,0,0,-2*z,0,-(r+l)*w,-(t+b)*h,-(f+n)*z,1):
+            from(2*n*w,0,0,0,0,2*n*h,0,0,(r+l)*w,(t+b)*h,-(f+n)*z,-1,0,0,-2*n*f*z,0);
+    }
+    function perspective(fov,aspect,near,far,x=0,y=0){
+        const h=near*Math.tan(fov*rad*.5),w=h*aspect;
+        return frustum((2*x-1)*w,(2*x+1)*w,(2*y-1)*h,(2*y+1)*h,near,far);
+    }
+    function projection(l){
+        if(l.customProjection)return copy(l.customProjection);
+        if(l.ortho){
+            const x=l.size*l.aspect;
+            return frustum(-x,x,-l.size,l.size,l.near,l.far,true);
+        }
+        const p=optics(l);
+        return perspective(p.fov,p.aspect,l.near,l.far,p.x,p.y);
+    }
+    function view(n,toWorld=false){
+        const l=n.projection,w=S.world(n);
+        if(l.customView)return toWorld?inverse(l.customView):copy(l.customView);
+        const m=matrix('TRS',null,w.p,w.q,v(1,1,-1));
+        return toWorld?m:inverse(m);
+    }
+    function motion(n){
+        const m=n.projection.customView;
+        if(!m)return S.world(n);
+        const back=inverse(m);
+        const right=v(back.m00,back.m10,back.m20),up=v(back.m01,back.m11,back.m21),ahead=v(-back.m02,-back.m12,-back.m22);
+        // A proper rotation cannot express reflection. Preserve the missing
+        // orientation bit for the final texture extraction.
+        return {p:position(back,v()),q:M.look(ahead,up),flip:dot(cross(up,ahead),right)<0};
+    }
+    function output(info,pose){
+        const l=optics(info),p=info.customProjection,custom=!!(p&&p.m00&&p.m11);
+        const ortho=custom?!!p.m33:!!info.ortho;
+        const cx=custom?(ortho?-p.m03:p.m02):2*l.x,cy=custom?(ortho?-p.m13:p.m12):2*l.y;
+        const flipX=!!pose.flip!==(custom&&p.m00<0),flipY=custom&&p.m11<0;
+        const sx=1+Math.abs(cx),sy=1+Math.abs(cy);
+        const aspect=(custom?Math.abs(p.m11/p.m00):l.aspect)*sx/sy;
+        const size=ortho?(custom?Math.abs(2/p.m11):2*info.size)*sy:0;
+        const fov=ortho?0:2*Math.atan((custom?Math.abs(1/p.m11):Math.tan(l.fov*rad*.5))*sy);
+        const u=(flipX?-1:1)/sx,t=(flipY?-1:1)/sy;
+        if(!(aspect>0&&Number.isFinite(aspect+size+fov+cx+cy)))throw S.exception('Invalid camera projection');
+        return {ortho,aspect,size,fov,sx,sy,u,t,x:.5+.5*cx*u,y:.5+.5*cy*t,
+            adjusted:flipX||flipY||Math.abs(cx)+Math.abs(cy)>1e-6};
+    }
+    function clipPlanes(info,pose){
+        if(!info.customCull&&!info.customProjection)return null;
+        const transform=info.customView||inverse(matrix('TRS',null,pose.p,pose.q,v(1,1,-1)));
+        return geometry('CalculateFrustumPlanes',[info.customCull||product(projection(info),transform)]);
+    }
+    function oblique(m,plane){
+        // Opposite corner in clip space. Its homogeneous w is significant
+        // for both perspective and orthographic clipping.
+        const c=vec4(inverse(m),q(Math.sign(plane.x),Math.sign(plane.y),1,1));
+        const k=2/(plane.x*c.x+plane.y*c.y+plane.z*c.z+plane.w*c.w);
+        m.m20=plane.x*k-m.m30;m.m21=plane.y*k-m.m31;
+        m.m22=plane.z*k-m.m32;m.m23=plane.w*k-m.m33;
+        return m;
+    }
+    function matrixCall(name,x,args){
+        const [a,b,c]=args;
+        switch(name){
+            case 'Perspective':return perspective(...args);
+            case 'Ortho':return frustum(...args,true);
+            case 'Frustum':return typeof a==='number'?frustum(...args):frustum(a.left,a.right,a.bottom,a.top,a.zNear,a.zFar);
+            case 'LookAt':return matrix('TRS',null,a,M.look(sub(b,a),c),v(1,1,1));
+            case 'TransformPlane':{
+                const p=vec4(matrix('Transpose',null,inverse(x)),q(...ar(a.normal),a.distance));
+                const t=v(p.x,p.y,p.z),k=len(t);
+                // The managed Plane constructor normalizes its direction only.
+                return {$type:'Plane',normal:k?scale(t,1/k):t,distance:p.w};
+            }
+            case 'get_decomposeProjection':{
+                const orthogonal=x.m33!==0,near=orthogonal?(x.m23+1)/x.m22:x.m23/(x.m22-1),
+                    far=orthogonal?(x.m23-1)/x.m22:x.m23/(x.m22+1);
+                const h=orthogonal?1:near,cx=orthogonal?-x.m03:x.m02,cy=orthogonal?-x.m13:x.m12;
+                return {$type:'FrustumPlanes',$struct:true,left:(cx-1)*h/x.m00,right:(cx+1)*h/x.m00,
+                    bottom:(cy-1)*h/x.m11,top:(cy+1)*h/x.m11,zNear:near,zFar:far};
+            }
+        }
+        throw Error('Projection method '+name);
+    }
+    function geometry(name,args){
+        const [a,b]=args;
+        switch(name){
+            case 'CalculateFrustumPlanes':{
+                const n=a.$node,m=n?product(projection(n.projection),view(n)):a;
+                if(b!==undefined&&b?.length!==6)throw S.exception('Need six frustum planes');
+                const out=b||Array(6);
+                for(let i=0;i<6;i++){
+                    const k='m'+(i>>1),sign=i%2?-1:1;
+                    const axis=v(m.m30+sign*m[k+0],m.m31+sign*m[k+1],m.m32+sign*m[k+2]),d=len(axis);
+                    out[i]={$type:'Plane',normal:d?scale(axis,1/d):axis,distance:d?(m.m33+sign*m[k+3])/d:0};
+                }
+                if(!b)return out;
+                return;
+            }
+            case 'TestPlanesAABB':{
+                const h=b.extents;
+                for(const p of a){
+                    const u=p.normal;
+                    if(dot(u,b.center)+p.distance+Math.abs(u.x)*h.x+Math.abs(u.y)*h.y+Math.abs(u.z)*h.z<0)return 0;
+                }
+                return 1;
+            }
+            case 'CalculateBounds':{
+                if(!a?.length)throw S.exception('Bounds require at least one vertex');
+                const box=S.values.call('Bounds','.ctor',null,[position(b,a[0]),v()]);
+                for(let i=1;i<a.length;i++)S.values.call('Bounds','Encapsulate',box,[position(b,a[i])]);
+                return box;
+            }
+            case 'TryCreatePlaneFromPolygon':{
+                let sum=v(),center=v();
+                for(let i=0;i<a.length;i++){
+                    const p=a[i];center=add(center,p);
+                    sum=add(sum,cross(p,a[(i+1)%a.length]));
+                }
+                const ok=a.length>=3&&len(sum)>1e-8,normal=ok?unit(sum):v(0,a.length<3?1:0);
+                S.write(b,{$type:'Plane',normal,distance:ok?-dot(normal,center)/a.length:0});
+                return +ok;
+            }
+        }
+        throw Error('GeometryUtility.'+name);
+    }
+    function dimensions(l){
+        const tex=l.target&&S.doc.textureInfo?.[l.target];
+        const w=tex?.width||S.screen.width,h=tex?.height||w/(S.doc.aspect||1.5);
+        return {w,h};
+    }
+    function pixels(l){
+        const {w,h}=dimensions(l),[x,y,a,b]=l.rect||defaultRect;
+        return {x:x*w,y:y*h,width:a*w,height:b*h};
+    }
+    function raster(r){
+        const x=Math.round(Math.fround(r.x)),y=Math.round(Math.fround(r.y));
+        return {x,y,width:Math.round(Math.fround(r.x+r.width))-x,height:Math.round(Math.fround(r.y+r.height))-y};
+    }
+    function adjust(l){
+        if(!l.fixedAspect){
+            const r=pixels(l);
+            if(r.height>0&&r.width>0)l.aspect=r.width/r.height;
+        }
+    }
+    function corners(l,r,z,points){
+        if(!points||points.length<4)throw S.exception('Need four corner vectors');
+        const m=inverse(projection(l));
+        for(let i=0;i<4;i++){
+            // Unity samples the inverse projection at clip depth 0.95,
+            // then scales each local ray to the requested positive z.
+            const p=vec4(m,q((r.x+(i>=2?r.width:0))*2-1,(r.y+(i===1||i===2?r.height:0))*2-1,.95,1));
+            points[i]=v(-p.x*z/p.z,-p.y*z/p.z,z);
+        }
+    }
+    function clipXY(l,x,y,z){
+        const m=l.customProjection;
+        if(!m){
+            if(l.ortho)return v(x*l.size*l.aspect,y*l.size,-z);
+            const p=optics(l),h=z*Math.tan(p.fov*rad/2);
+            return v((x+2*p.x)*h*p.aspect,(y+2*p.y)*h,-z);
+        }
+        // Solve the two perspective-divide equations at a fixed view
+        // depth. An oblique near plane alters row 2, not this intersection.
+        const a=m.m00-x*m.m30,b=m.m01-x*m.m31,c=m.m10-y*m.m30,d=m.m11-y*m.m31;
+        const u=x*(m.m33-m.m32*z)+m.m02*z-m.m03,w=y*(m.m33-m.m32*z)+m.m12*z-m.m13;
+        const det=a*d-b*c;
+        return det?v((d*u-b*w)/det,(a*w-c*u)/det,-z):v();
+    }
+    function coordinates(n,name,a){
+        const l=n.projection,r=pixels(l),screen=name.includes('Screen');
+        if(name==='ScreenToViewportPoint')return v((a.x-r.x)/r.width,(a.y-r.y)/r.height,a.z);
+        if(name==='ViewportToScreenPoint')return v(r.x+a.x*r.width,r.y+a.y*r.height,a.z);
+        // Pixel conversions use the rounded width and height of the
+        // raster. ViewportToScreenPoint operates on the fractional rect.
+        const w=S.world(n),box=l.target||l.rect?raster(r):r,{width,height}=box;
+        if(width<=0||height<=0)return name.endsWith('Ray')?{origin:v(),direction:v()}:v();
+        if(name.startsWith('WorldTo')){
+            const p=l.customView?position(l.customView,a):rotate(inv(w.q),sub(a,w.p));
+            const z=l.customView?-p.z:p.z;
+            let x,y;
+            if(l.customProjection){
+                const c=vec4(l.customProjection,q(p.x,p.y,-z,1));
+                if(!c.w)return v();
+                x=(1+c.x/c.w)/2;y=(1+c.y/c.w)/2;
+            }else{
+                const f=optics(l),k=2*(l.ortho?l.size:Math.tan(f.fov*rad/2)*z);
+                if(!k)return v();
+                x=.5-f.x+p.x/(f.aspect*k);y=.5-f.y+p.y/k;
+            }
+            const pixelX=box.x+width*x,pixelY=box.y+height*y;
+            return screen?v(pixelX,pixelY,z):v((pixelX-r.x)/r.width,(pixelY-r.y)/r.height,z);
+        }
+        const x=2*((screen?a.x:r.x+a.x*r.width)-box.x)/width-1;
+        const y=2*((screen?a.y:r.y+a.y*r.height)-box.y)/height-1;
+        const back=l.customView?inverse(l.customView):null;
+        const world=p=>back?position(back,p):add(w.p,rotate(w.q,v(p.x,p.y,-p.z)));
+        if(name.endsWith('Ray')){
+            const z=l.near,origin=world(clipXY(l,x,y,z));
+            const target=world(clipXY(l,x,y,z+1));
+            return {origin,direction:unit(sub(target,origin))};
+        }
+        return world(clipXY(l,x,y,a.z));
+    }
+    let current=null;
+    const available=n=>!!n?.components.Camera?.$enabled&&S.active(n)&&!n.prefab&&!n.dead;
+    const enabled=()=>S.nodes.filter(available).sort((a,b)=>(a.projection.depth||0)-(b.projection.depth||0));
+    function main(){
+        const primary=S.map[S.doc.camera];
+        if(available(primary)&&primary.tag==='MainCamera')return primary.components.Camera;
+        const tagged=S.nodes.find(n=>n.tag==='MainCamera'&&available(n));
+        return (tagged||available(primary)&&primary)?.components?.Camera||null;
+    }
+    const fields={orthographic:'ortho',orthographicSize:'size',fieldOfView:'fov',nearClipPlane:'near',
+        farClipPlane:'far',backgroundColor:'clear',targetTexture:'target',cullingMask:'mask',
+        transparencySortMode:'sortMode',transparencySortAxis:'sortAxis',usePhysicalProperties:'physical'};
+    const defaults={cameraType:1,targetDisplay:0,depth:0,allowHDR:true,allowMSAA:true,allowDynamicResolution:false,
+        opaqueSortMode:0,renderingPath:-1,eventMask:-1,useOcclusionCulling:true,layerCullSpherical:false,
+        stereoTargetEye:3,stereoSeparation:.022,stereoConvergence:10,stereoEnabled:false,depthTextureMode:0,
+        sortMode:0,sortAxis:[0,0,1],focalLength:50,sensorSize:[36,24],lensShift:[0,0],gateFit:2,
+        useJitteredProjectionMatrixForTransparentRendering:true,physical:false};
+    function authored(l){
+        const out={...l};
+        for(const key of Object.keys(out)){
+            const val=out[key];
+            if(Array.isArray(val))out[key]=val.slice();
+            else if(val?.$type==='Matrix4x4')out[key]=copy(val);
+        }
+        return out;
+    }
+    const universal='Rendering.Universal.UniversalAdditionalCameraData';
+    function additional(n){
+        if(!n?.components.Camera)throw S.exception('Expected a camera');
+        if(n.universal)return n.universal;
+        const extra=n.universal=S.attach(n,universal),data=n.raw?.universal;
+        extra.renderType=data?.overlay?1:0;
+        extra.clearDepth=data?.clearDepth!==false;
+        extra.stack=[];
+        return extra;
+    }
+    function hydrate(n,remap){
+        for(const id of n.raw.universal?.stack||[]){
+            const cam=S.map[remap?.[id]||id]?.components.Camera;
+            if(cam)n.universal.stack.push(cam);
+        }
+    }
+    function extension(name,n,args){
+        if(name==='GetUniversalAdditionalCameraData')return additional(args[0]?.$node);
+        const x=additional(n);
+        if(name==='get_cameraStack')return x.renderType?null:x.stack;
+        if(name==='get_clearDepth')return +x.clearDepth;
+        if(name==='get_renderType')return x.renderType;
+        if(name==='set_renderType'){x.renderType=args[0];return}
+        throw S.exception('Unsupported additional camera option '+name);
+    }
+    function overlays(n,base=n.projection){
+        const data=n.universal;
+        if(!data||data.renderType||!data.stack.length)return null;
+        const views=[];
+        for(const camera of data.stack){
+            const node=camera?.$node;
+            if(node===n||!available(node)||node.universal?.renderType!==1)continue;
+            const info={...node.projection,clearFlags:node.universal.clearDepth?3:4,
+                target:base.target,aspect:base.aspect,rect:base.rect,overlay:true};
+            views.push({n:node,info,pose:motion(node)});
+        }
+        return views;
+    }
+    function init(n,l){
+        if(n.raw?.universal)additional(n);
+        n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
+            near:.3,far:1000,mask:-1,clear:[0,0,0,0]},authored(l||{}));
+    }
+    function set(n,l,k,a){
+        switch(k){
+            case 'rect':l.rect=[a.x,a.y,a.width,a.height];adjust(l);break;
+            case 'pixelRect':{
+                const {w,h}=dimensions(l);
+                l.rect=[a.x/w,a.y/h,a.width/w,a.height/h];adjust(l);break;
+            }
+            case 'aspect':l.aspect=a;l.fixedAspect=true;break;
+            case 'target':l.target=a?.id||null;adjust(l);break;
+            case 'clear':case 'sortAxis':case 'lensShift':l[k]=ar(a);break;
+            case 'clearFlags':l.clearFlags=a;l.color=a===2;break;
+            case 'layerCullDistances':
+                if(a?.length!==32)throw S.exception('Specify one culling distance per layer');
+                l[k]=a.slice();break;
+            case 'worldToCameraMatrix':l.customView=copy(a);break;
+            case 'projectionMatrix':l.physical=false;l.customProjection=copy(a);break;
+            case 'nonJitteredProjectionMatrix':l.nonJittered=copy(a);break;
+            case 'cullingMatrix':l.customCull=copy(a);break;
+            case 'sensorSize':case 'physical':case 'focalLength':
+                if(k==='sensorSize')l.sensorSize=ar(a);
+                else if(k==='focalLength')l.focalLength=Math.max(.001,a);
+                else {l.physical=!!a;l.customProjection=null;if(l.physical)l.ortho=false}
+                if(l.physical)l.fov=toFov(l.focalLength??50,l.sensorSize?.[1]??24);
+                break;
+            case 'fov':
+                l.fov=clamp(a,1,179);
+                if(l.physical)l.focalLength=toFocal(l.fov,l.sensorSize?.[1]??24);
+                break;
+            case 'ortho':
+                if(!!a!==!!l.ortho){l.ortho=!!a;l.physical=false;l.customProjection=null}
+                break;
+            default:l[k]=a;
+        }
+        if(n.id===S.doc.camera){
+            const doc=S.doc;
+            doc.ortho=l.ortho?l.size:0;doc.fov=l.fov;
+            if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
+        }
+    }
+    function get(n,l,k){
+        switch(k){
+            case 'worldToCameraMatrix':return view(n);
+            case 'cameraToWorldMatrix':return view(n,true);
+            case 'nonJitteredProjectionMatrix':return l.nonJittered?copy(l.nonJittered):projection(l);
+            case 'projectionMatrix':return projection(l);
+            case 'cullingMatrix':return l.customCull?copy(l.customCull):product(projection(l),view(n));
+            case 'clear':return color(...l.clear);
+            case 'clearFlags':return l.clearFlags??(l.color?2:1);
+            case 'layerCullDistances':return l.layerCullDistances?.slice()||Array(32).fill(0);
+            case 'sortAxis':case 'lensShift':case 'sensorSize':return vec(l[k]||defaults[k]);
+            case 'rect':{
+                const [x,y,width,height]=l.rect||defaultRect;
+                return {x,y,width,height};
+            }
+            case 'pixelRect':return pixels(l);
+            case 'scaledPixelWidth':case 'pixelWidth':return raster(pixels(l)).width;
+            case 'scaledPixelHeight':case 'pixelHeight':return raster(pixels(l)).height;
+            case 'target':return S.visual.texture(l.target);
+            default:{
+                const x=l[k]??defaults[k];
+                return typeof x==='boolean'?+x:x;
+            }
+        }
+    }
+    function call(name,n,args){
+        const [a,b,c,d,e,f,g]=args;
+        switch(name){
+            case 'get_main':return main();
+            case 'get_current':return current;
+            case 'SetupCurrent':current=a;return;
+            case 'get_allCameras':return enabled().map(n=>n.components.Camera);
+            case 'get_allCamerasCount':return enabled().length;
+            case 'GetAllCameras':{
+                const all=enabled();
+                if(!a||a.length<all.length)throw S.exception('Camera buffer is too short');
+                all.forEach((x,i)=>{a[i]=x.components.Camera});
+                return all.length;
+            }
+            case 'FocalLengthToFieldOfView':return toFov(a,b);
+            case 'FieldOfViewToFocalLength':return toFocal(a,b);
+            case 'HorizontalToVerticalFieldOfView':return Math.atan(Math.tan(a*.5*rad)/b)*2*deg;
+            case 'VerticalToHorizontalFieldOfView':return Math.atan(Math.tan(a*.5*rad)*b)*2*deg;
+            case 'CalculateProjectionMatrixFromPhysicalProperties':{
+                const m=fit(g?.mode||0,g?.aspect||0,ar(c),ar(d));
+                S.write(a,perspective(toFov(b,m.h),m.w/m.h,e,f,m.x,m.y));return;
+            }
+        }
+        const l=n.projection;
+        switch(name){
+            case 'CopyFrom':{
+                const source=authored(a.$node.projection);
+                for(const k of Object.keys(l))delete l[k];
+                Object.assign(l,source);set(n,l,'target',S.visual.texture(l.target));return;
+            }
+            case 'CalculateObliqueMatrix':return oblique(projection(l),a);
+            case 'CalculateFrustumCorners':return corners(l,a,b,d);
+            case 'GetGateFittedFieldOfView':return optics(l,true).fov;
+            case 'GetGateFittedLensShift':{const p=optics(l,true);return v2(p.x,p.y)}
+            case 'ResetFieldOfView':return set(n,l,'fov',60);
+            case 'ResetAspect':l.fixedAspect=false;adjust(l);return;
+            case 'ResetWorldToCameraMatrix':l.customView=null;return;
+            case 'ResetProjectionMatrix':l.physical=false;l.customProjection=null;return;
+            case 'ResetCullingMatrix':l.customCull=null;return;
+            case 'ViewportPointToRay':case 'ScreenPointToRay':case 'WorldToScreenPoint':case 'WorldToViewportPoint':
+            case 'ViewportToScreenPoint':case 'ScreenToViewportPoint':case 'ScreenToWorldPoint':case 'ViewportToWorldPoint':
+                return coordinates(n,name,a);
+        }
+        const key=name.slice(4),prop=fields[key]||key;
+        if(name.startsWith('get_'))return get(n,l,prop);
+        if(name.startsWith('set_'))return set(n,l,prop,a);
+        throw Error('Camera.'+name);
+    }
+    function gate(name,target,args){
+        const x=S.get(target);
+        if(name==='.ctor'){
+            const t={$type:'Camera+GateFitParameters',$struct:true,mode:args[0]||0,aspect:args[1]||0};
+            if(target?.$ref)S.write(target,t);
+            else if(x)Object.assign(x,t);
+            return t;
+        }
+        if(name.startsWith('get_'))return x[name.slice(4)]||0;
+        x[name.slice(4)]=args[0];
+    }
+    return {call,init,enabled,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+}

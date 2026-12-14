@@ -1,0 +1,32 @@
+{
+  "label": "aperture",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.aperture",
+  "packageSha256": "9d011f3fd70df86012909906d2f798325335de1c9adff6702a61b4375e54ef12",
+  "scriptSha256": "c9850904ef0c6c9244ad0ad996ec87c307064af68ea9a88b5d5161eeb56df5d0",
+  "packageBytes": 486822,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS153",
+    "PS178",
+    "PS179"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 7 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Display | 70 monitor pixels, peak 0.015686300000000042 PASS",
+    "Aperture | 175 pixel samples, two targets, depth, layers and perspective | peak 0.015686300000000042 PASS",
+    "60 frames | 9 objects"
+  ]
+}

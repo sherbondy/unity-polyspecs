@@ -18,7 +18,6 @@ function polyBindings(M,S) {
         return hex.length===6?hex+'ff':hex;
     }
     S.screen={width,fullScreen:true,visible:true,cursor:null,hotspot:v2()};
-    let height=width/(doc.aspect||1.5);
     let seed=0x554e4954,frameRate=-1;
     // Instance IDs live only for one scene session. They are intentionally
     // independent of scene document IDs (components share a GameObject).
@@ -157,54 +156,6 @@ function polyBindings(M,S) {
             case 'InverseTransformDirection':return rotate(inv(w.q),typeof a==='number'?v(a,b,c):a);
             default:throw Error('Transform.'+name);
         }
-    }
-    function projection(n,name,a){
-        height=width/(doc.aspect||1.5);
-        if(name==='get_main')return component(map[doc.camera],'Camera');
-        if(name==='get_transparencySortMode')return n.projection.sortMode||0;
-        if(name==='set_transparencySortMode'){n.projection.sortMode=a;return}
-        if(name==='get_transparencySortAxis')return M.vec(n.projection.sortAxis||[0,0,1]);
-        if(name==='set_transparencySortAxis'){n.projection.sortAxis=M.ar(a);return}
-        const view=n.projection,aspect=view.aspect||1.5,ortho=view.ortho?view.size:0;
-        const screenWidth=view.target?doc.textureInfo[view.target].width:width;
-        const screenHeight=view.target?doc.textureInfo[view.target].height:screenWidth/aspect;
-        if(name==='ScreenToViewportPoint')return v(a.x/screenWidth,a.y/screenHeight,a.z);
-        if(name==='ViewportToScreenPoint')return v(a.x*screenWidth,a.y*screenHeight,a.z);
-        if(name==='get_pixelRect')return {x:0,y:0,width:screenWidth,height:screenHeight};
-        if(name==='get_rect')return {x:0,y:0,width:1,height:1};
-        if(name==='get_usePhysicalProperties')return +!!view.physical;
-        if(name==='get_pixelWidth'||name==='get_pixelHeight')return Math.round(name==='get_pixelWidth'?screenWidth:screenHeight);
-        if(name.startsWith('get_')||name.startsWith('set_')){
-            const k=name.slice(4),prop=({orthographic:'ortho',orthographicSize:'size',fieldOfView:'fov',nearClipPlane:'near',
-                farClipPlane:'far',backgroundColor:'clear',targetTexture:'target',cullingMask:'mask'})[k]||k;
-            if(name.startsWith('get_')){
-                if(prop==='target')return S.visual.texture(view.target);
-                if(prop==='clear')return color(...view.clear);
-                return view[prop];
-            }
-            view[prop]=prop==='target'?a?.id:prop==='clear'?ar(a):a;
-            if(n.id===doc.camera){
-                doc.ortho=view.ortho?view.size:0;doc.aspect=view.aspect;doc.fov=view.fov;
-                if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
-            }
-            return;
-        }
-        const w=world(n),t=Math.tan(view.fov*rad/2);
-        const screen=name.includes('Screen');
-        if(name.startsWith('WorldTo')){
-            const p=rotate(inv(w.q),sub(a,w.p)),k=2*(ortho||t*p.z);
-            return v((.5+p.x/(aspect*k))*(screen?screenWidth:1),(.5+p.y/k)*(screen?screenHeight:1),p.z);
-        }
-        const xy=v((a.x/(screen?screenWidth:1)-.5)*2*aspect,(a.y/(screen?screenHeight:1)-.5)*2,0);
-        if(name.endsWith('Ray')){
-            // Camera.ScreenPointToRay and ViewportPointToRay start on the
-            // near plane, including for off-axis perspective shots.
-            const near=view.near??0;
-            const direction=unit(add(scale(xy,ortho?0:t),v(0,0,1)));
-            const origin=add(scale(xy,ortho||near*t),v(0,0,near));
-            return {origin:add(w.p,rotate(w.q,origin)),direction:rotate(w.q,direction)};
-        }
-        return add(w.p,rotate(w.q,add(scale(xy,ortho||t*a.z),v(0,0,a.z))));
     }
     function body2D(n,name,args,second){
         const b=n.body,[a,p,mode]=args;
@@ -644,6 +595,8 @@ function polyBindings(M,S) {
                 n.light[field]=field==='useTemperature'?!!a:a;return;
             }
         }
+        if(type==='Rendering.Universal.CameraExtensions'||type==='Rendering.Universal.UniversalAdditionalCameraData')
+            return S.cameras.extension(name,n,args);
         if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);
         if(type==='Rendering.Universal.ShadowCaster2D')return S.shadow2D.call(name,x,a);
         if(type.startsWith('Unity.Cinemachine.'))return S.cinema.call(type,name,x,args);
@@ -672,6 +625,7 @@ function polyBindings(M,S) {
         if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args);
         if(type.startsWith('System.Collections.')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param);
+        if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
         if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
             return S.curves.call(type,name,target,args);
@@ -767,7 +721,14 @@ function polyBindings(M,S) {
             const center=n.bounds?vec(n.bounds.center):v(),size=n.bounds?vec(n.bounds.size):v(1,1,1),extents=scale(size,.5);
             return {center,size,extents,min:sub(center,extents),max:add(center,extents)};
         }
-        if(type==='Video.VideoPlayer'||type==='Video.VideoClip'||type==='RenderTexture')return S.video.call(type,name,x,args);
+        if(type==='Rendering.CommandBufferPool'||type==='Rendering.RenderPipelineManager'||type==='Rendering.ScriptableRenderContext'||
+            type==='Rendering.CommandBuffer'||type==='Rendering.RenderTargetIdentifier'||type==='RenderParams'||
+            type==='Graphics'&&(name==='ExecuteCommandBuffer'||name.startsWith('Draw')||name==='RenderMesh'||name==='RenderMeshInstanced')||
+            type==='Material'&&name==='SetPass'||type==='Camera'&&(name.includes('CommandBuffer')||name==='get_commandBufferCount'))
+            return S.commands.call(type,name,target,args,param);
+        if(type==='Video.VideoPlayer'||type==='Video.VideoClip')return S.video.call(type,name,x,args);
+        if(type==='RenderTexture'||type==='RenderTextureDescriptor'||type==='Graphics'||type==='GL'||
+            type==='Camera'&&(name==='Render'||name==='get_activeTexture'))return S.targets.call(type,name,target,args);
         if(type==='System.TimeSpan'){
             const units={Days:86400000,Hours:3600000,Minutes:60000,Seconds:1000,Milliseconds:1};
             if(name.startsWith('From')){
@@ -788,6 +749,7 @@ function polyBindings(M,S) {
             return S.spriteMasks.call(n,name,x,a);
         if(type==='SpriteRenderer'&&S.slices&&(name.endsWith('_size')||name.endsWith('Mode')||name.endsWith('Threshold')))
             return S.slices.call(n,name,a);
+        if(type==='Renderer'&&name==='get_isVisible')return +S.targets.isVisible(n);
         if(type==='Shader'||type==='Material'||type==='MaterialPropertyBlock'||type==='Rect'||type==='Texture'||type==='Sprite'||
             type==='SpriteRenderer'&&name.endsWith('_sprite')||
             type==='Renderer'&&(name.includes('aterial')||name.includes('PropertyBlock')))
@@ -1221,7 +1183,8 @@ function polyBindings(M,S) {
             if(type==='RaycastHit2D')return !x.collider?1:!a.collider?-1:Math.sign(x.fraction-a.fraction);
             return Math.sign(x-a);
         }
-        if(type==='Camera')return projection(n,name,a);
+        if(type==='Camera')return S.cameras.call(name,n,args);
+        if(type==='GeometryUtility')return S.cameras.geometry(name,args);
         if(type==='Unity.XR.CoreUtils.TransformExtensions'){
             const node=a.$node;
             if(name==='SetLocalPose'){node.p=copy(b.position);node.q=M.qnorm(b.rotation);return}
@@ -1408,6 +1371,7 @@ function polyBindings(M,S) {
                     if(a.$type==='Rigidbody'||a.$type==='Rigidbody2D'||a.shape)return S.physics.destroy(a);
                     if(a.$joint3D)return S.physics.joints3D.remove(a);
                     if(a.$joint)return S.physics.planar.joints.remove(a);
+                    if(a.$type==='RenderTexture'&&S.targets)return S.targets.release(a,true);
                     if(S.pixels?.pool[a.id]===a)return S.pixels.destroy(a);
                     return S.destroyObject(a,now);
                 }
@@ -1610,6 +1574,11 @@ function polyBindings(M,S) {
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
+                if(generic==='Camera'){
+                    if(n.components.Camera)throw S.exception('A Camera is already attached');
+                    S.cameras.init(n,{fov:60,size:5,ortho:false,clear:[.192,.302,.475,0],color:false});
+                    return S.attach(n,'Camera');
+                }
                 if(generic==='LineRenderer')return S.lines.add(n);
                 if(generic==='AI.NavMeshAgent'||generic==='AI.NavMeshObstacle')return S.nav.create(n,generic);
                 if(generic==='Animator')return S.animation.addAnimator(n);

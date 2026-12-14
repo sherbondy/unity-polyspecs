@@ -1,0 +1,13 @@
+{
+  "Unity-Technologies/2d-gamedemo-robodash": {
+    "Assets/Scripts/RenderTextureCamera.cs": "d1c1747506686a4fe02ef8f6b7d3e2ba662ed87e22ca79274895c796d8c61f7a",
+    "Assets/Scripts/UIRenderTextureCamera.cs": "9856cb126fa2cc12e5954db2d301a31d3a8429098a5cfc9fc9a17bdbcf0cdc1c",
+    "Assets/Scripts/ImageEffectBase.cs": "c6d76232e437e427b6ff955ed7c515b3aaea57fa0d2861f0bf54f7ad5089f04d",
+    "Assets/Scripts/RenderTextureCompositor.cs": "0a2645f24c2cd0cc119ef9492383480f54b5e12a4fecc10541ed27d4f3fed879",
+    "Assets/Scripts/SnapToPixelPerfect.cs": "a0d7381edcfe4c5c3f6b5ca26d3ef17529c04ad06e17fbb4282bf36e35b25ecd",
+    "Assets/Scripts/AspectRatioRectTransform.cs": "2ae59e50b1d4e588e48689f003480ae7b9cd252ee1133e77fd106417a399dfaf"
+  },
+  "Unity-Technologies/Gamekit3D": {
+    "Assets/3DGamekit/Scripts/Effects/MirrorReflection.cs": "a2e6bf5657b77cfe0e29876f27842f69190b7268f7e0155a8f22c581e02922bf"
+  }
+}

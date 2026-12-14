@@ -126,15 +126,56 @@ function memberRow(key,id,name,keys){
     const extra=swatch?` data-swatch="${swatch.hex}" data-family="${esc(swatch.family)}"`:'';
     return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
 }
+// Keep deep links stable when a large type gains new calls. Categories
+// only change disclosure and filtering, never the type or member id.
+const uniforms=[
+    ['Colors and vectors',/Color|Vector/i],
+    ['Textures and sampling',/Texture|Texel/i],
+    ['Matrices and buffers',/Matrix|Buffer/i],
+    ['Numbers',/Float|Int/]
+];
+const memberTopics={
+    Camera:[
+        ['Draws and command buffers',/CommandBuffer|commandBuffer|^Render$|^RenderWith/],
+        ['Projection and clipping',/Matrix|Plane|Frustum|Projection|orthographic|Culling/],
+        ['World, screen and viewport',/ToScreen|ToViewport|ToWorld|ToRay|^Screen|^Viewport|^World|pixel|^rect$|^aspect$|Aspect/],
+        ['Physical lens and stereo',/GateFit|gateFit|[Ff]ocal|[Ss]ensor|[Ll]ens|Physical|[Ff]ieldOfView|[Ss]tereo/],
+        ['Render targets and output',/Texture|target|Clear|clear|background|HDR|MSAA|renderingPath|depth/],
+        ['Visibility and sorting',/Mask|Cull|[Ss]ort|layer|Transparency|occlusion/i],
+        ['Camera selection and settings',/./]
+    ],
+    Material:[
+        ['Shaders and passes',/Pass|pass|Shader|shader|Keyword|Tag|GI|Illumination|Queue|Instancing/],
+        ...uniforms,['Properties and copying',/./]
+    ],
+    MaterialPropertyBlock:[...uniforms,['Block and properties',/./]],
+    Shader:[
+        ['Property metadata',/Property/],['Lookup and keywords',/Keyword|^Find$|Supported|passCount|renderQueue/],
+        ...uniforms,['Other globals',/./]
+    ],
+    'Rendering.CommandBuffer':[
+        ['Render targets and copies',/RenderTarget|TemporaryRT|Blit|CopyTexture/],
+        ['Draws and camera matrices',/^Draw|View|Projection/],
+        ['Global shader values',/^SetGlobal/],
+        ['Recording and lifetime',/./]
+    ],
+    RenderTexture:[
+        ['Create, release and reuse',/ctor|Create|Release|Temporary|Discard/],
+        ['Size and format',/width|height|depth|format|dimension|volume|descriptor|graphicsFormat/],
+        ['Sampling and output',/./]
+    ]
+};
 function calls(key,id,ordered){
     const row=([name,keys])=>memberRow(key,id,name,keys);
-    if(key!=='Color'&&!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
+    const topics=Object.hasOwn(memberTopics,key)?memberTopics[key]:null;
+    if(!topics&&key!=='Color'&&!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
     const panels=new Map();
     const single=[];
     for(const item of ordered){
         const name=item[0];
         let title;
-        if(key==='Color')title=palette.get(name)?.family;
+        if(topics)title=topics.find(([,test])=>test.test(name))[0];
+        else if(key==='Color')title=palette.get(name)?.family;
         else if(key==='Unity.Mathematics.math'){
             title=/^(uint|int|bool|float|double)[234](x[234])?$/.test(name)?'Create vectors and matrices':
                 /^(Euler|angle|back|conjugate|determinant|down|fastinverse|forward|inverse|left|mul$|nlerp|orthonormalize|quaternion|right|RigidTransform|rotate|slerp|transform|transpose|up)/.test(name)?'Transforms and rotations':
@@ -181,6 +222,11 @@ function typeView({key,label,members},index){
 // Give long lists a second level. Keep every type in its real namespace and
 // preserve the same permalink when a topic or category changes.
 const topics={
+    'UnityEngine.Rendering':[
+        ['Command buffers and targets',/CommandBuffer|RenderTarget|RTHandle/],
+        ['Render pipeline and context',/Pipeline|Context|GraphicsSettings/],
+        ['Geometry and sorting',/./]
+    ],
     'UnityEngine.AI':[
         ['Agents and obstacles',/^NavMesh(Agent|Obstacle)$/],
         ['Find a route',/^NavMesh$|^NavMesh(Path|Hit|QueryFilter|Triangulation)$/],
@@ -231,6 +277,7 @@ const topics={
         ['Sprites and grids',/^(Sprite|Grid)/],
         ['2D physics',/^(?!Texture).*2D/],
         ['3D physics',/Collider|Collision|Physics|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
+        ['Meshes and materials',/Mesh|Material|Shader|^Renderer$/],
         ['Cameras and rendering',/./]
     ],
     'UnityEngine.UIElements':[
@@ -290,6 +337,8 @@ export function bindingPages(page,index){
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
             name==='UnityEngine.UIElements'||name==='Unity.Properties'?
             'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
+            name==='UnityEngine.Rendering'?
+            'Use <a href="/bindings/unityengine/#type-camera">Camera</a> to schedule draws and <a href="/bindings/unityengine/#type-rendertexture">RenderTexture</a> to store the result. See <a href="/cameras/">camera and draw limits</a>.':
             name==='UnityEngine.AI'?
             'Try <a href="/samples/glowbrook/">Glowbrook</a> to walk a route and switch bridges. See <a href="/navigation/">navigation limits</a> and <a href="/bindings/unity-ai-navigation/">surface components</a>.':
             name==='Unity.AI.Navigation'?
@@ -297,7 +346,7 @@ export function bindingPages(page,index){
             ['UnityEngine.Animations','UnityEngine.Playables','UnityEngine.Timeline'].includes(name)?
             'Try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
             name==='UnityEngine'?
-            'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a> or <a href="#type-animator">animation controllers</a>.':
+            'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a>, <a href="#type-animator">animation controllers</a> or <a href="#type-camera">cameras</a>.':
             name==='UnityEngine.InputSystem'?
             'See <a href="/input/">input mapping</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':

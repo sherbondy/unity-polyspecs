@@ -1,6 +1,6 @@
 // The executable program can switch the supported material inputs locally.
 // Only the fixed passes compiled into this particular Lens can be selected.
-function polyMaterialOps(M,doc){
+function polyMaterialOps(M,doc,S){
     const shaders=new Map();
     const litProperties=new Set(['_Color','_BaseColor','_BaseMap','_MainTex','_Metallic','_Smoothness','_Glossiness',
         '_GlossMapScale','_BumpMap','_BumpScale','_MetallicGlossMap','_OcclusionMap','_OcclusionStrength',
@@ -10,6 +10,7 @@ function polyMaterialOps(M,doc){
             const value={$type:'Shader',name,lit,transparent,color:M.color(1,1,1,1),roughness:lit ? .5 : .7,
                 queue:transparent?3000:2000};
             value.schema=doc.materialSchemas?.[name];
+            value.queue=doc.shaderInfo?.[name]?.queue??value.queue;
             if(lit)value.values={'@_EmissionColor':M.color(0,0,0,1),'@_BumpScale':1,'@_OcclusionStrength':1,'@_Cutoff':.5};
             shaders.set(name,value);
         }
@@ -28,10 +29,76 @@ function polyMaterialOps(M,doc){
         m.noHighlights=on('_SPECULARHIGHLIGHTS_OFF');
         m.noEnvironment=on('_ENVIRONMENTREFLECTIONS_OFF')||on('_GLOSSYREFLECTIONS_OFF');
     }
+    function metadata(m,data){
+        const details=doc.shaderInfo?.[m.shader?.name];
+        m.tags=Object.assign(Object.create(null),data?.tags);
+        m.disabled=new Set((data?.disabled?Array.from(data.disabled):[]).map(s=>s.toLowerCase()));
+        m.instanced=!!data?.instanced;m.doubleSided=!!data?.doubleSided;
+        m.gi=data?.gi??details?.gi??0;
+    }
+    function query(type,name,x,args,propertyId){
+        const [a,b,c]=args;
+        const info=doc.shaderInfo?.[type==='Shader'?x?.name:x?.shader?.name];
+        const passes=info?.passes,rows=info?.props;
+        switch(name){
+            case 'get_passCount':return passes?.length??1;
+            case 'FindPass':return passes?.findIndex(p=>p.toLowerCase()===a?.toLowerCase())??-1;
+            case 'GetPassName':
+                if(passes?.[a]===undefined)throw S.exception('Invalid material pass index');
+                return passes[a];
+            case 'GetShaderPassEnabled':return +!x.disabled.has(a.toLowerCase());
+            case 'SetShaderPassEnabled':
+                if(b)x.disabled.delete(a.toLowerCase());else x.disabled.add(a.toLowerCase());
+                return null;
+            case 'get_doubleSidedGI':return +!!x.doubleSided;
+            case 'set_doubleSidedGI':x.doubleSided=!!a;return null;
+            case 'get_globalIlluminationFlags':return x.gi;
+            case 'set_globalIlluminationFlags':x.gi=a;return null;
+            case 'GetTag':{
+                const k=a.toLowerCase();
+                return x.tags[k]||info?.tags?.[k]||c||'';
+            }
+            case 'SetOverrideTag':
+                if(b)x.tags[a.toLowerCase()]=b;else delete x.tags[a.toLowerCase()];
+                return null;
+            case 'GetTexturePropertyNames':case 'GetTexturePropertyNameIDs':{
+                const entries=(info?.textures||[]).map(t=>name.endsWith('IDs')?propertyId(t):t);
+                if(!a)return entries;
+                a.length=0;
+                for(const value of entries)a.push(value);
+                return null;
+            }
+        }
+        if(type!=='Shader')return;
+        if(name==='get_renderQueue')return info?.queue??x.queue;
+        if(name==='GetPropertyCount')return rows?.length??0;
+        if(name==='FindPropertyIndex')return rows?.findIndex(r=>r[0]===a)??-1;
+        if(!name.startsWith('GetProperty'))return;
+        const p=rows?.[a];
+        if(!p)throw S.exception('Invalid shader property index');
+        switch(name){
+            case 'GetPropertyName':return p[0];
+            case 'GetPropertyNameId':return propertyId(p[0]);
+            case 'GetPropertyType':return p[1];
+            case 'GetPropertyFlags':return p[2];
+            case 'GetPropertyDescription':return p[3];
+            case 'GetPropertyDefaultFloatValue':if(p[1]===2||p[1]===3)return p[4];break;
+            case 'GetPropertyDefaultVectorValue':if(p[1]===0||p[1]===1)return M.q(p[4],p[5],p[6],p[7]);break;
+            case 'GetPropertyRangeLimits':if(p[1]===3)return M.v2(p[5],p[6]);break;
+            case 'GetPropertyTextureDimension':if(p[1]===4)return p[4];break;
+            case 'GetPropertyTextureDefaultName':if(p[1]===4)return p[5];break;
+        }
+        throw S.exception('Wrong shader property type for '+p[0]);
+    }
+    function disabled(m){
+        const name=doc.shaderInfo?.[m.shader.name]?.main;
+        return !!(name&&m.disabled.has(name));
+    }
     function init(m,x,id){
         const data=doc.materialDefaults?.[id];
         m.shader=x.$type==='Shader'?x:typeof x.shader==='object'?x.shader:
             shader(data?.shader||x.shader||(m.lit?'Universal Render Pipeline/Lit':'Unlit/Texture'),m.lit,m.transparent);
+        if(doc.shaderInfo)metadata(m,data||x);
         m.keywords=new Set(data?.keywords||x.keywords||[]);
         m.declared=x.declared||data?.properties;
         m.queue=x.queue??data?.queue??(m.transparent?3000:2000);
@@ -62,7 +129,9 @@ function polyMaterialOps(M,doc){
             case 'CopyPropertiesFromMaterial':
                 m.color=M.copy(a.color);m.uv=a.uv.slice();m.metallic=a.metallic;m.roughness=a.roughness;
                 m.texture=a.texture;m.queue=a.queue;m.customQueue=a.customQueue;
+                if(doc.shaderInfo)metadata(m,a);
                 m.keywords=new Set(a.keywords);m.values=Object.assign(Object.create(null),a.values);
+                for(const key in m.values)if(key.startsWith('$array:'))m.values[key]=m.values[key].map(M.copy);
                 break;
             case 'Lerp':{
                 const weight=M.clamp(t);
@@ -80,5 +149,5 @@ function polyMaterialOps(M,doc){
         if(m.lit)features(m);
         return true;
     }
-    return {init,edit,field,shader};
+    return {init,edit,field,shader,query,disabled};
 }

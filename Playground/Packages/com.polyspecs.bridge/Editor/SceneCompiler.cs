@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
             volume=volumes.FirstOrDefault();
             camera=Object.FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID)
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
-                .ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
+                .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
             assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live);
         }
         // XRI pools attach transforms while users select, release and switch
@@ -186,6 +186,19 @@ namespace PolySpecs.Editor
                 if(scripts.UsesFeedback)data["feedback"]=true;
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
+                if(scripts.RenderHooks)data["renderHooks"]=true;
+                if(scripts.PipelineHooks)data["pipelineHooks"]=true;
+                if(scripts.UsesCommands){
+                    data["commands"]=true;
+                    report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Pipeline attachments, indirect draws and multi-pass materials are unavailable.");
+                }
+                if(scripts.UsesTargets){
+                    data["hasDisplay"]=true;
+                    data["targets"]=TargetProfile();
+                    if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
+                }
+                if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels reads a completed explicit render target. Wait for a rendered frame after Camera.Render. Reading the headset view is unavailable. Limit synchronous readbacks on glasses.");
+                if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Check edge filtering, custom clipping on animated geometry and depth effects in Preview.");
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
                 if(scripts.UsesConstraints)data["constraints"]=true;
@@ -326,12 +339,13 @@ namespace PolySpecs.Editor
             if(Standalone&&(program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
                 bool switches=program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
-                if(switches||program.Contains("get_shader")||program.Contains("renderQueue")||
+                bool info=scripts.UsesShaderInfo;
+                if(info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
                     program.Contains("HasProperty")||program.Contains("IsKeywordEnabled")||
                     program.Contains("HasTexture")||program.Contains("HasColor")||program.Contains("HasFloat")||
                     program.Contains("HasVector")||program.Contains("HasInt")||program.Contains("\"Lerp\"")){
                     data["materialOps"]=true;
-                    assets.VariantInputs(data,switches);
+                    assets.VariantInputs(data,switches,info,program.Contains("\"Find\""));
                 }
             }
             ForwardLighting(nodes);
@@ -435,6 +449,8 @@ namespace PolySpecs.Editor
                 if(!selected||selected.gameObject!=go)
                     report.Error("PS001",path,"Place PolyScreen on the scene's active main camera. Check the MainCamera tag, target texture and camera depth.");
             }
+            if(Standalone&&go.TryGetComponent<PolyImagePass>(out var imagePass)&&imagePass.isActiveAndEnabled&&!templates.Contains(t))
+                CaptureImagePass(imagePass,path);
             if(go.TryGetComponent<Canvas>(out var canvas)&&canvas.isRootCanvas&&canvas.renderMode!=RenderMode.WorldSpace)
             {
                 var rt=Measured((RectTransform)t);
@@ -588,6 +604,8 @@ namespace PolySpecs.Editor
                     settings["target"]=assets.TextureId(cam.targetTexture);
                     data["hasDisplay"]=true;
                 }
+                CameraSettings(cam,settings);
+                CaptureCameraStack(cam,n,path);
                 SortDistance(cam,settings);
                 n["projection"]=settings;
             }
@@ -638,7 +656,7 @@ namespace PolySpecs.Editor
                 // Preserve authored button subclasses (including their own
                 // EventSystem overrides). The uGUI layer owns the base state.
                 var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
-                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyScreen||c is PolyIgnore||
+                if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyScreen||c is PolyImagePass||c is PolyIgnore||
                     c is UnityEngine.EventSystems.UIBehaviour&&!customButton||c is TMP_Text)continue;
                 var assembly=type.Assembly.GetName().Name;
                 if(assembly.StartsWith("Unity.RenderPipelines.")||assembly=="Unity.TextMeshPro")continue;
@@ -805,6 +823,7 @@ namespace PolySpecs.Editor
             if(o is PhysicsMaterial contact)return ContactMaterial(contact);
             if(o is PhysicsMaterial2D physicsMaterial)return ContactMaterial(physicsMaterial);
             if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
+            if(o is Shader shader&&Standalone)return new JObject{{"$shader",shader.name}};
             if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
             if(o is ScriptableObject asset&&Standalone)return ScriptableReference(asset,path);
             var go=o is Component c?c.gameObject:o as GameObject;

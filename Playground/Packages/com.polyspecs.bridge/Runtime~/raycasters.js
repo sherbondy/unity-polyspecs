@@ -84,7 +84,8 @@ function polyRaycasters(M,S,targets,opaque){
         if(display!==(data.displayIndex||0))return;
         const dimensions=cam?S.call('Camera','get_pixelRect',cam,[]):{
             width:S.screen.width,height:Math.round(S.screen.width/(S.doc.aspect||1.5))};
-        if(p.x<0||p.y<0||p.x>dimensions.width||p.y>dimensions.height)return;
+        const left=dimensions.x||0,bottom=dimensions.y||0;
+        if(p.x<left||p.y<bottom||p.x>left+dimensions.width||p.y>bottom+dimensions.height)return;
         const ray=space.ray(cam,p);
         const distance=view?(view.far-view.near)/Math.abs(ray.direction.z||1e-30):100;
         const push=(t,d,point,normal,dep=0,layer=0,sorting=0)=>{

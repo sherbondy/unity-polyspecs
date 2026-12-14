@@ -19,7 +19,7 @@ function polyPixels(M,S){
     }
     function destroy(t){
         if(!t||pool[t.id]!==t)return;
-        used-=t.bytes;t.$dead=true;t.data=null;t.encoded=null;delete pool[t.id];
+        used-=t.bytes;t.$dead=true;t.data=null;t.encoded=null;t.snapshot=null;delete pool[t.id];
         if(S.adapter.upload)S.adapter.upload(t,null);
     }
     function index(z,n,wrap){
@@ -55,14 +55,16 @@ function polyPixels(M,S){
         if(name==='get_format')return t.format??4;
         if(!t.data)throw S.exception('Pixel access requires a readable runtime-created Texture2D');
         const [a,b,c,d,e,f]=args;
+        if(name==='ReadPixels')return S.targets.read(t,a,b,c);
         if(name==='Apply'){
-            if(S.adapter.upload){
+            if(S.adapter.upload||S.doc.targets){
                 let rgba=t.data;
                 if(t.float){
                     rgba=t.encoded||(t.encoded=new Uint8Array(t.data.length));
                     for(let i=0;i<rgba.length;i++)rgba[i]=Math.round(clamp(t.data[i])*255);
                 }
-                S.adapter.upload(t,rgba);
+                if(S.doc.targets)t.snapshot=rgba.slice();
+                S.adapter.upload?.(t,rgba);
             }
             if(b){t.data=null;t.encoded=null}
             return;

@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.22.0.zip",
-  "sha256": "4ff40fd5bba0ba8cb6a659d8e66735869bd382aadbeb2c4728adf9608c0cae10",
-  "bytes": 6274918,
+  "file": "polyspecs-arcade-0.23.0.zip",
+  "sha256": "22a4339c9df4f7eb8432be505300c7380b62cf3dc3e7b2faf27925c1bb4ee0aa",
+  "bytes": 6616171,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.22.0",
+      "version": "0.23.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.22.0",
+      "version": "0.23.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.22.0",
+      "version": "0.23.0",
       "source": "Embedded"
     }
   ],
@@ -129,6 +129,14 @@
       "scene": "Glowbrook",
       "objects": 90,
       "methods": 39,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Field Notes",
+      "objects": 125,
+      "methods": 36,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

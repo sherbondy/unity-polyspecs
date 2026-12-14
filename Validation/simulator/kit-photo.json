@@ -1,0 +1,27 @@
+{
+  "label": "kit-photo",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "8be2954012a07214c2cd4985ba48e77bcf8682523e6ed6729c15eecfe8353ce1",
+  "scriptSha256": "4311f5b61ff53e5c2dd09700c6ce0b0ea722fb8f9c9d3b7abc2bbb232883e2ab",
+  "packageBytes": 696228,
+  "signatureVerified": true,
+  "meshCount": 66,
+  "triangles": 21248,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 125,
+  "scripts": 12,
+  "methods": 36,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Field Notes ready | 125 objects | 52 meshes | 36 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 125 objects",
+    "Field Notes | ray, poke, zoom out, three distinct captures and reset PASS"
+  ]
+}

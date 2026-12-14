@@ -285,10 +285,19 @@ namespace PolySpecs.Editor
             var cache=linearMask?linearMasks:textureCache;
             if(cache.TryGetValue(t,out string key))return key;
             if(t is RenderTexture rt){
+                if(rt.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D||rt.volumeDepth!=1||rt.enableRandomWrite)
+                    report.Error("PS184",rt.name,"Use a 2D color RenderTexture without random writes. Arrays, cube faces and volume attachments need adaptation.");
+                else if(rt.width>1024||rt.height>1024||rt.useMipMap||rt.antiAliasing!=1||rt.bindTextureMS||
+                        rt.format!=RenderTextureFormat.ARGB32&&rt.format!=RenderTextureFormat.Default&&rt.format!=RenderTextureFormat.BGRA32)
+                    report.Warn("PS178",rt.name,"Lens color targets have one mip level, 8-bit channels and a maximum edge of 1024. Verify size and sampling in Preview.");
                 key="rt"+textureCache.Count;
                 textureCache.Add(rt,key);
                 textureInfo[key]=new JObject{{"name",rt.name},{"target",true},{"width",rt.width},{"height",rt.height},
-                    {"sourceWidth",rt.width},{"sourceHeight",rt.height},{"filter",(int)rt.filterMode},{"wrap",(int)rt.wrapMode}};
+                    {"sourceWidth",rt.width},{"sourceHeight",rt.height},{"filter",(int)rt.filterMode},{"wrap",(int)rt.wrapMode},
+                    {"depth",rt.depth},{"format",(int)rt.format},{"sRGB",rt.sRGB},{"graphicsFormat",(int)rt.graphicsFormat},
+                    {"depthStencilFormat",(int)rt.depthStencilFormat},{"dimension",(int)rt.dimension},{"volumeDepth",rt.volumeDepth},
+                    {"useMipMap",rt.useMipMap},{"autoGenerateMips",rt.autoGenerateMips},{"antiAliasing",rt.antiAliasing},
+                    {"useDynamicScale",rt.useDynamicScale},{"bindTextureMS",rt.bindTextureMS},{"enableRandomWrite",rt.enableRandomWrite}};
                 return key;
             }
             float factor=Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));

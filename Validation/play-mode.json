@@ -43,6 +43,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.FieldNotesChecks.FocusAndPhotograph",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.FixedChecks.InlineStorageUtf8SortingAndViewAliasing",
       "result": "Passed"
     },

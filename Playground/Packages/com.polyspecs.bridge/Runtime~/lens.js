@@ -201,6 +201,28 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             assignTexture(item,t.id,asset);
         entry.waiting.clear();
     }
+    function releaseTarget(id){
+        delete textures[id];display?.release(id);
+    }
+    function readTexture(source){
+        const id=source?.id;
+        if(!id||source.$dead)return null;
+        let asset;
+        if(source.target){
+            if(!display||!source.created||!world?.doc.textureInfo?.[id]?.target)return null;
+            asset=display.target(world.doc,id);
+        }else{
+            if(!world?.doc.textures?.[id])return null;
+            asset=textures[id]?.asset;
+            if(!asset&&!textures[id])decodeAtlas(world.doc,id);
+        }
+        if(!asset||source.width*source.height>1048576)return null;
+        const frozen=ProceduralTextureProvider.createFromTexture(asset);
+        if(frozen.getWidth()!==source.width||frozen.getHeight()!==source.height)return null;
+        const rgba=new Uint8Array(source.width*source.height*4);
+        frozen.control.getPixels(0,0,source.width,source.height,rgba);
+        return rgba;
+    }
     function assignTexture(item,id,asset){
         if(isNull(item.visual)||isNull(item.mat))return;
         if(item.tex===id)item.mat.mainPass.baseTex=asset;
@@ -239,15 +261,18 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         pass[key]=white;
         if(!id)return;
         if(id.startsWith('movie')&&tracks[id]){pass[key]=tracks[id];return}
-        if(id.startsWith(':rt:'))return;
-        if(display&&doc.textureInfo?.[id]?.target){pass[key]=display.target(doc,id);return}
-        const dynamic=id.startsWith(':pixels:');
-        const info=dynamic?world?.pixels?.pool[id]:doc.textureInfo&&doc.textureInfo[id];
+        const dynamic=id.startsWith(':pixels:'),meta=doc.textureInfo?.[id];
+        const info=dynamic?world?.pixels?.pool[id]:meta?.target?world?.visual.texture(id)||meta:meta;
         if(info&&pass.samplers&&pass.samplers[key]){
             const sampler=pass.samplers[key];
             sampler.wrap=info.wrap===0?WrapMode.Repeat:info.wrap===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
             sampler.filtering=info.filter===0?FilteringMode.Nearest:FilteringMode.Bilinear;
         }
+        if(display&&info?.target){
+            if(!info.$dead)pass[key]=textures[id]?.asset||display.target(doc,id)||white;
+            return;
+        }
+        if(id.startsWith(':rt:'))return;
         const t=textures[id]||(dynamic?(textures[id]={waiting:new Set()}):decodeAtlas(doc,id));
         if(t.asset)pass[key]=t.asset;
         else t.waiting.add(item);
@@ -404,8 +429,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const pass=item.pass||(item.pass=item.mat.mainPass);
         if(custom)panelShader(state,item,n,n.sprite,buffer?.maps,display?.backdrop(),swap);
         else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
-        if(swap||item.tex!==part.texture){
-            item.tex=part.texture;
+        const revision=part.texture&&doc.textureInfo?.[part.texture]?.target?state.visual.texture(part.texture)?.revision||0:0;
+        if(swap||item.tex!==part.texture||revision!==(item.textureRevision||0)){
+            item.tex=part.texture;item.textureRevision=revision;
             if(variant!=='flat')texture(doc,part.texture,item);
         }
         if(variant==='highlight'||variant==='fingers')highlights(item,part,pass,swap);
@@ -509,7 +535,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         return true;
     }
     const noPlanes=[];
-    function clipGraphic(doc,item,part,planes){
+    function clipGraphic(doc,item,part,planes,volume=false){
         if(!planes&&!part.picture){
             if(item.clip){
                 item.visual.mesh=(item.dynamic||geometry(doc,part.mesh,part.uv)).getMesh();
@@ -523,13 +549,17 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6))
             return old.visible;
         const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
-        const clipped=planes.length?polyClipMesh(source,planes):source;
+        if(volume&&changed&&source.tangent){
+            source.vertices=skinVertices(source);
+            source.stride=12;
+        }
+        const clipped=planes.length?polyClipMesh(source,planes,volume):source;
         const info=item.clip={source,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
             builder:old&&old.source.stride===source.stride?old.builder:null,visible:!!clipped?.indices.length};
         if(!info.visible)return false;
         if(!info.builder){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
-            if(source.stride===12)layout.push({name:'color',components:4});
+            if(source.stride===12)layout.push({name:volume?'tangent':'color',components:4});
             info.builder=new MeshBuilder(layout);
         }
         const b=info.builder;
@@ -540,6 +570,27 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(!b.isValid()){info.visible=false;return false}
         b.updateMesh();item.visual.mesh=b.getMesh();
         return true;
+    }
+    function cameraSlices(doc,n,e){
+        const pool=e.slices||(e.slices=[]);
+        let index=0;
+        for(const section of e.cuts||[]){
+            for(let j=0;j<n.parts.length;j++){
+                const item=e.visuals[j],part=n.parts[j];
+                if(!item?.visual.enabled||!part.mesh)continue;
+                let patch=pool[index++];
+                if(!patch){
+                    const obj=child(e.obj,'Camera slice');
+                    patch={obj,visual:obj.createComponent('Component.RenderMeshVisual')};
+                    pool.push(patch);
+                }
+                patch.obj.layer=section.layer;
+                patch.visual.mainMaterial=item.mat;
+                patch.visual.setRenderOrder(item.visual.getRenderOrder());
+                patch.obj.enabled=clipGraphic(doc,patch,part,section.planes,true);
+            }
+        }
+        for(;index<pool.length;index++)pool[index].obj.enabled=false;
     }
     function drawOrder(n){return n.drawOrder??(n.order+(n.ui?1000000:n.sortLayer*65536))}
     function surfaceOrder(item,n,part,changed,pass){
@@ -747,7 +798,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             applySurface(state,item,part,part.picture?.stride===12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             if(draw){
                 if(visible)editableSurface(state,item,draw);
-                item.visual.enabled=visible;
+                item.visual.enabled=visible&&!part.passDisabled;
                 surfaceOrder(item,n,part,order,i);
             }
             if(state.spriteMasks)stencil(item,n);
@@ -780,7 +831,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             }else if(n.stencil){
                 const ready=!!textures[part.texture]?.asset&&!!n.stencilWrite;
                 if(changed(item.last,8,visible&&ready))item.visual.enabled=visible&&ready;
-            }else if(vis)item.visual.enabled=visible;
+            }else if(vis||item.passDisabled!==part.passDisabled){
+                item.passDisabled=part.passDisabled;
+                item.visual.enabled=visible&&!part.passDisabled;
+            }
             const tint=part.displayColor||part.color;
             if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
@@ -842,7 +896,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const entry=ensure(world,world.map[id]);
         return entry?entry.obj:null;
     }
-    let warmup=null;
+    let warmup=null,previousDrawCount=0;
     function sync(state){
         if(display)display.update(state);
         if(state.visibility)state.visibility.prepare();
@@ -877,6 +931,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
                     .multiplyDirection(new vec3(0,0,1))));
             if(display)display.assign(n,e);
             update(e,n,true,state.doc,state,back);
+            if(e.cuts?.length||e.slices)cameraSlices(state.doc,n,e);
             if(e.reflect)(reflections||(reflections=[])).push(e);
             if(n.tilemap&&n.kind==='Tilemaps.TilemapRenderer'){
                 const m=n.tilemap;
@@ -900,6 +955,20 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
                 }
                 batches(e,state.doc,n,n.visible&&n.fx.items.length?state.particles.geometry(n,axisX,axisY):null);
             }
+        }
+        if(state.commands){
+            const draws=state.commands.draws;
+            for(const n of draws){
+                const e=entries[n.id]||create(n,state.doc);
+                if(display)display.assign(n,e);
+                update(e,n,true,state.doc,state,null);
+                if(e.cuts?.length||e.slices)cameraSlices(state.doc,n,e);
+            }
+            for(let i=draws.length;i<previousDrawCount;i++){
+                const old=entries[-1000000-i];
+                if(old){old.obj.enabled=false;old.last[0]=false}
+            }
+            previousDrawCount=draws.length;
         }
         if(warmup&&!warmup())warmup=null;
         // A reflected sprite needs its bones mirrored about the sprite
@@ -944,7 +1013,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(world?.physics?.world3D)world.physics.world3D.close();
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
-        entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);
+        entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);previousDrawCount=0;
         display=lightPass=forward=null;
         stage=child(null,'PolySpecs • '+doc.name);
         const canStencil=(doc.spriteMasks||doc.canvasMasks)&&Camera.depthStencilRenderTargetSupported();
@@ -971,7 +1040,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             doc,!!display,(id,done)=>decodeAtlas(doc,id,done),id=>!!textures[id]):null;
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
+        world=polyScene(doc,program,{layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');

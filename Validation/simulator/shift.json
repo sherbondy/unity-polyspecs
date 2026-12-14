@@ -1,0 +1,32 @@
+{
+  "label": "shift",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shift",
+  "packageSha256": "bf0a73eb985c6fcf61626a8dc6f6faa8e9a6a848e6dbab9d425eae2d03df6e95",
+  "scriptSha256": "6390dcdc4e326948f7b3d70c2df372c4d866cc847c1f563040b66d8670678843",
+  "packageBytes": 484819,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [
+    "PS153",
+    "PS178",
+    "PS179",
+    "PS180"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 1 meshes | 6 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Shift | 252 pixels, 7 boundary blends, two physical gates, frustum and orthographic offset PASS",
+    "60 frames | 6 objects"
+  ]
+}

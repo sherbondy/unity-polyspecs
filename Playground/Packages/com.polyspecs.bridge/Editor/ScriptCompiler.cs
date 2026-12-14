@@ -18,7 +18,8 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly string[] Hooks = {
-            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
+            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnPreCull","OnPreRender","OnWillRenderObject","OnPostRender",
+            "OnRenderImage","OnBecameVisible","OnBecameInvisible","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
             "OnParticleSystemStopped","OnParticleCollision","OnParticleUpdateJobScheduled","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
@@ -74,6 +75,13 @@ namespace PolySpecs.Editor
         internal bool UsesAnimator {get;private set;}
         internal bool UsesPixels {get;private set;}
         internal bool UsesVideo {get;private set;}
+        internal bool UsesTargets {get;private set;}
+        internal bool UsesCommands {get;private set;}
+        internal bool PipelineHooks {get;private set;}
+        internal bool UsesShaderInfo {get;private set;}
+        internal bool TargetReadback {get;private set;}
+        internal bool RenderHooks {get;private set;}
+        internal bool CameraHints {get;private set;}
         internal bool UsesInput {get;private set;}
         internal bool UsesTouches {get;private set;}
         internal readonly JObject initializers=new JObject();
@@ -148,6 +156,9 @@ namespace PolySpecs.Editor
                     if(hooks[m.Name]==null){
                         hooks[m.Name]=Id(m);
                         if(m.Name=="OnGUI")UsesIMGUI=true;
+                        if(m.Name=="OnPreCull"||m.Name=="OnPreRender"||m.Name=="OnWillRenderObject"||
+                           m.Name=="OnPostRender"||m.Name=="OnRenderImage"||m.Name=="OnBecameVisible"||m.Name=="OnBecameInvisible")
+                            UsesValues=UsesTargets=RenderHooks=true;
                     }
             AfterDeserialize(t,hooks);
             if(typeof(UnityEngine.Tilemaps.TileBase).IsAssignableFrom(t)){
@@ -597,6 +608,8 @@ namespace PolySpecs.Editor
                         var callee=(MethodBase)v;
                         int count=callee.GetParameters().Length;
                         FactoryCall(il,index,callee);
+                        if(callee.DeclaringType==typeof(RenderTexture)&&callee.IsConstructor&&
+                            !FixedSurface(il,index,callee,targets))ReviewTargets=true;
                         if(callee.DeclaringType==typeof(GameObject)&&callee.Name=="CreatePrimitive")
                             PrimitiveCall(index>0?il[index-1]:null,targets.Contains(i.offset));
                         if(callee.DeclaringType==typeof(Resources)&&callee.Name=="GetBuiltinResource"){
@@ -684,7 +697,39 @@ namespace PolySpecs.Editor
             if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&name=="get_persistentDataPath")
                 StorageCall(m);
             if(type=="Texture2D"&&!(m.IsStatic&&name.StartsWith("get_",StringComparison.Ordinal)))UsesPixels=true;
-            if(type=="RenderTexture"||type.StartsWith("Video.",StringComparison.Ordinal))UsesVideo=true;
+            if(type=="Renderer"&&name=="get_isVisible")UsesValues=UsesTargets=true;
+            if(type=="Shader"&&(name.StartsWith("GetProperty",StringComparison.Ordinal)||name=="FindPropertyIndex"||
+                name=="get_renderQueue"||name=="get_passCount")||type=="Material"&&(name.Contains("Pass")||
+                name.Contains("passCount")||name.Contains("Tag")||name.Contains("TextureProperty")||
+                name.Contains("enableInstancing")||name.Contains("doubleSidedGI")||name.Contains("globalIlluminationFlags")))
+                UsesShaderInfo=true;
+            if(type=="Rendering.RenderPipelineManager")PipelineHooks=RenderHooks=true;
+            if(type=="Rendering.CommandBufferPool"||type=="Rendering.RenderPipelineManager"||type=="Rendering.ScriptableRenderContext"||
+                type=="Rendering.CommandBuffer"||type=="Rendering.RenderTargetIdentifier"||type=="RenderParams"||
+                type=="Graphics"&&(name=="ExecuteCommandBuffer"||name.StartsWith("Draw",StringComparison.Ordinal)||name=="RenderMesh"||name=="RenderMeshInstanced")||
+                type=="Camera"&&(name.Contains("CommandBuffer")||name=="get_commandBufferCount")||
+                type=="Material"&&name=="SetPass"){
+                UsesCommands=UsesTargets=UsesValues=true;
+                if(type=="Camera")RenderHooks=true;
+                if(name.StartsWith("Draw",StringComparison.Ordinal)||name=="RenderMesh"||name=="RenderMeshInstanced")UsesMeshes=true;
+            }
+            if((type=="Material"||type=="MaterialPropertyBlock"||type=="Shader")&&name.Contains("Matrix"))UsesValues=true;
+            if(type=="GeometryUtility"||type=="Camera"&&(name.EndsWith("Matrix",StringComparison.Ordinal)||
+                name=="CalculateFrustumCorners"||name=="CalculateProjectionMatrixFromPhysicalProperties"))UsesValues=true;
+            if(type.StartsWith("Video.",StringComparison.Ordinal))UsesVideo=true;
+            if(type=="RenderTexture"||type=="RenderTextureDescriptor"||type=="GL"||type=="Graphics"||
+                type=="Camera"&&(name=="Render"||name=="set_targetTexture"||name=="get_activeTexture")||
+                type=="Texture2D"&&name=="ReadPixels")UsesTargets=true;
+            if(type=="Texture2D"&&name=="ReadPixels")TargetReadback=true;
+            if(type=="Camera"&&name=="Render"||type=="RenderTextureDescriptor"||
+                type=="Rendering.CommandBuffer"&&name=="GetTemporaryRT"||
+                type=="RenderTexture"&&(name=="GetTemporary"||name.StartsWith("set_",StringComparison.Ordinal)&&name!="set_active")||
+                type=="Texture"&&(name=="set_width"||name=="set_height"||name=="set_dimension"))ReviewTargets=true;
+            if(type=="Camera"&&(name=="set_renderingPath"||name=="set_depthTextureMode"||name=="set_useOcclusionCulling"||
+                name.StartsWith("set_stereo",StringComparison.Ordinal)||name.StartsWith("set_allow",StringComparison.Ordinal)||
+                name=="set_projectionMatrix"||name=="set_rect"||name=="set_pixelRect"||name=="set_cullingMatrix"||
+                name=="set_lensShift"||name=="set_targetDisplay"||name.StartsWith("set_layerCull",StringComparison.Ordinal)))CameraHints=true;
+            if(type=="GL"&&name=="GetGPUProjectionMatrix")UsesValues=true;
             if(type=="CharacterController"||type=="ControllerColliderHit"||
                 type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(CharacterController))
                 UsesCharacters=true;
@@ -825,6 +870,34 @@ namespace PolySpecs.Editor
                 if((type=="GUI"||type=="GUILayout")&&(name=="TextField"||name=="TextArea"))UsesGUIText=true;
                 if(type=="GUI"&&name=="DrawTexture"&&pars.Length>5)throw new NotSupportedException("Use DrawTexture without material borders.");
             }
+            if(type=="Rendering.RenderTargetIdentifier"&&pars.Length>0&&pars[0].ParameterType==typeof(RenderBuffer))
+                throw new NotSupportedException("Use a texture, name or ID for the render target.");
+            if(type=="Rendering.CommandBuffer"&&(
+                name=="SetRenderTarget"&&pars.Length!=1||
+                name=="ClearRenderTarget"&&pars.Any(p=>p.ParameterType.IsArray)||
+                name=="SetGlobalTexture"&&pars.Length!=2||name=="CopyTexture"&&pars.Length!=2||
+                (name=="BeginSample"||name=="EndSample")&&pars[0].ParameterType!=typeof(string)||
+                name=="GetTemporaryRT"&&pars.Any(p=>p.ParameterType.Namespace=="UnityEngine.Experimental.Rendering")))
+                throw new NotSupportedException("Use one 2D render target, managed arrays and RenderTextureFormat. Buffer slices, attachments and custom graphics formats need adaptation.");
+            if(type=="Shader"&&name.Contains("Keyword")&&pars[0].ParameterType!=typeof(string))
+                throw new NotSupportedException("Use a named global shader keyword.");
+            if(type=="Graphics"&&name=="RenderMeshInstanced"&&(!m.IsGenericMethod||m.GetGenericArguments()[0]!=typeof(Matrix4x4)||
+                !pars[3].ParameterType.IsArray&&pars[3].ParameterType!=typeof(List<Matrix4x4>)))
+                throw new NotSupportedException("Use a managed list or array of Matrix4x4 transforms for RenderMeshInstanced.");
+            if(type=="Graphics"&&(
+                name=="Blit"&&(pars.Length<2||pars[1].ParameterType!=typeof(RenderTexture)||pars.Length!=2&&
+                    !(pars.Length==4&&pars[2].ParameterType==typeof(Vector2))&&
+                    !((pars.Length==3||pars.Length==4)&&pars[2].ParameterType==typeof(Material)))||
+                name=="SetRenderTarget"&&(pars.Length!=1||pars[0].ParameterType!=typeof(RenderTexture))||
+                name=="CopyTexture"&&pars.Length!=2))
+                throw new NotSupportedException("Use one RenderTexture, a whole-texture copy or a Blit with optional scale and offset. Use PolyImagePass for one screen composite. Slices and explicit render buffers need adaptation.");
+            if((type=="RenderTexture"&&(ctor||name=="GetTemporary")||type=="RenderTextureDescriptor"&&ctor)&&
+                pars.Length>=3&&pars[2].ParameterType.Namespace=="UnityEngine.Experimental.Rendering")
+                throw new NotSupportedException("Use the RenderTextureFormat overload or pass an explicit descriptor.");
+            if(type=="GL"&&name=="Clear"&&(pars.Length<3||pars[2].ParameterType!=typeof(Color)))
+                throw new NotSupportedException("Use GL.Clear with a single color.");
+            if(type=="Shader"&&name.Contains("Global")&&name.EndsWith("Texture",StringComparison.Ordinal)&&pars.Length>2)
+                throw new NotSupportedException("Use the whole texture for scene globals.");
             if(type=="Texture2D"&&ctor&&pars.Length>2&&(pars[2].ParameterType!=typeof(TextureFormat)||
                pars.Length>3&&pars[3].ParameterType!=typeof(bool)))
                 throw new NotSupportedException("Use an uncompressed TextureFormat and a boolean mipChain setting.");
@@ -852,6 +925,8 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use an array of Vector3 positions for line updates.");
             if((type=="System.Exception"||type=="UnityException")&&name==".ctor"&&pars.Length>1)
                 throw new NotSupportedException("Use Exception() or Exception(message) without an inner exception.");
+            if(type=="Material"&&name==".ctor"&&pars.Length==1&&pars[0].ParameterType==typeof(Material))
+                UsesShaderInfo=true;
             if(type=="Material"&&name==".ctor"&&(pars.Length!=1||pars[0].ParameterType!=typeof(Material)&&pars[0].ParameterType!=typeof(Shader)))
                 throw new NotSupportedException("Construct a material from a material asset or supported Shader.Find result.");
             if(type=="Material"&&(name=="EnableKeyword"||name=="DisableKeyword"||name=="IsKeywordEnabled")&&

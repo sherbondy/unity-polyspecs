@@ -12,6 +12,12 @@ For a large project, [scan Unity API usage](Usage.md) before you choose the firs
 4. Open **Tools / PolySpecs / Build and Preview**. Start with **Standalone game**. Turn on **Include build scenes** for scene transitions. Turn off **Include audio clips** to reproduce the silent trials below.
 5. Select **Analyze**. Expand the first error to find its source. Check [diagnostics](/diagnostics/) and [Unity bindings](/bindings/). Rerun after each fix. An unreachable implementation, an unassigned object and a missing binding need different fixes.
 
+### Compare cameras
+
+The [camera trials](Cameras.md) use the original [Robodash](https://github.com/Unity-Technologies/2d-gamedemo-robodash) camera and canvas scripts and the [Gamekit3D](https://github.com/Unity-Technologies/Gamekit3D) mirror component. Test scenes supply a small color chart, a separate overlay material and a reflective plane. The seven source files are unchanged. Only their camera behavior is covered.
+
+Resize a feed and look at the outermost pixel. Then put a colored cube partway through the plane of a mirror. Confirm the reflection flips horizontally and that the portion below the plane disappears. Compare the [resize test](/reports/mosaic.json) and the [mirror test](/reports/looking.json).
+
 ### Capture effects
 
 With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Rebuild after changing these dependencies.

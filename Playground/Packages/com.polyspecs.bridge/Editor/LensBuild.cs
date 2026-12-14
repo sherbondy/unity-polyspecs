@@ -582,7 +582,7 @@ namespace PolySpecs.Editor
             ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),
                 Directory.EnumerateFiles(assets,"*.mat").Concat(Directory.EnumerateFiles(assets,"*.screenTexture"))
                     .Select(path=>File.ReadLines(path).FirstOrDefault()));
-            foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","bindings.js","engine.js","lens.js"})
+            foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","cameras.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
             if(scene?.data["materialOps"]!=null)js.AppendLine(Source("materialOps.js"));
             if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
@@ -647,7 +647,10 @@ namespace PolySpecs.Editor
             if(live||scene?.data["morphs"]!=null)js.AppendLine(Source("morphs.js"));
             if(scene?.data["affordances"]!=null)js.AppendLine(Source("affordances.js"));
             if(live||scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
+            if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
+            if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null)
+                js.AppendLine(Source("renderTargets.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
             if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));
             if(scene?.data["particleApi"]!=null)js.AppendLine(Source("particleApi.js"));
@@ -677,7 +680,7 @@ namespace PolySpecs.Editor
             if(scene?.data["choices"]!=null)js.AppendLine(Source("choices.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
-            if(live||scene?.data["clip"]!=null)js.AppendLine(Source("clipping.js"));
+            if(live||scene?.data["clip"]!=null||scene?.data["targets"]!=null)js.AppendLine(Source("clipping.js"));
             if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("textInput.js")).AppendLine(Source("keyboard.js"));
             if(scene?.data["guids"]!=null)js.AppendLine(Source("guids.js"));

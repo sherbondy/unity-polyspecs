@@ -1,0 +1,29 @@
+{
+  "label": "pipeline",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pipeline",
+  "packageSha256": "9141a5e933dfbb82aba51c1993c496dfb19b2eb2baf5845ae5dddce542fc33f0",
+  "scriptSha256": "adb7d40b5814678cb16b7e50b53cad6eebcdac06e6787af03bc5925f4e40a290",
+  "packageBytes": 435194,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS182",
+    "PS178"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 8 methods | NDK",
+    "Pipeline | 15 pipeline values, peak 0 PASS",
+    "60 frames | 3 objects"
+  ]
+}

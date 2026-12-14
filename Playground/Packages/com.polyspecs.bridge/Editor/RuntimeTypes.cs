@@ -17,7 +17,7 @@ namespace PolySpecs.Editor
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
-            "MeshFilter","MeshRenderer","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "MeshFilter","MeshRenderer","Camera","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer",
@@ -45,6 +45,30 @@ namespace PolySpecs.Editor
                 requestedPrimitives.Add((PrimitiveType)raw);
             }
             else variablePrimitive=true;
+        }
+
+        // Prove small, fixed color surfaces directly from the IL. A branch
+        // into the argument list, a descriptor or any dynamic dimension needs
+        // the general target warning. The runtime budget still applies.
+        internal bool ReviewTargets {get;private set;}
+        static bool FixedSurface(List<Instruction> il,int index,MethodBase callee,HashSet<int> targets)
+        {
+            var parameters=callee.GetParameters();
+            int n=parameters.Length;
+            if(n<3||n>5||index<n||parameters[2].ParameterType!=typeof(int)||
+               n>3&&parameters[3].ParameterType!=typeof(RenderTextureFormat)||
+               n>4&&parameters[4].ParameterType!=typeof(RenderTextureReadWrite))return false;
+            var raw=new int[n];
+            for(int j=0;j<n;j++){
+                var value=il[index-n+j];
+                if(targets.Contains(il[index-n+j+1].offset)||!value.code.StartsWith("ldc.i4",StringComparison.Ordinal))return false;
+                raw[j]=value.operand!=null?Convert.ToInt32(value.operand):
+                    value.code=="ldc.i4.m1"?-1:value.code[value.code.Length-1]-'0';
+            }
+            return raw[0]>0&&raw[0]<=1024&&raw[1]>0&&raw[1]<=1024&&
+                (raw[2]==0||raw[2]==16||raw[2]==24||raw[2]==32)&&
+                (n==3||raw[3]==(int)RenderTextureFormat.ARGB32||raw[3]==(int)RenderTextureFormat.Default)&&
+                (n<5||raw[4]>=0&&raw[4]<=2);
         }
 
         bool copies;
@@ -80,6 +104,7 @@ namespace PolySpecs.Editor
                 if(key=="MeshFilter"||key=="MeshRenderer")UsesMeshes=true;
                 if(key=="CharacterController")UsesCharacters=true;
                 if(key=="LineRenderer")UsesLines=true;
+                if(key=="Camera")UsesTargets=true;
                 if(key=="Animator")UsesAnimator=true;
                 if(key=="AI.NavMeshAgent"||key=="AI.NavMeshObstacle")RequireNavMesh();
                 if(key=="CustomCollider2D")UsesShapes2D=true;

@@ -140,7 +140,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download fourteen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download fifteen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -153,6 +153,7 @@ export function catalogPages(page,index,kit){
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='field-notes'?'<p><a href="/cameras/#play-field-notes">Try the viewfinder</a> and inspect the live texture. The <a href="/reports/kit-photo.json">Simulator test</a> checks the three stills, hover, press, zoom and reset.</p>':'')+
             (s.slug==='glowbrook'?'<p><a href="/navigation/#play-glowbrook">Play the exported game</a> and turn on the walkable surface overlay. The <a href="/reports/kit-brook.json">Simulator run</a> tests a blocked path and a complete round using ray and poke input.</p>':'')+
             (s.slug==='pocket-rail'?'<p><a href="/playables/#drive-pocket-rail">Drive the exported train</a> and inspect both blend weights. The <a href="/reports/rail-play.json">Simulator replay</a> uses a pinch, a direct poke and a final reset.</p>':'')+
             (s.slug==='sky-dial'?'<p><a href="/toolkit/#play-sky-dial">Play the exported scene</a> in this browser or review the <a href="/reports/sky-trace.json">two-pointer Simulator replay</a>.</p>':'')+
@@ -218,7 +219,7 @@ export function validation(){
         ['Built-in geometry','6 primitives','<a href="/reports/primitive.json">66 Unity values</a> for the dynamic case. The <a href="/reports/kit-pulse.json">two-cube guide</a> used one mesh and 12 triangles.'],
         ['PICO mesh generator','12 renderers','<a href="/reports/workshop.json">4,116 indices and 8,400 geometry values</a> for the original runtime generator. The full PICO app remains unverified.'],
         ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift, Dusk Rally, Glasswing and Sky Dial in a separate Unity project from the three released tarballs. All seven signed packages passed verification and ran for 60 frames in Lens Studio.'],
-        ['Starter project','14 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+        ['Starter project','15 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
@@ -226,6 +227,8 @@ export function validation(){
         ['Particle geometry','3,456 coordinates','<a href="/effects/#compare-billboard-corners">288 billboard pairs</a> across six settings. A separate <a href="/reports/confetti.json">mesh comparison</a> includes 432 contact values and ring lifetimes.'],
         ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.'],
         ['XRI vignette','72 frames','<a href="/reports/comfort.json">Controller values and native mesh readback</a> during a pause, two overlapping requests and a reversal.'],
+        ['<a href="/cameras/">Cameras and textures</a>','11 signed trials','<a href="/reports/optics.json">3,249 camera values</a>, <a href="/reports/targets.json">601 target values</a>, <a href="/reports/stack.json">30 stack samples</a> and <a href="/reports/batch.json">50 draw samples</a>.'],
+        ['<a href="/samples/field-notes/">Field Notes</a>','3 distinct portraits and reset','<a href="/reports/kit-photo.json">Ray, poke, focus and texture release</a>'],
         ['<a href="/samples/glowbrook/">Glowbrook</a>','4 crossings and reset','<a href="/reports/kit-brook.json">Ray, press, walk, bridge swap and reset</a> from an installed sample package.'],
         ['<a href="/navigation/">Navigation</a>','5,863 movement frames','<a href="/reports/navigation-motion.json">25 walks</a>, 12 automatic link cases, <a href="/reports/nav.json">898 query and path values</a>, <a href="/reports/crossing.json">two agents and a moving gate</a>.'],
         ['Runtime baking','282 comparisons','<a href="/reports/bake.json">Rebuild a broken bridge</a> and <a href="/reports/sources.json">collect renderers, colliders and modifiers</a>.'],

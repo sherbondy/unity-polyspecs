@@ -1,0 +1,28 @@
+{
+  "label": "optics",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.optics",
+  "packageSha256": "ade5e3d733c1ccab687ccc23b297b37248e12ae0fa153788ee8dd653c824e95f",
+  "scriptSha256": "898299f4764183cb9853476d5025388d3f47a6ff6bb4b9750aa03c5cbb6ad90d",
+  "packageBytes": 434662,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [
+    "PS180"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 10 methods | NDK",
+    "Optics | 3249 camera values, peak 0.0004999999999881766 PASS",
+    "60 frames | 3 objects"
+  ]
+}

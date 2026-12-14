@@ -91,6 +91,22 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ReviewRenderTargets(1536,768,False,False,\"PS178\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ReviewRenderTargets(512,512,False,True,\"PS184\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ReviewRenderTargets(512,512,True,False,\"PS178\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ReviewRenderTargets(640,360,False,False,null)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,False,True,True,False,\"PS316\")",
       "result": "Passed"
     },

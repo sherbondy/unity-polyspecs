@@ -72,16 +72,17 @@ function polyClipping(M,S,local){
 
 // Sutherland-Hodgman clipping per source triangle preserves sliced borders,
 // packed sprite UVs and the original winding. Never mutate a shared mesh.
-function polyClipMesh(mesh,planes){
+function polyClipMesh(mesh,planes,volume=false){
+    const step=volume?4:3;
     const stride=mesh.stride||8;
     const vertices=[],indices=[],read=i=>mesh.vertices.slice(i*stride,i*stride+stride);
     for(let t=0;t<mesh.indices.length;t+=3){
         let polygon=[read(mesh.indices[t]),read(mesh.indices[t+1]),read(mesh.indices[t+2])];
-        for(let j=0;polygon.length>=3&&j<planes.length;j+=3){
-            const a=planes[j],b=planes[j+1],c=planes[j+2],next=[];
-            let last=polygon[polygon.length-1],d=a*last[0]+b*last[1]+c;
+        for(let j=0;polygon.length>=3&&j<planes.length;j+=step){
+            const a=planes[j],b=planes[j+1],z=volume?planes[j+2]:0,c=planes[j+step-1],next=[];
+            let last=polygon[polygon.length-1],d=a*last[0]+b*last[1]+z*last[2]+c;
             for(const point of polygon){
-                const h=a*point[0]+b*point[1]+c;
+                const h=a*point[0]+b*point[1]+z*point[2]+c;
                 if((d>0&&h<0)||(d<0&&h>0)){
                     const f=d/(d-h),p=[];
                     for(let i=0;i<stride;i++)p.push(last[i]+(point[i]-last[i])*f);

@@ -313,9 +313,10 @@ function polyProcedural(M,S){
         if(!m.batches)m.batches=m.parts.map(part=>batch(m,part));
         blank(n);
         const slots=n.slots||n.parts;
-        for(let i=0;i<Math.max(slots.length,m.parts.length);i++){
+        const single=n.selectedSubmesh!==undefined;
+        for(let i=0;i<(single?1:Math.max(slots.length,m.parts.length));i++){
             const surface=slots[Math.min(i,slots.length-1)];
-            const parts=m.batches[Math.min(i,m.parts.length-1)];
+            const parts=m.batches[single?n.selectedSubmesh:Math.min(i,m.parts.length-1)];
             if(surface)for(const data of parts)result.push({mesh:m,part:surface,data});
         }
         return result;

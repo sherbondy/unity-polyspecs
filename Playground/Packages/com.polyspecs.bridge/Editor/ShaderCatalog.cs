@@ -1,0 +1,82 @@
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class AssetCompiler
+    {
+        static readonly string[] ShaderTags={
+            "RenderType","Queue","RenderPipeline","PreviewType","IgnoreProjector","DisableBatching",
+            "CanUseSpriteAtlas","ForceNoShadowCasting","PerformanceChecks","UniversalMaterialType"
+        };
+
+        static JObject MaterialTags(Material material)
+        {
+            var tags=new JObject();
+            foreach(var key in ShaderTags){
+                string value=material.GetTag(key,false,"");
+                if(!string.IsNullOrEmpty(value))tags[key.ToLowerInvariant()]=value;
+            }
+            return tags;
+        }
+
+        // Snapshot the selected platform's shader metadata, independently
+        // from the single Lens surface that can actually be drawn.
+        static void IncludeShaderInfo(JObject catalog,Shader shader)
+        {
+            if(!shader||catalog[shader.name]!=null)return;
+            var properties=new JArray();
+            for(int i=0;i<shader.GetPropertyCount();i++){
+                var kind=shader.GetPropertyType(i);
+                var row=new JArray(shader.GetPropertyName(i),(int)kind,(int)shader.GetPropertyFlags(i),
+                    shader.GetPropertyDescription(i));
+                switch(kind){
+                    case ShaderPropertyType.Range:
+                        var limits=shader.GetPropertyRangeLimits(i);
+                        row.Add(shader.GetPropertyDefaultFloatValue(i));row.Add(limits.x);row.Add(limits.y);
+                        break;
+                    case ShaderPropertyType.Float:
+                        row.Add(shader.GetPropertyDefaultFloatValue(i));
+                        break;
+                    case ShaderPropertyType.Color:
+                    case ShaderPropertyType.Vector:
+                        var value=shader.GetPropertyDefaultVectorValue(i);
+                        row.Add(value.x);row.Add(value.y);row.Add(value.z);row.Add(value.w);
+                        break;
+                    case ShaderPropertyType.Texture:
+                        row.Add((int)shader.GetPropertyTextureDimension(i));
+                        row.Add(shader.GetPropertyTextureDefaultName(i));break;
+                }
+                properties.Add(row);
+            }
+            var preview=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
+            try{
+                var passes=new JArray();
+                for(int i=0;i<preview.passCount;i++)passes.Add(preview.GetPassName(i));
+                var lightMode=preview.passCount==0?"":shader.FindPassTagValue(0,new ShaderTagId("LightMode")).name;
+                catalog[shader.name]=new JObject{
+                    {"main",string.IsNullOrEmpty(lightMode)?"srpdefaultunlit":lightMode.ToLowerInvariant()},
+                    {"queue",shader.renderQueue},{"passes",passes},{"tags",MaterialTags(preview)},
+                    {"textures",new JArray(preview.GetTexturePropertyNames())},{"props",properties},
+                    {"gi",(int)preview.globalIlluminationFlags}
+                };
+            }finally{UnityEngine.Object.DestroyImmediate(preview);}
+        }
+        static void IncludeMaterialInfo(JObject entry,Material material)
+        {
+            entry["tags"]=MaterialTags(material);
+            if(material.enableInstancing)entry["instanced"]=true;
+            if(material.doubleSidedGI)entry["doubleSided"]=true;
+            entry["gi"]=(int)material.globalIlluminationFlags;
+            var disabled=new JArray();
+            for(int i=0;i<material.passCount;i++){
+                string pass=material.GetPassName(i);
+                if(!string.IsNullOrEmpty(pass)&&!material.GetShaderPassEnabled(pass))disabled.Add(pass);
+            }
+            foreach(string key in new[]{"SRPDefaultUnlit","UniversalForward","UniversalForwardOnly","Universal2D"})
+                if(!material.GetShaderPassEnabled(key))disabled.Add(key);
+            if(disabled.Count>0)entry["disabled"]=disabled;
+        }
+    }
+}

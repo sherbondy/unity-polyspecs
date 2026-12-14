@@ -1,12 +1,14 @@
 # PolySpecs Arcade
 
-Open fourteen editable sample scenes in one Unity 6 project. The project already includes the three PolySpecs packages in its Packages folder. Unity Package Manager fetches Unity dependencies on the first launch. You need a network connection for that step.
+Open fifteen editable sample scenes in one Unity 6 project. The project already includes the three PolySpecs packages in its Packages folder. Unity Package Manager fetches Unity dependencies on the first launch. You need a network connection for that step.
 
 1. Extract the ZIP into a new local directory. Use **Unity Hub / Add project from disk** and select **PolySpecsArcade**, the folder containing Assets, Packages and ProjectSettings.
 2. Open it with Unity **6000.2.6f2**. Allow package resolution and shader import to finish. If prompted, enable the Input System and restart.
 3. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Enter Play Mode. Choose **Tools / PolySpecs / XR / Hands Simulator**, enable the right hand and drag to aim. Pinch a planet, move it to a ring and release.
 4. Stop Play Mode. Open **Tools / PolySpecs / Build and Preview**. Install Node.js 22.12+ and Lens Studio 5.25.2 on macOS for the tested export workflow. Analyze the scene, build an SPK and open the generated **Project/PolySpecs.esproj** in Lens Studio.
 5. Run the SPECS simulator. Validate the scene before moving to a physical device. Keep all Play to Lens output private.
+
+Open [Field Notes](https://polyspecs.dev/cameras/) to try a second camera. Choose a bird in the viewfinder, wait for focus and press Shutter. Photograph all three birds. Check that the album stays still as the camera moves, then press Again to release the photos.
 
 Open [Glowbrook](https://polyspecs.dev/navigation/) to try pathfinding. Aim at a firefly to preview a route. Visit 1 and 2, swap bridges and visit 3. Return to 2, swap back and go Home. A partial path leaves the frog in place and shows a hint.
 

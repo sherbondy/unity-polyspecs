@@ -153,6 +153,8 @@ The [line test](/reports/lines.json) exercises seven strips. The automated compa
 
 ## Stage and camera
 
+For a monitor, a mirror or a stack of URP cameras, see [Cameras and textures](Cameras.md). The [Field Notes](Cameras.md#play-field-notes) example shows what changes when a second camera writes to a texture.
+
 Author in Unity’s left-handed world coordinates. Leave a single perspective camera tagged MainCamera. A PolyVolume determines the conversion to centimeters, initial placement and follow behavior. Check the near plane and comfort at two different head distances. An orthographic game without a PolyVolume uses the [spatial panel](Panels.md). Check the projection separately for an orthographic camera inside a volume. Stacked cameras, a second spectator view and platform system windows need separate designs.
 
 ## Animation

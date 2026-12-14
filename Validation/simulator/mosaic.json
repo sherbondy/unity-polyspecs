@@ -1,0 +1,29 @@
+{
+  "label": "mosaic",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.mosaic",
+  "packageSha256": "63c12df78cf814a82c8d8e4dab15c2e97d83a9c11bad979456bfe48e9f32fc1d",
+  "scriptSha256": "d9fa0e775e08e0023d40c2cbb8a6e03376dd195a3903866f9daf1b68f821e43c",
+  "packageBytes": 545936,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 5,
+  "methods": 19,
+  "diagnostics": [
+    "PS178"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 1 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Mosaic | six source components, resize, crop, point sampling and overlays PASS",
+    "60 frames | 8 objects"
+  ]
+}

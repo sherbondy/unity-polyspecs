@@ -10,13 +10,15 @@ namespace PolySpecs.Editor
     {
         // Keep disabled textures out of static builds. A C# program that
         // switches shader variants can turn a previously unused map on.
-        internal void VariantInputs(JObject doc,bool change)
+        internal void VariantInputs(JObject doc,bool change,bool info,bool lookup)
         {
             var defaults=new JObject();
             var schemas=new JObject();
+            var catalog=info?new JObject():null;
             void Include(Shader shader)
             {
                 if(!shader||schemas[shader.name]!=null)return;
+                if(info)IncludeShaderInfo(catalog,shader);
                 var schema=new JObject();
                 for(int i=0;i<shader.GetPropertyCount();i++){
                     var key=shader.GetPropertyName(i);
@@ -40,6 +42,7 @@ namespace PolySpecs.Editor
                 var shader=m.shader.name;
                 Include(m.shader);
                 var entry=new JObject{{"shader",shader},{"queue",m.renderQueue},{"keywords",new JArray(m.shaderKeywords)}};
+                if(info)IncludeMaterialInfo(entry,m);
                 defaults[pair.Value.ToString()]=entry;
                 if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit")continue;
                 var values=new JObject();
@@ -63,6 +66,12 @@ namespace PolySpecs.Editor
                         values["@"+name]=m.GetFloat(name);
                 }
             }
+            if(info&&lookup){
+                foreach(string name in new[]{"Standard","Unlit/Color","Unlit/Texture","Unlit/Transparent",
+                    "Unlit/Transparent Cutout","UI/Default","Sprites/Default","Universal Render Pipeline/Unlit",
+                    "Universal Render Pipeline/Lit","Universal Render Pipeline/Simple Lit"})Include(Shader.Find(name));
+            }
+            if(info)doc["shaderInfo"]=catalog;
             if(schemas.Count>0)doc["materialSchemas"]=schemas;
             if(defaults.Count>0)doc["materialDefaults"]=defaults;
             if(change){forward=true;mapped=true;normalMapped=true;transparentLit=true;}

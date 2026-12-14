@@ -71,6 +71,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.particleJobs)S.particleJobs=polyParticleJobs(M,S);
     if(doc.numerics)S.numerics=polyNumerics(M,S);
     if(typeof polyCollections==='function')S.collections=polyCollections(M,S);
+    S.cameras=polyCameras(M,S);
     if(typeof polyValues==='function')S.values=polyValues(M,S);
     if(typeof polyCurves==='function')S.curves=polyCurves(M,S);
     if(typeof polyParticles==='function'&&doc.particles)S.particles=polyParticles(M,S);
@@ -164,6 +165,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
+        if(type==='RenderParams'||type==='Rendering.RenderTargetIdentifier')return {$type:type,$struct:true};
+        if(type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
@@ -252,6 +255,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$buffer)return S.buffers.dispose(x);
@@ -260,7 +264,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns)||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Rendering.CommandBuffer')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
@@ -291,6 +295,8 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyMorphs!=='undefined'&&doc.morphs)S.morphs=polyMorphs(M,S);
     if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
     if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
+    if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay))S.targets=polyRenderTargets(M,S);
+    if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
     if(typeof polyVideo!=='undefined'&&doc.video)S.video=polyVideo(M,S);
     if(typeof polyLayout!=='undefined'&&doc.layout)S.layout=polyLayout(M,S);
     if(typeof polyParticleApi!=='undefined'&&doc.particleApi)S.particleApi=polyParticleApi(M,S);
@@ -432,6 +438,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(value.$physicsMaterial!==undefined)return materials3D[value.$physicsMaterial];
         if(value.$physicsMaterial2D!==undefined)return materials2D[value.$physicsMaterial2D];
+        if(value.$shader)return S.visual.referenceShader(value.$shader);
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
@@ -681,8 +688,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.tiles)S.tiles.attach(n,raw.tiles);
         if(raw.camera){
             const camera=attach(n,'Camera');
-            n.projection=Object.assign({aspect:doc.aspect||1.5,fov:doc.fov||40,ortho:!!doc.ortho,size:doc.ortho||5,
-                near:.3,far:1000,mask:-1,clear:[0,0,0,0]},raw.projection);
+            S.cameras.init(n,raw.projection);
             camera.$enabled=n.projection.enabled!==false;
         }
         if(raw.screenCanvas)screens.add(n);
@@ -789,6 +795,7 @@ function polyScene(doc,program,adapter={},native=null) {
         });
         if(n.player&&S.actions?.players)S.actions.players.hydrate(n,remap);
         if(n.cameraRig)S.cinema.hydrate(n,remap);
+        if(n.universal)S.cameras.hydrate(n,remap);
         if(n.fx&&!n.fx.graph)S.particles.contacts?.hydrate(n,remap);
         if(n.constraints)S.constraints.hydrate(n,remap);
         if(n.ikManager||n.ikSolver)S.ik.hydrate(n,remap);
@@ -1231,6 +1238,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function tick(dt) {
         if(adapter.layoutOnly||paused||!Number.isFinite(dt)||dt<0)return;
+        if(S.commands)S.commands.begin();
         budget=workLimit;
         time.frameCount++;
         if(S.scenes)S.scenes.tick();
@@ -1320,6 +1328,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
+        if(S.doc.renderHooks)S.targets.finishFrame();
         resume('end');
         flushDestroyed();
         input.down=input.up=false;

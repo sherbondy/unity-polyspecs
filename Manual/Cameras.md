@@ -1,0 +1,146 @@
+# Cameras and textures
+
+Show another view of the game inside a monitor, mirror or photo album. Keep the camera that draws the game screen separate from the one that supplies its image. Both cameras see Unity objects. These APIs cannot capture the wearer’s surroundings.
+
+## Play Field Notes
+
+Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a portrait. Watch the live camera return to the forest while the picture stays still. Capture all three birds, then choose **Again**.
+
+**Watch test run** plays the ray and fingertip sequence used in Lens Studio. **Pause** holds a view so you can inspect it. The browser runs the exported C# methods and meshes with an unlit canvas renderer and HTML controls. The [signed Lens test](/reports/kit-photo.json) uses the real Lens render surface. The color pixel count excludes the main display, depth, staging copies and temporary projection buffers.
+
+## Follow a frame
+
+1. Open [Field Notes](/samples/field-notes/) in the [Arcade starter](Arcade.md). Select **Main Camera**. Its orthographic view and [PolyScreen](/api/polyscreen/) define the square game panel.
+2. Expand **Field Notes** and select **Viewfinder**. The camera is initially disabled. In Play Mode the sample gives it a 640 × 360 color texture and enables it. Its culling mask includes only layer 28, the forest and birds. The main camera excludes that layer.
+3. Select **Journal / Live**. Its [RawImage](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html) displays the texture. Select a bird and compare the camera’s orthographic size with the value under the browser demo. It moves from 3.375 to 1.42.
+4. Press **Shutter**. [FieldNotes.Shoot](/api/fieldnotes/#Shoot) blits the completed frame into a separate 256 × 144 texture. The live texture keeps changing. A second reference to it would change every photo too.
+5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**, select **Analyze**, build a standalone SPK and open the generated project in Lens Studio. Repeat the sequence in **Simulator**. Test the same SPK on glasses before judging frame time or target size.
+
+![Unity Play Mode. The finch fills the frame and Shutter is available.](../docs/public/images/field-close-1.png)
+
+![Unity Play Mode. The three stills stay fixed as the live view widens.](../docs/public/images/field-album.png)
+
+## Add a live monitor
+
+Create an additional camera. Give it a culling mask that excludes its monitor, then turn off **Enabled**. Put a Raw Image on a world-space Canvas or on an existing game screen. Add this component to a separate active GameObject. Assign the camera and Raw Image in the Inspector.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class GameMonitor : MonoBehaviour
+{
+    public Camera feed;
+    public RawImage display;
+    RenderTexture live;
+
+    void OnEnable()
+    {
+        live = new RenderTexture(640, 360, 16, RenderTextureFormat.ARGB32);
+        live.Create();
+        feed.targetTexture = live;
+        feed.aspect = 16f / 9f;
+        display.texture = live;
+        feed.enabled = true;
+    }
+
+    void OnDisable()
+    {
+        feed.enabled = false;
+        feed.targetTexture = null;
+        display.texture = null;
+        live.Release();
+        Destroy(live);
+    }
+}
+```
+
+This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](/reports/aperture.json) compares two feeds with different projection, layer and update settings.
+
+## Put a control over an object
+
+Project the subject using the **feed** camera. `WorldToViewportPoint` returns a bottom-left origin. For a centered child of the monitor with centered anchors and pivot, subtract the center and multiply by the monitor size.
+
+```csharp
+Vector3 uv = feed.WorldToViewportPoint(bird.position);
+bool onScreen = uv.z > 0 && uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1;
+marker.gameObject.SetActive(onScreen);
+if (onScreen)
+{
+    Vector2 size = display.rectTransform.rect.size;
+    marker.anchoredPosition = new Vector2(
+        (uv.x - 0.5f) * size.x,
+        (uv.y - 0.5f) * size.y);
+}
+```
+
+Here `marker` is the button’s RectTransform. This assumes a full-image UV rectangle. For a cropped feed, first undo the crop with the Raw Image’s UV rectangle. Disable **Raycast Target** on decorative graphics. See [Poke and Unity UI](UI.md) for pointer enter, press, exit and tracking loss.
+
+## Budget a render target
+
+| Resource | Working limit | Advice |
+| --- | --- | --- |
+| Game color target | One 2D color surface, up to 1,024 pixels per edge | An oversized requested descriptor can keep its logical dimensions while Lens downsizes the surface. Keep both edges at or below the limit for readback. |
+| Allocated game targets | 4,194,304 color pixels per scene runtime | Count simultaneously created textures, including temporaries. Four 1,024 × 1,024 surfaces fill the pool. Explicitly release unused textures. |
+| Active views | Eight, counting base, overlays, target cameras and custom draw destinations | Reuse a view or disable a feed. Extra internal screen resolve passes also cost GPU time. |
+| Precision | RGBA8 color and one sampled mip | HDR, MSAA, stencil, depth format and sRGB settings can differ from Unity. Shader format queries do not imply a matching attachment. |
+| Readback | A completed, explicit game color target | `ReadPixels` and copies may wait for GPU work and transfer a full texture. Avoid continuous CPU readback. |
+| Signed Lens | 25,000,000 bytes, including scripts and bundled assets | Runtime render targets consume memory after launch. Lowering their resolution does not remove an oversized source asset from the SPK. |
+
+Field Notes starts with 230,400 color pixels. Its three prints add 110,592 pixels. Together they need about 1.3 MiB of raw RGBA8 color storage before depth, copies and other overhead. Reset returns the count to 230,400. See [Package and sign](Build.md) for the separate artifact limit.
+
+## Stack URP cameras
+
+Use a Base camera on an orthographic game screen or explicit render texture. Set the second camera’s **Render Type** to **Overlay**, assign a separate culling mask, then add it to the Base camera’s **Stack**. Keep the views centered.
+
+- Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
+- The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
+- [The stack trial](/reports/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
+- Check [URP camera data](/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. Renderer features, deferred attachments and URP post-processing need separate adaptations.
+
+## Projection, reflection and cropping
+
+The [Camera bindings](/bindings/unityengine/#type-camera) group screen conversions, matrices, physical lenses and output settings. Use [WorldToViewportPoint](/bindings/unityengine/#type-camera--WorldToViewportPoint) to place a marker and [ViewportPointToRay](/bindings/unityengine/#type-camera--ViewportPointToRay) to undo that mapping. Camera queries operate in Unity units. The wearer’s head controls the final spatial view.
+
+For a shifted frustum the bridge renders an enclosing symmetric view and samples its window. A reversed view can flip horizontally. Edge filtering can differ by a pixel. Custom oblique planes can cut static MeshRenderer triangles. Skinned, morphed, procedural and transparent geometry need an individual check. Avoid shear and overlapping off-axis passes on the same target.
+
+The [mirror check](/reports/looking.json) runs the Gamekit3D mirror component against a small color chart. It checks the reflected matrices, a mesh crossing the clip plane and texture cleanup. The [physical lens check](/reports/shift.json) compares Fill, Overscan, a custom perspective frustum and an offset orthographic projection.
+
+## Draw meshes from C#
+
+Use [Graphics](/bindings/unityengine/#type-graphics) for a one-frame draw. Supply a readable triangle mesh and a supported material. An instance list can use a start offset. For repeatable groups, record a [CommandBuffer](/bindings/unityengine-rendering/#type-rendering-commandbuffer), attach it to a camera, then remove and release it when the owner disables.
+
+- The bridge replays draws using shared geometry and transient renderers. It accepts up to 1,023 submissions per frame. Each instance still incurs work. This count is independent of the number of GameObjects.
+- Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](/reports/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
+- [RenderPipelineManager](/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](/reports/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
+- Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Timing inside an individual Unity render stage, native GPU instancing, compute buffers, indirect drawing and multiple render targets are outside this path.
+
+## Map one image pass
+
+An ordinary Unity shader can have several named passes. [Material](/bindings/unityengine/#type-material) and [Shader](/bindings/unityengine/#type-shader) can inspect the exported pass names, tags and property metadata. The Lens draws its mapped surface. Reading the source pass count does not load or execute Unity shader code.
+
+For a script that combines two textures in `OnRenderImage`, put [PolyImagePass](/api/polyimagepass/) on the main orthographic game camera. Assign the shader used with `Graphics.Blit`. Enter the exact property names for **Background** and **Overlay**. Leave Background empty to sample the incoming game image. Leave Overlay empty for a single source. Use straight alpha for the foreground. Pick **Stretch**, **Match Width**, **Match Height** or **Cover**. Check the result at an odd width.
+
+The [Robodash check](/reports/mosaic.json) runs six original camera and UI components. Its test scene supplies an explicit texture mapping. This checks composition and resizing independently of the rest of the game.
+
+## Remaining camera gaps
+
+The [usage explorer](Usage.md) found 68 camera names. The compiler recognizes 65 of them. An entry covers specific overloads and may have platform limits. These three calls need a different approach.
+
+| Call | How to adapt |
+| --- | --- |
+| `Camera.RenderToCubemap` | Bake a static environment in Unity. The 2D target path cannot render a cubemap or convert it to an equirectangular texture. |
+| `Camera.RenderWithShader` | Give the affected renderers supported materials. For a foreground over a background, map an explicit two-texture pass. |
+| `Camera.TryGetCullingParameters` | For bounds queries, use `GeometryUtility.CalculateFrustumPlanes` and `TestPlanesAABB`. Scriptable render pipeline culling results and draw lists are unavailable. |
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| A monitor turns black or shows itself | The feed must exclude the monitor’s layer. Assign the target before enabling the camera. |
+| A photo changes after capture | Allocate a separate destination, blit once and restore `RenderTexture.active`. Wait for a completed draw. |
+| Positions agree but an edge is soft | Check filter mode, actual target resolution and physical gate fit. Compare the unshifted result first. |
+| A draw persists or disappears too early | Check which camera owns the buffer, its event, the first material pass, and whether the draw was for one frame. |
+| Analyze reports PS178–PS184 | See [Build diagnostics](/diagnostics/#PS178) for allocation, readback, projection, command and stack checks. |
+
+For exact results see the [camera values](/reports/optics.json), [target values](/reports/targets.json), [recorded commands](/reports/commands.json) and [shader metadata](/reports/paletteinfo.json). The hardware still needs a separate test of response time, depth and sustained load.

@@ -266,6 +266,31 @@ namespace PolySpecs.Checks.Editor
             }
         }
 
+        [TestCase(640,360,false,false,null)]
+        [TestCase(1536,768,false,false,"PS178")]
+        [TestCase(512,512,true,false,"PS178")]
+        [TestCase(512,512,false,true,"PS184")]
+        public void ReviewRenderTargets(int width,int height,bool mip,bool randomWrite,string issue)
+        {
+            var root=new GameObject("View",typeof(Camera));
+            var target=new RenderTexture(width,height,16,RenderTextureFormat.ARGB32){
+                name="Review surface",useMipMap=mip,enableRandomWrite=randomWrite
+            };
+            try{
+                root.GetComponent<Camera>().targetTexture=target;
+                var report=LensBuild.Analyze(new BuildOptions{includeAudio=false,warningsAsErrors=true});
+                var found=report.issues.Where(i=>i.path==target.name&&(i.code=="PS178"||i.code=="PS184")).Select(i=>i.code);
+                if(issue==null)Assert.IsEmpty(found,report.ToJson());
+                else{
+                    CollectionAssert.Contains(found,issue,report.ToJson());
+                    Assert.IsTrue(report.Failed);
+                }
+            }finally{
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
         [TestCase("",false)]
         [TestCase("OnClick",true)]
         public void DistinguishesAnUnusedEventSlotFromABrokenReceiver(string name,bool broken)

@@ -133,7 +133,8 @@ function local(controls,input,report){
     const items=all('.bound-type').map(el=>{
         const type=el.dataset.type;
         return {el,details:el.querySelector('details'),sub:all('.call-group',el),name:key(qualified(type)+' '+typeLabel(type)),
-            rows:all('.call-row',el).map(row=>({row,text:key([row.dataset.calls,row.querySelector('.call-label').textContent,row.dataset.swatch,row.dataset.family].join(' '))}))};
+            rows:all('.call-row',el).map(row=>({row,text:key([row.dataset.calls,row.querySelector('.call-label').textContent,row.dataset.swatch,row.dataset.family,
+                row.closest('.call-group')?.querySelector('summary span')?.textContent].join(' '))}))};
     });
     const toggle=controls.querySelector('[data-disclose]'),il=controls.querySelector('[data-il]');
     const open=()=>buckets.every(g=>g.hidden||g.open)&&items.every(i=>i.el.hidden||i.details.open)&&subgroups.every(g=>g.hidden||g.open);

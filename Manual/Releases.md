@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.23.0 · Cameras and Field Notes
+
+**When upgrading**, install the three matching packages and re-export your scenes. Review **PS178–PS184** for color formats, deferred camera draws, custom projections and stack limits. A game using a render texture can use more memory even when its signed package stays small.
+
+- [Play Field Notes](Cameras.md#play-field-notes). Aim, zoom and capture a still from a second Unity camera. The new Arcade scene combines uGUI, tracked pokes, pinches and a live album.
+- [Set up a monitor](Cameras.md#add-a-live-monitor) or [stack URP cameras](Cameras.md#stack-urp-cameras). The bridge can query physical gates, convert points and rays, reflect a view and crop an off-axis image.
+- [Record draws](Cameras.md#draw-meshes-from-c) with shared geometry, property blocks and camera callbacks. [Map an image pass](Cameras.md#map-one-image-pass) when combining two game textures.
+- Drill into [Camera](/bindings/unityengine/#type-camera), [Material](/bindings/unityengine/#type-material) and [CommandBuffer](/bindings/unityengine-rendering/#type-rendering-commandbuffer) by task. Member names link to the Unity reference where it provides a page.
+- [Review the limits](Cameras.md#remaining-camera-gaps). The checks include eleven signed Simulator trials and seven unchanged upstream scripts. Validation of these new features on physical glasses remains open.
+
 ## 0.22.0 · Navigation and Glowbrook
 
 **When upgrading**, install matching packages and rebuild your Lenses. The bridge now declares the built-in Unity AI module. Keep AI Navigation installed if your own project uses its package components. Check **PS176** for missing surfaces and **PS177** for a runtime build without native modules.

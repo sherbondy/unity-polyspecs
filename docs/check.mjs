@@ -83,6 +83,10 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/cameras/index.html').includes('data-field-notes'));
+assert(get('/cameras/index.html').includes('/assets/fieldnotes.js'));
+assert(get('/bindings/unityengine/index.html').includes('Projection and clipping'));
+assert(get('/bindings/unityengine-rendering/index.html').includes('Render targets and copies'));
 assert(get('/navigation/index.html').includes('data-brook'));
 assert(get('/navigation/index.html').includes('/assets/brook.js'));
 assert(get('/navigation/index.html').includes('id="play-glowbrook"'));
@@ -263,6 +267,15 @@ for(const [name,marker] of [
     ['crossing','two agents, moving gate, carved detour and open route PASS'],
     ['islands','custom link, Timeline, roaming and surface reactivation PASS'],
     ['kit-brook','four crossings, three fireflies, home and reset PASS'],
+    ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
+    ['optics','3249 camera values, peak'],['targets','601 target values, peak'],
+    ['commands','76 command values, peak'],['paletteinfo','210 paletteinfo values, peak'],
+    ['pipeline','15 pipeline values, peak'],['batch','50 pixels, ten draws, instances, property blocks and removal PASS'],
+    ['stack','30 pixels, overlay order, disable, depth, clear and restore PASS'],
+    ['aperture','175 pixel samples, two targets, depth, layers and perspective'],
+    ['shift','two physical gates, frustum and orthographic offset PASS'],
+    ['mosaic','six source components, resize, crop, point sampling and overlays PASS'],
+    ['looking','mirror matrices, five color samples, mesh cut and release PASS'],
     ['rail-play','pinch, poke, five parcels, win and reset PASS'],['kit-rail','pinch, poke, five parcels, win and reset PASS'],
     ['sky-trace','three links and restart PASS'],['kit-sky','three links and restart PASS'],
     ['views','630 binding comparisons PASS'],['paint','120 bars, 4 shapes, 6 paints, 150 frames PASS'],
@@ -565,7 +578,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','brook','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','brook','photo','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

@@ -2,7 +2,6 @@
 // while playing. The deterministic portable clock covers headless tests.
 function polyVideo(M,S){
     const players=new Set(),textures=new Map(),outputs=new Map();
-    let serial=0;
     function attach(n,data){
         const c=n.video=S.attach(n,'Video.VideoPlayer');
         c.$enabled=data.enabled;
@@ -108,19 +107,8 @@ function polyVideo(M,S){
             }
         }
     }
-    function render(name,x,a,b,d){
-        if(name==='.ctor'){
-            const t={$type:'RenderTexture',id:':rt:'+(++serial),width:a,height:b,depth:d,name:'RenderTexture',target:true,created:false};
-            textures.set(t.id,t);return t;
-        }
-        if(name==='Create')return +(x.created=x.width>0&&x.height>0);
-        if(name==='IsCreated')return +!!x.created;
-        if(name==='Release'){outputs.delete(x.id);x.created=false;return}
-        throw Error('RenderTexture.'+name);
-    }
     function call(type,name,x,args){
         const [a,b,d]=args;
-        if(type==='RenderTexture')return render(name,x,a,b,d);
         switch(name){
             case 'Prepare':return prepare(x);
             case 'Play':return play(x);

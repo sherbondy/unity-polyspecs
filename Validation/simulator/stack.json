@@ -1,0 +1,29 @@
+{
+  "label": "stack",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.stack",
+  "packageSha256": "cfea5b51a36814d4b4645d7fac3fe26726e26347aecf85d982881b35556039dc",
+  "scriptSha256": "b2ddb2dcdcae897df1e33035884afc2848627a712c3fd0ceb4974f4ec4074d75",
+  "packageBytes": 458592,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 10,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS183"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 10 objects | 1 meshes | 4 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Stack | 30 pixels, overlay order, disable, depth, clear and restore PASS",
+    "60 frames | 10 objects"
+  ]
+}

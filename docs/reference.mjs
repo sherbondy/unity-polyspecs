@@ -18,6 +18,8 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    FieldNotes:'Photograph three animated birds using a second game camera. A RawImage shows the live texture and three smaller surfaces hold the prints.',
+    FieldSubject:'Follow one bird on the viewfinder. A uGUI Button accepts a pinch or direct touch and previews the name on hover.',
     Glowbrook:'Guide a frog across three baked islands. The game registers one floor and two wide navigation links. Only one link accepts new crossings at a time.',
     GlowStop:'The bridge between one world-space uGUI Button and a location on the pond. Its index selects the matching landing and hover preview.',
     PocketRail:'Steer a train between two authored clips with a shared normalized time. A Unity UI press changes the blend, so the train keeps moving forward as it switches lines.',

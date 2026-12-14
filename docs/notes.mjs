@@ -640,3 +640,46 @@ describe('Flight',{
     links:'Score as a float for the ProgressBar.value binding.',
     status:'Current instruction displayed in the hint label.'
 });
+
+describe('FieldSubject',{
+    journal:'Game receiving focus or preview requests.',
+    key:'The button that owns click, ray and poke feedback.',
+    frame:'Bracket position relative to the center of the live monitor.',
+    index:'Index of the bird and its matching print slot, starting at zero.',
+    Choose:'Select this bird and start the zoom.',
+    OnPointerEnter:'Preview the subject name while aiming.',
+    OnPointerExit:'Restore the hint if this subject still owns the preview.'
+});
+describe('FieldNotes',{
+    viewfinder:'Orthographic game camera on the dedicated scenery layer.',
+    monitor:'The RawImage bound to the live 640 by 360 texture.',
+    prints:'One RawImage per subject, enabled only after that photo is taken.',
+    birds:'Animated subjects in album order. The parent transform marks a fixed camera center.',
+    subjects:'Hover and selection components for the three focus brackets.',
+    reticle:'Focus corners visible in the close view.',
+    shutter:'Button enabled after the close view has had time to render.',
+    wide:'Return to the wide view without saving a portrait.',
+    reset:'Clear all three slots and return to the initial view.',
+    prompt:'Current instruction or previewed bird name.',
+    score:'Number of completed portraits out of three.',
+    resetLabel:'Changes to Again on completion.',
+    flash:'Fades over the viewfinder after each capture.',
+    focus:'Current subject index or −1 for the wide view.',
+    hover:'Previewed subject index or −1 when no bracket has focus.',
+    count:'Number of populated album slots.',
+    ready:'True when the shutter can capture a settled view.',
+    complete:'True after the third unique portrait until Restart.',
+    Restart:'Release print textures, reset the score and show all subjects.',
+    Preview:'Show the name of an uncaptured bird in the wide view.',
+    Leave:'Clear the given preview if it is still current.',
+    Focus:'Start easing toward an uncaptured subject by zero-based index.',
+    ZoomOut:'Cancel focus and ease back to the wide view.',
+    Shoot:'Copy a completed viewfinder frame into the selected slot, then zoom out.'
+});
+
+describe('Sampling',{
+    Cover:'Fill the screen. Crop the longer dimension while keeping the image proportions.',
+    MatchHeight:'Keep the full height and center the horizontal crop.',
+    MatchWidth:'Keep the full width and center the vertical crop.',
+    Stretch:'Show the entire source. Different source and destination aspects can distort the result.'
+});

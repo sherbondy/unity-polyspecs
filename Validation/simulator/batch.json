@@ -1,0 +1,30 @@
+{
+  "label": "batch",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.batch",
+  "packageSha256": "1ac0b97f66555756b0c2b38f5fa69a80a2de3c49b264f3d4a034a094a8488659",
+  "scriptSha256": "5888107a0e28363079e9ed22004b22e025370ff0bff121a4c05879d88a9571dc",
+  "packageBytes": 518671,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS182",
+    "PS178"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 4 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Batch | 50 pixels, ten draws, instances, property blocks and removal PASS",
+    "60 frames | 3 objects"
+  ]
+}

@@ -14,7 +14,9 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/LensBuild.cs", "Editor/RuntimeTypes.cs", "Editor/NativeCollections.cs", "Editor/NativeTables.cs", "Editor/FixedValues.cs", "Runtime~/buffers.js", "Runtime~/nativeTables.js", "Runtime~/graphicMeshes.js", "Runtime~/typography.js", "Editor/TypographyCompiler.cs", "Runtime~/raycasters.js", "Runtime~/fixedValues.js", "Runtime~/nativeSort.js", "Editor/Mathematics.cs", "Editor/NumericHashes.cs", "Runtime~/mathematics.js", "Runtime~/rotations.js", "Runtime~/affine.js", "Runtime~/mathRandom.js", "Runtime~/numericText.js", "Runtime~/numericHashes.js", "Editor/JobCompiler.cs", "Runtime~/jobs.js", "Runtime~/particleJobs.js", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
+    "bridge":["Editor/CameraCompiler.cs","Editor/ShaderCatalog.cs","Runtime/PolyImagePass.cs",
+              "Runtime~/cameras.js","Runtime~/renderTargets.js","Runtime~/drawCommands.js",
+              "Editor/LensBuild.cs", "Editor/RuntimeTypes.cs", "Editor/NativeCollections.cs", "Editor/NativeTables.cs", "Editor/FixedValues.cs", "Runtime~/buffers.js", "Runtime~/nativeTables.js", "Runtime~/graphicMeshes.js", "Runtime~/typography.js", "Editor/TypographyCompiler.cs", "Runtime~/raycasters.js", "Runtime~/fixedValues.js", "Runtime~/nativeSort.js", "Editor/Mathematics.cs", "Editor/NumericHashes.cs", "Runtime~/mathematics.js", "Runtime~/rotations.js", "Runtime~/affine.js", "Runtime~/mathRandom.js", "Runtime~/numericText.js", "Runtime~/numericHashes.js", "Editor/JobCompiler.cs", "Runtime~/jobs.js", "Runtime~/particleJobs.js", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
               "Lens~/PolySpecs.esproj", "Lens~/Assets/Stage.scene", "Lens~/Assets/Stage.scene.meta",
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
               "Editor/NavMeshCompiler.cs", "Runtime~/navAgents.js", "Runtime~/navmesh.js", "Runtime~/navTopology.js",
@@ -51,7 +53,8 @@ REQUIRED = {
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
-    "samples":["Runtime/Glowbrook.cs", "Runtime/GlowStop.cs", "Editor/GlowbrookBuilder.cs", "Editor/BrookArt.cs",
+    "samples":["Editor/FieldBirds.cs","Editor/FieldNotesBuilder.cs","Runtime/FieldNotes.cs","Runtime/FieldSubject.cs",
+               "Runtime/Glowbrook.cs", "Runtime/GlowStop.cs", "Editor/GlowbrookBuilder.cs", "Editor/BrookArt.cs",
                "Runtime/PocketRail.cs", "Editor/PocketRailBuilder.cs", "Editor/RailArt.cs",
                "Runtime/SkyDial.cs","Editor/SkyDialBuilder.cs","Runtime/Glasswing.cs","Editor/GlasswingBuilder.cs","Editor/GlasswingArt.cs",
                "Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs","Editor/PortBuilder.cs","Runtime/PortCargo.cs","Runtime/PortShift.cs","Runtime/DuskRally.cs","Editor/RallyBuilder.cs"]

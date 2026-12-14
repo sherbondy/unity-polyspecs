@@ -1,0 +1,235 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {play,polyMath,polyScene,polyClipMesh} from '../tools/runtime.mjs';
+
+const M=polyMath();
+const close=(a,b,epsilon=.00001)=>assert.ok(Math.abs(a-b)<=epsilon,a+' expected '+b);
+const xyz=(a,b,e)=>{for(const k of ['x','y','z'])close(a[k],b[k],e)};
+const data=file=>readFileSync(file,'utf8');
+for(const [slug,count] of [['optics',3249],['targets',601],['commands',76],['paletteinfo',210],['pipeline',15]]){
+    test(slug+' emitted C# repeats '+count+' Unity values at 24, 60 and 90 Hz',()=>{
+        const ref=JSON.parse(data('Validation/Fixtures/'+slug+'/reference.json'));
+        assert.equal(ref.length,count);
+        const file=slug==='paletteinfo'?'PaletteInfo':slug[0].toUpperCase()+slug.slice(1);
+        const src=data('Validation/Interop/'+file+'Trace.js');
+        for(const rate of [24,60,90]){
+            const {state,tick}=play('../Validation/Fixtures/'+slug);
+            const output=[];
+            const before=runInNewContext(src+'\npolyExtension.beforeTick',{[slug+'Reference']:ref,print:s=>output.push(s)});
+            for(let i=0;i<5;i++){before(state);tick(1,1/rate)}
+            assert.equal(output.length,1);
+            assert.match(output[0],/ PASS$/);
+            assert.equal(state.targets?.allocated??0,0);
+            assert.equal(state.targets?.active??null,null);
+        }
+    });
+}
+
+function setup(adapter={}){
+    const s=polyScene({v:1,camera:1,types:{},targets:{linear:true},hasDisplay:true,aspect:1.6,commands:true,
+        nodes:[{id:1,tag:'MainCamera',camera:true,p:[2,1,-3]},
+        {id:2,camera:true,projection:{depth:3,enabled:false}},{id:3,camera:true,projection:{depth:-10}}]},[],adapter);
+    const c=s.map[1].components.Camera,aux=s.map[2].components.Camera;
+    const call=(type,x)=>(name,...args)=>s.call(type,name,x,args);
+    const cam=call('Camera',c),other=call('Camera',aux);
+    const rt=(op,x,...a)=>op==='Release'||op==='Create'?call('RenderTexture',x)(op):
+        call('RenderTexture',null)(op,x,...a);
+    const target=(w=128,h=96)=>rt('.ctor',w,h,0,0);
+    return {s,c,aux,call,cam,other,rt,target};
+}
+
+test('Camera lists exclude inactive components, preserve depth order and support preallocated storage',()=>{
+    const {s,cam,other,c,aux}=setup();
+    assert.equal(cam('get_main'),c);
+    assert.equal(cam('get_allCamerasCount'),2);
+    assert.deepEqual(Array.from(cam('get_allCameras'),n=>n.$node.id),[3,1]);
+    s.call('Behaviour','set_enabled',aux,[1]);
+    other('set_depth',-21);
+    const out=new Array(4);
+    assert.equal(cam('GetAllCameras',out),3);
+    assert.deepEqual(out.slice(0,3).map(t=>t.$node.id),[2,3,1]);
+    assert.throws(()=>cam('GetAllCameras',[]),/too short/);
+    s.enable(s.map[1],false);
+    assert.equal(cam('get_main'),null);
+    s.map[3].tag='MainCamera';
+    assert.equal(cam('get_main'),s.map[3].components.Camera);
+    cam('SetupCurrent',aux);assert.equal(cam('get_current'),aux);
+    cam('SetupCurrent',null);assert.equal(cam('get_current'),null);
+});
+
+test('Off-axis and reflected camera windows agree with the original projection at all four corners',()=>{
+    const {s,cam,c}=setup();
+    const matrix=(name,...args)=>s.call('Matrix4x4',name,null,args);
+    for(const ortho of [false,true])for(const flip of [false,true]){
+        cam('set_orthographic',ortho);
+        const p=matrix(ortho?'Ortho':'Frustum',-.43,.27,-.32,.47,.22,21);
+        cam('set_projectionMatrix',p);
+        const l=c.$node.projection;
+        const out=s.cameras.output(l,{flip});
+        assert.ok(out.adjusted);
+        for(const u of [0,1])for(const t of [0,1]){
+            const world=cam('ViewportToWorldPoint',M.v(u,t,2));
+            const local=M.sub(world,s.world(c.$node).p);
+            const y=ortho?out.size/2:Math.tan(out.fov/2)*local.z;
+            close(.5+(flip?-1:1)*local.x/(2*y*out.aspect),out.x+(u-.5)*out.u);
+            close(.5+local.y/(2*y),out.y+(t-.5)*out.t);
+            xyz(cam('WorldToViewportPoint',world),M.v(u,t,2));
+        }
+    }
+});
+
+test('Camera copies own their settings and returned value types never edit the source',()=>{
+    const {other,cam,c,target}=setup();
+    const rt=target();cam('set_targetTexture',rt);
+    cam('set_rect',{x:.1,y:.1,width:.8,height:.8});cam('set_aspect',2);
+    const distances=Array.from({length:32},(_,i)=>i);
+    cam('set_layerCullDistances',distances);distances[2]=80;
+    other('CopyFrom',c);
+    other('set_rect',{x:0,y:0,width:1,height:1});
+    other('get_layerCullDistances')[2]=100;
+    assert.equal(cam('get_layerCullDistances')[2],2);
+    assert.equal(other('get_layerCullDistances')[2],2);
+    assert.throws(()=>cam('set_layerCullDistances',[]),/layer/);
+    close(cam('get_rect').width,.8);close(other('get_aspect'),2);
+    assert.equal(other('get_targetTexture'),rt);
+    other('ResetAspect');close(other('get_aspect'),4/3);
+    const projection=other('get_projectionMatrix');
+    other('set_projectionMatrix',projection);projection.m00=-19;
+    assert.ok(other('get_projectionMatrix').m00>0);
+});
+
+test('Render snapshots the target and camera pose before the script restores them',()=>{
+    const {s,aux,other,target}=setup();
+    const t=target();
+    other('set_targetTexture',t);other('set_cullingMask',8);
+    other('set_worldToCameraMatrix',s.call('Matrix4x4','get_identity',null,[]));
+    other('Render');
+    other('set_targetTexture',null);other('ResetWorldToCameraMatrix');
+    other('set_cullingMask',-1);s.move(aux.$node,M.v(0,9,2));
+    const runs=s.targets.passes();
+    assert.equal(runs.length,1);
+    assert.equal(runs[0].info.mask,8);
+    assert.equal(runs[0].pose.flip,true);
+    assert.equal(runs[0].info.target,t.id);xyz(runs[0].pose.p,M.v());
+    assert.ok(t.created);
+    assert.equal(s.targets.passes().length,0);
+    assert.throws(()=>other('Render'),/explicit target/);
+});
+
+test('Mesh clipping interpolates depth and UVs while leaving source geometry intact',()=>{
+    const source={vertices:[-1,-1,-1,0,0,1,0,0, 1,-1,1,0,0,1,1,0, 1,1,1,0,0,1,1,1],indices:[0,1,2]};
+    const original=structuredClone(source);
+    const clipped=polyClipMesh(source,[0,0,1,0],true);
+    assert.deepEqual(source,original);
+    assert.equal(clipped.indices.length,6);
+    let cuts=0;
+    for(let j=0;j<clipped.vertices.length;j+=8){
+        assert(clipped.vertices[j+2]>=0);
+        if(!clipped.vertices[j+2]){cuts++;close(clipped.vertices[j+6],.5)}
+    }
+    assert.equal(cuts,2);assert.equal(polyClipMesh(source,[0,0,1,-2],true),null);
+});
+
+test('Array, list, offset and recorded instance batches retire without entering the object list',()=>{
+    const trace=data('Validation/Interop/BatchTrace.js');
+    for(const rate of [24,60,90]){
+        const {state:s,tick}=play('../Validation/Fixtures/batch');
+        const output=[];
+        const before=runInNewContext(trace+'\npolyExtension.beforeTick',{print:s=>output.push(s)});
+        const live=s.nodes.length;
+        for(let f=0;f<70;f++){
+            before(s);tick(1,1/rate);
+            if(f>=1&&f<18){
+                const draws=s.commands.draws;
+                assert.equal(draws.length,10);
+                assert.deepEqual(Array.from(draws,d=>Math.round(d.p.x)),[-2,-1,0,1,2,-2,-1,0,1,2]);
+                assert.deepEqual(Array.from(draws,d=>Math.round(d.p.y)),[1,1,1,1,1,-1,-1,-1,-1,-1]);
+            }
+        }
+        assert.equal(s.nodes.length,live);
+        assert.equal(s.commands.draws.length,0);
+        assert.equal(s.find('Probe').scripts[0].paint.users.size,0);
+        assert.match(output.join(''),/ten draws and removal PASS/);
+    }
+});
+
+test('Explicit surfaces reserve pixels once and refuse oversubscription, invalid shapes and stale temporary handles',()=>{
+    const {s,rt,target,call}=setup();
+    const tiles=Array.from({length:4},()=>target(1024,1024));
+    for(const t of tiles){
+        assert.equal(rt('Create',t),1);assert.equal(rt('Create',t),1);
+    }
+    assert.equal(s.targets.allocated,4194304);
+    const extra=target(1,1);
+    assert.throws(()=>rt('Create',extra),/budget/);
+    assert.ok(!extra.created);
+    rt('Release',tiles[0]);rt('Release',tiles[0]);
+    assert.equal(s.targets.allocated,3145728);
+    assert.throws(()=>call('Texture',tiles[1])('set_width',64),/elease/);
+    call('Texture',tiles[0])('set_width',64);
+    rt('Create',tiles[0]);assert.equal(s.targets.allocated,3145728+65536);
+    for(const t of tiles)rt('Release',t);
+    const temp=rt('GetTemporary',16,32);
+    rt('set_active',temp);assert.equal(rt('get_active'),temp);
+    rt('ReleaseTemporary',temp);
+    assert.equal(rt('get_active'),null);
+    assert.equal(s.doc.textureInfo[temp.id],undefined);
+    assert.equal(s.targets.allocated,0);
+    assert.throws(()=>rt('Create',temp),/live/);
+    assert.throws(()=>rt('ReleaseTemporary',extra),/temporary/);
+    assert.throws(()=>rt('Create',target(0,20)),/dimensions/);
+});
+
+test('Command buffers snapshot values and restore the render target on success and exceptions',()=>{
+    const {s,call,rt,cam,target}=setup();
+    const acquire=call('Rendering.CommandBufferPool',null),graphics=call('Graphics',null);
+    const buffer=acquire('Get','Work'),queue=call('Rendering.CommandBuffer',buffer);
+    const current=target(),other=target(12,12);
+    rt('set_active',current);
+    const input=M.q(.11,.5,.66,1);
+    queue('SetGlobalVector','_Sky',input);
+    queue('SetRenderTarget',other);
+    queue('ClearRenderTarget',true,true,M.color(1,0,1,1));
+    input.y=77;
+    graphics('ExecuteCommandBuffer',buffer);
+    close(call('Shader',null)('GetGlobalVector','_Sky').y,.5);
+    assert.equal(rt('get_active'),current);
+    assert.deepEqual(Array.from(other.cpu.slice(0,4)),[255,0,255,255]);
+    queue('Clear');
+    queue('GetTemporaryRT','_A',16,16);
+    queue('SetRenderTarget',other);
+    queue('Blit',other,other);
+    assert.throws(()=>graphics('ExecuteCommandBuffer',buffer),/separate/);
+    assert.equal(s.targets.allocated,current.width*current.height+144);
+    assert.equal(rt('get_active'),current);
+    assert.equal(call('Shader',null)('GetGlobalTexture','_A'),null);
+    queue('Clear');
+    cam('AddCommandBuffer',10,buffer);
+    assert.throws(()=>acquire('Release',buffer),/Remove/);
+    cam('RemoveAllCommandBuffers');
+    acquire('Release',buffer);
+    assert.throws(()=>graphics('ExecuteCommandBuffer',buffer),/released/);
+    assert.throws(()=>acquire('Release',buffer),/released/);
+    const recycled=acquire('Get');
+    assert.equal(recycled.name,'');
+    assert.equal(recycled.records.length,0);
+    acquire('Release',recycled);
+    rt('Release',current);rt('Release',other);
+});
+
+test('Readback accepts completed game renders only and never requests panel or oversized pixels',()=>{
+    const asked=[];
+    const {call,target,rt}=setup({readTexture(t){asked.push(t.id);return null}});
+    const copy=call('Graphics',null),from=target(),to=target(),big=target(1600,900);
+    assert.throws(()=>copy('Blit',from,to),/drawn/);
+    assert.throws(()=>copy('Blit',{...from,created:true,panel:true},to),/explicit/);
+    rt('Create',big);
+    assert.throws(()=>copy('Blit',big,to),/1024/);
+    assert.deepEqual(asked,[]);
+    rt('Create',from);
+    assert.throws(()=>copy('Blit',from,to),/next frame/);
+    assert.deepEqual(asked,[from.id]);
+    rt('Release',big);rt('Release',from);
+});

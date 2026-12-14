@@ -245,6 +245,66 @@
     {
       "assembly": "PolySpecs",
       "ns": "PolySpecs",
+      "name": "PolyImagePass",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "background",
+          "kind": "Field",
+          "signature": "string background"
+        },
+        {
+          "name": "overlay",
+          "kind": "Field",
+          "signature": "string overlay"
+        },
+        {
+          "name": "sampling",
+          "kind": "Field",
+          "signature": "Sampling sampling"
+        },
+        {
+          "name": "shader",
+          "kind": "Field",
+          "signature": "Shader shader"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
+      "name": "Sampling",
+      "declaringType": "PolyImagePass",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Cover",
+          "kind": "Value",
+          "signature": "Cover = 3"
+        },
+        {
+          "name": "MatchHeight",
+          "kind": "Value",
+          "signature": "MatchHeight = 2"
+        },
+        {
+          "name": "MatchWidth",
+          "kind": "Value",
+          "signature": "MatchWidth = 1"
+        },
+        {
+          "name": "Stretch",
+          "kind": "Value",
+          "signature": "Stretch = 0"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs",
+      "ns": "PolySpecs",
       "name": "PolyScreen",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -2879,6 +2939,185 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "FieldNotes",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Focus",
+          "kind": "Method",
+          "signature": "void Focus(int index)"
+        },
+        {
+          "name": "Leave",
+          "kind": "Method",
+          "signature": "void Leave(int index)"
+        },
+        {
+          "name": "Preview",
+          "kind": "Method",
+          "signature": "void Preview(int index)"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "Shoot",
+          "kind": "Method",
+          "signature": "void Shoot()"
+        },
+        {
+          "name": "ZoomOut",
+          "kind": "Method",
+          "signature": "void ZoomOut()"
+        },
+        {
+          "name": "birds",
+          "kind": "Field",
+          "signature": "Transform[] birds"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "count",
+          "kind": "Field",
+          "signature": "int count"
+        },
+        {
+          "name": "flash",
+          "kind": "Field",
+          "signature": "Image flash"
+        },
+        {
+          "name": "focus",
+          "kind": "Field",
+          "signature": "int focus"
+        },
+        {
+          "name": "hover",
+          "kind": "Field",
+          "signature": "int hover"
+        },
+        {
+          "name": "monitor",
+          "kind": "Field",
+          "signature": "RawImage monitor"
+        },
+        {
+          "name": "prints",
+          "kind": "Field",
+          "signature": "RawImage[] prints"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "Text prompt"
+        },
+        {
+          "name": "ready",
+          "kind": "Field",
+          "signature": "bool ready"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "Button reset"
+        },
+        {
+          "name": "resetLabel",
+          "kind": "Field",
+          "signature": "Text resetLabel"
+        },
+        {
+          "name": "reticle",
+          "kind": "Field",
+          "signature": "GameObject reticle"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "Text score"
+        },
+        {
+          "name": "shutter",
+          "kind": "Field",
+          "signature": "Button shutter"
+        },
+        {
+          "name": "subjects",
+          "kind": "Field",
+          "signature": "FieldSubject[] subjects"
+        },
+        {
+          "name": "viewfinder",
+          "kind": "Field",
+          "signature": "Camera viewfinder"
+        },
+        {
+          "name": "wide",
+          "kind": "Field",
+          "signature": "Button wide"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "FieldSubject",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [
+        "IEventSystemHandler",
+        "IPointerEnterHandler",
+        "IPointerExitHandler"
+      ],
+      "members": [
+        {
+          "name": "Choose",
+          "kind": "Method",
+          "signature": "void Choose()"
+        },
+        {
+          "name": "OnPointerEnter",
+          "kind": "Method",
+          "signature": "void OnPointerEnter(PointerEventData eventData)"
+        },
+        {
+          "name": "OnPointerExit",
+          "kind": "Method",
+          "signature": "void OnPointerExit(PointerEventData eventData)"
+        },
+        {
+          "name": "frame",
+          "kind": "Field",
+          "signature": "RectTransform frame"
+        },
+        {
+          "name": "index",
+          "kind": "Field",
+          "signature": "int index"
+        },
+        {
+          "name": "journal",
+          "kind": "Field",
+          "signature": "FieldNotes journal"
+        },
+        {
+          "name": "key",
+          "kind": "Field",
+          "signature": "Button key"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "Glasswing",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -4577,6 +4816,11 @@
           "name": "Orbit",
           "kind": "Method",
           "signature": "static string Orbit()"
+        },
+        {
+          "name": "PhotoJournal",
+          "kind": "Method",
+          "signature": "static string PhotoJournal()"
         },
         {
           "name": "Port",

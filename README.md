@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all fourteen scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all fifteen scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -18,6 +18,8 @@ Build small spatial games in the Unity Editor, then play them as native Snap SPE
 4. Open the generated **Project/PolySpecs.esproj** in Lens Studio. Set the preview device to **SPECS 27**. Drag the planets into the rings. For glasses, follow Snap’s [connection](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) and [send](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) instructions.
 
 The development SPK is signed with a temporary key. Treat a successful report as a check of those exact bytes and their integrity. Use your own signing process for release, check the final artifact again and meet Snap's review requirements. Orbit Foundry and Lantern Trail have run on physical glasses. See the [device notes](Validation/device.md) for the hand-placement fix and remaining checks.
+
+[Play Field Notes](https://polyspecs.dev/cameras/#play-field-notes) to photograph animated birds through a Unity camera. See [Cameras and textures](Manual/Cameras.md) for layer masks, projection, URP stacks, command buffers and render target limits.
 
 [Play Glowbrook](https://polyspecs.dev/navigation/#play-glowbrook), inspect the walkable triangles and change which crossing is open. The [navigation guide](Manual/Navigation.md) covers agents, partial paths, obstacle carving and runtime builds. The [engine bindings](https://polyspecs.dev/bindings/unityengine-ai/) and [AI Navigation components](https://polyspecs.dev/bindings/unity-ai-navigation/) link to their respective Unity API references.
 
@@ -56,6 +58,7 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
 | [Dusk Rally](Manual/Physics.md#park-at-a-checkpoint) | Drive a buggy over the pass. Work two wheel motors and park on all three strips using ray or poke. |
 | [Port Shift](Manual/Physics.md#time-a-crane-release) | Time a crane release with a ray or direct poke. A hinged load scores on contact with the right dock. |
+| [Field Notes](Manual/Cameras.md) | Focus a live game camera with a ray or poke. Capture all three portraits and clear the album. |
 | [Glowbrook](Manual/Navigation.md) | Hover a firefly to preview the path. Swap drawbridges, collect all three lights and return home. |
 | [Pocket Rail](Manual/Playables.md) | Switch a train between two animation clips and collect five parcels. |
 | [Sky Dial](Manual/Toolkit.md) | Match three pairs of signals with two custom UI Toolkit dials. |
@@ -103,6 +106,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/dist
 ```
 
 Use Node 22.12+ and Python 3.10+. The docs build packs the Unity packages, renders the [manual](Manual), [API reference](docs/reference.mjs) and [example catalog](docs/catalog.mjs), and bundles a browser demo from the exported Orbit Foundry methods and meshes. Preview it at [localhost](http://127.0.0.1:8080/). Checks cover search results, internal anchors, package contents and download digests. Publish only the checked `docs/dist` output. Keep local Lens projects and private preview keys outside it.
+
+To check the [binding reference](https://polyspecs.dev/bindings/) against Unity and Microsoft, run `npm run check:binding-links`. This optional network check uses curl to verify namespace links, types and member anchors. A first pass visits several thousand pages. Successful checks stay in `.work/binding-pages` for seven days. Pass `-- --offline` to report only missing or expired checks, or `-- --refresh` for a fresh audit. The regular documentation build uses the committed index and needs no external reference pages.
 
 To exercise deep links, member filtering, keyboard navigation and interactive guides in Chromium, run `npm exec -- playwright-core install --only-shell chromium` once, then `npm run test:docs` after building the site. You can point `POLYSPECS_CHROMIUM` to an existing Chromium executable. Pass `-- --screenshots` to save desktop and phone captures under `.work/qa`. The browser tests route requests to the built site on disk.
 

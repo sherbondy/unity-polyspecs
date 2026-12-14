@@ -225,6 +225,11 @@ function polyValues(M,S) {
             }
             const dist=z=>dot(x.normal,z)+x.distance,flipped=()=>plane(scale(x.normal,-1),-x.distance);
             switch(name){
+                case 'Translate':{
+                    const original=x||a;
+                    const result=plane(copy(original.normal),original.distance+dot(original.normal,x?a:b));
+                    return x?set(result):result;
+                }
                 case 'get_normal':return copy(x.normal);
                 case 'set_normal':x.normal=copy(a);return;
                 case 'get_distance':return x.distance;
@@ -296,6 +301,8 @@ function polyValues(M,S) {
                 case 'GetPosition':return v(x.m03,x.m13,x.m23);
                 case 'get_lossyScale':return v(...[0,1,2].map(j=>len(column(x,j))*(j===0&&determinant(x)<0?-1:1)));
                 case 'get_rotation':return M.look(column(x,2),column(x,1));
+                case 'Ortho':case 'Frustum':case 'Perspective':case 'LookAt':case 'get_decomposeProjection':case 'TransformPlane':
+                    return S.cameras.matrixCall(name,x,args);
                 case 'TRS':return trs(a,b,c);
                 case 'SetTRS':return set(trs(a,b,c));
                 case 'Translate':return trs(a,q(),v(1,1,1));

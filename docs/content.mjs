@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'field-notes',type:'FieldNotes',name:'Field Notes',area:'Rendering',accent:'#ffc15d',
+        summary:'Focus a second camera and collect three portraits at sunrise.',
+        focus:'URP camera, RenderTexture and uGUI',unity:'field-start.png',lens:'field-preview.jpg',extra:'field-album.png',
+        intro:'A puffin, a finch and an owl share a patch of forest. A second orthographic camera draws the birds into the live viewfinder. Each shutter press saves one frame in the album.',
+        steps:['Aim a ray at the puffin or move your index finger close to its bracket. Look for “Focus on Puffin”.','Pinch or poke. Watch the view zoom in and wait for “Puffin in focus”. Choose Zoom out to change your selection.','Press Shutter. The portrait stays in its slot while the live camera pulls back. Try another bird with the other hand.','Capture all three birds, then press Again. The album should empty and all three brackets should return.'],
+        experiment:'Change PortraitSize in FieldNotes.cs from 1.42 to 1.8, then photograph the finch again. The camera now sees the edges of its neighbors. Keep the live image and print textures at the same aspect ratio so the birds keep their proportions.',
+        code:'WorldToViewportPoint follows each bird. Graphics.Blit copies a completed frame to a smaller RenderTexture, and Restart releases the three copies. All images come from the game scene.',
+        api:['FieldNotes','FieldSubject','PolyScreen','ArcadeBuilder'],related:'/cameras/',caption:'In Unity Play Mode the live camera has returned to the wide view. Three completed captures remain in the album.'
+    },
+    {
         slug:'glowbrook',type:'Glowbrook',name:'Glowbrook',area:'XR',accent:'#86f8cb',
         summary:'Guide a frog across shifting bridges, catch three fireflies and return home.',
         focus:'NavMesh agents, wide links and XR UI',unity:'brook-start.png',lens:'brook-preview.jpg',extra:'brook-hover.png',
@@ -145,7 +155,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

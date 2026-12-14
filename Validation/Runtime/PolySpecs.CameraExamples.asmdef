@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.CameraExamples",
+  "references": ["UnityEngine.UI"]
+}

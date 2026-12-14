@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.hands",
-  "packageSha256": "7d88d080537b605d9ca9991da8049c3456e7be0c3c0e914a408d0a30db61f5de",
-  "scriptSha256": "29309b2a88d920d902e0dcce70717c96439676cd02746fb42c88703b92c06c1a",
-  "packageBytes": 8887770,
+  "packageSha256": "f07cb9b7689c40265b07be4b0b81ca7455997be260d3e3fcd013cfb1cdd2af28",
+  "scriptSha256": "cde6b275706d521e8a117e9eb44c8b44d6b1a7371af7851ef7cf3578e4551c18",
+  "packageBytes": 8958779,
   "signatureVerified": true,
   "meshCount": 152,
   "triangles": 116772,
@@ -29,7 +29,8 @@
     "PS421",
     "PS421",
     "PS437",
-    "PS167"
+    "PS167",
+    "PS178"
   ],
   "warningCount": 0,
   "errors": 0,
