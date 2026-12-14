@@ -381,7 +381,7 @@ function polyHost(config,library,tracks,extension,handAssets) {
             (part.material?.values||part.values)?.['@_BumpMap']);
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
-        const graphic=script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
+        const graphic=!line&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const variant=writer?'stencil':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
@@ -524,10 +524,14 @@ function polyHost(config,library,tracks,extension,handAssets) {
         const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
         const clipped=planes.length?polyClipMesh(source,planes):source;
         const info=item.clip={source,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
-            builder:old?.builder,visible:!!clipped?.indices.length};
+            builder:old&&old.source.stride===source.stride?old.builder:null,visible:!!clipped?.indices.length};
         if(!info.visible)return false;
-        const b=info.builder||(info.builder=new MeshBuilder([
-            {name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]));
+        if(!info.builder){
+            const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
+            if(source.stride===12)layout.push({name:'color',components:4});
+            info.builder=new MeshBuilder(layout);
+        }
+        const b=info.builder;
         b.topology=MeshTopology.Triangles;b.indexType=MeshIndexType.UInt16;
         if(b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
         if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
@@ -737,9 +741,9 @@ function polyHost(config,library,tracks,extension,handAssets) {
         while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
-            const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:n.parts[i];
+            const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:i===0&&n.ui?.art?n.ui.art:n.parts[i];
             if(!part||!draw&&!part.mesh&&!part.slice&&!n.line){item.visual.enabled=false;continue}
-            applySurface(state,item,part,!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            applySurface(state,item,part,part.picture?.stride===12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             if(draw){
                 if(visible)editableSurface(state,item,draw);
                 item.visual.enabled=visible;
@@ -782,7 +786,9 @@ function polyHost(config,library,tracks,extension,handAssets) {
         if(canvasStencil&&n.ui)canvasStencil.update(e,n,doc,textures);
         if(e.text){
             const ink=n.label.displayColor||n.label.color;
-            if(changed(l,15,n.visible&&ink.a>0))e.text.enabled=n.visible&&ink.a>0;
+            const readable=n.visible&&ink.a>0&&(!n.ui?.legacy||!!n.ui.face&&n.label.size>0);
+            if(changed(l,15,readable))e.text.enabled=readable;
+            if(n.ui?.legacy||n.ui?.effects)polyStyleText(n,e,ink);
             if(e.factor&&n.ui){
                 if(order)e.text.setRenderOrder(drawOrder(n)+1);
                 const font=Math.max(1e-6,n.label.size*43.886/32);
@@ -790,7 +796,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
                     e.factor=font;e.text.getSceneObject().getTransform().setLocalScale(new vec3(font,font,font));l[16]=null;
                 }
                 const r=n.rect,k=e.factor;
-                if(l[16]!==r[2]||l[17]!==r[3]){
+                if(l[16]!==r[2]||l[17]!==r[3]||e.left!==r[0]||e.bottom!==r[1]){
+                    e.left=r[0];e.bottom=r[1];
                     e.text.layoutRect=Rect.create(r[0]/k,(r[0]+r[2])/k,r[1]/k,(r[1]+r[3])/k);
                     l[16]=r[2];l[17]=r[3];
                 }

@@ -1,0 +1,27 @@
+{
+  "label": "deck",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.deck",
+  "packageSha256": "aec0188c626ecef4d674823aedcf16c455053770fbb88944d4169abb3579c86a",
+  "scriptSha256": "958be30675f7b4326315aefd56f6d36447a8c0549d42245badd3fcf8728a4a56",
+  "packageBytes": 547137,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 2,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 6 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Indexed gradient, five stream checks and ten UI and physics queries PASS",
+    "60 frames | 9 objects"
+  ]
+}

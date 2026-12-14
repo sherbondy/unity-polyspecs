@@ -571,7 +571,7 @@ namespace PolySpecs.Editor
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
             }
-            if(live||litPanel||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            if(live||litPanel||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
@@ -606,6 +606,9 @@ namespace PolySpecs.Editor
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
             if(scene?.data["buffers"]!=null)js.AppendLine(Source("buffers.js"));
             if(scene?.data["tables"]!=null)js.AppendLine(Source("nativeTables.js"));
+            if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("graphicMeshes.js"));
+            if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
+            if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
             if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));

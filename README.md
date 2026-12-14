@@ -50,6 +50,8 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | [Port Shift](Manual/Physics.md#time-a-crane-release) | Time a crane release with a ray or direct poke. A hinged load scores on contact with the right dock. |
 | Prism Relay | Time a primary press inside a moving gate and save your best score. |
 
+[Inspect a screen pointer](https://polyspecs.dev/ui/#read-a-screen-pointer) against masked controls and physics blockers, then [test a two-hand menu](https://polyspecs.dev/projects/#test-a-menu-with-two-hands) with a custom graphic and a Button subclass.
+
 [Compare Unity UI and Lens Studio](https://polyspecs.dev/ui/#compare-unity-ui-renders) with six matching camera views. Drag the divider to inspect filled sprites, tile boundaries and nested masks. Try the optional linear transparency pass over the same artwork.
 
 ## Test an existing project

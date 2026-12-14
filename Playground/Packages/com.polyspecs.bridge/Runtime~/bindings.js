@@ -516,6 +516,8 @@ function polyBindings(M,S) {
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||x.$type==='TMPro.TMP_Text'){x.$enabled=!!a;n.visible=!!a}
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
+            if(n.ui?.effects?.includes(x))n.ui.effectRevision++;
+            if(n.ui?.customGraphic&&n.components[n.kind]===x){n.visible=x.$enabled;n.ui.dirty=true}
             if(n.control?.derived===x)n.control.$enabled=x.$enabled;
             else if(n.control===x&&x.derived)x.derived.$enabled=x.$enabled;
             if(n.control&&(n.control===x||n.control.derived===x))S.ui.transition(n.control,true);
@@ -533,6 +535,7 @@ function polyBindings(M,S) {
     function currentItem(x){return x?.$nativeSequence?null:S.at(x.values,x.index)}
     function graphicColor(x,value){
         const n=x.$node;
+        if(n.ui?.customGraphic){n.ui.ink=copy(value);n.ui.dirty=true;return}
         (n.label||n.light||n.parts[0]).color=copy(value);
     }
     Object.assign(S,{enabled,nextItem,currentItem,graphicColor});
@@ -770,8 +773,51 @@ function polyBindings(M,S) {
             if(name==='set_alpha'){n.label.color.a=a;return}
             if(name==='get_alpha')return n.label.color.a;
         }
-        if(type==='UI.Button'&&name==='.ctor'||type==='EventSystems.UIBehaviour')return;
-        if(type==='UI.Selectable'&&(name==='OnPointerDown'||name==='OnPointerUp'||name==='OnDestroy'))return;
+        if(S.typography&&(type==='UI.Text'||type==='UI.Shadow'||type==='Font'))return S.typography.call(type,name,x,a);
+        if(S.ui?.raycasters){
+            if(type==='UI.Graphic'&&name==='Raycast')return +S.ui.raycasters.filters(n,a,b,c);
+            if(type==='EventSystems.EventSystem'&&name==='RaycastAll')return S.ui.raycasters.all(a,b);
+            if(type==='EventSystems.BaseRaycaster'||type==='UI.GraphicRaycaster'||
+                type==='EventSystems.PhysicsRaycaster'||type==='EventSystems.Physics2DRaycaster')
+                return S.ui.raycasters.call(x,name,args);
+        }
+        if(type==='UI.VertexHelper')return S.graphicMeshes.call(name,x,args);
+        if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
+            if(name==='.ctor'||name==='OnDestroy')return;
+            if(name==='OnPopulateMesh')return S.graphicMeshes.populate(n,a);
+            if(name==='get_depth')return S.ui.raycasters.depth(n);
+            if(name==='get_color'&&n.ui.customGraphic)return copy(n.ui.ink);
+            if(name==='set_color')return graphicColor(x,a);
+            if(name==='OnEnable'||name==='OnDisable'||name==='OnRectTransformDimensionsChange'||
+                name==='SetVerticesDirty'||name==='SetMaterialDirty'||name==='SetLayoutDirty'||name==='SetAllDirty'){
+                if(n.ui.customGraphic)n.ui.dirty=true;
+                if(n.ui.sprite!==undefined)n.ui.rebuild=true;
+                if(name!=='SetVerticesDirty'&&name!=='SetMaterialDirty')S.layout?.mark(n);
+                return;
+            }
+        }
+        if(type==='UI.Button'&&name==='.ctor')return;
+        if(type==='EventSystems.UIBehaviour'){
+            if(name==='IsDestroyed')return +!!(!x||x.$dead||n?.dead);
+            if(name==='IsActive')return +!!(n&&!x.$dead&&x.$enabled&&S.active(n));
+            return;
+        }
+        if((type==='UI.Button'||type==='UI.Selectable')&&second===true&&name.startsWith('On')){
+            const user=n?.control?.derived,method=user&&doc.types?.[user.$type]?.[name];
+            if(Number.isInteger(method))return S.run(method,[user,...args]);
+        }
+        if(type==='UI.Selectable'&&name==='OnDestroy')return;
+        if(type==='UI.Navigation'){
+            if(name==='.ctor'||name==='get_defaultNavigation'){
+                const nav=S.zero(type);
+                if(name==='get_defaultNavigation')nav.mode=3;
+                if(target?.$ref)S.write(target,nav);
+                return nav;
+            }
+            if(name==='Equals')return +(x.mode===a.mode&&['Up','Down','Left','Right'].every(d=>x['selectOn'+d]===a['selectOn'+d]));
+            if(name.startsWith('get_'))return name==='get_wrapAround'?+!!x.wrapAround:x[name.slice(4)]??null;
+            if(name.startsWith('set_')){x[name.slice(4)]=a;return}
+        }
         if(type==='EventSystems.EventSystem'||type==='UI.Navigation'||type==='EventSystems.BaseEventData'&&name!=='.ctor'||
             type==='UI.Selectable'&&(name.endsWith('_navigation')||name.startsWith('FindSelectable')||
                 name.startsWith('get_allSelectable')||name==='AllSelectablesNoAlloc')){
@@ -784,14 +830,30 @@ function polyBindings(M,S) {
             return S.ui.navigation.call(type,name,x,args);
         }
         if(type.startsWith('EventSystems.')){
-            if(name==='.ctor')return {$type:type,moveVector:v2(),moveDir:4,used:0};
+            if(type==='EventSystems.PointerEventData'&&name==='.ctor')
+                return {$type:type,system:a,used:0,pointerId:-1,position:v2(),delta:v2(),pressPosition:v2(),scrollDelta:v2(),
+                    button:0,clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,useDragThreshold:1,displayIndex:0,
+                    pointerEnter:null,pointerPress:null,rawPointerPress:null,lastPress:null,pointerDrag:null,pointerClick:null,
+                    pointerCurrentRaycast:S.zero('EventSystems.RaycastResult'),pointerPressRaycast:S.zero('EventSystems.RaycastResult')};
+            if(type==='EventSystems.RaycastResult'&&name==='Clear'){
+                Object.assign(x,S.zero(type));x.worldNormal=v(0,1);return;
+            }
+            if(name==='.ctor')return {$type:type,system:a,moveVector:v2(),moveDir:4,used:0};
             if(name==='Reset'){x.used=0;return}
             if(name==='Use'){x.used=1;return}
             if(name==='IsPointerMoving')return +(x.delta.x!==0||x.delta.y!==0);
             if(name==='IsScrolling')return +(x.scrollDelta.x!==0||x.scrollDelta.y!==0);
-            if(name==='get_isValid')return +!!x.gameObject;
+            if(name==='get_isValid')return +!!(x.gameObject&&x.module);
+            if(name==='get_enterEventCamera'||name==='get_pressEventCamera'){
+                const r=name==='get_enterEventCamera'?x.pointerCurrentRaycast:x.pointerPressRaycast;
+                if(r?.module?.$node&&r.module.$caster)return S.ui.raycasters.camera(r.module);
+                return r?.module?.eventCamera??x[name.slice(4)]??null;
+            }
             const key=name.slice(4);
-            if(name.startsWith('set_')){x[key]=a;return}
+            if(name.startsWith('set_')){
+                if(key==='pointerPress'&&x.pointerPress!==a)x.lastPress=x.pointerPress;
+                x[key]=copy(a);return;
+            }
             return copy(x[key]);
         }
         if(S.ui&&(type==='UI.ToggleGroup'||type.startsWith('UI.Dropdown+OptionData')||type.startsWith('TMPro.TMP_Dropdown+OptionData')||type==='UI.ScrollRect'||type==='UI.RectMask2D'||type==='UI.Mask'||type==='CanvasGroup'||type==='RectTransform'||
@@ -1225,6 +1287,7 @@ function polyBindings(M,S) {
         }
         if(name==='GetContact')return x.contacts?.[a]||x;
         if(type==='Resources'){
+            if(name==='GetBuiltinResource')return a==='LegacyRuntime.ttf'?S.typography?.fonts[doc.legacyFont]||null:null;
             const all=name==='LoadAll',id=(all?'all:':'one:')+(generic||'Object')+'/'+a;
             if(!Object.prototype.hasOwnProperty.call(doc.resources||{},id))return all?[]:null;
             if(!Object.prototype.hasOwnProperty.call(resources,id))resources[id]=S.decode(doc.resources[id]);

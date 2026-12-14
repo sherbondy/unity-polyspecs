@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.17.0",
+  "release": "0.18.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",

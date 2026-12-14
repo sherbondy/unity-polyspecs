@@ -15,6 +15,7 @@ import {dragBoard,frameChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
 import {touchView,usageView} from './inspection.mjs';
 import {motion,courier} from './path.mjs';
+import {raycastInspector} from './deck.mjs';
 import {inlineTool} from './inline.mjs';
 import {objectReplay} from './objects.mjs';
 import {pictureDemo} from './pictures.mjs';
@@ -75,9 +76,23 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
     if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+frameChart());
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
+        .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
     if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
+    if(path==='/projects/'){
+        const {runs}=JSON.parse(read('Validation/gem-effects.json'));
+        const span=(rows,key)=>{
+            const lo=Math.min(...rows.map(r=>r[key])),hi=Math.max(...rows.map(r=>r[key]));
+            return lo===hi?String(lo):lo+'–'+hi;
+        };
+        const visible=['portable','NDK'].map(backend=>{
+            const items=runs.filter(r=>r.backend===backend);
+            return [backend==='NDK'?'Simulator · NDK':'Preview · portable',items.length,span(items,'holdFrames'),span(items,'refractionFrames')];
+        });
+        body=body.replace(/(<p><strong>First interaction\.<\/strong>.*?<\/p>)/s,
+            m=>m+table(['Renderer','Swipes','Hold frames','Refraction frames'],visible));
+    }
     if(path==='/projects/')body=body.replace(/(<h2>Compare movement step by step<\/h2>\s*<p>.*?<\/p>)/s,match=>match+courier());
     if(path==='/compute/')body=body.replace(/(<h2>Replay a path job<\/h2>\s*<p>.*?<\/p>)/s,match=>match+motion());
     if(path==='/objects/')body=body.replace(/(<h2>Inspect a clone<\/h2>\s*<p>.*?<\/p>)/s,match=>match+objectReplay());
@@ -114,9 +129,9 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
-    'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/seed','simulator/table','simulator/fixed','random',
+    'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'simulator/buffers','simulator/jobs','simulator/numeric','simulator/path','path-motion','numerics',
-    'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','simulator/kit-pulse','simulator/kit-triangle','simulator/kit-field',
+    'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','simulator/kit-pick','simulator/kit-pulse','simulator/kit-triangle','simulator/kit-field',
     'usage','live-wing','simulator/touches','simulator/touchlab','simulator/glasswing-trace','simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
@@ -151,9 +166,11 @@ await build({entryPoints:['docs/web/guide.js','docs/web/inline.js','docs/web/can
         ctx.onLoad({filter:/.*/,namespace:'drag'},()=>{
             const path='Validation/Fixtures/canvas-space/';
             const scene=read(path+'scene.json'),methods=read(path+'methods.js');
-            const modules=['math','codec','geometry','physics','visual','bindings','engine','values','layout','canvasSpace','ui','navigation'];
+            const deck='Validation/Fixtures/deck/';
+            const modules=['math','codec','geometry','physics','visual','bindings','engine','values','layout','canvasSpace','ui','navigation',
+                'collections','clipping','procedural','queries2D','graphicMeshes','raycasters'];
             const runtime=modules.map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
-            return {contents:runtime+'\nconst doc='+scene+';\nconst methods='+methods+';\nexport {polyScene,doc,methods};',loader:'js'};
+            return {contents:runtime+'\nconst doc='+scene+';\nconst methods='+methods+';\nconst deckDoc='+read(deck+'scene.json')+';\nconst deckCode='+read(deck+'methods.js')+';\nexport {polyScene,doc,methods,deckDoc,deckCode};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:orbit$/},()=>({path:'example',namespace:'sample'}));
         ctx.onLoad({filter:/.*/,namespace:'sample'},()=>{

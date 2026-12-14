@@ -1,0 +1,26 @@
+{
+  "label": "typepanel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.typepanel",
+  "packageSha256": "ee8a632399a2dd50da829d3f9ece32cbde9ff8ee25c4834ec66eb97d6d957543",
+  "scriptSha256": "cde0de801eb102a21b40213e07df1c91fc06b4d45af3868257bb3002124de9c1",
+  "packageBytes": 420239,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 1,
+  "methods": 1,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 1 methods | NDK",
+    "Wayfinding layout, font and shadow checks with 1296 Unity labels PASS",
+    "60 frames | 9 objects"
+  ]
+}

@@ -153,14 +153,14 @@ namespace PolySpecs.Editor
                 if((string)node["kind"]!="UI.Image"||!objects[i].TryGetComponent<Image>(out var image))continue;
                 var active=image.overrideSprite;
                 bool padded=active&&UnityEngine.Sprites.DataUtility.GetPadding(active)!=Vector4.zero;
-                bool changing=referenced||padded||ui["mask"]?["stencil"]!=null||image.type!=Image.Type.Simple||image.preserveAspect||
+                bool changing=referenced||padded||ui["effects"]!=null||ui["mask"]?["stencil"]!=null||image.type!=Image.Type.Simple||image.preserveAspect||
                     image.useSpriteMesh||image.alphaHitTestMinimumThreshold>0||targets.Contains((int)node["id"])||image.overrideSprite!=image.sprite;
                 if(!changing)continue;
                 data["pictures"]=true;shapes=true;
                 ui["sprite"]=assets.SpriteId(image.sprite);
                 if(active!=image.sprite)ui["overrideSprite"]=assets.SpriteId(active);
                 ui["shape"]=(int)image.type;
-                if(padded&&image.type==Image.Type.Simple)ui["rebuild"]=true;
+                if(ui["effects"]!=null||padded&&image.type==Image.Type.Simple)ui["rebuild"]=true;
                 if(image.preserveAspect)ui["aspect"]=true;
                 if(image.useSpriteMesh)ui["spriteMesh"]=true;
                 if(!image.fillCenter)ui["fillCenter"]=false;

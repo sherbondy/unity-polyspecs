@@ -1,0 +1,26 @@
+{
+  "label": "kit-pick",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "e8075b8b635e8103923997d872e18d1a786919ba9da5eda1beae884f84a00fdd",
+  "scriptSha256": "a96387913a0620c303dc14b5b20e7b8b86cdee735d130e1c0932f10d34cba1cb",
+  "packageBytes": 416218,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 3,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 5 methods | NDK",
+    "ScreenPick and Signal examples, triangle and two queries PASS",
+    "60 frames | 4 objects"
+  ]
+}

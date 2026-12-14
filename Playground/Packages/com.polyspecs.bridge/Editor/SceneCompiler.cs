@@ -151,6 +151,11 @@ namespace PolySpecs.Editor
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
+                if(scripts.UsesGraphicMeshes)data["graphicMeshes"]=true;
+                CaptureTypography(nodes);
+                if(scripts.UsesRaycasters||program.Contains("\"UI.GraphicRaycaster\"")||program.Contains("\"EventSystems.BaseRaycaster\"")||
+                   program.Contains("\"EventSystems.PhysicsRaycaster\"")||program.Contains("\"EventSystems.Physics2DRaycaster\""))
+                    CaptureRaycasters(nodes);
                 if(scripts.UsesFixedValues)data["fixedValues"]=true;
                 if(scripts.UsesNativeSort)data["nativeSort"]=true;
                 if(scripts.UsesJobs)data["jobs"]=true;
@@ -590,6 +595,11 @@ namespace PolySpecs.Editor
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
                 if(c is Terrain||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
+                if(c is Graphic graphic&&CustomGeometry(graphic)){
+                    var boundary=graphic is MaskableGraphic?typeof(MaskableGraphic):typeof(Graphic);
+                    CaptureScript(graphic,boundary,n,path,"OnPopulateMesh","OnRectTransformDimensionsChange");
+                    continue;
+                }
                 // Preserve authored button subclasses (including their own
                 // EventSystem overrides). The uGUI layer owns the base state.
                 var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
@@ -749,6 +759,7 @@ namespace PolySpecs.Editor
             if(o is AnimationClip clip)return new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is AudioClip sound)return new JObject{{"$sound",assets.Sound(sound)}};
+            if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};

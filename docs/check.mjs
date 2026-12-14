@@ -83,6 +83,7 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/ui/index.html').includes('data-drag-board'));
 const gallery=get('/ui/index.html');
+assert(gallery.includes('data-hit-lab')&&gallery.includes('data-hit-physics'));
 assert.equal((gallery.match(/data-chapter=/g)||[]).length,12);
 for(const name of ['pictures','canvas-masks'])for(const option of ['','-layers']){
     const report=json('/reports/'+name+option+'.json');
@@ -245,6 +246,10 @@ for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
 // Match the plotted positions to the signed export and check all channels,
 // including Z and the two curves that can overlap in the projected replay.
 for(const [key,marker] of [
+    ['kit-pick','ScreenPick and Signal examples, triangle and two queries'],
+    ['deck','Indexed gradient, five stream checks and ten UI and physics queries'],
+    ['typepanel','Wayfinding layout, font and shadow checks with 1296 Unity labels'],
+    ['menu','Menu selection, submit, ray, poke and frame geometry'],
     ['buffers','184 Unity values PASS'],['numeric','178 Unity values'],
     ['jobs','182 job observations'],['path','1024 baked values, 60 follower positions, 3 job-driven particles'],
     ['courier','crouch, release, jumps and reversal PASS'],['precision','560 loop exits and samples PASS'],

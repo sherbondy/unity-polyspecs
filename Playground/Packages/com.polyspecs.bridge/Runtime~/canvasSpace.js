@@ -15,7 +15,7 @@ function polyCanvasSpace(M,S){
     }
     function eventCamera(n){
         const root=nearest(n,true);
-        if(root?.ui.screen&&!root.ui.screenCamera)return null;
+        if(root?.ui.screen&&(!root.ui.screenCamera||!root.ui.eventCamera))return null;
         if(root?.ui.eventCamera)return cam(S.map[root.ui.eventCamera]);
         return cam(S.map[S.doc.camera]);
     }
@@ -80,7 +80,7 @@ function polyCanvasSpace(M,S){
         const t=dot(sub(w.p,origin),k)/d;
         if(t<0)return null;
         const hit=add(origin,scale(direction,t));
-        return {point:overlay?toScreen(root,hit):hit,local:S.project(n,hit,true)};
+        return {point:overlay?toScreen(root,hit):hit,local:S.project(n,hit,true),world:hit,distance:t,forward:d};
     }
     function pixelPoint(p,n,owner){
         const root=owner&&nearest(owner,true);
@@ -164,5 +164,5 @@ function polyCanvasSpace(M,S){
         }
         throw Error('Unsupported RectTransformUtility API '+name);
     }
-    return {call,eventCamera,pointer,intersect,pixelRect:n=>pixelRect(n,nearest(n))};
+    return {call,eventCamera,pointer,intersect,nearest,ray,pixelRect:n=>pixelRect(n,nearest(n))};
 }

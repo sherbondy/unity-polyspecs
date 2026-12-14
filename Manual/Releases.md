@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.18.0 · Interactive menus
+
+**When upgrading**, rebuild all three packages together. Check custom graphics previously omitted from the standalone output, buttons with overridden submit handlers and labels that can wrap after an update.
+
+- [Inspect a screen pointer](UI.md#read-a-screen-pointer) and [draw a custom graphic](UI.md#draw-a-custom-graphic). The standalone runtime adds selected EventSystem raycasts, derived Button dispatch, VertexHelper geometry and per-vertex color through clipping.
+- [Exercise a two-hand menu](Projects.md#test-a-menu-with-two-hands) with unmodified menu components from Unity projects. Screen, ray, poke and keyboard-style selection are checked separately.
+- [Change a label at runtime](Text.md#size-a-runtime-label). Legacy Text gains font references, style, wrapping, sizing and selected layout metrics. Images, custom graphics and text support selected shadow and outline effects.
+- The [source survey](Usage.md) now lists 2,065 of 3,536 names and 50,555 of 57,125 static uses. This includes the 105 UI names and 16 EventSystems names present in the survey. Coverage of names cannot establish overload or runtime parity.
+
 ## 0.17.0 · Seeded worlds and movement
 
 **When upgrading**, rebuild with matching packages. Check saved replays, procedural geometry and contacts close to a surface. Scalar float storage and axis-aligned box contacts can change a decision at a loop or collision boundary.

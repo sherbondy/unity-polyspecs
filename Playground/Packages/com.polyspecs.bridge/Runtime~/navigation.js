@@ -24,8 +24,8 @@ function polyNavigation(M,S,controls,slots,usable,text){
         const c=n.control;
         if(!c)return;
         const config=c.config.nav,links=config?.links||[];
-        c.nav={$type:'UI.Navigation',mode:config?.mode??3,wrapAround:!!config?.wrap};
-        for(let i=0;i<4;i++)c.nav['selectOn'+directions[i]]=S.map[map(links[i])]?.control||null;
+        c.nav={...S.zero('UI.Navigation'),mode:config?.mode??3,wrapAround:!!config?.wrap};
+        for(let i=0;i<4;i++)c.nav['selectOn'+directions[i]]=S.component(S.map[map(links[i])],'UI.Selectable');
     }
     function choose(system,object,data,activate){
         if(!system||system.alreadySelecting)return;
@@ -42,6 +42,8 @@ function polyNavigation(M,S,controls,slots,usable,text){
         system.alreadySelecting=true;
         try{
             if(text)text.blurExcept(next?.control);
+            if(last?.$node?.control)last.$node.control.selectionEvent=null;
+            if(next?.control)next.control.selectionEvent=null;
             if(last?.$node&&!last.$node.dead)S.hook(last.$node,'OnDeselect',[data]);
             system.currentSelectedGameObject=next&&!next.dead?object:null;
             if(last?.$node?.control&&!last.$node.dead)S.ui.transition(last.$node.control);
@@ -136,25 +138,27 @@ function polyNavigation(M,S,controls,slots,usable,text){
         }
         if(name==='get_selectedObject')return current()?.currentSelectedGameObject||null;
         if(name==='set_selectedObject')return choose(current(),a,x,true);
-        if(type==='UI.Navigation'){
-            if(name==='get_defaultNavigation')return {$type:type,mode:3,wrapAround:false};
-            if(name.startsWith('get_'))return key==='mode'?x.mode||0:key==='wrapAround'?+!!x[key]:x[key]||null;
-            if(name.startsWith('set_')){x.$type=type;x[key]=a;return}
-        }
-        if(name==='get_allSelectablesArray')return controls.filter(valid);
+        const publicControl=c=>c?.derived||c||null;
+        if(name==='get_allSelectablesArray')return controls.filter(valid).map(publicControl);
         if(name==='get_allSelectableCount')return controls.filter(valid).length;
         if(name==='AllSelectablesNoAlloc'){
             let count=0;
-            for(const c of controls)if(valid(c)&&count<a.length)a[count++]=c;
+            for(const c of controls)if(valid(c)&&count<a.length)a[count++]=publicControl(c);
             return count;
         }
         const c=x?.$node?.control;
         if(!c)return null;
         if(name==='Select')return select(c);
+        if(name==='OnMove'){
+            const dir=['Left','Up','Right','Down'][a.moveDir];
+            const dest=dir&&neighbour(c,dir);
+            if(dest&&valid(dest))choose(current(),game(dest.$node),a,false);
+            return;
+        }
         if(name==='get_navigation')return {...c.nav};
         if(name==='set_navigation'){c.nav={...a};return}
-        if(name==='FindSelectable')return nearest(c,a);
-        if(name.startsWith('FindSelectableOn'))return neighbour(c,name.slice(16));
+        if(name==='FindSelectable')return publicControl(nearest(c,a));
+        if(name.startsWith('FindSelectableOn'))return publicControl(neighbour(c,name.slice(16)));
         throw Error('Unsupported navigation API '+type+'.'+name);
     }
     return {attach,hydrate,press,dispose,check,select,call,

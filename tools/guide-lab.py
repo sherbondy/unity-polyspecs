@@ -1,0 +1,48 @@
+"""Stage published C# examples unchanged in a private SampleLab project."""
+import argparse
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parent.parent
+ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip",),
+            "Generation": ("SeededField",), "UI": ("Signal", "ScreenPick")}
+
+
+def inputs():
+    for article, names in ARTICLES.items():
+        source = (ROOT / "Manual" / (article + ".md")).read_text()
+        blocks = re.findall(r"```csharp\n(.*?)```", source, re.S)
+        for name in names:
+            match, = (c for c in blocks if "public sealed class " + name + " :" in c)
+            yield "Assets/GuideSamples/" + name + ".cs", match.encode()
+    yield "Assets/GuideSamples/GuidePickProbe.cs", (ROOT / "Validation/Runtime/GuidePickProbe.cs").read_bytes()
+    for name in ("PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
+        yield "Inputs/" + name, (ROOT / "Validation/Interop" / name).read_bytes()
+    yield "Inputs/seed-reference.json", (ROOT / "Validation/Fixtures/seed/reference.json").read_bytes()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Compare only, without writing to SampleLab.")
+    args = parser.parse_args()
+    project = ROOT / ".work/SampleLab"
+    if project.resolve() != project or not (project / "ProjectSettings/ProjectVersion.txt").is_file():
+        parser.error("Expected a private Unity project in .work/SampleLab.")
+    prepared = list(inputs())
+    for rel, source in prepared:
+        target = project / rel
+        if target.resolve() != target or (target.exists() and target.read_bytes() != source):
+            parser.error("Check for local changes in " + rel)
+        if args.check and not target.is_file():
+            parser.error("Missing " + rel)
+    for rel, source in prepared:
+        target = project / rel
+        if not args.check and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as out:
+                out.write(source)
+    print(sum(map(len, ARTICLES.values())), "guide scripts and the comparison inputs verified.")
+
+
+if __name__ == "__main__":
+    main()

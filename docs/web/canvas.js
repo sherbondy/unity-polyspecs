@@ -1,4 +1,4 @@
-import {polyScene,doc,methods} from 'polyspecs:canvas';
+import {polyScene,doc,methods,deckDoc,deckCode} from 'polyspecs:canvas';
 
 // All pointer selection, capture and coordinate conversion is performed
 // by the exported runtime. The SVG reads back the C# marker transform.
@@ -104,4 +104,59 @@ if(box){
     find('reset').onclick=reset;
     find('run').onclick=replay;
     reset();
+}
+
+const lab=document.querySelector('[data-hit-lab]');
+if(lab){
+    const find=k=>lab.querySelector('[data-hit-'+k+']');
+    const state=polyScene(deckDoc,deckCode,{});
+    for(let i=0;i<8;i++)state.tick(1/60);
+    const p=state.find('Pointer deck').scripts[0];
+    if(!p.done||p.streams!==5||p.queries!==10)throw Error('Pointer deck failed to initialize');
+    const data=state.call('EventSystems.PointerEventData','.ctor',null,[p.system]);
+    const results=[],slider=find('x'),surface=find('pad');
+    const update=()=>{
+        const x=Number(slider.value),allowed=find('group').checked,physics=find('physics').checked;
+        const world=state.project(p.front.$node,{x,y:0,z:0});
+        const pt=state.call('Camera','WorldToScreenPoint',p.eye,[world]);
+        data.position={x:pt.x,y:pt.y};
+        state.call('CanvasGroup','set_blocksRaycasts',p.blocker,[allowed]);
+        state.call('UI.GraphicRaycaster','set_blockingObjects',p.front,[physics?3:0]);
+        for(const caster of [p.solid,p.flat])state.call('Behaviour','set_enabled',caster,[physics]);
+        state.call('EventSystems.EventSystem','RaycastAll',p.system,[data,results]);
+        find('unit').textContent=x;
+        find('cursor').setAttribute('transform','translate('+x+' 0)');
+        find('ribbon').setAttribute('opacity',allowed?'1':'.32');
+        find('occluder').setAttribute('opacity',physics?'1':'0');
+        find('total').textContent=results.length+' hit'+(results.length===1?'':'s');
+        const rows=results.map(hit=>{
+            const row=document.createElement('li');
+            for(const field of [hit.gameObject.$node.name,hit.module.$type.split('.').at(-1),String(hit.depth)]){
+                const span=document.createElement('span');span.textContent=field;row.append(span);
+            }
+            return row;
+        });
+        find('rows').replaceChildren(...rows);
+        const top=results[0]?.gameObject.$node.name;
+        find('explain').textContent=!top?'The pointer is outside both rectangles. The result list is empty.':
+            top==='Block'||top==='Tile'?'The collider stops the canvas ray. The physics modules report their own hits.':
+            top==='Ribbon'?'Both graphics contain the pointer. The ribbon has the higher depth on this canvas.':
+            !allowed?'The ribbon’s CanvasGroup lets the pointer pass through to the background.':
+            Math.abs(x)<=128?'RectMask2D excludes the striped area, even though it is inside the ribbon’s rectangle.':
+            'Only the background contains the pointer.';
+    };
+    for(const field of lab.querySelectorAll('input'))field.addEventListener('input',update);
+    for(const button of lab.querySelectorAll('[data-hit-move]'))button.addEventListener('click',()=>{
+        slider.value=button.dataset.hitMove;update();
+    });
+    const adjust=e=>{
+        const rect=surface.getBoundingClientRect();
+        slider.value=Math.round(360*(e.clientX-rect.left)/rect.width-180);update();
+    };
+    surface.addEventListener('pointerdown',e=>{
+        if(e.button!==0||!e.isPrimary)return;
+        surface.setPointerCapture(e.pointerId);adjust(e);
+    });
+    surface.addEventListener('pointermove',e=>{if(surface.hasPointerCapture(e.pointerId))adjust(e)});
+    update();
 }

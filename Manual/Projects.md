@@ -61,6 +61,19 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Test a menu with two hands
+
+This private test puts original Unity scripts on a small world-space Canvas. It uses the selection handler, button subclass, selectable element and an attribute from [Chop Chop](https://github.com/UnityTechnologies/open-project-1) alongside the generic UI frame from [FPSSample](https://github.com/Unity-Technologies/FPSSample). The [input adapter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/InputReader.cs) supplies move, aim and held state. The five files listed in the [input manifest](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/menu.lock.json) are unchanged. This exercises shared UI components, without shipping the games or their art.
+
+![The two-button test after the blue frame resizes in Lens Studio](../docs/public/images/menu-panel.jpg)
+
+1. Start with **Loop** selected. Move to **Step** and submit once. Check both the selected object and the callback count.
+2. Change the border’s width and offset, then resize the panel. Check the original and resized frame against Unity’s positions, triangle order and per-vertex colors.
+3. Move off the selected control with the pointer held. The upstream handler suppresses a submit in that state. Release and repeat. Returning from pointer to keyboard selection should restore focus.
+4. Aim the left ray at **Loop** and pinch. Poke **Step** with the right index finger, then pull back. Watch for one new click on each button.
+
+The [Simulator trace](/reports/menu.json) uses synthesized hands. It checks two 16-vertex frames, the menu state, screen queries, hover targets and final click counts. For a smaller case, [inspect the overlapping hits](UI.md#read-a-screen-pointer) in the browser. Physical hand comfort and the behavior of other menus still need testing.
+
 ## Compare movement step by step
 
 Press Play on the recording or jump to a specific input. The upper marker follows a closed 3D curve viewed from the front. The lower marker shows a 2D character, its collider and the direction it faces. A ring marks Unity’s position. The mint dot shows the exported position.
@@ -98,7 +111,7 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 The [five-scene build](/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, the hold mesh appeared for 19–40 frames and refraction for 27–99. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
+**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, both the hold mesh and refraction pass appeared each time. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
 
 ## Happy Harvest
 

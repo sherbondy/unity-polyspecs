@@ -39,6 +39,25 @@ For a round window, put a circular **Image** and [Mask](https://docs.unity3d.com
 
 The Lens Studio Text2D material preset clips partial glyphs. A missing preset can hide the whole line at a boundary. A missing stencil buffer, unsupported writer or exhausted bit budget can fall back to rectangular clipping. PS222 describes the affected path. A masked visual can still accept hits at transparent corners. Set an alpha threshold on the Image if the hit region must follow the sprite. [Compare the actual mask and text captures](UI.md#compare-unity-ui-renders).
 
+## Size a runtime label
+
+For a legacy [uGUI Text](/bindings/unityengine-ui/#type-ui-text) component, set `font`, `fontSize`, `fontStyle` and `text` before reading `preferredWidth`. Set the available width before asking for `preferredHeight`. The latter depends on word wrapping. A narrow line can increase the height even if every character fits by itself.
+
+![The Wayfinding text check in Lens Studio with a left-aligned white heading, italic mint caption, outlined counter and blue shadow under the route line](../docs/public/images/wayfinding-panel.jpg)
+
+The panel uses a serialized Font reference and Unity’s built-in `LegacyRuntime.ttf`. The Lens carries measurements for supported sizes and styles. The glyphs come from the Lens text renderer. Expect differences in kerning, line breaks, fallback glyphs, outlines and baseline placement on the glasses.
+
+| When the label needs… | What to do |
+| --- | --- |
+| Room for a changing score | Read `preferredWidth` after the change, or use a Layout Group and Content Size Fitter. Avoid a LayoutElement that overrides the same axis. |
+| A fixed rectangle | Set `resizeTextForBestFit` and both size limits. The bridge searches for a size that fits, within 1 to 512 px. Best fit and mixed rich-text sizes are estimates. |
+| A glow or keyline | Change `Shadow.effectColor`, `effectDistance` and `useGraphicAlpha`. Lens Text maps one outline and one drop shadow. Check thin strokes against a bright background. |
+| A graphic shadow | A supported Image or custom mesh gets offset geometry before clipping. An outline adds four copies. Watch the vertex budget on tiled images. |
+
+For dynamic measurements the exporter includes integer sizes through 64 px, selected larger sizes and the authored sizes. It records printable ASCII advances, selected character pairs and up to 256 additional characters found in authored labels. Other sizes can use a scaled row. New characters may use fallback widths. This does not model full script shaping or transfer font files. The legacy metrics are separate from TextMesh Pro.
+
+The [Simulator check](/reports/typepanel.json) repeats 1,296 width and height comparisons across four styles and three spacing choices. The offline test also checks 19 strings at eight sizes and each integer width from 1 to 320 against Unity’s measured wrap transitions. The [source of the test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/TypePanelTrials.cs) shows exactly which strings were measured.
+
 ## Connect the field
 
 Create an **Input Field** under the Canvas. Assign the value label to **Text Component** and a separate graphic to **Placeholder**. Set line type to **Single Line**, content type to **Alphanumeric** and character limit to **3**. Disable rich text on the value label. Keep the Send button reachable when a keyboard covers the field.

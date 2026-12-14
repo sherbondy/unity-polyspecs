@@ -1,16 +1,16 @@
 {
   "unity": "6000.2.6f2",
   "runner": "Lens Studio Preview and Simulator",
-  "scriptSha256": "125a17ea230ba37a95a75128a2caa2985ba1cec3903c95375a87f0826806cf88",
-  "packageSha256": "bd454de7abf506dc6e3730dde617abdf7fbc034f11f43495c505b4605f090a38",
+  "scriptSha256": "02b7ef2bf1874c33149aee7977e460b7b86d1d31f48413adf2977c57d61c9a5c",
+  "packageSha256": "8555530cb3d8071cd1e19a7dd3b364fd4e963b465fbfab02c07359264e6bb733",
   "cycles": 6,
   "successfulSwipes": 12,
   "runs": [
     {
       "cycle": 1,
       "backend": "portable",
-      "holdFrames": 25,
-      "refractionFrames": 42
+      "holdFrames": 21,
+      "refractionFrames": 24
     },
     {
       "cycle": 1,
@@ -21,43 +21,43 @@
     {
       "cycle": 2,
       "backend": "portable",
-      "holdFrames": 19,
-      "refractionFrames": 39
+      "holdFrames": 9,
+      "refractionFrames": 12
     },
     {
       "cycle": 2,
       "backend": "NDK",
-      "holdFrames": 38,
+      "holdFrames": 39,
       "refractionFrames": 99
     },
     {
       "cycle": 3,
       "backend": "portable",
-      "holdFrames": 27,
+      "holdFrames": 17,
       "refractionFrames": 45
     },
     {
       "cycle": 3,
       "backend": "NDK",
-      "holdFrames": 40,
+      "holdFrames": 39,
       "refractionFrames": 99
     },
     {
       "cycle": 4,
       "backend": "portable",
-      "holdFrames": 25,
-      "refractionFrames": 39
+      "holdFrames": 19,
+      "refractionFrames": 27
     },
     {
       "cycle": 4,
       "backend": "NDK",
-      "holdFrames": 38,
+      "holdFrames": 39,
       "refractionFrames": 99
     },
     {
       "cycle": 5,
       "backend": "portable",
-      "holdFrames": 20,
+      "holdFrames": 22,
       "refractionFrames": 27
     },
     {
@@ -69,14 +69,14 @@
     {
       "cycle": 6,
       "backend": "portable",
-      "holdFrames": 30,
-      "refractionFrames": 54
+      "holdFrames": 17,
+      "refractionFrames": 27
     },
     {
       "cycle": 6,
       "backend": "NDK",
-      "holdFrames": 38,
-      "refractionFrames": 96
+      "holdFrames": 39,
+      "refractionFrames": 99
     }
   ]
 }

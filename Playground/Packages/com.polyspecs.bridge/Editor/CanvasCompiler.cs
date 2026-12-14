@@ -146,6 +146,49 @@ namespace PolySpecs.Editor
                 return assets.Graphic(generated,image.color,image.mainTexture as Texture2D);
             }finally{UnityEngine.Object.DestroyImmediate(generated);}
         }
+        // Querying an EventSystem can reach raycasters outside the UI tree.
+        // Only collect these camera and sorting settings when scripts need them.
+        void CaptureRaycasters(JArray nodes)
+        {
+            data["uiRays"]=true;data["canvasApi"]=true;data["ui"]=true;
+            for(int i=0;i<nodes.Count;i++){
+                var tr=objects[i];
+                if(!tr)continue;
+                var node=(JObject)nodes[i];
+                if(node["projection"] is JObject view&&tr.TryGetComponent<Camera>(out var cam)){
+                    view["depth"]=cam.depth;
+                    if(cam.targetDisplay!=0)view["targetDisplay"]=cam.targetDisplay;
+                }
+                foreach(var caster in tr.GetComponents<BaseRaycaster>()){
+                    JObject config;
+                    if(caster is GraphicRaycaster graphic){
+                        var canvas=tr.GetComponent<Canvas>();
+                        if(!canvas)continue;
+                        config=new JObject{{"type","UI.GraphicRaycaster"},{"ignoreReversedGraphics",graphic.ignoreReversedGraphics},
+                            {"blockingObjects",(int)graphic.blockingObjects},{"blockingMask",graphic.blockingMask.value},
+                            {"layer",canvas.sortingLayerID},{"priority",SortingLayer.GetLayerValueFromID(canvas.sortingLayerID)}};
+                        if((graphic.blockingObjects&GraphicRaycaster.BlockingObjects.TwoD)!=0||
+                            scripts.RaycasterEditsBlocking)data["queries2D"]=true;
+                    }else if(caster is PhysicsRaycaster physics){
+                        var planar=physics is Physics2DRaycaster;
+                        if(planar)data["queries2D"]=true;
+                        config=new JObject{{"type",planar?"EventSystems.Physics2DRaycaster":"EventSystems.PhysicsRaycaster"},
+                            {"eventMask",physics.eventMask.value},{"maxRayIntersections",physics.maxRayIntersections}};
+                    }else continue;
+                    if(!caster.enabled)config["enabled"]=false;
+                    if(node["casters"]==null)node["casters"]=new JArray();
+                    ((JArray)node["casters"]).Add(config);
+                }
+            }
+        }
+
+        static bool CustomGeometry(Graphic graphic)
+        {
+            if(graphic is Image or RawImage or Text or TMP_Text)return false;
+            var assembly=graphic.GetType().Assembly;
+            return assembly!=typeof(Graphic).Assembly&&assembly!=typeof(TMP_Text).Assembly;
+        }
+
         void CaptureUI(JObject node,GameObject go,string path)
         {
             if(Standalone&&go.TryGetComponent<EventTrigger>(out _))
@@ -232,6 +275,23 @@ namespace PolySpecs.Editor
                 {
                     node["kind"]="UI.RawImage";
                     node["parts"]=assets.RawImage(raw,rect.rect);
+                }
+                if(CustomGeometry(graphic)){
+                    var texture=graphic.mainTexture as Texture2D;
+                    node["kind"]=TypeKey(graphic.GetType());
+                    if(Standalone){
+                        data["graphicMeshes"]=true;
+                        data["layout"]=true;data["canvasApi"]=true;
+                        ui["customGraphic"]=true;
+                        ui["ink"]=V(graphic.color);
+                        var slot=assets.Quad(new Rect(-.5f,-.5f,1,1),Color.white);
+                        if(texture&&texture!=Texture2D.whiteTexture)slot[0]["texture"]=assets.TextureId(texture);
+                        node["parts"]=slot;
+                    }else{
+                        var mesh=graphic.canvasRenderer.GetMesh();
+                        if(mesh&&mesh.vertexCount>=3)node["parts"]=assets.Graphic(mesh,graphic.color,texture);
+                        else report.Warn("PS111",path,"Custom uGUI mesh is not populated. Refresh the canvas before capturing the preview.");
+                    }
                 }
                 if(node["parts"] is JArray parts)foreach(var part in parts)part["transparent"]=true;
                 if(graphic is Text label){

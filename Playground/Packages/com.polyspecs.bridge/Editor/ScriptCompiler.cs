@@ -39,6 +39,15 @@ namespace PolySpecs.Editor
         internal bool UsesIMGUI {get;private set;}
         internal bool UsesGUIText {get;private set;}
         internal bool UsesMeshes {get;private set;}
+        internal bool UsesGraphicMeshes {get;private set;}
+        internal bool UsesRaycasters {get;private set;}
+        internal bool UsesTypography {get;private set;}
+        internal bool MeasuresText {get;private set;}
+        internal bool MeasuresLayout {get;private set;}
+        internal bool ResizesText {get;private set;}
+        internal bool RestylesText {get;private set;}
+        internal bool LegacyFont {get;private set;}
+        internal bool RaycasterEditsBlocking {get;private set;}
         internal bool ReadsFilters {get;private set;}
         internal bool UsesShapes2D {get;private set;}
         internal bool UsesQueries2D {get;private set;}
@@ -318,6 +327,7 @@ namespace PolySpecs.Editor
                 if(FixedFamily(t))UsesFixedValues=true;
                 else UsesBuffers=true;
             }
+            if(t==typeof(UIVertex))UsesGraphicMeshes=true;
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
             if(NumericData(t))UsesNumerics=true;
             if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
@@ -518,6 +528,16 @@ namespace PolySpecs.Editor
                             string value="R.numerics.zero("+Quote(field.DeclaringType.Name)+","+(field.Name=="identity"?"true":"false")+")";
                             Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
                         }
+                        if(field.IsStatic&&field.DeclaringType==typeof(UIVertex)&&(op=="ldsfld"||op=="ldsflda")){
+                            UsesGraphicMeshes=true;
+                            var member=field.Name switch{
+                                "simpleVert"=>"R.graphicMeshes.simple()",
+                                "s_DefaultColor"=>"R.color(255,255,255,255)",
+                                "s_DefaultTangent"=>"R.q(1,0,0,-1)",
+                                _=>throw new NotSupportedException("Static UIVertex field "+field.Name)
+                            };
+                            Push(op=="ldsflda"?"R.ref(["+member+"],0)":member);break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&op=="ldsfld"){Push(Quote(""));break;}
                         if(field.IsStatic)
                         {
@@ -541,6 +561,12 @@ namespace PolySpecs.Editor
                         FactoryCall(il,index,callee);
                         if(callee.DeclaringType==typeof(GameObject)&&callee.Name=="CreatePrimitive")
                             PrimitiveCall(index>0?il[index-1]:null,targets.Contains(i.offset));
+                        if(callee.DeclaringType==typeof(Resources)&&callee.Name=="GetBuiltinResource"){
+                            if(!callee.IsGenericMethod||callee.GetGenericArguments()[0]!=typeof(Font)||count!=1||
+                                index==0||il[index-1].code!="ldstr"||il[index-1].operand as string!="LegacyRuntime.ttf")
+                                throw new NotSupportedException("Use Resources.GetBuiltinResource<Font>(\"LegacyRuntime.ttf\") or a serialized Font reference.");
+                            LegacyFont=true;
+                        }
                         if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"))
                         {
                             if(count!=1||index==0||il[index-1].code!="ldstr"||!(il[index-1].operand is string resource))
@@ -694,6 +720,27 @@ namespace PolySpecs.Editor
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name))
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
+            if(type=="UI.Graphic"&&(name=="Raycast"||name=="get_depth")||type=="EventSystems.EventSystem"&&name=="RaycastAll"||
+               type is "UI.GraphicRaycaster" or "EventSystems.BaseRaycaster" or "EventSystems.PhysicsRaycaster" or "EventSystems.Physics2DRaycaster")
+                UsesRaycasters=true;
+            if(type=="UI.GraphicRaycaster"&&name=="set_blockingObjects")RaycasterEditsBlocking=true;
+            if(type is "UI.Text" or "Font" or "UI.Shadow")UsesTypography=true;
+            if(type=="UI.Text"){
+                if(name=="get_preferredWidth"||name=="get_preferredHeight")MeasuresText=true;
+                if(name=="set_fontSize"||name=="set_resizeTextForBestFit"||name=="set_resizeTextMaxSize"||name=="set_resizeTextMinSize")ResizesText=true;
+                if(name=="set_fontStyle"||name=="set_supportRichText")RestylesText=true;
+                if(name=="set_resizeTextForBestFit")MeasuresText=true;
+            }
+            if(type=="UI.LayoutUtility")MeasuresLayout=true;
+            if(type=="UI.VertexHelper"){
+                UsesGraphicMeshes=true;
+                if(name=="FillMesh"||name==".ctor"&&pars.Length>0)UsesMeshes=true;
+            }
+            if(type=="UI.Graphic"&&name=="OnPopulateMesh"){
+                if(pars.Length!=1||pars[0].ParameterType!=typeof(UnityEngine.UI.VertexHelper))
+                    throw new NotSupportedException("Override OnPopulateMesh(VertexHelper) for custom uGUI geometry.");
+                UsesGraphicMeshes=true;
+            }
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
@@ -807,6 +854,11 @@ namespace PolySpecs.Editor
             }
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
             string second=pars.Length>1&&type=="Transform"&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            // callvirt should reach an authored uGUI event override. An
+            // explicit base.OnSubmit/OnSelect is a direct call and must stop
+            // at the native implementation to avoid recursing into the script.
+            if(dispatch&&(type=="UI.Button"||type=="UI.Selectable")&&name.StartsWith("On",StringComparison.Ordinal))
+                second=",true";
             if(name=="SendMessage"||name=="BroadcastMessage"||name=="SendMessageUpwards")
                 second=pars.Length>1&&pars[1].ParameterType==typeof(SendMessageOptions)?",true":",false";
             if(type=="Mesh"){
@@ -845,7 +897,8 @@ namespace PolySpecs.Editor
             if(type=="Renderer"&&name=="set_enabled")return self+".$node.visible=!!"+args[0];
             if(type=="RectTransform")return "R.layout.call(\"RectTransform\","+Quote(name)+","+self+","+arguments+")";
             if(type=="UI.Graphic"&&name=="set_color")return "R.graphicColor("+self+","+args[0]+")";
-            if((type=="TMPro.TMP_Text"||type=="UI.Text")&&name=="set_text")return self+".$node.label.text="+args[0]+"||\"\"";
+            if(type=="UI.Text"&&name=="set_text")return "R.typography.label("+self+".$node,"+args[0]+")";
+            if(type=="TMPro.TMP_Text"&&name=="set_text")return self+".$node.label.text="+args[0]+"||\"\"";
             if(type=="XR.Hands.XRHandJointIDUtility"){
                 if(name=="ToIndex")return args[0]+"-1";
                 if(name=="FromIndex")return args[0]+"+1";

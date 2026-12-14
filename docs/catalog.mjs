@@ -197,6 +197,9 @@ export function validation(){
     const results=[
         ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
         ['<a href="/compute/">Unity Collections</a>','184 values','<a href="/reports/buffers.json">Array slices, live aliases, references, generated geometry and line readback</a>.'],
+        ['<a href="/projects/#test-a-menu-with-two-hands">Menu selections</a>','Five original files','<a href="/reports/menu.json">Menu, submit, ray and poke</a> in a private test scene with the original button and custom frame.'],
+        ['<a href="/ui/#read-a-screen-pointer">uGUI and physics hits</a>','10 queries','<a href="/reports/deck.json">Camera, mask and collider checks</a> with five mesh stream tests.'],
+        ['<a href="/text-input/#size-a-runtime-label">Legacy Text</a>','1,296 labels','<a href="/reports/typepanel.json">Unity metric comparisons</a> in Lens Studio. The offline sweep checked 48,640 rectangle widths.'],
         ['<a href="/projects/#compare-movement-step-by-step">Path Creator and Brackeys</a>','240 frames · 180 fixed steps','<a href="/reports/courier.json">Fourteen unmodified source files</a> on a test curve and a 2D platform. <a href="/reports/courier-motion.json">Positions and events</a>.'],
         ['Float precision','560 loops','<a href="/reports/precision.json">Seven scalar storage paths</a> and <a href="/reports/box-boundaries.json">1,920 Unity face contact cases</a> for axis-aligned static and dynamic boxes.'],
         ['<a href="/generation/">Seeded placement</a>','64 objects','<a href="/reports/seed.json">Transforms, copied sequences, text and hashes</a>. The <a href="/reports/kit-field.json">guide script</a> recreates the poses. A separate <a href="/reports/random.json">7,296 draws</a> compare stream state and values.'],

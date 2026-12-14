@@ -202,6 +202,68 @@ Use `SetValueWithoutNotify` to restore a saved selection without running the gam
 
 The [menu replay](/reports/choices.json) checks 25 script conditions including a copy of an edited dropdown and a copy of that copy. It selects an option by poke, then combines, selects all and clears flags using both hands. Compare the [Unity test](/reports/play-mode.json). Test custom row scripts, complex nested layouts and fonts independently. A missing or invalid template can use generic rows in the portable runtime.
 
+## Read a screen pointer
+
+Move the yellow line or choose **Masked edge**. The inspector runs the exported C# test scene and queries the PolySpecs EventSystem. The result list shows every hit in dispatch order. The dashed rectangle marks a RectMask2D. The striped ribbon extends beyond its visible area.
+
+**Center** starts over two graphics. Clear **Block raycasts on ribbon** to let the pointer through the CanvasGroup. Enable **Add physics blockers** to put a box and a tile in front. The scene enables the matching physics raycasters and sets the canvas to block behind either kind of collider.
+
+Use [EventSystem.RaycastAll](/bindings/unityengine-eventsystems/#type-eventsystems-eventsystem--RaycastAll) for a pointer in Unity screen pixels. Add a **Graphic Raycaster** to the Canvas and assign its event camera for a world panel. To include collider hits, add a **Physics Raycaster** or **Physics 2D Raycaster** to the camera and check its event mask. A blocker can stop the UI ray even if no physics module reports the collider.
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+public sealed class ScreenPick : MonoBehaviour
+{
+    readonly List<RaycastResult> hits = new List<RaycastResult>();
+
+    public GameObject FirstAt(Vector2 screenPoint)
+    {
+        var system = EventSystem.current;
+        if (!system) return null;
+
+        var data = new PointerEventData(system) { position = screenPoint };
+        system.RaycastAll(data, hits);
+        return hits.Count == 0 ? null : hits[0].gameObject;
+    }
+}
+```
+
+`RaycastAll` clears the list before it runs. Calling a single raycaster’s `Raycast` appends hits. Calling `Graphic.Raycast` checks eligibility through the filter chain. Test rectangle containment separately when bypassing a raycaster.
+
+For a hand already interacting through XRI, use `PointerEventData.pointerCurrentRaycast` in the callback. Reprojecting a fingertip through the camera changes the origin and can pick the wrong surface. The screen query supports the listed built-in modules on a single display. Arbitrary raycasters, custom filters and a second reconstruction of a curved tracked ray are outside this path.
+
+## Draw a custom graphic
+
+Use a subclass of `Graphic` or `MaskableGraphic` with a **Canvas Renderer** and override `OnPopulateMesh(VertexHelper)`. Call `SetVerticesDirty` after changing a parameter that affects the mesh. The runtime rebuilds the local geometry when the rectangle changes and reuses the upload between changes.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+[RequireComponent(typeof(CanvasRenderer))]
+public sealed class Signal : MaskableGraphic
+{
+    protected override void OnPopulateMesh(VertexHelper mesh)
+    {
+        var r = GetPixelAdjustedRect();
+        mesh.Clear();
+        mesh.AddVert(new Vector3(r.xMin, r.yMin), color, Vector4.zero);
+        mesh.AddVert(new Vector3(r.xMin, r.yMax), color, Vector4.zero);
+        mesh.AddVert(new Vector3(r.xMax, r.center.y), Color.white, Vector4.zero);
+        mesh.AddTriangle(0, 1, 2);
+    }
+}
+```
+
+The [installed SDK test](/reports/kit-pick.json) compiles both examples directly from this guide. Its probe queries the center of **Signal**, disables the graphic’s Raycast Target, then queries the same point again. Only the first call should return the triangle.
+
+Check the [VertexHelper operations](/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In the tested Unity version, `AddUIVertexStream` replaces supplied attributes and appends the supplied indices. `AddUIVertexTriangleStream` replaces both. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
+
+Lens uses position, normal, UV0 and vertex color. The CPU helper also retains tangent and secondary UV data for supported reads and writes. Custom materials, general mesh modifiers and overriding Unity’s built-in Image or Text mesh generation need separate adapters. See the [gradient, mask and raycast check](/reports/deck.json) and [text effects](Text.md#size-a-runtime-label).
+
 ## Focus and selection
 
 Use one enabled EventSystem. Hover shows what each hand can press. Selection is shared by both hands. For a keyboard field, selecting a different control ends editing. A scroll cancels the pending row click.
@@ -226,6 +288,8 @@ public sealed class NextControl : MonoBehaviour
 ```
 
 In Unity, connect **MoveRight** to a button's **On Click**. Disable a nearby automatic target and check that the next active control receives focus. For **Explicit** links, the method returns your assigned control. Check its active and interactable state before selecting it.
+
+A derived Button can handle pointer enter and exit, selection, and submit. Call the corresponding base method when the built-in transition or click should occur. The [menu test](Projects.md#test-a-menu-with-two-hands) checks suppressed and accepted submits separately.
 
 Read [Scrolling and text input](Text.md) for nested rectangular masks, drag capture and the SPECS keyboard.
 

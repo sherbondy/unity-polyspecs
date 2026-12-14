@@ -6,10 +6,13 @@ This directory separates measured tests from compatibility estimates. Results us
 
 [Arcade build reports](arcade.json) record eleven signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 45 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 54 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [Sample menu](simulator/menu.json) | Original menu selection, derived Button submit, direct poke, ray and custom geometry | Five unchanged files from two repositories with an input adapter and an authored test scene |
+| [Gradient and pointer queries](simulator/deck.json) | Five stream checks, ten hit checks and a clipped mesh upload | One world panel, a rectangular mask, a box and a tile |
+| [Legacy text](simulator/typepanel.json) | 1,296 Unity layouts and nine property checks | One Unity font. The separate offline test varies width in 48,640 cases. Glyph pixels use the Lens face. |
 | [Dynamic shapes](simulator/primitive.json) | Six meshes and 66 matching values | Default renderers, collider types, bounds and ray hits |
 | [Installed guide](simulator/kit-pulse.json) | Two cubes, one mesh and 12 triangles | Both scripts self-remove in speed order |
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
@@ -193,7 +196,7 @@ For a new local capture, use the pinned checkout in [projects.lock.json](project
 
 Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
 
-An earlier standard Preview run missed the hold effect. Six subsequent diagnostic Preview runs and a native retry showed it. After adding bounded background texture decoding, [12 more runs](gem-effects.json) covered six Preview refreshes and six Simulator launches. The hold effect was visible for 34–40 frames in each run. The original cause remains uncertain. Open the private [signed swipe project](simulator/gem-swipe.json) and run `node tools/repeat-effects.mjs <Project> 6 --write` to repeat the measurement. The tool verifies the build and script digests and retains only numeric observations.
+An earlier standard Preview run missed the hold effect. Six subsequent diagnostic Preview runs and a native retry showed it. After adding bounded background texture decoding, [12 more runs](gem-effects.json) covered six Preview refreshes and six Simulator launches. The report records the visible frame count for each effect and backend. The original cause remains uncertain. Open the private [signed swipe project](simulator/gem-swipe.json) and run `node tools/repeat-effects.mjs <Project> 6 --write` to repeat the measurement. The tool verifies the build and script digests and retains only numeric observations.
 
 The private imports were compared with the downloaded Asset Store archives using [verify-sample-import.py](../tools/verify-sample-import.py). The comparisons matched 449 of 453 and 949 of 959 asset payloads, including all inspected scripts, scenes and prefabs. Unity changed 12 materials and two URP settings across the two imports. The Gem Hunter Match test copy also required a Level1 build settings reference repair. No third-party project content is included in the SDK.
 
@@ -238,7 +241,7 @@ The checker matches the timing hook, signature report, package digest, translate
 2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6000.2 project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
 3. Run `Validation/Editor/ShapeTrials.cs` inside SampleLab. It creates a temporary scene, records Unity mesh arrays, removes temporary geometry and exports a new standalone project. Open the project under `Builds/latest-workshop.txt` in Lens Studio. From the repository root, run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-workshop.txt)/Project" workshop "PICO Workshop 12 scripts removed"`. Only the aggregate Simulator report belongs in this repository.
 4. In Playground run `Validation/Editor/PrimitiveTrials.cs` and open the generated project recorded in `Builds/latest-primitive.txt`. Check the six shapes with `node tools/accept.mjs "$(cat Playground/Builds/latest-primitive.txt)/Project" primitive "66 Unity values PASS"`.
-5. Install all three SDK tarballs in a disposable SampleLab project. Under Assets, save the two scripts from [Create and clone objects](../Manual/Objects.md) as `Pulse.cs` and `PulsePair.cs`. Add `TriangleStrip.cs` from [Collections, math and jobs](../Manual/Compute.md) and `SeededField.cs` from [Seeded placement](../Manual/Generation.md). Copy `PulseTrace.js`, `TriangleTrace.js` and `FieldTrace.js` from `Validation/Interop` into the project's Inputs folder. Copy `Validation/Fixtures/seed/reference.json` to `Inputs/seed-reference.json`. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS` and `kit-triangle` with `four outline points PASS`. Run the six game projects under the same directory with their respective labels and the default frame checkpoint.
+5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all six published scripts, the test driver and the traces. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the six game projects under the same directory with their respective labels and the default frame checkpoint.
 
 ### Compare the installed games
 
@@ -267,3 +270,26 @@ Run `node tools/rally-motion.mjs --consumer --write` and `node tools/port-motion
 2. In SampleLab, copy [CourierTrace](Interop/CourierTrace.js) to `Inputs/CourierTrace.js`. Set `Builds/motion-task.txt` to `scene`. Run [CourierTrials](Editor/CourierTrials.cs) with Unity Pipeline in Edit Mode. Open the generated scene in `Builds/latest-motion-scene.txt`, start Play Mode and run [RecordMotion](Editor/RecordMotion.cs) after 240 frames. Confirm the 240 poses, 181 controller samples including the initial state and 20 path points.
 3. Stop playback and reopen the clean scene. Set the task to `build` and execute CourierTrials again. Open the exported project in Lens Studio. From the repository root run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-motion.txt)/Project" courier "crouch, release, jumps and reversal PASS" "crouch, release, jumps and reversal PASS" 78000`.
 4. Run `node tools/courier-motion.mjs --write`. It matches the package and script hashes from the [Simulator](simulator/courier.json), checks control points, vertices, normals, tangents, cumulative lengths, positions, orientations and callback changes. The [replay](courier-motion.json) contains measurements of our synthetic scene. Keep the upstream source and compiled exports in the private project.
+
+## Compare custom UI and menu interactions
+
+Run the Playground tests in `PointerDeckChecks` and `TypePanelChecks`. In Edit Mode run [DeckTrials](Editor/DeckTrials.cs) and [TypePanelTrials](Editor/TypePanelTrials.cs) in the same checkout. They save output directories in `Builds/latest-deck.txt` and `Builds/latest-typepanel.txt`. Copy each output's `scene.json`, `methods.js` and `reference.json` to its matching Fixtures folder to refresh the comparison. The Node tests replay only trusted, locally authored fixtures.
+
+```sh
+node --test tests/pointer-deck.test.mjs tests/typography.test.mjs
+```
+
+Open each corresponding generated Project directory in Lens Studio before running its command.
+
+```sh
+node tools/accept.mjs "$(cat Playground/Builds/latest-deck.txt)/Project" deck "ten UI and physics queries PASS"
+node tools/accept.mjs "$(cat Playground/Builds/latest-typepanel.txt)/Project" typepanel "1296 Unity labels PASS"
+```
+
+For the separate menu integration, use the private, clean SampleLab project with the three installed SDK packages. Retrieve the pinned source with `python3 -B tools/upstream.py UnityTechnologies/open-project-1 Unity-Technologies/FPSSample`. Review [the source allowlist](menu.lock.json) and the two local drivers. Run `python3 -B tools/menu-lab.py` and repeat with `--check`. Copy [the trace](Interop/MenuTrace.js) to `Inputs/MenuTrace.js` in SampleLab and set `Builds/menu-task.txt` to `build`. Run [MenuTrials](Editor/MenuTrials.cs) there with Unity Pipeline. Open the generated project in Lens Studio and collect the result.
+
+```sh
+node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-menu.txt)/Project" menu "ray, poke and frame geometry PASS"
+```
+
+Keep upstream code and generated programs private. The [published result](simulator/menu.json) contains counts, hashes and test markers. The synthetic scene and the camera view in the guide are specific to this test.

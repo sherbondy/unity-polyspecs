@@ -96,6 +96,7 @@ function polyLayout(M,S){
         let priority=-Infinity,result=0;
         if(intrinsic&&n.visible!==false&&intrinsic[3*a+i]>=0){
             priority=intrinsic[6];result=intrinsic[3*a+i];
+            if(i===1&&n.ui.legacy)result=S.typography.metrics(n)[a?'height':'width'];
         }
         const total=l?.group?.total[a];
         if(total&&on(l.group)&&total[i]>=0&&priority<=0){

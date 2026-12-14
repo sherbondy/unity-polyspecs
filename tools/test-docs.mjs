@@ -147,6 +147,29 @@ async function render(browser,width,height){
     assert.equal(await lab.locator('[data-size]').innerText(),'4,092 / 4,093 bytes');
     assert.equal(await lab.locator('.omitted').count(),3);
 
+    await go('/ui/');
+    const deck=one('[data-hit-lab]');
+    const list=deck.locator('[data-hit-rows] li');
+    const inspect=async names=>assert.deepEqual(await list.locator('span:first-child').allTextContents(),names);
+    await inspect(['Ribbon','Background']);
+    await action(deck,'Masked edge');
+    await inspect(['Background']);
+    await action(deck,'Outside');
+    await inspect([]);
+    await action(deck,'Center');
+    await deck.locator('[data-hit-group]').uncheck();
+    await inspect(['Background']);
+    await deck.locator('[data-hit-group]').check();
+    await deck.locator('[data-hit-physics]').check();
+    await inspect(['Block','Tile']);
+    await snap('deck',deck);
+    const x=deck.locator('[data-hit-x]');
+    await x.press('End');
+    await inspect([]);
+    await action(deck,'Center');
+    await deck.locator('[data-hit-physics]').uncheck();
+    await snap('deckui',deck);
+
     await go('/projects/');
     const trial=one('[data-courier]');
     await action(trial,'Crouch');
@@ -173,7 +196,7 @@ async function render(browser,width,height){
     await snap('compute',path);
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('Verified navigation, usage links, byte inspector and replays at',width);
+    console.log('Verified navigation, usage links, raycasting, byte inspector and replays at',width);
 }
 const browser=await chromium.launch({headless:true,executablePath:process.env.POLYSPECS_CHROMIUM||undefined});
 try{

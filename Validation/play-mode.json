@@ -107,6 +107,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.PointerDeckChecks.GeometryRoundTripAndFilteredRaycasts",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.PortChecks.DropMissRecoverAndDeliverThreeLoads",
       "result": "Passed"
     },
@@ -160,6 +164,10 @@
     },
     {
       "name": "PolySpecs.Checks.TouchChecks.RecordEnhancedAndRawTouches",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.TypePanelChecks.TextMetricsLayoutAndEffects",
       "result": "Passed"
     },
     {

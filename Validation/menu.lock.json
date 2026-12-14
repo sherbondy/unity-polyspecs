@@ -1,0 +1,11 @@
+{
+  "UnityTechnologies/open-project-1": {
+    "UOP1_Project/Assets/Scripts/Menu/MenuSelectionHandler.cs": "31b077003f57f8f215c4002a5ebdf4c800ee183acb2d36bce9075d96e2fb1b9b",
+    "UOP1_Project/Assets/Scripts/Menu/MultiInputButton.cs": "f56b67438cfe85e1d542bb5cb8ca0780ad9dfe28d362bf3441514b3da776bd65",
+    "UOP1_Project/Assets/Scripts/Menu/MultiInputSelectableElement.cs": "02899893e2dcaf931dca5886ff4f526658777e401fc2a60147bc94c73d1d157d",
+    "UOP1_Project/Assets/Scripts/EditorTools/Attributes/ReadOnlyAttribute/ReadOnlyAttribute.cs": "9aed5369e46bef60816f595f7aa20d53422a920734ea87140f40eae4c2660e60"
+  },
+  "Unity-Technologies/FPSSample": {
+    "Assets/Scripts/Game/Frontend/UIFrame.cs": "7e91f7fb16b68eac038d1fcb33b4c80a45cd8c1ee5646e54bf41898143e78f2a"
+  }
+}

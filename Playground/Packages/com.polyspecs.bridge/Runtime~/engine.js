@@ -62,6 +62,8 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyInt64==='function')S.i64=polyInt64();
     if(doc.buffers)S.buffers=polyBuffers(M,S);
     if(doc.tables)S.tables=polyNativeTables(M,S);
+    if(doc.graphicMeshes)S.graphicMeshes=polyGraphicMeshes(M,S);
+    if(doc.typography)S.typography=polyTypography(M,S);
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
     if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
     if(doc.jobs)S.jobs=polyJobs(M,S);
@@ -186,6 +188,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type==='UIVertex')return S.graphicMeshes.blank();
+        if(type==='UI.Navigation')return {$type:type,$struct:true,mode:0,wrapAround:false,
+            selectOnLeft:null,selectOnUp:null,selectOnRight:null,selectOnDown:null};
+        if(type==='EventSystems.RaycastResult')return {$type:type,$struct:true,gameObject:null,module:null,
+            worldPosition:v(),worldNormal:v(),origin:v(),screenPosition:v2(),distance:0,index:0,depth:0,sortingLayer:0,sortingOrder:0,displayIndex:0};
         if(type==='UI.SpriteState')return {$type:type,$struct:true,highlightedSprite:null,pressedSprite:null,selectedSprite:null,disabledSprite:null};
         if(type==='UI.ColorBlock')return {$type:type,$struct:true,normalColor:color(0,0,0,0),highlightedColor:color(0,0,0,0),
             pressedColor:color(0,0,0,0),selectedColor:color(0,0,0,0),disabledColor:color(0,0,0,0),colorMultiplier:0,fadeDuration:0};
@@ -234,6 +241,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$buffer)return S.buffers.dispose(x);
         if(x?.$pool)return S.collections.pool(x.$type,'Dispose',x,[]);
@@ -374,6 +382,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value===null||typeof value!=='object')return value;
         if(value.$mesh!==undefined)return S.meshes.load(value.$mesh);
         if(value.$mixer!==undefined)return mixers[value.$mixer];
+        if(value.$font!==undefined)return S.typography.fonts[value.$font]||null;
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
         if(value.$particle||value.$burst||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
@@ -387,7 +396,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$id!==undefined){
             const node=map[remap&&remap[value.$id]||value.$id];
             if(value.$ordinal!==undefined&&node?.scripts){
-                const repeated=node.scripts.filter(s=>s.$type===value.kind);
+                const repeated=(value.kind==='UI.Shadow'||value.kind==='UI.Outline'?node.ui?.effects||[]:node.scripts).filter(s=>s.$type===value.kind);
                 if(repeated.length)return repeated[value.$ordinal]||null;
             }
             if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
@@ -536,14 +545,19 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!n.raw.rect&&!n.rect)return null;
             type='Transform';
         }
+        if(type==='EventSystems.BaseRaycaster')return n.casters?.[0]||null;
+        if(type==='EventSystems.PhysicsRaycaster')return n.casters?.find(c=>c.eventMask!==undefined)||null;
+        if(type==='UI.Shadow')return n.ui?.effects?.[0]||null;
         if(type==='UI.LayoutGroup')return n.layout?.group||null;
         if(type==='UI.HorizontalOrVerticalLayoutGroup')return n.layout?.group?.axis<2?n.layout.group:null;
         if(type==='Renderer'){
             if(n.kind!=='Tilemaps.TilemapRenderer'&&n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SpriteMask'&&n.kind!=='SkinnedMeshRenderer'&&n.kind!=='LineRenderer'&&n.kind!=='VFX.VFXRenderer'&&n.kind!=='ParticleSystemRenderer')return null;
             type=n.kind;
         }
-        if(type==='UI.Selectable')return n.control||null;
+        if(type==='UI.Selectable'||type==='UI.Button'&&n.control?.$type==='UI.Button')
+            return n.components[n.control?.config.derived]||n.control||null;
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
+            if(n.ui?.customGraphic)return n.components[type==='UI.Graphic'?n.kind:type]||null;
             if(!['UI.Image','UI.RawImage','UI.Text','TMPro.TMP_Text'].includes(n.kind))return null;
             type=n.kind;
         }
@@ -762,6 +776,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 });
             }
             if(n.ui)S.ui.snapshot(n,raw);
+            if(n.casters)raw.casters=S.ui.raycasters.snapshot(n);
             if(n.light)raw.light={...n.light,color:ar(n.light.color)};
             if(S.libraries)S.libraries.clone(n,raw);
             if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);

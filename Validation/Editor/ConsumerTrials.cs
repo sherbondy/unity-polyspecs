@@ -84,6 +84,28 @@ try{
     }finally{
         SceneManager.SetActiveScene(scene);EditorSceneManager.CloseScene(field,true);
     }
+    var panel=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+    SceneManager.SetActiveScene(panel);
+    try{
+        var cam=new GameObject("Eye").AddComponent<Camera>();
+        cam.tag="MainCamera";cam.transform.position=Vector3.back*1.5f;
+        var driver=new GameObject("Query").AddComponent<GuidePickProbe>();
+        driver.pointer=driver.gameObject.AddComponent<ScreenPick>();
+        driver.gameObject.AddComponent<UnityEngine.EventSystems.EventSystem>();
+        var board=new GameObject("Board",typeof(RectTransform),typeof(Canvas));
+        var canvas=board.GetComponent<Canvas>();
+        canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=cam;
+        board.transform.localScale=.003f*Vector3.one;
+        board.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+        var signal=new GameObject("Signal",typeof(RectTransform),typeof(CanvasRenderer));
+        signal.transform.SetParent(board.transform,false);
+        signal.GetComponent<RectTransform>().sizeDelta=new Vector2(122,108);
+        driver.signal=signal.AddComponent<Signal>();
+        driver.signal.color=new Color(.13f,.97f,.8f,1);
+        Export("kit-pick","GuidePickTrace");
+    }finally{
+        SceneManager.SetActiveScene(scene);EditorSceneManager.CloseScene(panel,true);
+    }
     var builders=new Dictionary<string,Func<string>>{
         {"kit-install",ArcadeBuilder.Orbit},{"kit-hands",ArcadeBuilder.Lab},{"kit-beacon",ArcadeBuilder.Beacon},
         {"kit-port",ArcadeBuilder.Port},{"kit-rally",ArcadeBuilder.Rally},{"kit-wing",ArcadeBuilder.WingGarden}
