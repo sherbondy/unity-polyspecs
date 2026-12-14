@@ -299,7 +299,7 @@ Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a ro
 
 ## UI Toolkit
 
-Start with a UIDocument and Panel Settings. Use explicit element names so a script can find controls through `rootVisualElement.Q<T>()`. The bridge measures the authored tree and maps supported text, images, buttons, sliders, toggles, dropdowns and scroll views. Test `RegisterValueChangedCallback` and `SetValueWithoutNotify` separately. An update that repaints a value should only trigger a callback when your game expects one.
+Start with a UIDocument and Panel Settings. Use explicit element names so a script can find controls through `rootVisualElement.Q<T>()`. The bridge measures the authored tree and maps supported text, images, buttons, sliders, toggles, dropdowns and scroll views. Open [Ferry Desk](Forms.md) to try text and numeric fields, reusable list rows and theme changes. Test `RegisterValueChangedCallback` and `SetValueWithoutNotify` separately. An update that repaints a value should only trigger a callback when your game expects one.
 
 World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. For [pointer capture, runtime data binding and custom drawing](Toolkit.md), open Sky Dial. Recheck USS changes, vector assets and nested layout after export. See the [world controls replay](https://polyspecs.dev/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
 

@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <Style src="Dusk.uss" />
+  <ui:VisualElement name="Desk" style="position:absolute; top:0; left:0; width:1080px; height:660px;">
+    <ui:VisualElement class="signal" style="position:absolute; left:38px; top:35px; width:13px; height:39px;" />
+    <ui:Label name="Title" text="Ferry Desk" class="name" style="position:absolute; left:68px; top:21px; width:382px; height:63px; font-size:41px; -unity-text-align:middle-left; -unity-font-style:bold; margin:0;" />
+    <ui:VisualElement name="Harbor" picking-mode="Ignore" style="position:absolute; top:13px; left:324px; width:378px; height:72px;" />
+    <ui:Button name="Reset" text="Reset" style="position:absolute; left:756px; top:20px; width:138px; height:63px; font-size:24px; margin:0;" />
+    <ui:Button name="Theme" text="Day" style="position:absolute; left:908px; top:20px; width:137px; height:63px; font-size:24px; margin:0;" />
+    <ui:VisualElement class="plate" name="Order" style="position:absolute; left:36px; top:108px; width:558px; height:153px;">
+      <ui:Label name="Heading" text="Booking 1 of 3" class="caption" style="position:absolute; left:24px; top:18px; width:510px; height:44px; font-size:25px; margin:0;" />
+      <ui:Label name="Request" text="Mia   /   2 seats   /   08:30     Cedar" class="name" style="position:absolute; left:24px; top:65px; width:510px; height:66px; font-size:30px; -unity-text-align:middle-left; margin:0;" />
+    </ui:VisualElement>
+    <ui:Label text="PASSENGER" class="caption" style="position:absolute; left:36px; top:285px; width:310px; height:31px; margin:0;" />
+    <ui:Label text="SEATS" class="caption" style="position:absolute; left:424px; top:285px; width:165px; height:31px; margin:0;" />
+    <ui:TextField name="Passenger" class="entry" max-length="8" style="position:absolute; left:36px; top:325px; width:365px; height:81px; font-size:32px; margin:0;" />
+    <ui:IntegerField name="Party" class="entry" value="1" style="position:absolute; left:422px; top:325px; width:172px; height:81px; font-size:32px; margin:0;" />
+    <ui:Label name="Selected" text="Pick a sailing" class="name" style="position:absolute; left:36px; top:427px; width:552px; height:48px; font-size:28px; -unity-text-align:middle-left; margin:0;" />
+    <ui:Label name="Message" text="Match the request above" class="caption" style="position:absolute; left:36px; top:476px; width:552px; height:43px; font-size:25px; margin:0;" />
+    <ui:Button name="Issue" text="Issue pass" class="board" style="position:absolute; left:36px; top:542px; width:558px; height:83px; font-size:31px; margin:0;" />
+    <ui:Label name="Schedule" text="SAILINGS    /    PIER 07" class="caption" style="position:absolute; left:637px; top:108px; width:410px; height:42px; margin:0;" />
+    <ui:ListView name="Routes" fixed-item-height="74" style="position:absolute; left:636px; top:155px; width:409px; height:370px; margin:0;" />
+    <ui:Button name="Earlier" text="Earlier" style="position:absolute; left:636px; top:542px; width:195px; height:83px; font-size:26px; margin:0;" />
+    <ui:Button name="Later" text="Later" style="position:absolute; left:849px; top:542px; width:196px; height:83px; font-size:26px; margin:0;" />
+  </ui:VisualElement>
+</ui:UXML>

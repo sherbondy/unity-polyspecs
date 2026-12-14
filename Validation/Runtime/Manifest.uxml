@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Board" style="flex-grow:1; background-color:rgb(10,23,40);">
+    <ui:Label text="HARBOR  /  07" style="position:absolute; top:24px; left:49px; width:540px; height:31px; color:rgb(119,232,197); font-size:21px; -unity-text-align:middle-left;" />
+    <ui:Label text="Departures" style="position:absolute; top:53px; left:49px; width:540px; height:52px; color:rgb(240,245,252); font-size:42px; -unity-text-align:middle-left;" />
+    <ui:ListView name="Routes" fixed-item-height="64" binding-source-selection-mode="AutoAssign" show-alternating-row-backgrounds="ContentOnly" style="position:absolute; left:48px; top:123px; width:530px; height:368px; background-color:rgb(18,38,57); margin:0;" />
+    <ui:Button name="Later" text="Later boats" style="position:absolute; left:615px; top:123px; width:292px; height:95px; font-size:30px; -unity-text-align:middle-center; background-color:rgb(119,232,197); color:rgb(9,32,48); margin:0;" />
+    <ui:Button name="Pin" text="Pin this route" style="position:absolute; left:615px; top:235px; width:292px; height:80px; font-size:28px; -unity-text-align:middle-center; background-color:rgb(30,55,78); color:white; margin:0;" />
+    <ui:Label text="DESTINATION" style="position:absolute; left:615px; top:365px; width:287px; height:48px; color:rgb(129,180,211); font-size:21px; -unity-text-align:middle-left;" />
+    <ui:Label name="Ticket" text="Pick a route" style="position:absolute; left:615px; top:403px; width:325px; height:74px; color:rgb(255,223,118); font-size:30px; -unity-text-align:middle-left;" />
+  </ui:VisualElement>
+</ui:UXML>

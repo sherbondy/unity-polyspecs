@@ -1,0 +1,29 @@
+{
+  "label": "kit-desk",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "83b9af0abe9ce2524ee4049550d8d68a9d8f1a882c1d8aad5ccf7523fd8cedd7",
+  "scriptSha256": "b2ce1ffeb1ab4102ab18d66aa302c60ac8ff10e12eac61869894095588d5e2eb",
+  "packageBytes": 694327,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 24,
+  "diagnostics": [
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Ferry Desk ready | 4 objects | 1 meshes | 24 methods | NDK | 44 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 52 objects",
+    "Ferry Desk | ray, poke, five edits, day and night, three passes and restart PASS"
+  ]
+}

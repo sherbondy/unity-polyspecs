@@ -46,12 +46,20 @@ namespace PolySpecs.Editor
                 JsonConstructors(child,visited);
             }
         }
+        // Listeners belong to the running script. Unity does not serialize
+        // managed delegates even when the backing field is public.
+        internal static bool DelegateField(Type type)
+        {
+            if(type.IsArray)type=type.GetElementType();
+            else if(type.IsGenericType&&type.GetGenericTypeDefinition()==typeof(List<>))type=type.GetGenericArguments()[0];
+            return typeof(Delegate).IsAssignableFrom(type);
+        }
         static IEnumerable<FieldInfo> JsonFields(Type t)
         {
             var hierarchy=new Stack<Type>();
             for(;t!=null&&t!=typeof(object)&&t!=typeof(ValueType);t=t.BaseType)hierarchy.Push(t);
             return hierarchy.SelectMany(parent=>parent.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken))
-                .Where(f=>!f.IsNotSerialized&&!f.IsInitOnly&&(f.IsPublic||f.IsDefined(typeof(SerializeField),false)));
+                .Where(f=>!f.IsNotSerialized&&!f.IsInitOnly&&!DelegateField(f.FieldType)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),false)));
         }
         string JsonField(Type t,bool collection=true)
         {

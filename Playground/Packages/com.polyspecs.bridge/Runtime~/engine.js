@@ -204,6 +204,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
         if(type==='UIElements.BindingId'||type==='Unity.Properties.PropertyPath')return {$type:type,path:'',parts:[]};
         if(type==='UIElements.Vertex')return {$type:type,$struct:true,position:v(),tint:color(0,0,0,0),uv:v2()};
+        if(type==='UIElements.Experimental.StyleValues')return {$type:type,$struct:true};
+        if(type==='UIElements.Rotate')return {$type:type,$struct:true,angle:zero('UIElements.Angle'),axis:v(0,0,1)};
         if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();

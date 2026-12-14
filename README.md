@@ -2,7 +2,7 @@
 
 Build a game in Unity and export it as a Lens for Snap SPECS. PolySpecs translates supported C# gameplay and scene data into a Lens Studio project. A standalone game runs on the glasses. For live iteration, **Play to Lens** runs your scripts in the Unity Editor and streams scene changes to a paired Lens.
 
-[Get started](https://polyspecs.dev/start/) · [Download the SDK](https://polyspecs.dev/install/) · [Try the samples](https://polyspecs.dev/samples/) · [Unity bindings](https://polyspecs.dev/bindings/) · [Compatibility](https://polyspecs.dev/support/)
+[Get started](https://polyspecs.dev/start/) · [Download the SDK](https://polyspecs.dev/install/) · [Try the samples](https://polyspecs.dev/samples/) · [Unity bindings](https://polyspecs.dev/bindings/) · [Compatibility](https://polyspecs.dev/support/) · [Parity benchmark](https://polyspecs.dev/benchmark/)
 
 <p>
   <a href="https://polyspecs.dev/samples/orbit-foundry/"><img src="docs/public/images/orbit-unity.png" width="49%" alt="Orbit Foundry in the Unity Editor"></a>
@@ -16,6 +16,10 @@ Build a game in Unity and export it as a Lens for Snap SPECS. PolySpecs translat
 3. Aim at a planet, pinch, move it into the matching ring and release. Press **Show paths** to reveal the matches. Dock three planets to finish.
 
 To try the game without installing Unity, [play Orbit Foundry in your browser](https://polyspecs.dev/).
+
+## How it works
+
+PolySpecs compiles the C# methods reachable from your scenes for a small JavaScript runtime. It bundles the assets and native modules the game uses. Lens Studio handles rendering and hand tracking, and the exported logic runs locally. [Compare the build modes](Manual/Workflow.md) and check which [gameplay tests pass in each release](Manual/Benchmark.md).
 
 ## Export to SPECS
 
@@ -37,7 +41,7 @@ The builder targets **23 MB** and rejects packages over **25,000,000 bytes**. [A
 | [XR](Playground/Packages/com.polyspecs.xr) | [Hands and gestures](https://polyspecs.dev/hands/), XRI ray and direct interaction, UI poke and an Editor simulator |
 | [Samples](Playground/Packages/com.polyspecs.samples) | Editable scenes under **Tools / PolySpecs / Samples** |
 
-Start with a small URP scene. For a spatial game, [add a volume and hand rig](https://polyspecs.dev/author/). For a [2D game](https://polyspecs.dev/2d/), map a screen to a panel and use pointer or touch input.
+Start with a small URP scene. For a spatial game, [add a volume and hand rig](https://polyspecs.dev/author/). For a [2D game](https://polyspecs.dev/2d/), map a screen to a panel and use pointer or touch input. For UI Toolkit, [try a working form and list](https://polyspecs.dev/forms/).
 
 **Compatibility.** PolySpecs is an independent developer preview. Standalone builds include a subset of Unity APIs and omit the Unity player and CLR. Check [your project's API usage](https://polyspecs.dev/usage/), look up the [supported features](https://polyspecs.dev/support/) and compare a full interaction in Unity and the simulator. [Validation results](https://polyspecs.dev/validation/) distinguish automated checks from [device tests](https://polyspecs.dev/validation/device/).
 

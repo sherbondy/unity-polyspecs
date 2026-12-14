@@ -150,6 +150,10 @@ namespace PolySpecs.Editor
                 if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesToolkit)Toolkit();
+                if(scripts.UsesTextFields)EnablePanelFields();
+                if(scripts.UsesLists)EnableLists();
+                if(scripts.UsesScrollers)data["scrollers"]=true;
+                if(scripts.UsesPanelMotion)data["panelMotion"]=true;
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
                 if(scripts.UsesPixels){
@@ -323,6 +327,7 @@ namespace PolySpecs.Editor
                 }
             }
             FinishTemplates();
+            FinishStyles(scene.name);
             if(Standalone){SelectSolver2D();SelectSolver3D();}
             SceneData(scene);
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
@@ -1025,7 +1030,7 @@ namespace PolySpecs.Editor
                 }
                 foreach(var field in value.GetType().GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic))
                 {
-                    if(field.IsNotSerialized||(!field.IsPublic&&!field.IsDefined(typeof(SerializeField),true)&&
+                    if(field.IsNotSerialized||ScriptCompiler.DelegateField(field.FieldType)||(!field.IsPublic&&!field.IsDefined(typeof(SerializeField),true)&&
                         !field.IsDefined(typeof(SerializeReference),true)))continue;
                     fields[field.Name]=Value(field.GetValue(value),path+"."+field.Name,depth+1,serializedOwner,property+"."+field.Name);
                 }

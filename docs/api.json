@@ -3174,6 +3174,41 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "FerryDesk",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Complete",
+          "kind": "Property",
+          "signature": "bool Complete { get; }"
+        },
+        {
+          "name": "Daylight",
+          "kind": "Property",
+          "signature": "StyleSheet Daylight { get; set; }"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "Restarts",
+          "kind": "Property",
+          "signature": "int Restarts { get; }"
+        },
+        {
+          "name": "Score",
+          "kind": "Property",
+          "signature": "int Score { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "FieldNotes",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -5326,6 +5361,11 @@
           "name": "Reef",
           "kind": "Method",
           "signature": "static string Reef()"
+        },
+        {
+          "name": "TicketOffice",
+          "kind": "Method",
+          "signature": "static string TicketOffice()"
         },
         {
           "name": "TidalPort",

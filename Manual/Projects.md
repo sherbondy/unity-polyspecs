@@ -154,12 +154,18 @@ This validates a small effect in a separate scene. The complete Atrio demo has n
 
 ## Gem Hunter Match
 
-Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. The trial used the original scripts, prefabs and scene files. We repaired one Level1 reference in the Unity build list. The importer upgraded some materials and pipeline settings across the two 2D projects.
+Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. Keep the original scripts, prefabs and scenes. In Build Profiles, verify that the Level1 entry points to the imported scene. The test project needed that reference restored. Review Unity’s material and pipeline conversions for both 2D samples.
 
 - Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
-- In [Lens Studio](https://polyspecs.dev/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. The [offline gameplay test](https://polyspecs.dev/reports/board.json) followed the game’s hints on all three levels at 15, 30, 60, 90 and 120 Hz. All 15 runs reached a result and reloaded the selected level. Nine were wins. Level 2 ran out of moves all five times, as did level 3 at 30 Hz. These are simulated input schedules without rendering.
-- A separate level 2 test chose available swaps near remaining objectives. It won at 30, 60, 90 and 120 Hz and ran out of moves at 15 Hz. All five level 2 trials replayed successfully. The tests read the board to choose a swipe, then exercise the normal ray, pinch, drag and release path.
+- The [simulator](https://polyspecs.dev/reports/gem-swipe.json) opened the first board, found 85 cells and spent a move by ray swipe. Compare the hold effect and lettering, especially any custom USS rules flagged by PS195.
+
+The [offline gameplay test](https://polyspecs.dev/reports/board.json) used ray input at 15, 30, 60, 90 and 120 Hz. All 20 runs reached a result and replayed the level. These are input schedules without rendering.
+
+| Swipe choice | Trials | Wins | Out of moves |
+| --- | --- | --- | --- |
+| Follow the game’s hints on all three levels | 15 | 9 | Level 2 at each rate, plus level 3 at 30 Hz |
+| Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 15 Hz |
 
 The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
@@ -171,7 +177,7 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
-- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30, 10 and variable simulation steps per second. These are input schedules, not device frame rates.
+- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. Measure frame rate separately on the device.
 
 The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 30 planar effects with no missing bakes. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
 

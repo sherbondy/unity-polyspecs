@@ -1,4 +1,5 @@
 import {polyScene,polyScreenMapping,doc,program,rehearsal} from 'polyspecs:sky';
+import {panelPaths} from './panel-paths.js';
 import {panelInput} from './sky-input.js';
 
 const panel=document.querySelector('[data-sky]');
@@ -11,28 +12,10 @@ function mount(panel){
     const restart=el('[data-sky-restart]'),hint=el('[data-sky-hint]');
     const mode=el('[data-sky-kind]'),dials=[el('.west'),el('.east')];
     const readings=[el('[data-west]'),el('[data-east]')],score=el('[data-score]');
-    const active=new Map(),cache=new WeakMap();
+    const active=new Map();
     let s,g,controls,game,input,run,frame=0,until=0,previous=0,lastScore=-1,pause=0;
     const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
-    const rgba=(r,g,b,a)=>'rgba('+Math.round(r*255)+','+Math.round(g*255)+','+Math.round(b*255)+','+a+')';
-    const color=c=>rgba(c.r,c.g,c.b,c.a);
-    // Sky Dial emits flat untextured triangles. Accumulate adjacent faces of
-    // the same color in a single path so their shared edges stay seamless.
-    function paths(picture){
-        if(cache.has(picture))return cache.get(picture);
-        const {indices,vertices:v,stride}=picture,batches=[];
-        let last,path;
-        for(let i=0;i<indices.length;i+=3){
-            const a=indices[i]*stride,b=indices[i+1]*stride,c=indices[i+2]*stride;
-            const paint=rgba(v[a+8],v[a+9],v[a+10],v[a+11]);
-            if(last!==paint){
-                last=paint;path=new Path2D();batches.push({path,paint});
-            }
-            path.moveTo(v[a],-v[a+1]);path.lineTo(v[b],-v[b+1]);path.lineTo(v[c],-v[c+1]);path.closePath();
-        }
-        cache.set(picture,batches);
-        return batches;
-    }
+    const {color,paths}=panelPaths();
     function draw(){
         const scale=300/doc.ortho;
         ctx.setTransform(2,0,0,2,0,0);

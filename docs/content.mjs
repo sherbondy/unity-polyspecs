@@ -70,6 +70,16 @@ export const samples = [
         api:['PocketRail','SpecsUIFeedback','SpecsInteractor','ArcadeBuilder'],related:'/playables/',caption:'Unity Play Mode at two parcels. The direct pointer is on Moon.',
     },
     {
+        slug:'ferry-desk',type:'FerryDesk',name:'Ferry Desk',area:'2D',accent:'#77edc4',
+        summary:'Read three booking requests and issue tickets for the right boat.',
+        focus:'UI Toolkit fields, ListView and runtime styles',unity:'ferry-unity.png',lens:'ferry-start.jpg',extra:'ferry-win.jpg',
+        intro:'Run a small harbor ticket desk. Match a passenger, seat count and sailing to move a paper boat across the route at the top of the screen.',
+        steps:['Select Passenger, enter Mia and press Return. Set Seats to 2.','Choose 08:30 Cedar and Issue pass. The first mark should light up.','Press Later to page through the schedule. Try a wrong destination, then correct it. Choose Day to change the theme.','Issue all three passes. Choose New shift and check that the selection cleared and the schedule returned to 08:00.'],
+        experiment:'Replace the stop names in FerryDesk.cs. Watch the same list elements display different departures as you drag. Try both scroll arrows, then the larger Earlier and Later buttons.',
+        code:'TextField and IntegerField callbacks decide when to enable Issue pass. ListView reuses labels for 24 departures. The Day button adds a USS sheet and the ticket message fades in with a style animation.',
+        api:['FerryDesk','PolyScreen','ArcadeBuilder'],related:'/forms/',caption:'The last pass in Lens Studio Simulator. Daylight is active, the selected sailing is 14:30 Cedar and the desk is ready for a new shift.'
+    },
+    {
         slug:'sky-dial',type:'SkyDial',name:'Sky Dial',area:'2D',accent:'#69e7d6',
         summary:'Turn the two needles into their bright arcs to connect three pairs of signals.',
         focus:'UI Toolkit painting, binding and pointer capture',unity:'sky-unity.png',lens:'sky-start.jpg',extra:'sky-win.jpg',
@@ -175,8 +185,8 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/terrain/','Terrain and collision'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/renderer-features/','URP renderer features'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
-    ['Ship and verify',[['/performance/','Profiling and LOD'],['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/forms/','Forms and lists'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/terrain/','Terrain and collision'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/renderer-features/','URP renderer features'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Ship and verify',[['/performance/','Profiling and LOD'],['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/benchmark/','Parity benchmark'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Current release'],['/archive/','Release archive']]]
 ];
 export const guideList=guideGroups.flatMap(([,items])=>items);

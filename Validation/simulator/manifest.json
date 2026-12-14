@@ -1,0 +1,31 @@
+{
+  "label": "manifest",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.manifest",
+  "packageSha256": "a600c36659ff14e556c5135de858e99605f48436c03eedb4e93406bddcc7a31d",
+  "scriptSha256": "29d325514d83a2a00c7361be1b32d20636b9d0ada5858439ecd8c0117edc0121",
+  "packageBytes": 650728,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 14,
+  "diagnostics": [
+    "PS003",
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 14 methods | NDK | 12 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Departures | 144 rows, 7 elements, 15 binds, 8 unbinds, pin by ray and poke PASS",
+    "60 frames | 31 objects",
+    "Departures | 64 pixel steps, Unity viewport and callback positions PASS"
+  ]
+}

@@ -1,0 +1,365 @@
+"""Score fixed PolySpecs v1 acceptance cases and independently count published binding names.
+
+Use --write to refresh a new release. --history reads the pinned release trees without
+running archived code. The default check works offline, even in a shallow CI checkout.
+"""
+from argparse import ArgumentParser
+from functools import lru_cache
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import subprocess
+import tarfile
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULT = ROOT / 'Validation/parity.json'
+PACKAGE = 'Playground/Packages/com.polyspecs.bridge/'
+BINDINGS = PACKAGE + 'Runtime~/bindings.json'
+SURVEY = ROOT / 'Validation/usage.json'
+RELEASES = ROOT / 'docs/releases'
+GROUPS = {}
+TESTS = {}
+
+
+def package(row):
+    return (row.get('signatureVerified') is True and
+            0 < row.get('packageBytes', 0) <= 25_000_000)
+
+
+def preview(label, *markers):
+    def check(row):
+        trace = row.get('checkpoints', [])
+        return (package(row) and row.get('runner') == 'Lens Studio Simulator' and
+                row.get('label') == label and row.get('mode') == 'Standalone' and
+                row.get('warningCount') == 0 and row.get('errors') == 0 and
+                re.fullmatch('[a-f0-9]{64}', row.get('packageSha256', '')) and
+                all(any(text in line and line.endswith('PASS') for line in trace)
+                    for text in markers))
+    return 'simulator/' + label, check
+
+
+def case(key, name, *proofs):
+    if key in TESTS or not re.fullmatch('[a-z-]+', key):
+        raise ValueError('Unexpected or duplicate case ' + key)
+    GROUPS[area].append(dict(id=key, name=name, reports=[p for p, _ in proofs]))
+    TESTS[key] = proofs
+
+
+def controllers(data):
+    rows = data['behaviours']
+    return (package(data['summary']) and data['summary']['frames'] >= 120 and
+            len({r['project'] for r in rows}) >= 17 and len(rows) >= 35 and
+            all(r['pass'] and r['compiled'] for r in rows))
+
+
+def rigid(data):
+    for part, bodies in [('rigid', 18), ('hinges', 22)]:
+        r = data[part]
+        if not (r['bodies'] == bodies and r['steps'] == 120 and
+                r['samples'] == bodies * 120 == r['within1mmAnd1deg']):
+            return False
+    return True
+
+
+def mechanisms(data):
+    r = data['reference']['repetitions']
+    return data['reference']['compared'] == 54 and r['count'] >= 5 and r['stableAndAlwaysWithin'] == 54
+
+
+def arcade(rows):
+    return (len({r['scene'] for r in rows}) >= 7 and all(package(r) and r['frames'] >= 60 for r in rows))
+
+
+def board(data):
+    rounds = data['rows'] + data['objective']
+    return (package(data) and len(rounds) >= 20 and {r['hz'] for r in rounds} >= {15, 30, 60, 90, 120}
+            and all(r['replay'] and r['consumed'] > 0 for r in rounds)
+            and {r['result'] for r in rounds} == {'won', 'out of moves'})
+
+
+def harvest(data):
+    return (package(data) and len({r['hz'] for r in data['rows']}) >= 4 and
+            all(any(m['event'] == 'Reload and inventory PASS' for m in r['milestones']) for r in data['rows']))
+
+
+def session(data):
+    return (package(data) and data['specsMounted'] > 0 and 'WSS' in data['connection'] and
+            any(r.get('won') and r['filled'] == 3 and r['grabs'] == 3 for r in data['observations']))
+
+
+def scene(label, prefix):
+    def passed(row):
+        return package(row) and row['errors'] == row['warningCount'] == 0 and row['label'] == label and \
+            row['runner'] == 'Lens Studio Simulator' and row['mode'] == 'Standalone' and \
+            any(line.startswith(prefix + ' ready |') for line in row['checkpoints']) and \
+            any(line.startswith('60 frames |') for line in row['checkpoints'])
+    return 'simulator/' + label, passed
+
+
+# Five equally weighted goals per group. A row without an acceptance test stays open.
+area = 'C# and data'
+GROUPS[area] = []
+case('controllers', 'Match 35 original controller scripts from 17 projects over 120 frames.',
+     ('behaviours', controllers))
+case('lifecycle', 'Create, copy and destroy components and assets. Match 211 Unity lifecycle values.',
+     preview('spawn', '211 Unity script and asset lifecycle values'), preview('factory', 'repeated script references'))
+case('jobs', 'Match indexed, particle and transform jobs, including removed transforms.',
+     preview('jobs', 'dependency and particle batches'), preview('transform-jobs', 'invalid transforms and dependencies'))
+case('requests', 'Complete, cancel and handle errors in a UnityWebRequest GET inside a Lens.')
+case('assets', 'Load, share and release a local Addressables prefab and its texture dependency.')
+
+area = 'Rendering'
+GROUPS[area] = []
+case('sprites', 'Compare 2D lights, normals, shadows and inside and outside sprite masks.',
+     *((name, lambda r: r['channels'] >= 144 and r['maxChannelError'] <= 4)
+       for name in ('lighting', 'normals', 'shadows')),
+     ('stencil', lambda r: r['samples'] >= 70 and r['mismatches'] == 0))
+case('materials', 'Draw Lit maps, cutouts, overrides and line gradients with transparency.',
+     preview('lit', 'Lit maps, transparent lighting, cutout and overrides'),
+     preview('ribbons', 'Line gradient and premultiplied alpha'))
+case('cameras', 'Compare stack order, depth, clearing and camera restore across 30 pixels.',
+     preview('stack', '30 pixels, overlay order, disable, depth, clear and restore'))
+case('urp', 'Run URP passes in compatibility mode and Render Graph and check animated color output.',
+     preview('urp-classic', 'callback and camera values', '15 color samples'),
+     preview('urp-survey', 'callback and camera values', '15 color samples'),
+     preview('urp-palettedial', '72 color samples'))
+case('post', 'Match nonlinear color and neighboring pixel effects against Unity across three frames.')
+
+area = 'Physics and worlds'
+GROUPS[area] = []
+case('physics', 'Keep 40 rigid and hinged bodies within 1 mm and 1° for 120 steps.',
+     ('native-physics', rigid), preview('rigid', 'CCD and callback checks'), preview('hinges', 'drive and break checks'))
+case('box', 'Match all 54 dynamic PhysicsExamples2D scenes within 1 cm and 1° across five captures.',
+     ('mechanisms', mechanisms))
+case('navigation', 'Compare NavMesh queries, agent braking and a carved detour.',
+     preview('nav', '898 queries and route values'), preview('walk', 'brake and arrival'),
+     preview('crossing', 'carved detour and open route'))
+case('terrain', 'Edit terrain, recook collisions and rebuild walkable surfaces.',
+     preview('ridge', 'terrain edits, Recast and PhysX'), preview('granite', '16 mesh recooks'))
+case('cloth', 'Reproduce Unity cloth motion around moving capsule colliders within 1 cm for 100 steps.')
+
+area = 'Animation and audio'
+GROUPS[area] = []
+case('motion', 'Match Animator states through a blend and compare skinned poses and blend shapes.',
+     ('animation', lambda r: r['frames'] >= 200 and r['blendFrames'] >= 40 and r['stateMismatches'] == 0
+      and r['maxPosition'] <= .001 and r['maxAngleDegrees'] <= 1),
+     ('skinning', lambda r: r['comparisons'] >= 8925 and r['maxError'] <= .001),
+     preview('morphs', '5292 mesh reads'))
+case('timeline', 'Compare Playables callbacks, masked Timeline layers and a playable round.',
+     preview('graph', '1781 clock and callback comparisons'), preview('layers', '320 masked values'),
+     preview('rail-play', 'five parcels, win and reset'))
+case('particles', 'Match particle vertex and collision values and three drag modes.',
+     preview('confetti', '1728 vertex coordinates and 432 collision values'), preview('drag', 'three drag modes'))
+case('audio', 'Verify playback scheduling and mixer state with four original scripts, with and without payloads.',
+     preview('cues', '20 playback checks, four original scripts, two silent tracks'),
+     preview('muted', '20 playback checks, four original scripts, metadata only'))
+case('humanoid', 'Retarget one Humanoid clip to two rigs and compare root motion and planted feet.')
+
+area = 'Hands and XRI'
+GROUPS[area] = []
+case('grab', 'Hover, grab, change the material and release in XRI Starter Assets.',
+     preview('xr-start-input', 'Hover, grab, material feedback, release'))
+case('poses', 'Check 172 joint positions, tracking loss and return in both XR Hands scenes.',
+     *(preview(label, '172 joint positions, mesh and line loss + return')
+       for label in ('xr-hand-visualizer', 'xr-gestures-poses')))
+case('controls', 'Match six XRI controls, socket selection and focus changes.',
+     preview('controls', '2714 comparisons'), preview('sockets', '260 comparisons'), preview('focus', '700 comparisons'))
+case('movement', 'Climb, turn, jump and teleport with eye and heading alignment.',
+     preview('motion', 'climb, move, snap and jump'), preview('travel', 'Teleport eye, heading'))
+case('anchors', 'Place objects on a tracked plane and restore an AR Foundation anchor after relaunch on glasses.')
+
+area = 'Input and UI'
+GROUPS[area] = []
+case('poke', 'Poke, drag and type on the original XRI world UI and keyboard.',
+     preview('xr-ui-input', 'uGUI and UI Toolkit poke, drag, dropdown'),
+     preview('xr-keys-input', '11 alternating pokes, keyboard editing'))
+case('touch', 'Match dual-hand touches, history and action callbacks.',
+     preview('touches', '105 action callbacks and 3980 Unity values'), preview('touchlab', '18 contacts'))
+case('actions', 'Exercise PlayerInput notifications, rebinding and pinch actions.',
+     preview('routes', '4 notification modes and 120 comparisons'), preview('remap', '45 binding checks'),
+     preview('actions', '5 presses | 5 releases | right pinch'))
+case('forms', 'Edit fields, recycle list rows, animate focus and replay Ferry Desk from the installed SDK.',
+     preview('entry', '10 events, two typed fields'), preview('manifest', '64 pixel steps'),
+     preview('metro', '36 animation values'), preview('kit-desk', 'five edits, day and night, three passes and restart'))
+case('ime', 'Compose, edit and commit multilingual text in both uGUI and UI Toolkit on glasses.')
+
+area = 'Complete project workflows'
+GROUPS[area] = []
+case('gem', 'Spend a move in Gem Hunter Match and replay 20 win or loss outcomes offline.',
+     preview('gem-swipe', '85 cells, ray swipe, move spent'), ('board', board))
+case('farm', 'Harvest two items in Happy Harvest and reload inventory offline at four rates.',
+     preview('harvest-walk', 'Harvested 2 items through dual-hand input'), ('farm', harvest))
+case('spatial', 'Run an original PICO Spatial Samples scene from placement to interaction and reset.')
+case('platformer', 'Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.')
+case('race', 'Start, finish and restart a Boat Attack race with input adaptations only.')
+
+area = 'Delivery and glasses'
+GROUPS[area] = []
+case('arcade', 'Verify the signed Arcade set fits and launch Orbit Foundry for 60 frames.',
+     ('arcade', arcade), scene('orbit-foundry', 'Orbit Foundry'))
+case('live', 'Edit materials live and complete and restart Glasswing in Play to Lens.',
+     ('live-material', lambda r: package(r) and r['changedFrames'] >= 16 and r['unnecessaryRestarts'] == 0),
+     ('live-wing', lambda r: package(r) and r['acknowledged'] >= 28 and r['errors'] == 0 and r['score'] == 5
+      and r['unexpectedSnapshots'] == 0 and r['restarted']))
+case('wss', 'Win Orbit Foundry from physical SPECS via encrypted WebSocket preview.',
+     ('play-to-device-local', session))
+case('wifi', 'Finish a round and reconnect to the Editor directly over local Wi-Fi on glasses.')
+case('sustained', 'Sustain 30 fps at the 95th percentile for 10 minutes each in a 2D and 3D game on SPECS.')
+
+
+def evaluate(reports):
+    passed = []
+    for key, requirements in TESTS.items():
+        if not requirements:
+            continue
+        try:
+            if all(check(reports[file]) for file, check in requirements):
+                passed.append(key)
+        except (KeyError, IndexError, TypeError, AttributeError):
+            # Missing cases and earlier schemas without sufficient proof are open.
+            continue
+    return passed
+
+
+def write_table(cases):
+    return json.dumps(cases, indent=2, ensure_ascii=False) + '\n'
+
+
+def metric(rows, raw):
+    known = {t + '.' + n for t, names in json.loads(raw).items() for n in names.split()}
+    selected = [r for r in rows if r[0] in known]
+    return dict(names=len(selected), sites=sum(r[2] for r in selected),
+                bindings=sha256(raw).hexdigest())
+
+
+def paths():
+    return {name for checks in TESTS.values() for name, _ in checks}
+
+
+def archive(version, expected):
+    # Check the actual download without extracting or executing any archived files.
+    f = RELEASES / ('polyspecs-' + version + '.zip')
+    if f.is_symlink() or sha256(f.read_bytes()).hexdigest() != expected:
+        raise ValueError('Unexpected SDK download for ' + version)
+    with ZipFile(f) as z:
+        with tarfile.open(fileobj=BytesIO(z.read('com.polyspecs.bridge-' + version + '.tgz'))) as tar:
+            entry = tar.getmember('package/Runtime~/bindings.json')
+            if not entry.isfile() or entry.size > 5_000_000:
+                raise ValueError('Unexpected bindings')
+            return tar.extractfile(entry).read()
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+@lru_cache(maxsize=768)
+def read_blob(digest):
+    return json.loads(git('cat-file', 'blob', digest))
+
+
+def snapshot(commit, version, archived):
+    if json.loads(git('show', commit + ':' + PACKAGE + 'package.json'))['version'] != version:
+        raise ValueError('Release version mismatch for ' + version)
+    if git('show', commit + ':' + BINDINGS) != archived:
+        raise ValueError('Archive differs from source for ' + version)
+    blobs = {}
+    for entry in git('ls-tree', '-r', '-z', commit, '--', 'Validation').split(b'\0'):
+        if not entry:
+            continue
+        meta, path = entry.decode().split('\t', 1)
+        mode, kind, obj = meta.split(' ')
+        if kind == 'blob' and mode == '100644':
+            blobs[path] = obj
+    return {name: read_blob(blobs[f]) for name in paths()
+            if (f := 'Validation/' + name + '.json') in blobs}
+
+
+def current():
+    reports = {}
+    for name in paths():
+        p = ROOT / 'Validation' / (name + '.json')
+        if p.is_file() and not p.is_symlink():
+            reports[name] = json.loads(p.read_bytes())
+    return reports
+
+
+def calculate(historical=False):
+    digest = sha256(SURVEY.read_bytes()).hexdigest()
+    if digest != 'eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2':
+        raise ValueError('Retain the v1 survey when introducing a new corpus')
+    survey = json.loads(SURVEY.read_bytes())
+    samples, rows = survey['samples'], survey['members']
+    scope = dict(survey=digest, sources=len(samples), scripts=sum(s['files'] for s in samples),
+                 diagnostics=sum(s['errors'] for s in samples), names=len(rows), sites=sum(r[2] for r in rows))
+    version = json.loads((ROOT / PACKAGE / 'package.json').read_bytes())['version']
+    releases = json.loads((RELEASES / 'versions.json').read_bytes())
+    archives = json.loads((RELEASES / 'archives.json').read_bytes())
+    if list(releases)[-1] != version or set(releases) != set(archives) | {version}:
+        raise ValueError('Set the current release and archive checksums first')
+    saved = json.loads(RESULT.read_bytes()) if RESULT.is_file() else {}
+    existing = saved.get('releases', {})
+    if len(TESTS) != 40 or len(GROUPS) != 8 or any(len(group) != 5 for group in GROUPS.values()):
+        raise ValueError('Changing the denominator needs a separate benchmark version')
+    if saved and (saved['groups'] != GROUPS or saved['scope'] != scope):
+        raise ValueError('Keep v1 criteria and inputs fixed')
+    results = {}
+    for v, meta in releases.items():
+        if v == version:
+            raw = (ROOT / BINDINGS).read_bytes()
+            passed = evaluate(current())
+            source = None
+        else:
+            source = meta.get('source', '')
+            if not re.fullmatch('[0-9a-f]{40}', source):
+                raise ValueError('Pin the source commit for ' + v)
+            raw = archive(v, archives[v])
+            if historical:
+                passed = evaluate(snapshot(source, v, raw))
+            else:
+                if existing.get(v, {}).get('source') != source:
+                    raise ValueError('Refresh older release evidence with --history --write')
+                passed = existing[v]['passed']
+        if passed != [key for key in TESTS if key in passed and TESTS[key]]:
+            raise ValueError('Unexpected benchmark results for ' + v)
+        row = dict(score=100 * len(passed) / len(TESTS), passed=passed, **metric(rows, raw))
+        if source:
+            row['source'] = source
+        results[v] = row
+    return dict(benchmark='v1', version=version, total=len(TESTS), scope=scope, groups=GROUPS, releases=results)
+
+
+def summary(data, version):
+    item, scope = data['releases'][version], data['scope']
+    return (f"{version}   {item['score']:5.1f}%   {len(item['passed']):2}/{data['total']} cases   "
+            f"{item['names']}/{scope['names']} names   {item['sites']}/{scope['sites']} uses")
+
+
+def main():
+    arg = ArgumentParser(description=__doc__)
+    arg.add_argument('--write', action='store_true', help='Save measured results to Validation/parity.json')
+    arg.add_argument('--history', action='store_true', help='Recompute historical cases from a full Git clone')
+    arg.add_argument('--all', action='store_true', help='Print each SDK release')
+    arg.add_argument('--open', action='store_true', help='Print the cases that still need evidence')
+    args = arg.parse_args()
+    data = calculate(args.history)
+    encoded = write_table(data)
+    if args.write:
+        RESULT.write_text(encoded, encoding='utf-8')
+    elif not RESULT.is_file() or RESULT.read_text(encoding='utf-8') != encoded:
+        raise SystemExit('Benchmark needs review. Run python3 -B tools/parity.py --write and inspect the delta.')
+    version = data['version']
+    for v in data['releases'] if args.all else [version]:
+        print(summary(data, v))
+    if args.open:
+        for group, cases in data['groups'].items():
+            for c in cases:
+                if c['id'] not in data['releases'][version]['passed']:
+                    print(f"{group} / {c['id']}  {c['name']}")
+
+
+if __name__ == '__main__':
+    main()

@@ -862,7 +862,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
                     l[16]=r[2];l[17]=r[3];
                 }
             }
-            if(changed(l,12,n.label.text))e.text.text=n.label.text;
+            let caption=n.label.text;
+            if(n.ui?.toolkit&&!n.ui.plain&&caption){
+                if(n.label.weight===700)caption='<b>'+caption+'</b>';
+                if(n.label.italic)caption='<i>'+caption+'</i>';
+            }
+            if(changed(l,12,caption))e.text.text=caption;
             if(colorChanged(e.color||(e.color=[]),ink))e.text.textFill.color=rgba(ink);
         }
         if(e.light) {

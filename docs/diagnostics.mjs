@@ -85,6 +85,7 @@ PS190:'Combine the ground into eight or fewer diffuse layers. Keep the weight ma
 PS191:'Check the active URP renderer and rendering mode. Use RecordRenderGraph for Render Graph or Execute in compatibility mode. Inspect the renderer list for pipeline effects that need a replacement.',
 PS192:'Check the named renderer feature and the first unsupported call or field. Use a project script and a supported color target.',
 PS193:'The feature material maps to a color transform. Only the named Range can change from C#. Rebuild after other material changes. Check edges and gradients in Preview.',
+PS195:'Check the named USS rule or inline property in the imported sheet. Use simple selectors and test focus, hover, selection and dynamic theme changes in Simulator.',
 PS194:'Use a single supported pass on _BlitTexture. Keep the output a weighted sum of the current pixel channels and a constant within the 0 to 1 range. Bake spatial or nonlinear effects separately.',
 PS184:'Choose a 2D color RenderTexture with volume depth one and disable random writes. Replace cube, array or compute output with a supported target.',
 PS175:'Check the named Timeline track, marker, clip or update mode. Bake unsupported curves to generic transforms and use the frame clock. Foot IK settings do not run a Humanoid solver.',

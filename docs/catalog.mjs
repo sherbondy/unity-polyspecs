@@ -70,6 +70,8 @@ if (right.Tracked && !right.Canceled)
 }`
 };
 const cross=[
+    [['FerryDesk'],'/forms/','Play the ticket desk and build a form'],
+    [['SkyDial','Dial','Flight'],'/toolkit/','Build a UI Toolkit instrument'],
     [['PolyScreen','Glasswing'],'/touch/','Drive a game with two contacts'],
     [['PlayToLens','PlayInput','LiveTransport'],'/play/','Pair a development Lens'],
     [['BuildReport','BuildMode','BuildOptions','Issue','LensBuild','PolyIgnore','PolySpecsWindow'],'/build/','Build and verify a Lens'],
@@ -102,6 +104,7 @@ export function catalogPages(page,index,kit){
         if(t.declaringType)details.splice(1,0,['Declaring type',t.declaringType]);
         let body=heading(t.declaringType?t.declaringType+'.'+t.name:t.name,t.description)+`<dl class="attributes">${details.map(([k,v])=>`<div><dt>${k}</dt><dd><code>${esc(v)}</code></dd></div>`).join('')}<div><dt>Source</dt><dd><a class="type-source" href="${esc(t.github)}">${esc(t.github.split('/').at(-1).split('#')[0])} ↗</a></dd></div></dl>`;
         if(t.declaringType)body+='<p>Nested inside <a href="'+apiPath(t.declaringType)+'">'+esc(t.declaringType)+'</a>.</p>';
+        if(t.name==='FerryDesk')body+='<p>Use <a href="/api/arcadebuilder/#TicketOffice">ArcadeBuilder.TicketOffice</a> to create the sample in the Editor. <a href="/forms/">Try the ticket desk</a>.</p>';
         if(t.name==='SkyDial')body+='<p>The nested types <a href="/api/dial/">Dial</a> and <a href="/api/flight/">Flight</a> handle interaction and state. <a href="/toolkit/">Try the live sample</a>.</p>';
         if(t.editor)body+='<p class="note">Use this type in Editor code. Keep it out of runtime scripts compiled into a standalone Lens.</p>';
         if(example)body+='<h2>Example</h2>'+code(example);
@@ -140,7 +143,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download seventeen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download '+samples.length+' editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -149,7 +152,7 @@ export function catalogPages(page,index,kit){
         assert.ok(report?.signatureVerified,s.name);
         const body=heading(s.name,s.intro)+
             `<div class="actions">${pill('/arcade/','Get the project','primary')}<a href="${apiPath(s.type)}">${s.type} API</a><a href="https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/${s.type}.cs">C# source ↗</a></div>`+
-            figure(s.lens,s.slug==='sky-dial'?'Sky Dial in Lens Studio Simulator, captured from the offscreen game camera.':s.slug==='glasswing'?'Glasswing in Lens Studio Simulator. The capture comes directly from the game screen.':['port-shift','dusk-rally'].includes(s.slug)?s.name+' in Lens Studio Simulator. The test camera isolates the game layer.':s.name+' in Lens Studio Preview.')+
+            figure(s.lens,s.slug==='ferry-desk'?'Ferry Desk at the start of a shift. Captured from the game camera in Lens Studio Simulator.':s.slug==='sky-dial'?'Sky Dial in Lens Studio Simulator, captured from the offscreen game camera.':s.slug==='glasswing'?'Glasswing in Lens Studio Simulator. The capture comes directly from the game screen.':['port-shift','dusk-rally'].includes(s.slug)?s.name+' in Lens Studio Simulator. The test camera isolates the game layer.':s.name+' in Lens Studio Preview.')+
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
@@ -158,6 +161,7 @@ export function catalogPages(page,index,kit){
             (s.slug==='field-notes'?'<p><a href="/cameras/#play-field-notes">Try the viewfinder</a> and inspect the live texture. The <a href="/reports/kit-photo.json">Simulator test</a> checks the three stills, hover, press, zoom and reset.</p>':'')+
             (s.slug==='glowbrook'?'<p><a href="/navigation/#play-glowbrook">Play the exported game</a> and turn on the walkable surface overlay. The <a href="/reports/kit-brook.json">Simulator run</a> tests a blocked path and a complete round using ray and poke input.</p>':'')+
             (s.slug==='pocket-rail'?'<p><a href="/playables/#drive-pocket-rail">Drive the exported train</a> and inspect both blend weights. The <a href="/reports/rail-play.json">Simulator replay</a> uses a pinch, a direct poke and a final reset.</p>':'')+
+            (s.slug==='ferry-desk'?'<p><a href="/forms/#play-ferry-desk">Play in your browser</a>, inspect the <a href="/forms/#reuse-rows">list bindings</a> or read the <a href="/reports/desk-trace.json">Simulator result</a>.</p>':'')+
             (s.slug==='sky-dial'?'<p><a href="/toolkit/#play-sky-dial">Play the exported scene</a> in this browser or review the <a href="/reports/sky-trace.json">two-pointer Simulator replay</a>.</p>':'')+
             (s.slug==='glasswing'?'<p><a href="/touch/#replay-a-touch">Step through a touch capture</a> to see when an ID becomes available. The <a href="/reports/glasswing-trace.json">Simulator test</a> uses rays, direct contact, tracking loss and restart.</p>':'')+
             (s.slug==='port-shift'?'<p><a href="/physics/#replay-a-drop">Replay 240 drops</a> to inspect the release time and compare each impact with Unity.</p>':'')+
@@ -205,8 +209,8 @@ export function validation(){
     const edit=data('edit-mode'),board=data('board'),farm=data('farm');
     const results=[
         ['Setup and Unity tests',[
-            ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift, Dusk Rally, Glasswing and Sky Dial in a separate Unity project from the three released tarballs. All seven signed packages passed verification and ran for 60 frames in Lens Studio.'],
-            ['Starter project','17 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+            ['SDK installation','3 local packages','A separate Unity project built 13 samples from the downloadable packages. The <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-desk.json">Ferry Desk</a> results include signatures and simulator checks.'],
+            ['Starter project',samples.length+' scenes','The <a href="/reports/starter.json">clean import</a> found no missing scripts or broken component references. Ferry Desk reports one measured-layout warning, PS146. Orbit Foundry passed the export and simulator checks.'],
             ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
             ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
             ['API usage','41 pinned sources','The <a href="/usage/">usage explorer</a> reports resolved names in 4,222 scripts and counts files with unresolved code separately.']
@@ -239,6 +243,8 @@ export function validation(){
             ['Scrolling','2,352 fields','<a href="/reports/scroll.json">48 layouts</a> compared with Unity, including resizing the viewport when a second scrollbar appears.'],
             ['<a href="/text-input/#size-a-runtime-label">Legacy Text</a>','1,296 labels','<a href="/reports/typepanel.json">Unity metric comparisons</a> in Lens Studio. The offline sweep checked 48,640 rectangle widths.'],
             ['<a href="/toolkit/#play-sky-dial">Sky Dial</a>','3 links and restart','<a href="/reports/sky-trace.json">Two captured pointers</a>, tracking loss and fingertip pokes. Repeated from the <a href="/reports/kit-sky.json">SDK download</a>.'],
+            ['<a href="/forms/#play-ferry-desk">Ferry Desk</a>','3 passes and restart','<a href="/reports/desk-trace.json">Five keyboard sessions</a>, both themes, scrolling, two corrections and a new shift. Repeated from the <a href="/reports/kit-desk.json">download</a>.'],
+            ['UI Toolkit controls','3 Unity sample sources','<a href="/reports/entry.json">Ten input events</a> with Bitesize, <a href="/reports/manifest.json">seven reusable rows</a> with a Bagel Express helper and <a href="/reports/metro.json">36 animation values</a> with Megacity Metro UI components.'],
             ['UI Toolkit model','630 comparisons','<a href="/reports/views.json">42 panel updates</a> including nested paths, property changes, one-time and two-way bindings.'],
             ['<a href="/projects/#compare-a-custom-panel">UI Toolkit drawing</a>','5 frames','<a href="/reports/painting.json">Unity and rasterized triangles</a> from three unmodified components. <a href="/reports/paint.json">Simulator</a> checked the callbacks, chart state and four corners.']
         ]],

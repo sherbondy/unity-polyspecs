@@ -25,9 +25,12 @@ var root=Path.GetFullPath("Builds/Consumer-"+Guid.NewGuid().ToString("N"));
 var results=new List<object>();
 var initial=scene.path;
 void Export(string label,string extension=null){
-    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
+    bool desk=label=="kit-desk";
+    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=!desk};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
     var result=LensBuild.Build(Path.Combine(root,label),options);
+    if(desk&&!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning PS146"}))
+        throw new InvalidDataException("Expected only the measured UXML layout notice. "+result.ToJson());
     if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
         throw new InvalidDataException(result.ToJson());
     if(label=="kit-pulse"){
@@ -110,6 +113,7 @@ try{
         {"kit-install",ArcadeBuilder.Orbit},{"kit-hands",ArcadeBuilder.Lab},{"kit-beacon",ArcadeBuilder.Beacon},
         {"kit-port",ArcadeBuilder.Port},{"kit-rally",ArcadeBuilder.Rally},{"kit-wing",ArcadeBuilder.WingGarden},
         {"kit-sky",ArcadeBuilder.Observatory},
+        {"kit-desk",ArcadeBuilder.TicketOffice},
         {"kit-rail",ArcadeBuilder.Rail},
         {"kit-brook",ArcadeBuilder.Brook},
         {"kit-photo",ArcadeBuilder.PhotoJournal},
@@ -120,7 +124,7 @@ try{
         var path=row.Value();
         if(!File.Exists(path))throw new InvalidDataException("No sample scene for "+row.Key);
         EditorSceneManager.OpenScene(path);
-        Export(row.Key,row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
+        Export(row.Key,row.Key=="kit-desk"?"FerryDeskTrace":row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
             row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":null);
         if(row.Key=="kit-rally")File.WriteAllText("Builds/latest-rally-scene.txt",path);

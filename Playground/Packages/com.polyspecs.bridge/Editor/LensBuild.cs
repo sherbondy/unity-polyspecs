@@ -607,6 +607,11 @@ namespace PolySpecs.Editor
             if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
             if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
             if(scene?.data["toolkit"]!=null){
+                if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
+                if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
+                if(scene.data["scrollers"]!=null)js.AppendLine(Source("panelScrollers.js"));
+                if(scene.data["lists"]!=null)js.AppendLine(Source("listViews.js"));
+                if(scene.data["editFields"]!=null)js.AppendLine(Source("textFields.js"));
                 js.AppendLine(Source("panelEvents.js"));
                 js.AppendLine(Source("toolkit.js"));
             }

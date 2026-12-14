@@ -14,6 +14,9 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
     const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&e.style?.display!==1&&e.style?.visibility!==1;
     const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
+    const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',DropdownField:'System.String',
+        TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
+        UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
     function emit(e,event,detail={},bubble=false){
         const data={$type:api+event+'Event',target:e,timestamp:now(),...detail};
         // Freeze the path. A handler is allowed to remove or reparent itself.
@@ -31,7 +34,7 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
                 data.localPosition=v(detail.position.x-pos.x,detail.position.y-pos.y);
             }
             for(const entry of list.slice()){
-                if(entry.trickle!==trickle)continue;
+                if(entry.trickle!==trickle||event==='Change'&&entry.valueType&&valueTypes[e.kind]!==entry.valueType)continue;
                 if(entry.once){
                     const i=list.indexOf(entry);
                     if(i!==-1)list.splice(i,1);
@@ -49,14 +52,42 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
         return data;
     }
     function focus(e,on){
-        if(!e?.panel)return;
-        const c=controller(e.panel),old=c.focusedElement,next=on?e:null;
-        if(old===next||on&&!canFocus(e)||!on&&old!==e)return;
-        if(old)emit(old,'FocusOut',{relatedTarget:next},true);
-        if(next)emit(next,'FocusIn',{relatedTarget:old},true);
-        c.focusedElement=next;
-        if(old)emit(old,'Blur',{relatedTarget:next});
-        if(next)emit(next,'Focus',{relatedTarget:old});
+        const panel=e?.panel;
+        if(!panel)return;
+        const c=controller(panel);
+        if(on&&!canFocus(e)||!on&&c.focusedElement!==e)return;
+        // A Change, FocusOut or Blur callback can disable its field, move
+        // focus or remove the panel. Finish the current pair exactly once.
+        if(c.switching){
+            if(on)c.pending=e;
+            else if(c.outgoing!==e)c.pending=null;
+            return;
+        }
+        c.pending=on?e:null;
+        c.switching=true;
+        try{
+            for(let count=0;c.pending!==undefined;count++){
+                if(count>=32)throw S.exception('Focus handlers repeatedly shifted focus between controls');
+                const old=c.focusedElement;
+                let next=c.pending;
+                c.pending=undefined;
+                if(next&&(next.panel!==panel||!canFocus(next)))next=null;
+                if(next===old)continue;
+                c.outgoing=old;
+                if(old?.entry)S.toolkit.fields.leave(old);
+                if(old)emit(old,'FocusOut',{relatedTarget:next},true);
+                if(next&&next.panel===panel&&canFocus(next))emit(next,'FocusIn',{relatedTarget:old},true);
+                if(next&&(next.panel!==panel||!canFocus(next)))next=null;
+                c.focusedElement=next;
+                if(old)emit(old,'Blur',{relatedTarget:next});
+                if(old?.entry)S.toolkit.fields.finish(old);
+                if(next&&(next.panel!==panel||!canFocus(next))){c.focusedElement=null;continue}
+                if(next?.entry)S.toolkit.fields.enter(next);
+                if(next)emit(next,'Focus',{relatedTarget:old});
+            }
+        }finally{
+            c.pending=undefined;c.outgoing=null;c.switching=false;
+        }
     }
     function capture(id,next){
         const old=captures.get(id)||null;

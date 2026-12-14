@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.lab.path",
-  "packageSha256": "e06fb142cbc59c506ccda9a7ef18a51fd8d9734dacc5f2dbc678223195011951",
-  "scriptSha256": "ca93cf73b2aa578c002f6d0eda4423b9df83e4d43f8165f1d8dcecaa8e321ef4",
-  "packageBytes": 584012,
+  "packageSha256": "10809b57ad8002188a9202cacf8ef7c438b4041962a672d4c2bdf3c5f697395f",
+  "scriptSha256": "47b78d46cb898531fad77ddb1c53fc2ad8a2d9ef8bbf7eae69ebbb59d8c48f1d",
+  "packageBytes": 586482,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 768,
@@ -21,6 +21,6 @@
   "checkpoints": [
     "ready | 5 objects | 1 meshes | 45 methods | NDK",
     "60 frames | 5 objects",
-    "Atrio path 1024 baked values, 60 follower positions, 3 job-driven particles, max 5.934e-7 destination PASS"
+    "Atrio path 1024 baked values, 60 follower positions, 3 job-driven particles, max 6.531e-7 destination PASS"
   ]
 }

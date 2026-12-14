@@ -56,6 +56,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Breakwater/Breakwater.unity
     guid: 3e2a4f27cac384b88b16fd6bcdacf4d4
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Ferry Desk/Ferry Desk.unity
+    guid: e649ab527f3304939a2ccea88fe7c2d6
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

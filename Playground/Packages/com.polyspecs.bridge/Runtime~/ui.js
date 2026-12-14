@@ -691,7 +691,7 @@ function polyUI(M,S){
         p.hit=candidate;p.hover=usable(target)?target:null;p.direct=!!near||input.screenDirect;
         p.held=held;p.poke=poke||!!input.screenDirect&&held;
         if(down){
-            if(text&&target)text.blurExcept(target);
+            if(text&&(target||text.panelFocused))text.blurExcept(target);
             if(menu&&target!==menu.owner&&target?.owner!==menu.owner&&
                 !(menu.root&&choices.contains(menu,candidate?.n)))hide();
             p.capture=p.hover;
@@ -1024,5 +1024,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {text,attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

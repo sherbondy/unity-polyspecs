@@ -1,0 +1,30 @@
+{
+  "label": "metro",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.metro",
+  "packageSha256": "a3a0f901194cc7a5e0e1b0d850479dcc1811908e975507c7f8c45661a7c42f19",
+  "scriptSha256": "1c726e52382acaa59b0cee004947f534ec5b40937aa6cb185280bbbad0a9423d",
+  "packageBytes": 685335,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 3,
+  "methods": 36,
+  "diagnostics": [
+    "PS003",
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 36 methods | NDK | 9 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 18 objects",
+    "Signals | 36 animation values, focus, confirm and timed dismissal PASS"
+  ]
+}

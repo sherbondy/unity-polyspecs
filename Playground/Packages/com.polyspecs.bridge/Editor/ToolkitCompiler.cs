@@ -29,6 +29,94 @@ namespace PolySpecs.Editor
             }
             return (JObject)data["toolkit"];
         }
+        void EnableLists()
+        {
+            Toolkit();
+            data["collections"]=true;
+            data["lists"]=true;
+            data["scrollers"]=true;
+        }
+        void CaptureScroll(UIE.ScrollView view,JObject node)
+        {
+            data["scrollers"]=true;
+            if(view==null)return;
+            node["scroll"]=new JObject{
+                {"horizontalScrollerVisibility",(int)view.horizontalScrollerVisibility},
+                {"verticalScrollerVisibility",(int)view.verticalScrollerVisibility},
+                {"verticalPageSize",view.verticalPageSize},{"horizontalPageSize",view.horizontalPageSize},
+                {"touchScrollBehavior",(int)view.touchScrollBehavior},
+                {"mouseWheelScrollSize",view.mouseWheelScrollSize},
+                {"scrollDecelerationRate",view.scrollDecelerationRate},{"elasticity",view.elasticity}
+            };
+        }
+        void CaptureList(UIE.ListView list,JObject node,string path,HashSet<string> warnings)
+        {
+            EnableLists();
+            CaptureScroll(UIE.UQueryExtensions.Q<UIE.ScrollView>(list),node);
+            var options=new JObject{
+                {"fixedItemHeight",list.fixedItemHeight},{"selectionType",(int)list.selectionType},
+                {"showAlternatingRowBackgrounds",(int)list.showAlternatingRowBackgrounds},
+                {"showBorder",list.showBorder},{"virtualizationMethod",(int)list.virtualizationMethod},
+                {"bindingSourceSelectionMode",(int)list.bindingSourceSelectionMode}
+            };
+            if(list.itemTemplate)options["template"]=Reference(list.itemTemplate,path+"/itemTemplate");
+            if(list.reorderable||list.showAddRemoveFooter||list.showFoldoutHeader||
+                list.horizontalScrollingEnabled)warnings.Add("ListView reorder, header, footer or horizontal scrolling");
+            if(list.virtualizationMethod==UIE.CollectionVirtualizationMethod.DynamicHeight)
+                warnings.Add("ListView estimated row heights");
+            node["list"]=options;
+        }
+
+        void EnablePanelFields()
+        {
+            Toolkit();
+            data["editFields"]=true;
+            data["keyboard"]=true;
+        }
+
+        void CaptureField<T>(UIE.TextInputBaseField<T> field,JObject node,string format=null)
+        {
+            EnablePanelFields();
+            var edit=field.textEdition;
+            var selection=field.textSelection;
+            node["label"]=field.label;
+            node["text"]=field.text;
+            if(typeof(T)==typeof(long)||typeof(T)==typeof(ulong)){
+                data["i64"]=true;
+                node["value"]=Convert.ToString(field.value,System.Globalization.CultureInfo.InvariantCulture);
+            }else node["value"]=field.value is null?JValue.CreateNull():JToken.FromObject(field.value);
+            var options=new JObject{
+                {"maxLength",field.maxLength},{"isPasswordField",field.isPasswordField},
+                {"maskChar",(int)field.maskChar},{"isReadOnly",field.isReadOnly},{"isDelayed",field.isDelayed},
+                {"selectAllOnFocus",field.selectAllOnFocus},{"selectAllOnMouseUp",field.selectAllOnMouseUp},
+                {"isSelectable",selection.isSelectable},{"placeholder",edit.placeholder??""},
+                {"hidePlaceholderOnFocus",edit.hidePlaceholderOnFocus},{"keyboardType",(int)field.keyboardType},
+                {"hideMobileInput",field.hideMobileInput},{"autoCorrection",field.autoCorrection},
+                {"multiline",(object)field is UIE.TextField text&&text.multiline}
+            };
+            if(format!=null)options["formatString"]=format;
+            node["entry"]=options;
+            // Measure the text inside the control, keeping the caption and
+            // background separate. The native input subtree is never cloned.
+            var caption=field.labelElement;
+            if(caption!=null&&caption.layout.width>0&&float.IsFinite(caption.layout.width))
+                node["captionWidth"]=caption.layout.width;
+            var body=UIE.UQueryExtensions.Query<UIE.TextElement>(field).ToList()
+                .LastOrDefault(t=>t!=caption);
+            if(body!=null){
+                var resolved=body.resolvedStyle;
+                node["color"]=V(resolved.color);
+                node["align"]=(int)resolved.unityTextAlign;
+                if(resolved.fontSize>0&&float.IsFinite(resolved.fontSize))node["fontSize"]=resolved.fontSize;
+                UIE.VisualElement parent=body;
+                while(parent!=null&&parent!=field){
+                    var ink=parent.resolvedStyle.backgroundColor;
+                    if(ink.a>0){node["entryBackground"]=V(ink);break;}
+                    parent=parent.parent;
+                }
+            }
+        }
+
         // Unity 6.2+ stores these fields on world-space UI. Look them up
         // by serialized name so the package also compiles on 6000.0.
         bool CapturePanelInput(Component component,string path)
@@ -98,6 +186,10 @@ namespace PolySpecs.Editor
         }
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
+            if(asset is UIE.StyleSheet sheet){
+                CaptureStyleSheet(sheet,fields,path);
+                return true;
+            }
             if(asset is UIE.VisualTreeAsset tree){
                 Toolkit();
                 treeFields[tree]=fields;
@@ -204,6 +296,7 @@ namespace PolySpecs.Editor
                         {"rect",new JArray(Finite(r.x),Finite(r.y),Finite(r.width),Finite(r.height))},
                         {"classes",new JArray(element.GetClasses())},{"display",(int)display},
                         {"direction",(int)s.flexDirection},{"position",(int)s.position}};
+                    RecordStyles(element,node);
                     CapturePanelBindings(element,node,path,warnings);
                     if(s.visibility==UIE.Visibility.Hidden)node["visibility"]=1;
                     if(s.opacity<1)node["opacity"]=s.opacity;
@@ -257,14 +350,15 @@ namespace PolySpecs.Editor
                     if(element is UIE.TextElement text){
                         node["text"]=text.text;node["fontSize"]=Finite(s.fontSize,14);node["color"]=V(s.color);
                         node["align"]=(int)s.unityTextAlign;
+                        if(s.unityFontStyleAndWeight!=FontStyle.Normal)node["fontStyle"]=(int)s.unityFontStyleAndWeight;
                         if(!text.enableRichText)node["plain"]=true;
                     }
                     if(element is UIE.BaseSlider<float> slider){
                         node["value"]=slider.value;node["low"]=slider.lowValue;node["high"]=slider.highValue;
-                        node["vertical"]=slider.direction==UIE.SliderDirection.Vertical;
+                        node["pageSize"]=slider.pageSize;node["vertical"]=slider.direction==UIE.SliderDirection.Vertical;
                     }else if(element is UIE.SliderInt sliderInt){
                         node["value"]=sliderInt.value;node["low"]=sliderInt.lowValue;node["high"]=sliderInt.highValue;
-                        node["vertical"]=sliderInt.direction==UIE.SliderDirection.Vertical;
+                        node["pageSize"]=sliderInt.pageSize;node["vertical"]=sliderInt.direction==UIE.SliderDirection.Vertical;
                     }else if(element is UIE.Toggle toggle){node["value"]=toggle.value?1:0;node["text"]=toggle.text;}
                     else if(element is UIE.DropdownField drop){
                         node["choices"]=new JArray(drop.choices);node["value"]=drop.value;node["index"]=drop.index;
@@ -274,15 +368,31 @@ namespace PolySpecs.Editor
                         node["low"]=bar.lowValue;node["high"]=bar.highValue;
                     }
                     if(element is UIE.ScrollView view){
+                        CaptureScroll(view,node);
                         node["mode"]=(int)view.mode;
                         node["scrollOffset"]=V(view.scrollOffset);
                     }
-                    if(element is UIE.TextField||element is UIE.ListView||element is UIE.TreeView)warnings.Add(element.GetType().Name);
+                    switch(element){
+                        case UIE.TextField entry:CaptureField(entry,node);break;
+                        case UIE.IntegerField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.UnsignedIntegerField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.LongField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.UnsignedLongField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.FloatField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.DoubleField entry:CaptureField(entry,node,entry.formatString);break;
+                        case UIE.ListView viewList:CaptureList(viewList,node,path,warnings);break;
+                        case UIE.Scroller scroller:
+                            data["scrollers"]=true;
+                            node["low"]=scroller.lowValue;node["high"]=scroller.highValue;
+                            node["value"]=scroller.value;node["directionAxis"]=(int)scroller.direction;
+                            break;
+                        case UIE.TreeView _:warnings.Add(element.GetType().Name);break;
+                    }
                     if(element.GetType().Assembly!=typeof(UIE.VisualElement).Assembly)warnings.Add("custom "+element.GetType().Name);
                     var children=new JArray();
                     // The public content container excludes Unity's generated
                     // control chrome. Portable Selectables own that chrome.
-                    if(element is not UIE.BaseSlider<float> && element is not UIE.SliderInt &&
+                    if(node["entry"]==null&&node["list"]==null&&element is not UIE.Scroller&&element is not UIE.BaseSlider<float> && element is not UIE.SliderInt &&
                         element is not UIE.Toggle&&element is not UIE.DropdownField&&element is not UIE.AbstractProgressBar)
                         foreach(var child in element.Children().ToArray())children.Add(Element(child,depth+1));
                     if(children.Count>0)node["children"]=children;

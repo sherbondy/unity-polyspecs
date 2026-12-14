@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.26.0.zip",
-  "sha256": "2fec4b66583fb68655aaec6fa8e3883dc51ffc46fd902dc47f5fa255bb87a3c1",
-  "bytes": 7112187,
+  "file": "polyspecs-arcade-0.27.0.zip",
+  "sha256": "e55329dde3c8984b25bd4c2d26de06d7467010a11b126c1208c14ea465df96f9",
+  "bytes": 7156624,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "source": "Embedded"
     }
   ],
@@ -27,7 +27,8 @@
       "methods": 26,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Lantern Trail",
@@ -35,7 +36,8 @@
       "methods": 32,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Cloud Post",
@@ -43,7 +45,8 @@
       "methods": 33,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Signal Garden",
@@ -51,7 +54,8 @@
       "methods": 41,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Tidepool",
@@ -59,7 +63,8 @@
       "methods": 34,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Prism Relay",
@@ -67,7 +72,8 @@
       "methods": 7,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Hand Lab",
@@ -75,7 +81,8 @@
       "methods": 33,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Beacon Atlas",
@@ -83,7 +90,8 @@
       "methods": 30,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Port Shift",
@@ -91,7 +99,8 @@
       "methods": 32,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Dusk Rally",
@@ -99,7 +108,8 @@
       "methods": 35,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Glasswing",
@@ -107,7 +117,8 @@
       "methods": 19,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Sky Dial",
@@ -115,7 +126,8 @@
       "methods": 43,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Pocket Rail",
@@ -123,7 +135,8 @@
       "methods": 31,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Glowbrook",
@@ -131,7 +144,8 @@
       "methods": 39,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Field Notes",
@@ -139,7 +153,8 @@
       "methods": 36,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Updraft",
@@ -147,7 +162,8 @@
       "methods": 31,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
     },
     {
       "scene": "Breakwater",
@@ -155,9 +171,23 @@
       "methods": 32,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0
+      "diagnostics": 0,
+      "codes": []
+    },
+    {
+      "scene": "Ferry Desk",
+      "objects": 4,
+      "methods": 24,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 1,
+      "codes": [
+        "PS146"
+      ]
     }
   ],
   "exported": "Orbit Foundry",
-  "simulation": "kit-starter.json"
+  "simulation": "kit-starter.json",
+  "packageBytes": 570855,
+  "packageSha256": "7679fe88ff1b596a056bb12985c7012b14b1f8550507f947031ae1932ff65d0a"
 }

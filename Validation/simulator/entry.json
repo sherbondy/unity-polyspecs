@@ -1,0 +1,30 @@
+{
+  "label": "entry",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.entry",
+  "packageSha256": "10b6b8ecb530ec913597890679c048b27e9a3c884b8643236ef2d994e70996b8",
+  "scriptSha256": "30e0129749ff2179e1b185a1469746f7149d4d3f360b3b3a5871225ca96e2af9",
+  "packageBytes": 637450,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 20,
+  "diagnostics": [
+    "PS003",
+    "PS146"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 20 methods | NDK | 16 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 22 objects",
+    "Crew entry | 10 events, two typed fields, ray, poke and ticket PASS"
+  ]
+}

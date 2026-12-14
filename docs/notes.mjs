@@ -616,6 +616,13 @@ describe('PocketRail',{
     high:'Sun is the selected destination when this is true. The actual blend changes over time.',
     won:'True from the last successful pickup until Restart.'
 });
+describe('FerryDesk',{
+    Score:'Successful bookings in the current shift, from zero to three.',
+    Complete:'True once all three passengers have a pass. A new shift clears this flag.',
+    Daylight:'Style sheet attached by the Day button. Assign it before enabling the component.',
+    Restart:'Clear the ticket, selection and score and return to the first sailing. The active theme stays in place.',
+    Restarts:'Number of resets and new shifts requested since creation.'
+});
 describe('SkyDial',{
     Left:'West control. Its needle and target use a clockwise angle measured from the right.',
     Right:'East control. It has a separate capture owner so both hands can drag together.',

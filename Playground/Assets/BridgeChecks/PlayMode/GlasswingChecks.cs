@@ -19,6 +19,17 @@ namespace PolySpecs.Checks
         Touchscreen screen;
         Mouse mouse;
 
+        public override void Setup()
+        {
+            // The player loop can update input between NUnit setup and the
+            // first MoveNext. Install these devices in the same call that
+            // replaces the global input system, before actions see the mock.
+            base.Setup();
+            InputSystem.actions?.Disable();
+            screen=InputSystem.AddDevice<Touchscreen>();
+            mouse=InputSystem.AddDevice<Mouse>();
+        }
+
         [TearDown] public void ReleaseDevices()
         {
             // Remove controls while the fixture's state buffers still exist.
@@ -39,11 +50,6 @@ namespace PolySpecs.Checks
             // A UnityTest gets an isolated InputTestRuntime tied to the player
             // loop. Let it perform exactly one update per frame so a Began
             // isn't consumed before the sample's Update runs.
-            // Keep project-wide bindings out of the isolated mock runtime.
-            // They must not retain the test mouse when the fixture closes.
-            InputSystem.actions?.Disable();
-            screen=InputSystem.AddDevice<Touchscreen>();
-            mouse=InputSystem.AddDevice<Mouse>();
             lab=EditorSceneManager.LoadSceneInPlayMode("Assets/PolySpecs Arcade/Glasswing/Glasswing.unity",
                 new LoadSceneParameters(LoadSceneMode.Additive));
             yield return null;

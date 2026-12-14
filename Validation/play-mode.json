@@ -47,6 +47,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.FerryDeskChecks.BookThreeFerriesAndReset",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.FieldNotesChecks.FocusAndPhotograph",
       "result": "Passed"
     },

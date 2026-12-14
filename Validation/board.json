@@ -10,8 +10,8 @@
   ],
   "unity": "6000.2.6f2",
   "methods": 272,
-  "packageBytes": 8963147,
-  "sha256": "fe2b09557b823cbe943e6cf49acb43975eefe45aebcf17de4277f7f69ad815d7",
+  "packageBytes": 8991008,
+  "sha256": "a30b47387e4bc8a4163dce6446ec913a2d0f1f33393ea1e5d1bc19c4d080753b",
   "audio": false,
   "signatureVerified": true,
   "rows": [
@@ -27,9 +27,9 @@
       "result": "won",
       "replay": true,
       "frames": 4448,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 687,
+      "peakNodes": 688,
       "peakBlocks": 210953
     },
     {
@@ -46,7 +46,7 @@
       "frames": 4955,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 631,
+      "peakNodes": 632,
       "peakBlocks": 134738
     },
     {
@@ -61,9 +61,9 @@
       "result": "won",
       "replay": true,
       "frames": 3603,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 676,
+      "peakNodes": 677,
       "peakBlocks": 300252
     },
     {
@@ -78,9 +78,9 @@
       "result": "won",
       "replay": true,
       "frames": 2272,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 687,
+      "peakNodes": 688,
       "peakBlocks": 210953
     },
     {
@@ -97,7 +97,7 @@
       "frames": 2533,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 631,
+      "peakNodes": 632,
       "peakBlocks": 134736
     },
     {
@@ -112,9 +112,9 @@
       "result": "out of moves",
       "replay": true,
       "frames": 2533,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 692,
+      "peakNodes": 693,
       "peakBlocks": 300252
     },
     {
@@ -129,9 +129,9 @@
       "result": "won",
       "replay": true,
       "frames": 1186,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 687,
+      "peakNodes": 688,
       "peakBlocks": 206606
     },
     {
@@ -148,7 +148,7 @@
       "frames": 1324,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 647,
+      "peakNodes": 648,
       "peakBlocks": 128613
     },
     {
@@ -163,9 +163,9 @@
       "result": "won",
       "replay": true,
       "frames": 1186,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 678,
+      "peakNodes": 679,
       "peakBlocks": 300252
     },
     {
@@ -180,9 +180,9 @@
       "result": "won",
       "replay": true,
       "frames": 6642,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 687,
+      "peakNodes": 688,
       "peakBlocks": 210953
     },
     {
@@ -199,7 +199,7 @@
       "frames": 7398,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 631,
+      "peakNodes": 632,
       "peakBlocks": 130901
     },
     {
@@ -214,9 +214,9 @@
       "result": "won",
       "replay": true,
       "frames": 5382,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 676,
+      "peakNodes": 677,
       "peakBlocks": 300252
     },
     {
@@ -231,9 +231,9 @@
       "result": "won",
       "replay": true,
       "frames": 8818,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 687,
+      "peakNodes": 688,
       "peakBlocks": 210953
     },
     {
@@ -250,7 +250,7 @@
       "frames": 9820,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 631,
+      "peakNodes": 632,
       "peakBlocks": 130901
     },
     {
@@ -265,9 +265,9 @@
       "result": "won",
       "replay": true,
       "frames": 7148,
-      "maxLayoutError": 0,
+      "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 676,
+      "peakNodes": 677,
       "peakBlocks": 300252
     }
   ],
@@ -286,7 +286,7 @@
       "frames": 4617,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 620,
+      "peakNodes": 621,
       "peakBlocks": 145111
     },
     {
@@ -303,7 +303,7 @@
       "frames": 2359,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 620,
+      "peakNodes": 621,
       "peakBlocks": 145111
     },
     {
@@ -320,7 +320,7 @@
       "frames": 1324,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 615,
+      "peakNodes": 616,
       "peakBlocks": 141575
     },
     {
@@ -337,7 +337,7 @@
       "frames": 6894,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 620,
+      "peakNodes": 621,
       "peakBlocks": 145112
     },
     {
@@ -354,7 +354,7 @@
       "frames": 9152,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 620,
+      "peakNodes": 621,
       "peakBlocks": 145111
     }
   ]

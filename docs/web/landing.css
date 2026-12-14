@@ -65,6 +65,21 @@
 .pathways a:hover .icon{transform:translateY(-4px) rotate(5deg)}
 .pathways a:hover h3{color:var(--link)}
 .pathways p,.sample-tile p{margin-top:.52rem;font-size:1.02rem;color:var(--dim);line-height:1.59;max-width:37ch;letter-spacing:-.01em}
+#how-it-works{scroll-margin-top:5rem}
+.package-example{display:flex;align-items:center;gap:1.2rem;margin-top:1.8rem;padding-top:1.55rem;border-top:1px solid var(--bound);font-size:.95rem;font-weight:500}
+.size-track{flex:1;height:6px;background:var(--strong);border-radius:4px;overflow:hidden}
+.size-track i{display:block;height:100%;border-radius:inherit;background:var(--link)}
+.size-reading{font:450 .9rem/1.5 var(--mono);color:var(--dim)}
+.size-reading strong{color:var(--text)}
+.stage-check{display:flex;align-items:center;gap:.35rem;padding-left:1.4rem;border-left:1px solid var(--bound)}
+.stage-check .icon{height:1rem;width:1rem}
+.package-example a:hover{color:var(--link);text-decoration:underline;text-underline-offset:.3em}
+@media(max-width:49rem){
+    .package-example{display:grid;grid-template-columns:1fr auto;gap:.75rem .25rem;margin-top:.5rem}
+    .size-track{grid-area:2/1/3/3;width:100%}
+    .stage-check{grid-column:1/-1;padding:.45rem 0 0;border-left:none}
+}
+@media(max-width:23rem){.size-reading{font-size:.8rem}.package-example{font-size:.87rem}}
 .examples{background:var(--subtle);border-block:1px solid var(--bound)}
 .sample-grid{gap:2.8rem 1.6rem}
 .sample-tile{display:block;min-width:0;align-self:start}

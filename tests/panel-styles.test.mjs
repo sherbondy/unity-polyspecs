@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {polyScene,polyMath} from '../tools/runtime.mjs';
+
+const api='UIElements.',M=polyMath(),t=api+'VisualElement';
+const rule=(specificity,parts,props)=>({specificity,parts,props});
+function asset(name,list,imports=[]){
+    return {name,type:api+'StyleSheet',fields:{imports:imports.map(i=>({$asset:i})),
+        declarations:list.map(x=>x.props),
+        rules:list.map(({specificity,parts},index)=>({index,specificity,parts}))}};
+}
+function panel(){
+    const assets=[
+        asset('common',[rule(11,[[0,'.caption']],{opacity:.75,fontSize:18})]),
+        asset('dawn',[
+            rule(101,[[0,'#Board']],{backgroundColor:[.1,.2,.3,1],color:[.53,.66,.84,1]}),
+            rule(111,[[0,'#Board'],[1,'.rack']],{backgroundColor:[1,.5,.5,1]}),
+            rule(112,[[0,'#Board'],[2,'Button','.caption']],{fontSize:35,backgroundColor:[.1,.4,.6,1]}),
+            rule(112,[[0,'#Board'],[2,'Button',':hover']],{backgroundColor:[.2,.5,.6,1]}),
+            rule(112,[[0,'#Board'],[2,'Button',':active']],{backgroundColor:[.9,.7,.6,1]}),
+            rule(122,[[0,'#Board'],[2,'.caption','Button',':disabled']],{opacity:.5}),
+            rule(121,[[0,'#Board'],[2,'.caption','.done']],{color:[.2,.75,.5,1]})
+        ],[0]),
+        asset('day',[
+            rule(111,[[0,'#Board'],[2,'.rack']],{backgroundColor:[.72,.82,.8,1]}),
+            rule(111,[[0,'#Board'],[2,'.caption']],{backgroundColor:[1,1,1,1]}),
+            rule(111,[[0,'#Board'],[2,':focus']],{color:[0,0,0,1]})
+        ])
+    ];
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,styleSheets:true,
+        toolkit:{graphic:{mesh:'unit'}},xr:{hands:true},aspect:1.6,ortho:1,assets,
+        nodes:[{id:1,name:'Desk',document:{enabled:true,layout:{width:500,height:220,
+            root:{name:'Board',rect:[0,0,500,220],children:[
+                {name:'Panel',classes:['rack'],rect:[30,34,330,120],children:[
+                    {type:api+'Button',name:'Go',text:'Go',classes:['caption'],fontSize:25,inline:['fontSize'],rect:[12,18,240,75]}
+                ]}
+            ]}}}}]},[]);
+    const root=s.map[1].document.root,target=root.children[0],button=target.children[0];
+    const set=s.call(t,'get_styleSheets',root,[]);
+    const sheets=(name,...args)=>s.call(api+'VisualElementStyleSheetSet',name,set,args);
+    const tick=()=>s.tick(1/60);
+    function point(held){
+        const p=s.world(button.node).p;
+        s.spatial.update({slot:2,mode:1,x:.5,y:.5,held,strength:+held,ray:[p.x,p.y,p.z-1,0,0,1]});
+        tick();
+    }
+    const [base,dawn,day]=assets.map((_,i)=>s.decode({$asset:i}));
+    tick();
+    return {s,base,dawn,day,root,target,button,set,sheets,tick,point};
+}
+test('style sets respect names, types, imported rules, combinators, inline values and scope',()=>{
+    const {s,dawn,day,root,target,button,set,sheets,tick}=panel();
+    sheets('Add',dawn);sheets('Add',dawn);tick();
+    assert.equal(sheets('get_count'),1);assert.equal(sheets('get_Item',0),dawn);
+    assert.equal(sheets('Equals',s.call(t,'get_styleSheets',root,[])),1);
+    assert.equal(sheets('Contains',day),0);
+    assert.equal(target.node.parts[0].color.r,1);
+    assert.equal(button.node.label.size,25);
+    assert.equal(button.node.label.color.r,.53);
+    assert.equal(button.node.parts[0].color.a,.75);
+    sheets('Insert',0,day);tick();
+    assert.equal(target.node.parts[0].color.r,1);
+    assert.equal(sheets('Remove',day),1);
+    assert.equal(sheets('Remove',day),0);
+    sheets('Add',day);tick();
+    assert.equal(target.node.parts[0].color.r,.72);
+    assert.equal(button.node.parts[0].color.r,.1);
+    s.call(t,'EnableInClassList',button,['done',1]);tick();
+    assert.equal(button.node.label.color.g,.75);
+    s.call(api+'IStyle','set_color',button.style,[M.color(1,.43,.47,1)]);tick();
+    assert.equal(button.node.label.color.g,.43);
+    sheets('Clear');tick();
+    assert.equal(target.node.parts[0].color.a,0);
+    assert.equal(button.node.label.color.g,.43);
+    assert.equal(button.node.parts[0].color.a,1);
+});
+test('USS state selectors track real hand entry, press, focus, tracking loss and disable',()=>{
+    const {s,dawn,day,button,sheets,tick,point}=panel();
+    sheets('Add',dawn);sheets('Add',day);tick();
+    const tint=()=>button.node.parts[0].color;
+    assert.equal(tint().r,.1);
+    point(false);assert.equal(tint().r,.2);
+    point(true);assert.equal(tint().r,.9);
+    point(false);assert.equal(tint().r,.2);assert.equal(button.node.label.color.r,0);
+    s.spatial.update({slot:2,cancel:true});tick();assert.equal(tint().r,.1);
+    s.call(t,'SetEnabled',button,[0]);tick();
+    assert.equal(tint().a,.5);
+    assert.equal(button.node.label.color.r,.53);
+});

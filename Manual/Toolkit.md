@@ -2,6 +2,8 @@
 
 Make a custom control with ordinary C# and a UIDocument. In Sky Dial, each hand turns a separate instrument. The game paints its own needles and binds a shared score to a progress bar.
 
+For UXML forms, editable fields, ListView, USS themes and style animations, open [Ferry Desk](Forms.md).
+
 ## Play Sky Dial
 
 Drag each needle into its matching arc. You can move one at a time, or use two fingers on a touchscreen. Let go when both say **SYNC** and the center light will fill. Complete all three pairs.

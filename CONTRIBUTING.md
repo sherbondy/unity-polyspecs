@@ -34,4 +34,12 @@ Open [localhost](http://127.0.0.1:8080/). The build combines the [guides](Manual
 
 For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through the Unity script runner in Playground, update [type notes](docs/reference.mjs) and rebuild. For binding changes, run `node tools/binding-links.mjs` and inspect namespace assignments and links. For gameplay changes, rebuild the Arcade scenes and review the exports before updating the browser examples.
 
+### Publish the benchmark
+
+1. Pin the previous release’s Git commit in the `source` field of [versions.json](docs/releases/versions.json). The `archive` field names the commit containing its frozen download.
+2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
+3. Update the one-line [release note](Manual/Releases.md) with the score, change and next priority. Review [the current gaps](Manual/Benchmark.md). Run `python3 -B tools/parity.py --history` and the site checks.
+
+### Archive the downloads
+
 A published release keeps its signed-off SDK and Arcade ZIP contents. Update all package versions together for a new build. Record ZIP hashes in [the archive index](docs/releases/archives.json) and [the starter index](docs/releases/starters.json), add the title to [the version list](docs/releases/versions.json) and pin the Git commit containing the files before moving a download off the site. The current manual can change independently of the README inside a published ZIP.

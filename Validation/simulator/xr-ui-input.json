@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.ui",
-  "packageSha256": "ba758b9749db203e9342f005d6b48f1c380b0dd9c7752b552dc083b520904169",
-  "scriptSha256": "c05daa3258cc4853574b37bc89a34cbb3eb2195e3f01d7262ab0461f145528a4",
-  "packageBytes": 5429985,
+  "packageSha256": "6530e6a5743e692ffbf0f1f8aea092cb78cad3cac336b05a2463bc73f4c2765a",
+  "scriptSha256": "b7dac8054cc46d8848a38f61eb1d094c9052355c0d8f2c0fc1a6240dfc4d488a",
+  "packageBytes": 5455291,
   "signatureVerified": true,
   "meshCount": 99,
   "triangles": 33808,
@@ -23,16 +23,15 @@
     "PS146",
     "PS146",
     "PS146",
-    "PS147",
     "PS146",
     "PS146"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "DemoScene ready | 360 objects | 35 meshes | 192 methods | NDK | 62 runtime objects",
+    "DemoScene ready | 360 objects | 35 meshes | 192 methods | NDK | 76 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 581 objects",
+    "60 frames | 595 objects",
     "uGUI and UI Toolkit poke, drag, dropdown, dynamic collider and world controls PASS"
   ]
 }

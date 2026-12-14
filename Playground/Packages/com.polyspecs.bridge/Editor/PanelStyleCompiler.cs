@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+using UIE=UnityEngine.UIElements;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class SceneCompiler
+    {
+        // Only managed calls that change classes or access a sheet need the
+        // dynamic cascade. Ordinary UXML panels use the measured layout.
+        readonly List<(JObject node,UIE.StyleSheet[] sheets,string[] locks)> sheetNodes =
+            new List<(JObject,UIE.StyleSheet[],string[])>();
+        const BindingFlags StyleMembers=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+        static string[] InlineRules(UIE.VisualElement element)
+        {
+            // UXML inline declarations have higher priority than USS. The
+            // public IStyle getter only exposes overrides written by a script.
+            var style=element.style;
+            var field=style.GetType().GetField("m_InlineRule",StyleMembers);
+            if(field==null)return null;
+            var rule=field.GetValue(style);
+            if(rule==null)return Array.Empty<string>();
+            var ids=rule.GetType().GetField("propertyIds",StyleMembers);
+            if(ids==null)return null;
+            if(!(ids.GetValue(rule) is Array values))return Array.Empty<string>();
+            return values.Cast<object>().Select(v=>v.ToString()).Where(s=>s.Length>0)
+                .Select(s=>char.ToLowerInvariant(s[0])+s.Substring(1)).Distinct().ToArray();
+        }
+
+        void RecordStyles(UIE.VisualElement element,JObject node)
+        {
+            var attachments=element.styleSheets;
+            var sheets=new List<UIE.StyleSheet>();
+            for(int i=0;i<attachments.count;i++){
+                var sheet=attachments[i];
+                if(sheet&&AssetDatabase.GetAssetPath(sheet).EndsWith(".uss",StringComparison.OrdinalIgnoreCase))sheets.Add(sheet);
+            }
+            sheetNodes.Add((node,sheets.ToArray(),InlineRules(element)));
+        }
+        void FinishStyles(string path)
+        {
+            if(!scripts.UsesStyleSheets&&data["styleSheets"]==null)return;
+            bool missing=false;
+            foreach(var (node,sheets,locks) in sheetNodes){
+                if(sheets.Length>0)node["sheets"]=new JArray(sheets.Select(s=>Reference(s,path+"/styleSheets")));
+                if(locks==null)missing=true;
+            }
+            if(data["styleSheets"]==null&&!scripts.ReadsStyleSheets)return;
+            data["styleSheets"]=true;
+            foreach(var (node,_,locks) in sheetNodes)if(locks?.Length>0)node["inline"]=new JArray(locks);
+            if(missing)report.Warn("PS195",path,"This Editor does not expose UXML inline declarations. Check the priority of runtime styles.");
+        }
+
+        static string SheetKey(string name)
+        {
+            var words=name.TrimStart('-').Split('-');
+            return words[0]+string.Concat(words.Skip(1).Where(x=>x.Length>0).Select(x=>char.ToUpperInvariant(x[0])+x.Substring(1)));
+        }
+        static bool StyleProperty(string name,string[] words,JToken[] values,JObject output)
+        {
+            if(values.Length==0||values.Any(v=>v==null))return false;
+            string key=SheetKey(name);
+            JToken a=values[0];
+            bool Number(JToken n)=>n.Type==JTokenType.Float||n.Type==JTokenType.Integer;
+            if(key=="margin"||key=="padding"){
+                if(values.Length>4||values.Any(n=>!Number(n)&&!(n is JObject)))return false;
+                output[key+"Top"]=a;output[key+"Right"]=values.Length>1?values[1]:a;
+                output[key+"Bottom"]=values.Length>2?values[2]:a;
+                output[key+"Left"]=values.Length>3?values[3]:output[key+"Right"];
+                return true;
+            }
+            if(key=="scale"&&values.Length<=3&&values.All(Number)){
+                output[key]=new JArray(a,values.Length>1?values[1]:a,values.Length>2?values[2]:new JValue(1));
+                return true;
+            }
+            if(key=="translate"&&values.Length<=2&&values.All(n=>Number(n)||n is JObject)){
+                output[key]=new JObject{{"x",a},{"y",values.Length>1?values[1]:new JValue(0)},{"z",0}};
+                return true;
+            }
+            if(values.Length!=1)return false;
+            bool EnumValue<T>() where T:struct,Enum {
+                if(words[0]==null||!Enum.TryParse<T>(words[0].Replace("-",""),true,out var item))return false;
+                output[key]=Convert.ToInt32(item);return true;
+            }
+            switch(key){
+                case "display":return EnumValue<UIE.DisplayStyle>();
+                case "visibility":return EnumValue<UIE.Visibility>();
+                case "position":return EnumValue<UIE.Position>();
+                case "flexDirection":return EnumValue<UIE.FlexDirection>();
+                case "alignItems":case "alignSelf":return EnumValue<UIE.Align>();
+                case "justifyContent":return EnumValue<UIE.Justify>();
+                case "unityTextAlign":return EnumValue<TextAnchor>();
+                case "unityFontStyle":key="unityFontStyleAndWeight";return EnumValue<FontStyle>();
+                case "backgroundColor":case "color":case "unityBackgroundImageTintColor":
+                    if(a is JArray){output[key]=a;return true;}
+                    if(words[0]=="transparent"){output[key]=V(Color.clear);return true;}
+                    if(words[0]!=null&&ColorUtility.TryParseHtmlString(words[0],out var tint)){output[key]=V(tint);return true;}
+                    return false;
+                case "opacity":case "fontSize":case "flexGrow":case "flexShrink":case "rotate":
+                    if(!Number(a))return false;
+                    output[key]=a;return true;
+                case "left":case "top":case "bottom":case "right":case "width":case "height":
+                case "paddingLeft":case "paddingTop":case "paddingBottom":case "paddingRight":
+                case "marginLeft":case "marginTop":case "marginBottom":case "marginRight":
+                    if(!Number(a)&&!(a is JObject))return false;
+                    output[key]=a;return true;
+                default:return false;
+            }
+        }
+        void CaptureStyleSheet(UIE.StyleSheet sheet,JObject fields,string path)
+        {
+            Toolkit();
+            data["styleSheets"]=true;
+            var result=new JArray();
+            fields["rules"]=result;
+            var warnings=new SortedSet<string>(StringComparer.Ordinal);
+            // Read the imported selector tables. Parsing the .uss source
+            // separately would lose Unity's import order and specificity.
+            using var so=new SerializedObject(sheet);
+            var rules=so.FindProperty("m_Rules");
+            var selectors=so.FindProperty("m_ComplexSelectors");
+            var floats=so.FindProperty("floats");
+            var colors=so.FindProperty("colors");
+            var dimensions=so.FindProperty("dimensions");
+            var strings=so.FindProperty("strings");
+            var imports=so.FindProperty("imports");
+            if(selectors==null||rules==null||floats==null||colors==null||dimensions==null||strings==null)
+                throw new NotSupportedException("The Editor uses a different imported StyleSheet schema.");
+            if(rules.arraySize>2048||selectors.arraySize>4096)
+                throw new NotSupportedException("Split the runtime sheet into at most 2,048 rules and 4,096 selectors.");
+            if(imports!=null&&imports.arraySize>0){
+                var dependencies=new JArray();
+                for(int j=0;j<imports.arraySize;j++){
+                    var item=imports.GetArrayElementAtIndex(j);
+                    var imported=item.FindPropertyRelative("styleSheet")?.objectReferenceValue as UIE.StyleSheet;
+                    var queries=item.FindPropertyRelative("mediaQueries");
+                    if(!imported||queries?.arraySize>0){warnings.Add("@import");continue;}
+                    dependencies.Add(Reference(imported,path+"/import"));
+                }
+                if(dependencies.Count>0)fields["imports"]=dependencies;
+            }
+            static IEnumerable<SerializedProperty> Items(SerializedProperty values)
+            {
+                for(int i=0;i<values.arraySize;i++)yield return values.GetArrayElementAtIndex(i);
+            }
+            JToken Decode(SerializedProperty value)
+            {
+                int index=value.FindPropertyRelative("valueIndex").intValue;
+                switch(value.FindPropertyRelative("m_ValueType").intValue){
+                    case 1:return index==6?new JValue("none"):null;
+                    case 2:return floats.GetArrayElementAtIndex(index).floatValue;
+                    case 3:
+                        var dimension=dimensions.GetArrayElementAtIndex(index);
+                        var size=dimension.FindPropertyRelative("value").floatValue;
+                        switch(dimension.FindPropertyRelative("unit").intValue){
+                            case 0:case 1:case 5:return size;
+                            case 2:return new JObject{{"unit",1},{"value",size}};
+                            case 6:return size*.9f;
+                            case 7:return size*Mathf.Rad2Deg;
+                            case 8:return size*360;
+                            default:return null;
+                        }
+                    case 4:return V(colors.GetArrayElementAtIndex(index).colorValue);
+                    case 7:return strings.GetArrayElementAtIndex(index).stringValue;
+                    default:return null;
+                }
+            }
+            var propertySets=new JArray();
+            fields["declarations"]=propertySets;
+            foreach(var rule in Items(rules)){
+                var properties=new JObject();
+                foreach(var p in Items(rule.FindPropertyRelative("m_Properties"))){
+                    var name=p.FindPropertyRelative("m_Name").stringValue;
+                    var values=Items(p.FindPropertyRelative("m_Values")).Select(Decode).ToArray();
+                    var words=values.Select(v=>v?.Type==JTokenType.String?v.ToString():null).ToArray();
+                    if(!StyleProperty(name,words,values,properties))warnings.Add(name);
+                }
+                propertySets.Add(properties);
+            }
+            foreach(var complex in Items(selectors)){
+                int index=complex.FindPropertyRelative("ruleIndex").intValue;
+                if(index<0||index>=propertySets.Count||!propertySets[index].HasValues)continue;
+                var conditions=new JArray();
+                bool valid=true;
+                foreach(var selector in Items(complex.FindPropertyRelative("m_Selectors"))){
+                    int parent=selector.FindPropertyRelative("m_PreviousRelationship").intValue;
+                    var tests=new JArray(parent);
+                    if(parent<0||parent>2)valid=false;
+                    foreach(var part in Items(selector.FindPropertyRelative("m_Parts"))){
+                        var word=part.FindPropertyRelative("m_Value").stringValue;
+                        switch(part.FindPropertyRelative("m_Type").intValue){
+                            case 1:break;
+                            case 2:tests.Add(word);break;
+                            case 3:tests.Add("."+word);break;
+                            case 4:
+                                if(word is not ("root" or "hover" or "active" or "checked" or "disabled" or "enabled" or "focus" or "inactive"))valid=false;
+                                tests.Add(":"+word);break;
+                            case 6:tests.Add("#"+word);break;
+                            default:valid=false;break;
+                        }
+                    }
+                    conditions.Add(tests);
+                }
+                if(!valid||conditions.Count==0||conditions.Count>32){warnings.Add("selector");continue;}
+                result.Add(new JObject{{"specificity",complex.FindPropertyRelative("m_Specificity").intValue},
+                    {"parts",conditions},{"index",index}});
+            }
+            if(warnings.Count>0)report.Warn("PS195",path,sheet.name+" uses USS features outside runtime styling. Review "+
+                string.Join(", ",warnings.Take(10))+(warnings.Count>10?" and other declarations.":"."));
+        }
+    }
+}

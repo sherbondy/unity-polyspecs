@@ -1,0 +1,8 @@
+{
+  "Unity-Technologies/megacity-metro": {
+    "Assets/Scripts/Utils/UI/ModalWindow.cs": "cba63fad72f279adfcf54723a3a1e77fbe3ba05f3474aa188c3b6cb9785f577c",
+    "Assets/Scripts/Utils/UI/CursorUtils.cs": "1bc43239c4b80be082aa77c3ebf545dd3652471ce823c867b1534285fb9be9b6",
+    "Assets/Scripts/Gameplay/Client/UI/MonoBehaviours/Misc/Notification.cs": "27abfa087cbf79906c81943e049758ec8e621d84da5e4aa3409ed9add4347293",
+    "Assets/Scripts/Gameplay/Client/UI/MonoBehaviours/Matchmaker/MatchMakingLoadingBar.cs": "93da032edf6d9f98990dd3b97bf6cd2893c293c23c35579b92d7bb94d154c1ef"
+  }
+}

@@ -653,7 +653,7 @@ function polyBindings(M,S) {
             if(name==='Equals')return +(S.i64.compare(x,a)===0);
         }
         if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
-        if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param);
+        if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param,second);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args);
         if(type.startsWith('System.Collections.')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);

@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.EntryLab",
+  "references": ["PolySpecs.PaintLab"]
+}

@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Dock" style="flex-grow:1; background-color:rgb(10,23,40);">
+    <ui:Label text="HARBOR   /   07" style="position:absolute; top:27px; left:37px; width:540px; height:31px; color:rgb(119,232,197); font-size:21px; -unity-text-align:middle-left;" />
+    <ui:Label text="Signal station" style="position:absolute; top:62px; left:37px; width:640px; height:52px; color:rgb(240,245,252); font-size:42px; -unity-text-align:middle-left;" />
+    <ui:VisualElement name="matchmaking-loading-bar" style="position:absolute; top:166px; left:330px; width:300px; height:110px;">
+      <ui:VisualElement name="matchmaking-loading-bar-0" style="position:absolute; top:52px; left:16px; width:115px; height:11px; background-color:rgb(119,232,197);" />
+      <ui:VisualElement name="matchmaking-loading-bar-1" style="position:absolute; top:52px; left:162px; width:115px; height:11px; background-color:rgb(255,223,118);" />
+    </ui:VisualElement>
+    <ui:Button name="Launch" text="Send a signal" style="position:absolute; left:290px; top:335px; width:380px; height:92px; font-size:35px; -unity-text-align:middle-center; background-color:rgb(119,232,197); color:rgb(9,32,48); margin:0;" />
+    <ui:VisualElement name="modal-window-container" style="display:none; position:absolute; top:0; left:0; width:960px; height:540px; background-color:rgba(5,12,20,0.88);">
+      <ui:VisualElement name="modal-window-panel" style="position:absolute; top:0; left:0; width:960px; height:540px;">
+        <ui:Label name="modal-main-message" text="Confirm" style="position:absolute; top:110px; left:130px; width:700px; height:90px; color:rgb(237,245,250); font-size:43px; -unity-text-align:middle-center;" />
+        <ui:Button name="modal-cancel-button" text="Wait" style="position:absolute; top:280px; left:195px; width:260px; height:100px; color:white; background-color:rgb(35,61,86); font-size:32px; -unity-text-align:middle-center; margin:0;" />
+        <ui:Button name="modal-confirm-button" text="Signal" style="position:absolute; top:280px; left:505px; width:260px; height:100px; color:rgb(9,32,48); background-color:rgb(119,232,197); font-size:32px; -unity-text-align:middle-center; margin:0;" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="top-message-container" style="display:none; position:absolute; top:50px; left:210px; width:540px; height:110px; background-color:rgb(255,223,118);">
+      <ui:Label name="top-message-label" style="position:absolute; top:0; left:0; width:540px; height:110px; color:rgb(9,32,48); font-size:39px; -unity-text-align:middle-center;" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

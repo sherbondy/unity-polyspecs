@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.MetroLab",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

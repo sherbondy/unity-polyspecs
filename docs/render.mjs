@@ -10,8 +10,8 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Install:'/install/',Author:'/author/',Objects:'/objects/',Compute:'/compute/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Panels:'/2d/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
-    Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Releases:'/releases/',
+    Start:'/start/',Arcade:'/arcade/',Install:'/install/',Author:'/author/',Objects:'/objects/',Compute:'/compute/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Panels:'/2d/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
+    Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};

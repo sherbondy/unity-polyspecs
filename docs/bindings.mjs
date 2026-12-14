@@ -88,7 +88,7 @@ function familyView({id,title,icon:glyph,caption,nodes}){
 
 function overview(page,index){
     const title='Standalone Unity bindings';
-    const summary=`Browse ${format(count)} types and ${format(total)} compiler names across ${namespaces.length} namespaces. Follow a type or member to its API reference.`;
+    const summary=`Find a Unity call, check its standalone binding and open the API reference. Browse ${format(total)} entries across ${format(count)} types and ${namespaces.length} namespaces.`;
     const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.UIElements','UnityEngine.InputSystem','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors'];
     const messages=hooks.map(name=>{
         const target=reference('MonoBehaviour',name);
@@ -403,8 +403,10 @@ export function bindingPages(page,index){
             'Only the value returned while iterating a <a href="/generation/#choose-storage-by-lifetime">native map</a> is available here. This binding does not expose native pointers.':
             ['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
+            name==='UnityEngine.UIElements.Experimental'?
+            'Use <a href="/forms/#change-styles-at-runtime">Ferry Desk</a> to try a style animation and an easing curve on a booking message.':
             name==='UnityEngine.UIElements'||name==='Unity.Properties'?
-            'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
+            'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing. See <a href="/forms/">Ferry Desk</a> for fields, scrolling and runtime USS.':
             name==='UnityEngine.Rendering'?
             'Use <a href="/bindings/unityengine/#type-camera">Camera</a> to schedule draws and <a href="/bindings/unityengine/#type-rendertexture">RenderTexture</a> to store the result. See <a href="/cameras/">camera and draw limits</a> and <a href="/renderer-features/">custom URP passes</a>.':
             name==='UnityEngine.Rendering.Universal'||name.startsWith('UnityEngine.Rendering.RenderGraphModule')?

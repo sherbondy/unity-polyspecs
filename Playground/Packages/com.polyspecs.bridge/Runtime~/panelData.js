@@ -70,10 +70,10 @@ function polyPanelData(M,S){
     const str='System.String',bool='System.Boolean',int='System.Int32',float='System.Single';
     const valueType=v=>v?.$type||(typeof v==='string'?str:typeof v==='boolean'?bool:
         typeof v==='number'?Number.isInteger(v)?int:float:typeof v?.r==='number'?'Color':'System.Object');
-    const fieldTypes={text:str,label:str,tooltip:str,title:str,name:str,visible:bool,enabledSelf:bool,
+    const fieldTypes={itemsSource:'System.Collections.IList',text:str,label:str,tooltip:str,title:str,name:str,visible:bool,enabledSelf:bool,
         index:int,highValue:float,lowValue:float,opacity:float,width:float,height:float,left:float,top:float,
         backgroundColor:'Color',color:'Color'};
-    const refType=type=>type===str||type==='System.Object'||type?.endsWith('[]');
+    const refType=type=>type==='System.Collections.IList'||type===str||type==='System.Object'||type?.endsWith('[]');
     const table=o=>o?.$type&&own(sources,o.$type)?sources[o.$type]:null;
     function zero(type){
         if(type==='Color')return M.color(0,0,0,0);
@@ -106,7 +106,7 @@ function polyPanelData(M,S){
         if(o.children&&o.style?.$owner===o){
             if(k==='style')return {type:api+'IStyle',get:()=>o.style};
             const type=k==='value'?({Toggle:bool,SliderInt:int,Slider:float,DropdownField:str,TextField:str,
-                IntegerField:int,FloatField:float,ProgressBar:float})[o.kind]:own(fieldTypes,k)?fieldTypes[k]:null;
+                IntegerField:int,FloatField:float,LongField:'System.Int64',DoubleField:'System.Double',UnsignedIntegerField:'System.UInt32',UnsignedLongField:'System.UInt64',ProgressBar:float})[o.kind]:own(fieldTypes,k)?fieldTypes[k]:null;
             if(!type)return null;
             return {type,get:()=>S.toolkit.call(api+o.kind,'get_'+k,o,[]),set:v=>S.toolkit.call(api+o.kind,'set_'+k,o,[v])};
         }
@@ -149,7 +149,7 @@ function polyPanelData(M,S){
         const sig=signature(source,dest);
         const converter=group?.map.get(sig)||globalConverters.get(sig);
         if(converter)return S.broadcast(converter,[S.ref([M.copy(value)],0)]);
-        if(dest===source||dest==='System.Object')return M.copy(value);
+        if(dest===source||dest==='System.Object'||dest==='System.Collections.IList'&&Array.isArray(value))return M.copy(value);
         if(value==null)return refType(dest)?null:missing;
         if(dest===str)return source===bool?value?'True':'False':
             source==='System.Int64'&&S.i64?S.i64.string(value):String(value);
@@ -256,11 +256,11 @@ function polyPanelData(M,S){
     }
     function restore(e,raw){
         if(raw.sourcePath)e.dataSourcePath=path(raw.sourcePath);
-        if(raw.source)e.dataSource=S.decode(raw.source);
+        if(raw.source)e.dataSource=raw.source.$asset===true?raw.source:S.decode(raw.source);
         for(const cfg of raw.bindings||[]){
             const b=make();b.bindingMode=cfg.mode;b.updateTrigger=cfg.trigger;
             b.dataSourcePath=path(cfg.sourcePath);
-            if(cfg.source)b.dataSource=S.decode(cfg.source);
+            if(cfg.source)b.dataSource=cfg.source.$asset===true?cfg.source:S.decode(cfg.source);
             assign(e,cfg.id,b);
         }
     }
@@ -371,5 +371,5 @@ function polyPanelData(M,S){
         }
         fail('unsupported '+kind+'.'+name);
     }
-    return {call,handles,restore,changed,attach,detach,update};
+    return {call,handles,restore,changed,attach,detach,update,path};
 }

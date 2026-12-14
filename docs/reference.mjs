@@ -28,6 +28,7 @@ const notes={
     Glowbrook:'Guide a frog across three baked islands. The game registers one floor and two wide navigation links. Only one link accepts new crossings at a time.',
     GlowStop:'The bridge between one world-space uGUI Button and a location on the pond. Its index selects the matching landing and hover preview.',
     PocketRail:'Steer a train between two authored clips with a shared normalized time. A Unity UI press changes the blend, so the train keeps moving forward as it switches lines.',
+    FerryDesk:'Issue three boarding passes using a UIDocument, editable fields, a list of sailings and a switchable style sheet.',
     SkyDial:'Match three pairs of signals. Each custom UI Toolkit dial captures one pointer and paints in local coordinates. The progress bar reads the shared score.',
     Dial:'SkyDial.Dial is a VisualElement subclass with its own capture owner, target, needle and Painter2D drawing callback.',
     Flight:'SkyDial.Flight supplies the current link count and hint to UI Toolkit data bindings on the shared panel.',

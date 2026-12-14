@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync,renameSync,
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
+import {scoreboard} from './benchmark.mjs';
 import {archive} from './archive.mjs';
 import {runtimeSource} from '../tools/runtime.mjs';
 import {panelDemo} from './panel.mjs';
@@ -18,6 +19,7 @@ import {updraft} from './updraft.mjs';
 import {filterViewer} from './filters.mjs';
 import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
+import {ferryDesk} from './desk.mjs';
 import {skyDial} from './sky.mjs';
 import {rayDemo} from './rays.mjs';
 import {dragBoard,handSceneChart} from './canvas.mjs';
@@ -68,19 +70,23 @@ function page(path,title,description,category,raw,wide=false){
 }
 function starterDownload(){
     const s=kit.starter;
-    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>Seventeen scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
+    return `<div class="downloads"><div><strong>Unity project · v${kit.version}</strong><p>${s.scenes.length} scenes with embedded packages</p></div>${pill('/downloads/'+s.file,icon('box')+'Download ZIP · '+bytes(s.bytes),'primary')}</div>`+
         `<details><summary>Verify the download</summary><p>Compare the SHA-256 with the <a href="/downloads/SHA256SUMS.txt">checksum list</a>.</p>${code('shasum -a 256 '+s.file,'bash')}</details>`;
 }
 function downloads(){
-    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and the seventeen editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
+    const bundle=`<div class="downloads"><div><strong>Unity SDK · v${kit.version}</strong><p>Bridge, XR and ${samples.length} editable samples</p></div>${pill('/downloads/'+kit.bundle,icon('box')+'Download ZIP · '+bytes(kit.bytes),'primary')}</div>`;
     const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
     return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
 }
 const title='PolySpecs · Build games for Snap SPECS in Unity';
-save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
-archive(page,index,kit);
+save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'),JSON.parse(read('Validation/simulator/orbit-foundry.json')))}));
+index('How it works','Overview','/#how-it-works','How PolySpecs translates gameplay, packs a standalone Lens and runs on glasses.');
+const parity=JSON.parse(read('Validation/parity.json'));
+if(parity.version!==kit.version)throw Error('Update Validation/parity.json for the current release');
+archive(page,index,kit,parity);
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
+    if(path==='/benchmark/')body=body.replace('<h2>Compare releases</h2>',()=>'<h2>Compare releases</h2>'+scoreboard(parity));
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
@@ -96,6 +102,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
+    if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
+        .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
     if(path==='/rebinding/')body=body.replace(/(<h2>Try the picker<\/h2>\s*<p>.*?<\/p>)/s,match=>match+picker());
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
@@ -146,7 +154,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast'])li
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+for(const name of ['parity','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
     ...Object.keys(JSON.parse(read('Validation/renderer-cases.json'))).map(name=>{
@@ -159,6 +167,7 @@ for(const name of ['play-to-device','play-to-device-local','live-hands','play-to
     'navigation-motion',
     ...['nav','walk','bake','sources','crossing','islands','kit-brook'].map(name=>'simulator/'+name),
     ...['graph','clocks','clips','overrides','machine','director','layers','tracks','mix','lever','pose','palette','rail-play','kit-rail'].map(name=>'simulator/'+name),
+    ...['entry','manifest','metro','desk-trace','kit-desk'].map(name=>'simulator/'+name),
     'painting','simulator/sky-trace','simulator/kit-sky','simulator/paint','simulator/views',
     'simulator/buffers','simulator/jobs','simulator/numeric','simulator/path','path-motion','numerics',
     'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','rebinding','simulator/kit-picker','simulator/remap','simulator/routes','simulator/actions',
@@ -182,7 +191,7 @@ for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
 write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or <a href="/archive/">open the release archive</a> for earlier Arcade projects.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
-await build({entryPoints:['docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
@@ -241,13 +250,14 @@ await build({entryPoints:['docs/web/archive.js','docs/web/guide.js','docs/web/pi
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
-        ctx.onResolve({filter:/^polyspecs:sky$/},()=>({path:'sky-dial',namespace:'observatory'}));
-        ctx.onLoad({filter:/.*/,namespace:'observatory'},()=>{
-            const path='Examples/sky-dial/';
+        ctx.onResolve({filter:/^polyspecs:(sky|desk)$/},({path})=>({path:path==='polyspecs:desk'?'ferry-desk':'sky-dial',namespace:'observatory'}));
+        ctx.onLoad({filter:/.*/,namespace:'observatory'},args=>{
+            const desk=args.path==='ferry-desk',path='Examples/'+args.path+'/';
             const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','collections','typography',
                 'display','panelEvents','toolkit','painter','panelData','ui','navigation','clipping','scroll','spatial','interaction','tracking'];
+            if(desk)modules.push('textInput','textFields','panelStyles','panelMotion','panelScrollers','listViews');
             const runtime=modules.map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
-            const trace='function rehearsal(print){\n'+read('Validation/Interop/SkyDialTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
+            const trace='function rehearsal(print){\n'+read('Validation/Interop/'+(desk?'FerryDesk':'SkyDial')+'Trace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,polyScreenMapping,doc,program,rehearsal};',loader:'js'};
         });

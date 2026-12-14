@@ -1,6 +1,7 @@
 @import "./landing.css";
 @import "./manual.css";
 @import "./archive.css";
+@import "./benchmark.css";
 @import "./bindings.css";
 @import "./objects.css";
 @import "./path.css";
@@ -8,6 +9,7 @@
 @import "./panel.css";
 @import "./picker.css";
 @import "./sky.css";
+@import "./desk.css";
 @import "./rail.css";
 @import "./brook.css";
 @import "./fieldnotes.css";

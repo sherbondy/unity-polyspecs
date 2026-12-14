@@ -146,6 +146,10 @@ assert(get('/playables/index.html').includes('id="drive-pocket-rail"'));
 assert(get('/toolkit/index.html').includes('data-sky'));
 assert(get('/toolkit/index.html').includes('/assets/sky.js'));
 assert(get('/toolkit/index.html').includes('id="play-sky-dial"'));
+assert(get('/forms/index.html').includes('id="play-ferry-desk"'));
+assert(get('/forms/index.html').includes('data-ferry-desk'));
+assert(get('/bindings/unityengine-uielements-experimental/index.html').includes('/forms/'));
+assert(get('/bindings/unityengine-uielements/index.html').includes('/forms/'));
 const gallery=get('/ui/index.html');
 assert(gallery.includes('data-hit-lab')&&gallery.includes('data-hit-physics'));
 assert.equal((gallery.match(/data-chapter=/g)||[]).length,12);
@@ -346,6 +350,11 @@ for(const [name,marker] of [
     ['mosaic','six source components, resize, crop, point sampling and overlays PASS'],
     ['looking','mirror matrices, five color samples, mesh cut and release PASS'],
     ['rail-play','pinch, poke, five parcels, win and reset PASS'],['kit-rail','pinch, poke, five parcels, win and reset PASS'],
+    ['desk-trace','three passes and restart PASS'],['kit-desk','three passes and restart PASS'],
+    ['entry','10 events, two typed fields, ray, poke and ticket PASS'],
+    ['metro','36 animation values, focus, confirm and timed dismissal PASS'],
+    ['manifest','144 rows, 7 elements, 15 binds, 8 unbinds, pin by ray and poke PASS'],
+    ['manifest','64 pixel steps, Unity viewport and callback positions PASS'],
     ['sky-trace','three links and restart PASS'],['kit-sky','three links and restart PASS'],
     ['views','630 binding comparisons PASS'],['paint','120 bars, 4 shapes, 6 paints, 150 frames PASS'],
     ['paint','four projected corners in view PASS'],
@@ -492,6 +501,20 @@ assert.equal(usage.format,1);assert.equal(usage.samples.length,41);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.files,0),4222);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.errors,0),1808);
 assert.equal(usage.members.length,3536);
+// Keep the first-run guide in sync with the exact compiler entries used by the explorer.
+{
+    const listed=usage.members.filter(([call])=>{
+        const [type,name]=splitCall(call);
+        return bindings[type]?.split(' ').includes(name);
+    });
+    const sites=rows=>rows.reduce((total,row)=>total+row[2],0);
+    const fmt=n=>n.toLocaleString('en-US');
+    const usagePage=get('/usage/index.html');
+    for(const [a,b] of [[listed.length,usage.members.length],[sites(listed),sites(usage.members)]])
+        assert(usagePage.includes(fmt(a)+' of '+fmt(b)),'Update the public name survey in Manual/Usage.md');
+    for(const path of ['/index.html','/arcade/index.html','/samples/index.html','/install/index.html','/releases/index.html'])
+        assert(get(path).includes(samples.length+' '),'Update the sample count on '+path);
+}
 const usageLinks=json('/reports/unity-links.json'),surveyNamespaces=new Set();
 let linked=0;
 for(const [call] of usage.members){
@@ -650,10 +673,15 @@ const kit=json('/downloads/packages.json');
 const starter=json('/reports/starter.json');
 for(const key of ['file','bytes','sha256'])assert.equal(starter[key],kit.starter[key],'Tested starter '+key);
 assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).sort());
-assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
+for(const scene of starter.scenes){
+    assert.equal(scene.missingScripts,0);
+    assert.equal(scene.brokenComponentReferences,0);
+    assert.deepEqual(scene.codes,scene.scene==='Ferry Desk'?['PS146']:[]);
+    assert.equal(scene.diagnostics,scene.codes.length);
+}
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','brook','photo','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);
@@ -667,6 +695,45 @@ const history=json('/downloads/history.json'),verified=new Set(),remote=new Map(
 const archived=JSON.parse(readFileSync('docs/releases/archives.json'));
 const starters=JSON.parse(readFileSync('docs/releases/starters.json'));
 const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
+{
+    assert.equal(starter.simulation,'kit-starter.json');
+    const run=json('/reports/kit-starter.json');
+    assert.equal(run.packageBytes,starter.packageBytes,'Fresh Arcade export size');
+    assert.equal(run.packageSha256,starter.packageSha256,'Fresh Arcade export hash');
+    assert(get('/arcade/index.html').includes(kit.starter.scenes.length+' scenes with embedded packages'));
+    assert(get('/index.html').includes('id="how-it-works"'));
+    const sample=json('/reports/arcade/orbit-foundry.json');
+    assert(get('/index.html').includes((sample.packageBytes/1e6).toFixed(2)+' MB</strong> / 25 MB'));
+
+    execFileSync('python3',['-B','tools/parity.py'],{stdio:'inherit'});
+    const report=json('/reports/parity.json'),html=get('/benchmark/index.html');
+    const releases=Object.keys(report.releases),now=report.releases[kit.version];
+    assert.equal(report.version,kit.version,'Update the benchmark for this SDK');
+    assert.equal(report.benchmark,'v1');
+    assert.equal(report.total,40);
+    assert.deepEqual(report,JSON.parse(readFileSync('Validation/parity.json')));
+    assert.equal(report.scope.survey,createHash('sha256').update(readFileSync('Validation/usage.json')).digest('hex'));
+    assert.equal(report.scope.names,usage.members.length);
+    assert.equal((html.match(/data-case="/g)||[]).length,report.total);
+    assert.equal((html.match(/data-met="true"/g)||[]).length,now.passed.length);
+    assert.equal((html.match(/<option value="/g)||[]).length,releases.length);
+    assert(html.includes('data-score>'+now.score+'%</strong>'));
+    const note=get('/releases/index.html');
+    assert(note.includes('href="/benchmark/">Parity benchmark v1</a> <strong>'+now.score+'%</strong>'));
+    assert(note.includes(now.passed.length+' of '+report.total+' checks met'));
+    assert.deepEqual(releases.slice().reverse(),history.map(r=>r.version));
+    const known=new Set(Object.values(report.groups).flat().map(row=>row.id));
+    assert.equal(known.size,report.total);
+    for(const v of releases){
+        const {score,passed,source}=report.releases[v];
+        assert.equal(source,versions[v].source);
+        assert.equal(score,100*passed.length/report.total);
+        assert.equal(new Set(passed).size,passed.length);
+        assert(passed.every(key=>known.has(key)));
+        const ref='/benchmark/?v='+v;
+        assert(get('/archive/index.html').includes('href="'+ref+'">Parity v1 · '+score+'%</a> · '+passed.length+' of '+report.total+' checks met'));
+    }
+}
 assert.deepEqual(history.map(r=>r.version),[kit.version,...Object.keys(archived).reverse().filter(v=>v!==kit.version)]);
 for(const [i,{version,title,sdk,arcade}] of history.entries()){
     assert(routes.get('/archive/').has('v-'+version.replaceAll('.','-')));

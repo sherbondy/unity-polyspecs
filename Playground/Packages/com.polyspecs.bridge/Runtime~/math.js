@@ -139,10 +139,16 @@ function polyMath() {
             case 'Equals':return +(a!=null&&x.x===a.x&&x.y===a.y&&x.z===a.z&&x.w===a.w);
             case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(floatHash(x.z)>>2)^(floatHash(x.w)>>1);
             case 'LerpUnclamped':case 'SlerpUnclamped':return slerp(a,b,t,name==='LerpUnclamped',true);
-            case 'Euler':return euler(...args);
+            case 'Euler':{
+                // Unity converts each supplied degree value to single-precision
+                // radians. At 180 degrees the sign selects the slerp arc.
+                const p=typeof a==='number'?v(a,b,t):a;
+                const radians=x=>Math.fround(Math.fround(rad)*Math.fround(x))*deg;
+                return euler(radians(p.x),radians(p.y),radians(p.z));
+            }
             case 'LookRotation':return look(...args);
             case 'FromToRotation':return fromTo(a,b);
-            case 'AngleAxis':return axisAngle(a,b);
+            case 'AngleAxis':return axisAngle(Math.fround(Math.fround(rad)*Math.fround(a))*deg,b);
             case 'Inverse':return inv(a);
             case 'Normalize':return qnorm(a||x);
             case 'Lerp':case 'Slerp':return slerp(a,b,t,name==='Lerp');

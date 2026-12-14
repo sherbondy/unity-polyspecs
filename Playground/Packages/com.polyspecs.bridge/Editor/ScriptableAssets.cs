@@ -66,7 +66,7 @@ namespace PolySpecs.Editor
             for(var owner=instance.GetType();owner!=boundary&&owner!=null;owner=owner.BaseType)
                 foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly))
                 {
-                    if(field.IsLiteral||field.IsNotSerialized)continue;
+                    if(field.IsLiteral||field.IsNotSerialized||ScriptCompiler.DelegateField(field.FieldType))continue;
                     // Preserve value initializers and scratch lists for Awake.
                     bool list=typeof(IList).IsAssignableFrom(field.FieldType)||CollectionKind(field.FieldType)!=null;
                     bool serialized=field.IsPublic||field.IsDefined(typeof(SerializeField),true)||

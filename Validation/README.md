@@ -1,5 +1,7 @@
 # Validation guide
 
+[Compare SDK releases](../Manual/Benchmark.md) or run `python3 -B tools/parity.py --all --open` for the fixed acceptance cases and API counts. The optional `--history` flag verifies the recorded evidence against the pinned Git trees in a full clone.
+
 Use the [results overview](https://polyspecs.dev/validation/) to find a tested feature. Use this directory to reproduce it. Reports identify the specific builds behind each result.
 
 - [Try a sample](https://polyspecs.dev/start/) or [test an existing project](https://polyspecs.dev/projects/).
@@ -10,9 +12,9 @@ The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Len
 
 ## Games
 
-[Arcade build reports](arcade.json) record seventeen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record eighteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 62 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
+[Unity Play Mode](play-mode.json) ran 63 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -55,6 +57,8 @@ The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Len
 | [Director](simulator/director.json) and [layers](simulator/layers.json) | 402 playback observations and 320 masked values, plus track and marker comparisons | Generic animation, controls and signal tests |
 | [Mixers](simulator/mix.json), [tracks](simulator/tracks.json), [XRI](simulator/lever.json) | 1,040 mixer values, 1,968 Timeline values, lever release and cancellation | Isolated scenes using 22 original components |
 | [Pose](simulator/pose.json) and [Color](simulator/palette.json) | 215 type and rotation checks, 1,102 checks including all 157 named colors | Unity values and standalone replay |
+| [Ferry Desk](simulator/desk-trace.json) | Five text and number sessions, two themes, scroll arrows, page buttons, two rejected bookings, three accepted passes and restart | Scripted input on the game panel. The [installed sample](simulator/kit-desk.json) uses the same replay. |
+| [Forms](simulator/entry.json) · [lists](simulator/manifest.json) · [motion](simulator/metro.json) | Ten change and focus events, 144 rows in seven elements, 64-pixel scroll steps and 36 animation values | Selected components from Bitesize, Bagel Express and Megacity Metro. See [reproduction steps](#reproduce-ui-toolkit-checks). |
 | [Sky Dial](simulator/sky-trace.json) | Two independent captures, crossing rays, single-hand interruption, direct pokes, three links and Reset | Play Mode, six offline rates, Simulator and [fresh package install](simulator/kit-sky.json) |
 | [UI Toolkit bindings](simulator/views.json) | 630 comparisons over 42 updates against a Unity panel | Inherited data sources, nested paths, changes and converters |
 | [UI Toolkit painting](simulator/paint.json) | 120 bars, four shapes, six paint callbacks and four projected corners | [Five software comparisons](painting.json) against Unity render textures. Three unchanged private components |
@@ -64,8 +68,8 @@ The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Len
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | 41 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json), [Sky Dial](simulator/kit-sky.json), [Pocket Rail](simulator/kit-rail.json) and [Glowbrook](simulator/kit-brook.json) from three local tarballs in a separate project. Verified all nine signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all seventeen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [SDK download](simulator/kit-install.json) | Rebuilt 13 sample scenes using the three local tarballs in a separate Unity project. Verified signatures and 60 Lens Studio frames for each | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
+| [Starter project](starter.json) | Clean extraction, 18 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -109,7 +113,7 @@ The [project inventory](survey.json) records lexical matches in 41 [pinned repos
 
 ## Check the project download
 
-Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene with warnings treated as errors. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
+Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene. The check allows only PS146 in Ferry Desk, where the measured UXML layout needs visual review. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
 
@@ -182,6 +186,8 @@ node --test tests/playables.test.mjs tests/pocket-rail.test.mjs
 
 ## Reproduce UI Toolkit checks
 
+- **Ferry Desk** uses the [forms guide](../Manual/Forms.md). Run `FerryDeskChecks` in Playground Play Mode. Use [FerryDeskTrials.cs](Editor/FerryDeskTrials.cs) to read four palette states from Unity and build the [replay](Interop/FerryDeskTrace.js). The simulator must reach “three passes and restart PASS”. Separately select Passenger with the simulated keyboard enabled, enter Mia and press Return.
+- **Fields, lists and animation** use a saved private SampleLab scene with the SDK installed. Stage the [pinned sources](#third-party-trials), then run `python3 tools/paint-lab.py`, `python3 tools/entry-lab.py` and `python3 tools/metro-lab.py`. Copy `EntryTrace.js`, `ManifestTrace.js` and `MetroTrace.js` from [Interop](Interop) to SampleLab’s Inputs folder. Refresh Unity. Evaluate the matching [Entry](Editor/EntryTrials.cs), [Manifest](Editor/ManifestTrials.cs) and [Metro](Editor/MetroTrials.cs) scripts. Check each simulator trace against its Unity observations. For Manifest, wait for “Unity viewport and callback positions PASS” after pinning the route.
 - **Sky Dial** uses the scene in the starter. Run `SkyDialChecks` in Play Mode and evaluate `Validation/Editor/SkyDialTrials.cs` from Playground to build the input replay. The callback trace is in `Validation/Interop/SkyDialTrace.js`.
 - **Data binding** uses `PanelDataTrials.cs` from Playground. The editor drives a second panel for 42 updates before it builds a clean instance with the expected values. `tests/panel-data.test.mjs` runs the exported code with those results.
 - **Custom drawing** uses the pinned source projects in a private SampleLab checkout. Run `python3 tools/paint-lab.py`, copy `Validation/Interop/PaintTrace.js` into that project’s `Inputs` folder and refresh Unity. Evaluate `Validation/Editor/PaintTrials.cs`, then run `node tools/compare-paint.mjs --write`. Keep the reference images and project private. The published report contains aggregate errors and build hashes.

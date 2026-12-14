@@ -1,0 +1,76 @@
+#Desk {
+    background-color: rgb(13, 28, 44);
+    color: rgb(233, 246, 247);
+}
+#Desk .signal {
+    background-color: rgb(119, 237, 196);
+}
+#Desk > .plate {
+    background-color: rgb(22, 47, 69);
+}
+#Desk .name {
+    color: rgb(233, 246, 247);
+}
+#Desk .caption {
+    color: rgb(183, 223, 235);
+    font-size: 21px;
+    -unity-text-align: middle-left;
+}
+#Desk Button {
+    background-color: rgb(33, 75, 91);
+    color: rgb(240, 248, 248);
+    -unity-text-align: middle-center;
+}
+#Desk Button:hover {
+    background-color: rgb(54, 90, 104);
+}
+#Desk Button:active {
+    background-color: rgb(61, 117, 120);
+    opacity: 0.86;
+}
+#Desk Button:disabled {
+    background-color: rgb(67, 88, 100);
+}
+#Desk .board {
+    background-color: rgb(119, 237, 196);
+    color: rgb(9, 40, 53);
+}
+#Desk .board:hover {
+    background-color: rgb(164, 242, 215);
+}
+#Desk .board:disabled {
+    background-color: rgb(64, 95, 99);
+    color: rgb(200, 234, 223);
+}
+#Desk .reserved {
+    color: rgb(119, 237, 196);
+}
+#Desk .route {
+    color: rgb(232, 248, 248);
+    background-color: rgb(22, 47, 69);
+    font-size: 28px;
+    -unity-text-align: middle-center;
+}
+#Desk .route:hover {
+    background-color: rgb(34, 74, 91);
+}
+#Desk .route.unity-collection-view__item--selected {
+    color: white;
+    background-color: rgb(11, 102, 106);
+}
+#Desk .entry {
+    color: rgb(243, 250, 250);
+    background-color: rgb(37, 70, 95);
+}
+#Desk .entry .unity-base-text-field__input {
+    font-size: 32px;
+    background-color: rgb(37, 70, 95);
+    color: rgb(243, 250, 250);
+    -unity-text-align: middle-left;
+}
+#Desk #Party, #Desk #Party .unity-base-text-field__input {
+    -unity-text-align: middle-center;
+}
+#Desk .entry:focus, #Desk .entry:focus .unity-base-text-field__input {
+    background-color: rgb(25, 90, 94);
+}

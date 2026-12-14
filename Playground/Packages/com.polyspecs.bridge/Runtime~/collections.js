@@ -192,7 +192,7 @@ function polyCollections(M,S) {
                 assertIndex(x,start-count+1,count);
                 for(let i=start;i>start-count;i--)if(equal(x[i],a))return i;return -1;
             }
-            case 'Add':reserve(x.length+1);x.push(copy(a));modified(x);return;
+            case 'Add':reserve(x.length+1);x.push(copy(a));modified(x);return type==='System.Collections.IList'?x.length-1:undefined;
             case 'AddRange':case 'InsertRange':{
                 const added=items(name==='AddRange'?a:b).map(copy),i=name==='AddRange'?x.length:a;
                 assertIndex(x,i,0);

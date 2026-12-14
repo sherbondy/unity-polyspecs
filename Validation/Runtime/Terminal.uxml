@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Terminal" style="flex-grow:1; background-color:rgb(12,24,40);">
+    <ui:Label name="Station" text="FIELD  /  07" style="position:absolute; top:32px; left:46px; width:480px; height:38px; color:rgb(119,232,197); font-size:22px; -unity-text-align:middle-left;" />
+    <ui:Label name="Heading" text="Join the crew" style="position:absolute; top:74px; left:46px; width:700px; height:64px; color:rgb(237,244,250); font-size:45px; -unity-text-align:middle-left;" />
+    <ui:TextField name="Pilot" label="Name" value="Map" max-length="14" style="position:absolute; left:46px; top:164px; width:575px; height:72px; font-size:26px; background-color:rgb(27,49,72); color:white; margin:0;" />
+    <ui:IntegerField name="Deck" label="Deck" value="2" style="position:absolute; left:46px; top:254px; width:575px; height:72px; font-size:26px; background-color:rgb(27,49,72); color:white; margin:0;" />
+    <ui:Toggle name="Ready" text="Ready to board" value="false" style="position:absolute; left:46px; top:342px; width:575px; height:65px; font-size:24px; background-color:rgb(21,38,58); color:white; margin:0;" />
+    <ui:Button name="Board" text="Board" style="position:absolute; left:652px; top:164px; width:256px; height:162px; font-size:35px; -unity-text-align:middle-center; background-color:rgb(119,232,197); color:rgb(9,32,48); margin:0;" />
+    <ui:Label name="Ticket" text="Enter a name" style="position:absolute; left:46px; top:430px; width:800px; height:68px; color:rgb(255,223,118); font-size:32px; -unity-text-align:middle-left;" />
+  </ui:VisualElement>
+</ui:UXML>

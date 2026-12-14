@@ -4,7 +4,8 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
     if(!q.panels){
         const controls=s.nodes.filter(n=>live(n)&&n.control);
         q.panels=[false,true].map(toolkit=>{
-            const control=kind=>controls.find(n=>!!n.element===toolkit&&n.control.$type.endsWith(kind));
+            // Target the authored controls. ScrollView also owns two internal sliders.
+            const control=kind=>controls.find(n=>!!n.element===toolkit&&!n.element?.ownerBar&&n.control.$type.endsWith(kind));
             return {toggle:control('Toggle'),slider:control('Slider'),menu:control('Dropdown')};
         });
         q.tick=0;
@@ -33,6 +34,7 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
         return pass('uGUI and UI Toolkit poke, drag, dropdown, dynamic collider and world controls');
     }
     const {toggle,slider,menu}=q.panels[panel];
+    if(panel===1)check(slider.name==='Slider'&&slider.control.min===0&&slider.control.max===100,'authored slider range');
     const poke=[.14,.063,.022,.008,.001,-.006,-.011,.015,.045,.14];
     if(step<poke.length){
         cancel(2);

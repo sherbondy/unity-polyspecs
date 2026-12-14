@@ -25,6 +25,7 @@ var samples=new Dictionary<string,string>{
     {"Dusk Rally","rally"},
     {"Glasswing","wing"},
     {"Sky Dial","sky"},
+    {"Ferry Desk","desk"},
     {"Pocket Rail","rail"},
     {"Glowbrook","brook"},
     {"Field Notes","field"},

@@ -2,6 +2,8 @@
 
 PolySpecs works best with compact URP games, interactive 3D scenes and 2D games on a spatial panel. Standalone builds translate supported C# methods and assets into a Lens. The Unity player and CLR stay out of the package.
 
+For a release comparison, see the [parity benchmark](Benchmark.md). It separates working examples from API names.
+
 ## Will my project work?
 
 1. **Check your dependencies.** Look up a [Unity API by namespace](https://polyspecs.dev/bindings/) or [scan your scripts](Usage.md#scan-a-local-project). Review any custom rendering, plugins, threading and runtime asset loading first.
@@ -95,6 +97,8 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | [Masks](Text.md#clip-text-and-images) | Partial | Image and RawImage stencil writers, nested hard RectMask2D, partial glyphs with the Text2D preset. Unsupported or excess writers can fall back to rectangular bounds. No soft edges. |
 | [Text input](Text.md) | Partial | Single-line uGUI and TMP fields, built-in filters, changes, submit and end edit. A Play to Lens build needs explicit opt-in. No live password fields. Custom validation, composition, caret rendering and device keyboards need separate checks. |
 | [UI Toolkit](Toolkit.md) | Partial | Measured UXML, code-built elements, selected controls and styles, focus and multi-pointer capture. Recheck custom USS and dynamic layouts. |
+| [Fields and lists](Forms.md) | Partial | Standalone text and numeric fields, selection, delayed changes, ListView row pooling and ScrollView paging. Prefer fixed heights. Verify keyboard layouts and nested scrolling. |
+| [USS and motion](Forms.md#change-styles-at-runtime) | Partial | Selected selectors, interaction states, theme changes and C# style animations. Check PS195, font metrics and generated controls. |
 | [Runtime bindings](Toolkit.md#bind-the-score) | Partial | Four DataBinding modes, property paths, selected converters and change notifications on compiled game types. The bridge precomputes the available members. |
 | [Custom UI painting](Toolkit.md#draw-on-demand) | Partial | Painter2D paths and MeshGenerationContext geometry. Detached painters, vector image export and arbitrary shaders are outside this path. |
 
@@ -144,6 +148,12 @@ The default budget is 23 MB in decimal units. The configured maximum is clamped 
 
 A successful SPK check covers format, package ID, version, signature with its embedded public key, payload integrity, size and required native library. Trust in a particular signing identity is a separate check. Project edits or a fresh signing key produce different bytes. Recheck the finished artifact. Memory use, performance and store acceptance are independent of download size.
 
+## Coming from PolySpatial
+
+The authoring workflow uses ordinary Unity scenes, C# and XR interaction components. [Unity PolySpatial](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/SupportedFeatures.html) keeps Unity responsible for simulation. In a standalone PolySpecs Lens, your gameplay code also needs a supported translation. Check any custom assembly, physics dependency and renderer feature early.
+
+For the closest match to Editor behavior, start with [Play to Lens](Player.md). Scripts and physics stay in Unity while the glasses display the replica and return input. Use **Standalone game** to test the build that runs independently.
+
 ## References and analogues
 
-The workflow draws on the [PolySpatial supported features](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/SupportedFeatures.html), [PolySpatial samples](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/Samples.html), [PICO Spatial samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan), [Unity demos](https://unity.com/demos), [Snap’s NDK overview](https://docs.lensstudio.com/develop/specs-ndk/overview) and [Lens project settings](https://docs.lensstudio.com/publish/project-settings-and-store-listing/configuring-project-info). See [hand gesture authoring](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/gestures/custom-gestures.html) for Unity's asset model.
+Explore the [PolySpatial samples](https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@4.0/manual/Samples.html), [PICO Spatial samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan), [Unity demos](https://unity.com/demos), [Snap’s NDK overview](https://docs.lensstudio.com/develop/specs-ndk/overview) and [Lens project settings](https://docs.lensstudio.com/publish/project-settings-and-store-listing/configuring-project-info). See [hand gesture authoring](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/gestures/custom-gestures.html) for Unity's asset model.

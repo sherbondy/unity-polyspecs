@@ -81,11 +81,11 @@ export function orbit(){
     <div class="game-buttons"><button data-paths>Show paths</button><button data-restart>Reset</button><button data-exit>${icon('close')}Exit</button></div></div>
     </div>`;
 }
-export function home(version,block){
+export function home(version,block,example){
     const outline=[
-        ['cube','Build a scene','Set scale and placement, add C# behavior and make your first object grabbable.','/author/'],
-        ['cross','Add hand interaction','Wire up XR Hands, ray targeting, direct touch and custom gestures.','/hands/'],
-        ['device','Play on SPECS','Stream a running Unity scene to the glasses and get hand input back.','/play/']
+        ['code','Translate the game','PolySpecs reads your scenes and compiles the C# they use into a small JavaScript runtime. Analyze flags unsupported calls before you build.','/workflow/'],
+        ['box','Pack what you use','The exporter omits the Unity player, packs shared assets once and can shrink textures to target 23 MB. It rejects signed packages over 25 MB.','/build/'],
+        ['device','Play on the glasses','The Lens runs the game locally. PolySpecs maps supported Unity calls to rendering, physics and hand input. Compare a full round with Unity in the simulator and on SPECS.','/device/']
     ];
     return `<main id="main" class="landing">
     <section class="hero"><div class="space"></div><div class="hero-copy">
@@ -93,9 +93,14 @@ export function home(version,block){
     <h1>PolySpecs</h1><p>Build games for <strong>Snap SPECS</strong> in Unity. Bring your C# gameplay, 3D scenes and hand interactions to the glasses.</p>
     <div class="actions">${pill('/start/','Get started','primary')}${pill('/api/',icon('code')+'API reference')}</div>
     </div>${orbit()}</section>
-    <section class="inner pathway"><div class="section-head"><h2>From Unity to SPECS</h2><a href="/workflow/">Compare workflows</a></div>
-    <div class="pathways">${outline.map(([ico,title,detail,href])=>`<a href="${href}"><div class="guide-glyph">${icon(ico)}</div><h3>${title}</h3><p>${detail}</p></a>`).join('')}</div></section>
-    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All 17 scenes</a></div>
+    <section id="how-it-works" class="inner pathway" aria-labelledby="how-title"><div class="section-head"><h2 id="how-title">How it works</h2><a href="/support/">Check compatibility</a></div>
+    <div class="pathways">${outline.map(([ico,title,detail,href])=>`<a href="${href}"><div class="guide-glyph">${icon(ico)}</div><h3>${title}</h3><p>${detail}</p></a>`).join('')}</div>
+    <div class="package-example"><a href="/samples/orbit-foundry/">Orbit Foundry</a>
+        <span class="size-track" aria-hidden="true"><i style="width:${100*example.packageBytes/25000000}%"></i></span>
+        <a class="size-reading" href="/reports/arcade/orbit-foundry.json" title="Inspect the tested Lens"><strong>${(example.packageBytes/1e6).toFixed(2)} MB</strong> / 25 MB</a>
+        <a class="stage-check" href="/benchmark/">Parity benchmark ${icon('arrow')}</a>
+    </div></section>
+    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All ${samples.length} scenes</a></div>
     <div class="sample-grid">${[samples[0],samples[1],samples[2]].map(sampleTile).join('')}</div></div></section>
     <section class="inner api-tease"><div><span class="eyebrow">C# in Unity</span><h2>Read a fingertip pose</h2><p>Ask for a tracked joint on each frame. If the tip goes out of view, hide its marker until tracking returns.</p>
     <div class="actions">${pill('/api/specshands/','SpecsHands API','primary')}<a href="/support/">Check compatibility</a></div></div>${block}</section></main>`;
@@ -121,7 +126,7 @@ export function layout({path,title,description,body,category='',toc=[],wide=fals
     <script>try{document.documentElement.dataset.mode=localStorage.getItem('ps.mode')==='light'?'light':'dark'}catch{}</script>
     <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css"><script type="module" src="/assets/guide.js"></script>
-    ${path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
+    ${path==='/benchmark/'?'<script type="module" src="/assets/benchmark.js"></script>':path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':path==='/forms/'?'<script type="module" src="/assets/desk.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
     <body class="${isHome?'home':'guide'}"><a class="skip" href="#main">Skip to content</a>${header(path)}
     ${isHome?body:content(path,category,body,toc,wide)}
     <footer><div class="footer-inner"><div>${brand}<p>Independent, open-source tooling for Unity and Snap SPECS.</p></div>

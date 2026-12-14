@@ -13,6 +13,7 @@ function polyTextInput(S,usable){
         paint(c);
     }
     function paint(c){
+        if(c.edit.panel)return;
         const label=at(c.edit.label),hint=at(c.edit.placeholder);
         if(label&&label.label){
             label.label.text=c.edit.mask?c.edit.mask.repeat(c.value.length):c.value;
@@ -129,7 +130,8 @@ function polyTextInput(S,usable){
         const c=entry.owner;
         for(const msg of entry.pending.splice(0)){
             if(session!==entry)break;
-            if(msg.kind==='change')set(c,msg.value,true,true,msg.start??msg.value.length,msg.end??msg.value.length);
+            if(c.edit.panel&&(msg.kind==='range'||msg.kind==='change'))S.toolkit.fields.typed(c,msg);
+            else if(msg.kind==='change')set(c,msg.value,true,true,msg.start??msg.value.length,msg.end??msg.value.length);
             else if(msg.kind==='range'){c.anchor=boundary(c.value,msg.start);c.focus=boundary(c.value,msg.end)}
             else{
                 if(msg.kind==='error'&&S.adapter.log)S.adapter.log('Text input unavailable. Check the Input Framework (Text) permission.');
@@ -171,7 +173,7 @@ function polyTextInput(S,usable){
         }
         throw Error('Unsupported text field API '+name);
     }
-    return {setup,open,call,tick,check,focused,dispose:c=>close(c,false,true,true),
+    return {setup,open,call,tick,check,focused,push,boundary,get panelFocused(){return !!session?.owner.edit.panel},dispose:c=>close(c,false,true,true),
         blurExcept:c=>{if(session&&session.owner!==c)close(session.owner)},
         reset:(silent=false)=>{if(session)close(session.owner,false,true,silent)}};
 }

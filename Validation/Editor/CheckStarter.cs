@@ -36,10 +36,13 @@ try
                        prop.objectReferenceValue==null&&prop.objectReferenceInstanceIDValue!=0)
                         broken.Add(tr.name+"."+c.GetType().Name+"."+prop.propertyPath);
         }
-        var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter",warningsAsErrors=true});
+        bool desk=scene.name=="Ferry Desk";
+        var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter",warningsAsErrors=!desk});
+        if(desk&&!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning PS146"}))
+            throw new System.Exception("Expected one UXML measurement warning. "+report.ToJson());
         if(report.Failed||scene.isDirty||missing!=0||broken.Count!=0)
             throw new System.Exception(report.scene+" "+missing+" missing scripts. "+string.Join(", ",broken.Take(15))+" "+string.Join(", ",report.issues.Select(i=>i.code)));
-        scenes.Add(new{report.scene,report.objects,report.methods,missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count});
+        scenes.Add(new{report.scene,report.objects,report.methods,missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count,codes=report.issues.Select(i=>i.code).ToArray()});
     }
     return new {unity=Application.unityVersion,packages,scenes};
 }

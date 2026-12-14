@@ -35,6 +35,12 @@ namespace PolySpecs.Editor
         internal bool LoadsScenes {get;private set;}
         internal bool UsesInt64 {get;private set;}
         internal bool UsesToolkit {get;private set;}
+        internal bool UsesTextFields {get;private set;}
+        internal bool UsesLists {get;private set;}
+        internal bool UsesScrollers {get;private set;}
+        internal bool UsesPanelMotion {get;private set;}
+        internal bool UsesStyleSheets {get;private set;}
+        internal bool ReadsStyleSheets {get;private set;}
         internal bool UsesPainter {get;private set;}
         internal bool UsesCollections {get;private set;}
         internal bool UsesColliderMeshes {get;private set;}
@@ -806,6 +812,20 @@ namespace PolySpecs.Editor
                 if(name.StartsWith("LoadScene",StringComparison.Ordinal))LoadsScenes=true;
             }
             if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
+            if(type=="UIElements.VisualElementStyleSheetSet"||type=="UIElements.VisualElement"&&name=="get_styleSheets")
+                ReadsStyleSheets=UsesStyleSheets=true;
+            if(type=="UIElements.VisualElement"&&name.Contains("ClassList"))UsesStyleSheets=true;
+            if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
+                (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
+            if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
+            if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
+                "UIElements.CollectionViewController")UsesLists=true;
+            if(type is "UIElements.TextInputBaseField`1" or "UIElements.TextField" or "UIElements.TextValueField`1" or
+                "UIElements.IntegerField" or "UIElements.UnsignedIntegerField" or "UIElements.LongField" or
+                "UIElements.UnsignedLongField" or "UIElements.FloatField" or "UIElements.DoubleField"){
+                UsesTextFields=true;
+                if(type=="UIElements.LongField"||type=="UIElements.UnsignedLongField")UsesInt64=true;
+            }
             if(type=="UIElements.Painter2D"||type=="UIElements.MeshGenerationContext"||type=="UIElements.MeshWriteData"||
                 type=="UIElements.VisualElement"&&(name=="get_generateVisualContent"||name=="set_generateVisualContent"))
                 UsesPainter=true;
@@ -1156,6 +1176,11 @@ namespace PolySpecs.Editor
                 if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return self+".$node."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.world("+self+".$node)."+(name=="get_position"?"p":"q")+")";
+            }
+            if(type=="UIElements.CallbackEventHandler"&&m.IsGenericMethod){
+                var eventType=m.GetGenericArguments()[0];
+                if(eventType.IsGenericType&&TypeKey(eventType)=="UIElements.ChangeEvent`1")
+                    second=","+Quote(TypeKey(eventType.GetGenericArguments()[0]));
             }
             if(FeatureBinding(type)||GraphBinding(type)){
                 if(type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils"||
