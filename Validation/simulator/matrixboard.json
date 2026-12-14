@@ -1,0 +1,26 @@
+{
+  "label": "matrixboard",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.matrixboard",
+  "packageSha256": "02eab50ed1158906e11404171df902a0eec392def760d8497c64472c41249ba0",
+  "scriptSha256": "72b47ffe627c1d4b579847004cad436706a780c86ce12368b01549db9d2a1d24",
+  "packageBytes": 361939,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 4 methods | NDK",
+    "MatrixBoard | 39 matrixboard values, peak 3.421936067837805e-10 PASS",
+    "60 frames | 2 objects"
+  ]
+}

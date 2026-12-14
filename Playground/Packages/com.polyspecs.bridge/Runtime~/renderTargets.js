@@ -116,7 +116,7 @@ function polyRenderTargets(M,S){
         if(!n.visible||n.dead||n.prefab||!S.active(n)||!n.kind||n.ui||
             !(camera.projection.mask&(1<<n.layer)))return false;
         const renderer=S.component(n,'Renderer');
-        if(!renderer)return false;
+        if(!renderer||n.levelOwner&&!S.levels.accepts(n,camera))return false;
         const box=S.call('Renderer','get_bounds',renderer,[]);
         const lens=camera.projection,limit=lens.layerCullDistances?.[n.layer];
         if(limit>0){
@@ -146,6 +146,9 @@ function polyRenderTargets(M,S){
             if(target)select(target);
             if(S.doc.pipelineHooks)S.commands.cameraEvent(cam,false);
             S.hook(camera,'OnPreCull');
+            // A beginCameraRendering listener may reduce detail only for a
+            // reflection. Preserve each camera's choice until Lens draws it.
+            if(S.levels)S.levels.capture(camera);
             const planes=planesFor(camera);
             for(const n of S.visible){
                 if(!n.scripts?.length||!canSee(n,camera,planes))continue;
@@ -212,7 +215,7 @@ function polyRenderTargets(M,S){
         if(!S.active(n))return;
         create(t);
         const pose=S.cameras.motion(n);
-        manual.set(t.id,{n,info:{...l},overlays:S.cameras.overlays(n),pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
+        manual.set(t.id,{n,info:{...l},detail:n.detail,overlays:S.cameras.overlays(n),pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
     }
     function passes(){
         const list=[];

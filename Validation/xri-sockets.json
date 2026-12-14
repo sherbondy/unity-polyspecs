@@ -1,0 +1,161 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Unity Play Mode, exported script and Lens Studio Simulator",
+  "scriptSha256": "17a6b5ea03376716c6939c134c5c16d30f1e9a0e76d3eef87dcb156dd83136c4",
+  "packageSha256": "d2c21a3151c9bac934120b717c079602223a0b2435bd26bbbcd8d6e1f49035e7",
+  "inputs": 10,
+  "fields": 26,
+  "comparisons": 260,
+  "schedules": [
+    {
+      "hz": [
+        30
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        60
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        90
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        90,
+        24,
+        80,
+        15,
+        72
+      ],
+      "peak": 0
+    }
+  ],
+  "snapshots": [
+    {
+      "grid": 2,
+      "single": 1,
+      "selected": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "grid": 2,
+      "single": 1,
+      "selected": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "grid": 2,
+      "single": 1,
+      "selected": [
+        false,
+        true,
+        false,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "grid": 3,
+      "single": 1,
+      "selected": [
+        false,
+        true,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "grid": 3,
+      "single": 0,
+      "selected": [
+        false,
+        true,
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "grid": 3,
+      "single": 1,
+      "selected": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "grid": 0,
+      "single": 1,
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "grid": 3,
+      "single": 1,
+      "selected": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "grid": 0,
+      "single": 1,
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "grid": 3,
+      "single": 1,
+      "selected": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    }
+  ]
+}

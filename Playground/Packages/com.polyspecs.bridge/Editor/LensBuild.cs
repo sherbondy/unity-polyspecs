@@ -571,7 +571,7 @@ namespace PolySpecs.Editor
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
             }
-            if(live||litPanel||scene?.data["painter"]!=null||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            if(live||litPanel||scene?.data["gizmos"]!=null||scene?.data["painter"]!=null||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
@@ -647,6 +647,11 @@ namespace PolySpecs.Editor
             if(live||scene?.data["morphs"]!=null)js.AppendLine(Source("morphs.js"));
             if(scene?.data["affordances"]!=null)js.AppendLine(Source("affordances.js"));
             if(live||scene?.data["comfort"]!=null)js.AppendLine(Source("comfort.js"));
+            if(scene?.data["host"]!=null)js.AppendLine(Source("environment.js"));
+            if(scene?.data["lodGroups"]!=null)js.AppendLine(Source("levels.js"));
+            if(scene?.data["gizmos"]!=null)js.AppendLine(Source("gizmos.js"));
+            if(scene?.data["spans"]!=null)js.AppendLine(Source("spans.js"));
+            if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null)
@@ -809,6 +814,8 @@ namespace PolySpecs.Editor
             opts.screenControls=(ScreenControls)Enum.Parse(typeof(ScreenControls),Option("-polyControls","Adaptive"),true);
             opts.screenKeys=Option("-polyKeys","");
             opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));
+            opts.profileFrames=bool.Parse(Option("-polyProfileFrames","false"));
+            opts.drawGizmos=bool.Parse(Option("-polyDrawGizmos","false"));
             opts.additionalScenes=Option("-polyAdditionalScenes","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.fitTextures=bool.Parse(Option("-polyFit","true"));
             opts.linearTransparency=bool.Parse(Option("-polyLinearTransparency","false"));

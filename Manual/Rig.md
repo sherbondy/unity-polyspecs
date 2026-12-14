@@ -4,6 +4,8 @@ Start with the rig and input actions your project already uses. Test one interac
 
 For an unresponsive rig, check [input actions, fallback devices and interactors](Input.md). Compare [nine ray paths](Input.md#inspect-a-ray) before changing control points or editing the original prefab.
 
+For a dial, slider or keyed socket, [test a custom XRI control](Controls.md). Try the two-hand replay and then repeat it with the same scene in Unity. For the [Updraft sample](/samples/updraft/), compare the visual position, selected stop and active interactor separately.
+
 ## Establish a baseline
 
 1. In a separate Unity project, [install the SDK](Install.md) and use Package Manager to import **Starter Assets** from XR Interaction Toolkit 3.7.0. Install any sample dependencies shown by Unity.

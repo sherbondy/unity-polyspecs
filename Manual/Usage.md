@@ -21,9 +21,11 @@ The public [survey](/reports/usage.json) contains 4,222 C# files in 41 pinned so
 | Listed | The declaring type and method name appear in the [standalone binding list](/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-In the 0.23.0 inventory, **2,575 of 3,536** distinct names have a standalone entry. Those names account for **53,853 of 57,125** recorded uses. Select [Camera](/bindings/unityengine/#type-camera) for the new projection and rendering groups. Of 68 camera names in the survey, 65 have entries. [Three camera calls](Cameras.md#remaining-camera-gaps) require other approaches.
+In the 0.24.0 inventory, **2,689 of 3,536** distinct names have a standalone entry. Those names account for **54,685 of 57,125** recorded uses. Select [Camera](/bindings/unityengine/#type-camera) for the new projection and rendering groups. Of 68 camera names in the survey, 65 have entries. [Three camera calls](Cameras.md#remaining-camera-gaps) require other approaches.
 
 Choose [UnityEngine.AI](/usage/?namespace=UnityEngine.AI#explore-member-names). All 83 surveyed names in this namespace have entries. Compare the [navigation experiments](Navigation.md#check-the-results) with the [known limits](Navigation.md#limits-and-diagnostics) before deciding which scenes to try.
+
+Use [QualitySettings](/bindings/unityengine/#type-qualitysettings) to compare script-visible settings with [measured rendering effects](Performance.md#pick-a-quality-tier). See [XRI interactables](/bindings/unityengine-xr-interaction-toolkit-interactables/) and [interactors](/bindings/unityengine-xr-interaction-toolkit-interactors/) for the two sides of a custom control. The [hands-on example](Controls.md#fly-updraft) tests how those callbacks work together.
 
 ## Scan a local project
 

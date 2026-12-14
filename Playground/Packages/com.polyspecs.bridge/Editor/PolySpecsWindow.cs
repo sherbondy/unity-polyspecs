@@ -208,6 +208,9 @@ namespace PolySpecs.Editor
                 if(options.screenControls!=ScreenControls.PointerOnly)
                     options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);
                 options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
+                options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
+                if(options.profileFrames||options.drawGizmos)EditorGUILayout.HelpBox("Development preview. The meter excludes GPU time. Gizmos draw in the game view. Switch both options off before shipping.",MessageType.Info);
                 if(VfxBaker.Busy){
                     EditorGUILayout.HelpBox(VfxBaker.Status,MessageType.Info);
                     if(GUILayout.Button("Cancel effect bake"))VfxBaker.Cancel();

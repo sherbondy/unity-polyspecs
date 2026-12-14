@@ -1,0 +1,243 @@
+// Game-local state. A Lens can adjust its own presentation quality, never
+// the user's display frequency, OS settings or Unity Editor preferences.
+function polyEnvironment(M,S){
+    const p=S.doc.host||{},q=p.quality,time=S.time;
+    const events=Object.create(null),stack=p.stack?.slice()||[1,1,1,1,1];
+    const current={platform:39,runInBackground:!!p.runInBackground,backgroundLoadingPriority:1,isBatchMode:false,
+        absoluteURL:'',dataPath:'/data',streamingAssetsPath:'/data/StreamingAssets',temporaryCachePath:'/cache',
+        companyName:p.companyName||'',productName:p.productName||'',version:p.version||'',unityVersion:p.unityVersion||'',
+        identifier:p.identifier||'',cloudProjectId:'',buildGUID:''};
+    let notifying=false,quitting=false,asking=false;
+    const event=(source,fn)=>{
+        const k=source.slice(source.indexOf('_')+1);
+        events[k]=S.combine(events[k],fn,source.startsWith('remove_'));
+    };
+    function log(message,type){
+        if(S.adapter.log)S.adapter.log(message);
+        // A log handler can itself log. Deliver the original message once.
+        if(notifying||!events.logMessageReceived&&!events.logMessageReceivedThreaded)return;
+        notifying=true;
+        try{
+            const args=[message,'',type];
+            S.broadcast(events.logMessageReceived,args);
+            S.broadcast(events.logMessageReceivedThreaded,args);
+        }finally{notifying=false}
+    }
+    function close(request=false,exit=0){
+        if(quitting||asking)return;
+        asking=true;
+        try{
+            if(request&&events.wantsToQuit){
+                const each=events.wantsToQuit.chain||[events.wantsToQuit];
+                for(const fn of each)if(S.broadcast(fn,[])==0)return;
+            }
+            quitting=true;
+            S.broadcast(events.quitting,[]);
+            for(const n of S.nodes)if(!n.dead&&!n.prefab)S.hook(n,'OnApplicationQuit');
+            if(request)S.adapter.send?.('polyspecs.quit',String(exit));
+        }finally{asking=false}
+    }
+    function application(name,a,b){
+        if(name==='Quit')return close(true,a||0);
+        if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
+        if(name==='get_internetReachability')return S.adapter.online?.()?2:0;
+        if(name==='GetStackTraceLogType')return stack[a]??1;
+        if(name==='SetStackTraceLogType'){if(a>=0&&a<5&&b>=0&&b<=2)stack[a]=b;return}
+        const key=name.slice(4);
+        if(name.startsWith('set_')){current[key]=key==='runInBackground'?!!a:a;return}
+        const value=current[key];
+        if(value===undefined)throw S.exception('Application setting unavailable: '+key);
+        return typeof value==='boolean'?+value:value;
+    }
+
+    // Values describe the capabilities exposed by the bridge. Leave raw
+    // hardware counters and hardware identifiers unavailable.
+    const info={graphicsDeviceName:'Lens Studio',operatingSystem:'Snap OS',operatingSystemFamily:0,
+        processorType:'n/a',deviceModel:'SPECS',graphicsDeviceType:4,graphicsDeviceVersion:'n/a',
+        processorCount:0,systemMemorySize:0,deviceName:'n/a',graphicsMemorySize:0,processorFrequency:0,
+        supportsAsyncGPUReadback:0,supportsInstancing:1,supportsComputeShaders:0,supports2DArrayTextures:0,
+        supports3DTextures:0,supportsCubemapArrayTextures:0,supportsRenderTextures:1,maxTextureSize:1024,
+        maxCubemapSize:0,supportedRenderTargetCount:1,graphicsMultiThreaded:0,graphicsUVStartsAtTop:0,
+        usesReversedZBuffer:0,supportsShadows:0,supportsMotionVectors:0,supportsMultisampledTextures:0,
+        deviceType:0,graphicsShaderLevel:0,unsupportedIdentifier:'n/a'};
+    function device(name,a){
+        if(name==='SupportsRenderTextureFormat')return +(a===0||a===7||a===20);
+        if(name==='SupportsTextureFormat')return +[3,4,5].includes(a);
+        const value=info[name.slice(4)];
+        if(value===undefined)throw S.exception('Unsupported SystemInfo query '+name);
+        return value;
+    }
+
+    const pipelines=(q?.pipelines||[]).map(data=>({...data,$type:data.type}));
+    let fallback=pipelines[q?.defaultPipeline]||null,batch=q?.batch??false,index=q?.index||0,queued=q?.maxQueuedFrames||0;
+    const levels=(q?.levels||[]).map(row=>({...row,renderPipeline:pipelines[row.pipeline]||null}));
+    const active=()=>levels[index]?.renderPipeline||fallback;
+    const flagOrValue=value=>typeof value==='boolean'?+value:value??0;
+    function quality(type,name,x,args){
+        const [a]=args;
+        const key=name.slice(4),write=name.startsWith('set_');
+        if(type==='Rendering.GraphicsSettings'){
+            if(name==='get_currentRenderPipeline')return active();
+            if(key==='useScriptableRenderPipelineBatching'){
+                if(!write)return +batch;
+                batch=!!a;return;
+            }
+            if(write){fallback=a;return}
+            return fallback;
+        }
+        if(type==='Rendering.Universal.UniversalRenderPipeline')return active();
+        if(type==='Rendering.Universal.UniversalRenderPipelineAsset'){
+            if(!x)throw S.exception('No URP asset is active');
+            if(!write)return flagOrValue(x[key]);
+            if(key==='renderScale')x[key]=M.clamp(a,.1,2);
+            else if(key==='shadowDistance')x[key]=Math.max(0,a);
+            else if(key==='cascadeBorder')x[key]=M.clamp(a);
+            else if(key==='shadowCascadeCount'){
+                if(a<1||a>4)throw S.exception('Use one to four shadow cascades');
+                x[key]=a;
+            }else x[key]=typeof x[key]==='boolean'?!!a:a;
+            return;
+        }
+        if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
+        const level=levels[index];
+        switch(name){
+            case 'get_names':return q.names.slice();
+            case 'GetQualityLevel':return index;
+            case 'get_activeColorSpace':case 'get_desiredColorSpace':return q[key];
+            case 'get_maxQueuedFrames':return queued;
+            case 'set_maxQueuedFrames':queued=a;return;
+            case 'GetRenderPipelineAssetAt':
+                if(!levels[a])throw S.exception('Invalid quality level');
+                return levels[a].renderPipeline;
+            case 'SetQualityLevel':case 'IncreaseLevel':case 'DecreaseLevel':{
+                const previous=index;
+                index=M.clamp(name==='SetQualityLevel'?a:index+(name==='IncreaseLevel'?1:-1),0,levels.length-1);
+                if(previous!==index)S.broadcast(events.activeQualityLevelChanged,[previous,index]);
+                return;
+            }
+        }
+        if(key==='renderPipeline'){
+            if(write){level.renderPipeline=a;return}
+            return level.renderPipeline;
+        }
+        if(!write)return flagOrValue(level[key]);
+        if(key==='lodBias')level[key]=Math.max(.01,a);
+        else if(key==='maximumLODLevel'||key==='shadowDistance')level[key]=Math.max(0,a);
+        else level[key]=typeof level[key]==='boolean'?!!a:a;
+    }
+    const scale=()=>M.clamp(active()?.renderScale??1,.1,1);
+
+    // Nanoseconds relative to this mount. Subtract the start before
+    // storing any counters so timestamps stay within JS integer precision.
+    const timing=!!(p.measure||p.sampling);
+    const now=S.adapter.nanos||(()=>Date.now()*1e6);
+    const origin=timing?now():0;
+    const stamp=()=>Math.max(0,Math.round(now()-origin));
+    const records=[],samples=new Map(),open=[];
+    // Balance overflowed Begin/End pairs without allocating beyond the cap.
+    // A stale AutoScope must not end the next sample at the same depth.
+    let spill=0,token=0;
+    let enabled=!!p.measure,capture=false,start=0,elapsed=0;
+    let windowTime=0,windowCount=0,windowBusy=0,windowPeak=0,windowWork=0;
+    function frames(name,count,dst){
+        switch(name){
+            case 'IsFeatureEnabled':return +timing;
+            case 'GetCpuTimerFrequency':return timing?1e9:0;
+            case 'GetGpuTimerFrequency':return 0;
+            case 'CaptureFrameTimings':capture=timing;return;
+            case 'GetLatestTimings':{
+                if(!dst)throw S.exception('Provide a FrameTiming array');
+                const n=Math.max(0,Math.min(count,dst.length,records.length));
+                for(let i=0;i<n;i++)dst[i]={$type:'FrameTiming',$struct:true,...records[i]};
+                return n;
+            }
+        }
+    }
+    function push(name,auto=false){
+        if(!enabled)return 0;
+        if(open.length>=64){if(!auto)spill++;return 0}
+        const label=String(name??'').slice(0,96);
+        open.push({label,at:stamp(),id:++token});
+        return token;
+    }
+    function pop(){
+        if(spill){spill--;return}
+        if(!open.length)return;
+        const sample=open.pop();
+        const key=samples.has(sample.label)||samples.size<63?sample.label:'Other';
+        const item=samples.get(key)||{name:key,calls:0,ns:0,peak:0};
+        const ns=Math.max(0,stamp()-sample.at);
+        item.calls++;item.ns+=ns;item.peak=Math.max(item.peak,ns);
+        samples.set(key,item);
+    }
+    function profile(type,name,target,args){
+        const x=S.get(target);
+        switch(name){
+            case 'get_supported':return +!!p.measure;
+            case 'get_enabled':return +enabled;
+            case 'set_enabled':enabled=!!(p.measure&&args[0]);open.length=spill=0;return;
+            case '.ctor':{
+                const value={$type:type,$struct:true,label:args.find(label=>typeof label==='string')||''};
+                if(target?.$ref)S.write(target,value);
+                else if(x)Object.assign(x,value);
+                return value;
+            }
+            case 'BeginSample':push(args[0]);return;
+            case 'Begin':push(x?.label);return;
+            case 'Auto':return {$type:'Unity.Profiling.ProfilerMarker+AutoScope',id:push(x?.label,true)};
+            case 'End':case 'EndSample':return pop();
+            case 'Dispose':if(!spill&&x?.id&&open[open.length-1]?.id===x.id)pop();return;
+        }
+    }
+    function begin(dt){
+        if(timing){start=stamp();elapsed=dt}
+        return time.captureDeltaTime||dt;
+    }
+    function finish(){
+        // Lens exposes no GPU or present timestamps. Report only elapsed
+        // frame time and the measured bridge interval, including scene sync.
+        const end=stamp(),spent=Math.max(0,end-start)/1e6;
+        if(capture){
+            capture=false;
+            if(records.length===32)records.pop();
+            const ratio=S.doc.display?scale():1;
+            records.unshift({cpuFrameTime:elapsed*1000,cpuMainThreadFrameTime:spent,
+                cpuMainThreadPresentWaitTime:0,cpuRenderThreadFrameTime:0,gpuFrameTime:0,
+                frameStartTimestamp:start,firstSubmitTimestamp:0,cpuTimePresentCalled:0,cpuTimeFrameComplete:end,
+                heightScale:ratio,widthScale:ratio,syncInterval:0});
+        }
+        if(!p.measure)return;
+        open.length=spill=0;
+        windowCount++;windowTime+=elapsed;windowBusy+=spent;
+        windowPeak=Math.max(windowPeak,spent);windowWork=Math.max(windowWork,S.lastWork||0);
+        if(windowTime>=1){
+            const fps=windowCount/windowTime;
+            const avg=windowBusy/windowCount;
+            const report={fps,ms:avg,peak:windowPeak,work:windowWork,samples:Array.from(samples.values())};
+            samples.clear();
+            if(S.adapter.report)S.adapter.report(report);
+            windowCount=windowTime=windowBusy=windowPeak=windowWork=0;
+        }
+    }
+    return {application,device,quality,scale,profile,frames,begin,log,close,finish:timing?finish:null,
+        get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
+        focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
+        before(){if(events.onBeforeRender)S.broadcast(events.onBeforeRender,[])}};
+}
+
+function polyFrameMeter(child,log,remember){
+    const view=child(script.getSceneObject(),'PolySpecs frame timings');
+    remember(view);
+    view.getTransform().setLocalPosition(new vec3(0,11,-53));
+    const value=view.createComponent('Component.Text');
+    value.size=22;value.twoSided=true;value.depthTest=false;value.setRenderOrder(1000002);
+    value.horizontalAlignment=HorizontalAlignment.Center;value.verticalAlignment=VerticalAlignment.Center;
+    value.text='Measuring frame time…';
+    let last=0;
+    return function(report){
+        value.text=Math.round(report.fps)+' fps   /   '+report.ms.toFixed(1)+' ms tick   /   '+report.peak.toFixed(1)+' ms peak';
+        const top=report.samples.sort((a,b)=>b.ns-a.ns).slice(0,4);
+        if(last++%5===0)log('Frame meter | '+value.text+' | '+report.work+' steps peak'+
+            top.map(a=>' | '+a.name+' x'+a.calls+' '+(a.ns/1e6).toFixed(2)+' ms total').join(''));
+    };
+}

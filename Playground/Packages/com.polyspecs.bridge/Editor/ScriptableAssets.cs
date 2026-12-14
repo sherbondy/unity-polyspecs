@@ -72,6 +72,11 @@ namespace PolySpecs.Editor
                     bool serialized=field.IsPublic||field.IsDefined(typeof(SerializeField),true)||
                         field.IsDefined(typeof(SerializeReference),true);
                     if(!serialized&&ScriptCompiler.JobStorage(field.FieldType))continue;
+                    // A non-serializable helper struct (for example a knob's
+                    // tracked angles) is runtime state. The emitted constructor
+                    // and typed field default initialize it, including ref use.
+                    if(!serialized&&field.FieldType.IsValueType&&!field.FieldType.IsSerializable&&
+                        scripts.Observe(field.FieldType))continue;
                     if((field.IsInitOnly||!serialized)&&!list&&!field.FieldType.IsValueType&&field.FieldType!=typeof(string))continue;
                     var at=path+"."+field.Name;
                     if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}

@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.SocketTests",
+  "references": ["PolySpecs.SocketLab","Unity.XR.Interaction.Toolkit"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

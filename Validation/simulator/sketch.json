@@ -1,0 +1,27 @@
+{
+  "label": "sketch",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sketch",
+  "packageSha256": "199d63dbd24af75258d2408c5da0181d43b51d4bba12f40376837ce7b5a87fa6",
+  "scriptSha256": "5b8fa986be9ba591b8e044fe1f4b5bf96d0a9e0a80b564a515e2f66e09ed67b1",
+  "packageBytes": 529198,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 5 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Sketch | 22 span values, selection, solids, duration and depth PASS"
+  ]
+}

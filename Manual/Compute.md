@@ -65,6 +65,17 @@ public sealed class TriangleStrip : MonoBehaviour
 
 [See the guide script run in the Simulator](/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
 
+## Share a buffer
+
+Use a rectangular array for a grid with a fixed rank. The standalone runtime stores elements in row-major order and checks every dimension. For a board declared as `int[rows, columns]`, read `GetLength(0)` for the height and `GetLength(1)` for the width. A write at `[0, columns]` is invalid even if the next row has space.
+
+- Rank 2 through 8 uses zero-based dimensions. `Clone` keeps the shape, and `Array.Copy` handles overlapping regions. Source and destination need matching ranks. Use a one-dimensional array for a flat input buffer.
+- A `Span<T>` slice of an array shares its storage. Filling the slice changes the original array. `ToArray()` produces an independent copy. Check `TryCopyTo` before continuing with a possibly shorter destination.
+- Use `ReadOnlySpan<T>` for read-only consumers. String slices use a managed UTF-16 buffer. Keep spans local to a method. Pointer-based construction, unsafe memory, zero-allocation guarantees and `stackalloc` are outside this path.
+- Unity’s Inspector has its own serialization rules. A runtime-created rectangular array does not give a field a custom Inspector or save it in a Unity scene.
+
+The [grid test](/reports/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](/reports/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
+
 ## Choose an owner
 
 | Type | Owns storage | Use it for |

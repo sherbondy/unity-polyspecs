@@ -83,6 +83,20 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/controls/index.html').includes('data-updraft'));
+assert(get('/controls/index.html').includes('/assets/updraft.js'));
+assert(get('/performance/index.html').includes('FrameTimingManager'));
+assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
+for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0]]){
+    const a=json('/reports/xri-'+slug+'.json'),b=json('/reports/'+slug+'.json');
+    assert.equal(a.packageSha256,b.packageSha256);
+    assert.equal(a.scriptSha256,b.scriptSha256);
+    assert.equal(a.inputs,poses);assert.equal(a.fields,size);
+    assert.equal(a.comparisons,poses*size);assert.equal(a.snapshots.length,poses);
+    assert.equal(a.schedules.length,4);
+    assert(a.schedules.every(r=>r.peak>=0&&r.peak<=bound));
+    assert(a.schedules.some(r=>r.hz.length>1));
+}
 assert(get('/cameras/index.html').includes('data-field-notes'));
 assert(get('/cameras/index.html').includes('/assets/fieldnotes.js'));
 assert(get('/bindings/unityengine/index.html').includes('Projection and clipping'));
@@ -268,6 +282,13 @@ for(const [name,marker] of [
     ['islands','custom link, Timeline, roaming and surface reactivation PASS'],
     ['kit-brook','four crossings, three fireflies, home and reset PASS'],
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
+    ['kit-updraft','hover, cancelled drag, two hands, ray, poke, midair reset and 3 deliveries PASS'],
+    ['controls','46 poses, 2714 comparisons'],['sockets','10 steps, 260 comparisons, peak 0 PASS'],
+    ['tiers','8 original scripts, 19 checks, per-camera detail, culling, orbit and pinch PASS'],
+    ['profile','61 Unity settings, 28 checks, timed scopes, focus and quit veto PASS'],
+    ['detail','12 Unity pixels, quality bias, maximum LOD, scale and restore PASS'],
+    ['sketch','22 span values, selection, solids, duration and depth PASS'],
+    ['matrixboard','39 matrixboard values, peak'],
     ['optics','3249 camera values, peak'],['targets','601 target values, peak'],
     ['commands','76 command values, peak'],['paletteinfo','210 paletteinfo values, peak'],
     ['pipeline','15 pipeline values, peak'],['batch','50 pixels, ten draws, instances, property blocks and removal PASS'],
@@ -508,6 +529,9 @@ for(const [key,slug,methods] of listing){
 }
 for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
 for(const [type,name,end] of [
+    ['Unity.Profiling.ProfilerMarker','Auto','/Unity.Profiling.ProfilerMarker.Auto.html'],
+    ['LODGroup','SetLODs','/LODGroup.SetLODs.html'],
+    ['QualitySettings','SetQualityLevel','/QualitySettings.SetQualityLevel.html'],
     ['Unity.Collections.NativeArray\x601','Item','/Unity.Collections.NativeArray_1.Index_operator.html'],
     ['Unity.Collections.NativeList\x601','Length','#Unity_Collections_NativeList_1_Length'],
     ['Unity.Collections.NativeArray\x601+Enumerator',undefined,'/Unity.Collections.NativeArray_1.GetEnumerator.html'],
@@ -533,6 +557,9 @@ for(const [path,url] of links)if(path.startsWith('/bindings/')&&url.startsWith('
     const dest=new URL(url);
     assert(['docs.unity3d.com','learn.microsoft.com','github.com','developers.snap.com'].includes(dest.hostname),url);
 }
+for(const name of ['OnDestroy','OnSelectEntering','OnHoverExited'])
+    assert.deepEqual(reference('XR.Interaction.Toolkit.Interactors.XRSocketInteractor',name),
+        reference('XR.Interaction.Toolkit.Interactors.XRBaseInteractor',name));
 assert.equal(delta.unnecessaryRestarts,0);
 const board=json('/reports/board.json');
 assert.equal(board.rates.length,5);

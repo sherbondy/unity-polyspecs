@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.QualityLab",
+  "references": ["UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
+}

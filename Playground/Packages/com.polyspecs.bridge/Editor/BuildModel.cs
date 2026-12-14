@@ -66,6 +66,10 @@ namespace PolySpecs.Editor
         public string[] additionalScenes=Array.Empty<string>();
         /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
         public bool liveTextInput;
+        /// <summary>Show delivery rate, bridge tick time and script work in a private standalone preview.</summary>
+        public bool profileFrames;
+        /// <summary>Render Debug lines and supported Gizmos callbacks in a private standalone build.</summary>
+        public bool drawGizmos;
         public bool warningsAsErrors;
         /// <summary>Retry oversized builds with smaller texture limits, down to 64 pixels.</summary>
         public bool fitTextures = true;
@@ -148,7 +152,7 @@ namespace PolySpecs.Editor
         public static string TypeKey(Type t)
         {
             if(t.IsByRef)return TypeKey(t.GetElementType());
-            if(t.IsArray)return TypeKey(t.GetElementType())+"[]";
+            if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
             if(t.IsGenericType)t=t.GetGenericTypeDefinition();
             var name=t.FullName??t.Name;
             return name.StartsWith("UnityEngine.",StringComparison.Ordinal) ? name.Substring(12) : name;

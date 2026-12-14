@@ -7,7 +7,7 @@ function polyScene(doc,program,adapter={},native=null) {
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
-        maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0};
+        maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0,fixedUnscaledTime:0,captureDeltaTime:0,smoothDeltaTime:0};
     const S={nodes,map,world,move,turn,active,hook,component,input,time,native,doc,adapter,
         v,v2,q,color,clamp:M.clamp,setLocalScale,qnorm,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
@@ -19,6 +19,7 @@ function polyScene(doc,program,adapter={},native=null) {
     const scripted=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
     let orderSerial=0,ordered=0,startsPending=false;
     const byOrder=(a,b)=>a.$order-b.$order||a.$serial-b.$serial;
+    if(doc.gizmos){phases.OnDrawGizmos=new Set();phases.OnDrawGizmosSelected=new Set()}
     function addScript(set,s){set.add(s);set.sorted=null}
     function sequence(set){
         if(!ordered)return set;
@@ -166,7 +167,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
         if(type==='RenderParams'||type==='Rendering.RenderTargetIdentifier')return {$type:type,$struct:true};
-        if(type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
+        if(type==='System.Span`1'||type==='System.ReadOnlySpan`1')return {$type:type,$struct:true,values:null,length:0,first:0};
+        if(type==='LOD'||type==='FrameTiming'||type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
@@ -247,6 +249,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(count<0||count>1000000||!Number.isInteger(count))throw Error('Array length out of range');
         const output=Array.from({length:count},()=>copy(def));
         if(kind)integerArrays.set(output,kind);
+        if(S.rectArrays)S.rectArrays.note(output,def,kind);
         return output;
     }
     function element(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return arr[k]}
@@ -255,6 +258,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
@@ -264,13 +268,18 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Rendering.CommandBuffer')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
         return table&&own(table,key)?table[key]:String(key);
     }
     Object.assign(S,{exception,catchable,enumName,step,run,method,matches,make,zero,truth,divide,initializeArray,get,set,ref,write,field,member,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    if(doc.host)S.host=polyEnvironment(M,S);
+    if(doc.lodGroups)S.levels=polyLevels(M,S);
+    if(doc.spans)S.spans=polySpans(M,S);
+    if(doc.rectArrays)S.rectArrays=polyRectArrays(M,S);
+    if(doc.gizmos)S.gizmos=polyGizmos(M,S);
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
     if(typeof polyXRRig!=='undefined'&&S.spatial&&doc.xr.rig)S.rig=polyXRRig(M,S);
@@ -347,6 +356,8 @@ function polyScene(doc,program,adapter={},native=null) {
             if(Array.isArray(item)){
                 const list=[];visited.set(item,list);
                 for(const entry of item)list.push(value(entry,depth+1));
+                if(S.rectArrays)S.rectArrays.inherit(item,list);
+                if(integerArrays.has(item))integerArrays.set(list,integerArrays.get(item));
                 return list;
             }
             if(item.signals&&item.key==='Invoke'){
@@ -404,6 +415,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function decode(value,remap) {
         if(value===null||typeof value!=='object')return value;
         if(value.$runtimeDefault)return zero(value.$runtimeDefault);
+        if(value.$dimensions)return S.rectArrays.decode(value,remap);
         if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
         if(value.$clip!==undefined&&S.clipPlayer)return S.clipPlayer.asset(value);
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
@@ -682,6 +694,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.light2D)S.light2D.attach(n,raw.light2D);
         if(raw.shadow2D)S.shadow2D.attach(n,raw.shadow2D);
         if(raw.cameraRig)S.cinema.attach(n,raw);
+        if(raw.lod)S.levels.attach(n,raw.lod);
         if(raw.constraints)S.constraints.attach(n,raw.constraints);
         if(raw.ikManager||raw.ikSolver)S.ik.attach(n,raw);
         if(raw.grid)S.grid.attach(n,raw.grid);
@@ -784,6 +797,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.createBehaviour=createBehaviour;
     function hydrate(n,remap,transfer) {
         if(n.navParts)S.nav.hydrate(n,remap);
+        if(n.lod)S.levels.hydrate(n,remap);
         if(n.joints3D)physics.joints3D.hydrate(n,remap);
         if(n.joints2D)physics.planar.joints.hydrate(n,remap);
         n.scripts.forEach(script=>{
@@ -879,6 +893,8 @@ function polyScene(doc,program,adapter={},native=null) {
                     'fullKinematic','continuous','constraints','interpolation','material2D','include','exclude','sleepMode'])
                     if(n.body[k]!==undefined)body[k]=n.body[k];
             }else delete raw.body;
+            if(n.lod)raw.lod=S.levels.snapshot(n.lod);
+            else delete raw.lod;
             if(n.joints2D)raw.joints2D=physics.planar.joints.snapshot(n);
             if(n.joints3D)raw.joints3D=physics.joints3D.snapshot(n);
             if(n.effectors2D)raw.effectors2D=physics.planar.fields.snapshot(n);
@@ -1019,6 +1035,8 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     const destruction=new Set();
     function disableScript(s){
+        const n=s.$node;
+        if(n.target===s||n.pointer===s)S.interaction.deactivate(n,s);
         if(s.$running){s.$running=false;invoke(s,'OnDisable')}
     }
     function disableTree(n){
@@ -1030,6 +1048,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(s.$dead||s.$dying)return;
         s.$dying=true;
         disableScript(s);
+        if(detach&&(s.$node.target===s||s.$node.pointer===s))S.interaction.detach(s);
         if(s.$awake)invoke(s,'OnDestroy');
         s.$dead=true;
         stopTasks(s);stopRoutines(s);
@@ -1051,17 +1070,18 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
         const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
-        const navigation=n?.navParts?.includes(item);
-        if(!item.$asset&&!script&&!animator&&!navigation&&item.$type!=='GameObject')
+        const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
+        if(!item.$asset&&!script&&!animator&&!navigation&&!levels&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!animator&&!navigation)disableTree(n);
+            else if(n&&!animator&&!navigation&&!levels)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(levels){S.levels.detach(item);return}
         if(navigation){S.nav.detach(item);return}
         if(animator){S.animation.detach(item);return}
         if(item.$asset)freeAsset(item);
@@ -1086,6 +1106,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
         if(n.animator)n.animator.asset?.bound?.delete(n.animator);
+        if(n.lod)S.levels.detach(n.lod);
         if(n.navParts)S.nav.dispose(n);
         if(n.director)S.directors.dispose(n.director);
         if(n.light)S.lamps?.delete(n);
@@ -1209,6 +1230,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function pause(value){
         if(paused===value)return;
         S.paused=paused=value;budget=workLimit;
+        if(S.host)S.host.focus(!value);
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
         if(S.spatial&&paused){
             for(let slot=0;slot<3;slot++)S.spatial.update({slot,cancel:true});
@@ -1237,15 +1259,19 @@ function polyScene(doc,program,adapter={},native=null) {
         }
     }
     function tick(dt) {
-        if(adapter.layoutOnly||paused||!Number.isFinite(dt)||dt<0)return;
+        if(adapter.layoutOnly||paused||S.host?.quit||!Number.isFinite(dt)||dt<0)return;
+        const realDelta=dt;
+        if(S.host)dt=S.host.begin(dt);
         if(S.commands)S.commands.begin();
         budget=workLimit;
         time.frameCount++;
         if(S.scenes)S.scenes.tick();
-        // maximumDeltaTime bounds game time. XRI, UI and realtime waits
-        // still see the actual wall-clock frame, even while paused.
-        time.unscaledDeltaTime=dt;time.unscaledTime+=dt;time.realtimeSinceStartup+=dt;
+        // Capture drives game and unscaled time. Real time still advances by
+        // the interval received from Lens, even when the game clock is stopped.
+        time.unscaledDeltaTime=dt;time.unscaledTime+=dt;time.realtimeSinceStartup+=realDelta;
         time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
+        if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
+            time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
         if(S.contacts)S.contacts.tick();
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
@@ -1296,7 +1322,10 @@ function polyScene(doc,program,adapter={},native=null) {
         let catchup=0;
         while(catchup++<=maxSteps&&((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime)){
             if(initialFixed)initialFixed=false;
-            else {time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime}
+            else {
+                time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime;
+                time.fixedUnscaledTime+=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
+            }
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
             if(physics.planar?.fields)physics.planar.fields.fixed();
@@ -1328,6 +1357,16 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
+        if(S.gizmos){
+            for(const key of ['OnDrawGizmos','OnDrawGizmosSelected'])
+                for(const script of sequence(phases[key])){
+                    if(!script.$running||!active(script.$node)||key==='OnDrawGizmosSelected'&&!script.$node.raw.selected)continue;
+                    S.gizmos.reset();invoke(script,key);
+                }
+            S.gizmos.reset();
+        }
+        if(S.doc.xr?.custom)S.interaction.before();
+        if(S.host)S.host.before();
         if(S.doc.renderHooks)S.targets.finishFrame();
         resume('end');
         flushDestroyed();
@@ -1344,9 +1383,11 @@ function polyScene(doc,program,adapter={},native=null) {
             if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
             else adapter.sync(S);
         }
+        if(S.gizmos)S.gizmos.present();
         if(S.playables)S.playables.flush();
         if(S.buffers)S.buffers.endFrame();
         S.lastWork=workLimit-budget;
+        if(S.host?.finish)S.host.finish();
         if(restarting&&adapter.restart)adapter.restart();
     }
     if(!(time.fixedDeltaTime>0&&time.fixedDeltaTime<=1))throw Error('Invalid fixed timestep');

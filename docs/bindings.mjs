@@ -134,7 +134,28 @@ const uniforms=[
     ['Matrices and buffers',/Matrix|Buffer/i],
     ['Numbers',/Float|Int/]
 ];
+const selectionTopics=[
+    ['Selection and activation',/Select|select|Activat|activat/],
+    ['Hover feedback',/Hover|hover/],
+    ['Gaze and dwell',/Gaze/],
+    ['Attachments and processing',/./]
+];
 const memberTopics={
+    'XR.Interaction.Toolkit.Interactables.XRBaseInteractable':selectionTopics,
+    'XR.Interaction.Toolkit.Interactors.XRBaseInteractor':selectionTopics,
+    'XR.Interaction.Toolkit.Interactors.XRSocketInteractor':selectionTopics,
+    QualitySettings:[
+        ['Levels and pipeline',/Level|Pipeline|names|ColorSpace/],
+        ['Lighting and shadows',/Light|shadow|Shadow|Probe/],
+        ['Textures and meshes',/Texture|mip|Mip|Skin|skin|LOD|lod|anisotropic/],
+        ['Rendering and frame pacing',/./]
+    ],
+    Application:[
+        ['Lifecycle and events',/focus|[Qq]uit|onBefore|logMessage|Memory|isPlaying|[Ff]ocused/],
+        ['Identity and environment',/Name|version|Version|identifier|GUID|Id|platform|isMobile|isBatch|isEditor/],
+        ['Storage and paths',/Path|URL/],
+        ['Settings and diagnostics',/./]
+    ],
     Camera:[
         ['Draws and command buffers',/CommandBuffer|commandBuffer|^Render$|^RenderWith/],
         ['Projection and clipping',/Matrix|Plane|Frustum|Projection|orthographic|Culling/],
@@ -202,7 +223,13 @@ function typeView({key,label,members},index){
     }
     const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
     const ref=reference(key);
-    const hint=key==='UnityException'?'Catch a standalone throw with <code>catch (System.Exception)</code>. Typed catch filters are unavailable.':
+    const hint=key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'?'Read the <a href="/controls/#use-a-custom-socket">grid and lock example</a>. Inherited callbacks link to XRBaseInteractor.':
+        key==='XR.Interaction.Toolkit.Interactables.XRBaseInteractable'?'Try <a href="/controls/#fly-updraft">Updraft</a> to compare ray and poke input on the same control.':
+        key==='QualitySettings'?'Read <a href="/performance/#pick-a-quality-tier">which settings affect rendering</a> before using them to tune frame time.':
+        key==='LODGroup'?'See <a href="/performance/#change-detail-with-distance">how a view selects a level</a> and which transitions need adaptation.':
+        key==='Gizmos'?'Enable <a href="/performance/#inspect-a-collider-or-ray">Draw gizmos</a> when exporting a development preview.':
+        key==='Unity.Profiling.ProfilerMarker'||key==='Profiling.Profiler'||key==='FrameTimingManager'?'Check <a href="/performance/#read-the-frame-meter">what the frame meter measures</a> before comparing platforms.':
+        key==='UnityException'?'Catch a standalone throw with <code>catch (System.Exception)</code>. Typed catch filters are unavailable.':
         key==='Playables.PlayableHandle'||key==='Playables.PlayableOutputHandle'?'Unity documents the owning struct. Use its methods to check validity before reading this handle.':
         key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
         ref?.[0]==='GetEnumerator'?'Unity describes this iterator on the collection’s GetEnumerator page.':
@@ -268,6 +295,7 @@ const topics={
     ],
     UnityEngine:[
         ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|ScriptableObject|ExposedReference<.+>|IExposedPropertyTable|PropertyName|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
+        ['Quality and diagnostics',/^(QualitySettings|SystemInfo|Gizmos|FrameTimingManager|LOD|LODGroup)$/],
         ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
         ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
         ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|Font|TextMesh)/],
@@ -308,6 +336,7 @@ const topics={
         ['Delegates',/Action|Delegate|Comparison|Converter|Func|Predicate/],
         ['Exceptions',/Exception/],
         ['Numbers and values',/Math|ValueTuple|Int|TimeSpan|Nullable|Double|Single|Boolean/],
+        ['Arrays and spans',/^(Array|MemoryExtensions|ReadOnlySpan|Span)/],
         ['Types and text',/./]
     ]
 };

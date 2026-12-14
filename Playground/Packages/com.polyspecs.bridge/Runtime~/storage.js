@@ -8,14 +8,26 @@ function polyStorage(M,S){
         has:k=>memory.has(k),getString:k=>memory.get(k),
         putString:(k,v)=>memory.set(k,v),remove:k=>memory.delete(k)
     };
+    const temporary=new Map();
+    const cache={has:k=>temporary.has(k),getString:k=>temporary.get(k),
+        putString(k,v){
+            if(!temporary.has(k)&&temporary.size>=128)throw Error('Cache file limit exceeded');
+            let size=v.length;
+            for(const [key,s] of temporary)if(k!==key)size+=s.length;
+            if(size>1048576)throw Error('Cache quota exceeded');
+            temporary.set(k,v);
+        },remove:k=>temporary.delete(k)};
+    const volume=k=>k.startsWith('cache/')?cache:store;
     function fileKey(path){
-        if(typeof path!=='string'||!path.startsWith(root+'/')||path.length>246||
-            /[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))throw S.exception('Use a file under Application.persistentDataPath');
-        const parts=path.slice(root.length+1).split('/').filter(x=>x!==''&&x!=='.');
+        const base=typeof path==='string'&&path.startsWith('/cache/')?'/cache':root;
+        if(typeof path!=='string'||!path.startsWith(base+'/')||path.length>246||
+            /[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))throw S.exception('Use a file under Application.persistentDataPath or Application.temporaryCachePath');
+        const parts=path.slice(base.length+1).split('/').filter(x=>x!==''&&x!=='.');
         if(!parts.length||parts.includes('..')||path.endsWith('/.'))throw S.exception('Invalid save path');
-        return prefix+parts.join('/');
+        return (base===root?prefix:'cache/')+parts.join('/');
     }
     function read(k){
+        const store=volume(k);
         if(!store.has(k))throw S.exception('Save file does not exist');
         return store.getString(k);
     }
@@ -23,6 +35,7 @@ function polyStorage(M,S){
     // a newly created store returns null from the property getter.
     function warn(){if(S.adapter.log)S.adapter.log('Persistent storage quota reached')}
     function write(k,value){
+        const store=volume(k);
         value=value??'';
         if(typeof value!=='string'||value.length>1048576)throw S.exception('Save file exceeds the text limit');
         const previous=store.has(k)?store.getString(k):null;
@@ -42,14 +55,14 @@ function polyStorage(M,S){
     }
     function file(name,args){
         const [a,b,c]=args;
-        if(name==='Exists'){try{return +store.has(fileKey(a))}catch(_){return 0}}
-        const k=fileKey(a);
+        if(name==='Exists'){try{const k=fileKey(a);return +volume(k).has(k)}catch(_){return 0}}
+        const k=fileKey(a),store=volume(k);
         if(name==='ReadAllText')return read(k);
         if(name==='Delete'){if(store.has(k))store.remove(k);return}
         if(name==='WriteAllText')return write(k,b);
         if(name==='AppendAllText')return write(k,(store.has(k)?read(k):'')+(b??''));
         const dest=fileKey(b);
-        if(k===dest||store.has(dest)&&!c)throw S.exception('Destination already exists');
+        if(k===dest||volume(dest).has(dest)&&!c)throw S.exception('Destination already exists');
         write(dest,read(k));
         if(name==='Move')store.remove(k);
     }

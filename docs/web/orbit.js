@@ -1,3 +1,4 @@
+import {onScreen} from './on-screen.js';
 // Browser adapter for the trusted, exported Orbit Foundry program.
 // Only the 3D host and presentation controls differ from the standalone Lens.
 import * as T from 'three';
@@ -214,7 +215,7 @@ try{
     root.classList.add('ready');
     pick('play').disabled=false;
     showMotion();
-    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)wake()}).observe(root);
+    onScreen(root,value=>{visible=value;if(visible)wake()});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();else stopCapture()});
     pick('play').onclick=()=>mode(true);
     pick('exit').onclick=()=>mode(false);

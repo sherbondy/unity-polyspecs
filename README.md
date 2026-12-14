@@ -2,7 +2,7 @@
 
 Build small spatial games in the Unity Editor, then play them as native Snap SPECS Lenses. This independent, experimental bridge targets Unity 6 and SPECS 27. The shipped examples use C#, the XR Interaction Toolkit, XR Hands, uGUI, animation and physics.
 
-[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all fifteen scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
+[Public documentation](https://polyspecs.dev/) • [Download the SDK](https://polyspecs.dev/install/) • [Get all sixteen scenes](https://polyspecs.dev/arcade/) • [Quick start](#run-a-sample) • [Supported features](Manual/Compatibility.md) • [Hand interaction](Manual/Hands.md) • [Play to Lens](Manual/Player.md) • [Validation](Validation/README.md) • [License](LICENSE)
 
 <p>
   <img src="docs/public/images/orbit-unity.png" width="32%" alt="Orbit Foundry in Unity">
@@ -18,6 +18,8 @@ Build small spatial games in the Unity Editor, then play them as native Snap SPE
 4. Open the generated **Project/PolySpecs.esproj** in Lens Studio. Set the preview device to **SPECS 27**. Drag the planets into the rings. For glasses, follow Snap’s [connection](https://docs.lensstudio.com/get-started/connect-and-test/connect-lens-studio-to-specs) and [send](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) instructions.
 
 The development SPK is signed with a temporary key. Treat a successful report as a check of those exact bytes and their integrity. Use your own signing process for release, check the final artifact again and meet Snap's review requirements. Orbit Foundry and Lantern Trail have run on physical glasses. See the [device notes](Validation/device.md) for the hand-placement fix and remaining checks.
+
+[Fly Updraft](https://polyspecs.dev/controls/#fly-updraft) to try a two-handed XRI instrument panel. Track the [active LOD and frame meter](Manual/Performance.md), then compare the [unchanged XRI controls](Validation/xri-controls.json) with Unity Play Mode.
 
 [Play Field Notes](https://polyspecs.dev/cameras/#play-field-notes) to photograph animated birds through a Unity camera. See [Cameras and textures](Manual/Cameras.md) for layer masks, projection, URP stacks, command buffers and render target limits.
 
@@ -58,6 +60,7 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 | Tidepool | Steer a fish through 2D trigger zones. Pause and resume the dive. |
 | [Dusk Rally](Manual/Physics.md#park-at-a-checkpoint) | Drive a buggy over the pass. Work two wheel motors and park on all three strips using ray or poke. |
 | [Port Shift](Manual/Physics.md#time-a-crane-release) | Time a crane release with a ray or direct poke. A hinged load scores on contact with the right dock. |
+| [Updraft](Manual/Controls.md) | Set a rotary dial and slider with two hands. Launch, land, cancel a drag and reset in flight. |
 | [Field Notes](Manual/Cameras.md) | Focus a live game camera with a ray or poke. Capture all three portraits and clear the album. |
 | [Glowbrook](Manual/Navigation.md) | Hover a firefly to preview the path. Swap drawbridges, collect all three lights and return home. |
 | [Pocket Rail](Manual/Playables.md) | Switch a train between two animation clips and collect five parcels. |

@@ -112,14 +112,16 @@ try{
         {"kit-sky",ArcadeBuilder.Observatory},
         {"kit-rail",ArcadeBuilder.Rail},
         {"kit-brook",ArcadeBuilder.Brook},
-        {"kit-photo",ArcadeBuilder.PhotoJournal}
+        {"kit-photo",ArcadeBuilder.PhotoJournal},
+        {"kit-updraft",ArcadeBuilder.BalloonStation}
     };
     foreach(var row in builders){
         var path=row.Value();
         if(!File.Exists(path))throw new InvalidDataException("No sample scene for "+row.Key);
         EditorSceneManager.OpenScene(path);
         Export(row.Key,row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
-            row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":null);
+            row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
+            row.Key=="kit-updraft"?"UpdraftTrace":null);
         if(row.Key=="kit-rally")File.WriteAllText("Builds/latest-rally-scene.txt",path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

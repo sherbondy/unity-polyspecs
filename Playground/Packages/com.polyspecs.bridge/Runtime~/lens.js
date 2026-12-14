@@ -898,7 +898,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
     }
     let warmup=null,previousDrawCount=0;
     function sync(state){
-        if(display)display.update(state);
+        if(display&&!state.levels)display.update(state);
         if(state.visibility)state.visibility.prepare();
         if(state.sorting)state.sorting.update();
         if(state.spriteMasks&&!state.ui?.masks)state.spriteMasks.prepare();
@@ -913,6 +913,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             root.getTransform().setLocalPosition(xyz(add(scale(rotate(view,frame.p),-state.doc.scale),scale(vec(state.doc.offset),100))));
             root.getTransform().setLocalRotation(rot(view));
         }
+        // Read the physical eye after locomotion has positioned the root.
+        if(display&&state.levels)display.update(state);
         if(forward)forward.begin(state,root.getTransform().getInvertedWorldTransform());
         for(const n of state.hidden)if(entries[n.id])update(entries[n.id],n,false,state.doc,state,null);
         state.hidden.clear();
@@ -1002,6 +1004,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const t=root.getTransform();
         t.setLocalPosition(xyz(position));t.setLocalRotation(rot(view));t.setLocalScale(new vec3(doc.scale,doc.scale,doc.scale));
     }
+    let meters=null;
     function mount(doc,program) {
         if(world)touchStream.reset();
         // A new snapshot replaces objects without recentering an anchored board.
@@ -1040,7 +1043,16 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             doc,!!display,(id,done)=>decodeAtlas(doc,id,done),id=>!!textures[id]):null;
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+        if(meters&&!isNull(meters))meters.destroy();
+        meters=null;
+        const measurements=doc.host?.measure;
+        const report=measurements?polyFrameMeter(child,log,view=>{meters=view}):null;
+        const gizmos=doc.gizmos?polyGizmoVisual(M,root,child,white,display,camera):null;
+        world=polyScene(doc,program,{report,gizmos,
+            viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
+                image:{ortho:false,fov:camera.fov}}),
+            nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1158,7 +1170,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
     event('OnPauseEvent',()=>{touchStream.reset();if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
     event('OnResumeEvent',()=>{if(pad)pad.pause(false);if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
-        disposed=true;if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
+        disposed=true;
+        try{world?.host?.close()}catch(error){log('OnApplicationQuit failed '+error)}
+        if(meters&&!isNull(meters))meters.destroy();
+        if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();
         if(world?.video)world.video.close();
         if(world?.physics?.world3D)world.physics.world3D.close();

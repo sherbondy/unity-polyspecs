@@ -64,3 +64,23 @@ test('Particle batches share write channels, preserve unaffected attributes and 
     items.forEach((p,i)=>assert.deepEqual([p.p.x,p.p.y,p.width],[10+i,5,3]));
     assert.throws(()=>app.buffers.toArray(borrowed),/disposed/);
 });
+
+test('Zero-duration startup ticks leave particle jobs pending until the first simulation step',()=>{
+    const path='../Validation/Fixtures/jobs';
+    for(const delay of [0,1,4]){
+        const app=play(path),probe=app.script('ParticleJobProbe');
+        for(let i=0;i<delay;i++){
+            app.tick(1,0);
+            assert.equal(probe.stage,1);
+            assert.equal(app.state.time.time,0);
+        }
+        app.tick(1,1/60);
+        assert.equal(probe.stage,2);
+        app.tick(2,1/60);
+        assert.equal(probe.stage,3);
+        const original=JSON.parse(readFileSync(new URL(path+'/reference.json',import.meta.url))).particles;
+        assert.equal(probe.used,original.length);
+        original.forEach((v,i)=>assert(Math.abs(probe.facts[i]-v)<5e-5,'Delay '+delay+', observation '+i));
+        assert.deepEqual(app.logs,[]);
+    }
+});

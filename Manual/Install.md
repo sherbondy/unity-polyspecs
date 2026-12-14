@@ -1,12 +1,14 @@
 # Install PolySpecs
 
-This preview includes the bridge, the XR package and fifteen editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
+This preview includes the bridge, the XR package and sixteen editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
 
 1. Unzip the kit into a stable location. Keep the three .tgz archives intact. Copy them into a folder such as `LocalPackages` at the root of your Unity project, next to Assets. This keeps the paths portable.
 2. In Unity, open **Window / Package Management / Package Manager**. Use **Install package from tarball** in the add menu. Install **com.polyspecs.bridge** first, then **com.polyspecs.xr**, then **com.polyspecs.samples**. Let Unity finish resolving dependencies and compiling each package before installing the next.
 3. If Unity prompts to enable the Input System, allow the change and restart. In **Project Settings / Player**, check **Active Input Handling**. Choose **Input System Package (New)** or **Both**.
 4. Save your current scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Pick Right, Tracked and Ray. Drag to aim. Hold a pinch, move a planet onto the matching ring, then release.
 5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**. Select **Analyze**. Resolve any errors, use **Build SPK**, then **Open Lens Studio**. The generated `Project/PolySpecs.esproj` is the entry point for the SPECS preview.
+
+For a custom XRI test, choose **Tools / PolySpecs / Samples / Updraft**. Aim at the Wind dial and drag to a gold stop. Move Lift to its matching mark. The Fly button turns mint. [Try the exported controls in a browser](https://polyspecs.dev/controls/#fly-updraft).
 
 For a camera test, choose **Tools / PolySpecs / Samples / Field Notes**. Aim at a bird, pinch and wait for the shutter to become available. A second Unity camera supplies all the images. See [Cameras and textures](https://polyspecs.dev/cameras/) for the setup and memory limits.
 

@@ -1,0 +1,22 @@
+{
+  "Unity-Technologies/BoatAttack": {
+    "Assets/Scripts/System/MaxLodOption.cs": "e7595713e9c4bd75e6bd72ffddf74c5150190a1564aa29241bdb4031f5d8f7cd",
+    "Assets/Scripts/Camera/LODTweaker.cs": "f5be37d543f869beefb4aaa47739a6f03558188bf497f043415faa30a5e9f279"
+  },
+  "Unity-Technologies/Gamekit3D": {
+    "Assets/3DGamekit/Scripts/Game/Utility/QualitySettingCheck.cs": "6eaf84352756a77054177ecfa125a42fbd2c6eb88b27b05da20a3787f5612a24",
+    "Assets/3DGamekit/Scripts/Game/Camera/LayerCullDistances.cs": "4f516f70bf36f57b7040c933275a73680ab5ba8de5134c297782b00bdda6280e"
+  },
+  "Unity-Technologies/2d-techdemos": {
+    "Assets/Tilemap/IsometricZAsY/Scripts/CustomAxisSortCamera.cs": "218bfb840e96f14b0d42a62373401dfbb17df468a40a632e146f79afea83312f"
+  },
+  "Unity-Technologies/megacity-metro": {
+    "Assets/Scripts/Utils/QualitySettingsSelector/QualitySettingsObjectActivator.cs": "fda83a3272e36b16ea64975f92322f84e4758431c41a28fe51578c4557f1252e"
+  },
+  "Unity-Technologies/PhysicsExamples2D": {
+    "OldPhysics2D/Assets/Scripts/Generic/CenterOfMass.cs": "919e839b29c1aaac15b2943aee21904d74c0521a0b97985e4b5bb2b3d683aefc"
+  },
+  "Pico-Developer/Unity-Spatial-Samples-ForProjectSwan": {
+    "Assets/TextMesh Pro/Examples & Extras/Scripts/CameraController.cs": "76575f9a696f7400c5a3c78e7b5b5ee540de2dacf691dcd322f63be00c4520fa"
+  }
+}

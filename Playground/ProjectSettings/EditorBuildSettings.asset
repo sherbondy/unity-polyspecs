@@ -50,6 +50,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Field Notes/Field Notes.unity
     guid: 8bfc5fa68c1874111ad475af599c6d15
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Updraft/Updraft.unity
+    guid: 5d8f78b5baf3949debcf7fd5b1bbf05c
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

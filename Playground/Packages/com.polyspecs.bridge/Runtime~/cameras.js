@@ -352,8 +352,13 @@ function polyCameras(M,S){
                 return {x,y,width,height};
             }
             case 'pixelRect':return pixels(l);
-            case 'scaledPixelWidth':case 'pixelWidth':return raster(pixels(l)).width;
-            case 'scaledPixelHeight':case 'pixelHeight':return raster(pixels(l)).height;
+            case 'scaledPixelWidth':case 'scaledPixelHeight':{
+                const rect=raster(pixels(l)),size=k==='scaledPixelWidth'?rect.width:rect.height;
+                const ratio=S.doc.display&&!l.target&&S.host?S.host.scale():1;
+                return Math.max(1,Math.round(size*ratio));
+            }
+            case 'pixelWidth':return raster(pixels(l)).width;
+            case 'pixelHeight':return raster(pixels(l)).height;
             case 'target':return S.visual.texture(l.target);
             default:{
                 const x=l[k]??defaults[k];

@@ -1,3 +1,4 @@
+import {onScreen} from './on-screen.js';
 // Run the sample's reviewed methods and baked tiles locally. Only the input
 // adapters, HTML buttons and canvas presentation are specific to this page.
 import {raster} from './flat.js';
@@ -186,9 +187,9 @@ function mount(root){
     hold.onclick=()=>{paused=!paused;update();resume()};
     step.onclick=()=>{if(paused){advance();update();resume()}};
     fresh();
-    new IntersectionObserver(entries=>{
-        visible=entries[0].isIntersecting;
+    onScreen(root,value=>{
+        visible=value;
         if(visible)resume();
-    }).observe(root);
+    });
     document.addEventListener('visibilitychange',resume);
 }

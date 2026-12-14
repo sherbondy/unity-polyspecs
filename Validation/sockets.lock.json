@@ -1,0 +1,11 @@
+{
+  "Unity-Technologies/XR-Interaction-Toolkit-Examples": {
+    "Assets/XRI_Examples/SocketInteractors/Scripts/XRGridSocketInteractor.cs": "b38b701729c803d12ae7f91ff6fb718299d3e4c6ed6b84d155206d6f56ce9e5c",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/XRLockSocketInteractor.cs": "45aa1a7a643f63c4a7f0c21a76629487ab55a06b78d939a6486b719d69e5ee47",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/XRLockGridSocketInteractor.cs": "55f52bde6c8e94cf19aa126e8c2928654e0234c07d81ba5ce72ec68e3dc8fc27",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/KeyLockSystem/Key.cs": "5a6a992a287e10da4e83605766de17e7f9f0eb11daca7365269920d7d571c8e1",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/KeyLockSystem/Keychain.cs": "ba63ef1e22dfa13a4c769e88ef615d5f3776b830de2fb2d2580262ab1ae8c141",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/KeyLockSystem/IKeychain.cs": "da45c88ed970402fde0dcee035df3973d77704a7d129cd57810769a4bee01b89",
+    "Assets/XRI_Examples/SocketInteractors/Scripts/KeyLockSystem/Lock.cs": "c6cf9a1f297ab8aaeeb63a0a2962f57225b7aebe62ae96000e9599d91768b97e"
+  }
+}

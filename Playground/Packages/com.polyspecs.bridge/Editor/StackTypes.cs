@@ -145,13 +145,30 @@ namespace PolySpecs.Editor
         // arrays. Read only the exact primitive array described by the adjacent IL.
         static string ArrayLiteral(List<Instruction> il,int index)
         {
-            if(index<3||index+1>=il.Count||il[index-1].code!="dup"||il[index-2].code!="newarr"||
-                !il[index-3].code.StartsWith("ldc.i4")||!(il[index].operand is FieldInfo data)||
+            if(index<3||index+1>=il.Count||il[index-1].code!="dup"||
+                !(il[index].operand is FieldInfo data)||
                 (data.Attributes&FieldAttributes.HasFieldRVA)==0||!(il[index+1].operand is MethodInfo call)||
                 call.DeclaringType!=typeof(System.Runtime.CompilerServices.RuntimeHelpers)||call.Name!="InitializeArray")
                 throw new NotSupportedException("Unsupported field token outside a primitive array literal.");
-            Type element=(Type)il[index-2].operand;
-            int count=Slot(il[index-3]);
+            var allocation=il[index-2];
+            Type element;
+            int rank;
+            if(allocation.code=="newarr"&&allocation.operand is Type item){
+                element=item;rank=1;
+            }else if(allocation.code=="newobj"&&allocation.operand is ConstructorInfo ctor&&
+                ctor.DeclaringType.IsArray&&ctor.DeclaringType.GetArrayRank()==ctor.GetParameters().Length){
+                element=ctor.DeclaringType.GetElementType();rank=ctor.DeclaringType.GetArrayRank();
+            }else throw new NotSupportedException("Use an adjacent literal array allocation.");
+            int count=1;
+            if(rank>8||index<rank+2)throw new NotSupportedException("Unsupported array rank.");
+            for(int k=0;k<rank;k++){
+                var size=il[index-3-k];
+                if(!size.code.StartsWith("ldc.i4",StringComparison.Ordinal)||size.code=="ldc.i4.m1")
+                    throw new NotSupportedException("Only constant dimensions are supported for array literals.");
+                int length=Slot(size);
+                if(length<=0||length>262144/count)throw new NotSupportedException("Array literal exceeds the element limit.");
+                count*=length;
+            }
             if(count<=0||count>262144||!element.IsPrimitive||element==typeof(IntPtr)||element==typeof(UIntPtr))
                 throw new NotSupportedException("Use a primitive literal array with at most 262144 elements.");
             var values=Array.CreateInstance(element,count);

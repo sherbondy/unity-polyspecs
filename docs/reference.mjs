@@ -18,6 +18,9 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    Updraft:'Set two instruments on a balloon station and deliver to three outposts. The balloon changes mesh detail as it travels.',
+    UpdraftControl:'An XRBaseInteractable that turns hand positions into five stops or a spring button. Release commits a choice and tracking loss rolls it back.',
+    Instrument:'Choose the dial, rail or one of two spring buttons for an Updraft control.',
     FieldNotes:'Photograph three animated birds using a second game camera. A RawImage shows the live texture and three smaller surfaces hold the prints.',
     FieldSubject:'Follow one bird on the viewfinder. A uGUI Button accepts a pinch or direct touch and previews the name on hover.',
     Glowbrook:'Guide a frog across three baked islands. The game registers one floor and two wide navigation links. Only one link accepts new crossings at a time.',

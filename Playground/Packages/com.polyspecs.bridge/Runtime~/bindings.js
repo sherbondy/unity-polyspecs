@@ -913,6 +913,9 @@ function polyBindings(M,S) {
             if(name.startsWith('get_'))return x[name.slice(4)];
             x[name.slice(4)]=a;return;
         }
+        if(type==='LODGroup'||type==='LOD')return S.levels.call(name,target,args);
+        if(type==='Profiling.Profiler'||type==='Unity.Profiling.ProfilerMarker'||type==='Unity.Profiling.ProfilerMarker+AutoScope')
+            return S.host.profile(type,name,target,args);
         if(name==='.ctor'){
             let value;
             switch(type){
@@ -1018,7 +1021,17 @@ function polyBindings(M,S) {
                 return M.scalar(name,[Math.fround(a)]);
             return M.scalar(name,args);
         }
+        if(type==='SystemInfo')return S.host.device(name,a);
+        if(type==='QualitySettings'||type==='Rendering.GraphicsSettings'||type==='Rendering.Universal.UniversalRenderPipeline'||
+           type==='Rendering.Universal.UniversalRenderPipelineAsset')return S.host.quality(type,name,x,args);
+        if(type==='FrameTimingManager')return S.host.frames(name,a,b);
         if(type==='Time'){
+            if(name.endsWith('AsDouble'))name=name.slice(0,-8);
+            if(name==='get_renderedFrameCount')return time.frameCount;
+            if(name==='get_captureFramerate')return time.captureDeltaTime?Math.round(1/time.captureDeltaTime):0;
+            if(name==='set_captureDeltaTime'||name==='set_captureFramerate'){
+                time.captureDeltaTime=Number.isFinite(a)&&a>0?(name==='set_captureFramerate'?1/a:a):0;return;
+            }
             if(name==='set_maximumDeltaTime'||name==='set_maximumParticleDeltaTime'){
                 if(!Number.isFinite(a)||a<=0)throw Error('Time interval must be positive');
                 time[name.slice(4)]=Math.max(a,name==='set_maximumDeltaTime'?time.fixedDeltaTime:.001);return;
@@ -1033,6 +1046,8 @@ function polyBindings(M,S) {
             return time[name.slice(4)];
         }
         if(type==='Cursor'){
+            if(name==='get_lockState')return S.screen.lockState||0;
+            if(name==='set_lockState'){S.screen.lockState=a;return}
             if(name==='get_visible')return +S.screen.visible;
             if(name==='set_visible'){S.screen.visible=!!a;return}
             S.screen.cursor=a;S.screen.hotspot=copy(b);return;
@@ -1109,15 +1124,34 @@ function polyBindings(M,S) {
             const value=storage.getString(a);
             return name==='GetString'?value:Number(value);
         }
+        if(type==='Gizmos'){
+            if(S.gizmos)return S.gizmos.call(name,args);
+            if(name==='get_color')return color();
+            if(name==='get_matrix')return S.values.call('Matrix4x4','get_identity',null,[]);
+            return;
+        }
         if(type==='Debug'){
             if(name==='DrawLine'||name==='DrawRay'){
                 // Editor gizmos are available to a simulator harness and
                 // consume no draw calls in a standalone release.
-                S.adapter.debugLine?.(copy(a),name==='DrawRay'?add(a,b):copy(b),copy(c||color()),args[3]||0,args[4]!==0);
+                const end=name==='DrawRay'?add(a,b):copy(b);
+                if(S.gizmos)S.gizmos.debug(a,end,c||color(),args[3]||0,args[4]!==0);
+                S.adapter.debugLine?.(copy(a),end,copy(c||color()),args[3]||0,args[4]!==0);
                 return;
             }
-            if(name==='Assert'&&a)return;
-            if(S.adapter.log)S.adapter.log(format(name==='Assert'?b||'Assertion failed':a));
+            if(name==='get_isDebugBuild')return +!!S.host?.debug;
+            if(name==='Break')return; // In Unity only the Editor pauses.
+            if((name==='Assert'||name==='AssertFormat')&&a)return;
+            const category=name.includes('Warning')?2:name.includes('Error')?0:name.includes('Assert')?1:name==='LogException'?4:3;
+            let message;
+            if(name.endsWith('Format')){
+                // The last two arguments are always format and object[], even
+                // for context or LogType / LogOption overloads.
+                message=fmt(args[args.length-2],args[args.length-1]||[]);
+            }else if(name==='LogException')message=a?.message??a?.Message??format(a);
+            else message=format(name==='Assert'?b||'Assertion failed':a);
+            if(S.host)S.host.log(message,name==='LogFormat'&&args.length===5?a:category);
+            else if(S.adapter.log)S.adapter.log(message);
             return;
         }
         if(type==='SceneManagement.SceneManager'){
@@ -1134,6 +1168,7 @@ function polyBindings(M,S) {
                 const hit=a.indexOf(b,c||0);
                 return args.length>3&&hit>=c+args[3]?-1:hit;
             }
+            if(S.rectArrays)return S.rectArrays.call(name,x,args);
             const from=args.length===3?0:b,to=args.length===3?0:args[3],dest=args.length===3?b:c;
             const values=a.slice(from,from+args[args.length-1]);values.forEach((value,i)=>S.put(dest,to+i,value));return;
         }
@@ -1336,6 +1371,7 @@ function polyBindings(M,S) {
         }
         if(type==='Application'){
             if(name==='Quit'){
+                if(S.host)return S.host.application(name,a,b);
                 if(S.adapter.send)S.adapter.send('polyspecs.quit',String(a||0));
                 return;
             }
@@ -1345,6 +1381,7 @@ function polyBindings(M,S) {
             if(name==='get_isFocused')return +!S.paused;
             if(name==='get_targetFrameRate')return frameRate;
             if(name==='set_targetFrameRate'){frameRate=a;return}
+            if(S.host)return S.host.application(name,a,b);
         }
         if(type==='Object') {
             switch(name){
@@ -1574,6 +1611,7 @@ function polyBindings(M,S) {
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
+                if(generic==='LODGroup')return S.levels.attach(n);
                 if(generic==='Camera'){
                     if(n.components.Camera)throw S.exception('A Camera is already attached');
                     S.cameras.init(n,{fov:60,size:5,ortho:false,clear:[.192,.302,.475,0],color:false});

@@ -1,0 +1,10 @@
+{
+  "Unity-Technologies/XR-Interaction-Toolkit-Examples": {
+    "Assets/XRI_Examples/UI_3D/Scripts/XRGripButton.cs": "946bf03222b2896e83250ba2771dc9c9eb04dd6478873caa829f94df37b4cc00",
+    "Assets/XRI_Examples/UI_3D/Scripts/XRPushButton.cs": "c3189bc8a7dc314366ad593f491b59f654ab93c3c330c015cb6a2203d0782d4e",
+    "Assets/XRI_Examples/UI_3D/Scripts/XRLever.cs": "47397721615a5c936ab6ff30f3484c940090f24e3957f361094a173552272127",
+    "Assets/XRI_Examples/UI_3D/Scripts/XRSlider.cs": "74cca94c5063735e0d2cc0041f60f7553813b13cdbdc839541bc9dfa833e3837",
+    "Assets/XRI_Examples/UI_3D/Scripts/XRJoystick.cs": "14c55fae25d5c85811b63c82f9f6aba8d4483874886cd72844017f1360a086c8",
+    "Assets/XRI_Examples/UI_3D/Scripts/XRKnob.cs": "c606b71d82462e8675694bc8b86e37283764d0a0f0141ea7ba2a79f3ae24df37"
+  }
+}

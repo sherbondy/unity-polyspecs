@@ -72,8 +72,25 @@ namespace PolySpecs.XR.Editor
             value["gazeTimeToSelect"]=x.gazeTimeToSelect;
             value["overrideTimeToAutoDeselectGaze"]=x.overrideTimeToAutoDeselectGaze;
             value["timeToAutoDeselectGaze"]=x.timeToAutoDeselectGaze;
+            // An application-defined control needs a single component identity.
+            // Use the same target for the manager, authored fields and C# hooks.
+            var root=typeof(XRBaseInteractable);
+            var custom=x.GetType().Assembly!=root.Assembly;
+            if(custom&&scene.Standalone){
+                var boundary=x.GetType().BaseType;
+                while(boundary!=null&&boundary.Assembly!=root.Assembly)boundary=boundary.BaseType;
+                if(boundary!=root&&boundary!=typeof(XRSimpleInteractable)&&boundary!=typeof(XRGrabInteractable)){
+                    scene.Report.Error("PS439",path,"Unsupported custom XRI base "+boundary?.Name+". Use XRBaseInteractable, XRSimpleInteractable or XRGrabInteractable.");
+                }else{
+                    Xr(scene)["custom"]=true;
+                    value["custom"]=true;
+                    scene.CaptureScript(x,boundary,node,path,"ProcessInteractable","IsHoverableBy","IsSelectableBy",
+                        "GetAttachTransform","OnHoverEntering","OnHoverEntered","OnHoverExiting","OnHoverExited",
+                        "OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited","OnActivated","OnDeactivated");
+                }
+            }
             if(x is ClimbInteractable climb)CaptureClimb(climb,value,scene,path);
-            else if(!grab&&!(x is XRSimpleInteractable)&&!CaptureTeleport(x as BaseTeleportationInteractable,value,scene,path))
+            else if(!custom&&!grab&&!(x is XRSimpleInteractable)&&!CaptureTeleport(x as BaseTeleportationInteractable,value,scene,path))
                 scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
             var filter=x.GetComponentsInChildren<XRPokeFilter>(true).FirstOrDefault(p=>p.enabled&&
                 (p.pokeInteractable?p.pokeInteractable==x:p.GetComponentInParent<XRBaseInteractable>(true)==x));
@@ -171,6 +188,13 @@ namespace PolySpecs.XR.Editor
             else if(interactor is XRSocketInteractor socket)
             {
                 settings["socket"]=true;settings["active"]=socket.socketActive;
+                if(scene.Standalone&&socket.GetType().Assembly!=typeof(XRSocketInteractor).Assembly){
+                    settings["custom"]=true;
+                    Xr(scene)["custom"]=true;
+                    scene.CaptureScript(socket,typeof(XRSocketInteractor),node,path,"CanHover","CanSelect",
+                        "GetAttachTransform","ProcessInteractor","OnHoverEntering","OnHoverEntered","OnHoverExiting",
+                        "OnHoverExited","OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited");
+                }
                 settings["radius"]=socket.socketSnappingRadius;settings["delay"]=socket.recycleDelayTime;
                 if(!interactor.TryGetComponent<Collider>(out _))
                     scene.Report.Warn("PS404",path,"Use a sphere or box trigger on the socket for a bounded snap region.");

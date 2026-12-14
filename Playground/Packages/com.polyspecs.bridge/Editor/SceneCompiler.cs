@@ -43,7 +43,7 @@ namespace PolySpecs.Editor
             options=opts;
             live=opts.mode==BuildMode.Live;
             report=result;
-            scripts=new ScriptCompiler(report);
+            scripts=new ScriptCompiler(report){IncludeGizmos=opts.drawGizmos};
             inputs=new ActionCatalog(report);
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
@@ -140,6 +140,7 @@ namespace PolySpecs.Editor
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
+                EnvironmentProfile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesNavMesh)ExportNavigation(scene.name);
                 if(scripts.UsesAnimator)data["animation"]=true;
@@ -182,6 +183,8 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesCharacters)data["characters"]=true;
                 if(scripts.UsesValues)data["values"]=true;
+                if(scripts.UsesSpans)data["spans"]=true;
+                if(scripts.UsesRectArrays)data["rectArrays"]=true;
                 if(scripts.UsesReaders)data["readers"]=true;
                 if(scripts.UsesFeedback)data["feedback"]=true;
                 if(scripts.UsesReactive)data["reactive"]=true;
@@ -190,7 +193,7 @@ namespace PolySpecs.Editor
                 if(scripts.PipelineHooks)data["pipelineHooks"]=true;
                 if(scripts.UsesCommands){
                     data["commands"]=true;
-                    report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Pipeline attachments, indirect draws and multi-pass materials are unavailable.");
+                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Pipeline attachments, indirect draws and multi-pass materials are unavailable.");
                 }
                 if(scripts.UsesTargets){
                     data["hasDisplay"]=true;
@@ -615,6 +618,7 @@ namespace PolySpecs.Editor
             AnimationState(n,go,path);
             var attached=go.GetComponents<Component>();
             if(Standalone)scripts.SceneComponents(n,attached);
+            if(Standalone&&options.drawGizmos&&Selection.Contains(go))n["selected"]=true;
             foreach(var c in attached)
             {
                 if(!c){
@@ -624,6 +628,10 @@ namespace PolySpecs.Editor
                 }
                 var type=c.GetType();
                 if(Standalone&&NavigationPart(c,n,path))continue;
+                if(c is LODGroup group){
+                    if(Standalone)CaptureLevels(group,n,path);
+                    continue;
+                }
                 if(c is UnityEngine.InputSystem.PlayerInput player){
                     if(Standalone)CapturePlayer(player,n,path);
                     continue;
@@ -646,7 +654,7 @@ namespace PolySpecs.Editor
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
-                if(c is Terrain||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>()||c is LODGroup)
+                if(c is Terrain||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>())
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
                 if(c is Graphic graphic&&CustomGeometry(graphic)){
                     var boundary=graphic is MaskableGraphic?typeof(MaskableGraphic):typeof(Graphic);
@@ -882,11 +890,18 @@ namespace PolySpecs.Editor
                 scripts.RequireNavMesh();
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             }
-            if(value is RaycastHit||value is RaycastHit2D)
+            if(value is RaycastHit||value is RaycastHit2D||value is FrameTiming)
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             // Native handles are process-local. Recreate them in Awake or Start.
             if(ScriptCompiler.IsGraphValue(value.GetType()))
                 return new JObject{{"$type",TypeKey(value.GetType())}};
+            if(value is LOD lod){
+                var lodRenderers=new JArray();
+                foreach(var renderer in lod.renderers??System.Array.Empty<Renderer>())
+                    lodRenderers.Add(Value(renderer,path,depth+1));
+                return new JObject{{"$type","LOD"},{"$struct",true},{"screenRelativeTransitionHeight",lod.screenRelativeTransitionHeight},
+                    {"fadeTransitionWidth",lod.fadeTransitionWidth},{"renderers",lodRenderers}};
+            }
             if(value is LayerMask mask)return mask.value;
             if(value is ContactFilter2D filter){
                 data["queries2D"]=true;
@@ -946,6 +961,24 @@ namespace PolySpecs.Editor
                 }
                 else foreach(var item in (IEnumerable)value)items.Add(Value(item,path+"[]",depth+1));
                 return new JObject{{"$collection",kind},{"items",items}};
+            }
+            if(value is Array rectangle&&rectangle.Rank>1){
+                if(rectangle.Rank>8||rectangle.Length>1000000)
+                    throw new NotSupportedException("Rectangular array exceeds eight dimensions or one million elements.");
+                var dimensions=new JArray();
+                for(int dim=0;dim<rectangle.Rank;dim++){
+                    if(rectangle.GetLowerBound(dim)!=0)throw new NotSupportedException("Only zero-based arrays are supported.");
+                    dimensions.Add(rectangle.GetLength(dim));
+                }
+                var items=new JArray();
+                foreach(var cell in rectangle)items.Add(Value(cell,path+"[]",depth+1));
+                var element=rectangle.GetType().GetElementType();
+                var elementKind=element.IsEnum?Enum.GetUnderlyingType(element):element;
+                data["rectArrays"]=true;
+                return new JObject{{"$dimensions",dimensions},{"items",items},
+                    {"numeric",elementKind==typeof(int)?1:elementKind==typeof(uint)?2:0},
+                    {"element",element.IsValueType&&!element.IsEnum&&!element.IsPrimitive?TypeKey(element):""},
+                    {"primitive",element.IsPrimitive||element.IsEnum}};
             }
             if(value is IList list)
             {

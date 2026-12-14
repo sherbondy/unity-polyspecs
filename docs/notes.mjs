@@ -683,3 +683,45 @@ describe('Sampling',{
     MatchWidth:'Keep the full width and center the vertical crop.',
     Stretch:'Show the entire source. Different source and destination aspects can distort the result.'
 });
+
+describe('Updraft',{
+    Ready:'True when both instruments match their targets, all hands can let go and a flight can start.',
+    heading:'The left instrument converts the angle of an interactor attachment into a Wind notch.',
+    lift:'The center instrument converts travel along the local X axis into a Lift stop.',
+    launch:'The Fly switch rejects selection until Ready is true.',
+    balloon:'Root of the envelope and basket. The flight animates its position and scale.',
+    envelope:'The upper part of the balloon. Inspect the two mesh levels on its LODGroup.',
+    basket:'The gondola lags the sway of the envelope by a small angle.',
+    windSock:'Points toward the dial setting and flutters during idle and flight.',
+    clouds:'Two silhouettes that bob at different points in the cycle.',
+    ports:'Dock positions in route order. Each flight ends above the corresponding transform.',
+    lights:'A lamp on each dock. It switches on during the last tenth of the flight.',
+    progress:'Three lights beside the route number. A filled light represents a completed delivery.',
+    readyKey:'Mint face of the launch button. Hidden while flying and after the final delivery.',
+    flare:'The burner illuminates on takeoff and switches off on landing.',
+    message:'The short instruction between the valley and the instruments.',
+    counter:'Current route, from 1 / 3 through 3 / 3. Use delivered to count completed trips.',
+    action:'Label on the Fly switch. It changes to Away during a flight and Done at the last dock.',
+    delivered:'Number of completed trips. Restart clears it to zero.',
+    flying:'True through ascent, approach and preparation of the next balloon. Reset stays available.',
+    complete:'True after the final delivery. The last balloon remains at its dock until Restart.'
+});
+describe('UpdraftControl',{
+    kind:'Which instrument owns this collider and receives its XRI events.',
+    station:'Station whose state gates selection and handles launch or reset on release.',
+    moving:'Pivot of the dial needle, sliding knob or moving button cap.',
+    goal:'Gold target mark. A gauge can place it independently of the handle.',
+    halo:'Focus ring. It grows on hover, expands on press and eases away on exit.',
+    matched:'Secondary mint mark. Active while the selected notch matches the target.',
+    value:'Current notch from zero at the left to four at the right.',
+    target:'Requested notch. Use SetGoal to update the mark at the same time.',
+    travel:'Half the rail length in local Unity units. The knob moves between negative and positive travel.',
+    hover:'Animated focus weight from zero to one. Uses unscaled delta time.',
+    pressure:'Animated press weight from zero to one. Selection drives it toward one.'
+});
+describe('Instrument',{
+    Heading:'Turn the Wind needle by moving the attachment around the dial center.',
+    Lift:'Slide the Lift knob left or right along the rail.',
+    Launch:'Begin a trip when a valid press ends normally.',
+    Reset:'Clear the route and return to the pad, including in midair.'
+});

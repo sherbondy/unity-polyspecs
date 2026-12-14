@@ -760,6 +760,11 @@
           "signature": "float displayAspect"
         },
         {
+          "name": "drawGizmos",
+          "kind": "Field",
+          "signature": "bool drawGizmos"
+        },
+        {
           "name": "endpoint",
           "kind": "Field",
           "signature": "string endpoint"
@@ -828,6 +833,11 @@
           "name": "physics3D",
           "kind": "Field",
           "signature": "PhysicsBackend3D physics3D"
+        },
+        {
+          "name": "profileFrames",
+          "kind": "Field",
+          "signature": "bool profileFrames"
         },
         {
           "name": "screenControls",
@@ -4781,12 +4791,252 @@
       ]
     },
     {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Updraft",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Launch",
+          "kind": "Method",
+          "signature": "void Launch()"
+        },
+        {
+          "name": "Ready",
+          "kind": "Property",
+          "signature": "bool Ready { get; }"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "action",
+          "kind": "Field",
+          "signature": "TextMesh action"
+        },
+        {
+          "name": "balloon",
+          "kind": "Field",
+          "signature": "Transform balloon"
+        },
+        {
+          "name": "basket",
+          "kind": "Field",
+          "signature": "Transform basket"
+        },
+        {
+          "name": "clouds",
+          "kind": "Field",
+          "signature": "Transform[] clouds"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "counter",
+          "kind": "Field",
+          "signature": "TextMesh counter"
+        },
+        {
+          "name": "delivered",
+          "kind": "Field",
+          "signature": "int delivered"
+        },
+        {
+          "name": "envelope",
+          "kind": "Field",
+          "signature": "Transform envelope"
+        },
+        {
+          "name": "flare",
+          "kind": "Field",
+          "signature": "GameObject flare"
+        },
+        {
+          "name": "flying",
+          "kind": "Field",
+          "signature": "bool flying"
+        },
+        {
+          "name": "heading",
+          "kind": "Field",
+          "signature": "UpdraftControl heading"
+        },
+        {
+          "name": "launch",
+          "kind": "Field",
+          "signature": "UpdraftControl launch"
+        },
+        {
+          "name": "lift",
+          "kind": "Field",
+          "signature": "UpdraftControl lift"
+        },
+        {
+          "name": "lights",
+          "kind": "Field",
+          "signature": "GameObject[] lights"
+        },
+        {
+          "name": "message",
+          "kind": "Field",
+          "signature": "TextMesh message"
+        },
+        {
+          "name": "ports",
+          "kind": "Field",
+          "signature": "Transform[] ports"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "GameObject[] progress"
+        },
+        {
+          "name": "readyKey",
+          "kind": "Field",
+          "signature": "GameObject readyKey"
+        },
+        {
+          "name": "windSock",
+          "kind": "Field",
+          "signature": "Transform windSock"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "UpdraftControl",
+      "family": "class",
+      "baseType": "XRBaseInteractable",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "IsSelectableBy",
+          "kind": "Method",
+          "signature": "override bool IsSelectableBy(IXRSelectInteractor interactor)"
+        },
+        {
+          "name": "ProcessInteractable",
+          "kind": "Method",
+          "signature": "override void ProcessInteractable(UpdatePhase updatePhase)"
+        },
+        {
+          "name": "SetGoal",
+          "kind": "Method",
+          "signature": "void SetGoal(int stop)"
+        },
+        {
+          "name": "SetValue",
+          "kind": "Method",
+          "signature": "void SetValue(int stop)"
+        },
+        {
+          "name": "goal",
+          "kind": "Field",
+          "signature": "Transform goal"
+        },
+        {
+          "name": "halo",
+          "kind": "Field",
+          "signature": "Transform halo"
+        },
+        {
+          "name": "hover",
+          "kind": "Field",
+          "signature": "float hover"
+        },
+        {
+          "name": "kind",
+          "kind": "Field",
+          "signature": "Instrument kind"
+        },
+        {
+          "name": "matched",
+          "kind": "Field",
+          "signature": "GameObject matched"
+        },
+        {
+          "name": "moving",
+          "kind": "Field",
+          "signature": "Transform moving"
+        },
+        {
+          "name": "pressure",
+          "kind": "Field",
+          "signature": "float pressure"
+        },
+        {
+          "name": "station",
+          "kind": "Field",
+          "signature": "Updraft station"
+        },
+        {
+          "name": "target",
+          "kind": "Field",
+          "signature": "int target"
+        },
+        {
+          "name": "travel",
+          "kind": "Field",
+          "signature": "float travel"
+        },
+        {
+          "name": "value",
+          "kind": "Field",
+          "signature": "int value"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Instrument",
+      "declaringType": "UpdraftControl",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Heading",
+          "kind": "Value",
+          "signature": "Heading = 0"
+        },
+        {
+          "name": "Launch",
+          "kind": "Value",
+          "signature": "Launch = 2"
+        },
+        {
+          "name": "Lift",
+          "kind": "Value",
+          "signature": "Lift = 1"
+        },
+        {
+          "name": "Reset",
+          "kind": "Value",
+          "signature": "Reset = 3"
+        }
+      ]
+    },
+    {
       "assembly": "PolySpecs.Arcade.Editor",
       "ns": "PolySpecs.Arcade.Editor",
       "name": "ArcadeBuilder",
       "family": "static class",
       "interfaces": [],
       "members": [
+        {
+          "name": "BalloonStation",
+          "kind": "Method",
+          "signature": "static string BalloonStation()"
+        },
         {
           "name": "Beacon",
           "kind": "Method",

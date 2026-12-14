@@ -32,7 +32,13 @@ export function unityReference(refs,key,name){
     const info=refs.types[key];
     if(!info)return;
     const [id,stem,links]=info;
-    if(name&&!Object.hasOwn(links,name))return;
+    if(name&&!Object.hasOwn(links,name)){
+        // XRI's socket reference lists inherited callbacks on the base page.
+        if(key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'&&
+            ['OnDestroy','OnSelectEntering','OnHoverExited'].includes(name))
+            return unityReference(refs,'XR.Interaction.Toolkit.Interactors.XRBaseInteractor',name);
+        return;
+    }
     const suffix=name?links[name]:'';
     if(id==='core')return ['Unity '+refs.version,core+stem+suffix+'.html'];
     const pkg=refs.packages[id],base='https://docs.unity3d.com/Packages/'+pkg+'/api/'+stem;

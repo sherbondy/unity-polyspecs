@@ -1,3 +1,4 @@
+import {onScreen} from './on-screen.js';
 // The sample methods, transform hierarchy, camera and album run locally.
 // Canvas supplies the unlit color surface. No hardware camera is opened.
 import {polyScene,polyMath,polyDecode,polyScreenMapping,doc,program,rehearsal} from 'polyspecs:fieldnotes';
@@ -165,10 +166,7 @@ function mount(root){
     run.onclick=()=>resetGame(!playing);
     document.addEventListener('visibilitychange',resume);
     reduced.addEventListener('change',resume);
-    new IntersectionObserver(([item])=>{
-        visible=item.isIntersecting;
-        if(visible)resume();
-    }).observe(root);
+    onScreen(root,value=>{visible=value;if(visible)resume()});
     resetGame();
 }
 

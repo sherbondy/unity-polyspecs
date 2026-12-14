@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'updraft',type:'Updraft',name:'Updraft',area:'Interaction',accent:'#fdaa65',
+        summary:'Set the wind, trim the lift and pilot a balloon across three mountain outposts.',
+        focus:'Custom XRI controls and mesh detail',unity:'updraft-home.png',lens:'updraft-lens.jpg',extra:'updraft-controls.png',
+        intro:'The left instrument is a rotary dial. Lift travels on a rail. Move both to their gold stops to make a delivery. Each instrument reads the hand that selected it.',
+        steps:['Point at Wind and pinch. Slide around the arc to the leftmost stop, then release. Watch its marker turn mint.','Place your other index finger on the Lift knob and slide one stop past center to the right. Press Fly when the button turns mint.','For the second delivery, turn Wind fully right and set Lift one stop left of center. Try setting both with two hands.','For the third, center the needle and move Lift all the way right. Check that all three beacons light up. Reset works even during a flight.'],
+        experiment:'Drag a control and let the hand leave tracking. Its value should return to the last committed stop. Repeat with the other hand still holding the second control.',
+        code:'UpdraftControl derives from XRBaseInteractable. ProcessInteractable reads the active attachment during Dynamic. OnSelectExited distinguishes a normal release from tracking loss.',
+        api:['Updraft','UpdraftControl','Instrument','SpecsInteractor','ArcadeBuilder'],related:'/controls/',caption:'Unity Play Mode with both hands engaged. The markers are mint, the needle and rail have moved, and Fly is available.'
+    },
+    {
         slug:'field-notes',type:'FieldNotes',name:'Field Notes',area:'Rendering',accent:'#ffc15d',
         summary:'Focus a second camera and collect three portraits at sunrise.',
         focus:'URP camera, RenderTexture and uGUI',unity:'field-start.png',lens:'field-preview.jpg',extra:'field-album.png',
@@ -155,8 +165,8 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
-    ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Ship and verify',[['/performance/','Profiling and LOD'],['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];
 export const guideList=guideGroups.flatMap(([,items])=>items);

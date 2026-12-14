@@ -1,0 +1,29 @@
+{
+  "label": "tiers",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tiers",
+  "packageSha256": "0dd6837f185e36462e983e646b5b2f3564132cf824a2a84c674797e8f1149e4b",
+  "scriptSha256": "ac4aea12e3c2aac20a993285f5e937ec504d468822f846f25f52b6f9f3d5b86a",
+  "packageBytes": 894973,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 13,
+  "scripts": 9,
+  "methods": 32,
+  "diagnostics": [
+    "PS180"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 13 objects | 1 meshes | 32 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 13 objects",
+    "Tiers | 8 original scripts, 19 checks, per-camera detail, culling, orbit and pinch PASS"
+  ]
+}

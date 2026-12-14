@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.23.0.zip",
-  "sha256": "22a4339c9df4f7eb8432be505300c7380b62cf3dc3e7b2faf27925c1bb4ee0aa",
-  "bytes": 6616171,
+  "file": "polyspecs-arcade-0.24.0.zip",
+  "sha256": "debd1147c9bbaa6845078255e4f463324eb5040f825f09da610979b331fc8364",
+  "bytes": 6826522,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "source": "Embedded"
     }
   ],
@@ -137,6 +137,14 @@
       "scene": "Field Notes",
       "objects": 125,
       "methods": 36,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Updraft",
+      "objects": 94,
+      "methods": 31,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

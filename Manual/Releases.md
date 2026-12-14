@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.24.0 · Custom XRI controls and profiling
+
+**When upgrading**, install three matching packages and rebuild your Lenses. Check custom interactable subclasses during Analyze. **PS439** points to an unsupported toolkit base. **PS185** and **PS186** flag renderer ownership and LOD transitions.
+
+- [Fly Updraft](Controls.md#fly-updraft), the sixteenth Arcade scene. Use two hands to turn Wind and slide Lift. Compare a tracking cancellation, a release and a reset in flight.
+- [Check the XRI component results](Controls.md#what-has-been-measured) for six controls, a socket grid and key-based selection. The reference adds direct links to the owning XRI callbacks.
+- [Measure CPU time and inspect a ray](Performance.md) in a development export. Frame counters and gizmos default to off. Compare [mesh selection](Performance.md#change-detail-with-distance) across the physical view, game camera and secondary surfaces.
+- [Use rectangular arrays and spans](Compute.md#share-a-buffer) for board data, slices, overlapping copies and local iteration.
+- Explore [87 namespaces](/bindings/) and 884 types. [Usage](Usage.md) lists 2,689 of 3,536 surveyed member names. The count describes recognized names. Check the [tested limits](Compatibility.md) before relying on a particular overload or platform service.
+
 ## 0.23.0 · Cameras and Field Notes
 
 **When upgrading**, install the three matching packages and re-export your scenes. Review **PS178–PS184** for color formats, deferred camera draws, custom projections and stack limits. A game using a render texture can use more memory even when its signed package stays small.

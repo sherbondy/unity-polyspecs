@@ -22,8 +22,8 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.polyspecs.bridge": "0.23.0",
-        "com.polyspecs.xr": "0.23.0"
+        "com.polyspecs.bridge": "0.24.0",
+        "com.polyspecs.xr": "0.24.0"
       }
     },
     "com.polyspecs.xr": {
@@ -31,7 +31,7 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.polyspecs.bridge": "0.23.0",
+        "com.polyspecs.bridge": "0.24.0",
         "com.unity.xr.interaction.toolkit": "3.7.0",
         "com.unity.xr.hands": "1.10.0",
         "com.unity.xr.management": "4.5.1",

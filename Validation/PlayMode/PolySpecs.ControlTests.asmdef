@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.ControlTests",
+  "references": ["PolySpecs","PolySpecs.XR","PolySpecs.ControlLab","Unity.XR.Interaction.Toolkit"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

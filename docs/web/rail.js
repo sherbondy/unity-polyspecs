@@ -1,3 +1,4 @@
+import {onScreen} from './on-screen.js';
 import {polyScene,polyDecode,doc,program,rehearsal} from 'polyspecs:rail';
 
 const player=document.querySelector('[data-rail]');
@@ -148,6 +149,6 @@ function mount(root){
     pause.onclick=()=>{paused=!paused;draw();wake()};
     step.onclick=()=>{if(paused){advance();draw()}};
     fresh();
-    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()}).observe(root);
+    onScreen(root,value=>{visible=value;wake()});
     document.addEventListener('visibilitychange',wake);
 }

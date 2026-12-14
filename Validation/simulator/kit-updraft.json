@@ -1,0 +1,27 @@
+{
+  "label": "kit-updraft",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "d8058904d13a63df9eb2b673a03b0f197ae44e1964ac501ac1ed48ae8d48127d",
+  "scriptSha256": "0f5c371d9958f628ef13daa77810249a65fced8192b9350c348cfffc15e027be",
+  "packageBytes": 570324,
+  "signatureVerified": true,
+  "meshCount": 74,
+  "triangles": 3763,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 94,
+  "scripts": 7,
+  "methods": 31,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Updraft ready | 94 objects | 64 meshes | 31 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 94 objects",
+    "Updraft | hover, cancelled drag, two hands, ray, poke, midair reset and 3 deliveries PASS"
+  ]
+}

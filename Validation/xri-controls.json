@@ -1,0 +1,1421 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Unity Play Mode, exported script and Lens Studio Simulator",
+  "scriptSha256": "727c7c612aa3f9ceaec476db4e4394cd5f49a28021acf33ef617b25884d4cc40",
+  "packageSha256": "d2d967e7c76c4a53df8cee1a831a84b10181644037f19946aee81f78cb7e4fb5",
+  "inputs": 46,
+  "fields": 59,
+  "comparisons": 2714,
+  "schedules": [
+    {
+      "hz": [
+        30
+      ],
+      "peak": 1.1920928977282585e-7
+    },
+    {
+      "hz": [
+        60
+      ],
+      "peak": 1.1920928977282585e-7
+    },
+    {
+      "hz": [
+        90
+      ],
+      "peak": 1.1920928977282585e-7
+    },
+    {
+      "hz": [
+        90,
+        24,
+        80,
+        15,
+        72
+      ],
+      "peak": 1.1920928977282585e-7
+    }
+  ],
+  "snapshots": [
+    {
+      "slider": 0.5,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7000000476837158,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.6699999570846558,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.3199999928474426,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.2200000286102295,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 0,
+      "deactivations": 0,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 1,
+      "deactivations": 0,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 1,
+      "deactivations": 0,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 1,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": false,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 1,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.5,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.7833833694458008,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 1,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 1,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        1
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0.7166638970375061,
+        0.6376023888587952
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0.715512752532959,
+        -0.6388750672340393
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        -0.629281759262085,
+        -0.7241014838218689
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        -0.5820515155792236,
+        0.7635878324508667
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 0,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 0,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 1,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 1,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 1,
+      "releases": 1,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0.4999999701976776,
+      "presses": 1,
+      "releases": 1,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 1,
+      "presses": 2,
+      "releases": 1,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 2,
+      "releases": 2,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 2,
+      "releases": 2,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "slider": 0.7599999904632568,
+      "lever": true,
+      "knob": 0.3072490990161896,
+      "joystick": [
+        0,
+        0
+      ],
+      "push": 0,
+      "presses": 2,
+      "releases": 2,
+      "activations": 2,
+      "deactivations": 1,
+      "hovered": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

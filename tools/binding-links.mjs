@@ -141,7 +141,8 @@ const modules={
     'UnityEngine.SceneManagement':'Core','UnityEngine.ParticleSystemJobs':'ParticleSystem',
     'UnityEngine.SubsystemsImplementation':'Subsystems','UnityEngine.Tilemaps':'Tilemap',
     'UnityEngine.UIElements':'UIElements','UnityEngine.Video':'Video','Unity.Properties':'Properties',
-    'UnityEngine.XR':'XR','UnityEngine.Playables':'Core','UnityEngine.AI':'AI'
+    'UnityEngine.XR':'XR','UnityEngine.Playables':'Core','UnityEngine.AI':'AI',
+    'Unity.Profiling':'Core','UnityEngine.Profiling':'Core'
 };
 const indexes={};
 for(const name of [...groups.keys()].sort()){

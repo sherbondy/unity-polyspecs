@@ -13,6 +13,9 @@ polyExtension.beforeTick=(function(){
         }
         if(!slow.scripts.length&&!fast.scripts.length){
             if(!seen||cubes.some(n=>Math.abs(n.s.x-.12)>.00001))throw Error('Incorrect final size');
+            // A slow preview may finish both cubes before its startup
+            // checkpoint. Keep checking their final state through frame 60.
+            if(s.time.frameCount<60)return;
             done=true;
             print('[PolySpecs] Guide code, two finished cubes, both scripts removed PASS');
         }

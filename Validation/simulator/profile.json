@@ -1,0 +1,26 @@
+{
+  "label": "profile",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.profile",
+  "packageSha256": "edc56dfa91783af9fcb4caae0401a961f773c3429813251232a93b704888b530",
+  "scriptSha256": "cec0105184490d6d55e3b68eae34ea97e6244c7947f56058b4394c06df2cbfe4",
+  "packageBytes": 387185,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "60 frames | 2 objects",
+    "Profile | 61 Unity settings, 28 checks, timed scopes, focus and quit veto PASS"
+  ]
+}

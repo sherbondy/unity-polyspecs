@@ -35,7 +35,10 @@ polyExtension.beforeTick=(function(){
                 close(particle.p.x,m[0]+(n[0]-m[0])*alpha);
                 close(particle.p.y,m[1]+(n[1]-m[1])*alpha+delta*(m[3]+(n[3]-m[3])*alpha));
                 close(particle.p.z,m[2]+(n[2]-m[2])*alpha);
-                close(particle.customData1?.w,1);
+                // A Simulator can deliver one or more zero-duration startup
+                // ticks. Positions are valid, but the first particle job is
+                // scheduled only after simulation time starts advancing.
+                if(time>0)close(particle.customData1?.w,1);
             }
         }
         if(time>0&&time<1)moving++;

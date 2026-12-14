@@ -1,0 +1,27 @@
+{
+  "label": "sockets",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sockets",
+  "packageSha256": "d2c21a3151c9bac934120b717c079602223a0b2435bd26bbbcd8d6e1f49035e7",
+  "scriptSha256": "17a6b5ea03376716c6939c134c5c16d30f1e9a0e76d3eef87dcb156dd83136c4",
+  "packageBytes": 454103,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 12,
+  "scripts": 9,
+  "methods": 24,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 12 objects | 0 meshes | 24 methods | NDK | 4 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 16 objects",
+    "Sockets | 10 steps, 260 comparisons, peak 0 PASS"
+  ]
+}

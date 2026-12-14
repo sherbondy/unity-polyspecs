@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class ScriptCompiler
+    {
+        internal bool UsesHost {get;private set;}
+        internal bool UsesQuality {get;private set;}
+        internal bool UsesSampling {get;private set;}
+        internal bool IncludeGizmos;
+        internal bool UsesDrawing {get;private set;}
+        internal bool UsesDevice {get;private set;}
+        internal bool UsesLOD {get;private set;}
+        internal readonly HashSet<string> ApplicationProperties=new HashSet<string>();
+        void HostCall(string type,string name)
+        {
+            switch(type){
+                case "Application":
+                    if(name=="get_persistentDataPath"||name=="get_isPlaying"||name=="IsPlaying"||
+                        name=="get_isMobilePlatform"||name=="get_isEditor"||name=="get_isFocused"||
+                        name=="get_targetFrameRate"||name=="set_targetFrameRate")return;
+                    if(name.StartsWith("get_",StringComparison.Ordinal))ApplicationProperties.Add(name.Substring(4));
+                    break;
+                case "Time":
+                    if(!name.EndsWith("AsDouble",StringComparison.Ordinal)&&!name.Contains("apture")&&
+                        name!="get_smoothDeltaTime"&&name!="get_renderedFrameCount")return;
+                    break;
+                case "QualitySettings":case "Rendering.GraphicsSettings":
+                case "Rendering.Universal.UniversalRenderPipeline":case "Rendering.Universal.UniversalRenderPipelineAsset":
+                    UsesQuality=true;break;
+                case "Profiling.Profiler":case "Unity.Profiling.ProfilerMarker":
+                case "Unity.Profiling.ProfilerMarker+AutoScope":break;
+                case "FrameTimingManager":UsesSampling=true;break;
+                case "Debug":
+                    if(name=="DrawRay"||name=="DrawLine"){
+                        if(!IncludeGizmos)return;
+                        UsesValues=UsesDrawing=true;
+                    }
+                    else if(name=="Log"||name=="LogWarning"||name=="LogError"||name=="Assert"||name=="LogAssertion")return;
+                    break;
+                case "Gizmos":
+                    UsesValues=true;
+                    if(!IncludeGizmos)return;
+                    if(name=="DrawMesh"||name=="DrawWireMesh")UsesMeshes=true;
+                    UsesDrawing=true;break;
+                case "SystemInfo":UsesDevice=true;break;
+                case "LOD":case "LODGroup":UsesQuality=UsesLOD=true;break;
+                default:return;
+            }
+            UsesHost=true;
+        }
+    }
+
+    internal sealed partial class SceneCompiler
+    {
+        // Read every level without changing the quality setting of the open project.
+        static JObject QualityProfile()
+        {
+            var names=QualitySettings.names;
+            var document=new JObject{
+                {"names",new JArray(names)},{"index",QualitySettings.GetQualityLevel()},
+                {"activeColorSpace",(int)QualitySettings.activeColorSpace},{"desiredColorSpace",(int)QualitySettings.desiredColorSpace},
+                {"maxQueuedFrames",QualitySettings.maxQueuedFrames},
+                {"batch",GraphicsSettings.useScriptableRenderPipelineBatching}
+            };
+            var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset").FirstOrDefault();
+            using var file=settings?new SerializedObject(settings):null;
+            var profiles=file?.FindProperty("m_QualitySettings");
+            var records=new JArray();
+            var pipelines=new JArray();
+            var indices=new Dictionary<RenderPipelineAsset,int>();
+            int Pipeline(RenderPipelineAsset asset)
+            {
+                if(!asset)return -1;
+                if(indices.TryGetValue(asset,out var existing))return existing;
+                int index=pipelines.Count;
+                var row=new JObject{{"name",asset.name},{"type",Format.TypeKey(asset.GetType())}};
+                foreach(string key in new[]{"renderScale","msaaSampleCount","shadowDistance","cascadeBorder",
+                        "shadowCascadeCount","supportsCameraDepthTexture","supportsCameraOpaqueTexture",
+                        "supportsHDR","useSRPBatcher","upscalingFilter"}){
+                    var value=PropertyOrField(asset,key);
+                    if(value!=null)row[key]=JToken.FromObject(value);
+                }
+                pipelines.Add(row);indices.Add(asset,index);
+                return index;
+            }
+            document["defaultPipeline"]=Pipeline(GraphicsSettings.defaultRenderPipeline);
+            for(int i=0;i<names.Length;i++){
+                var item=i<(profiles?.arraySize??0)?profiles.GetArrayElementAtIndex(i):null;
+                var record=new JObject{{"pipeline",Pipeline(QualitySettings.GetRenderPipelineAssetAt(i))}};
+                foreach(string key in new[]{"vSyncCount","pixelLightCount","shadows","shadowResolution","shadowProjection",
+                        "shadowCascades","shadowDistance","shadowNearPlaneOffset","shadowCascade2Split","skinWeights",
+                        "globalTextureMipmapLimit","anisotropicFiltering","antiAliasing","softParticles","softVegetation",
+                        "realtimeReflectionProbes","lodBias","maximumLODLevel","enableLODCrossFade","particleRaycastBudget",
+                        "billboardsFaceCameraPosition","streamingMipmapsActive","streamingMipmapsMemoryBudget"}){
+                    var value=item?.FindPropertyRelative(key=="anisotropicFiltering"?"anisotropicTextures":key);
+                    if(value==null)continue;
+                    switch(value.propertyType){
+                        case SerializedPropertyType.Boolean:record[key]=value.boolValue;break;
+                        case SerializedPropertyType.Integer:case SerializedPropertyType.Enum:record[key]=value.intValue;break;
+                        case SerializedPropertyType.Float:record[key]=value.floatValue;break;
+                    }
+                }
+                records.Add(record);
+            }
+            document["levels"]=records;document["pipelines"]=pipelines;
+            return document;
+        }
+        void EnvironmentProfile()
+        {
+            if(!scripts.UsesHost&&!options.profileFrames&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
+            var p=new JObject();
+            data["host"]=p;
+            if(scripts.UsesLOD||data["lodGroups"]!=null){
+                data["lodGroups"]=true;
+                data["hasDisplay"]=true;
+                p["fadeTime"]=LODGroup.crossFadeAnimationDuration;
+            }
+            if(options.profileFrames)p["measure"]=true;
+            if(scripts.UsesSampling)p["sampling"]=true;
+            if(scripts.UsesQuality||data["lodGroups"]!=null)p["quality"]=QualityProfile();
+            if(scripts.UsesDevice)p["device"]=true;
+            if(scripts.UsesDrawing&&options.drawGizmos)data["gizmos"]=true;
+            if(scripts.ApplicationProperties.Contains("version"))p["version"]=PlayerSettings.bundleVersion;
+            if(scripts.ApplicationProperties.Contains("identifier"))p["identifier"]=options.packageId;
+            if(scripts.ApplicationProperties.Contains("unityVersion"))p["unityVersion"]=Application.unityVersion;
+            if(scripts.ApplicationProperties.Contains("productName"))p["productName"]=PlayerSettings.productName;
+            if(scripts.ApplicationProperties.Contains("companyName"))p["companyName"]=PlayerSettings.companyName;
+            if(scripts.ApplicationProperties.Contains("buildGUID"))p["buildGUID"]="";
+            if(scripts.UsesHost){
+                p["runInBackground"]=PlayerSettings.runInBackground;
+                p["stack"]=new JArray(Enumerable.Range(0,5).Select(i=>(int)PlayerSettings.GetStackTraceLogType((LogType)i)));
+            }
+        }
+    }
+}

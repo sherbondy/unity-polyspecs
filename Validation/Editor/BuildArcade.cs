@@ -27,7 +27,8 @@ var samples=new Dictionary<string,string>{
     {"Sky Dial","sky"},
     {"Pocket Rail","rail"},
     {"Glowbrook","brook"},
-    {"Field Notes","field"}
+    {"Field Notes","field"},
+    {"Updraft","updraft"}
 };
 var dir=Path.GetFullPath("Builds/Arcade-"+Guid.NewGuid().ToString("N"));
 var report=new List<object>();
