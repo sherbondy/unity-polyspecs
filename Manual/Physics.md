@@ -195,7 +195,9 @@ For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` 
 
 ## Use a 3D mesh surface
 
-Choose a MeshCollider for irregular terrain or a surface where the texture coordinate matters. The exporter reads the collision mesh separately from the renderer. Triangle surfaces keep an acceleration tree, winding, triangle indices and available UV sets. **Convex** uses a generated hull. A hull can fill a hollow surface and change triangle data. Use a compound of small primitives for a moving object where the gap matters.
+Use a [TerrainCollider](Terrain.md) for an editable heightmap. Share the TerrainData with the visible tile and test the holes independently. If the grid is larger than 129 samples per side, collision uses fewer triangles than the height data can describe.
+
+Choose a MeshCollider for a cave, a bridge with space below or a surface where the texture coordinate matters. [Assign sharedMesh](Terrain.md#rebuild-a-mesh-collider) to rebuild after edits or clear the reference to remove collision. The exporter reads the collision mesh separately from the renderer. Triangle surfaces keep an acceleration tree, winding, triangle indices and available UV sets. **Convex** uses a generated hull. A hull can fill a hollow surface and change triangle data. Use a compound of small primitives for a moving object where the gap matters.
 
 - Test a front and a back hit. Check `Physics.queriesHitBackfaces`, mirrored transforms, the layer mask and the trigger setting. Cast against the exact Collider to isolate a problematic surface.
 - Try `SphereCast`, `CapsuleCast` or `BoxCast` for a shape with thickness. Use an overlap check at the start. When using non-allocating overloads, read only the returned number of entries and retest with a bigger buffer if it fills.

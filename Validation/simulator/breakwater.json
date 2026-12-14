@@ -1,0 +1,26 @@
+{
+  "label": "breakwater",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.breakwater",
+  "packageSha256": "319a69005514740e4ea192a481deca0ae80a2d0a72b24d365caf7f7289cdd747",
+  "scriptSha256": "5b7aac436cf12f2d547bd7b3de89c1493de13cba87ebb07704f0ec466f4440ad",
+  "packageBytes": 755419,
+  "signatureVerified": true,
+  "meshCount": 38,
+  "triangles": 9974,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 105,
+  "scripts": 9,
+  "methods": 32,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Breakwater ready | 105 objects | 25 meshes | 32 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 105 objects"
+  ]
+}

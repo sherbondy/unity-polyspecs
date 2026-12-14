@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip",),
             "Generation": ("SeededField",), "UI": ("Signal", "ScreenPick"),
             "Rebinding": ("ControlPicker",), "Playables": ("RoutePreview", "LampPulse"),
-            "Navigation": ("WalkToMarker",), "Cameras": ("GameMonitor",)}
+            "Navigation": ("WalkToMarker",), "Cameras": ("GameMonitor",),
+            "Terrain": ("Channel",)}
 
 
 def inputs():
@@ -19,7 +20,8 @@ def inputs():
             yield "Assets/GuideSamples/" + name + ".cs", match.encode()
     yield "Assets/GuideSamples/GuidePickProbe.cs", (ROOT / "Validation/Runtime/GuidePickProbe.cs").read_bytes()
     yield "Assets/GuideSamples/GuideRebindProbe.cs", (ROOT / "Validation/Runtime/GuideRebindProbe.cs").read_bytes()
-    for name in ("UpdraftTrace.js", "FieldNotesTrace.js", "GlowbrookTrace.js", "RailTrace.js", "SkyDialTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
+    yield "Assets/GuideSamples/GuideChannelProbe.cs", (ROOT / "Validation/Runtime/GuideChannelProbe.cs").read_bytes()
+    for name in ("GuideChannelTrace.js", "BreakwaterTrace.js", "UpdraftTrace.js", "FieldNotesTrace.js", "GlowbrookTrace.js", "RailTrace.js", "SkyDialTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
         yield "Inputs/" + name, (ROOT / "Validation/Interop" / name).read_bytes()
     yield "Inputs/seed-reference.json", (ROOT / "Validation/Fixtures/seed/reference.json").read_bytes()
 

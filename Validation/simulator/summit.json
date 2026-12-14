@@ -1,0 +1,26 @@
+{
+  "label": "summit",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.summit",
+  "packageSha256": "5dea49c1d7518b87034639a8f839febea1f7fe56c84d4858cc90e951e46e8a58",
+  "scriptSha256": "65289f153a410a85963ef3df66c7d98324f170f5a38f56ef58e943bba5c57fc2",
+  "packageBytes": 521903,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2048,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 4,
+  "methods": 12,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 12 methods | NDK",
+    "60 frames | 4 objects",
+    "Summit | source tags, display, wheel, 750 mesh coordinates, peak 2.2560782597658147e-7 PASS"
+  ]
+}

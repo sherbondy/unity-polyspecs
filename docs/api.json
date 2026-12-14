@@ -2569,6 +2569,226 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "Breakwater",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "IsOpen",
+          "kind": "Property",
+          "signature": "bool IsOpen { get; }"
+        },
+        {
+          "name": "Press",
+          "kind": "Method",
+          "signature": "void Press(int id)"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "Sculpt",
+          "kind": "Method",
+          "signature": "static void Sculpt(TerrainData grid, float[,] patch, float[] heights)"
+        },
+        {
+          "name": "Sea",
+          "kind": "Constant",
+          "signature": "const float Sea = -0.12f"
+        },
+        {
+          "name": "buoys",
+          "kind": "Field",
+          "signature": "Transform[] buoys"
+        },
+        {
+          "name": "count",
+          "kind": "Field",
+          "signature": "TextMesh count"
+        },
+        {
+          "name": "crates",
+          "kind": "Field",
+          "signature": "GameObject[] crates"
+        },
+        {
+          "name": "crossings",
+          "kind": "Field",
+          "signature": "int crossings"
+        },
+        {
+          "name": "foam",
+          "kind": "Field",
+          "signature": "Transform foam"
+        },
+        {
+          "name": "hint",
+          "kind": "Field",
+          "signature": "int hint"
+        },
+        {
+          "name": "keys",
+          "kind": "Field",
+          "signature": "BreakwaterKey[] keys"
+        },
+        {
+          "name": "lanes",
+          "kind": "Field",
+          "signature": "GameObject[] lanes"
+        },
+        {
+          "name": "lightHouse",
+          "kind": "Field",
+          "signature": "Transform lightHouse"
+        },
+        {
+          "name": "markers",
+          "kind": "Field",
+          "signature": "GameObject[] markers"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "float progress"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "TextMesh prompt"
+        },
+        {
+          "name": "raised",
+          "kind": "Field",
+          "signature": "GameObject[] raised"
+        },
+        {
+          "name": "sail",
+          "kind": "Field",
+          "signature": "TextMesh sail"
+        },
+        {
+          "name": "sailing",
+          "kind": "Field",
+          "signature": "bool sailing"
+        },
+        {
+          "name": "seabed",
+          "kind": "Field",
+          "signature": "TerrainCollider seabed"
+        },
+        {
+          "name": "selected",
+          "kind": "Field",
+          "signature": "int selected"
+        },
+        {
+          "name": "ship",
+          "kind": "Field",
+          "signature": "Transform ship"
+        },
+        {
+          "name": "shore",
+          "kind": "Field",
+          "signature": "Terrain shore"
+        },
+        {
+          "name": "smoke",
+          "kind": "Field",
+          "signature": "Transform[] smoke"
+        },
+        {
+          "name": "turns",
+          "kind": "Field",
+          "signature": "int turns"
+        },
+        {
+          "name": "won",
+          "kind": "Field",
+          "signature": "bool won"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "BreakwaterKey",
+      "family": "class",
+      "baseType": "XRBaseInteractable",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "IsSelectableBy",
+          "kind": "Method",
+          "signature": "override bool IsSelectableBy(IXRSelectInteractor hand)"
+        },
+        {
+          "name": "ProcessInteractable",
+          "kind": "Method",
+          "signature": "override void ProcessInteractable(UpdatePhase phase)"
+        },
+        {
+          "name": "cap",
+          "kind": "Field",
+          "signature": "Transform cap"
+        },
+        {
+          "name": "focusBar",
+          "kind": "Field",
+          "signature": "GameObject focusBar"
+        },
+        {
+          "name": "gains",
+          "kind": "Field",
+          "signature": "int gains"
+        },
+        {
+          "name": "harbor",
+          "kind": "Field",
+          "signature": "Breakwater harbor"
+        },
+        {
+          "name": "hover",
+          "kind": "Field",
+          "signature": "float hover"
+        },
+        {
+          "name": "key",
+          "kind": "Field",
+          "signature": "int key"
+        },
+        {
+          "name": "losses",
+          "kind": "Field",
+          "signature": "int losses"
+        },
+        {
+          "name": "outline",
+          "kind": "Field",
+          "signature": "GameObject outline"
+        },
+        {
+          "name": "pressure",
+          "kind": "Field",
+          "signature": "float pressure"
+        },
+        {
+          "name": "ready",
+          "kind": "Field",
+          "signature": "GameObject ready"
+        },
+        {
+          "name": "ring",
+          "kind": "Field",
+          "signature": "GameObject ring"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "CloudPost",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -5101,6 +5321,11 @@
           "name": "Reef",
           "kind": "Method",
           "signature": "static string Reef()"
+        },
+        {
+          "name": "TidalPort",
+          "kind": "Method",
+          "signature": "static string TidalPort()"
         },
         {
           "name": "Trail",

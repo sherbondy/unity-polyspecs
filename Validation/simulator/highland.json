@@ -1,0 +1,27 @@
+{
+  "label": "highland",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.highland",
+  "packageSha256": "6209905a73043cb387d3f3297589c3afb6c10078d6bfdbcb4bac151e69de8eea",
+  "scriptSha256": "b7d4094ee073c6dd91bc896cb164284a3a4d254ec54b176f7c9fcbd77ab9dde2",
+  "packageBytes": 670418,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2016,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 5 objects",
+    "Highland | elevations, layers, holes, raycasts, resize and neighbors PASS"
+  ]
+}

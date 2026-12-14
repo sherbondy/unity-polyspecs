@@ -1,0 +1,26 @@
+{
+  "label": "ridge",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ridge",
+  "packageSha256": "01caf4d1c2c359b2d83accb85a458524235974efa5a74c611ab2af0f2f4553a5",
+  "scriptSha256": "178d0c131ee995a4121c1afb9315ffc17f6766d22455d3feca13d7d3a68dea2c",
+  "packageBytes": 1635139,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 8192,
+  "textures": 0,
+  "nativeBytes": 2421728,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 7 methods | NDK | PhysX 4.1.2",
+    "60 frames | 4 objects",
+    "Ridge | 211 Unity values, terrain edits, Recast and PhysX PASS"
+  ]
+}

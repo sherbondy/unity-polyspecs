@@ -288,7 +288,9 @@ namespace PolySpecs.Editor
                     report.Warn("PS231",scene.name,"OnGUI runs once per frame with portable controls. Pixel layout, event passes, text metrics and skin appearance can differ.");
                 }
                 if(scripts.UsesColliderMeshes)data["colliderMeshes"]=true;
-                if(scripts.UsesMeshes||editableMeshes.Count>0)EditableFilters(nodes);
+                if(scripts.UsesTerrain||data["terrainData"]!=null)EnableTerrain();
+                if(scripts.UsesMeshCooking)CaptureCollisionMeshes();
+                if(scripts.UsesMeshes||editableMeshes.Count>0||data["terrainData"]!=null)EditableFilters(nodes);
                 if(scripts.types["$primitive"]!=null)
                 {
                     var primitives=new JObject();
@@ -654,7 +656,11 @@ namespace PolySpecs.Editor
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
-                if(c is Terrain||c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>())
+                if(c is Terrain surface){
+                    CaptureTerrain(surface,n,path);
+                    continue;
+                }
+                if(c is Joint2D&&go.GetComponent<Rigidbody>()||c is Rigidbody2D&&go.GetComponent<Rigidbody>())
                     report.Warn("PS117",path,type.Name+" needs a custom adapter or baking.");
                 if(c is Graphic graphic&&CustomGeometry(graphic)){
                     var boundary=graphic is MaskableGraphic?typeof(MaskableGraphic):typeof(Graphic);
@@ -740,12 +746,23 @@ namespace PolySpecs.Editor
                 else if(c is SphereCollider ball){center=ball.center;size=Vector3.one*ball.radius*2;sphere=true;}
                 else if(c is CapsuleCollider cap){center=cap.center;size=Vector3.one*cap.radius*2;size[cap.direction]=cap.height;}
                 else if(c is CharacterController motor){center=motor.center;size=new Vector3(motor.radius*2,motor.height,motor.radius*2);}
-                else if(c is MeshCollider mc&&mc.sharedMesh){center=mc.sharedMesh.bounds.center;size=mc.sharedMesh.bounds.size;}
+                else if(c is MeshCollider mc){
+                    var bounds=mc.sharedMesh?mc.sharedMesh.bounds:new Bounds();
+                    center=bounds.center;size=bounds.size;
+                }else if(c is TerrainCollider map){
+                    var bounds=map.terrainData?map.terrainData.bounds:new Bounds();
+                    center=bounds.center;size=bounds.size;
+                }
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
                 SurfaceSettings(shape,c);
-                if(c is MeshCollider surface)MeshSurface(shape,surface,path);
+                if(c is MeshCollider surface){
+                    if(surface.sharedMesh)MeshSurface(shape,surface,path);
+                    else{shape["empty"]=true;shape["convex"]=surface.convex;}
+                    capturedColliders.Add((shape,surface,path));
+                }
+                if(c is TerrainCollider plate)CaptureTerrainCollider(plate,shape,path);
                 if(c is CapsuleCollider capsule)shape["capsule"]=capsule.direction;
                 if(c is CharacterController controller){
                     data["characters"]=true;
@@ -830,6 +847,8 @@ namespace PolySpecs.Editor
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};
             if(o is PhysicsMaterial contact)return ContactMaterial(contact);
             if(o is PhysicsMaterial2D physicsMaterial)return ContactMaterial(physicsMaterial);
+            if(Standalone&&o is TerrainData terrain)return new JObject{{"$terrainData",TerrainId(terrain,path)}};
+            if(Standalone&&o is TerrainLayer layer)return new JObject{{"$terrainLayer",TerrainLayerId(layer)}};
             if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
             if(o is Shader shader&&Standalone)return new JObject{{"$shader",shader.name}};
             if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
@@ -858,7 +877,7 @@ namespace PolySpecs.Editor
             if(o is Collider||o is Collider2D)
             {
                 var colliders=go.GetComponents<Collider>().Where(c=>c is BoxCollider||c is SphereCollider||
-                        c is CapsuleCollider||c is CharacterController||c is MeshCollider mc&&mc.sharedMesh).Cast<Object>()
+                        c is CapsuleCollider||c is CharacterController||c is MeshCollider||c is TerrainCollider).Cast<Object>()
                     .Concat(go.GetComponents<Collider2D>().Where(SupportedShape)).ToList();
                 int index=colliders.IndexOf(o);
                 if(index<0)throw new NotSupportedException("Unsupported collider reference "+o.name);

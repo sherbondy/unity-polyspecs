@@ -1,0 +1,26 @@
+{
+  "label": "channel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.channel",
+  "packageSha256": "ed1c7a70c9dbf7a05af448cb1d1c685e6c1c3f936b71431d8305a5ec86ad5b22",
+  "scriptSha256": "24eeca54674858306768d56af7c9efbc468057667382fc23307dfa29bba68180",
+  "packageBytes": 439604,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2048,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 2,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 6 methods | NDK",
+    "60 frames | 4 objects",
+    "Channel guide | two brush strokes, raycasts and restored asset PASS"
+  ]
+}

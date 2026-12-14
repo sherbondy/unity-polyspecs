@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.FocusLab",
+  "references": ["Unity.XR.Interaction.Toolkit","Unity.InputSystem","Unity.XR.CoreUtils","PolySpecs","PolySpecs.XR"]
+}

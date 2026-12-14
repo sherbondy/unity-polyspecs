@@ -83,11 +83,17 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/terrain/index.html').includes('data-breakwater'));
+assert(get('/terrain/index.html').includes('/assets/breakwater.js'));
+assert(get('/bindings/unityengine/index.html').includes('Terrain and heightmaps'));
+assert(get('/bindings/unityengine/index.html').includes('TerrainData.SetHeights.html'));
+assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html').includes('Groups and membership'));
+assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html').includes('XRInteractionGroup_focusInteractable'));
 assert(get('/controls/index.html').includes('data-updraft'));
 assert(get('/controls/index.html').includes('/assets/updraft.js'));
 assert(get('/performance/index.html').includes('FrameTimingManager'));
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
-for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0]]){
+for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){
     const a=json('/reports/xri-'+slug+'.json'),b=json('/reports/'+slug+'.json');
     assert.equal(a.packageSha256,b.packageSha256);
     assert.equal(a.scriptSha256,b.scriptSha256);
@@ -282,6 +288,13 @@ for(const [name,marker] of [
     ['islands','custom link, Timeline, roaming and surface reactivation PASS'],
     ['kit-brook','four crossings, three fireflies, home and reset PASS'],
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
+    ['channel','two brush strokes, raycasts and restored asset PASS'],
+    ['kit-breakwater','focus, hint, cancelled pinch, two hands, poke, reset and three crossings PASS'],
+    ['highland','elevations, layers, holes, raycasts, resize and neighbors PASS'],
+    ['granite','16 mesh recooks, convex clone and native landing PASS'],
+    ['ridge','211 Unity values, terrain edits, Recast and PhysX PASS'],
+    ['summit','source tags, display, wheel, 750 mesh coordinates'],
+    ['focus','25 transitions, 700 comparisons, peak 0 PASS'],
     ['kit-updraft','hover, cancelled drag, two hands, ray, poke, midair reset and 3 deliveries PASS'],
     ['controls','46 poses, 2714 comparisons'],['sockets','10 steps, 260 comparisons, peak 0 PASS'],
     ['tiers','8 original scripts, 19 checks, per-camera detail, culling, orbit and pinch PASS'],

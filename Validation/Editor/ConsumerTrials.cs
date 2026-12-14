@@ -113,7 +113,8 @@ try{
         {"kit-rail",ArcadeBuilder.Rail},
         {"kit-brook",ArcadeBuilder.Brook},
         {"kit-photo",ArcadeBuilder.PhotoJournal},
-        {"kit-updraft",ArcadeBuilder.BalloonStation}
+        {"kit-updraft",ArcadeBuilder.BalloonStation},
+        {"kit-breakwater",ArcadeBuilder.TidalPort}
     };
     foreach(var row in builders){
         var path=row.Value();
@@ -121,7 +122,7 @@ try{
         EditorSceneManager.OpenScene(path);
         Export(row.Key,row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
-            row.Key=="kit-updraft"?"UpdraftTrace":null);
+            row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":null);
         if(row.Key=="kit-rally")File.WriteAllText("Builds/latest-rally-scene.txt",path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

@@ -140,7 +140,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download sixteen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download seventeen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -153,6 +153,7 @@ export function catalogPages(page,index,kit){
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='breakwater'?'<p><a href="/terrain/#play-breakwater">Open the harbor in your browser</a>. Compare <a href="/reports/kit-breakwater.json">the simulator test</a> with the <a href="/controls/#keep-focus-after-release">XRI focus callbacks</a>.</p>':'')+
             (s.slug==='updraft'?'<p><a href="/controls/#fly-updraft">Fly the balloon in this browser</a> and watch each interactor. The <a href="/reports/kit-updraft.json">Simulator run</a> checks loss of tracking, simultaneous controls and the full route.</p>':'')+
             (s.slug==='field-notes'?'<p><a href="/cameras/#play-field-notes">Try the viewfinder</a> and inspect the live texture. The <a href="/reports/kit-photo.json">Simulator test</a> checks the three stills, hover, press, zoom and reset.</p>':'')+
             (s.slug==='glowbrook'?'<p><a href="/navigation/#play-glowbrook">Play the exported game</a> and turn on the walkable surface overlay. The <a href="/reports/kit-brook.json">Simulator run</a> tests a blocked path and a complete round using ray and poke input.</p>':'')+
@@ -220,7 +221,7 @@ export function validation(){
         ['Built-in geometry','6 primitives','<a href="/reports/primitive.json">66 Unity values</a> for the dynamic case. The <a href="/reports/kit-pulse.json">two-cube guide</a> used one mesh and 12 triangles.'],
         ['PICO mesh generator','12 renderers','<a href="/reports/workshop.json">4,116 indices and 8,400 geometry values</a> for the original runtime generator. The full PICO app remains unverified.'],
         ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift, Dusk Rally, Glasswing and Sky Dial in a separate Unity project from the three released tarballs. All seven signed packages passed verification and ran for 60 frames in Lens Studio.'],
-        ['Starter project','16 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+        ['Starter project','17 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
@@ -229,6 +230,9 @@ export function validation(){
         ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.'],
         ['XRI vignette','72 frames','<a href="/reports/comfort.json">Controller values and native mesh readback</a> during a pause, two overlapping requests and a reversal.'],
         ['<a href="/cameras/">Cameras and textures</a>','11 signed trials','<a href="/reports/optics.json">3,249 camera values</a>, <a href="/reports/targets.json">601 target values</a>, <a href="/reports/stack.json">30 stack samples</a> and <a href="/reports/batch.json">50 draw samples</a>.'],
+        ['<a href="/samples/breakwater/">Breakwater</a>','3 crossings in 6 moves','<a href="/reports/kit-breakwater.json">Terrain edits, focus, cancelled selection, two hands and reset</a>'],
+        ['<a href="/terrain/">Terrain</a>','Height, holes and collision','<a href="/reports/highland.json">Grid and neighbors</a> · <a href="/reports/ridge.json">Recast and PhysX</a> · <a href="/reports/granite.json">Mesh changes</a>'],
+        ['<a href="/controls/#keep-focus-after-release">XRI focus</a>','25 transitions','<a href="/reports/xri-focus.json">700 comparisons</a> · <a href="/reports/focus.json">Simulator</a>'],
         ['<a href="/samples/updraft/">Updraft</a>','3 deliveries and two hands','<a href="/reports/kit-updraft.json">Hover, cancellation, simultaneous controls, ray and direct poke</a>'],
         ['<a href="/controls/">Custom XRI controls</a>','6 controls and 3 socket types','<a href="/reports/xri-controls.json">2,714 control values</a> and <a href="/reports/xri-sockets.json">260 socket values</a> checked against Unity.'],
         ['<a href="/performance/">Quality and mesh detail</a>','8 unchanged scripts','<a href="/reports/tiers.json">Per-camera visibility and settings</a> plus <a href="/reports/detail.json">12 pixel checks</a>.'],

@@ -15,6 +15,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.BreakwaterChecks.LoadsAndReset",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.BufferChecks.BuffersOwnDataAcrossFramesAndFeedMeshAndLine",
       "result": "Passed"
     },

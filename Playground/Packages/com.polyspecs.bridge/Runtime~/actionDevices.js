@@ -20,11 +20,12 @@ function polyActionDevices(M,S,settings){
     }
     function setGaze(data){gaze=poseInput(data)}
     function setMouse(data){
-        if(!data){mouse=null;return}
+        if(!data){mouse=null;S.screen.setMouse(null);return}
         const a=data.scroll,x=a?.x??a?.[0]??0,y=a?.y??a?.[1]??0;
         if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('Expected a finite scroll vector');
         mouse={pose:data.position?poseInput(data):null,scroll:v2(x,y),click:+!!data.click,secondaryclick:+!!data.secondaryClick,
             tertiaryclick:+!!data.tertiaryClick};
+        S.screen.setMouse(data);
     }
     function suspend(){
         pad=keys=gaze=mouse=touches=null;
@@ -121,6 +122,7 @@ function polyActionDevices(M,S,settings){
     function tick(w,h,needsGestures){
         if(height!==h||width!==w)touches=null;
         height=h;width=w;
+        if(mouse&&S.screen.mouse)mouse.scroll=S.screen.mouse.scroll;
         if(needsGestures)gestures();
         for(let i=1;i<=2;i++)if(S.spatial?.slots[i].Canceled)injected[i]=null;
     }

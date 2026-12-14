@@ -166,6 +166,7 @@ function polyScreenPad(M,S){
         steering:i=>owner===i,
         hover:b=>states.some(st=>st.hover===b),
         direction:key=>movement.has(key)||key.startsWith('leftstick/')||key.startsWith('dpad/'),
+        anyHeld:()=>Object.keys(keys).some(k=>keys[k].held),
         anyDown:()=>Object.keys(keys).some(k=>keys[k].down===frame())});
 }
 

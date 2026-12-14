@@ -139,7 +139,7 @@ function polySweeps(M,S,G,all,matches){
             const hit=convexCast(a,b,d,span,f);
             if(hit&&(!inward||dot(hit.normal,d)< -1e-9)&&(!best||hit.distance<best.distance)){
                 best=hit;span.hi=best.distance;
-                hit.triangleIndex=b.surface.model.indices[f.index*4+3];
+                hit.triangleIndex=b.surface.model.terrain?-1:b.surface.model.indices[f.index*4+3];
             }
         });
         return best;
@@ -151,8 +151,14 @@ function polySweeps(M,S,G,all,matches){
             if((owner&&b.owner===owner)||!matches(b,false,mask,trigger,-Infinity,Infinity))continue;
             const hit=single(a,b,d,max);
             if(!hit||hit.distance>max+epsilon||hit.initial&&!initial)continue;
+            let uv=v2();
+            if(!hit.initial&&b.surface?.model.terrain){
+                const {inv,w,model}=b.surface;
+                const local=M.div(M.rotate(inv,sub(hit.point,w.p)),w.s);
+                uv=v2(local.x/model.extent.x,local.z/model.extent.z);
+            }
             hits.push({distance:hit.distance,normal:hit.initial?scale(d,-1):copy(hit.normal),point:hit.initial?v():copy(hit.point),
-                triangleIndex:hit.triangleIndex??-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2(),
+                triangleIndex:hit.triangleIndex??-1,barycentricCoordinate:v(1),textureCoord:uv,textureCoord2:copy(uv),
                 collider:b.source.component,transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')});
         }
         return hits.sort((x,y)=>x.distance-y.distance);

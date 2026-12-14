@@ -32,11 +32,12 @@ function polyPhysics(M,S) {
     function shape(n,c) {
         const w=S.world(n),body=owner(n,!!c.d2),p=shapes.get(c),s=c.size,o=c.center;
         if(p&&p.w===w&&p.b.n===n&&p.b.owner===body&&p.paths===c.paths&&p.pieces===c.pieces&&
+            p.surface===c.surface&&p.cooked===c.cooked&&p.empty===c.empty&&
             p.edge===c.edge&&p.cap===c.capsule&&p.ball===c.sphere&&p.sx===s.x&&p.sy===s.y&&
             p.sz===s.z&&p.x===o.x&&p.y===o.y&&p.z===o.z)return p.b;
         const b=G.build(w,c,c.tileChanges&&body?S.world(body).q:null);
         b.n=n;b.owner=body;
-        shapes.set(c,{w,b,paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,
+        shapes.set(c,{w,b,surface:c.surface,cooked:c.cooked,empty:c.empty,paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,
             sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
         return b;
     }
@@ -540,7 +541,7 @@ function polyPhysics(M,S) {
         return a.surface||b.surface?G.surfaces.penetration(a,b):G.contact(a,b);
     }
     function castCollider(c,ray,distance){
-        if(!c.shape.enabled||!S.active(c.$node))return null;
+        if(!c.shape.enabled||c.shape.empty||!S.active(c.$node))return null;
         const b=shape(c.$node,c.shape);
         return raycast(ray,distance,-1,2,[b]);
     }

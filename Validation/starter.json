@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.24.0.zip",
-  "sha256": "debd1147c9bbaa6845078255e4f463324eb5040f825f09da610979b331fc8364",
-  "bytes": 6826522,
+  "file": "polyspecs-arcade-0.25.0.zip",
+  "sha256": "115e9ea20c53610b20013fcd54c338252ff0fd1741d9068fb77bbcacd522b11b",
+  "bytes": 7088147,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.24.0",
+      "version": "0.25.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.24.0",
+      "version": "0.25.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.24.0",
+      "version": "0.25.0",
       "source": "Embedded"
     }
   ],
@@ -145,6 +145,14 @@
       "scene": "Updraft",
       "objects": 94,
       "methods": 31,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Breakwater",
+      "objects": 105,
+      "methods": 32,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

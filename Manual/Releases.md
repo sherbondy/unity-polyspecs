@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.25.0 · Editable terrain and XRI focus
+
+Install three packages from the same release and rebuild the Lens. **PS187** through **PS190** identify heightmap sampling, foliage, tile setup and material differences. Review collision and navigation after changing a tile.
+
+- [Play Breakwater](Terrain.md#play-breakwater), the seventeenth Arcade scene. Lower the banks with a far pinch or a direct poke. Read the height under each buoy, cancel a press and reset during a crossing.
+- Change [heights and holes](Terrain.md#share-a-heightmap-safely), clone terrain data and share it between the renderer and the collider. Rebuild a [MeshCollider](Terrain.md#rebuild-a-mesh-collider) by assigning a readable mesh. Check [Ridge](/reports/ridge.json) for a runtime navigation build and a falling body.
+- Keep [XRI focus](Controls.md#keep-focus-after-release) after a release. The [upstream focus test](/reports/xri-focus.json) compares 700 observations in Unity, the standalone script and Lens Studio Simulator.
+- Read [display dimensions and mouse wheel changes](Input.md#read-a-mouse-packet). The [Summit run](/reports/summit.json) compares 750 mesh coordinates from an unchanged NavMeshComponents tool.
+- Browse [87 namespaces](/bindings/) and 894 types with Unity reference links. The [usage inventory](Usage.md) matches 2,706 of 3,536 surveyed names. Check the [feature matrix](Compatibility.md) for behavior and limits.
+
 ## 0.24.0 · Custom XRI controls and profiling
 
 **When upgrading**, install three matching packages and rebuild your Lenses. Check custom interactable subclasses during Analyze. **PS439** points to an unsupported toolkit base. **PS185** and **PS186** flag renderer ownership and LOD transitions.

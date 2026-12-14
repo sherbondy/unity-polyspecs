@@ -1,0 +1,27 @@
+{
+  "label": "kit-breakwater",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "66063a79a8f73781d7b7791a5516543672dacf00e15ef4614eb29f70ad6f2368",
+  "scriptSha256": "2ec65fc753cfca0304da0a715dbdc4403ae65e97c9892a5b3d38dbdc993c1883",
+  "packageBytes": 759103,
+  "signatureVerified": true,
+  "meshCount": 38,
+  "triangles": 9974,
+  "textures": 2,
+  "nativeBytes": 21792,
+  "objects": 105,
+  "scripts": 9,
+  "methods": 32,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Breakwater ready | 105 objects | 25 meshes | 32 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 105 objects",
+    "Breakwater | focus, hint, cancelled pinch, two hands, poke, reset and three crossings PASS"
+  ]
+}

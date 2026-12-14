@@ -18,6 +18,8 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    Breakwater:'Move three banks with a rectangular height brush, measure clearance and deliver cargo across a channel.',
+    BreakwaterKey:'A spring key that tracks hover and pressure independently of the XRI groups that keep focus after a press.',
     Updraft:'Set two instruments on a balloon station and deliver to three outposts. The balloon changes mesh detail as it travels.',
     UpdraftControl:'An XRBaseInteractable that turns hand positions into five stops or a spring button. Release commits a choice and tracking loss rolls it back.',
     Instrument:'Choose the dial, rail or one of two spring buttons for an Updraft control.',

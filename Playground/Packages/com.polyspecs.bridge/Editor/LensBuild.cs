@@ -669,6 +669,8 @@ namespace PolySpecs.Editor
             if(scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("colliderMeshes.js"));
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
             if(scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
+            if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
+            if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(scene?.data["navMesh"]!=null){

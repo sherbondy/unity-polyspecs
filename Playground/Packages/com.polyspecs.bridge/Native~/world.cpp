@@ -124,6 +124,7 @@ struct Lease {
     Service* operator->() const {return sdk.get();}
 };
 struct Surface {
+    size_t words=0;
     Handle<PxTriangleMesh> mesh;
     Handle<PxConvexMesh> hull;
 };
@@ -318,7 +319,21 @@ struct World::State {
             result.hull.reset(service->cooking->createConvexMesh(d,insert));
             require(result.hull!=nullptr,BadShape);
         }
+        result.words=required;
         surfaces.emplace(id,std::move(result));meshWords+=required;
+    }
+    // Edited geometry replaces the shape at the next simulation boundary.
+    // Keep the cooking charge until PhysX has detached the last old shape.
+    void retireMesh(Reader& r,Writer& w) {
+        const PxU32 id=r.id();r.end();
+        auto it=surfaces.find(id);
+        require(it!=surfaces.end(),Missing);
+        const auto& surface=it->second;
+        const auto count=surface.mesh?surface.mesh->getReferenceCount():surface.hull->getReferenceCount();
+        if(count!=1){w.number(0);return;}
+        w.number(1);
+        meshWords-=surface.words;
+        surfaces.erase(it);
     }
     // [type, position.xyz, rotation.xyzw, dimensions.xyz, mesh ID].
     // Capsules use PhysX's X axis and half the length between cap centres.
@@ -712,6 +727,7 @@ struct World::State {
             case 3:closest(r,w);break;
             case 4:sweep(r,w);break;
             case 5:overlap(r,w);break;
+            case 6:retireMesh(r,w);break;
             case 10:initialize(r);break;
             case 11:setActor(r);break;
             case 12:setShape(r);break;

@@ -56,7 +56,7 @@ function polyMeshSurfaces(M,S,linePair){
         models.set(id,model);return model;
     }
     function bind(shape,w){
-        const model=load(shape.source.surface);
+        const model=shape.source.cooked||load(shape.source.surface);
         if(Math.min(Math.abs(w.s.x),Math.abs(w.s.y),Math.abs(w.s.z))<1e-9){shape.empty=true;return shape}
         const a=model.cells[0],half=scale(mul(sub(a.hi,a.lo),w.s),.5);
         const mid=scale(add(a.hi,a.lo),.5);
@@ -108,6 +108,9 @@ function polyMeshSurfaces(M,S,linePair){
     function ray(shape,o,d,max){
         const s=shape.surface,m=s.model,cells=m.cells,points=m.points,k=m.indices;
         const pos=local(s,o),dir=div(rotate(s.inv,d),s.w.s);
+        // Unity heightfields are half-open at their positive X/Z borders.
+        // A vertical ray at a seam belongs to the next tile.
+        if(m.terrain&&(dir.x===0&&pos.x===m.extent.x||dir.z===0&&pos.z===m.extent.z))return null;
         const back=!m.convex&&!!S.doc.queriesHitBackfaces;
         let best=null,first=-1;
         function visit(i){
@@ -129,8 +132,15 @@ function polyMeshSurfaces(M,S,linePair){
         if(!best)return null;
         const n=rotate(s.w.q,div(best.normal,s.w.s));
         best.normal=scale(n,1/len(n));
-        best.triangleIndex=m.convex?-1:k[first+3];
+        best.triangleIndex=m.convex||m.terrain?-1:k[first+3];
         const b=best.barycentricCoordinate;
+        if(m.terrain){
+            const p=add(pos,scale(dir,best.distance)),hi=m.extent;
+            best.textureCoord=v2(p.x/hi.x,p.z/hi.z);
+            best.textureCoord2=v2(best.textureCoord.x,best.textureCoord.y);
+            best.barycentricCoordinate=(k[first+3]&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
+            return best;
+        }
         function texture(uv){
             if(!uv)return v2();
             const get=i=>uv[k[first]*2+i]*b.x+uv[k[first+1]*2+i]*b.y+uv[k[first+2]*2+i]*b.z;

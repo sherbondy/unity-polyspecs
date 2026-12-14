@@ -171,6 +171,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='LOD'||type==='FrameTiming'||type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
+        if(type==='RefreshRate')return {$type:type,$struct:true,numerator:0,denominator:0};
+        if(type==='Resolution')return {$type:type,$struct:true,width:0,height:0,refreshRateRatio:zero('RefreshRate')};
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
         if(type==='InputSystem.EnhancedTouch.Touch')return {$type:type,valid:false};
         if(type==='RaycastHit')return {$type:type,$struct:true,normal:v(),point:v(),distance:0,collider:null,transform:null,
@@ -317,6 +319,8 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyComposites!=='undefined'&&doc.composites)S.composites=polyComposites(M,S);
     if(typeof polyShapes2D!=='undefined'&&doc.shapes2D)S.shapes2D=polyShapes2D(M,S);
     if(typeof polyProcedural!=='undefined'&&doc.mutableMeshes)S.meshes=polyProcedural(M,S);
+    if(doc.cooking)S.cooking=polyMeshCooking(M,S);
+    if(doc.terrainData)S.terrain=polyTerrain(M,S);
     if(typeof polyIMGUI!=='undefined'&&doc.imgui)S.imgui=polyIMGUI(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(doc.clipPlayables)S.clipPlayer=polyClipPlayables(M,S);
@@ -382,6 +386,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function createAsset(type,original){
         if(original?.$dead)throw exception('Cannot clone destroyed asset');
         if(!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
+        if(original&&type==='TerrainData')return S.terrain.clone(original);
         if(original)invoke(original,'$before');
         const clone=Object.assign(Object.create(null),{$asset:true,$type:type,$clone:true,name:original?original.name+'(Clone)':''});
         invoke(clone,'$init');
@@ -399,6 +404,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(item.$dead||item.$dying)return;
         if(seconds>0){delay(null,()=>freeAsset(item),seconds);return}
         item.$dying=true;
+        if(item.$type==='TerrainData')S.terrain.dispose(item);
         if(item.$type==='InputSystem.InputActionAsset'&&S.actions)S.actions.dispose(item);
         invoke(item,'OnDisable');invoke(item,'OnDestroy');item.$dead=true;
     }
@@ -421,6 +427,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
         if(value.$avatarMask!==undefined&&S.clipPlayer)return S.clipPlayer.maskAsset(value);
         if(value.$mesh!==undefined)return S.meshes.load(value.$mesh);
+        if(value.$terrainData!==undefined)return S.terrain.data(value.$terrainData);
+        if(value.$terrainLayer!==undefined)return S.terrain.layer(value.$terrainLayer);
         if(value.$mixer!==undefined)return mixers[value.$mixer];
         if(value.$font!==undefined)return S.typography.fonts[value.$font]||null;
         if(value.$asset!==undefined)return assets[value.$asset];
@@ -672,6 +680,8 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         n.nextShape=value.index+1;
         list.push(value);
+        if(value.cooked)value.cooked.users.add(value);
+        if(value.kind==='TerrainCollider'&&S.terrain)S.terrain.collider(value);
         return c;
     }
     S.addShape=addShape;
@@ -714,6 +724,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.line)S.lines.load(n,raw.line);
         if(raw.label)n.label=Object.assign({},raw.label,{color:color(...raw.label.color)});
         if(raw.kind)attach(n,raw.kind);
+        if(raw.terrain&&S.terrain)S.terrain.attach(n,raw.terrain);
         if(raw.filter){
             if(S.meshes)S.meshes.attach(n,raw);
             else attach(n,'MeshFilter');
@@ -893,6 +904,7 @@ function polyScene(doc,program,adapter={},native=null) {
                     'fullKinematic','continuous','constraints','interpolation','material2D','include','exclude','sleepMode'])
                     if(n.body[k]!==undefined)body[k]=n.body[k];
             }else delete raw.body;
+            if(n.terrain)raw.terrain=S.terrain.snapshot(n.terrain);
             if(n.lod)raw.lod=S.levels.snapshot(n.lod);
             else delete raw.lod;
             if(n.joints2D)raw.joints2D=physics.planar.joints.snapshot(n);
@@ -923,6 +935,7 @@ function polyScene(doc,program,adapter={},native=null) {
         root.name+='(Clone)';
         for(const n of created){
             if(n.raw.clip)n.raw.clip=Object.assign({},n.raw.clip,{tracks:n.raw.clip.tracks.map(t=>Object.assign({},t,{id:remap[t.id]||t.id}))});
+            if(n.terrain)n.terrain.neighbors=n.terrain.neighbors.map(id=>remap[id]||id);
             if(n.spriteRig){
                 n.spriteRig.bones=n.spriteRig.bones.map(id=>remap[id]||id);
                 n.spriteRig.root=remap[n.spriteRig.root]||n.spriteRig.root;
@@ -1125,6 +1138,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.spriteMasks)S.spriteMasks.dispose(n);
         if(n.joints3D)for(const c of n.joints3D)physics.joints3D.remove(c);
         if(n.effectors2D)for(const c of n.effectors2D)physics.planar.fields.remove(c);
+        if(n.terrain)S.terrain.release(n.terrain);
+        if(n.shapes&&S.cooking)for(const shape of n.shapes){
+            if(shape.data?.$type==='TerrainData')S.terrain.release(shape);
+            S.cooking.release(shape);
+        }
         if(n.drawMesh)S.meshes.release(n);
         S.visual.release(n);
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
@@ -1243,6 +1261,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(paused&&S.actions)S.actions.suspend();
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
+        S.screen.mouse=null;
     }
     function alignScreens(){
         if(!doc.display)return;
@@ -1272,6 +1291,7 @@ function polyScene(doc,program,adapter={},native=null) {
         time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
         if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
             time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
+        if(S.screen.mouse)S.screen.beginFrame();
         if(S.contacts)S.contacts.tick();
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();

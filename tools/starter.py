@@ -18,7 +18,7 @@ INDEX = ROOT / "tools" / "starter-files.json"
 SAMPLES = json.loads((ROOT / "Validation" / "arcade.json").read_text())
 BASE = "PolySpecsArcade/"
 EXTENSIONS = {".anim", ".asset", ".controller", ".inputactions", ".json", ".mat", ".tss",
-              ".meta", ".physicsMaterial2D", ".png", ".txt", ".unity", ".wav"}
+              ".meta", ".terrainlayer", ".physicsMaterial2D", ".png", ".txt", ".unity", ".wav"}
 RESTRICTED = (b"-----BEGIN PRIVATE KEY", b".trycloudflare.com", b"/Users/", b'"pairingKey":"',
               b"POLYSPECS_LAN_KEY=", b"file:/", b"Bearer ", b"Authorization: Basic ")
 

@@ -280,3 +280,45 @@ test('gaze fallback borrows direction while keeping the tracked hand, selection 
     s.call('Behaviour','set_enabled',a.gazeInteractor,[0]);step(offAxis());assert(!r.fallback);
     assert(!p.hovered);
 });
+
+test('Focus bubbles through nested groups, survives release and cancels exactly once on target deactivation',()=>{
+    const {s,step,p,x,events}=make((d,c,n)=>{
+        n.push(members(14,[[5,false]]),members(15,[[14,true]]));
+    });
+    const child=s.map[14].interactionGroup,outer=s.map[15].interactionGroup;
+    const api=(key,...args)=>s.call(xr+'Interactables.IXRFocusInteractable',key,x,args);
+    step(testFrame(.3,true));
+    assert.equal(api('get_isFocused'),1);
+    assert.equal(api('get_firstInteractionGroupFocusing'),child);
+    assert.equal(api('get_interactionGroupsFocusing').length,1);
+    assert.equal(outer.focusInteractor,p);
+    assert.equal(s.call(group,'get_focusInteractable',outer,[]),x);
+    step(testFrame(.3,false));step(lost);
+    assert.equal(x.selectors.length,0);
+    assert.equal(api('get_isFocused'),1);
+    s.call('Behaviour','set_enabled',x,[false]);
+    assert.equal(api('get_isFocused'),0);
+    assert.equal(outer.focusInteractor,null);assert.equal(child.focusInteractable,null);
+    assert.equal(api('get_firstInteractionGroupFocusing'),null);
+    assert.deepEqual(events.filter(([id,k])=>id===6&&/focus/i.test(k)).map(e=>e[1]),
+        ['firstFocusEntered','focusEntered','lastFocusExited','focusExited']);
+    assert.equal(events.find(e=>e[1]==='focusExited')[2],1);
+    step(testFrame(.3));
+    assert.equal(events.filter(e=>e[1]==='focusExited').length,1);
+});
+
+test('None rejects focus and a fresh empty squeeze clears a prior focus without a cancel',()=>{
+    const {s,step,x,events}=make((d,c,n,target)=>{
+        target.interactable.focus=0;
+        n.push(members(14,[[5,false]]));
+    });
+    step(testFrame(.3,true));
+    assert.equal(x.selectors.length,1);assert.equal(x.focusing.length,0);
+    step(testFrame(.3,false));
+    s.call(xr+'Interactables.XRBaseInteractable','set_focusMode',x,[1]);
+    step(testFrame(.3,true));step(testFrame(.3,false));
+    assert.equal(x.focusing.length,1);
+    step(testFrame(.3,true,[0,0,0,0,1,0]));
+    assert.equal(x.focusing.length,0);
+    assert.equal(events.find(e=>e[1]==='focusExited')[2],0);
+});

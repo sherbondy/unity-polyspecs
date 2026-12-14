@@ -111,7 +111,7 @@ public class BoardRipple : MonoBehaviour
 
 Use this on a subdivided horizontal surface. Cache the array to avoid allocating a copy on every frame. Triangles, indices, colors, normals, UVs and tangents have selected array and list bindings. Keep one entry per vertex for each populated attribute. For shared assets, the exporter keeps a separate CPU copy when scripts need the original vertex numbering. Inspect the size report before including large meshes.
 
-**Limits.** A single editable mesh can have up to 262,144 vertices, 524,288 triangles and 1,024 submeshes. The renderer can split larger index ranges into smaller batches for [Lens MeshIndexType](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.MeshIndexType.html). Changing a visible mesh can rebuild its render buffers. This does not recook an exported MeshCollider. Keep collision shapes separate. Compare a small animated region before deforming an entire scene.
+**Limits.** A single editable mesh can have up to 262,144 vertices, 524,288 triangles and 1,024 submeshes. The renderer can split larger index ranges into smaller batches for [Lens MeshIndexType](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.MeshIndexType.html). Changing a visible mesh can rebuild its render buffers. To [update a MeshCollider](Terrain.md#rebuild-a-mesh-collider), assign the edited mesh to sharedMesh after changing its vertices. The collision geometry has a lower size limit. Compare a small animated region before deforming an entire scene.
 
 The [mesh replay](/reports/meshes.json) checks asset sharing, a generated wave and a mesh built from a CustomCollider2D. For authored contact surfaces, see [3D mesh collisions](Physics.md#use-a-3d-mesh-surface).
 

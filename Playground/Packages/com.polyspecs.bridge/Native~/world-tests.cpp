@@ -51,6 +51,26 @@ Vec sphere(float id,float owner,float r,float trigger=0) {
     return {12,id,owner,trigger, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
         2,0,0,0,0,0,0,1,r,0,0,0};
 }
+void editedSurfaces(){
+    Driver d;
+    const Vec tri={1,12,4,3,1, -1,0,-1, 0,0,1, 1,0,-1, 0,1,2};
+    const Vec ground={12,5,1,0, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+        4,0,0,0,0,0,0,1,1,1,1,12};
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    CHECK(d.run(actor(1,0,0))==0);
+    CHECK(d.run({6,12})==-4);
+    CHECK(d.run(tri)==0);
+    CHECK(d.run({6,12,1})<0);
+    d.out.clear();CHECK(d.run({6,12})==-2);d.out.resize(256);
+    CHECK(d.run(ground)==0);
+    CHECK(d.run({6,12})==1&&d.out[0]==0);
+    CHECK(d.run({13,5})==0);
+    CHECK(d.run({6,12})==1&&d.out[0]==1);
+    CHECK(d.run(ground)==-4);
+    CHECK(d.run(tri)==0&&d.run(ground)==0);
+    CHECK(d.run({14,1})==0);
+    CHECK(d.run({6,12})==1&&d.out[0]==1);
+}
 void dynamics() {
     Driver d;
     Vec tick={20,.02f,0,-9.81f,0,0};
@@ -126,6 +146,7 @@ void sweeps(){
 }
 }
 int main() {
+    editedSurfaces();
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

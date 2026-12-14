@@ -18,6 +18,32 @@ function polyBindings(M,S) {
         return hex.length===6?hex+'ff':hex;
     }
     S.screen={width,fullScreen:true,visible:true,cursor:null,hotspot:v2()};
+    const mainDisplay={$type:'Display'};
+    // Lens input may supply a mouse packet between script frames. Coalesce
+    // wheel deltas, keep button state, and expose both edges of a quick click.
+    const screen=S.screen;
+    screen.displays=[mainDisplay];
+    const rate=(numerator,denominator=1)=>({$type:'RefreshRate',$struct:true,numerator,denominator});
+    const hz=r=>r.numerator/r.denominator;
+    const rateText=r=>String(Number(hz(r).toPrecision(15)));
+    screen.setMouse=data=>{
+        const wheel=data?.scroll;
+        const x=wheel?.x??wheel?.[0]??0,y=wheel?.y??wheel?.[1]??0;
+        if(!Number.isFinite(x)||!Number.isFinite(y))throw S.exception('Expected a finite scroll vector');
+        const m=screen.mouse||(screen.mouse={mask:0,down:0,up:0,scroll:v2(),dx:0,dy:0});
+        const mask=(data?.click?1:0)|(data?.secondaryClick?2:0)|(data?.tertiaryClick?4:0);
+        m.dx+=x;m.dy+=y;
+        m.nextDown|=mask&~m.mask;
+        m.nextUp|=m.mask&~mask;
+        m.mask=mask;
+    };
+    screen.beginFrame=()=>{
+        const m=screen.mouse;
+        if(!m)return;
+        m.scroll=v2(m.dx,m.dy);
+        m.down=m.nextDown;m.up=m.nextUp;
+        m.dx=m.dy=m.nextDown=m.nextUp=0;
+    };
     let seed=0x554e4954,frameRate=-1;
     // Instance IDs live only for one scene session. They are intentionally
     // independent of scene document IDs (components share a GameObject).
@@ -457,6 +483,8 @@ function polyBindings(M,S) {
     function bounds(n,shape) {
         const c=shape||(n.bounds?{center:vec(n.bounds.center),size:vec(n.bounds.size)}:
             n.shapes&&n.shapes[0]||{center:v(),size:v(1,1,1)});
+        if(shape&&(shape.enabled===false||!active(n)))
+            return {center:v(),size:v(),extents:v(),min:v(),max:v()};
         const b=S.physics.shape(n,c);
         if(c.d2){
             // Keep the hit margin out of the published planar AABB. The
@@ -489,6 +517,7 @@ function polyBindings(M,S) {
             if(n.control?.derived===x)n.control.$enabled=x.$enabled;
             else if(n.control===x&&x.derived)x.derived.$enabled=x.$enabled;
             if(n.control&&(n.control===x||n.control.derived===x))S.ui.transition(n.control,true);
+            if(x===n.terrain)S.terrain.show(x);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
             if(x===n.player&&S.actions)S.actions.activate(n);
@@ -683,6 +712,8 @@ function polyBindings(M,S) {
             return S.clipPlayer.call(type,name,x,args);
         if(S.animation&&(type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args);
+        if(S.terrain&&(type==='TerrainData'||type==='Terrain'||type==='TerrainLayer'||type==='TerrainCollider'&&
+            name.endsWith('_terrainData')))return S.terrain.call(type,name,x,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
         if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args[0]);
@@ -949,6 +980,12 @@ function polyBindings(M,S) {
             return rotate(x.rotation,name==='get_forward'?v(0,0,1):name==='get_up'?v(0,1):v(1));
         }
         if(type==='Vector3'||type==='Vector2'){
+            if(name==='Set'){
+                const value=type==='Vector2'?v2(a,b):v(a,b,c);
+                if(target?.$ref)S.write(target,value);
+                else Object.assign(x,value);
+                return;
+            }
             if(name==='get_Item'||name==='set_Item'){
                 if(a<0||a>=(type==='Vector2'?2:3))throw S.exception('Vector index out of range');
                 const key=M.axes[a];
@@ -1052,13 +1089,34 @@ function polyBindings(M,S) {
             if(name==='set_visible'){S.screen.visible=!!a;return}
             S.screen.cursor=a;S.screen.hotspot=copy(b);return;
         }
+        if(type==='RefreshRate'){
+            switch(name){
+                case 'get_value':return hz(x);
+                case 'Equals':return +(a?.$type==='RefreshRate'&&hz(x)===hz(a));
+                case 'CompareTo':return hz(x)>hz(a)?1:hz(x)<hz(a)?-1:0;
+                case 'ToString':return rateText(x);
+            }
+        }
         if(type==='Resolution'){
-            if(name==='ToString')return x.width+' x '+x.height+' @ '+x.refreshRate+'Hz';
-            return x[name.slice(4)];
+            if(name==='ToString')return x.width+' x '+x.height+' @ '+rateText(x.refreshRateRatio)+'Hz';
+            if(name==='get_refreshRate')return M.round(hz(x.refreshRateRatio))|0;
+            if(name==='set_refreshRate'){x.refreshRateRatio=rate(a>>>0);return}
+            if(name.startsWith('set_')){x[name.slice(4)]=copy(a);return}
+            return copy(x[name.slice(4)]);
+        }
+        if(type==='Display'){
+            switch(name){
+                case 'get_main':return mainDisplay;
+                case 'get_renderingWidth':case 'get_systemWidth':return width;
+                case 'get_renderingHeight':case 'get_systemHeight':return Math.round(width/(doc.aspect||1.5));
+                case 'get_active':return 1;
+                case 'RelativeMouseAt':return v();
+            }
         }
         if(type==='Screen'){
+            if(name==='get_dpi')return S.adapter.dpi||0;
             const height=Math.round(width/(doc.aspect||1.5));
-            const current=()=>({$type:'Resolution',$struct:true,width,height,refreshRate:60});
+            const current=()=>({$type:'Resolution',$struct:true,width,height,refreshRateRatio:rate(60)});
             if(name==='get_currentResolution')return current();
             if(name==='get_resolutions')return [current()];
             if(name==='get_fullScreen')return +S.screen.fullScreen;
@@ -1097,6 +1155,16 @@ function polyBindings(M,S) {
             return copy(x[key]??0);
         }
         if(type==='Input'){
+            const mouse=S.screen.mouse;
+            if(name==='get_mousePresent')return 1;
+            if(name==='get_mouseScrollDelta')return mouse?copy(mouse.scroll):v2();
+            if((name==='GetAxis'||name==='GetAxisRaw')&&a==='Mouse ScrollWheel')return (mouse?.scroll.y||0)*.1;
+            if(name.startsWith('GetMouseButton')){
+                const flags=name.endsWith('Down')?mouse?.down:name.endsWith('Up')?mouse?.up:mouse?.mask;
+                if(a>=0&&a<3&&flags&(1<<a))return 1;
+            }
+            if(name==='get_anyKey')return +(!!input.held||!!mouse?.mask||!!S.panel?.anyHeld?.());
+            if(name==='get_anyKeyDown'&&mouse?.down)return 1;
             if(S.contacts){
                 if(/touch/i.test(name))return S.contacts.input(name,a);
                 if(!S.contacts.simulateMouse&&name.startsWith('GetMouseButton'))return 0;
@@ -1535,11 +1603,12 @@ function polyBindings(M,S) {
                 case 'get_shapeCount':return !raw.enabled||raw.merged||raw.empty||!S.active(n)?0:raw.paths?S.physics.shape(n,raw).count:1;
                 case 'Raycast':return writeHit(b,S.physics.castCollider(x,a,c));
                 case 'get_convex':return +!!raw.convex;
+                case 'set_convex':case 'get_sharedMesh':case 'set_sharedMesh':return S.cooking.call(raw,name,a);
                 case 'ClosestPointOnBounds':{
                     const box=bounds(n,raw);
                     return v(clamp(a.x,box.min.x,box.max.x),clamp(a.y,box.min.y,box.max.y),clamp(a.z,box.min.z,box.max.z));
                 }
-                case 'ClosestPoint':return !raw.enabled||!active(n)?copy(a):vecOut(S.physics.closest(S.physics.shape(n,raw),v3(a)));
+                case 'ClosestPoint':return raw.empty||!raw.enabled||!active(n)?copy(a):vecOut(S.physics.closest(S.physics.shape(n,raw),v3(a)));
                 case 'get_center':case 'get_offset':return vecOut(raw.center);
                 case 'set_center':case 'set_offset':raw.center=v3(a);if(raw.autoTiling)S.slices?.retile(n,raw);if(raw.merged||raw.bodyPaths)S.composites?.changed(raw);return;
                 case 'get_size':return vecOut(raw.size);
@@ -1612,6 +1681,13 @@ function polyBindings(M,S) {
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='LODGroup')return S.levels.attach(n);
+                if(generic==='Terrain')return S.terrain.attach(n,{});
+                if(generic==='TerrainCollider')return S.addShape(n,{kind:generic,empty:true});
+                if(generic==='MeshCollider'){
+                    const c=S.addShape(n,{kind:generic,empty:true,size:[0,0,0]});
+                    if(n.components.MeshFilter)S.cooking.call(c.shape,'set_sharedMesh',S.meshes.getMesh(n,false));
+                    return c;
+                }
                 if(generic==='Camera'){
                     if(n.components.Camera)throw S.exception('A Camera is already attached');
                     S.cameras.init(n,{fov:60,size:5,ortho:false,clear:[.192,.302,.475,0],color:false});

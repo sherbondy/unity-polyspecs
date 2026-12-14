@@ -135,12 +135,30 @@ const uniforms=[
     ['Numbers',/Float|Int/]
 ];
 const selectionTopics=[
+    ['Focus and interaction groups',/Focus|focus|Group/],
     ['Selection and activation',/Select|select|Activat|activat/],
     ['Hover feedback',/Hover|hover/],
     ['Gaze and dwell',/Gaze/],
     ['Attachments and processing',/./]
 ];
 const memberTopics={
+    TerrainData:[
+        ['Height queries and edits',/Height|Steep|Normal|height/],
+        ['Holes',/Hole|hole/],
+        ['Layers and vegetation',/lpha|Layer|tree|detail|baseMap/],
+        ['Dimensions and creation',/./]
+    ],
+    Terrain:[
+        ['Elevation and data',/Height|terrainData|GetPosition|Flush/],
+        ['Tiles and neighbors',/Neighbor|Connect|grouping|ctiveTerrain/],
+        ['Drawing and quality',/./]
+    ],
+    'XR.Interaction.Toolkit.XRInteractionManager':selectionTopics,
+    'XR.Interaction.Toolkit.Interactors.XRInteractionGroup':[
+        ['Focus',/Focus|focus/],
+        ['Members',/Member|Group|Interactor/],
+        ['Registration and events',/./]
+    ],
     'XR.Interaction.Toolkit.Interactables.XRBaseInteractable':selectionTopics,
     'XR.Interaction.Toolkit.Interactors.XRBaseInteractor':selectionTopics,
     'XR.Interaction.Toolkit.Interactors.XRSocketInteractor':selectionTopics,
@@ -223,7 +241,10 @@ function typeView({key,label,members},index){
     }
     const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
     const ref=reference(key);
-    const hint=key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'?'Read the <a href="/controls/#use-a-custom-socket">grid and lock example</a>. Inherited callbacks link to XRBaseInteractor.':
+    const hint=key.startsWith('Terrain')?'Open <a href="/terrain/#choose-a-tile-size">tile and layer limits</a> or <a href="/terrain/#play-breakwater">edit a working harbor</a>.':
+        key==='MeshCollider'?'See <a href="/terrain/#rebuild-a-mesh-collider">when to assign sharedMesh</a> for a changing mesh.':
+        /^XR\.Interaction\.Toolkit\..*(Focus|InteractionGroup|InteractionManager)/.test(key)?'Trace <a href="/controls/#keep-focus-after-release">how hand groups gain and lose focus</a> with Breakwater.':
+        key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'?'Read the <a href="/controls/#use-a-custom-socket">grid and lock example</a>. Inherited callbacks link to XRBaseInteractor.':
         key==='XR.Interaction.Toolkit.Interactables.XRBaseInteractable'?'Try <a href="/controls/#fly-updraft">Updraft</a> to compare ray and poke input on the same control.':
         key==='QualitySettings'?'Read <a href="/performance/#pick-a-quality-tier">which settings affect rendering</a> before using them to tune frame time.':
         key==='LODGroup'?'See <a href="/performance/#change-detail-with-distance">how a view selects a level</a> and which transitions need adaptation.':
@@ -296,7 +317,7 @@ const topics={
     UnityEngine:[
         ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|ScriptableObject|ExposedReference<.+>|IExposedPropertyTable|PropertyName|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
         ['Quality and diagnostics',/^(QualitySettings|SystemInfo|Gizmos|FrameTimingManager|LOD|LODGroup)$/],
-        ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
+        ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution|Display|RefreshRate)/],
         ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
         ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|Font|TextMesh)/],
         ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|AvatarMask|Audio)/],
@@ -304,9 +325,27 @@ const topics={
         ['Joints and effectors',/Joint|Effector|ConstantForce/],
         ['Sprites and grids',/^(Sprite|Grid)/],
         ['2D physics',/^(?!Texture).*2D/],
+        ['Terrain and heightmaps',/^Terrain/],
         ['3D physics',/Collider|Collision|Physics|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
         ['Meshes and materials',/Mesh|Material|Shader|^Renderer$/],
         ['Cameras and rendering',/./]
+    ],
+    'UnityEngine.XR.Interaction.Toolkit':[
+        ['Focus events',/Focus/],
+        ['Hover and selection',/Hover|Select/],
+        ['Manager and activation',/./]
+    ],
+    'UnityEngine.XR.Interaction.Toolkit.Interactors':[
+        ['Groups and membership',/Group/],
+        ['Poke, ray and socket',/Poke|Ray|NearFar|Socket/],
+        ['Selection and activation',/Select|Hover|Activate|Scale/],
+        ['Base types and lookup',/./]
+    ],
+    'UnityEngine.XR.Interaction.Toolkit.Interactables':[
+        ['Focus',/Focus/],
+        ['Grab and snap',/Grab|Snap/],
+        ['Selection and activation',/Select|Hover|Activate|Strength/],
+        ['Base types',/./]
     ],
     'UnityEngine.UIElements':[
         ['Controls and fields',/Field|Button|Label|Image|Scroll|Slider|Toggle|TextElement|ProgressBar/],
@@ -375,7 +414,9 @@ export function bindingPages(page,index){
             ['UnityEngine.Animations','UnityEngine.Playables','UnityEngine.Timeline'].includes(name)?
             'Try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
             name==='UnityEngine'?
-            'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a>, <a href="#type-animator">animation controllers</a> or <a href="#type-camera">cameras</a>.':
+            'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a>, <a href="#type-animator">animation controllers</a>, <a href="#type-terraindata">heightmaps</a> or <a href="#type-camera">cameras</a>.':
+            name.startsWith('UnityEngine.XR.Interaction.Toolkit')?
+            'See <a href="/controls/#keep-focus-after-release">focus by hand group</a>, <a href="/controls/#fly-updraft">custom instruments</a> and <a href="/rigs/">using a sample rig</a>.':
             name==='UnityEngine.InputSystem'?
             'See <a href="/input/">input mapping</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':

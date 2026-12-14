@@ -14,7 +14,8 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/EnvironmentCompiler.cs","Editor/LevelCompiler.cs","Runtime~/environment.js",
+    "bridge":["Editor/TerrainCompiler.cs","Editor/TerrainMaterials.cs","Runtime~/terrain.js","Runtime~/meshCooking.js",
+              "Editor/EnvironmentCompiler.cs","Editor/LevelCompiler.cs","Runtime~/environment.js",
               "Runtime~/levels.js","Runtime~/gizmos.js","Runtime~/rectArrays.js","Runtime~/spans.js",
               "Editor/CameraCompiler.cs","Editor/ShaderCatalog.cs","Runtime/PolyImagePass.cs",
               "Runtime~/cameras.js","Runtime~/renderTargets.js","Runtime~/drawCommands.js",
@@ -55,7 +56,8 @@ REQUIRED = {
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
-    "samples":["Editor/UpdraftArt.cs","Editor/UpdraftBuilder.cs","Runtime/Updraft.cs","Runtime/UpdraftControl.cs",
+    "samples":["Editor/BreakwaterBuilder.cs","Editor/BreakwaterArt.cs","Editor/BreakwaterCoast.cs",
+              "Runtime/Breakwater.cs","Runtime/BreakwaterKey.cs","Editor/UpdraftArt.cs","Editor/UpdraftBuilder.cs","Runtime/Updraft.cs","Runtime/UpdraftControl.cs",
               "Editor/FieldBirds.cs","Editor/FieldNotesBuilder.cs","Runtime/FieldNotes.cs","Runtime/FieldSubject.cs",
                "Runtime/Glowbrook.cs", "Runtime/GlowStop.cs", "Editor/GlowbrookBuilder.cs", "Editor/BrookArt.cs",
                "Runtime/PocketRail.cs", "Editor/PocketRailBuilder.cs", "Editor/RailArt.cs",

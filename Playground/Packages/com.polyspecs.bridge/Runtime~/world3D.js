@@ -5,7 +5,9 @@ function polyWorld3D(M,S,api) {
     const {v,q,sub,add,scale,rotate,inv,product,qnorm}=M;
     const execute=S.native.openPhysics3D();
     const reply=new Float32Array(64);
-    const modelIds=new Map(),faceIds=new Map();
+    const modelIds=new Map(),faceIds=new Map(),pending=new Set(),dynamic=new Map();
+    const available=[];
+    let nextMesh=1;
     const turn=[q(),q(0,0,Math.SQRT1_2,Math.SQRT1_2),q(0,-Math.SQRT1_2,0,Math.SQRT1_2)];
     const reasons=['','invalid values','short reply','invalid geometry','missing handle','allocation failed',
         'unsupported operation','simulation failed','capacity exceeded','internal error'];
@@ -17,13 +19,34 @@ function polyWorld3D(M,S,api) {
         return count;
     }
     if(send([0])!==1||reply[0]!==412)throw Error('Expected the PolySpecs PhysX 4.1.2 module');
+    // PhysX can still own the old surface between a script assignment
+    // and the following fixed step. Reclaim the ID only after detachment.
+    function releaseMesh(key){
+        const id=modelIds.get(key);
+        if(!id)return true;
+        send([6,id]);
+        if(!reply[0])return false;
+        modelIds.delete(key);faceIds.delete(id);available.push(id);
+        return true;
+    }
+    function retire(model){
+        const keys=dynamic.get(model);
+        if(!keys)return;
+        for(const key of keys)if(!releaseMesh(key))pending.add(key);
+        dynamic.delete(model);
+    }
     function mesh(b) {
         const {model,w}=b.surface;
         const reflect=model.convex?[Math.sign(w.s.x),Math.sign(w.s.y),Math.sign(w.s.z)]:[1,1,1];
         const key=b.source.surface+'/'+reflect.join(',');
+        if(model.runtime){
+            pending.delete(key);
+            if(!dynamic.has(model))dynamic.set(model,new Set());
+            dynamic.get(model).add(key);
+        }
         if(modelIds.has(key))return modelIds.get(key);
         const {points,indices,convex}=model;
-        const id=modelIds.size+1,n=points.length,t=convex?0:indices.length/4;
+        const id=available.length?available[available.length-1]:nextMesh,n=points.length,t=convex?0:indices.length/4;
         const data=new Float32Array(5+3*n+3*t);
         data.set([1,id,convex?5:4,n,t]);
         let k=5;
@@ -37,7 +60,9 @@ function polyWorld3D(M,S,api) {
             faceIds.set(id,order.map(i=>indices[i+3]));
             for(const i of order){data[k++]=indices[i];data[k++]=indices[i+1];data[k++]=indices[i+2]}
         }
-        send(data);modelIds.set(key,id);return id;
+        send(data);
+        if(available.length)available.pop();else nextMesh++;
+        modelIds.set(key,id);return id;
     }
     function shape(b,parent=null) {
         let p=b.center,d=b.rotation||q(),h=b.half,id=0,kind=1;
@@ -72,7 +97,7 @@ function polyWorld3D(M,S,api) {
         if(!reply[0])return null;
         if(count!==9)throw Error('Incomplete PhysX sweep');
         return {initial:reply[0]===2,distance:reply[1],point:vecAt(reply,2),normal:vecAt(reply,5),
-            triangleIndex:reply[8]<0?-1:faceIds.get(target[11])?.[reply[8]]??-1};
+            triangleIndex:reply[8]<0||b.surface?.model.terrain?-1:faceIds.get(target[11])?.[reply[8]]??-1};
     }
     function overlap(a,b){
         if(!queryable(a)||!queryable(b))return undefined;
@@ -191,6 +216,7 @@ function polyWorld3D(M,S,api) {
         }
         for(const a of actors.values())if(a.stamp!==stamp)detach(a);
         if(api.joints3D)api.joints3D.synchronize(send,actors);
+        for(const key of pending)if(releaseMesh(key))pending.delete(key);
     }
     function apply(data,item,b) {
         const w=S.world(item.n);
@@ -326,8 +352,8 @@ function polyWorld3D(M,S,api) {
         send([15,idFor(a),idFor(b),+value]);
     }
     function close() {
-        send([99]);modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
+        send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
         started=false;
     }
-    return {penetration,closest,sweep,overlap,step,force,settings,ignore,mass,close};
+    return {penetration,closest,sweep,overlap,step,force,settings,ignore,mass,retire,close};
 }

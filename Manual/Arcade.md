@@ -1,12 +1,14 @@
 # PolySpecs Arcade
 
-Open sixteen editable sample scenes in one Unity 6 project. The project already includes the three PolySpecs packages in its Packages folder. Unity Package Manager fetches Unity dependencies on the first launch. You need a network connection for that step.
+Open seventeen editable sample scenes in one Unity 6 project. The project already includes the three PolySpecs packages in its Packages folder. Unity Package Manager fetches Unity dependencies on the first launch. You need a network connection for that step.
 
 1. Extract the ZIP into a new local directory. Use **Unity Hub / Add project from disk** and select **PolySpecsArcade**, the folder containing Assets, Packages and ProjectSettings.
 2. Open it with Unity **6000.2.6f2**. Allow package resolution and shader import to finish. If prompted, enable the Input System and restart.
 3. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Enter Play Mode. Choose **Tools / PolySpecs / XR / Hands Simulator**, enable the right hand and drag to aim. Pinch a planet, move it to a ring and release.
 4. Stop Play Mode. Open **Tools / PolySpecs / Build and Preview**. Install Node.js 22.12+ and Lens Studio 5.25.2 on macOS for the tested export workflow. Analyze the scene, build an SPK and open the generated **Project/PolySpecs.esproj** in Lens Studio.
 5. Run the SPECS simulator. Validate the scene before moving to a physical device. Keep all Play to Lens output private.
+
+Open **Assets / PolySpecs Arcade / Breakwater / Breakwater.unity** to edit a Unity terrain with two hands. Hover over **1** and look for gold rings on the first two banks. Press **1**, wait for the water to clear, then press **Sail**. The [terrain guide](https://polyspecs.dev/terrain/#play-breakwater) explains why the boat checks the heightmap before it moves.
 
 Open **Assets / PolySpecs Arcade / Updraft / Updraft.unity** to try a custom XRI control. Match the gold stop on Wind and Lift, then press Fly. Reset during a delivery and try again with one hand on each instrument. The [interactive guide](https://polyspecs.dev/controls/#fly-updraft) lets you compare ray and poke input. See [Profiling and LOD](https://polyspecs.dev/performance/) to inspect a flight on the Simulator.
 

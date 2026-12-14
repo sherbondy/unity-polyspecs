@@ -41,6 +41,9 @@ namespace PolySpecs.Editor
         internal bool UsesIMGUI {get;private set;}
         internal bool UsesGUIText {get;private set;}
         internal bool UsesMeshes {get;private set;}
+        internal bool UsesMeshCooking {get;private set;}
+        internal bool ReadsColliderMeshes {get;private set;}
+        internal bool UsesTerrain {get;private set;}
         internal bool UsesGraphicMeshes {get;private set;}
         internal bool UsesRaycasters {get;private set;}
         internal bool UsesTypography {get;private set;}
@@ -552,6 +555,9 @@ namespace PolySpecs.Editor
                     case "ldfld":case "stfld":case "ldflda":case "ldsfld":case "stsfld":case "ldsflda":
                         var field=(FieldInfo)v;
                         var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:field.Name;
+                        if(op=="ldsfld"&&field.DeclaringType==typeof(UnityEngine.Display)&&field.Name=="displays"){
+                            Push("R.screen.displays");break;
+                        }
                         if(op=="ldsfld"&&field.DeclaringType==typeof(Mathf)&&field.Name=="Epsilon"){
                             Push(Mathf.Epsilon.ToString("R",CultureInfo.InvariantCulture));break;
                         }
@@ -702,6 +708,16 @@ namespace PolySpecs.Editor
             var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
             HostCall(type,name);
+            if(type=="MeshCollider"&&name!="get_convex"){
+                UsesMeshCooking=UsesMeshes=true;
+                if(name=="get_sharedMesh"||name=="set_convex")ReadsColliderMeshes=true;
+            }
+            if(type=="Terrain"||type=="TerrainData"||type=="TerrainCollider"||type=="TerrainLayer"){
+                UsesTerrain=UsesMeshes=UsesMeshCooking=UsesValues=true;
+                if(name=="GetHeights"||name=="SetHeights"||name=="GetHoles"||name=="SetHoles"||
+                    name=="GetInterpolatedHeights"||name=="SetHeightsDelayLOD"||name=="SetHolesDelayLOD"||
+                    name=="GetAlphamaps")UsesRectArrays=true;
+            }
             if(t.IsArray&&t.GetArrayRank()>1){
                 var rank=t.GetArrayRank();
                 if(rank>8||name==".ctor"&&args.Length!=rank||name!=".ctor"&&name!="Set"&&name!="Get"&&name!="Address")

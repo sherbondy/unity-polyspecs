@@ -74,6 +74,7 @@ function polyInteraction(M,S){
         if(raw.interactable){
             const c=n.target=init(n,raw.interactable);
             c.selectors=[];c.hovers=[];c.velocity=v();
+            c.focusMode=c.config.focus??1;c.focusing=[];
             targets.push(c);
             if(c.config.custom)controls.push(c);
         }
@@ -203,6 +204,8 @@ function polyInteraction(M,S){
     }
     function callback(x,method,args){
         const key=method[2].toLowerCase()+method.slice(3);
+        if(key==='focusEntered'&&x.focusing.length===1)emit(x,'firstFocusEntered',args);
+        if(key==='focusExited'&&!x.focusing.length)emit(x,'lastFocusExited',args);
         if(key==='hoverEntered'&&x.hovers.length===1)emit(x,'firstHoverEntered',args);
         if(key==='selectEntered'&&x.selectors.length===1)emit(x,'firstSelectEntered',args);
         if(key==='hoverExited'&&!x.hovers.length)emit(x,'lastHoverExited',args);
@@ -325,6 +328,88 @@ function polyInteraction(M,S){
             x.start={p:rotate(qinv,sub(w.p,point)),q:product(qinv,w.q)};
         }
     }
+    // Focus belongs to the selecting interaction group and survives release.
+    // Keep it independent of hover, selection and active-member arbitration.
+    const focused=new Set();
+    function possible(p,x){
+        return !!(p?.group&&x&&x.focusMode&&(p.config.layers&x.config.layers));
+    }
+    function leave(g,x,canceled=false){
+        if(!x||!g||!x.focusing.includes(g))return;
+        const p=g.focusInteractor;
+        const args={interactionGroup:g,interactorObject:p,interactableObject:x,manager,isCanceled:+canceled};
+        focused.delete(g);
+        for(let group=g;group;group=group.group)if(group.focusInteractable===x&&group.focusInteractor===p)
+            group.focusInteractable=group.focusInteractor=null;
+        remove(x.focusing,g);
+        x.focusing.$version=(x.focusing.$version||0)+1;
+        custom(x,'OnFocusExiting',[args]);
+        notify(x,'OnFocusExited',args);
+        if(!x.focusing.length)x.firstGroup=null;
+        if(manager){
+            if(manager.lastFocused===x)manager.lastFocused=null;
+            S.broadcast(manager.focusLost,[args]);
+        }
+    }
+    function cancelFocus(x,canceled=true){
+        for(const g of x.focusing.slice().reverse())leave(g,x,canceled);
+    }
+    function focus(p,x,force=false){
+        const g=p?.group;
+        if(!g||!live(g)||!live(p)||!live(x)||(!force&&!possible(p,x))||x.focusing.includes(g))return;
+        if(g.focusInteractable)leave(g,g.focusInteractable);
+        if(x.focusMode===1)cancelFocus(x,false);
+        if(!live(x)||!live(g)||!live(p)||g.focusInteractable)return;
+        const args={interactionGroup:g,interactorObject:p,interactableObject:x,manager};
+        for(let group=g;group;group=group.group){
+            group.focusInteractable=x;group.focusInteractor=p;
+        }
+        focused.add(g);
+        if(!x.focusing.length)x.firstGroup=g;
+        x.focusing.push(g);
+        x.focusing.$version=(x.focusing.$version||0)+1;
+        custom(x,'OnFocusEntering',[args]);
+        if(g.focusInteractable!==x)return;
+        notify(x,'OnFocusEntered',args);
+        if(manager&&g.focusInteractable===x){
+            manager.lastFocused=x;
+            S.broadcast(manager.focusGained,[args]);
+        }
+    }
+    function clearInvalid(){
+        for(const g of Array.from(focused)){
+            const x=g.focusInteractable,p=g.focusInteractor;
+            if(!x||!p){focused.delete(g);continue}
+            if(!live(g)||!live(x)||p.$node.dead){leave(g,x,true);continue}
+            if(!possible(p,x)||p.pressed&&p.selected!==x&&!p.cells?.has(x))leave(g,x);
+        }
+    }
+    function focusCall(name,x,args){
+        const [a,b]=args;
+        switch(name){
+            case 'get_focusMode':return x.focusMode;
+            case 'set_focusMode':x.focusMode=a;return;
+            case 'get_canFocus':return +(x.focusMode!==0);
+            case 'get_isFocused':return +(x.focusing.length>0);
+            case 'get_focusInteractable':return x.focusInteractable||null;
+            case 'get_focusInteractor':return x.focusInteractor||null;
+            case 'get_interactionGroupsFocusing':return x.focusing;
+            case 'get_firstInteractionGroupFocusing':return x.firstGroup||null;
+            case 'GetOldestInteractorFocusing':return a?.focusing[0]||null;
+            case 'get_lastFocused':return x.lastFocused||null;
+            case 'CanFocus':case 'IsFocusPossible':return +possible(a,b);
+            case 'FocusEnter':case 'FocusEnterUnconditionally':return focus(a,b,name==='FocusEnterUnconditionally');
+            case 'FocusExit':case 'FocusCancel':return leave(a,b,name==='FocusCancel');
+            case 'CancelInteractableFocus':return cancelFocus(a);
+            case 'add_focusGained':case 'remove_focusGained':case 'add_focusLost':case 'remove_focusLost':{
+                const key=name.slice(name.indexOf('_')+1);
+                x[key]=S.combine(x[key],a,name.startsWith('remove_'));return;
+            }
+            case 'OnFocusEntering':case 'OnFocusExiting':return;
+            case 'OnFocusEntered':case 'OnFocusExited':return callback(x,name,a);
+            default:return {signals:x.events,key:name.slice(4)};
+        }
+    }
     function select(p,x,canceled=false,leaving=null){
         if(p.cells?x&&p.cells.has(x):p.selected===x)return;
         const old=p.cells?(x?null:leaving||p.selected):p.selected;
@@ -361,6 +446,7 @@ function polyInteraction(M,S){
         p.selected=p.selected||x;x.selectors.push(p);
         beginGrab(x);
         dispatch(p,x,'select',true);
+        if(p.group&&(p.selected===x||p.cells?.has(x)))focus(p,x);
     }
     function between(a,b){
         const d=clamp(dot(a,b),-1,1);
@@ -813,6 +899,7 @@ function polyInteraction(M,S){
             },(p,target)=>canOverride(p,boxes,target));
         }else for(const p of pointers.slice())if(!p.config.climbAssist&&!p.config.socket)sample(p,boxes);
         for(const p of pointers.slice())if(p.config.socket&&!live(p.group))socket(p,boxes);
+        if(focused.size)clearInvalid();
         if(S.feedback)S.feedback.update(pointers,targets);
         for(const x of targets)moveGrab(x);
         process(1);
@@ -820,11 +907,16 @@ function polyInteraction(M,S){
     // Setting a socket inactive then active within a callback must release
     // immediately. Waiting for the next tick keeps a stale grab transform.
     function deactivate(n,component=null){
+        if(n.interactionGroup&&(!component||component===n.interactionGroup)){
+            for(const g of Array.from(focused))for(let parent=g;parent;parent=parent.group)
+                if(parent===n.interactionGroup){leave(g,g.focusInteractable,true);break}
+        }
         if(S.rig)S.rig.deactivate(n,component);
         if(n.tracker&&(!component||component===n.tracker))n.tracker.tracked=null;
         if(n.handMesh&&(!component||component===n.handMesh))n.handMesh.tracked=null;
         if(n.pointer&&(!component||component===n.pointer))release(n.pointer,true);
         if(n.target&&(!component||component===n.target)){
+            cancelFocus(n.target);
             for(const p of pointers.slice()){
                 if(p.selected===n.target||p.cells?.has(n.target))select(p,null,true,n.target);
                 if(p.hovered===n.target||p.visitors?.has(n.target)){hover(p,null,true,n.target);restoreVolume(p)}
@@ -849,6 +941,8 @@ function polyInteraction(M,S){
         }
     }
     function dispose(n){
+        if(n.pointer&&n.pointer.group?.focusInteractor===n.pointer)
+            leave(n.pointer.group,n.pointer.group.focusInteractable,true);
         deactivate(n);
         if(haptics)haptics.dispose(n);
         if(n.handManager)S.spatial.managers.delete(n.handManager);
@@ -872,6 +966,7 @@ function polyInteraction(M,S){
         return id!=null?S.run(id,[x,...args]):call(type,name,x,args);
     }
     function call(type,name,x,args){
+        if(name.includes('Focus')||name.includes('focus'))return focusCall(name,x,args);
         if(type===base+'Interactors.XRBaseInteractor'||type===base+'Interactors.XRSocketInteractor'){
             switch(name){
                 case 'Awake':case 'OnEnable':case 'OnDisable':case 'OnDestroy':case 'ProcessInteractor':

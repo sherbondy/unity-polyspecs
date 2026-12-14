@@ -309,7 +309,7 @@ function polyProcedural(M,S){
         const state=n.drawMesh;
         if(state.draws)return state.draws;
         const m=state.mesh,result=state.draws=[];
-        if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer')return result;
+        if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer'&&!n.terrain)return result;
         if(!m.batches)m.batches=m.parts.map(part=>batch(m,part));
         blank(n);
         const slots=n.slots||n.parts;
@@ -367,5 +367,5 @@ function polyProcedural(M,S){
         m.format=+(m.vertexCount>65535);
         setIndices(m,result.indices,0);return m;
     }
-    return {load,call,clone,addComponent,attach,release,destroy,draws,interleaved,collider};
+    return {load,call,clone,getMesh,addComponent,attach,release,destroy,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

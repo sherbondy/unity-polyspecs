@@ -92,6 +92,22 @@ The standalone host accepts complete states. Send neutral values for a release a
 | `setGaze(pose)` | A Unity world position in metres and a normalized rotation in x, y, z, w order. This requires a real source or an explicit test pose. |
 | `setMouse(state)` | Optional world pose, `scroll` pair, `click`, `secondaryClick` and `tertiaryClick` for spatial mouse bindings. |
 
+## Read a mouse packet
+
+A Lens extension can call `setMouse` with a scroll pair and primary, secondary or middle button state. The standalone host sums wheel deltas delivered before the next script frame. `Input.mouseScrollDelta` reads the two axes. The legacy `Mouse ScrollWheel` axis returns one tenth of the vertical delta. The next frame reads zero unless new input arrived. A quick secondary click can have both edges in the same frame.
+
+```js
+function polyExtension(topic, value) {
+    if (topic !== "test.wheel") return
+    global.PolySpecs.setMouse({scroll: [0, 1], secondaryClick: true})
+    global.PolySpecs.setMouse({secondaryClick: false})
+}
+```
+
+Map a hand gesture to an action or send an explicit delta if the game depends on a scroll wheel. A pinch does not produce wheel ticks by itself. [Summit](/reports/summit.json) tests wheel input in an upstream mesh editor and compares the collider it produces.
+
+[Display](/bindings/unityengine/#type-display) exposes one logical display. The default standalone width is 1,280 pixels and height follows the aspect ratio. The resolution reports a nominal 60 Hz and DPI falls back to zero. These values are for game layout. To measure actual rendering cadence, use the [frame meter](Performance.md#read-the-frame-meter). Multiple monitors, moving a window and changing the device display mode are outside this mapping.
+
 ## Tune an existing rig
 
 - **Gaze**. A gaze interactor can use head pose or a supplied gaze pose. Set target-specific dwell and auto-release times. Gaze assistance can switch divergent rays and hold the choice during selection. This does not provide eye tracking or trajectory correction.

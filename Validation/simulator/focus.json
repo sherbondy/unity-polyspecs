@@ -1,0 +1,27 @@
+{
+  "label": "focus",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.focus",
+  "packageSha256": "c62543835fa1153af35f3eafe67854afa1c59dcde99b92a362875c951250275e",
+  "scriptSha256": "5642d689fc0a0558a047dc894318f2c908bb8e6e9e975413abacaa4f6de4839e",
+  "packageBytes": 518221,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 10,
+  "scripts": 2,
+  "methods": 22,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 10 objects | 0 meshes | 22 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 10 objects",
+    "Focus | Unity XRI example, 25 transitions, 700 comparisons, peak 0 PASS"
+  ]
+}

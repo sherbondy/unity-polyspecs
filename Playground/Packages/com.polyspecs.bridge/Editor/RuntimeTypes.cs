@@ -15,7 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
-            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider",
+            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "MeshFilter","MeshRenderer","Camera","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
@@ -102,6 +102,8 @@ namespace PolySpecs.Editor
             var table=(JObject)types["$factory"];
             if(!asset&&CreatableComponents.Contains(key)){
                 if(key=="MeshFilter"||key=="MeshRenderer")UsesMeshes=true;
+                if(key=="MeshCollider")UsesMeshCooking=UsesMeshes=true;
+                if(key=="Terrain"||key=="TerrainCollider")UsesTerrain=UsesMeshCooking=UsesMeshes=true;
                 if(key=="CharacterController")UsesCharacters=true;
                 if(key=="LineRenderer")UsesLines=true;
                 if(key=="Camera")UsesTargets=true;

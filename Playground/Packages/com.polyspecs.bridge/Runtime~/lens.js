@@ -1245,7 +1245,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
         global.PolySpecs={receive,submit,surface,touch,setController:(side,state)=>world?.actions?.setController(side,state),
-            setMouse:state=>world?.actions?.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
+            setMouse:state=>world?.actions?world.actions.setMouse(state):world?.screen.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     function ready(){

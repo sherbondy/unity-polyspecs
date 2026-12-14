@@ -1,0 +1,691 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Unity Play Mode, exported script and Lens Studio Simulator",
+  "scriptSha256": "5642d689fc0a0558a047dc894318f2c908bb8e6e9e975413abacaa4f6de4839e",
+  "packageSha256": "c62543835fa1153af35f3eafe67854afa1c59dcde99b92a362875c951250275e",
+  "inputs": 25,
+  "fields": 28,
+  "comparisons": 700,
+  "schedules": [
+    {
+      "hz": [
+        30
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        60
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        90
+      ],
+      "peak": 0
+    },
+    {
+      "hz": [
+        90,
+        24,
+        80,
+        15,
+        72
+      ],
+      "peak": 0
+    }
+  ],
+  "snapshots": [
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 0,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": -1,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 0,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": 1,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        1,
+        0
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        1,
+        0
+      ],
+      "last": 1,
+      "gains": 1,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": -1,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        1,
+        0
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        1,
+        0
+      ],
+      "last": 1,
+      "gains": 1,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 1,
+      "action": 0,
+      "groups": [
+        1,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        2,
+        0
+      ],
+      "last": 1,
+      "gains": 2,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": -1,
+      "action": 0,
+      "groups": [
+        1,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        2,
+        0
+      ],
+      "last": 1,
+      "gains": 2,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 1,
+      "groups": [
+        1,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        2,
+        0
+      ],
+      "last": 1,
+      "gains": 2,
+      "losses": 0,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 3,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        1,
+        0
+      ],
+      "last": 0,
+      "gains": 2,
+      "losses": 1,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        1,
+        0
+      ],
+      "last": 0,
+      "gains": 2,
+      "losses": 1,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 3,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 2,
+      "losses": 2,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 2,
+      "losses": 2,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 2,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        2,
+        0
+      ],
+      "focused": [
+        false,
+        true
+      ],
+      "holders": [
+        0,
+        1
+      ],
+      "last": 2,
+      "gains": 3,
+      "losses": 2,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        2,
+        0
+      ],
+      "focused": [
+        false,
+        true
+      ],
+      "holders": [
+        0,
+        1
+      ],
+      "last": 2,
+      "gains": 3,
+      "losses": 2,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 2,
+      "action": 0,
+      "groups": [
+        0,
+        2
+      ],
+      "focused": [
+        false,
+        true
+      ],
+      "holders": [
+        0,
+        1
+      ],
+      "last": 2,
+      "gains": 4,
+      "losses": 3,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        2
+      ],
+      "focused": [
+        false,
+        true
+      ],
+      "holders": [
+        0,
+        1
+      ],
+      "last": 2,
+      "gains": 4,
+      "losses": 3,
+      "cancels": 0,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 2,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 4,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 3,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 4,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 2,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 4,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 0,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 4,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 4,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 4,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 5,
+      "groups": [
+        1,
+        0
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        1,
+        0
+      ],
+      "last": 1,
+      "gains": 5,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 6,
+      "groups": [
+        1,
+        1
+      ],
+      "focused": [
+        true,
+        false
+      ],
+      "holders": [
+        2,
+        0
+      ],
+      "last": 1,
+      "gains": 6,
+      "losses": 4,
+      "cancels": 1,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 7,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 6,
+      "losses": 6,
+      "cancels": 3,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 8,
+      "groups": [
+        2,
+        0
+      ],
+      "focused": [
+        false,
+        true
+      ],
+      "holders": [
+        0,
+        1
+      ],
+      "last": 2,
+      "gains": 7,
+      "losses": 6,
+      "cancels": 3,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "left": 0,
+      "right": 0,
+      "action": 9,
+      "groups": [
+        0,
+        0
+      ],
+      "focused": [
+        false,
+        false
+      ],
+      "holders": [
+        0,
+        0
+      ],
+      "last": 0,
+      "gains": 7,
+      "losses": 7,
+      "cancels": 3,
+      "changed": [
+        true,
+        true,
+        false
+      ]
+    }
+  ]
+}

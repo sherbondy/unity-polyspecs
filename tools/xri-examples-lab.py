@@ -1,4 +1,4 @@
-"""Stage pinned XRI control and socket comparisons in the private SampleLab project."""
+"""Stage pinned XRI focus, control and socket comparisons in the private SampleLab project."""
 from argparse import ArgumentParser
 from component_lab import ROOT, stage
 
@@ -8,11 +8,12 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     lab = ROOT / ".work/SampleLab"
-    for name in ("Control", "Socket"):
-        stage(name+"Lab", name.lower()+"s.lock.json",
+    for name in ("Control", "Socket", "Focus"):
+        stem = name if name == "Focus" else name+"s"
+        stage(name+"Lab", stem.lower()+".lock.json",
               [name+"Rig.cs", name+"Readout.cs", "PolySpecs."+name+"Lab.asmdef"], args.check,
               [name+"Checks.cs", "PolySpecs."+name+"Tests.asmdef"])
-        files = [("Editor", "AgentScripts", name+"sTrials.cs"), ("Interop", "Inputs", name+"sTrace.js")]
+        files = [("Editor", "AgentScripts", stem+"Trials.cs"), ("Interop", "Inputs", stem+"Trace.js")]
         if name == "Socket":
             files.append(("Editor", "AgentScripts", "SocketFixture.cs"))
         for category, folder, filename in files:

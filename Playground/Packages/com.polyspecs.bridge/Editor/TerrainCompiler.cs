@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class SceneCompiler
+    {
+        // Keep one copy of every grid whether referenced from a field, a
+        // collider or a renderer. Unity stores normalized heights in 0..32766.
+        readonly Dictionary<TerrainData,int> heightIds=new Dictionary<TerrainData,int>();
+        readonly Dictionary<TerrainLayer,int> layerIds=new Dictionary<TerrainLayer,int>();
+        readonly List<(JObject shape,MeshCollider source,string path)> capturedColliders=
+            new List<(JObject,MeshCollider,string)>();
+        readonly JArray heights=new JArray(),splatLayers=new JArray();
+        readonly HashSet<int> countedTiles=new HashSet<int>();
+        void EnableCooking()
+        {
+            data["cooking"]=true;
+            if(data["collisionMeshes"]==null)data["collisionMeshes"]=new JArray();
+        }
+        void EnableTerrain()
+        {
+            assets.forward=true;
+            data["terrainData"]=heights;
+            data["terrainLayers"]=splatLayers;
+            if(data["mutableMeshes"]==null)data["mutableMeshes"]=editableMeshes;
+            EnableCooking();
+        }
+        void CaptureCollisionMeshes()
+        {
+            EnableCooking();
+            if(!scripts.ReadsColliderMeshes)return;
+            foreach(var entry in capturedColliders)if(entry.source&&entry.source.sharedMesh)
+                entry.shape["editable"]=EditableId(entry.source.sharedMesh,entry.path);
+        }
+        int TerrainLayerId(TerrainLayer layer)
+        {
+            if(!layer)return -1;
+            if(layerIds.TryGetValue(layer,out int number))return number;
+            number=splatLayers.Count;layerIds.Add(layer,number);
+            splatLayers.Add(new JObject{{"name",layer.name},{"tileSize",V(layer.tileSize)},{"tileOffset",V(layer.tileOffset)},
+                {"metallic",layer.metallic},{"smoothness",layer.smoothness},{"normalScale",layer.normalScale},
+                {"specular",V(layer.specular)}});
+            return number;
+        }
+        int TerrainId(TerrainData tile,string path)
+        {
+            if(!tile)return -1;
+            if(heightIds.TryGetValue(tile,out int old))return old;
+            EnableTerrain();
+            int id=heights.Count;
+            heightIds.Add(tile,id);
+            var n=tile.heightmapResolution;
+            int resolution=Math.Min(513,n),side=resolution-1,step=(n-1)/side;
+            int density=Math.Min(128,side);
+            var record=new JObject{{"name",tile.name},{"size",V(tile.size)},{"n",resolution},
+                {"density",density},{"trees",tile.treeInstanceCount},{"details",tile.detailResolution},
+                {"patch",tile.detailResolutionPerPatch},{"baseMap",tile.baseMapResolution}};
+            heights.Add(record);
+            if(n>density+1)report.Warn("PS187",path,
+                $"Terrain grid {n}×{n} exports {resolution}×{resolution} height samples. Rendering and collision use {density}×{density} cells. Split the terrain into tiles to retain smaller features.");
+            if(tile.treeInstanceCount>0||tile.detailPrototypes.Length>0)
+                report.Warn("PS188",path,"Terrain trees, detail layers and vegetation colliders are excluded. Bake required objects into the scene.");
+            var size=tile.size;
+            if(!(size.x>0&&size.y>0&&size.z>0&&float.IsFinite(size.sqrMagnitude)))
+                report.Error("PS189",path,"Terrain size must be positive and finite on every axis.");
+            var grid=new byte[resolution*resolution*2];
+            var holes=new byte[(side*side+7)/8];
+            int at=0;
+            for(int y=0;y<resolution;y++){
+                var values=tile.GetHeights(0,y*step,n,1);
+                for(int x=0;x<resolution;x++){
+                    int height=Mathf.Clamp(Mathf.RoundToInt(values[0,x*step]*32766),0,32766);
+                    grid[at++]=(byte)(height&255);grid[at++]=(byte)(height>>8);
+                }
+                if(y==side)continue;
+                var area=tile.GetHoles(0,y*step+step/2,n-1,1);
+                for(int x=0;x<side;x++)if(!area[0,x*step+step/2]){
+                    int bit=y*side+x;
+                    holes[bit>>3]|=(byte)(1<<(bit&7));
+                }
+            }
+            record["heights"]=Convert.ToBase64String(grid);
+            if(holes.Any(b=>b!=0))record["holes"]=Convert.ToBase64String(holes);
+            var layers=tile.terrainLayers;
+            int channels=Math.Min(layers.Length,8);
+            if(channels!=layers.Length)
+                report.Warn("PS190",path,"The albedo bake supports the first eight terrain layers. Combine additional layers before export.");
+            record["layers"]=new JArray(layers.Take(channels).Select(TerrainLayerId));
+            int alpha=channels==0?tile.alphamapResolution:Math.Min(256,tile.alphamapResolution);
+            record["alpha"]=alpha;
+            if(channels>0){
+                if(tile.alphamapResolution>alpha)report.Warn("PS190",path,"Terrain layer weights are sampled at 256×256. Use smaller tiles to preserve fine paths.");
+                var maps=new byte[alpha*alpha*channels];
+                int stride=tile.alphamapResolution/alpha;
+                for(int y=0;y<alpha;y++){
+                    var values=tile.GetAlphamaps(0,y*stride+stride/2,tile.alphamapResolution,1);
+                    for(int x=0;x<alpha;x++)for(int i=0;i<channels;i++){
+                        float v=values[0,x*stride+stride/2,i];
+                        maps[(y*alpha+x)*channels+i]=(byte)Mathf.Clamp(Mathf.RoundToInt(v*255),0,255);
+                    }
+                }
+                record["weights"]=Convert.ToBase64String(maps);
+                record["texture"]=assets.TerrainAlbedo(tile,layers,alpha,channels,maps);
+                if(layers.Any(t=>t&&(t.normalMapTexture||t.maskMapTexture||t.metallic!=0)))
+                    report.Warn("PS190",path,"Terrain layers are combined into one lit albedo. Normal, mask and metallic maps need material adaptation.");
+            }
+            report.assets["terrain/"+tile.name+"/"+id]=grid.Length+(record["holes"]==null?0:holes.Length)+alpha*alpha*channels;
+            return id;
+        }
+
+        void CaptureTerrainCollider(TerrainCollider surface,JObject shape,string path)
+        {
+            if(!Standalone){shape["empty"]=true;return;}
+            EnableTerrain();
+            shape["terrainId"]=TerrainId(surface.terrainData,path);
+            if(!surface.terrainData)shape["empty"]=true;
+            CheckTerrainPose(surface.transform,path);
+        }
+
+        readonly HashSet<Transform> reviewedTiles=new HashSet<Transform>();
+        void CheckTerrainPose(Transform target,string path)
+        {
+            if(!reviewedTiles.Add(target))return;
+            if(Quaternion.Angle(target.rotation,Quaternion.identity)>.001f||
+                (target.lossyScale-Vector3.one).sqrMagnitude>.000001f)
+                report.Warn("PS189",path,"Use an unrotated unit-scale Terrain transform. Set TerrainData.size to change its dimensions.");
+        }
+
+        void CaptureTerrain(Terrain surface,JObject node,string path)
+        {
+            if(node["parts"]!=null){
+                report.Error("PS189",path,"Put the Terrain and any Renderer on separate GameObjects.");
+                return;
+            }
+            assets.forward=true;
+            CheckTerrainPose(surface.transform,path);
+            var tile=surface.terrainData;
+            node["visible"]=surface.enabled&&surface.drawHeightmap&&tile;
+            if(!Standalone){
+                if(tile)node["parts"]=assets.TerrainSnapshot(tile);
+                return;
+            }
+            EnableTerrain();
+            var id=TerrainId(tile,path);
+            var item=new JObject{{"id",id},{"enabled",surface.enabled},{"drawHeightmap",surface.drawHeightmap},
+                {"drawTreesAndFoliage",surface.drawTreesAndFoliage},{"drawInstanced",surface.drawInstanced},
+                {"heightmapPixelError",surface.heightmapPixelError},{"heightmapMaximumLOD",surface.heightmapMaximumLOD},
+                {"basemapDistance",surface.basemapDistance},{"treeDistance",surface.treeDistance},
+                {"treeBillboardDistance",surface.treeBillboardDistance},{"treeCrossFadeLength",surface.treeCrossFadeLength},
+                {"treeMaximumFullLODCount",surface.treeMaximumFullLODCount},{"detailObjectDistance",surface.detailObjectDistance},
+                {"detailObjectDensity",surface.detailObjectDensity},{"allowAutoConnect",surface.allowAutoConnect},
+                {"groupingID",surface.groupingID},{"neighbors",new JArray(new[]{surface.leftNeighbor,surface.topNeighbor,
+                    surface.rightNeighbor,surface.bottomNeighbor}.Select(t=>t?Id(t.transform):0))}};
+            node["terrain"]=item;
+            if(tile){
+                var part=AssetCompiler.TerrainSurface();
+                if(heights[id]["texture"]!=null)part["texture"]=heights[id]["texture"].ToString();
+                node["parts"]=new JArray(part);
+                if(countedTiles.Add(id)){
+                    int density=heights[id]["density"].Value<int>(),step=(tile.heightmapResolution-1)/density,faces=0;
+                    for(int y=0;y<density;y++)for(int x=0;x<density;x++)
+                        if(!tile.IsHole(x*step+step/2,y*step+step/2))faces+=2;
+                    if(faces>0){report.meshes++;report.triangles+=faces;}
+                }
+            }
+            if(surface.materialTemplate&&surface.materialTemplate.shader&&
+                !surface.materialTemplate.shader.name.Contains("Terrain/Lit")&&
+                !surface.materialTemplate.shader.name.Contains("Terrain/Standard"))
+                report.Warn("PS190",path,"Terrain material reduced to its diffuse layers. Verify custom shader effects in Preview.");
+        }
+    }
+}

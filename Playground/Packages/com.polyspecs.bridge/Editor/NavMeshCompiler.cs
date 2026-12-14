@@ -15,10 +15,14 @@ namespace PolySpecs.Editor
         internal bool UsesNavMesh { get; private set; }
         internal bool BuildsNavMesh { get; private set; }
         internal bool CollectsNavMesh { get; private set; }
+        internal bool QueriesNavigation { get; private set; }
         internal void RequireNavMesh()=>UsesNavMesh=true;
         internal void NavMeshMethod(string type,string name)
         {
             RequireNavMesh();
+            if(type=="AI.NavMeshAgent"||type=="AI.NavMesh"&&
+                (name=="CalculatePath"||name=="SamplePosition"||name=="Raycast"||
+                 name=="FindClosestEdge"||name=="CalculateTriangulation"))QueriesNavigation=true;
             if(type=="AI.NavMeshBuilder"||type.EndsWith(".NavMeshSurface",StringComparison.Ordinal)&&
                 (name=="BuildNavMesh"||name=="UpdateNavMesh")){
                 if(name!="CollectSources"&&name!="Cancel")BuildsNavMesh=true;
@@ -40,7 +44,7 @@ namespace PolySpecs.Editor
         readonly List<NavMeshData> navAssets=new List<NavMeshData>();
         readonly Dictionary<NavMeshData,int> navAgentIds=new Dictionary<NavMeshData,int>();
         int navTriangleCount;
-        bool hasNavSurfaces;
+        bool hasNavSurfaces,hasNavAgents;
         readonly List<string> unbakedSurfaces=new List<string>();
 
         static T NavProperty<T>(Component c,string key,T fallback)
@@ -63,6 +67,7 @@ namespace PolySpecs.Editor
             if(!(c is Behaviour part))return false;
             var kind=TypeKey(c.GetType());
             if(c is NavMeshAgent agent){
+                hasNavAgents=true;
                 var costs=new JArray();
                 // Unity's edit-time component returns zero for every area.
                 // Agents inherit project costs when they enter the NavMesh.
@@ -281,7 +286,9 @@ namespace PolySpecs.Editor
                     catch(NotSupportedException ex){report.Error("PS176",path,ex.Message);}
                 }
             }
-            if(library.Count==0&&config["world"]==null&&!hasNavSurfaces&&!scripts.BuildsNavMesh&&!scripts.CollectsNavMesh)
+            // A source tag or a settings inspector can run without any walkable mesh.
+            if((hasNavAgents||scripts.QueriesNavigation)&&library.Count==0&&config["world"]==null&&
+                !hasNavSurfaces&&!scripts.BuildsNavMesh&&!scripts.CollectsNavMesh)
                 report.Warn("PS176",path,"No baked navigation data is available. Bake a NavMeshSurface or assign a NavMeshData asset.");
         }
     }

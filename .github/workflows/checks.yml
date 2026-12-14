@@ -69,7 +69,9 @@ jobs:
           test -f "$headers/node_api.h"
           python3 Playground/Packages/com.polyspecs.bridge/Native~/build-physics.py .work/ps-physics --targets host --jobs 3 --node-include "$headers"
           test -f .work/ps-physics/host/world_driver.node
+          python3 Playground/Packages/com.polyspecs.bridge/Native~/build-navigation.py .work/nav-sdk --targets host --jobs 3 --node-include "$headers"
+          test -f .work/nav-sdk/host/nav_driver.node
       - name: Replay the Unity physics captures
         run: |
           node tools/compare-native.mjs
-          node --test tests/native-physics.test.mjs
+          node --test tests/native-physics.test.mjs tests/terrain.test.mjs tests/mesh-cooking.test.mjs

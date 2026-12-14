@@ -725,3 +725,45 @@ describe('Instrument',{
     Launch:'Begin a trip when a valid press ends normally.',
     Reset:'Clear the route and return to the pad, including in midair.'
 });
+
+describe('Breakwater',{
+    shore:'The visible Terrain. Its per-session data is shared with the collision surface.',
+    seabed:'TerrainCollider on the shore object. Check it uses the same data after cloning.',
+    ship:'Boat root. Moves along the local X axis and turns around at the next port.',
+    lightHouse:'Rotating lantern at the top of the striped tower.',
+    foam:'Stern wake. It appears while cargo is under way.',
+    buoys:'Three markers positioned just above the higher of ground and sea.',
+    smoke:'Steam puffs that move and scale on independent phases of the same clock.',
+    raised:'Red markers for banks that leave less than 0.018 units of clearance.',
+    lanes:'Mint rings that mark clear soundings while the boat is in port.',
+    crates:'Cargo on the deck for the current trip.',
+    markers:'One filled lamp for each completed crossing.',
+    keys:'Three numbered keys, Hint, Sail and Reset in command order.',
+    prompt:'The radio strip above the keys. It shows the next instruction or hint.',
+    count:'The number of completed crossings out of three.',
+    sail:'The action label changes from Sail to Again when the manifest is complete.',
+    crossings:'Completed trips since Restart. Advances when the boat reaches port.',
+    turns:'Numbered switches released since Restart. Six flips complete a perfect run.',
+    selected:'Three low bits give the target heights, from the leftmost bank to the rightmost. One means raised.',
+    hint:'Zero-based index of the suggested bank key, or minus one when there is no suggestion.',
+    sailing:'True while a crossing is under way. Only Reset accepts a new selection then.',
+    won:'True after the third crossing. Reset and Again both start a new game.',
+    progress:'Fraction of the current crossing, from zero to one. Motion eases at both docks.',
+    Sea:'Waterline at −0.12 Unity units in the authored world.',
+    IsOpen:'True after the final height write when all soundings clear the keel and the boat can leave.'
+});
+describe('BreakwaterKey',{
+    harbor:'Controller that decides which keys can be pressed and handles a normal release.',
+    key:'Command index. The first three flip banks, followed by Hint, Sail and Reset.',
+    cap:'Moving face of the button. The collider remains fixed while the face animates.',
+    outline:'Gold ring on the bank. Preview uses the union of linked banks for both hands.',
+    ring:'Edge cue on the button itself. It responds to hover, pressure and hints.',
+    ready:'Bright face on the Sail key. It appears when a trip or a replay can begin.',
+    focusBar:'Amber bar under a key. It stays on while at least one group has focus.',
+    pressure:'Animated selection weight from zero to one. Drives cap travel toward the deck.',
+    hover:'Animated hover or hint weight. Lighting eases away after exit.',
+    gains:'Number of focus enters received, including additional groups on the same key.',
+    losses:'Number of focus exits received. Another group may still own focus.',
+    IsSelectableBy:'Applies the normal XRI filter and then checks whether this action is available during a crossing.',
+    ProcessInteractable:'Updates pressure, hover, cap travel and the ring during the Dynamic phase.'
+});

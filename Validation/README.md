@@ -4,9 +4,9 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record sixteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record seventeen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 61 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 62 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -20,6 +20,12 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
 | [Runtime dependencies](simulator/factory.json) | A body required by a script falls through a gate with one enter and exit and no Update on the disabled receiver | Box2D included without a Rigidbody2D token in the compiled program |
 | [PICO generator](simulator/workshop.json) | 12 surviving renderers, 4,116 matching indices and 8,400 geometry values within 0.0001 | Unmodified MeshGenerator in a private test scene. Excludes the PICO inspector, save function and complete app |
+| [Breakwater](simulator/kit-breakwater.json) | Check hint, focus, cancellation, simultaneous ray and poke, terrain clearance, mid-trip reset and three crossings | Installed packages, Unity Play Mode and Lens Studio Simulator |
+| [Focus](xri-focus.json) | 25 transitions × 28 readings. Two groups, callback ordering, a mesh and collider swap, single-owner handoff and manager cancellation | Pinned original XRI example, Unity Play Mode, four exported schedules and [Simulator](simulator/focus.json) |
+| [Channel](simulator/channel.json) | Use the C# snippet from the terrain guide unchanged. Compare two cuts, adjacent samples, center ray hits and the restored asset | Installed tarballs and Lens Studio Simulator |
+| [Highland](simulator/highland.json) | Height and hole edits, sampled albedo weights, neighbors, rescaling and collision | Unity grid and Lens Studio Simulator |
+| [Granite](simulator/granite.json) and [Ridge](simulator/ridge.json) | Sixteen collision mesh recooks, a convex clone, terrain edits, Recast navigation and native landings | Geometry queries and native tests in the desktop simulator |
+| [Summit](simulator/summit.json) | 750 mesh coordinates from ten strokes, display dimensions, wheel inputs and collection of scene sources | Two [pinned scripts](summit.lock.json) in a private Unity project and Lens Studio Simulator |
 | [Updraft](simulator/kit-updraft.json) | Two controls, one hand per instrument, then swap ray and finger. Cancel an active drag, reset during a flight and complete three deliveries. | Installed packages, Unity Play Mode and Lens Studio Simulator. |
 | [Control comparison](xri-controls.json) | [Six unchanged XRI examples](simulator/controls.json). 46 poses, 59 values per pose, maximum error below 0.00000012. | Focused scenes using the original scripts. |
 | [Socket comparison](xri-sockets.json) | [Grid and lock sockets](simulator/sockets.json). Ten transitions and 260 exact matches. | A two-by-two grid, one separate socket and six tiles. |
@@ -53,7 +59,7 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | 41 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
 | [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json), [Sky Dial](simulator/kit-sky.json), [Pocket Rail](simulator/kit-rail.json) and [Glowbrook](simulator/kit-brook.json) from three local tarballs in a separate project. Verified all nine signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all sixteen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Starter project](starter.json) | Clean extraction, all seventeen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -412,3 +418,20 @@ Open a private, clean Unity 6000.2.6f2 URP project at `.work/SampleLab` with the
 3. Run `SocketFixture.cs` once in Edit Mode to create the private key assets. Run `PolySpecs.Measurements.ControlChecks` and `PolySpecs.Measurements.SocketChecks` as Unity Play Mode tests. The two recordings supply the expected results to the exported comparisons. Run `ControlsTrials.cs`, `SocketsTrials.cs` and `TiersTrials.cs` in Edit Mode.
 4. Open each generated project in Lens Studio Simulator. Run [the acceptance client](../tools/accept.mjs) with the project path, label and expected checkpoint. Use `controls` with `2714 comparisons` and `sockets` with `260 comparisons`. Allow the final PASS message and the 60-frame marker to arrive. Use `node tools/compare-controls.mjs` to run the exported code on four schedules. The comparison verifies the package and script hashes against the corresponding Simulator records.
 5. To test the public example separately, run `PolySpecs.Checks.UpdraftChecks` in Playground Play Mode. The installed-package check in [ConsumerTrials](Editor/ConsumerTrials.cs) creates a fresh copy and applies the same [hand trace](Interop/UpdraftTrace.js) as the browser replay. Use the browser trace to inspect behavior. Use Unity and Lens Studio for the actual rendering checks.
+
+## Repeat the terrain and focus checks
+
+Use the same private SampleLab as the control tests. Keep the external projects and their compiled methods out of public fixtures.
+
+1. Stage the pinned sources with `python3 -B tools/terrain-lab.py` and `python3 -B tools/xri-examples-lab.py`. Repeat with `--check` for a read-only comparison. See [Summit](summit.lock.json) and [Focus](focus.lock.json) for the selected files.
+2. After import, run the `PolySpecs.Measurements.FocusChecks` Play Mode test. Its 25 rows contain both hand inputs and 28 readings. Run `FocusTrials.cs`, `HighlandTrials.cs`, `GraniteTrials.cs`, `RidgeTrials.cs` and `SummitTrials.cs` in Edit Mode through the Unity Pipeline. Require a signed, accepted build for each.
+3. Open the generated projects one at a time in Lens Studio. With the matching preview open, run the following command from the repository root. Replace `focus` with each lower-case name. Verify the PASS line and the 60-frame checkpoint. Keep Controls and Sockets recordings in the same project before regenerating all three comparison reports.
+
+```sh
+name=focus
+node tools/accept.mjs "$(cat ".work/SampleLab/Builds/latest-$name.txt")/Project" "$name" "PASS" "PASS" 80000
+node tools/compare-controls.mjs --write
+```
+
+4. Run `python3 -B tools/guide-lab.py` to extract the guide, then run [ChannelTrials](Editor/ChannelTrials.cs). The [probe](Runtime/GuideChannelProbe.cs) checks a stroke, a second stroke and component destruction. Run the same Simulator command with `name=channel`.
+5. Run `PolySpecs.Checks.BreakwaterChecks` in Playground Play Mode. Run [ConsumerTrials](Editor/ConsumerTrials.cs) in a project with the three installed tarballs. For the generated `kit-breakwater` project pass `"three crossings PASS"` as the required and final marker to `tools/accept.mjs`. The [trace](Interop/BreakwaterTrace.js) changes hand input and inspects geometry. It never writes the score.

@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.FocusTests",
+  "references": ["PolySpecs","PolySpecs.XR","PolySpecs.FocusLab","Unity.XR.Interaction.Toolkit"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

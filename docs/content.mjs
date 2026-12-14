@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'breakwater',type:'Breakwater',name:'Breakwater',area:'Interaction',accent:'#5ad6cd',
+        summary:'Move the banks, open the channel and carry three loads across a miniature harbor.',
+        focus:'Live heightmaps and XRI focus',unity:'breakwater-home.png',lens:'breakwater-lens.jpg',extra:'breakwater-pair.png',
+        intro:'Each numbered key moves a shoal and its neighbors. The boat checks the height under its keel at three points in the channel. A raised red buoy means the route is blocked.',
+        steps:['Aim at 1. Two gold rings mark the banks it will move. Release a pinch on 1, wait for Sail to turn mint and send the boat across.','For the return trip, touch 1 and 3. Take turns or use both hands. The center bank moves twice. Press Sail.','For the last load, flip all three keys. Use Hint to light the next move. The shortest solution takes six flips across all three loads.','Press Again. Try Reset during a voyage. Both the shoreline and the cargo should return to their starting positions.'],
+        experiment:'Release a key and move to another without pressing. The amber bar marks the last focused key. Each hand has a separate group. Select a different key with just one of them and watch which bar moves.',
+        code:'Awake clones TerrainData and assigns the same copy to Terrain and TerrainCollider. Sculpt writes one rectangular patch. Soundings reads SampleHeight before it lets the boat depart. BreakwaterKey commits a press on a normal XRI release.',
+        api:['Breakwater','BreakwaterKey','ArcadeBuilder'],related:'/terrain/',caption:'Unity Play Mode after the second delivery. The bars below 1 and 3 show where the two hands last pressed.'
+    },
+    {
         slug:'updraft',type:'Updraft',name:'Updraft',area:'Interaction',accent:'#fdaa65',
         summary:'Set the wind, trim the lift and pilot a balloon across three mountain outposts.',
         focus:'Custom XRI controls and mesh detail',unity:'updraft-home.png',lens:'updraft-lens.jpg',extra:'updraft-controls.png',
@@ -165,7 +175,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/terrain/','Terrain and collision'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/performance/','Profiling and LOD'],['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

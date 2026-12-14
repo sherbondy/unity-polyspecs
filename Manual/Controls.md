@@ -56,6 +56,36 @@ Build **Standalone game** from **Tools / PolySpecs / Build and Preview**. Open t
 
 In this scene, [SpecsInteractor](/api/specsinteractor/) uses its direct radius, poke radius and collider contact. This is a world collider test. For a Canvas button, use the [uGUI poke setup](UI.md) with the interactor’s **UI Interaction** option. See [XRI rig checks](Rig.md) before adding another hand provider to a scene that already has one.
 
+## Keep focus after release
+
+A hover tells you where a hand is pointing. Selection tells you which control it is holding. **Focus** records the last target chosen by an interaction group. This lets a user leave a key, look at the result and return without losing their place.
+
+[Play Breakwater](Terrain.md#play-breakwater). Press **1** and let go. Aim at **3** without pressing. The hover rim now follows **3**, while an amber bar stays under **1**. Press **3** with the same hand and the bar moves. For two independent choices, put each hand in its own [XRInteractionGroup](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/api/UnityEngine.XR.Interaction.Toolkit.Interactors.XRInteractionGroup.html). Breakwater also has a group for the simulated touch pointer.
+
+![Two independent groups after delivery two in Unity Play Mode. The amber bars are under keys 1 and 3.](../docs/public/images/breakwater-pair.png)
+
+1. In Unity, add **XR Interaction Group** for the hand. Set **Interaction Manager** to the one managing the target. Include the hand interactor in **Starting Group Members**.
+2. Choose a focus mode on the interactable. **None** skips automatic focus. **Single** transfers focus to the new group. **Multiple** lets groups share one target. Selection mode still controls whether both can hold the key.
+3. Change the visual in the focus callbacks. Call the base implementation so existing listeners still receive the event. A group can leave a shared target while another stays. Read [isFocused](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/api/UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.html#UnityEngine_XR_Interaction_Toolkit_Interactables_XRBaseInteractable_isFocused) before turning the bar off.
+
+```csharp
+protected override void OnFocusEntered(FocusEnterEventArgs args)
+{
+    base.OnFocusEntered(args);
+    focusBar.SetActive(true);
+}
+
+protected override void OnFocusExited(FocusExitEventArgs args)
+{
+    base.OnFocusExited(args);
+    focusBar.SetActive(isFocused);
+}
+```
+
+These overrides go inside an XRBaseInteractable subclass with a GameObject called `focusBar`. The [sample source](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/BreakwaterKey.cs) commits a move only on an uncancelled select exit. Focus can outlive that selection. Inspect `focusInteractable` on the group or `interactionGroupsFocusing` on the target. An empty selection can clear focus. Use `FocusCancel` to cancel one group or `CancelInteractableFocus` to clear a target.
+
+The [unchanged Unity focus example](/reports/xri-focus.json) ran through 25 transitions with 28 observations each. The [Simulator run](/reports/focus.json) matched all 700, including an action on focused objects, single-group takeover and cancellation. See [interactors](/bindings/unityengine-xr-interaction-toolkit-interactors/#type-xr-interaction-toolkit-interactors-xrinteractiongroup), [interactables](/bindings/unityengine-xr-interaction-toolkit-interactables/#type-xr-interaction-toolkit-interactables-ixrfocusinteractable) and [manager methods](/bindings/unityengine-xr-interaction-toolkit/#type-xr-interaction-toolkit-xrinteractionmanager) for the supported calls.
+
 ## Use a custom socket
 
 For a single drop point, use `XRSocketInteractor` and an attach Transform. For a grid, a custom socket can supply a different attachment per interactable. A lock can inspect a keychain during `CanHover` and `CanSelect`. Keep the grid and the lookup table on the socket. Releasing one object should free just that cell.

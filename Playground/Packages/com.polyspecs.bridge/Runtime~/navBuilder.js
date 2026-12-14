@@ -17,8 +17,9 @@ function polyNavBuilder(M,S,api){
     }
     function boxOf(source){
         const mat=source.transform;
-        const extent=source.sourceObject?.bounds?.extents||scale(source.size,.5);
-        const center=point(mat,source.sourceObject?.bounds?.center||v());
+        const bb=source.shape===1&&source.sourceObject?S.terrain.bounds(source.sourceObject):source.sourceObject?.bounds;
+        const extent=bb?.extents||scale(source.size,.5);
+        const center=point(mat,bb?.center||v());
         const dimension=i=>2*(Math.abs(mat['m'+i+'0'])*extent.x+Math.abs(mat['m'+i+'1'])*extent.y+Math.abs(mat['m'+i+'2'])*extent.z);
         return bounds(center,v(dimension(0),dimension(1),dimension(2)));
     }
@@ -39,7 +40,8 @@ function polyNavBuilder(M,S,api){
     function collider(n,shape,w,zone,generate){
         const c=shape.component;
         if(shape.kind==='MeshCollider'){
-            const model=shape.navMeshSource!=null?S.meshes.load(shape.navMeshSource):filterMesh(n);
+            const model=shape.mesh!==undefined?shape.mesh:
+                shape.navMeshSource!=null?S.meshes.load(shape.navMeshSource):filterMesh(n);
             if(!model)return null;
             return source(0,v(),trs(w.p,w.q,w.s),c,model,zone,generate);
         }
@@ -84,13 +86,17 @@ function polyNavBuilder(M,S,api){
             }
             if(ignore||!include)continue;
             const w=S.world(n);
+            // Both Unity collection modes contribute the enabled Terrain,
+            // independent of the heightmap visibility and collider switches.
+            if(n.terrain?.$enabled&&n.terrain.data)
+                push(source(1,v(),trs(w.p,w.q,w.s),n.terrain,n.terrain.data,zone,generate));
             if(mode===0){
                 const renderer=n.components.MeshRenderer;
                 if(!renderer||!n.visible)continue;
                 const mesh=filterMesh(n);
                 if(mesh)push(source(0,v(),trs(w.p,w.q,w.s),renderer,mesh,zone,generate));
             }else for(const item of n.shapes||[]){
-                if(item.d2||item.trigger||!item.enabled||item.panelCollider)continue;
+                if(item.d2||item.trigger||!item.enabled||item.panelCollider||item.kind==='TerrainCollider'||item.empty)continue;
                 push(collider(n,item,w,zone,generate));
             }
         }
@@ -120,9 +126,11 @@ function polyNavBuilder(M,S,api){
                 tris.push(id,x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);
             }
             function quad(a,b,c,d){triangle(a,b,c);triangle(a,c,d)}
-            if(src.shape===0){
-                const mesh=src.sourceObject;
-                if(!mesh||mesh.$dead)continue;
+            if(src.shape===0||src.shape===1){
+                const raw=src.sourceObject;
+                if(!raw||raw.$dead)continue;
+                if(src.shape===1&&raw.$type!=='TerrainData')fail('expected TerrainData');
+                const mesh=src.shape===1?S.terrain.surface(raw):raw;
                 if(mesh.$type!=='Mesh')fail('expected a Mesh source');
                 const points=mesh.vertices.map(local),indices=S.meshes.call('Mesh','get_triangles',mesh,[]);
                 for(let i=0;i<indices.length;i+=3)triangle(points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
@@ -146,7 +154,7 @@ function polyNavBuilder(M,S,api){
                     if(last)for(let j=0;j<16;j++)quad(last[j],row[j],row[(j+1)%16],last[(j+1)%16]);
                     last=row;
                 }
-            }else fail('bake a Terrain into a mesh before runtime collection');
+            }else fail('unsupported source shape');
         }
         const cs=settings.overrideVoxelSize?settings.voxelSize:settings.agentRadius/3;
         const tile=settings.overrideTileSize?settings.tileSize:256;
@@ -252,7 +260,8 @@ function polyNavBuilder(M,S,api){
             for(const source of sources){
                 // Encapsulate the original eight corners once. Expanding a
                 // world AABB twice inflates the bake on a rotated surface.
-                const b=source.sourceObject?.bounds||bounds(v(),source.size);
+                const b=source.shape===1&&source.sourceObject?S.terrain.bounds(source.sourceObject):
+                    source.sourceObject?.bounds||bounds(v(),source.size);
                 for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){
                     const p=rotate(inverse,sub(point(source.transform,v(x,y,z)),w.p));
                     for(const k of ['x','y','z']){min[k]=Math.min(min[k],p[k]);max[k]=Math.max(max[k],p[k])}

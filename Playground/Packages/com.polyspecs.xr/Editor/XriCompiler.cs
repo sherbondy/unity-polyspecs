@@ -60,10 +60,12 @@ namespace PolySpecs.XR.Editor
             }
             var value=new JObject{
                 {"type",TypeKey(x.GetType())},{"enabled",x.enabled},{"grab",grab},{"layers",x.interactionLayers.value},
-                {"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
+                {"focus",(int)x.focusMode},{"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
                 {"events",Signals(scene,path,x,("hoverEntered",x.hoverEntered),("hoverExited",x.hoverExited),("selectEntered",x.selectEntered),
                     ("selectExited",x.selectExited),("firstHoverEntered",x.firstHoverEntered),("lastHoverExited",x.lastHoverExited),
-                    ("firstSelectEntered",x.firstSelectEntered),("lastSelectExited",x.lastSelectExited),("activated",x.activated),("deactivated",x.deactivated))}
+                    ("firstSelectEntered",x.firstSelectEntered),("lastSelectExited",x.lastSelectExited),
+                    ("firstFocusEntered",x.firstFocusEntered),("lastFocusExited",x.lastFocusExited),
+                    ("focusEntered",x.focusEntered),("focusExited",x.focusExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
             value["allowGazeInteraction"]=x.allowGazeInteraction;
             value["allowGazeSelect"]=x.allowGazeSelect;
@@ -86,7 +88,8 @@ namespace PolySpecs.XR.Editor
                     value["custom"]=true;
                     scene.CaptureScript(x,boundary,node,path,"ProcessInteractable","IsHoverableBy","IsSelectableBy",
                         "GetAttachTransform","OnHoverEntering","OnHoverEntered","OnHoverExiting","OnHoverExited",
-                        "OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited","OnActivated","OnDeactivated");
+                        "OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited",
+                        "OnFocusEntering","OnFocusEntered","OnFocusExiting","OnFocusExited","OnActivated","OnDeactivated");
                 }
             }
             if(x is ClimbInteractable climb)CaptureClimb(climb,value,scene,path);

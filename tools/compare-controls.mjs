@@ -11,7 +11,7 @@ const root=resolve('.work/SampleLab/Builds');
 const read=file=>readFileSync(file,'utf8');
 const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const schedules=[[30],[60],[90],[90,24,80,15,72]];
-for(const [kind,length,fields] of [['Controls',46,59],['Sockets',10,26]]){
+for(const [kind,length,fields] of [['Controls',46,59],['Sockets',10,26],['Focus',25,28]]){
     const slug=kind.toLowerCase();
     const dir=read(resolve(root,'latest-'+slug+'.txt')).trim();
     assert.equal(resolve(dir,'..'),root);
@@ -49,6 +49,11 @@ for(const [kind,length,fields] of [['Controls',46,59],['Sockets',10,26]]){
             hovered:values.filter((v,i)=>i>=11&&(i-11)%8===0).map(Boolean),
             selected:values.filter((v,i)=>i>=12&&(i-12)%8===0).map(Boolean)
         }));
+    }else if(kind==='Focus'){
+        report.snapshots=reference.map(({left,right,action,values})=>({left,right,action,
+            groups:values.slice(0,2),focused:values.slice(2,4).map(Boolean),holders:values.slice(4,6),
+            last:values[8],gains:values[11],losses:values[12],cancels:values[13],
+            changed:values.slice(25,28).map(Boolean)}));
     }else{
         report.snapshots=reference.map(({values})=>({grid:values[0],single:values[1],
             selected:values.filter((v,i)=>i>=2&&(i-2)%4===0).map(Boolean)}));
