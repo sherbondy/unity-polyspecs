@@ -1,5 +1,6 @@
 import {guideGroups,guideList,samples} from './content.mjs';
 import {apiGroups,apiPath} from './reference.mjs';
+import {bindingNav,directories} from './binding-tree.mjs';
 
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const mark=`<svg class="brand-mark" viewBox="0 0 36 38" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -36,15 +37,22 @@ export const pill=(path,label,kind='')=>`<a href="${path}" class="btn ${kind}">$
 export const resultsFilter=(placeholder,facets=[])=>`<div class="filterbar">${icon('search')}<input type="search" data-filter placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"><output data-count aria-live="polite"></output></div>${facets.length?`<div class="facets" aria-label="Filter by subject">${['All',...facets].map((x,i)=>`<button type="button" aria-pressed="${i===0}" data-facet="${x}">${x}</button>`).join('')}</div>`:''}<p class="empty" data-empty hidden>No matches. Try a shorter term or clear your filters.</p>`;
 export const figure=(file,caption)=>`<figure><button type="button" data-zoom aria-label="Enlarge image · ${esc(caption)}"><img loading="lazy" decoding="async" alt="${esc(caption)}" src="/images/${file}"><span>${icon('expand')}</span></button><figcaption>${esc(caption)}</figcaption></figure>`;
 function navigation(path){
-    const isApi=path.startsWith('/api/');
+    const isApi=path.startsWith('/api/'),isBinding=path.startsWith('/bindings/');
     const areas=isApi?apiGroups.map(([label,types])=>[label,types.map(t=>[apiPath(t.name),t.name])]):guideGroups;
     const section=([name,items])=>`<section><h3>${name}</h3>${items.map(i=>navlink(i,path)).join('')}</section>`;
+    if(isBinding){
+        const current=bindingNav(path);
+        const links=[['Reference',[['/bindings/','All namespaces'],['/usage/','API usage explorer'],['/api/','PolySpecs C# API'],['/support/','Compatibility']]]];
+        if(current.length)links.push(current);
+        links.push(['Browse bindings',directories]);
+        return `<nav class="topics" aria-label="Unity bindings">${links.map(section).join('')}</nav>`;
+    }
     const before=isApi?section(['Reference',[['/api/','All types'],['/bindings/','Unity bindings'],['/diagnostics/','Diagnostics']]]):'';
     const more=path.startsWith('/samples/')?section(['Sample projects',samples.map(s=>[samplePath(s),s.name])]):'';
     return `<nav class="topics${isApi?' code-nav':''}" aria-label="${isApi?'API reference':'Documentation'}">${before}${more}${areas.map(section).join('')}</nav>`;
 }
 function header(path){
-    const top=path.startsWith('/api/')||path==='/bindings/'?'/api/':path.startsWith('/samples/')?'/samples/':path==='/support/'?path:path==='/'?path:'/start/';
+    const top=path.startsWith('/api/')||path.startsWith('/bindings/')?'/api/':path.startsWith('/samples/')?'/samples/':path==='/support/'?path:path==='/'?path:'/start/';
     return `<header class="mast"><div class="mast-inner">${brand}<nav class="top-nav" aria-label="Main">${topLinks.map(l=>navlink(l,top)).join('')}</nav>
     <div class="user-nav"><button data-search aria-label="Search documentation">${icon('search')}<span>Search docs</span><kbd>⌘ K</kbd></button>
     <button data-theme class="iconbtn" aria-label="Switch theme">${icon('sun')}${icon('moon')}</button>
@@ -92,10 +100,10 @@ export function home(version,block){
     <div class="actions">${pill('/api/specshands/','SpecsHands API','primary')}<a href="/support/">Check compatibility</a></div></div>${block}</section></main>`;
 }
 function content(path,category,body,toc,wide){
-    const siblings=path.startsWith('/samples/')&&path!='/samples/'?samples.map(s=>[samplePath(s),s.name]):path.startsWith('/api/')&&path!='/api/'?apiGroups.flatMap(([,ts])=>ts.map(t=>[apiPath(t.name),t.name])):guideList;
+    const siblings=path.startsWith('/bindings/')?(bindingNav(path)[1]||[]):path.startsWith('/samples/')&&path!='/samples/'?samples.map(s=>[samplePath(s),s.name]):path.startsWith('/api/')&&path!='/api/'?apiGroups.flatMap(([,ts])=>ts.map(t=>[apiPath(t.name),t.name])):guideList;
     const at=siblings.findIndex(i=>i[0]===path);
     const turn=(item,dir)=>item?`<a href="${item[0]}"><small>${dir}</small>${esc(item[1])}</a>`:'<span></span>';
-    const trail=path.startsWith('/api/')?['/api/','API reference']:path.startsWith('/samples/')?['/samples/','Samples']:['/start/','Docs'];
+    const trail=path.startsWith('/bindings/')?['/bindings/','Unity bindings']:path.startsWith('/api/')?['/api/','API reference']:path.startsWith('/samples/')?['/samples/','Samples']:['/start/','Docs'];
     return `<div class="manual${wide?' wide':''}"><aside class="rail">${navigation(path)}</aside>
         <main id="main"><div class="meta"><a href="${trail[0]}">${trail[1]}</a><span>/</span>${esc(category)}
         <button data-permalink class="iconbtn" title="Copy page link" aria-label="Copy page link">${icon('copy')}</button></div>

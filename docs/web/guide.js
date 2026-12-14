@@ -1,3 +1,4 @@
+import './bindings.js';
 import './panel.js';
 import './lighting.js';
 import './rays.js';

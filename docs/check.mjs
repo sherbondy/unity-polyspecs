@@ -4,7 +4,10 @@ import {readFileSync,readdirSync,statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {catalog,apiPath,diagnosticIds} from './reference.mjs';
+import {catalog,apiPath,diagnosticIds,bindings,hooks} from './reference.mjs';
+import {tree,namespaces} from './binding-tree.mjs';
+import {bindingPath,reference} from './bindings.mjs';
+import {memberName} from './symbols.mjs';
 import {samples} from './content.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -28,7 +31,7 @@ function enumerate(relative=''){
         assert(!/(?:\/Users\/|\.mcp\.json|trycloudflare\.com|-----BEGIN [A-Z ]*PRIVATE KEY|POLYSPECS_(?:KEY|LAN_KEY)=[a-z0-9]{12,})/i.test(data),'unexpected local data in '+url);
         if(!url.endsWith('.html'))continue;
         const path=url.replace(/index\.html$/,'');
-        assert.equal((data.match(/<h1>/g)||[]).length,1,path);
+        assert.equal((data.match(/<h1(?:\s[^>]*)?>/g)||[]).length,1,path);
         assert.match(data,/<title>.+?<\/title>/);
         assert(!data.includes('[object Object]')&&!data.includes('href="undefined"'),path);
         assert(!/<a [^>]*>(?:(?!<\/a>)[\s\S])*?<a [^>]*>/i.test(data),'nested link '+path);
@@ -239,7 +242,62 @@ assert.equal(usage.format,1);assert.equal(usage.samples.length,41);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.files,0),4222);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.errors,0),1808);
 assert.equal(usage.members.length,3536);
-for(const [,slug] of json('/reports/catalog.json'))assert(routes.get('/bindings/').has(slug),slug);
+// Every compiler key must be reachable by its original bookmark, by namespace,
+// by site search and via the usage explorer's member-level links.
+const listing=json('/reports/catalog.json'),indexPage=get('bindings/index.html');
+assert.equal(listing.length,Object.keys(bindings).length);
+const published=new Map();
+for(const {nodes,id} of tree){
+    assert(routes.get('/bindings/').has('group-'+id));
+    for(const {name,path,types} of nodes){
+        assert(indexPage.includes('href="'+path+'"'),name);
+        const html=get(path.slice(1)+'index.html');
+        for(const {key} of types){
+            assert(!published.has(key),key);
+            published.set(key,html);
+        }
+    }
+}
+assert.equal(published.size,Object.keys(bindings).length);
+assert.equal(new Set(namespaces.map(n=>n.path)).size,namespaces.length);
+const urls=new Set(search.map(row=>row[2]));
+const undocumented=new Set(['XR.Hands.Analytics.XRHandAnalyticsData','XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility\x601']);
+for(const [key,slug,methods] of listing){
+    const target=bindingPath(key),html=published.get(key);
+    assert.equal(methods,bindings[key]);
+    assert(indexPage.includes('id="'+slug+'" href="'+target+'"'),key);
+    assert(urls.has(target),target);
+    const [route,id]=target.split('#');
+    const ids=routes.get(route);
+    assert(ids.has(slug)&&id===slug);
+    const memberList=methods.split(' ');
+    const body=html.split('data-type="'+key+'">')[1]?.split('</section>')[0];
+    assert(body,key);
+    const raw=[...body.matchAll(/data-calls="([^"]+)"/g)].flatMap(m=>m[1].split(' '));
+    assert.deepEqual(raw.sort(),memberList.sort(),key);
+    const ref=reference(key);
+    if(!ref)assert(undocumented.has(key),'Missing official type link for '+key);
+    else assert(body.includes('href="'+ref[1]+'"'),key);
+    for(const method of memberList){
+        const name=memberName(method);
+        assert(ids.has(slug+'--'+name),key+'.'+name);
+        const dest=reference(key,name);
+        if(dest)assert(body.includes('href="'+dest[1]+'"'),key+'.'+name);
+    }
+}
+for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
+for(const [type,name,end] of [
+    ['Transform','position','/Transform-position.html'],['Object','Instantiate','/Object.Instantiate.html'],
+    ['SceneManagement.SceneManager','LoadScene','/SceneManagement.SceneManager.LoadScene.html'],
+    ['ParticleSystem+MainModule','duration','/ParticleSystem.MainModule-duration.html'],
+    ['UI.Button','onClick','#UnityEngine_UI_Button_onClick'],
+    ['XR.Interaction.Toolkit.Interactors.XRPokeInteractor','enableUIInteraction','#UnityEngine_XR_Interaction_Toolkit_Interactors_XRPokeInteractor_enableUIInteraction'],
+    ['System.Collections.Generic.List\x601',undefined,'/system.collections.generic.list-1?view=netstandard-2.1']
+])assert(reference(type,name)?.[1].endsWith(end),type+'.'+name);
+for(const [path,url] of links)if(path.startsWith('/bindings/')&&url.startsWith('https:')){
+    const dest=new URL(url);
+    assert(['docs.unity3d.com','learn.microsoft.com','github.com','developers.snap.com'].includes(dest.hostname),url);
+}
 assert.equal(delta.unnecessaryRestarts,0);
 const board=json('/reports/board.json');
 assert.equal(board.rates.length,5);

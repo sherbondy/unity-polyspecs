@@ -1,0 +1,177 @@
+import {readFileSync} from 'node:fs';
+import {apiPath,catalog,bindings,hooks} from './reference.mjs';
+import {esc,icon} from './design.mjs';
+import {format,keySlug,copyText} from './render.mjs';
+import {namespace,namespacePath,memberName,memberLabel,typeLabel} from './symbols.mjs';
+import {tree,namespaces} from './binding-tree.mjs';
+
+const refs=JSON.parse(readFileSync('docs/unity-links.json','utf8'));
+const core='https://docs.unity3d.com/'+refs.version+'/Documentation/ScriptReference/';
+const vendors={xri:'XRI',xri26:'XRI',input:'Input System',hands:'XR Hands',ugui:'uGUI',
+    urp:'URP',anim:'2D Animation',coreutils:'XR Core Utilities',cine:'Cinemachine',math:'Mathematics',vfx:'Visual Effect Graph'};
+const words=(n,unit)=>format(n)+' '+unit+(n===1?'':'s');
+const api=new Map(catalog.types.map(t=>[t.ns+'.'+t.name,t]));
+export const bindingPath=key=>namespacePath(namespace(key))+'#'+keySlug(key);
+const count=Object.keys(bindings).length;
+const total=namespaces.reduce((s,n)=>s+n.count,0);
+
+// URLs are constructed only from the selected official index entries. No fallback
+// to an invented member page when Unity documents a type but omits a member.
+export function reference(key,name){
+    if(key.startsWith('PolySpecs.')){
+        const t=api.get(key);
+        if(!t)return;
+        const member=name&&t.members.find(m=>m.mapped.some(call=>memberName(call)===name));
+        if(name&&!member)return;
+        return ['PolySpecs',apiPath(t.name)+(member?'#'+member.id:'')];
+    }
+    if(key.startsWith('System.')){
+        if(name)return;
+        return ['.NET','https://learn.microsoft.com/en-us/dotnet/api/'+key.toLowerCase().replaceAll('+','.').replaceAll('\x60','-')+'?view=netstandard-2.1'];
+    }
+    const info=refs.types[key];
+    if(!info)return;
+    const [id,stem,links]=info;
+    if(name&&!Object.hasOwn(links,name))return;
+    const suffix=name?links[name]:'';
+    if(id==='core')return ['Unity '+refs.version,core+stem+suffix+'.html'];
+    const pkg=refs.packages[id],base='https://docs.unity3d.com/Packages/'+pkg+'/api/'+stem;
+    const url=suffix.startsWith('.')?base+suffix+'.html':base+'.html'+(suffix?'#'+stem.replace(/\W/g,'_')+'_'+suffix:'');
+    return [vendors[id]+' '+pkg.split('@')[1],url];
+}
+
+function browser(all){
+    const title=all?'Search all namespaces, types and members':'Filter types and members';
+    return `<div class="bindings-controls" data-browser="${all?'all':'local'}" hidden>
+    <div class="filterbar">${icon('search')}<input type="search" aria-label="${title}" placeholder="${all?'Search all bindings':title}" autocomplete="off" spellcheck="false" data-binding-search><output aria-live="polite"></output></div>
+    ${all?'':`<div class="bindings-options"><label><input type="checkbox" data-il> Compiler names</label>
+    <button type="button" data-disclose>Expand all</button></div>`}
+    <p class="empty" data-no-results hidden>No matching bindings. Try another name or <button type="button" data-clear>clear the search</button>.</p></div>`;
+}
+
+function textBreak(name){
+    return esc(name).replaceAll('.','.<wbr>');
+}
+function familyView({id,title,icon:glyph,caption,nodes}){
+    const n=nodes.reduce((s,item)=>s+item.types.length,0);
+    const prefix=id==='xri'?'UnityEngine.XR.Interaction.Toolkit.':'';
+    const compact=name=>prefix&&name.startsWith(prefix)?'· '+name.slice(prefix.length):name;
+    return `<details class="ns-family" id="group-${id}"${id==='engine'?' open':''}><summary>${icon(glyph)}
+        <span><b>${title}</b><small>${caption}</small></span>
+        <small>${words(n,'type')}</small></summary>
+        <div class="ns-list">${nodes.map(({name,path,types})=>`<a href="${path}" aria-label="${esc(name)}" title="${esc(name)}"><span>${textBreak(compact(name))}</span><small>${words(types.length,'type')}</small></a>`).join('')}</div></details>`;
+}
+
+function overview(page,index){
+    const title='Standalone Unity bindings';
+    const summary=`Browse ${format(count)} types and ${format(total)} compiler names across ${namespaces.length} namespaces. Follow a type or member to its API reference.`;
+    const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors'];
+    const messages=hooks.map(name=>{
+        const target=reference('MonoBehaviour',name);
+        index(name,'Unity messages','/bindings/#message-'+name);
+        return `<span id="message-${name}">${target?`<a href="${target[1]}">${name}</a>`:name}</span>`;
+    }).join('');
+    // Earlier releases linked to /bindings/#type-… from reports and bookmarks.
+    // Keep a real link usable via :target even when JavaScript is disabled.
+    const previous=Object.keys(bindings).map(key=>`<a class="old-binding" id="${keySlug(key)}" href="${bindingPath(key)}">Open ${esc(typeLabel(key))}</a>`).join('');
+    page('/bindings/',title,summary,'Reference',`<h1>${title}</h1><p>${summary}</p>${previous}
+        ${browser(true)}
+        <div data-binding-hits hidden></div>
+        <div data-directory>
+        <div class="ns-jumps">${jumps.map((n,i)=>`<a href="${namespacePath(n)}">${['UnityEngine','uGUI','XR Hands','XRI interactors'][i]}</a>`).join('')}</div>
+        <h2>Namespaces</h2>
+        <div class="ns-groups">${tree.map(familyView).join('')}</div>
+        <h2>Unity messages</h2>
+        <p>The bridge calls these methods on translated behaviours. Follow a name to Unity’s event documentation. PolySpecs adds <code>OnLensTap</code> and <a href="/interop/"><code>OnLensMessage</code></a>.</p>
+        <div class="hook-links">${messages}</div>
+        <h2>Reading the reference</h2>
+        <p>A listed name means the standalone compiler recognizes the call. Check overloads with <strong>Analyze</strong> and test behavior in the Simulator. See <a href="/support/">compatibility</a> for limits and the <a href="/usage/">API usage explorer</a> for calls found in real projects.</p>
+        <p>Read and write access count separately. Choose <strong>Compiler names</strong> in a namespace to see the exact entries, such as <code>get_position</code> and <code>set_position</code>. Methods in your own translated scripts follow a separate path.</p>
+        <p>Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older XRI references carry the package version that still documents the type.</p></div>`);
+}
+
+function memberRow(key,id,name,keys){
+    const target=reference(key,name);
+    const label=esc(memberLabel(key,name));
+    const access=keys.map(k=>({get:'read',set:'write',add:'add',remove:'remove'})[k.split('_')[0]]).filter(Boolean);
+    const text=`<span class="call-label">${label}</span><span class="il-names">${keys.map(esc).join(' · ')}</span>`;
+    const link=target?`<a href="${target[1]}" title="${esc(typeLabel(key)+'.'+memberLabel(key,name))} · ${target[0]}">${text}</a>`:`<span>${text}</span>`;
+    return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}">${link}${access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
+}
+function typeView({key,label,members},index){
+    const id=keySlug(key),path=bindingPath(key);
+    index(namespace(key)+'.'+label,'Standalone binding',path,key+' '+members.join(' ').replaceAll('_',' '));
+    const byName=new Map();
+    for(const k of members){
+        const name=memberName(k);
+        if(!byName.has(name))byName.set(name,[]);
+        byName.get(name).push(k);
+    }
+    const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
+    const ref=reference(key);
+    const hint=key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
+        refs.types[key]?.[0]==='xri26'?'These legacy APIs are documented in XRI 2.6.':
+        !ref?'This binding has no separate public API page in the current indexes.':'';
+    const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
+    return `<section class="bound-type" id="${id}" data-type="${esc(key)}">
+        <details><summary><span>${esc(label)}</span><small>${words(byName.size,'member')}</small></summary>
+        <div class="type-body"><div class="type-handle">${link}<a href="#${id}"># Type link</a>${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
+        ${hint?`<p>${hint}</p>`:''}${ordered.map(([name,keys])=>memberRow(key,id,name,keys)).join('')}</div></details>${link}</section>`;
+}
+
+// Give long lists a second level. Keep every type in its real namespace and
+// preserve the same permalink when a topic or category changes.
+const topics={
+    UnityEngine:[
+        ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|Debug|LayerMask|ISubsystem|SubsystemManager)$/],
+        ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
+        ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
+        ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|TextMesh)/],
+        ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|Audio)/],
+        ['Particles',/^Particle/],
+        ['Joints and effectors',/Joint|Effector|ConstantForce/],
+        ['2D physics',/2D/],
+        ['3D physics',/Collider|Collision|Physics|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
+        ['Cameras and rendering',/./]
+    ],
+    'UnityEngine.UIElements':[
+        ['Controls and fields',/Field|Button|Label|Image|Scroll|Slider|Toggle|TextElement/],
+        ['Style and layout',/Style|Translate|^Scale|^Length|Background|Transform/],
+        ['Events and scheduling',/Event|Notify|Clickable|Schedul/],
+        ['Panels and visual trees',/./]
+    ],
+    'UnityEngine.UI':[
+        ['Controls',/Button|Dropdown|InputField|Toggle|Selectable|Slider|Scrollbar|Navigation/],
+        ['Layout',/Layout|Fitter|ScrollRect/],
+        ['Graphics and state',/./]
+    ],
+    System:[
+        ['Delegates',/Action|Delegate|Comparison|Converter|Func|Predicate/],
+        ['Exceptions',/Exception/],
+        ['Numbers and values',/Math|ValueTuple|Int|TimeSpan|Nullable|Double|Single|Boolean/],
+        ['Types and text',/./]
+    ]
+};
+function sections(name,types,index){
+    const parts=topics[name];
+    if(!parts)return '<section data-initial><h2>Types</h2>'+types.map(t=>typeView(t,index)).join('')+'</section>';
+    const buckets=parts.map(()=>[]);
+    for(const type of types)buckets[parts.findIndex(([,test])=>test.test(type.label))].push(type);
+    return buckets.map((rows,i)=>rows.length?'<details data-initial class="ns-topic"><summary><h2>'+parts[i][0]+'</h2><small>'+words(rows.length,'type')+'</small></summary>'+
+        rows.map(t=>typeView(t,index)).join('')+'</details>':'').join('');
+}
+export function bindingPages(page,index){
+    overview(page,index);
+    for(const {id,title,nodes} of tree)for(const {name,path,types,count} of nodes){
+        const prefix=name.slice(0,name.lastIndexOf('.')+1);
+        const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
+        const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
+        const warning=title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
+            'Open a type to inspect its calls. Check overloads with Analyze and review <a href="/support/">runtime limits</a>.';
+        const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}</p>
+        <p class="ns-tip">${warning}</p>${browser(false)}
+        <div class="ns-types">${sections(name,types,index)}</div>
+        <div class="ns-foot"><a href="/bindings/#group-${id}">Browse ${title}</a><a href="/bindings/#reading-the-reference">Reading the reference</a></div>`;
+        page(path,name,summary,title,body);
+    }
+}

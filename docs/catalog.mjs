@@ -1,8 +1,9 @@
-import {apiGroups,apiPath,bindings,catalog,hooks,diagnosticIds} from './reference.mjs';
+import {bindingPages,bindingPath} from './bindings.mjs';
+import {apiGroups,apiPath,catalog,diagnosticIds} from './reference.mjs';
 import {samples} from './content.mjs';
 import {fixes} from './diagnostics.mjs';
 import {esc,icon,figure,samplePath,sampleTile,resultsFilter,pill} from './design.mjs';
-import {copyText,table,keySlug,code,format,bytes} from './render.mjs';
+import {copyText,table,code,format,bytes} from './render.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -80,8 +81,6 @@ const usage=n=>cross.find(([names])=>names.includes(n))?.slice(1)||['/hands/','S
 const heading=(title,summary)=>`<h1>${esc(title)}</h1><p>${esc(summary)}</p>`;
 const members=catalog.types.reduce((sum,t)=>sum+t.members.length,0);
 const inlineList=list=>`<div class="related">${list.map(([path,label])=>`<a href="${path}">${esc(label)}</a>`).join('')}</div>`;
-const byTitle=(a,b)=>a[0].localeCompare(b[0]);
-const groups=Object.entries(bindings).sort(byTitle);
 const typeLabel=t=>t.example?'Sample':t.editor?'Editor':t.assembly.includes('.XR')?'XR':'Runtime';
 
 export function catalogPages(page,index,kit){
@@ -110,7 +109,7 @@ export function catalogPages(page,index,kit){
             kinds.get(key).push(m);
         }
         if(!members.length)body+='<p>This component has no additional public members. Configure it on its GameObject in the Inspector.</p>';
-        if(t.keys.length)body+=`<p>“Bound” marks an entry by name in the <a href="/bindings/#${keySlug(t.ns+'.'+t.name)}">standalone call list</a>. Check overloads with Analyze. Serialized fields and translated script methods can also work without a named binding.</p>`;
+        if(t.keys.length)body+=`<p>“Bound” marks an entry by name in the <a href="${bindingPath(t.ns+'.'+t.name)}">standalone call list</a>. Check overloads with Analyze. Serialized fields and translated script methods can also work without a named binding.</p>`;
         if(members.length>=10)body+=resultsFilter('Filter '+t.name+' members');
         for(const [name,list] of kinds){
             body+=`<section data-group><h2>${esc(name)}</h2>${list.map(m=>{
@@ -127,17 +126,7 @@ export function catalogPages(page,index,kit){
         body+='<h2>See also</h2>'+inlineList(refs);
         page(link,t.name,t.description,family,body);
     }
-    const support='Standalone Unity bindings';
-    const intent='Search the method and accessor names recognized by the standalone compiler. A name can have unsupported overloads or different runtime behavior. Analyze your scene before relying on a call.';
-    page('/bindings/',support,intent,'Reference',heading(support,intent)+
-        `<p>The list covers ${groups.length} binding groups. <code>get_</code> and <code>set_</code> are property accessors. Some UnityEngine prefixes are omitted. Use the <a href="/usage/">API usage explorer</a> to find names in a project. Compiled C# in your own project follows a separate translation path.</p>
-        <h2>Unity messages</h2><div class="words">${hooks.map(k=>`<code>${esc(k)}</code>`).join('')}</div>
-        <h2>Types and methods</h2>${resultsFilter('Filter by type, namespace or method')}`+
-        groups.map(([name,keys])=>{
-            const id=keySlug(name),list=keys.split(' ').filter(Boolean);
-            index(name,'Unity binding','/bindings/#'+id,keys.replaceAll('_',' '));
-            return `<section class="binding" id="${id}" data-item="${esc(name+' '+keys)}"><a href="#${id}"><code>${esc(name)}</code></a><div class="words">${list.map(k=>`<code>${esc(k)}</code>`).join('')}</div></section>`;
-        }).join(''));
+    bindingPages(page,index);
     const diags='Build diagnostics';
     const diagIntro='Select a code in Unity’s Diagnostics tab to find the affected object. The build report includes the severity and the exact context. Start with the first error, then run Analyze again.';
     page('/diagnostics/',diags,diagIntro,'Shipping',heading(diags,diagIntro)+resultsFilter('Search a code or remedy')+

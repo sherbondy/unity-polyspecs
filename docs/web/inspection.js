@@ -1,3 +1,4 @@
+import {namespace,namespacePath,memberName} from '../symbols.mjs';
 const read=async name=>{
     const r=await fetch('/reports/'+name+'.json');
     if(!r.ok)throw Error('Report unavailable');
@@ -103,7 +104,7 @@ async function usageExplorer(root){
     const pick=key=>root.querySelector('[data-'+key+']');
     const [corpus,groups]=await Promise.all([read('usage'),read('catalog')]);
     const list=new Map();
-    for(const [kind,slug,methods] of groups)for(const key of methods.split(' '))list.set(kind+'.'+key,slug);
+    for(const [kind,slug,methods] of groups)for(const key of methods.split(' '))list.set(kind+'.'+key,namespacePath(namespace(kind))+'#'+slug+'--'+memberName(key));
     const source=pick('source'),query=pick('member'),scope=pick('presence'),back=pick('back'),next=pick('next'),file=pick('file');
     let data,page=0,token=0;
     const size=12;
@@ -124,7 +125,7 @@ async function usageExplorer(root){
         for(const [name,files,sites,ids] of results.slice(start,stop)){
             const card=node('div',null,'usage-item'),matched=list.has(name);
             const title=node('code',name),status=node(matched?'a':'span',matched?'Listed ↗':'Unlisted');
-            if(matched)status.href='/bindings/#'+list.get(name);
+            if(matched)status.href=list.get(name);
             const more=node('details');
             more.append(node('summary',`${number(ids.length)} ${ids.length===1?'source':'sources'} · ${number(files)} ${files===1?'file':'files'} · ${number(sites)} ${sites===1?'site':'sites'}`));
             for(const id of ids){
