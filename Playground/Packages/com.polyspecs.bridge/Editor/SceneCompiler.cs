@@ -191,6 +191,11 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.RenderHooks)data["renderHooks"]=true;
                 if(scripts.PipelineHooks)data["pipelineHooks"]=true;
+                if(scripts.UsesFeatures){
+                    data["features"]=true;
+                    if(scripts.Compatibility)data["renderCompatibility"]=true;
+                }
+                if(scripts.UsesGraphPasses)data["graphPasses"]=true;
                 if(scripts.UsesCommands){
                     data["commands"]=true;
                     if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Pipeline attachments, indirect draws and multi-pass materials are unavailable.");
@@ -851,7 +856,11 @@ namespace PolySpecs.Editor
             if(Standalone&&o is TerrainLayer layer)return new JObject{{"$terrainLayer",TerrainLayerId(layer)}};
             if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
             if(o is Shader shader&&Standalone)return new JObject{{"$shader",shader.name}};
-            if(o is Material mat)return new JObject{{"$material",assets.Surface(mat,path)}};
+            if(o is Material mat){
+                var surface=assets.Surface(mat,path);
+                if(inFeature>0)CheckBlit(mat,surface,path);
+                return new JObject{{"$material",surface}};
+            }
             if(o is ScriptableObject asset&&Standalone)return ScriptableReference(asset,path);
             var go=o is Component c?c.gameObject:o as GameObject;
             if(!go)throw new NotSupportedException("Cannot serialize asset "+o.GetType().FullName+".");

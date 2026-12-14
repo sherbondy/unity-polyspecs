@@ -1,0 +1,18 @@
+{
+  "package": "com.unity.render-pipelines.universal",
+  "version": "17.2.0",
+  "files": {
+    "URPRenderGraphSamples/Blit/CopyRenderFeature.cs": "1782f5513afd7b4334032fbb8f931bcd3071ff024a9ea0057cf4b420156de473",
+    "URPRenderGraphSamples/RendererList/RendererListRenderFeature.cs": "c4fad9d7701fdf8f8f3e518c389048188d1450c006a168e542fb08f08217e23b",
+    "URPPackageSamples/RendererFeatures/BlitToRTHandle/BlitToRTHandleRendererFeature.cs": "e0bc57af2edd8b73951076c3535f4cb92e73bab39422cdfbefdbec7de3a021b5",
+    "URPPackageSamples/RendererFeatures/BlitToRTHandle/BlitToRTHandlePass.cs": "ce2f16fd161250d42c5cf0c8baa718ac4271f70c9c52ece96f144105b2d5dc35",
+    "URPRenderGraphSamples/BlitWithMaterial/BlitAndSwapColorRendererFeature.cs": "f7a825add4d4d06430dff7f25d78d6cf77ee398ad7a33743bad338a4a675e88d",
+    "URPRenderGraphSamples/OutputTexture/OutputTextureRendererFeature.cs": "e3f66c226aaa2acf77d6041f0ac3b1284f34acb80f6385ff7643a6b1777d75de",
+    "URPPackageSamples/RendererFeatures/KeepFrame/KeepFrameFeature.cs": "4a3795b8c0066c77d2fde177378cc9c2e6dec2c2d3ab338c95a3ebc8017945e0",
+    "URPRenderGraphSamples/UnsafePass/UnsafePassRenderFeature.cs": "52627863f6d3d4690336f50f8b16fe24fad103ce900ef1caa47ab2c220c08cbc",
+    "URPRenderGraphSamples/Culling/CullingRenderPassRendererFeature.cs": "274d33c9860476b4c8187185018a72944e9787b9efde1c1b43599a20799b2591",
+    "URPRenderGraphSamples/Blit w. FrameData/BlitRendererFeature.cs": "695d29c03831f62542038fab217d9189bab0716ebcd825fb6d96854729171613",
+    "URPRenderGraphSamples/TextureReference w. FrameData/TextureRefRendererFeature.cs": "956e51bc8bbf934c72601dd17d216341f31c1116daca15dc1ae2dff0a2ef7f90",
+    "URPRenderGraphSamples/BlitWithMaterial/BlitWithMaterial.shader": "c07d3dce7d2609f5f7d7adeeabe032fdd18beeb9d7e56e41a3249f3cf41dfa80"
+  }
+}

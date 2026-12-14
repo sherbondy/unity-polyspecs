@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.lab.motion",
-  "packageSha256": "24e54e53323d6e22c5d4451b5137f1aa89bc565ca191f3d9da38f19090facc02",
-  "scriptSha256": "0068f70b8ae2142397a1bc849093bbfe240925f39628ee037259f27a76814eca",
-  "packageBytes": 697040,
+  "packageSha256": "2632d139ca8c1f425c60ed5b091a22c747f196aef5898b422dfed0980ca65b78",
+  "scriptSha256": "58058d46030f4f96c00ba2697227a7d3b59d2304b45703aa6ff496ab9c5e586d",
+  "packageBytes": 699380,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -21,6 +21,6 @@
   "checkpoints": [
     "ready | 17 objects | 1 meshes | 95 methods | NDK",
     "60 frames | 17 objects",
-    "Path Creator and 2D controller | 83 poses | path 9.287e-7 m | body 3.726e-7 m | crouch, release, jumps and reversal PASS"
+    "Path Creator and 2D controller | 76 poses | path 3.731e-7 m | body 3.726e-7 m | crouch, release, jumps and reversal PASS"
   ]
 }

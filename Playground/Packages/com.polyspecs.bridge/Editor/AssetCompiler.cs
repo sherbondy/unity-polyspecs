@@ -195,7 +195,7 @@ namespace PolySpecs.Editor
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
                 if(line&&shader=="Legacy Shaders/Particles/Alpha Blended Premultiply")legacy=legacyLines=true;
-                if(!lit&&!hand&&!rim&&!legacy&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
+                if(!lit&&!hand&&!rim&&!legacy&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     reduced.Add((mat,path,shader));
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
@@ -207,6 +207,7 @@ namespace PolySpecs.Editor
             }
             var r=new JObject{{"color",V(color)},{"lit",lit},{"metallic",metallic},{"roughness",roughness}};
             if(mat){
+                if(mat.shader&&mat.shader.name=="Hidden/Universal/CoreBlit")r["copyPass"]=true;
                 if(!materialIds.TryGetValue(mat,out int index))materialIds.Add(mat,index=materialIds.Count);
                 r["materialId"]=index;
                 r["name"]=mat.name;

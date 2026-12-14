@@ -9,6 +9,7 @@ import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
 import {memberName,splitCall,namespace,namespaceReference,unityReference} from './symbols.mjs';
 import {samples} from './content.mjs';
+import {recordedFilters} from '../tools/compare-filters.mjs';
 import {checkManual} from './check-manual.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -88,6 +89,29 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/renderer-features/index.html').includes('data-color-grid'));
+{
+    const trial=json('/reports/harbor.json');
+    assert(trial.signatureVerified&&trial.packageBytes<25_000_000&&!trial.errors);
+    for(const text of ['60 frames on the viewfinder and game screen PASS','three distinct captures and reset PASS'])
+        assert(trial.checkpoints.some(x=>x.endsWith(text)));
+}
+assert(get('/renderer-features/index.html').includes('/assets/filters.js'));
+assert(get('/bindings/unityengine-rendering-rendergraphmodule/index.html').includes('/renderer-features/'));
+{
+    const comparisons=recordedFilters(),grid=json('/reports/renderer-colors.json');
+    assert.equal(Object.keys(comparisons).length,22);
+    assert.equal(Object.keys(grid).length,8);
+    for(const [key,item] of Object.entries(comparisons)){
+        const report=json('/reports/urp-'+key+'.json');
+        assert.deepEqual(report.colors.unity,item.unity);
+        assert.deepEqual(report.colors.simulator,item.simulator);
+        if(grid[key]){
+            assert.deepEqual(grid[key],{unity:item.unity,simulator:item.simulator});
+            assert.equal(item.colors,72);
+        }
+    }
+}
 assert(get('/terrain/index.html').includes('data-breakwater'));
 assert(get('/terrain/index.html').includes('/assets/breakwater.js'));
 assert(get('/bindings/unityengine/index.html').includes('Terrain and heightmaps'));
@@ -684,6 +708,12 @@ execFileSync('python3',['-c',`
 from pathlib import Path
 import sys, io, zipfile, tarfile, json, hashlib
 folder=Path(sys.argv[1]); meta=json.loads((folder / 'packages.json').read_text())
+with zipfile.ZipFile(folder/'harbor-grade.zip') as demo:
+    assert demo.testzip() is None
+    originals={Path('LICENSE'),Path('Validation/Runtime/HarborGrade.shader'),Path('Validation/Runtime/HarborGradeFeature.cs')}
+    assert sorted(demo.namelist())==sorted('HarborGrade/'+p.name for p in originals)
+    for p in originals:
+        assert demo.read('HarborGrade/'+p.name)==p.read_bytes()
 with zipfile.ZipFile(folder/'polyspecs-usage.zip') as scanner:
     assert scanner.testzip() is None
     expected={'LICENSE','tools/usage.py','tools/upstream.py','tools/usage/Program.cs','tools/usage/Usage.csproj',

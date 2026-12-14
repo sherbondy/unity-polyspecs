@@ -166,6 +166,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
+        if(S.features?.handles(type))return S.features.zero(type);
         if(type==='RenderParams'||type==='Rendering.RenderTargetIdentifier')return {$type:type,$struct:true};
         if(type==='System.Span`1'||type==='System.ReadOnlySpan`1')return {$type:type,$struct:true,values:null,length:0,first:0};
         if(type==='LOD'||type==='FrameTiming'||type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
@@ -262,6 +263,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(Number.isInteger(id))return run(id,[x]);
         if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
+        if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$buffer)return S.buffers.dispose(x);
@@ -307,6 +309,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
     if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
     if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay))S.targets=polyRenderTargets(M,S);
+    if(doc.features)S.features=polyRendererFeatures(M,S);
     if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
     if(typeof polyVideo!=='undefined'&&doc.video)S.video=polyVideo(M,S);
     if(typeof polyLayout!=='undefined'&&doc.layout)S.layout=polyLayout(M,S);
@@ -1282,6 +1285,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const realDelta=dt;
         if(S.host)dt=S.host.begin(dt);
         if(S.commands)S.commands.begin();
+        if(S.features)S.features.begin();
         budget=workLimit;
         time.frameCount++;
         if(S.scenes)S.scenes.tick();
@@ -1433,6 +1437,7 @@ function polyScene(doc,program,adapter={},native=null) {
     for(const n of nodes)hydrate(n);
     if(S.locomotion)S.locomotion.start();
     for(const asset of assets)invoke(asset,'OnEnable');
+    if(S.features)S.features.initialize();
     if(S.rig)S.rig.modalitiesChanged(true);
     activateGroup(nodes);
     if(S.scenes)S.scenes.start();

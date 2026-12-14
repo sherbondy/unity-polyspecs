@@ -41,6 +41,7 @@ namespace PolySpecs.Editor
         void CaptureCameraStack(Camera cam,JObject node,string path)
         {
             var extra=Universal(cam);
+            CaptureRenderer(cam,extra,node,path);
             if(!extra)return;
             var overlay=PropertyOrField(extra,"renderType")?.ToString()=="Overlay";
             var item=new JObject{{"overlay",overlay},{"clearDepth",ReadMember(extra,"clearDepth",true)}};

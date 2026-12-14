@@ -121,6 +121,8 @@ namespace PolySpecs.Editor
         public int objects, meshes, triangles, textures, scripts, methods;
         public long sourceBytes, packageBytes, budgetBytes;
         public bool accepted;
+        /// <summary>URP features observed on active renderers and their standalone mapping.</summary>
+        public readonly List<string> rendererFeatures = new List<string>();
         public readonly List<Issue> issues = new List<Issue>();
         public readonly SortedDictionary<string,long> assets = new SortedDictionary<string,long>();
         [JsonIgnore] public bool Failed => issues.Any(x=>x.severity=="error");

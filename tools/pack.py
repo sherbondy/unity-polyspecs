@@ -14,7 +14,8 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/TerrainCompiler.cs","Editor/TerrainMaterials.cs","Runtime~/terrain.js","Runtime~/meshCooking.js",
+    "bridge":["Editor/RendererFeatures.cs","Editor/PassColor.cs","Runtime~/rendererFeatures.js","Runtime~/renderGraph.js",
+              "Editor/TerrainCompiler.cs","Editor/TerrainMaterials.cs","Runtime~/terrain.js","Runtime~/meshCooking.js",
               "Editor/EnvironmentCompiler.cs","Editor/LevelCompiler.cs","Runtime~/environment.js",
               "Runtime~/levels.js","Runtime~/gizmos.js","Runtime~/rectArrays.js","Runtime~/spans.js",
               "Editor/CameraCompiler.cs","Editor/ShaderCatalog.cs","Runtime/PolyImagePass.cs",

@@ -1,0 +1,31 @@
+{
+  "label": "harbor",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.harbor",
+  "packageSha256": "9307343fddfd4f423e5e5d6a53a55061fd49f4d24a72506710f5222c53bd03f2",
+  "scriptSha256": "903278994410666c644b1f0bc968ab46005d466a5f888ac1decddcd123a67a31",
+  "packageBytes": 797584,
+  "signatureVerified": true,
+  "meshCount": 66,
+  "triangles": 21248,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 126,
+  "scripts": 13,
+  "methods": 45,
+  "diagnostics": [
+    "PS193",
+    "PS178"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Field Notes ready | 126 objects | 52 meshes | 45 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 126 objects",
+    "Harbor Grade | 60 frames on the viewfinder and game screen PASS",
+    "Field Notes | ray, poke, zoom out, three distinct captures and reset PASS"
+  ]
+}

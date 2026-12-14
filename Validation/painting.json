@@ -1,8 +1,8 @@
 {
   "unity": "6000.2.6f2",
   "runner": "Unity panel render texture and standalone triangle stream",
-  "packageSha256": "15c40bee6a590ebb9f9087b7f6f8547438aab4dafc60da0d4898ad8eafbb7412",
-  "scriptSha256": "925088e757ac6c322a600ca3aafc9a28dd8faae5fe29b6eabce7b858c511a80d",
+  "packageSha256": "5a0f875fa992cf97d6a34cfa554e003a2b5eb864cba378db3acc13b71d2af0ae",
+  "scriptSha256": "0a3fd1c6c7aa9afb9da0def2569d0cdb076a5b693136559076e18b2d426db59f",
   "schedules": [
     {
       "hz": [

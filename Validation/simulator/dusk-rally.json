@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.rally",
-  "packageSha256": "815229eb620b8b559878ca803428a33329d0b400eb13c3f4aa93e86d2ae7d06b",
-  "scriptSha256": "92d9df6c69ad67c7bdd13e4a296521252688a3302ed9127485a0c70aa54a88c0",
-  "packageBytes": 813196,
+  "packageSha256": "629a05f414a03c8c95ed84d48a770b29dc91e9c3e4c56d5ce433fe88daa9d95e",
+  "scriptSha256": "ccd86c95dc04f4398e318f62a070bf221be3ad1556ae476bd8022360fd06563e",
+  "packageBytes": 813655,
   "signatureVerified": true,
   "meshCount": 17,
   "triangles": 494,
@@ -19,6 +19,10 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
+    "Dusk Rally ready | 121 objects | 11 meshes | 35 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Dusk Rally ready | 121 objects | 11 meshes | 35 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Dusk Rally ready | 121 objects | 11 meshes | 35 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 121 objects"

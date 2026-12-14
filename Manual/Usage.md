@@ -22,7 +22,7 @@ The public [survey](https://polyspecs.dev/reports/usage.json) contains 4,222 C# 
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The public report matches **2,706 of 3,536** distinct names and **54,763 of 57,125** recorded uses. A name can cover several overloads with different behavior. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The public report matches **2,765 of 3,536** distinct names and **54,909 of 57,125** recorded uses. A name can cover several overloads with different behavior. Check the [feature limits](Compatibility.md) and test the call with real inputs.
 
 ## Scan a local project
 

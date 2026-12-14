@@ -96,6 +96,10 @@
     "archive": "144d01dc13aba5d6e0561d6af2f592b37dba962c"
   },
   "0.25.0": {
-    "title": "Editable terrain and XRI focus"
+    "title": "Editable terrain and XRI focus",
+    "archive": "876a0747d990cab0b84ee777d0a667752520454b"
+  },
+  "0.26.0": {
+    "title": "URP renderer features and color passes"
   }
 }

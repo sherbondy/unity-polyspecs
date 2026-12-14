@@ -96,7 +96,7 @@ Use a Base camera on an orthographic game screen or explicit render texture. Set
 - Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
 - The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
 - [The stack trial](https://polyspecs.dev/reports/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
-- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. Renderer features, deferred attachments and URP post-processing need separate adaptations.
+- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. Deferred attachments and built-in post-processing need separate work.
 
 ## Projection, reflection and cropping
 
@@ -123,15 +123,18 @@ For a script that combines two textures in `OnRenderImage`, put [PolyImagePass](
 
 The [Robodash check](https://polyspecs.dev/reports/mosaic.json) runs six original camera and UI components. Its test scene supplies an explicit texture mapping. This checks composition and resizing independently of the rest of the game.
 
-## Remaining camera gaps
+## Cull objects in a renderer feature
 
-The [usage explorer](Usage.md) found 68 camera names. The compiler recognizes 65 of them. An entry covers specific overloads and may have platform limits. These three calls need a different approach.
+Use `Camera.TryGetCullingParameters` in a [custom render pass](RendererFeatures.md#select-objects-by-layer). You can adjust layer masks, layer distances and frustum planes, then create a renderer list for that camera. For a bounds test outside the render loop, use `GeometryUtility.CalculateFrustumPlanes` and `TestPlanesAABB`.
+
+## Camera alternatives
+
+Two camera calls in the [public sample survey](Usage.md) need a different approach.
 
 | Call | How to adapt |
 | --- | --- |
 | `Camera.RenderToCubemap` | Bake a static environment in Unity. The 2D target path cannot render a cubemap or convert it to an equirectangular texture. |
 | `Camera.RenderWithShader` | Give the affected renderers supported materials. For a foreground over a background, map an explicit two-texture pass. |
-| `Camera.TryGetCullingParameters` | For bounds queries, use `GeometryUtility.CalculateFrustumPlanes` and `TestPlanesAABB`. Scriptable render pipeline culling results and draw lists are unavailable. |
 
 ## Troubleshooting
 

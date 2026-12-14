@@ -406,7 +406,9 @@ export function bindingPages(page,index){
             name==='UnityEngine.UIElements'||name==='Unity.Properties'?
             'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
             name==='UnityEngine.Rendering'?
-            'Use <a href="/bindings/unityengine/#type-camera">Camera</a> to schedule draws and <a href="/bindings/unityengine/#type-rendertexture">RenderTexture</a> to store the result. See <a href="/cameras/">camera and draw limits</a>.':
+            'Use <a href="/bindings/unityengine/#type-camera">Camera</a> to schedule draws and <a href="/bindings/unityengine/#type-rendertexture">RenderTexture</a> to store the result. See <a href="/cameras/">camera and draw limits</a> and <a href="/renderer-features/">custom URP passes</a>.':
+            name==='UnityEngine.Rendering.Universal'||name.startsWith('UnityEngine.Rendering.RenderGraphModule')?
+            'Try <a href="/renderer-features/">Harbor Grade</a>, a working renderer feature. Follow the <a href="/renderer-features/#adapt-a-custom-pass">pass lifecycle</a> or inspect the <a href="/renderer-features/#compare-the-colors">measured color output</a>.':
             name==='UnityEngine.AI'?
             'Try <a href="/samples/glowbrook/">Glowbrook</a> to walk a route and switch bridges. See <a href="/navigation/">navigation limits</a> and <a href="/bindings/unity-ai-navigation/">surface components</a>.':
             name==='Unity.AI.Navigation'?

@@ -273,9 +273,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         surface.w=w;surface.h=h;
         surface.texture.control.resolution=new vec2(Math.max(1,w),Math.max(1,h));
     }
-    function surface(name,tex,rgba,round=false){
+    function surface(name,tex,rgba,round=false,template=null){
         const obj=child(stage,name),visual=obj.createComponent('Component.RenderMeshVisual');
-        const mat=(tex?script.decal:script.flat).clone(),pass=mat.mainPass;
+        const mat=(template||(tex?script.decal:script.flat)).clone(),pass=mat.mainPass;
         const builder=new MeshBuilder([{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]);
         builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
         const points=[],indices=[];
@@ -421,8 +421,10 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // Lens exposes a symmetric camera. Render the enclosing frustum and
     // extract the requested UV rectangle on a dedicated GPU layer. A
     // reflected view reverses the horizontal coordinate of this rectangle.
+    const identity=[1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
     function extraction(entry,out,image,order){
-        if(!image.adjusted){
+        const grade=entry.info.grade;
+        if(!image.adjusted&&!grade){
             if(entry.crop)entry.crop.obj.enabled=false;
             return out;
         }
@@ -432,10 +434,20 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             c.devicePropertyUsage=Camera.DeviceProperty.None;
             c.type=Camera.Type.Orthographic;c.size=2;c.near=.1;c.far=10;
             c.renderLayer=LayerSet.makeUnique();
-            const quad=surface('Projection window',white,new vec4(1,1,1,1));
+            const quad=surface('Projection window',white,new vec4(1,1,1,1),false,script.resolveColor);
             quad.obj.layer=c.renderLayer;quad.pass.blendMode=BlendMode.Disabled;
             quad.t.setLocalPosition(new vec3(0,0,-4));
             crop=entry.crop={obj,c,quad};
+        }
+        if(script.resolveColor){
+            const m=grade||identity,p=crop.quad.pass;
+            if(!crop.grade||m.some((v,i)=>v!==crop.grade[i])){
+                p.baseColor=new vec4(+!!runtime.doc.linearPasses,0,0,1);
+                p.matrixR=new vec4(m[0],m[1],m[2],m[3]);p.matrixG=new vec4(m[5],m[6],m[7],m[8]);
+                p.matrixB=new vec4(m[10],m[11],m[12],m[13]);p.matrixA=new vec4(m[15],m[16],m[17],m[18]);
+                p.gradeBias=new vec4(m[4],m[9],m[14],m[19]);
+                crop.grade=m;
+            }
         }
         const size=out.control.resolution,ratio=size.x/size.y;
         crop.obj.enabled=true;
@@ -506,12 +518,14 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const drawn=new Set();
         function drive(n,tex,order,capture=false,pass=null){
             if(!n||!n.projection||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
-            const info=pass?.info||n.projection,w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
+            const viewInfo=pass?.info||n.projection;
+            const info=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
+            const w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
             if(entry.capture!==capture){entry.capture=capture;dirty=true}
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             const image=state.cameras.output(info,w);
             entry.info=info;entry.pose=w;entry.node=n;entry.image=image;entry.detail=pass?.detail;
-            if(info.onlyDraws)filters=true;
+            if(info.onlyDraws||info.featureList)filters=true;
             entry.planes=state.cameras.clipPlanes(info,w);
             if(entry.planes||info.layerCullDistances)filters=true;
             order=camera.renderOrder+(order-camera.renderOrder)*2;
@@ -601,6 +615,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         for(let i=0;i<views.length;i++){
             const e=views[i];
             if(!e.used||mask&(1<<i)||!(e.mask&(1<<n.layer)))continue;
+            if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){
                 mask|=1<<i;continue;
             }

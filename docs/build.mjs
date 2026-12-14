@@ -15,6 +15,7 @@ import {picker} from './picker.mjs';
 import {rail} from './rail.mjs';
 import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
+import {filterViewer} from './filters.mjs';
 import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
 import {skyDial} from './sky.mjs';
@@ -89,6 +90,9 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
     if(path==='/controls/')body=body.replace(/(<h2>Fly Updraft<\/h2>\s*<p>.*?<\/p>)/s,match=>match+updraft());
+    if(path==='/renderer-features/')body=body
+        .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
+        .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
@@ -144,7 +148,11 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
-    'xri-controls','xri-sockets','xri-focus',
+    'xri-controls','xri-sockets','xri-focus','simulator/harbor',
+    ...Object.keys(JSON.parse(read('Validation/renderer-cases.json'))).map(name=>{
+        if(!/^[a-z]+$/.test(name))throw Error('Invalid renderer feature trial');
+        return 'simulator/urp-'+name;
+    }),
     ...['focus','highland','granite','ridge','summit','channel','kit-breakwater'].map(name=>'simulator/'+name),
     ...['profile','detail','sketch','matrixboard','tiers','controls','sockets','kit-updraft'].map(name=>'simulator/'+name),
     ...['optics','targets','aperture','commands','shift','batch','stack','looking','mosaic','paletteinfo','pipeline','kit-photo'].map(name=>'simulator/'+name),
@@ -174,7 +182,7 @@ for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
 write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or <a href="/archive/">open the release archive</a> for earlier Arcade projects.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
-await build({entryPoints:['docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));

@@ -624,6 +624,8 @@ function polyBindings(M,S) {
                 n.light[field]=field==='useTemperature'?!!a:a;return;
             }
         }
+        if(S.features&&type.startsWith('Rendering.')&&S.features.handles(type))
+            return S.features.call(type,name,target,args,generic,param,second);
         if(type==='Rendering.Universal.CameraExtensions'||type==='Rendering.Universal.UniversalAdditionalCameraData')
             return S.cameras.extension(name,n,args);
         if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);

@@ -139,6 +139,18 @@ with zipfile.ZipFile(tool, "w") as output:
                            "To inspect the included results with just Python 3.10 or later, run "
                            "`python3 -B tools/usage.py --read Validation/usage.json --group-by-namespace` here.\n"))
 checksums += f"{sha256(tool.read_bytes()).hexdigest()}  {tool.name}\n"
+# Two original project files plus the MIT license. No URP sample sources.
+grade = site / "harbor-grade.zip"
+with zipfile.ZipFile(grade, "w") as output:
+    for src in [ROOT / "LICENSE", ROOT / "Validation/Runtime/HarborGradeFeature.cs",
+                ROOT / "Validation/Runtime/HarborGrade.shader"]:
+        if src.resolve() != src:
+            raise ValueError("Unexpected Harbor Grade input")
+        info = zipfile.ZipInfo("HarborGrade/" + src.name)
+        info.external_attr = 0o100644 << 16
+        info.create_system = 3
+        output.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+checksums += f"{sha256(grade.read_bytes()).hexdigest()}  {grade.name}\n"
 (site / 'SHA256SUMS.txt').write_text(checksums)
 (site / 'packages.json').write_text(json.dumps(dict(version=release, bundle=bundle.name, bytes=bundle.stat().st_size,
                                              sha256=digest, packages=packages, starter=starter), indent=2) + "\n")

@@ -100,6 +100,7 @@ const extra={
     'BuildOptions.endpoint':'Development WebSocket URL. Use the session tools to choose loopback, Wi-Fi or WSS.',
     'BuildOptions.lensStudio':'Path to the Lens Studio executable. On macOS, select the executable inside the app bundle.',
     'BuildReport.accepted':'True only after a final package passed policy checks. Analyze and project-only exports do not certify an SPK.',
+    'BuildReport.rendererFeatures':'URP features discovered on the cameras in a standalone export. Each entry identifies a translated script, a disabled feature or an omitted pipeline effect.',
     'BuildReport.packageBytes':'Length of the whole signed SPK on disk.',
     'BuildReport.signatureVerified':'Signature and payload verified with the embedded key. Publisher identity is a separate check.',
     'BuildReport.sha256':'SHA-256 digest of the verified file. Recompute and compare after moving or signing it.',

@@ -154,6 +154,7 @@ namespace PolySpecs.Editor
                 if(ctor!=null&&(ctor.GetMethodBody()?.GetILAsByteArray().Length>8||
                    t.BaseType!=typeof(MonoBehaviour)&&t.BaseType!=typeof(ScriptableObject)))hooks["$init"]=Id(ctor);
             }
+            RendererOverrides(t);
             foreach(var message in messages)RegisterMessage(t,message);
             foreach(var message in sent)RegisterReceiver(t,message);
             for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
@@ -513,7 +514,15 @@ namespace PolySpecs.Editor
                         var function=(MethodInfo)v;
                         var receiverPointer=op=="ldvirtftn"?Pop():"null";
                         Push(Target(function,receiverPointer,op=="ldvirtftn"));break;
-                    case "ldstr":Push(Quote((string)v));break;
+                    case "ldstr":{
+                        var text=(string)v;
+                        // URP supplies the absolute project path to graph methods
+                        // via CallerFilePath. Keep only the source filename for
+                        // diagnostics, without rewriting game string literals.
+                        if(text.Length>0&&CallerPath(il,index)&&Path.IsPathRooted(text))
+                            text=Path.GetFileName(text);
+                        Push(Quote(text));break;
+                    }
                     case "ldnull":Push("null");break;
                     case "dup":Push("R.val("+Slot(height-1)+")");break;
                     case "pop":Pop();break;
@@ -705,6 +714,7 @@ namespace PolySpecs.Editor
             var type=TypeKey(t);
             var name=m.Name;
             if(type.StartsWith("AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.",StringComparison.Ordinal))NavMeshMethod(type,name);
+            FeatureCall(t,type,name,ctor);
             var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
             HostCall(type,name);
@@ -836,6 +846,7 @@ namespace PolySpecs.Editor
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
                type.StartsWith("XR.",StringComparison.Ordinal)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+            if(!ctor&&name==".ctor"&&(type=="Rendering.Universal.ScriptableRendererFeature"||type=="Rendering.ContextItem"))return "void 0";
             if(!ctor&&name==".ctor"&&(t==typeof(UnityEngine.Playables.PlayableAsset)||type=="Timeline.TrackAsset"))return "void 0";
             if(!ctor&&name==".ctor"&&type=="XR.Interaction.Toolkit.Interactors.XRSocketInteractor")return "void 0";
             if(!ctor&&name==".ctor"&&type.StartsWith("XR.Interaction.Toolkit.Interactables.",StringComparison.Ordinal)&&
@@ -849,7 +860,8 @@ namespace PolySpecs.Editor
                 return "R.release("+self+")";
             }
             if(t==typeof(System.Runtime.CompilerServices.RuntimeHelpers)&&name=="InitializeArray")return "R.initializeArray("+string.Join(",",args)+")";
-            if(scripts.Contains(t.Assembly)||t==typeof(UnityEngine.AI.NavMesh.OnNavMeshPreUpdate)||t==typeof(Application.LogCallback))
+            if(scripts.Contains(t.Assembly)||t.FullName?.StartsWith("UnityEngine.Rendering.RenderGraphModule.BaseRenderFunc`2",StringComparison.Ordinal)==true||
+               t==typeof(UnityEngine.AI.NavMesh.OnNavMeshPreUpdate)||t==typeof(Application.LogCallback))
             {
                 if(typeof(MulticastDelegate).IsAssignableFrom(t)){
                     if(ctor&&args.Length==2)return "({id:"+args[1]+",receiver:"+args[0]+",args:"+t.GetMethod("Invoke").GetParameters().Length+"})";
@@ -926,6 +938,15 @@ namespace PolySpecs.Editor
             }
             if(type=="Rendering.RenderTargetIdentifier"&&pars.Length>0&&pars[0].ParameterType==typeof(RenderBuffer))
                 throw new NotSupportedException("Use a texture, name or ID for the render target.");
+            if(type=="Rendering.RenderGraphModule.RenderGraph"&&
+               (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
+                   !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal))||
+               type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"&&pars.Length!=3||
+               type=="Rendering.Blitter"&&pars.Any(p=>p.Name=="destViewport")||
+               type=="Rendering.RenderGraphModule.TextureDesc"&&pars.Any(p=>p.ParameterType.Name=="ScaleFunc")||
+               (type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils")&&
+                   pars.Any(p=>p.Name=="scaleFactor"||p.Name=="scaleFunc"||p.ParameterType.Name=="RTHandleAllocInfo"))
+                throw new NotSupportedException("Use a fixed-size RTHandle, whole color target and RendererListParams without render-state overrides.");
             if(type=="Rendering.CommandBuffer"&&(
                 name=="SetRenderTarget"&&pars.Length!=1||
                 name=="ClearRenderTarget"&&pars.Any(p=>p.ParameterType.IsArray)||
@@ -1135,6 +1156,24 @@ namespace PolySpecs.Editor
                 if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return self+".$node."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.world("+self+".$node)."+(name=="get_position"?"p":"q")+")";
+            }
+            if(FeatureBinding(type)||GraphBinding(type)){
+                if(type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils"||
+                   type=="Rendering.CoreUtils"||type=="Rendering.Blitter"||type.Contains("RenderGraphUtils"))
+                    second=","+Quote(string.Join(" ",pars.Select(p=>p.Name)));
+                else if(m is MethodInfo getRef&&getRef.ReturnType.IsByRef)second=",true";
+                if(name=="op_Implicit"&&m is MethodInfo conversion)typeArgument=Quote(TypeKey(conversion.ReturnType));
+                if(type=="Rendering.ContextContainer"&&(name=="Create"||name=="GetOrCreate")&&m.IsGenericMethod){
+                    var item=m.GetGenericArguments()[0];
+                    var reset=item.GetMethod("Reset",Instance,null,Type.EmptyTypes,null);
+                    if(reset==null||item.IsAbstract||!scripts.Contains(item.Assembly)||!scripts.Contains(reset.DeclaringType.Assembly)||!Serialized(item))
+                        throw new NotSupportedException("Use a concrete authored ContextItem with a Reset method.");
+                    types["$data"][TypeKey(item)]["$reset"]=Id(reset);
+                }
+                if(type=="Rendering.RenderGraphModule.RenderGraph"&&name.StartsWith("Add",StringComparison.Ordinal)&&m.IsGenericMethod){
+                    var payload=m.GetGenericArguments()[0];
+                    if(!Serialized(payload))throw new NotSupportedException("Use a concrete authored render pass data class.");
+                }
             }
             if(dispatch&&type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&
                 (name=="GetAttachTransform"||name=="CanHover"||name=="CanSelect"||name=="IsHoverableBy"||

@@ -1,0 +1,80 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.RenderGraphModule.Util;
+using UnityEngine.Rendering.Universal;
+
+// Assign a material that uses the PolySpecs Checks/HarborGrade shader.
+// A game camera supplies the image. The pass never reads the viewer.
+public sealed class HarborGradeFeature : ScriptableRendererFeature
+{
+    public Material material;
+    HarborPass pass;
+
+    public override void Create()
+    {
+        pass?.Release();
+        pass = new HarborPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+    }
+
+    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
+    {
+        if (!material || data.cameraData.cameraType != CameraType.Game || !data.cameraData.resolveFinalTarget)
+            return;
+
+        pass.grade = material;
+        renderer.EnqueuePass(pass);
+    }
+
+    protected override void Dispose(bool disposing) => pass?.Release();
+
+    sealed class HarborPass : ScriptableRenderPass
+    {
+        const string Label = "Harbor grade";
+        public Material grade;
+        RTHandle temporary;
+
+        public HarborPass() { requiresIntermediateTexture = true; }
+
+        public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
+        {
+            var camera = frameData.Get<UniversalCameraData>();
+            var resources = frameData.Get<UniversalResourceData>();
+            if (resources.isActiveTargetBackBuffer)
+                return;
+
+            var descriptor = camera.cameraTargetDescriptor;
+            descriptor.depthBufferBits = 0;
+            descriptor.msaaSamples = 1;
+            var output = UniversalRenderer.CreateRenderGraphTexture(graph, descriptor, Label, false);
+            var blit = new RenderGraphUtils.BlitMaterialParameters(resources.activeColorTexture, output, grade, 0);
+            graph.AddBlitPass(blit, Label);
+            resources.cameraColor = output;
+        }
+
+#pragma warning disable CS0618, CS0672 // URP 17 compatibility mode
+        public override void Configure(CommandBuffer cmd, RenderTextureDescriptor descriptor)
+        {
+            descriptor.depthBufferBits = 0;
+            descriptor.msaaSamples = 1;
+            RenderingUtils.ReAllocateHandleIfNeeded(ref temporary, descriptor, name: Label);
+        }
+
+        public override void Execute(ScriptableRenderContext context, ref RenderingData data)
+        {
+            var target = data.cameraData.renderer.cameraColorTargetHandle;
+            var cmd = CommandBufferPool.Get(Label);
+            Blitter.BlitCameraTexture(cmd, target, temporary, grade, 0);
+            Blitter.BlitCameraTexture(cmd, temporary, target);
+            context.ExecuteCommandBuffer(cmd);
+            CommandBufferPool.Release(cmd);
+        }
+#pragma warning restore CS0618, CS0672
+
+        public void Release()
+        {
+            temporary?.Release();
+            temporary = null;
+        }
+    }
+}

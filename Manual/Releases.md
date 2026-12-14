@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.25.0 includes the Unity bridge, XR integration and 17 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.26.0 includes the Unity bridge, XR integration and 17 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Choose a download
 
@@ -9,6 +9,8 @@ PolySpecs 0.25.0 includes the Unity bridge, XR integration and 17 editable sampl
 - [API usage inspector](Usage.md#scan-a-local-project) scans local C# files and produces a report you can open in the browser.
 
 ## Explore this release
+
+[Try Harbor Grade](RendererFeatures.md#try-harbor-grade) to change the colors of a camera texture with a URP renderer feature. [Compare 24 sampled colors](RendererFeatures.md#compare-the-colors) from Unity and Lens Studio, then animate the effect from C#.
 
 [Play Breakwater](Terrain.md#play-breakwater) to raise and lower banks in a harbor. The game shares a heightmap between the visible terrain and its collider. Each hand can keep [XRI focus](Controls.md#keep-focus-after-release) on a different control.
 

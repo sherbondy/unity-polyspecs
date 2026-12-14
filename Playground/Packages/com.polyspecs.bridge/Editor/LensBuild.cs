@@ -478,6 +478,10 @@ namespace PolySpecs.Editor
             var js=new StringBuilder("// @input Asset.Material flat\n// @input Asset.Material surface\n// @input Asset.Material decal\n");
             bool live=options.mode==BuildMode.Live;
             bool litPanel=scene?.data["light2D"]!=null&&scene.data["hasDisplay"]!=null;
+            if(scene?.data["colorPasses"]!=null){
+                PassColorSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material resolveColor");
+            }
             if(live||scene?.data["spriteMasks"]!=null||scene?.data["canvasMasks"]!=null){
                 StencilSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material stencil");
@@ -653,6 +657,8 @@ namespace PolySpecs.Editor
             if(scene?.data["spans"]!=null)js.AppendLine(Source("spans.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
+            if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
+            if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null)
                 js.AppendLine(Source("renderTargets.js"));

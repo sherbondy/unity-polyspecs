@@ -92,7 +92,9 @@ function polyVisual(M,S){
             legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             instanced:!!x.instanced,users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
+        if(x.copyPass||x.$copyMaterial)m.$copyMaterial=true;
         if(ops)ops.init(m,x,id);
+        if(S.features)S.features.initColor(m,x,id);
         for(const key in m.values){
             const a=m.values[key];
             // Material(source) copies serialized properties only. The separate
@@ -363,6 +365,7 @@ function polyVisual(M,S){
             if(name==='set_enableInstancing'){x.instanced=!!a;return}
 
         }
+        if(x.$grade)S.features.colorEdit(x,name,a);
         if(ops&&!block){
             if(name==='get_shader')return x.shader;
             if(name==='get_renderQueue')return x.queue;

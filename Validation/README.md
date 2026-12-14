@@ -124,6 +124,19 @@ The site build uses [an allowlist and input fingerprints](../tools/starter.py) t
 
 The Shift trial samples 252 points across four Unity projections. The reference run matched 245 within 0.03 per channel. The other seven samples were on silhouettes. Each matched a mixture of two real Unity colors from the center and four one-pixel neighbors within 0.035 per channel. The test rejects a difference in a solid area or more than seven such edge blends. The URP overlay test samples five points at each of six steps. The batch test checks ten pixels on five frames and confirms that no extra GameObjects are created.
 
+## URP renderer features
+
+Use the [setup guide](../Manual/RendererFeatures.md) to try Harbor Grade. The automated tests use the 3D Universal Renderer in a separate, saved and clean `.work/SampleLab` project with URP 17.2.0, Linear color and PolySpecs installed. Keep its package cache, copied Unity examples and generated Lens projects private.
+
+1. Run `python3 -B tools/feature-lab.py palettedial`. This verifies the [URP sample file hashes](feature-sources.json), stages the local examples, test scripts and shader, and selects a [trial](renderer-cases.json). Refresh the project in Unity. Use `--check` to verify the staged inputs.
+2. Run `AgentScripts/FilterTrials.cs` in that project in Edit Mode. The script adds features to the in-memory renderer, records three Unity reference draws, builds the companion Lens and restores the renderer and pipeline mode. Leave the settings unsaved during the test.
+3. Open the generated project identified by `Builds/latest-palettedial.txt`. In the repository, run `node tools/accept.mjs <Project> urp-palettedial "camera and pass targets PASS" "targets PASS"` with the actual Project directory. Compare this [report](simulator/urp-palettedial.json) with the [compatibility mode run](simulator/urp-classicdial.json).
+4. Repeat with the other case names and matching `urp-` labels. For the negative test use `nonlinear` and expect a blocking PS194 without a package. Run `node tools/compare-filters.mjs` and `node --test tests/renderer-features.test.mjs tests/render-graph.test.mjs` to check the recordings and replay the first-party fixtures.
+
+The comparison checks the RGB channels of five or 24 interior points on frames 14, 48 and 84. It allows an error of two steps per 8-bit channel. The copy tests also inspect the persistent texture. The scripted sweep changes the camera mask twice. The dial tests use the same three values in both renderer modes. Coverage is limited to these inputs and sampled pixels.
+
+To exercise two cameras and hand input, install all three SDK tarballs, stage the URP checks and run `python3 -B tools/guide-lab.py`. Run [HarborTrials](Editor/HarborTrials.cs) in SampleLab. Its generated Field Notes scene uses the guide’s `HarborFade` code with the same feature. The [Simulator check](simulator/harbor.json) compares material strength on both cameras, then tests the three photos and reset. Use `node tools/accept.mjs <Project> harbor "60 frames on the viewfinder and game screen PASS" "three distinct captures and reset PASS" 79000`.
+
 ## Reproduce navigation checks
 
 Run the first two commands in the checkout for the bundled movement comparisons. The host driver additionally enables the native tests. Use a C++20 compiler, CMake 3.20 or newer and matching Node headers. On machines where the default headers path below is missing, supply the directory containing `node_api.h`.

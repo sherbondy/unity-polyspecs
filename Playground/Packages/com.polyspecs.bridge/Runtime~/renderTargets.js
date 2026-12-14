@@ -112,14 +112,24 @@ function polyRenderTargets(M,S){
     // never appears in Camera.allCameras and cannot be captured by a script.
     const visiting=new Set(),observed=new Set();
     let imageSource=null,finalImage=null;
-    function canSee(n,camera,planes){
+    function canSee(n,camera,planes,cull){
         if(!n.visible||n.dead||n.prefab||!S.active(n)||!n.kind||n.ui||
-            !(camera.projection.mask&(1<<n.layer)))return false;
+            !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer)))return false;
         const renderer=S.component(n,'Renderer');
         if(!renderer||n.levelOwner&&!S.levels.accepts(n,camera))return false;
         const box=S.call('Renderer','get_bounds',renderer,[]);
         const lens=camera.projection,limit=lens.layerCullDistances?.[n.layer];
-        if(limit>0){
+        if(cull){
+            const cutoff=cull.layerDistances[n.layer];
+            const delta=M.sub(box.center,cull.origin);
+            if(cull.spherical){
+                if(cutoff>0&&M.len(delta)-M.len(box.extents)>cutoff)return false;
+            }else{
+                const a=cull.forward,e=box.extents;
+                const radius=Math.abs(a.x)*e.x+Math.abs(a.y)*e.y+Math.abs(a.z)*e.z;
+                if(M.dot(box.center,a)-radius>cutoff)return false;
+            }
+        }else if(limit>0){
             const eye=S.cameras.motion(camera);
             const delta=M.sub(box.center,eye.p);
             const d=lens.layerCullSpherical?M.len(delta):M.dot(delta,M.rotate(eye.q,M.v(0,0,1)));
@@ -134,7 +144,7 @@ function polyRenderTargets(M,S){
         for(const c of S.cameras.enabled())if(canSee(n,c,planesFor(c)))return true;
         return false;
     }
-    function callbacks(camera,draw){
+    function callbacks(camera,draw,last=true,base=camera){
         const cam=camera.components.Camera;
         if(visiting.has(cam))fail('Camera.Render cannot recursively render the current camera');
         if(visiting.size>=8)fail('Maximum nested camera draws exceeded');
@@ -144,7 +154,9 @@ function polyRenderTargets(M,S){
         try{
             const target=S.visual.texture(camera.projection.target);
             if(target)select(target);
+            if(S.features)S.features.open(camera,base,last);
             if(S.doc.pipelineHooks)S.commands.cameraEvent(cam,false);
+            if(S.features)S.features.prepare();
             S.hook(camera,'OnPreCull');
             // A beginCameraRendering listener may reduce detail only for a
             // reflection. Preserve each camera's choice until Lens draws it.
@@ -160,8 +172,10 @@ function polyRenderTargets(M,S){
                 S.hook(n,'OnWillRenderObject');
             }
             S.hook(camera,'OnPreRender');
+            if(S.features)S.features.before();
             if(S.commands)S.commands.runEvent(camera,false);
             if(draw)draw();
+            if(S.features)S.features.after();
             if(S.commands)S.commands.runEvent(camera,true);
             S.hook(camera,'OnPostRender');
             if(camera.id===S.doc.camera&&S.doc.display&&!target){
@@ -172,10 +186,15 @@ function polyRenderTargets(M,S){
             }
             if(S.doc.pipelineHooks)S.commands.cameraEvent(cam,true);
         }finally{
-            visiting.delete(cam);
-            if(S.commands&&!visiting.size)S.commands.clearTemps();
-            active=outer;imageSource=source;
-            S.cameras.call('SetupCurrent',null,[prior]);
+            try{if(S.features)S.features.close(camera)}
+            finally{
+                visiting.delete(cam);
+                try{if(S.commands&&!visiting.size)S.commands.clearTemps()}
+                finally{
+                    active=outer?.$dead?null:outer;imageSource=source;
+                    S.cameras.call('SetupCurrent',null,[prior]);
+                }
+            }
         }
     }
     function finishFrame(){
@@ -183,9 +202,10 @@ function polyRenderTargets(M,S){
         const list=S.cameras.enabled();
         const visit=node=>{
             if(node.dead||node.universal?.renderType===1)return;
-            callbacks(node,null);
-            const overlays=S.cameras.overlays(node);
-            if(overlays)for(const view of overlays)callbacks(view.n,null);
+            const layers=S.features?S.cameras.overlays(node):null;
+            callbacks(node,null,!layers?.length);
+            const overlays=layers||S.cameras.overlays(node);
+            if(overlays)for(const view of overlays)callbacks(view.n,null,view===overlays.at(-1),node);
         };
         if(S.doc.pipelineHooks)S.commands.frame(list,visit);
         else for(const node of list)visit(node);
@@ -232,6 +252,7 @@ function polyRenderTargets(M,S){
         }
         manual.clear();
         if(S.commands)for(const pass of S.commands.passes.values())list.push(pass);
+        if(S.features)S.features.append(list);
         for(const entry of list){
             const t=S.visual.texture(entry.info.target);
             create(t);
@@ -314,12 +335,17 @@ function polyRenderTargets(M,S){
             dest.snapshot=bytes;S.adapter.upload?.(dest,bytes);
         }
     }
+    // GL and command buffers supply clear colors in working space.
+    // Only the RGB channels change when writing a color-encoded target.
+    function encodeClear(dest,value){
+        return dest.sRGB?M.tint('get_gamma',[],value):value;
+    }
     function clear(depth,color,value){
         if(!color)return;
         const dest=requireTarget(active);cpuSize(dest);
         const bytes=new Uint8Array(dest.width*dest.height*4);
-        dest.background=M.ar(value);
-        const rgba=M.ar(value).map(x=>Math.round(255*clamp(x)));
+        dest.background=M.ar(encodeClear(dest,value));
+        const rgba=dest.background.map(x=>Math.round(255*clamp(x)));
         for(let j=0;j<bytes.length;j+=4)bytes.set(rgba,j);
         uploaded(dest,bytes);
     }
@@ -387,6 +413,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,read,render,passes,pool,create,release,isVisible,finishFrame,get finalImage(){return finalImage},get active(){return active},
+    return {call,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

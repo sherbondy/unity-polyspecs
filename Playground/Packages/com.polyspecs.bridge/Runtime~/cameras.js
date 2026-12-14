@@ -273,6 +273,7 @@ function polyCameras(M,S){
     function extension(name,n,args){
         if(name==='GetUniversalAdditionalCameraData')return additional(args[0]?.$node);
         const x=additional(n);
+        if(name==='get_scriptableRenderer')return S.features.renderer(n);
         if(name==='get_cameraStack')return x.renderType?null:x.stack;
         if(name==='get_clearDepth')return +x.clearDepth;
         if(name==='get_renderType')return x.renderType;
@@ -371,6 +372,7 @@ function polyCameras(M,S){
         switch(name){
             case 'get_main':return main();
             case 'get_current':return current;
+            case 'TryGetCullingParameters':return S.features.parameters(n,args[args.length-1]);
             case 'SetupCurrent':current=a;return;
             case 'get_allCameras':return enabled().map(n=>n.components.Camera);
             case 'get_allCamerasCount':return enabled().length;

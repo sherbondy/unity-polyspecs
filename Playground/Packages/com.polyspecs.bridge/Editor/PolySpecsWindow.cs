@@ -425,6 +425,10 @@ namespace PolySpecs.Editor
             }
             filter=EditorGUILayout.TextField(filter,EditorStyles.toolbarSearchField);
             bool Match(string value)=>string.IsNullOrEmpty(filter)||value.IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
+            if(report.rendererFeatures.Count>0){
+                Heading("URP renderer features");
+                foreach(var feature in report.rendererFeatures)EditorGUILayout.LabelField(feature,EditorStyles.wordWrappedLabel);
+            }
             Heading(report.issues.Count+" diagnostics");
             foreach(var issue in report.issues.Where(i=>Match(i.path+" "+i.message+" "+i.code)).OrderBy(i=>i.severity))
             {

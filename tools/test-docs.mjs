@@ -301,6 +301,31 @@ async function render(browser,width,height){
         assert.match(await upHint.textContent(),/three deliveries/);
     }
     assert.deepEqual(errors,[]);
+    await go('/renderer-features/');
+    {
+        const lab=one('[data-color-grid]'),chips=lab.getByRole('radio');
+        await chips.first().waitFor();
+        assert.equal(await chips.count(),24);
+        await lab.scrollIntoViewIfNeeded();
+        await snap('filters',lab);
+        await chips.first().click();
+        await page.keyboard.press('ArrowDown');
+        assert.equal(await chips.nth(6).getAttribute('aria-checked'),'true');
+        await lab.locator('[data-plane="0"]').click();
+        const original=await chips.nth(6).evaluate(el=>el.style.backgroundColor);
+        await lab.locator('[data-plane="2"]').click();
+        assert.notEqual(await chips.nth(6).evaluate(el=>el.style.backgroundColor),original);
+        await lab.locator('[data-grade]').selectOption('palettebypass');
+        assert.equal(await lab.locator('[data-setting]').textContent(),'Effect off');
+        assert.equal(await chips.nth(6).evaluate(el=>el.style.backgroundColor),original);
+        await lab.locator('[data-frame]').selectOption('2');
+        assert.notEqual(await chips.nth(6).evaluate(el=>el.style.backgroundColor),original);
+        await lab.locator('[data-grade]').selectOption('palettegreen');
+        assert.match(await lab.locator('[data-proof]').getAttribute('href'),/urp-palettegreen\.json/);
+        await lab.locator('[data-plane="1"]').click();
+        assert.equal(await chips.first().evaluate(el=>el.style.backgroundColor),'rgb(0, 30, 0)');
+        assert.deepEqual(errors,[]);
+    }
     await go('/cameras/');
     const journal=one('[data-field-notes]');
     await journal.scrollIntoViewIfNeeded();

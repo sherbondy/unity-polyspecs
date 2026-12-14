@@ -50,6 +50,7 @@ function polyDrawCommands(M,S){
             return execute(a,cam);
         }
         if(name==='Submit')return;
+        if(name==='Cull'||name==='CreateRendererList'||name==='DrawRenderers')return S.features.contextCall(name,args);
         fail(name);
     }
     function bufferPool(name,value){
@@ -257,10 +258,13 @@ function polyDrawCommands(M,S){
         const image=key=>texture(key,camera);
         switch(op){
             case 'BeginSample':case 'EndSample':return;
+            case 'DrawRendererList':return S.features.drawList(a);
+            case 'FeatureBlit':return S.features.blit(...args);
             case 'GetTemporaryRT':return temporary(args,camera);
             case 'ReleaseTemporaryRT':return releaseTemp(S.visual.propertyName(a));
             case 'SetRenderTarget':return rt('set_active',null,image(a));
             case 'ClearRenderTarget':{
+                if(S.features?.clearCommand(args,param))return;
                 const flags=param.endsWith('RTClearFlags');
                 return S.targets.call('GL','Clear',null,flags?[!!(a&2),!!(a&1),b,c]:args);
             }
@@ -268,7 +272,9 @@ function polyDrawCommands(M,S){
             case 'SetViewMatrix':context.matrix=a;return;
             case 'SetViewProjectionMatrices':context.matrix=a;context.project=b;return;
             case 'SetGlobalTexture':return S.visual.shaderValue(op,a,image(b));
-            case 'Blit':case 'CopyTexture':return S.targets.call('Graphics',op,null,[image(a),image(b),c,d]);
+            case 'Blit':case 'CopyTexture':
+                if(S.features?.copyCommand(op,args,camera))return;
+                return S.targets.call('Graphics',op,null,[image(a),image(b),c,d]);
             case 'DrawMesh':{
                 if(e>0)fail('Use the first material pass');
                 return submit(a,b,c,0,customView(context),d??0,f);
@@ -329,5 +335,5 @@ function polyDrawCommands(M,S){
         if(x.records.length>=4096)fail('A buffer can contain up to 4096 commands');
         x.records.push([name,args.map(record),param]);
     }
-    return {begin,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent};
+    return {begin,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
 }
