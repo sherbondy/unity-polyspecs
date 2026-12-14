@@ -1,6 +1,7 @@
 """Find Unity API calls in pinned sample scripts without executing a Unity project.
 
-Use Python 3.10+, a .NET 10 SDK and Unity 6000.2.6f2 with a compiled Playground.
+Use Python 3.10+, a .NET 10 SDK and Unity 6000.2.6f2. Pass --assemblies to use
+the Library/ScriptAssemblies folder from a trusted, compiled Unity project.
 Pass --assets to survey your own local Assets directory. No source code or paths
 go into the report. The collector never follows symbolic links to other files.
 """
@@ -95,7 +96,7 @@ def own(root, digest):
     return {"local": [files]}
 
 
-def run(contents, groups):
+def run(contents, groups, assemblies=ASSEMBLIES):
     env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
                DOTNET_CLI_HOME=str(ROOT / ".work/dotnet"), DOTNET_NOLOGO="1")
     tool = ROOT / "tools/usage"
@@ -105,7 +106,7 @@ def run(contents, groups):
         paths = Path(tmp) / "input.json"
         paths.write_text(json.dumps(groups))
         result = subprocess.run(["dotnet", tool / "bin/Release/net10.0/Usage.dll",
-                                 contents.resolve(), ASSEMBLIES, paths],
+                                 contents.resolve(), assemblies.resolve(), paths],
                                 env=env, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
     versions, *rows = map(json.loads, result.stdout.splitlines())
     if list(groups) != [r["project"] for r in rows]:
@@ -168,6 +169,8 @@ def summary(data, limit, match, area="", presence="unlisted", grouped=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity", type=Path, default=DEFAULT, help="Trusted Unity installation Contents directory")
+    parser.add_argument("--assemblies", type=Path, default=ASSEMBLIES,
+                        help="Trusted reference project's Library/ScriptAssemblies directory")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--assets", type=Path, help="Inspect one local Assets directory")
     group.add_argument("--samples", nargs="+", choices=PINS, help="Only the named pinned repositories")
@@ -195,7 +198,9 @@ def main():
         work.mkdir(exist_ok=True)
         digest = sha256()
         inputs = own(args.assets, digest) if args.assets else dict(corpus(args.samples or PINS, digest))
-        data = report(*run(args.unity, inputs), digest)
+        if not args.assemblies.is_dir():
+            parser.error("Pass --assemblies with a compiled reference project's Library/ScriptAssemblies directory.")
+        data = report(*run(args.unity, inputs, args.assemblies), digest)
     if args.save:
         args.save.write_text(json.dumps(data, separators=(",", ":")) + "\n")
     summary(data, args.limit, args.match, args.namespace, args.presence, args.group_by_namespace)

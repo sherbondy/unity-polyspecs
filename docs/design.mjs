@@ -7,6 +7,7 @@ export const mark=`<svg class="brand-mark" viewBox="0 0 36 38" fill="none" aria-
 <path d="M18 1 34 10 18 19 2 10Z" fill="#ffe944"/><path d="M2 13 16.6 21.2V37L2 28.8Z" fill="currentColor"/>
 <path d="M19.4 21.2 34 13v7.2l-8.2 4.6v8.6L19.4 37Z" fill="currentColor"/><path d="M28.2 26.2 34 23v5.8L28.2 32Z" fill="#ffe944"/></svg>`;
 const glyph={
+    arrow:'<path d="m9 6 6 6-6 6"/>',
     search:'<circle cx="10" cy="10" r="6.8"/><path d="m15.3 15.3 5.2 5.2"/>',
     menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
     close:'<path d="M5 5l14 14M5 19 19 5"/>',
@@ -94,7 +95,7 @@ export function home(version,block){
     </div>${orbit()}</section>
     <section class="inner pathway"><div class="section-head"><h2>From Unity to SPECS</h2><a href="/workflow/">Compare workflows</a></div>
     <div class="pathways">${outline.map(([ico,title,detail,href])=>`<a href="${href}"><div class="guide-glyph">${icon(ico)}</div><h3>${title}</h3><p>${detail}</p></a>`).join('')}</div></section>
-    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All seventeen projects</a></div>
+    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All 17 scenes</a></div>
     <div class="sample-grid">${[samples[0],samples[1],samples[2]].map(sampleTile).join('')}</div></div></section>
     <section class="inner api-tease"><div><span class="eyebrow">C# in Unity</span><h2>Read a fingertip pose</h2><p>Ask for a tracked joint on each frame. If the tip goes out of view, hide its marker until tracking returns.</p>
     <div class="actions">${pill('/api/specshands/','SpecsHands API','primary')}<a href="/support/">Check compatibility</a></div></div>${block}</section></main>`;
@@ -120,10 +121,10 @@ export function layout({path,title,description,body,category='',toc=[],wide=fals
     <script>try{document.documentElement.dataset.mode=localStorage.getItem('ps.mode')==='light'?'light':'dark'}catch{}</script>
     <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css"><script type="module" src="/assets/guide.js"></script>
-    ${isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
+    ${path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
     <body class="${isHome?'home':'guide'}"><a class="skip" href="#main">Skip to content</a>${header(path)}
     ${isHome?body:content(path,category,body,toc,wide)}
     <footer><div class="footer-inner"><div>${brand}<p>Independent, open-source tooling for Unity and Snap SPECS.</p></div>
-    <nav aria-label="Resources"><a href="/install/">Downloads</a><a href="/support/">Compatibility</a><a href="/releases/">Release notes</a><a href="/security/">Security</a><a href="/license/">Licenses</a></nav></div></footer>
+    <nav aria-label="Resources"><a href="/install/">Downloads</a><a href="/archive/">Archive</a><a href="/support/">Compatibility</a><a href="/releases/">Current release</a><a href="https://github.com/sherbondy/unity-polyspecs">GitHub</a><a href="/security/">Security</a><a href="/license/">Licenses</a></nav></div></footer>
     ${overlays(path)}</body></html>`;
 }

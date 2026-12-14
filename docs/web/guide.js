@@ -173,3 +173,11 @@ if(anchors.length){
 }
 const rail=$('.rail'),active=$('.rail [aria-current]');
 if(rail&&active&&active.offsetTop>rail.clientHeight*.75)rail.scrollTop=active.offsetTop-rail.clientHeight*.36;
+
+// Keep browser bookmarks useful on static hosts that serve our 404 document.
+const olderProject=/^\/downloads\/polyspecs-arcade-(\d+\.\d+\.\d+)\.zip$/.exec(location.pathname);
+if(olderProject)location.replace('/archive/#v-'+olderProject[1].replaceAll('.','-'));
+if(location.pathname==='/releases/'){
+    const version=/^#(\d+-\d+-\d+)(?:-|$)/.exec(location.hash);
+    if(version)location.replace('/archive/#v-'+version[1]);
+}

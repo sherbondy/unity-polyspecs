@@ -8,7 +8,7 @@ Choose **1**, then **2**. Try **3** with the right bridge up. Its route is parti
 
 Choose **Show NavMesh** to see the triangles Unity baked. The gold boards cross gaps between three disconnected surfaces. A link provides the crossing. Hiding a bridge mesh alone would leave its link open.
 
-Hover or focus a lily to calculate the route. Press **Pause**, then **Step** while the frog is walking to inspect the link transition. **Watch test run** feeds the same ray, poke and release sequence as the [installed package test](/reports/kit-brook.json).
+Hover or focus a lily to calculate the route. Press **Pause**, then **Step** while the frog is walking to inspect the link transition. **Watch test run** feeds the same ray, poke and release sequence as the [installed package test](https://polyspecs.dev/reports/kit-brook.json).
 
 The browser runs the [exported C# methods](https://github.com/sherbondy/unity-polyspecs/tree/main/Examples/glowbrook) and navigation runtime in 1/60 s steps. It projects the exported triangles onto a canvas and sends button input through the Unity UI bindings. It pauses outside the viewport. Use the Lens to check stereo, optical contrast and tracking.
 
@@ -21,13 +21,13 @@ The browser runs the [exported C# methods](https://github.com/sherbondy/unity-po
 
 ![Unity Play Mode after visiting the first lily. The line previews the first crossing before a fingertip press.](../docs/public/images/brook-hover.png)
 
-The scene uses a tilted board in a [PolyVolume](/api/polyvolume/). The agent walks in Unity units. Scale the whole volume to fit the table. Scaling the visual floor transform alone does not resize a navigation bake. The sample sets ray reach to 48 Unity units for a camera 29 units from the board. Its [XRI canvas](UI.md) extends the hit area above each label with `Graphic.raycastPadding` so you can also touch the firefly.
+The scene uses a tilted board in a [PolyVolume](https://polyspecs.dev/api/polyvolume/). The agent walks in Unity units. Scale the whole volume to fit the table. Scaling the visual floor transform alone does not resize a navigation bake. The sample sets ray reach to 48 Unity units for a camera 29 units from the board. Its [XRI canvas](UI.md) extends the hit area above each label with `Graphic.raycastPadding` so you can also touch the firefly.
 
 ## Use a baked surface
 
 If your project already uses [AI Navigation 2.0](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavMeshSurface.html), keep the package and bake its **NavMesh Surface** in Unity. The compiler can read the package components without installing AI Navigation in every project.
 
-- Put the [NavMeshAgent](/bindings/unityengine-ai/#type-ai-navmeshagent) on the moving object. Match **Agent Type** and place its feet on the baked surface.
+- Put the [NavMeshAgent](https://polyspecs.dev/bindings/unityengine-ai/#type-ai-navmeshagent) on the moving object. Match **Agent Type** and place its feet on the baked surface.
 - Keep the surface enabled. To move the board, move the transform that registers its data. Keep points, links and geometry in the same frame.
 - For data you register yourself, store the `NavMeshDataInstance` returned by `NavMesh.AddNavMeshData`. Call `Remove` on that handle when the level closes. Do this once per instance. Avoid registering a package-managed surface a second time.
 
@@ -81,7 +81,7 @@ For a continuously changing destination, [SetDestination](https://docs.unity3d.c
 | Move a character through a crowd | Set radius, avoidance priority and acceleration | Local steering approximates the movement of nearby agents. Check narrow passages and large crowds with your own agents. |
 | Replace walkable geometry | Build or update a surface | The optional Recast module constructs new tiles on the Lens. Keep the region small and measure the frame that completes the build. |
 
-The [navigation components](/bindings/unity-ai-navigation/) and [engine API](/bindings/unityengine-ai/) have separate reference sections. They include the Unity page for each documented type and member.
+The [navigation components](https://polyspecs.dev/bindings/unity-ai-navigation/) and [engine API](https://polyspecs.dev/bindings/unityengine-ai/) have separate reference sections. They include the Unity page for each documented type and member.
 
 ## Build at runtime
 
@@ -99,7 +99,7 @@ The optional module uses [Recast v1.6.0](https://github.com/recastnavigation/rec
 - **PS176** identifies missing, ambiguous or oversized bakes. Prefer an assigned surface over unowned world navigation in additive scenes. Up to 131,072 active triangles are accepted. Use separate surfaces and links for disconnected or overlapping levels.
 - **PS177** means a runtime build needs native modules. Enable them or bake in the Editor and remove the runtime build call.
 - [Unity’s triangulation](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMesh.CalculateTriangulation.html) describes the coarse path surface. Fine height details, hidden automatic links and Unity’s internal search schedule are unavailable. Use explicit links. Different routes can have equal cost.
-- The runtime builder accepts triangle meshes, [TerrainData](Terrain.md), boxes, spheres, capsules and box modifiers. Collect the sources again after changing a surface. Rebuild the walkable data to let agents use it. Compare [the Ridge test](/reports/ridge.json) for edits with a live collider. Native limits include 65,536 input triangles, 2,048 volumes, 1,024 tiles and 4,194,304 padded grid cells. A separate work budget limits overlapping triangles. Coarsen voxels or reduce the volume if the baker refuses a request.
+- The runtime builder accepts triangle meshes, [TerrainData](Terrain.md), boxes, spheres, capsules and box modifiers. Collect the sources again after changing a surface. Rebuild the walkable data to let agents use it. Compare [the Ridge test](https://polyspecs.dev/reports/ridge.json) for edits with a live collider. Native limits include 65,536 input triangles, 2,048 volumes, 1,024 tiles and 4,194,304 padded grid cells. A separate work budget limits overlapping triangles. Coarsen voxels or reduce the volume if the baker refuses a request.
 - Agent steering, avoidance quality, obstacle silhouettes and runtime voxelization are approximations. Use the Simulator for repeatable cases. Measure rebuild time, crowd cost and thermal behavior on glasses before shipping.
 
 ## Check the results
@@ -108,12 +108,12 @@ The optional module uses [Recast v1.6.0](https://github.com/recastnavigation/rec
 
 | Check | Evidence |
 | --- | --- |
-| Static surface | [898 values](/reports/nav.json) from queries, filters, link state, path corners, a second placement and removal |
-| Walking | [25 Unity Play Mode runs](/reports/navigation-motion.json) over 3,590 frames, plus the [six-metre Simulator walk](/reports/walk.json) |
+| Static surface | [898 values](https://polyspecs.dev/reports/nav.json) from queries, filters, link state, path corners, a second placement and removal |
+| Walking | [25 Unity Play Mode runs](https://polyspecs.dev/reports/navigation-motion.json) over 3,590 frames, plus the [six-metre Simulator walk](https://polyspecs.dev/reports/walk.json) |
 | Automatic crossings | [12 captured runs](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/walk/links.json) over 2,273 frames. Entry, occupancy and landing flags match in this set. The widest position difference along the measured axis is below 1.7 mm. |
-| Obstacles | [Two agents and a moving gate](/reports/crossing.json). The second trip takes a detour, then the original direct path opens again. |
-| Rebuilding | [133 values](/reports/bake.json) across a limited volume, broken bridge and rebuild. [149 more](/reports/sources.json) compare mesh and collider collection, transforms and modifiers. |
-| Sample scripts | [Eight unchanged components](/reports/islands.json) from two pinned repositories. A ray starts a route, a coroutine takes a custom link and Timeline sets an agent destination. |
+| Obstacles | [Two agents and a moving gate](https://polyspecs.dev/reports/crossing.json). The second trip takes a detour, then the original direct path opens again. |
+| Rebuilding | [133 values](https://polyspecs.dev/reports/bake.json) across a limited volume, broken bridge and rebuild. [149 more](https://polyspecs.dev/reports/sources.json) compare mesh and collider collection, transforms and modifiers. |
+| Sample scripts | [Eight unchanged components](https://polyspecs.dev/reports/islands.json) from two pinned repositories. A ray starts a route, a coroutine takes a custom link and Timeline sets an agent destination. |
 
 To check the whole route, let the frog reach **Home**. After all three lights, the score stays at **3 / 3** and **Reset** changes to **Again**. Press it and confirm that the left bridge is down, the right bridge is up and all three fireflies have returned.
 

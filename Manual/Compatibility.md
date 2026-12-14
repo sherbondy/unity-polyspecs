@@ -1,58 +1,89 @@
-# Feature coverage
+# Supported features
 
-Target environment for this checkpoint is Unity 6000.2.6f2 on Apple silicon, URP 17, XR Interaction Toolkit 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and SPECS 27. The bridge is experimental. Simulator evidence is listed in [Validation](../Validation/README.md). Physical tracking, performance, battery, thermal limits and OS review need separate verification.
+PolySpecs works best with compact URP games, interactive 3D scenes and 2D games on a spatial panel. Standalone builds translate supported C# methods and assets into a Lens. The Unity player and CLR stay out of the package.
+
+## Will my project work?
+
+1. **Check your dependencies.** Look up a [Unity API by namespace](https://polyspecs.dev/bindings/) or [scan your scripts](Usage.md#scan-a-local-project). Review any custom rendering, plugins, threading and runtime asset loading first.
+2. **Test one complete action.** Run **Tools / PolySpecs / Build and Preview / Analyze** on the entry scene. Resolve errors, review warnings and compare one playable loop in Unity and the simulator.
+3. **Verify the device.** Check the signed [package size](Build.md), then test tracking, text entry and sustained frame time [on glasses](Device.md).
+
+For a project that depends on unsupported Unity libraries, try [Play to Lens](Player.md) while adapting its standalone code. HDRP, DOTS, compute shaders and native Unity plugins need a separate implementation.
 
 ## Choose a build mode
 
 | Mode | Gameplay | Rendering | Best use |
 | --- | --- | --- | --- |
-| Standalone | Reachable C# methods translated ahead of time | Lens scene objects and components | Test independent games with portable dependencies |
+| Standalone | Reachable C# methods translated ahead of time | Lens scene objects and components | Run a game without a connected Mac |
 | Geometry only | Scripts omitted | Same portable visuals | Locate scene, material, geometry and size failures |
 | Play to Lens | Your Unity Editor with project dependencies | Lens replica driven by scene data | Iterate and test real Unity logic with tracked input |
 
-In the matrix below, **implemented** means there is a targeted mapping and a test or sample. **Partial** includes approximations and significant omissions. Use the analyzer for the specific project. A clean report is not a visual or gameplay guarantee.
+**Implemented** means the listed behavior has a mapping and a test or sample. **Partial** marks a feature with specific limits. Each row describes standalone export.
 
-| Feature | Standalone | Important boundary |
+The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and SPECS 27.
+
+## C# and scene objects
+
+| Feature | Standalone | Scope and limits |
 | --- | --- | --- |
 | GameObjects, Transform, tags, active states | Implemented | Entry scene and selected build scenes, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
 | C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, 64-bit integers, selected collections, delegates, virtual and interface calls, iterators, pooling and static initialization. Single-precision storage for scalar float slots. Intermediate arithmetic and some library calls can still differ. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
 | [Collections](Compute.md#choose-an-owner) | Partial | Checked element storage and shared views for selected NativeArray, NativeSlice, NativeList and NativeReference calls. Selected [hash tables, queues, fixed lists, UTF-8 strings and sorting](Generation.md#choose-storage-by-lifetime). No unsafe memory access, byte reinterpretation or custom allocators. |
 | [Mathematics](Compute.md#use-the-correct-math-type) | Partial | Selected math functions, vectors, swizzles, matrices, quaternions, rigid and affine transforms, [seeded streams and hashes](Generation.md). Precision and overflow can differ. |
 | [Jobs](Compute.md#schedule-bounded-work) | Partial | Supported single, indexed and particle jobs finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
+| [Rectangular arrays and spans](Compute.md#share-a-buffer) | Partial | Rank 2 through 8, row-major access, bounded copies, array-backed spans, slices and selected string views. Native pointer and stack allocation paths require adaptation. |
 | [Object lifetimes](Objects.md) | Partial | Add concrete project behaviours, follow supported dependencies, send literal messages, clone live serialized fields and remove individual scripts. Repeated components keep distinct references. Native component teardown varies. |
 | Prefab instantiation | Partial | Captured hierarchies and internal references. Selected Resources loads and parent-dependent layout. No Addressables or AssetBundle loader. |
 | [ScriptableObject](Objects.md#create-a-runtime-asset) | Partial | Shared asset references, selected CreateInstance calls, live clones, initializers and serialization callbacks. Managed reference graphs and third-party asset types require separate tests. |
+| Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
+| App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
+
+## Rendering and cameras
+
+| Feature | Standalone | Scope and limits |
+| --- | --- | --- |
 | MeshRenderer | Implemented | Triangle submeshes. Quantized attributes and winding changes. Check split and size diagnostics for large meshes. |
 | [Terrain and heightmaps](Terrain.md) | Partial | Height and hole edits, layer reads, shared colliders, queries and runtime navigation sources. Use 129 samples per side for matching surface and collision detail. Larger grids are reduced. Diffuse layers bake together. Author foliage separately. |
 | [Runtime meshes](Rendering.md#change-a-mesh-at-runtime) | Partial | MeshFilter copies, shared data, selected Mesh getters and setters, CPU triangle and vertex updates, Collider2D.CreateMesh and MeshCollider.sharedMesh reassignment. Check topology, recalculated attributes and upload cost. |
 | [Materials](Rendering.md#compare-lit-materials) | Partial | Selected Lit, Simple Lit, Standard and unlit surfaces. Metallic, smoothness, normal, occlusion and emission maps, cutout, transparent blending, material instances, indexed property blocks and selected keywords. Selected [URP Shader Graph targets and nodes](Panels.md) translate to Lens materials. Review PS170 and PS171. Custom HLSL and render features, deferred rendering, local reflection probes, lightmaps and post effects need separate work. |
 | [LineRenderer](Rendering.md) | Partial | Textured vertex colors, width curves, five UV modes, loops, rounded caps and corners, masks, world and local points, simplification. One surface, approximate Static UVs and no general lit-line support. |
-| [Quality and detail](Performance.md#change-detail-with-distance) | Partial | Per-view LODGroup selection, thresholds, quality levels, URP settings and game-screen scale. Direct level switches. No shader cross-fades, automatic billboards or device refresh changes. |
-| [Host and frame timing](Performance.md) | Partial | Application events, capability queries, session cache, CPU timing, named scopes, selected gizmos and timed lines. No Unity Profiler connection, hardware counters, GPU timestamps or device identifiers. |
-| [Rectangular arrays and spans](Compute.md#share-a-buffer) | Partial | Rank 2 through 8, row-major access, bounded copies, array-backed spans, slices and selected string views. Native pointer and stack allocation paths require adaptation. |
+| [Lighting](Rendering.md#budget-for-lighting) | Partial | Up to four directional, point or spot lights per draw with range, cone angles and masks. An ambient probe contributes indirect light. Glossy reflections are approximate. No 3D shadow maps. |
 | Camera and space | Partial | One presentation camera, initial alignment, optional follow, orientation, viewer offset and recenter. Orthographic scenes without a PolyVolume use a spatial panel and mapped pointer input. Selected Cinemachine 3 tracking, composition, blends and 2D confinement. The OS compositor controls the physical view. |
 | [Game cameras and URP overlays](Cameras.md) | Partial | Orthographic or perspective texture views, physical gate fit, selected matrices, off-center windows and ordered base and overlay layers. Up to eight active views. Check oblique clip edges, custom projections and transparent surfaces. |
 | [RenderTexture and image copies](Cameras.md#budget-a-render-target) | Partial | Explicit 2D color targets, RawImage, material feeds, whole-texture copies, GL clear, selected descriptors and completed-frame ReadPixels. One sampled mip, RGBA8, maximum 1,024 pixels per edge and 4,194,304 reserved color pixels. No physical camera readback. |
 | [Draw commands](Cameras.md#draw-meshes-from-c) | Partial | Managed transform arrays and lists, property blocks, camera events, command buffer pooling and selected scriptable render callbacks. Shared geometry with up to 1,023 submissions per frame. Custom render features, indirect and procedural draws, deferred attachments and arbitrary shader passes need adaptation. |
-| [Lighting](Rendering.md#budget-for-lighting) | Partial | Up to four directional, point or spot lights per draw with range, cone angles and masks. An ambient probe contributes indirect light. Glossy reflections are approximate. No 3D shadow maps. |
+| [Quality and detail](Performance.md#change-detail-with-distance) | Partial | Per-view LODGroup selection, thresholds, quality levels, URP settings and game-screen scale. Direct level switches. No shader cross-fades, automatic billboards or device refresh changes. |
+| [Host and frame timing](Performance.md) | Partial | Application events, capability queries, session cache, CPU timing, named scopes, selected gizmos and timed lines. No Unity Profiler connection, hardware counters, GPU timestamps or device identifiers. |
+
+## Sprites, effects and media
+
+| Feature | Standalone | Scope and limits |
+| --- | --- | --- |
 | [Sprites and tiles](Panels.md) | Partial | Atlas, sprite libraries, skinning, nine-slicing, tiled rendering, masking, sorting groups, editable maps, RuleTile variants and prefabs. Check custom rules and complex sorting. |
 | URP 2D | Partial | Sorting layers, camera-specific buffers, secondary normals, selected shadow casters and four blend styles. Inspect highlights at overlapping lamps, silhouettes, softness, volumetric effects and post-processing. |
 | [Particle effects](Effects.md) | Partial | Shuriken billboards, stretched quads, mesh batches, three-axis spin, bursts, ring buffers, orbital motion, selected sheet modes and swept 3D impacts. Check PS142 and PS173. VFX Graph uses cached planar frames and selected refraction maps. Output events need an adapter. |
 | Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
+| Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
+
+## Animation, physics and navigation
+
+| Feature | Standalone | Scope and limits |
+| --- | --- | --- |
 | Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. No Humanoid retargeting, Animator IK or arbitrary StateMachineBehaviour. |
-| [Baked navigation](Navigation.md#use-a-baked-surface) | Partial | Surface instances, area filters and costs, projected queries, paths, wide and point links, agents and local avoidance. Coarse triangles omit detailed heights and implicit links. |
-| [Runtime navigation](Navigation.md#build-at-runtime) | Partial | Recast module for mesh, primitive collider and modifier sources. Queued rebuilds run on the main thread. Geometry, tile budgets and obstacle silhouettes can change a path. |
-| [PlayableGraph](Playables.md#blend-two-clips) | Partial | Manual and frame clocks, script behaviors and outputs, clips, controller playback, animation mixers, additive layers and Generic transform masks. Use the [graph member list](/bindings/unityengine-playables/). Test blends and scrubbing at track boundaries. |
+| [PlayableGraph](Playables.md#blend-two-clips) | Partial | Manual and frame clocks, script behaviors and outputs, clips, controller playback, animation mixers, additive layers and Generic transform masks. Use the [graph member list](https://polyspecs.dev/bindings/unityengine-playables/). Test blends and scrubbing at track boundaries. |
 | [Timeline](Playables.md#bind-a-timeline) | Partial | Director playback, generic and exposed bindings, animation, activation, groups, selected signals and translated script tracks. Control and Audio tracks, DSP timing, custom notifications and parameter curves have gaps. Check PS175. |
 | Skinning | Partial | Four largest normalized influences with Unity bind poses. Sparse blend shapes, weight curves and selected 2D IK solvers. Cloth needs baking. |
-| [3D physics](Physics.md) | Partial | Native PhysX for dynamic and kinematic actors, materials, compound colliders, continuous detection, five 3D joint types and queries. CharacterController still uses the portable movement code. PS121 means a mesh uses bounds. Check joint limits, seams, sleep timing and high-speed impacts. ArticulationBody remains unsupported. |
-| [2D physics](Physics.md) | Partial | Adaptive Box2D, nine joint types, five effector types, manual steps and substeps, contact filters and impulses, depth-aware ray intersections, casts and Slide. Polygon, edge, custom shapes, composite and tilemap updates. PS127 marks baked composites. Complex stacks and chained constraints can drift. [Five captures](Physics.md#what-happened-on-unity-s-own-examples) gave 50 passes out of 54 dynamic scenes on every run. |
-| Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
+| [3D physics](Physics.md) | Partial | Native PhysX for dynamic and kinematic actors, materials, compound colliders, continuous detection, five 3D joint types and queries. CharacterController uses the portable movement code. PS121 means a mesh uses bounds. Check joint limits, seams, sleep timing and high-speed impacts. ArticulationBody remains unsupported. |
+| [2D physics](Physics.md) | Partial | Adaptive Box2D, nine joint types, five effector types, manual steps and substeps, contact filters and impulses, depth-aware ray intersections, casts and Slide. Polygon, edge, custom shapes, composite and tilemap updates. PS127 marks baked composites. Complex stacks and chained constraints can drift. [Five captures](https://polyspecs.dev/physics/#what-happened-on-unity-s-own-examples) gave 50 passes out of 54 dynamic scenes on every run. |
+| [Baked navigation](Navigation.md#use-a-baked-surface) | Partial | Surface instances, area filters and costs, projected queries, paths, wide and point links, agents and local avoidance. Coarse triangles omit detailed heights and implicit links. |
+| [Runtime navigation](Navigation.md#build-at-runtime) | Partial | Recast module for mesh, primitive collider and modifier sources. Queued rebuilds run on the main thread. Geometry, tile budgets and obstacle silhouettes can change a path. |
+
+## UI and text
+
+| Feature | Standalone | Scope and limits |
+| --- | --- | --- |
 | [UI](UI.md) | Partial | TextMesh, TMP text, world-space uGUI Button, Toggle, ToggleGroup, Slider, Dropdown, TMP_Dropdown and Scrollbar. Authored menu rows, mutable options, multi-select flags, color tints, sprite swaps and selected Animator transitions. Font substitutions and custom templates need inspection. |
 | [Image and RawImage](UI.md#compare-unity-ui-renders) | Partial | Fill and sprite animation, sliced borders, bounded tiling, native sizing, UV edits, sprite mesh, aspect preservation and readable-sprite hit testing. Test packed atlases and extreme tile counts. |
-| [UI Toolkit](Toolkit.md) | Partial | Measured UXML, code-built elements, selected controls and styles, focus and multi-pointer capture. Recheck custom USS and dynamic layouts. |
-| [Runtime bindings](Toolkit.md#bind-the-score) | Partial | Four DataBinding modes, property paths, selected converters and change notifications on compiled game types. The bridge precomputes the available members. |
-| [Custom UI painting](Toolkit.md#draw-on-demand) | Partial | Painter2D paths and MeshGenerationContext geometry. Detached painters, vector image export and arbitrary shaders are outside this path. |
 | [UI coordinates and feedback](UI.md#drag-beyond-a-button) | Partial | RectTransformUtility queries, flips, canvas metadata, per-edge raycast padding, graphic tint, renderer fades and group opacity. Uses a single virtual game view. Test rotated pixel snapping, multiple displays and camera overlays in the target scene. |
 | [OnGUI](UI.md#immediate-mode-controls) | Partial | Screen-space labels, buttons, toggles, sliders, toolbars, text and selected GUILayout groups. One portable event pass per frame. |
 | [Custom graphics](UI.md#draw-a-custom-graphic) | Partial | Selected Graphic and MaskableGraphic callbacks, VertexHelper, vertex color, clipping and selected mesh effects. Built-in Image and Text mesh overrides and general shader passes need adapters. |
@@ -62,24 +93,29 @@ In the matrix below, **implemented** means there is a targeted mapping and a tes
 | [Scrolling](Text.md) | Partial | ScrollRect drag, velocity, inertia, elasticity and permanent or automatic scrollbar links. Expansion needs a compatible hierarchy. Use an unrotated content object with unit scale. |
 | [Masks](Text.md#clip-text-and-images) | Partial | Image and RawImage stencil writers, nested hard RectMask2D, partial glyphs with the Text2D preset. Unsupported or excess writers can fall back to rectangular bounds. No soft edges. |
 | [Text input](Text.md) | Partial | Single-line uGUI and TMP fields, built-in filters, changes, submit and end edit. A Play to Lens build needs explicit opt-in. No live password fields. Custom validation, composition, caret rendering and device keyboards need separate checks. |
-| Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
-| XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
+| [UI Toolkit](Toolkit.md) | Partial | Measured UXML, code-built elements, selected controls and styles, focus and multi-pointer capture. Recheck custom USS and dynamic layouts. |
+| [Runtime bindings](Toolkit.md#bind-the-score) | Partial | Four DataBinding modes, property paths, selected converters and change notifications on compiled game types. The bridge precomputes the available members. |
+| [Custom UI painting](Toolkit.md#draw-on-demand) | Partial | Painter2D paths and MeshGenerationContext geometry. Detached painters, vector image export and arbitrary shaders are outside this path. |
+
+## Input and XR
+
+| Feature | Standalone | Scope and limits |
+| --- | --- | --- |
 | [Input System](Input.md) | Partial | Project-wide and serialized actions, runtime maps, composites, masks, processors, press, tap and hold. Multiple changes between frames can collapse. Custom layouts and exact device timing need separate tests. |
 | [Rebinding and PlayerInput](Rebinding.md) | Partial | Four PlayerInput notification modes for one user, common keyboard and controller inputs, hand pinch, binding labels, filtering and JSON overrides. No automatic local multiplayer pairing. A direct panel poke stays a pointer. |
 | [Multi-touch](Touch.md) | Partial | Legacy touch reads, raw touchscreen, selected wildcard actions, Enhanced Touch polling, history and finger callbacks. Camera panels accept two hands. No measured pressure, multiple displays or stylus input. |
 | [Display and pointer packets](Input.md#read-a-mouse-packet) | Partial | One logical display, 1280-wide coordinates, screen size and refresh values, legacy button edges and scroll from supplied mouse events. No physical multi-monitor support. |
 | [Controllers and gaze](Input.md) | Partial | Hand aliases, injected axes, gamepad states, head pose fallback, optional gaze and spatial mouse poses. No automatic eye tracker. Bluetooth and rumble are experimental and unverified on hardware. |
+| XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
 | [XRI focus](Controls.md#keep-focus-after-release) | Partial | Interaction groups, per-group target and interactor, first and last events, shared and exclusive focus, explicit transfer and cancellation. Supply a group for each independent hand. |
 | [XRI rays and grabs](Input.md) | Partial | Straight, projectile and Bézier paths, snap volumes, directional controls, selected grab transformers and stabilized visuals. Verify curved paths against narrow colliders. Custom filters, momentum and exact PhysX behavior are outside these tests. |
-| AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems are not drop-in. |
-| App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
-| High-end demos | No general support | HDRP, DOTS, Burst jobs, compute, interactive VFX Graph workloads, proprietary extensions and large content libraries require adaptation. A project survey is not a port. |
+| AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems require adapters. |
 
 ## XR Interaction Toolkit
 
-[Custom XRI controls](Controls.md) can implement selection checks, interactable processing, attachment queries and enter or exit handlers. The [XRI Examples comparison](Controls.md#what-has-been-measured) covers six controls and the grid and lock socket scripts. The [focus comparison](/reports/xri-focus.json) checks an original example that changes the mesh on its focused targets. Other toolkit base classes and custom manager pipelines still need a separate test.
+[Custom XRI controls](Controls.md) can implement selection checks, interactable processing, attachment queries and enter or exit handlers. The [XRI Examples comparison](Controls.md#what-has-been-measured) covers six controls and the grid and lock socket scripts. The [focus comparison](https://polyspecs.dev/reports/xri-focus.json) checks an original example that changes the mesh on its focused targets. Other toolkit base classes and custom manager pipelines still need a separate test.
 
-See [Hands, rays and direct touch](Hands.md) for setup, coordinate conversion and tests on glasses. [Device observations](../Validation/device.md) cover the camera-relative tracking fix.
+See [Hands, rays and direct touch](Hands.md) for setup, coordinate conversion and tests on glasses. [Device observations](../Validation/device.md) cover placement, finger motion and live play.
 
 Use the [existing XRI rig guide](Rig.md) first for imported projects. To create a fresh setup, choose **Tools / PolySpecs / XR / Add hand rig**. Check for a single interaction manager and verify handedness on both sources.
 
@@ -91,15 +127,15 @@ The portable locomotion path covers selected teleportation, continuous movement,
 - Grabs support dynamic attach, two-hand scaling and rotation, sockets, hover, select, release and cancellation. Standalone has instantaneous, kinematic and velocity tracking paths with selected smoothing, easing and throw settings. Compare release motion with Unity, especially across fixed time steps. Play to Lens uses Unity’s XRI movement and transformers.
 - XR Hands has 26 pose slots on each hand. A full SPECS input frame has 21 tracked landmarks plus five estimates for the palm and four metacarpals. Failed joints stay invalid. Radius and velocity are unavailable. A valid aim ray alone is insufficient to infer a hand skeleton.
 - XR Hand Mesh Controller toggles a renderer on tracking changes. XR Hand Skeleton Driver consumes joint poses in the tracking origin. Check your bind pose and local axes. Custom drivers, partial joint loss and remapped bone chains can diverge.
-- Unity’s HandVisualizer and HandGestures sample scenes passed signed standalone builds and simulator startup. Their tracking checks use injected landmarks. The [Simulator CPU comparison](Rig.md#compare-hand-update-costs) covers both versions of each scene. The larger Gestures scene needs a new hardware performance test. These results do not establish compatibility with every XR Interaction Toolkit sample.
+- Unity’s HandVisualizer and Gestures samples use the XR Hands provider. [Compare their scene costs](Rig.md#compare-hand-update-costs), then check alignment and frame time on glasses.
 - SpecsGesture accepts timed masks, pinch ranges and joint distances. It can use XRHandShape or XRHandPose assets with the installed provider calibration. Pose orientation needs an XR Origin and assigned camera. Use a consistent tracking space and verify pinch thresholds after changing physical scale.
 - For scene controls use a world-space Canvas, assign the event camera and select **Tools / PolySpecs / XR / Enable spatial UI on Canvas**. Verify both near and ray input. Unity UI interaction uses XRUIInputModule and TrackedDeviceGraphicRaycaster.
 
 ## Original sample projects
 
-[Explore API usage](Usage.md) in the pinned samples. The source collector finds method names and accessors in 4,222 scripts, including scripts with unresolved dependencies. Check the concrete runtime results below before drawing conclusions from a name match.
+The [scene audit](https://polyspecs.dev/validation/#standalone-scene-analysis) covers six XR sample scenes and nine scenes from two Unity games. All 15 passed analysis. Fourteen had warnings, including [missing debug listeners](Rig.md#read-missing-listener-warnings).
 
-All 15 scenes in the [standalone audit](/validation/#standalone-scene-analysis) passed analysis without blocking errors in 0.25.0. HandVisualizer had no warnings. The other fourteen scenes had one or more warnings. Across the same 15 scenes, total warnings fell from 436 in 0.10 to 335 in 0.11, 300 in 0.12 and 297 in 0.13 through 0.21. The current audit records 298 warnings. This count includes repeated [missing debug listeners](Rig.md#read-missing-listener-warnings). All six XR sample scenes passed without PS407. Six XR sample scenes and two multi-scene 2D games passed signed builds and simulator launch. The [project guide](Projects.md) describes the input paths, changes and remaining gaps. Gameplay traces cover particular routes. They do not establish full Unity compatibility.
+The [Simulator results](https://polyspecs.dev/validation/#original-unity-projects) include a grab, video controls, typing, a board move and a harvest. Those tests excluded audio. See the [project setup](Projects.md) for the changes each one needed. For hardware coverage, read the [device results](../Validation/device.md).
 
 ## Budget and verification
 

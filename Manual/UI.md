@@ -37,7 +37,7 @@ Attach this script to the board. Give the board a centered pivot. Parent the mar
 
 Use `pressEventCamera` throughout a drag. The event camera under the pointer can change when a hand leaves the control. A true return value from [ScreenPointToLocalPointInRectangle](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RectTransformUtility.ScreenPointToLocalPointInRectangle.html) means the ray hit the plane. Use `RectangleContainsScreenPoint` for an explicit bounds test. A screen-space overlay uses a null camera. A spatial panel should use its assigned camera.
 
-The browser demo runs the translated [C# drag probe](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/Runtime/CanvasSpaceProbe.cs) against the exported transforms with a diagram for display. A [separate Lens Studio test](/reports/canvas-space.json) reads the marker position from the native scene after a drag to **(110, 22)**. Test physical reach and tracking loss on glasses.
+The browser demo runs the translated [C# drag probe](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/Runtime/CanvasSpaceProbe.cs) against the exported transforms with a diagram for display. A [separate Lens Studio test](https://polyspecs.dev/reports/canvas-space.json) reads the marker position from the native scene after a drag to **(110, 22)**. Test physical reach and tracking loss on glasses.
 
 ### Keep feedback visible
 
@@ -49,7 +49,7 @@ float parentAlpha = pulse.canvasRenderer.GetInheritedAlpha();
 float opacity = pulse.color.a * pulse.canvasRenderer.GetAlpha() * parentAlpha;
 ```
 
-The last argument keeps this fade moving when gameplay is paused. An enabled CanvasGroup multiplies opacity. **Ignore Parent Groups** stops that multiplication above the group. A disabled canvas, renderer culling or rectangular clipping can still hide the result. Transparent UI may still intercept input. Disable **Blocks Raycasts** or **Raycast Target** to let a hand pass through. [Inspect the renderer checks](/reports/graphics.json).
+The last argument keeps this fade moving when gameplay is paused. An enabled CanvasGroup multiplies opacity. **Ignore Parent Groups** stops that multiplication above the group. A disabled canvas, renderer culling or rectangular clipping can still hide the result. Transparent UI may still intercept input. Disable **Blocks Raycasts** or **Raycast Target** to let a hand pass through. [Inspect the renderer checks](https://polyspecs.dev/reports/graphics.json).
 
 ## Compare Unity UI renders
 
@@ -57,7 +57,7 @@ Drag the yellow line to compare Unity’s mobile URP output on the left with Len
 
 The six pairs are offscreen camera captures at 768 × 576. Coverage counts a pixel if any RGB channel differs from the background by more than two levels. The measurement includes the union of both foregrounds, so a missing shape counts against the result. The two text rows report their first and last visible horizontal pixels separately. Lens Studio font metrics differ from Unity’s.
 
-Across the first three views, all **94,578** foreground pixels had matching coverage. Mean absolute RGB error fell from **16.66 to 0.06** on an 8-bit scale with linear transparency enabled. Across the three mask views, **166,828** foreground pixels had matching coverage. Their shape colors matched exactly with linear transparency enabled. These comparisons cover the illustrated cases. They exclude stereoscopic display effects and device performance.
+Across the first three views, all **94,578** foreground pixels had matching coverage. Mean absolute RGB error on an 8-bit scale measured **0.06** with linear transparency and **16.66** with default blending. Across the three mask views, **166,828** foreground pixels had matching coverage. Their shape colors matched exactly with linear transparency enabled. These comparisons cover the illustrated cases. They exclude stereoscopic display effects and device performance.
 
 ### Animate a radial control
 
@@ -87,7 +87,7 @@ public sealed class HoldProgress : MonoBehaviour
 }
 ```
 
-Set the fill method before its origin. A method change resets the origin. Connect a Slider’s **On Value Changed** to the dynamic float overload of **SetProgress** to test it. A [Unity mesh comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/pictures.test.mjs) checks 1,071 combinations of fill, orientation, aspect, border and size against 37,485 sample points. [Inspect the signed control test](/reports/pictures-simulator.json).
+Set the fill method before its origin. A method change resets the origin. Connect a Slider’s **On Value Changed** to the dynamic float overload of **SetProgress** to test it. A [Unity mesh comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/pictures.test.mjs) checks 1,071 combinations of fill, orientation, aspect, border and size against 37,485 sample points. [Inspect the signed control test](https://polyspecs.dev/reports/pictures-simulator.json).
 
 | Graphic | What to check |
 | --- | --- |
@@ -105,7 +105,7 @@ Use **Advanced settings / Linear transparency** for a closer match in a linear p
 
 Start with [Selectable transitions](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-SelectableTransition.html). Set **Transition** to **Sprite Swap** and assign separate Highlighted, Pressed, Selected and Disabled sprites. With **Animation**, keep the Animator next to the Selectable and match each trigger name to the controller. Animate `Image.fillAmount` or the sprite reference for a visible change. Release one hand while the other stays down. The second press should remain visible. A selected control can stay selected after hover ends.
 
-The [transition replay](/reports/transitions.json) follows the authored controller through 20 states with a ray and a tracked XRPokeInteractor. It checks the native image updates and the compiled controller. A controller must still fit the supported [animation subset](Compatibility.md).
+The [transition replay](https://polyspecs.dev/reports/transitions.json) follows the authored controller through 20 states with a ray and a tracked XRPokeInteractor. It checks the native image updates and the compiled controller. A controller must still fit the supported [animation subset](Compatibility.md).
 
 ## Immediate mode controls
 
@@ -130,7 +130,7 @@ public class ScoreStrip : MonoBehaviour
 }
 ```
 
-Button, Toggle, Label, Box, Toolbar, text entry, horizontal and vertical sliders, selected style values, areas and row groups use portable drawing and hit testing. Keep calls in a stable order. PS231 flags a single pass per frame. Avoid relying on separate layout and repaint events, exact font metrics, custom skins or Editor GUI APIs. The [control replay](/reports/immediate.json) checks button release, dragging and text edits. Use the world-space Canvas path below for XRI interactor filters.
+Button, Toggle, Label, Box, Toolbar, text entry, horizontal and vertical sliders, selected style values, areas and row groups use portable drawing and hit testing. Keep calls in a stable order. PS231 flags a single pass per frame. Avoid relying on separate layout and repaint events, exact font metrics, custom skins or Editor GUI APIs. The [control replay](https://polyspecs.dev/reports/immediate.json) checks button release, dragging and text edits. Use the world-space Canvas path below for XRI interactor filters.
 
 ## Choose the target
 
@@ -167,7 +167,7 @@ Open **Cloud Post**. Change a dropdown, drag the slider and toggle the lamps bef
 
 ![Cloud Post in Unity with its world-space controls](../docs/public/images/post-unity.png)
 
-The standalone UI path covers a subset of uGUI, including common Selectables and text. Check [feature coverage](Compatibility.md) and the [binding list](/bindings/) before depending on a particular member. Test complex layouts with the target game. Custom input modules and UI Toolkit panels need separate integration.
+The standalone UI path covers a subset of uGUI, including common Selectables and text. Check [feature coverage](Compatibility.md) and the [binding list](https://polyspecs.dev/bindings/) before depending on a particular member. Test complex layouts with the target game. Custom input modules and UI Toolkit panels need separate integration.
 
 ### Keep your dropdown template
 
@@ -200,7 +200,7 @@ public sealed class Routes : MonoBehaviour
 
 Use `SetValueWithoutNotify` to restore a saved selection without running the gameplay listener. Call `RefreshShownValue` after editing an option in place. With TMP’s **Multi Select**, each option corresponds to a bit in the integer value. With **ToggleGroup**, leave **Allow Switch Off** unchecked to require a selection. Clicking the sole selected Toggle can send `true` again.
 
-The [menu replay](/reports/choices.json) checks 25 script conditions including a copy of an edited dropdown and a copy of that copy. It selects an option by poke, then combines, selects all and clears flags using both hands. Compare the [Unity test](/reports/play-mode.json). Test custom row scripts, complex nested layouts and fonts independently. A missing or invalid template can use generic rows in the portable runtime.
+The [menu replay](https://polyspecs.dev/reports/choices.json) checks 25 script conditions including a copy of an edited dropdown and a copy of that copy. It selects an option by poke, then combines, selects all and clears flags using both hands. Compare the [Unity test](https://polyspecs.dev/reports/play-mode.json). Test custom row scripts, complex nested layouts and fonts independently. A missing or invalid template can use generic rows in the portable runtime.
 
 ## Read a screen pointer
 
@@ -208,7 +208,7 @@ Move the yellow line or choose **Masked edge**. The inspector runs the exported 
 
 **Center** starts over two graphics. Clear **Block raycasts on ribbon** to let the pointer through the CanvasGroup. Enable **Add physics blockers** to put a box and a tile in front. The scene enables the matching physics raycasters and sets the canvas to block behind either kind of collider.
 
-Use [EventSystem.RaycastAll](/bindings/unityengine-eventsystems/#type-eventsystems-eventsystem--RaycastAll) for a pointer in Unity screen pixels. Add a **Graphic Raycaster** to the Canvas and assign its event camera for a world panel. To include collider hits, add a **Physics Raycaster** or **Physics 2D Raycaster** to the camera and check its event mask. A blocker can stop the UI ray even if no physics module reports the collider.
+Use [EventSystem.RaycastAll](https://polyspecs.dev/bindings/unityengine-eventsystems/#type-eventsystems-eventsystem--RaycastAll) for a pointer in Unity screen pixels. Add a **Graphic Raycaster** to the Canvas and assign its event camera for a world panel. To include collider hits, add a **Physics Raycaster** or **Physics 2D Raycaster** to the camera and check its event mask. A blocker can stop the UI ray even if no physics module reports the collider.
 
 ```csharp
 using System.Collections.Generic;
@@ -258,11 +258,11 @@ public sealed class Signal : MaskableGraphic
 }
 ```
 
-The [installed SDK test](/reports/kit-pick.json) compiles both examples directly from this guide. Its probe queries the center of **Signal**, disables the graphic’s Raycast Target, then queries the same point again. Only the first call should return the triangle.
+The [installed SDK test](https://polyspecs.dev/reports/kit-pick.json) compiles both examples directly from this guide. Its probe queries the center of **Signal**, disables the graphic’s Raycast Target, then queries the same point again. Only the first call should return the triangle.
 
-Check the [VertexHelper operations](/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In the tested Unity version, `AddUIVertexStream` replaces supplied attributes and appends the supplied indices. `AddUIVertexTriangleStream` replaces both. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
+Check the [VertexHelper operations](https://polyspecs.dev/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In the tested Unity version, `AddUIVertexStream` replaces supplied attributes and appends the supplied indices. `AddUIVertexTriangleStream` replaces both. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
 
-Lens uses position, normal, UV0 and vertex color. The CPU helper also retains tangent and secondary UV data for supported reads and writes. Custom materials, general mesh modifiers and overriding Unity’s built-in Image or Text mesh generation need separate adapters. See the [gradient, mask and raycast check](/reports/deck.json) and [text effects](Text.md#size-a-runtime-label).
+Lens uses position, normal, UV0 and vertex color. The CPU helper also retains tangent and secondary UV data for supported reads and writes. Custom materials, general mesh modifiers and overriding Unity’s built-in Image or Text mesh generation need separate adapters. See the [gradient, mask and raycast check](https://polyspecs.dev/reports/deck.json) and [text effects](Text.md#size-a-runtime-label).
 
 ## Focus and selection
 
@@ -295,13 +295,13 @@ Read [Scrolling and text input](Text.md) for nested rectangular masks, drag capt
 
 ## Layout at runtime
 
-Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a row, a column or a fixed-cell grid. A LayoutElement can supply minimum, preferred and flexible sizes. Set a Content Size Fitter on the appropriate axis only. Avoid asking a parent and its children to control the same dimension. Compare sibling reordering, stretching, padding, pivots and inactive items after changing a list. The [layout trial](/reports/layout.json) exercises prefab insertion and reflow. See [Unity auto layout](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UIAutoLayout.html).
+Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a row, a column or a fixed-cell grid. A LayoutElement can supply minimum, preferred and flexible sizes. Set a Content Size Fitter on the appropriate axis only. Avoid asking a parent and its children to control the same dimension. Compare sibling reordering, stretching, padding, pivots and inactive items after changing a list. The [layout trial](https://polyspecs.dev/reports/layout.json) exercises prefab insertion and reflow. See [Unity auto layout](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UIAutoLayout.html).
 
 ## UI Toolkit
 
 Start with a UIDocument and Panel Settings. Use explicit element names so a script can find controls through `rootVisualElement.Q<T>()`. The bridge measures the authored tree and maps supported text, images, buttons, sliders, toggles, dropdowns and scroll views. Test `RegisterValueChangedCallback` and `SetValueWithoutNotify` separately. An update that repaints a value should only trigger a callback when your game expects one.
 
-World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. For [pointer capture, runtime data binding and custom drawing](Toolkit.md), open Sky Dial. Recheck USS changes, vector assets and nested layout after export. See the [world controls replay](/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
+World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. For [pointer capture, runtime data binding and custom drawing](Toolkit.md), open Sky Dial. Recheck USS changes, vector assets and nested layout after export. See the [world controls replay](https://polyspecs.dev/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
 
 ## Further reading
 

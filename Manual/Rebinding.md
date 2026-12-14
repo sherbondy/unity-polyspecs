@@ -10,8 +10,8 @@ The example runs the exported C# component in your browser. Buttons supply simul
 
 ## Choose the owner
 
-- For an existing [project-wide action](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ProjectWideActions.html), use [InputSystem.actions](/bindings/unityengine-inputsystem/#type-inputsystem-inputsystem--actions). Its maps start enabled. Guard against a missing project asset.
-- With [PlayerInput](/bindings/unityengine-inputsystem/#type-inputsystem-playerinput), find the action on `playerInput.actions`. A player can have its own copy. Keep the settings action on a separate map so disabling gameplay does not disable the menu.
+- For an existing [project-wide action](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ProjectWideActions.html), use [InputSystem.actions](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputsystem--actions). Its maps start enabled. Guard against a missing project asset.
+- With [PlayerInput](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-playerinput), find the action on `playerInput.actions`. A player can have its own copy. Keep the settings action on a separate map so disabling gameplay does not disable the menu.
 - The example below owns one **Button** action for its lifetime. Use a separate asset if your game already manages a shared map.
 
 ## Wire up the menu
@@ -120,16 +120,16 @@ public sealed class ControlPicker : MonoBehaviour
 }
 ```
 
-**Defaults** clears the active override. Use **Save** afterwards to replace the saved selection. [PlayerPrefs](/bindings/unityengine/#type-playerprefs) is local to the Lens. Store only non-sensitive settings. Keep the original action and binding IDs stable across builds. A new ID will not match a previous record.
+**Defaults** clears the active override. Use **Save** afterwards to replace the saved selection. [PlayerPrefs](https://polyspecs.dev/bindings/unityengine/#type-playerprefs) is local to the Lens. Store only non-sensitive settings. Keep the original action and binding IDs stable across builds. A new ID will not match a previous record.
 
 ## Follow a binding through the bridge
 
 | Inspect | What to look for |
 | --- | --- |
-| [InputBinding](/bindings/unityengine-inputsystem/#type-inputsystem-inputbinding) | `path` is the authored path. `effectivePath` includes the override. An empty override disables a binding. Remove the override to restore the original. |
-| [Binding operations](/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions) | Apply by action index, path or group. `AddBinding` returns a map index. `action.ChangeBinding` uses an index within that action. They can differ on interleaved maps. |
-| [RebindingOperation](/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions-rebindingoperation) | Disable the target first. Dispose on completion and cancellation. Bind one part of a composite at a time. Use an explicit cancel path for a Button. |
-| [InputAction](/bindings/unityengine-inputsystem/#type-inputsystem-inputaction) | Check `enabled`, `activeControl` and `WasPerformedThisFrame()`. A captured button stays suppressed through release. A previously held button normally waits for a change when re-enabled. |
+| [InputBinding](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputbinding) | `path` is the authored path. `effectivePath` includes the override. An empty override disables a binding. Remove the override to restore the original. |
+| [Binding operations](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions) | Apply by action index, path or group. `AddBinding` returns a map index. `action.ChangeBinding` uses an index within that action. They can differ on interleaved maps. |
+| [RebindingOperation](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions-rebindingoperation) | Disable the target first. Dispose on completion and cancellation. Bind one part of a composite at a time. Use an explicit cancel path for a Button. |
+| [InputAction](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputaction) | Check `enabled`, `activeControl` and `WasPerformedThisFrame()`. A captured button stays suppressed through release. A previously held button normally waits for a change when re-enabled. |
 | [Unity binding guide](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Use the binding ID to find a saved override. Apply and remove it on the same action graph the player reads. |
 
 ## Route PlayerInput notifications
@@ -140,8 +140,8 @@ For **Invoke Unity Events**, assign the target and method in the Inspector. For 
 
 ## Test coverage and limits
 
-- The [standalone comparison](/reports/remap.json) checks 45 values, 28 labels and four operations against Unity Play Mode. The [notification comparison](/reports/routes.json) covers 30 frames in each of the four modes.
-- The [sample integration](/reports/actions.json) uses Unity’s unchanged **RebindActionUI**, **ProjectWideActionsExample** and four **2D Tech Demos** scripts in a small test scene. It switches a button between keyboard, gamepad and a simulated right pinch. A [separate comparison](/reports/rebinding.json) replays the keyboard path against Unity at 30, 60, 120 and mixed rates. Each run matches the saved JSON and 17 observations, including label, press and release counts. No third-party scenes or art are in the SDK.
-- The [picker replay](/reports/kit-picker.json) exercises this guide with the installed packages. These reports cover the Simulator. Verify physical fit, input latency and save persistence on glasses.
+- The [standalone comparison](https://polyspecs.dev/reports/remap.json) checks 45 values, 28 labels and four operations against Unity Play Mode. The [notification comparison](https://polyspecs.dev/reports/routes.json) covers 30 frames in each of the four modes.
+- The [sample integration](https://polyspecs.dev/reports/actions.json) uses Unity’s unchanged **RebindActionUI**, **ProjectWideActionsExample** and four **2D Tech Demos** scripts in a small test scene. It switches a button between keyboard, gamepad and a simulated right pinch. A [separate comparison](https://polyspecs.dev/reports/rebinding.json) replays the keyboard path against Unity at 30, 60, 120 and mixed rates. Each run matches the saved JSON and 17 observations, including label, press and release counts. No third-party scenes or art are in the SDK.
+- The [picker replay](https://polyspecs.dev/reports/kit-picker.json) exercises this guide with the installed packages. These reports cover the Simulator. Verify physical fit, input latency and save persistence on glasses.
 - Standalone samples input once per frame. It supports the [listed devices and processors](Input.md), common button and stick candidates, group and path masks, and one local user. Keyboard and mouse input need an adapter. A panel poke remains a UI pointer. A captured hand pinch keeps its side.
 - Test custom layouts, generated input wrappers, overlapping controls and exact timing in Unity. Automatic device pairing for local multiplayer and arbitrary device event streams require [Play to Lens](Player.md). Use serialized assets when saved overrides must survive changes to the order of runtime action creation.

@@ -1,8 +1,8 @@
 # Play to Lens
 
-Run gameplay in the Unity Editor and render it on a paired development Lens. The Lens sends touch, hand input and optional surface hits back to the Editor. A dedicated development host accepts scene data and incremental frame updates. The player contains its own runtime. C# assemblies stay on the Mac.
+Use a private development Lens to try your game on SPECS while Unity runs your C# scripts. The Lens displays the scene, draws hand feedback locally and sends input back to Unity.
 
-Use this workflow to test native XRI, third-party C# or rapid edits. A scene that works with the Editor connected may still use APIs unavailable in a standalone build. Run **Analyze** and test a separate **Standalone** export before release.
+Start in the simulator, then pair the glasses. Run **Analyze** and test a **Standalone game** separately to check which scripts can run on the glasses without Unity.
 
 ![Live connection in the Unity Editor](../docs/public/images/polyspecs-live.png)
 
@@ -21,13 +21,13 @@ Use this workflow to test native XRI, third-party C# or rapid edits. A scene tha
 2. Stop the simulator session. Choose **Wi-Fi device**. Select the Mac's private IPv4 address on that network. Use **Refresh networks** if it changed. **Start session** starts the editor endpoint on loopback and the encrypted device endpoint on TCP 7569 at that address.
 3. Build a **new** host and open that Lens Studio project. This connection uses a development WebSocket with application-level authenticated encryption. It requires experimental local networking support. A build targeting loopback points back at the glasses.
 4. Use Snap’s [Send to SPECS](https://docs.lensstudio.com/get-started/connect-and-test/send-a-lens-to-specs) workflow. Keep Unity running. Enter Play Mode and check **SPECS** for **1 connected** and **1 showing this scene**, then point, pinch and release. Turn your head and check the fingertip markers. Try both hands, **Show paths**, and right-hand V.
-5. End with **Forget keys**. This stops the local session and invalidates its stored keys. Remove old private host outputs and the test Lens. Rebuild the host if the endpoint or pairing data changes. Ordinary gameplay changes can reuse the same host within that session.
+5. End with **Forget keys**. This stops the local session and invalidates its stored keys. Remove private host outputs and the test Lens. Rebuild the host if the endpoint or pairing data changes. Ordinary gameplay changes can reuse the same host within that session.
 
 A Wi-Fi host is for development. Do not publish it. A successful loopback session tests protocol compatibility. Actual network policy, reachability and frame rate need a device run.
 
 ## When Wi-Fi fails
 
-We saw the Studio previews connect on one Mac while a physical device on the same Wi-Fi reported **Check Wi-Fi link**. The Mac received no connection from the glasses. Restarting Unity Play Mode alone cannot fix that condition. On that network a temporary WSS tunnel carried Orbit Foundry through a three-planet win and a reset on physical glasses. In a second run with the local hand renderer, the wearer reported responsive pointers and planet movement. Direct IPv4 connectivity remains unverified. See the [device results](../Validation/device.md).
+If the Lens reads **Check Wi-Fi link**, check the Mac’s IP address shown in the session, the listening port and whether the network allows connections between clients. Confirm the **SPECS** row in Unity. A connected Studio preview only checks the local connection. If the network blocks direct access, use an approved WSS endpoint. The [hardware test](../Validation/device.md) used a temporary tunnel.
 
 A tunnel makes a service reachable over the public internet. Use it only for a short, authorized development session. The tunnel provider can observe connection metadata. The paired Lens and the local relay encrypt scene and input frames with a separate application key. The provider does not need that key. Keep the development Lens, logs and URL private.
 
@@ -64,7 +64,7 @@ Change the size and rotation of a [mesh particle](Effects.md) in Play Mode. Clea
 
 On an [XRI vignette](Rig.md#control-a-vignette), hold the aperture constant and change the edge color. Then adjust the opening and end the effect. Unity runs the providers and sends the current appearance. The live player draws the annulus relative to the viewer.
 
-In the [27-step loopback test](/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
+In the [27-step loopback test](https://polyspecs.dev/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
 
 ## Enable a virtual touchscreen
 
@@ -74,9 +74,9 @@ The relay delivers normalized positions to a temporary Input System device named
 
 On a game screen, the Lens sends the game-camera ray and its orientation. It omits tracked joints in physical room coordinates from that projected pointer. Use a spatial scene for XR Hands poses.
 
-In [Glasswing’s 28-step loopback run](/reports/live-wing.json), the native Simulator checked the two returned light positions for each pair, including a pair reached by direct contact. Unity received a canceled drag, matched all five pairs and restarted with no extra snapshot during the round.
+In [Glasswing’s 28-step loopback run](https://polyspecs.dev/reports/live-wing.json), the native Simulator checked the two returned light positions for each pair, including a pair reached by direct contact. Unity received a canceled drag, matched all five pairs and restarted with no extra snapshot during the round.
 
-The [loopback test](/reports/live-material.json) includes seven input steps. The Editor received four starts, one move, one release and three cancellations, including two lost hand rays. The test uses synthetic input in Lens Studio Simulator. Real-device latency for this path remains unmeasured.
+The [loopback test](https://polyspecs.dev/reports/live-material.json) includes seven input steps. The Editor received four starts, one move, one release and three cancellations, including two lost hand rays. The test uses synthetic input in Lens Studio Simulator. Real-device latency for this path remains unmeasured.
 
 ## Enable XR text input
 
@@ -106,7 +106,7 @@ Use **WSS relay** with a trusted server and a valid TLS certificate. The bundled
 | Paired with zero glasses | Count Lens Studio previews separately. A Studio-only connection can start scene and frame counters. |
 | Connected with zero scenes | Enter Play Mode. Inspect the Unity Console for export errors. Click Resync and check the Lens logs. |
 | Paired but no input | Enter Play Mode, resume if paused and close the Hands Simulator if it drives the same hand. Confirm the rig and input module. |
-| Old geometry or materials | Try Resync. A fresh snapshot recompiles scene data. A new Lens runtime or extension requires a new host. |
+| Geometry or material edits missing | Try Resync. A fresh snapshot recompiles scene data. A new Lens runtime or extension requires a new host. |
 | No keyboard | Check XR text input, rebuild the host, and use the Lens to press a supported field. Check Input Framework (Text) in the project permissions. |
 | Repeated resync | Reduce scene complexity and textures. A live snapshot has a 32 MiB receiver guard. Network transfer, rendering and Editor simulation share the frame budget. |
 | Faster in standalone | Editor simulation adds network round trips. Keep latency-sensitive trials separate. Audio in live mode plays in Unity. |

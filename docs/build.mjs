@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync,renameSync,
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
+import {archive} from './archive.mjs';
 import {runtimeSource} from '../tools/runtime.mjs';
 import {panelDemo} from './panel.mjs';
 import {guideGroups,samples} from './content.mjs';
@@ -18,7 +19,7 @@ import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
 import {skyDial} from './sky.mjs';
 import {rayDemo} from './rays.mjs';
-import {dragBoard,frameChart} from './canvas.mjs';
+import {dragBoard,handSceneChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
 import {touchView,usageView} from './inspection.mjs';
 import {motion,courier} from './path.mjs';
@@ -76,12 +77,13 @@ function downloads(){
 }
 const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'))}));
+archive(page,index,kit);
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
-    if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+frameChart());
+    if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+handSceneChart());
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
@@ -116,13 +118,11 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/rendering/')body=body.replace('<h2>Compare lit materials</h2>','<h2>Compare lit materials</h2>'+surfaceDemo(copy));
     if(path==='/2d/')body=body.replace('<h2>Choose a control scheme</h2>',panelDemo()+'<h2>Choose a control scheme</h2>')
         .replace('<h3>Compare the captures</h3>','<h3>Compare the captures</h3>'+lightsDemo(copy));
-    if(path==='/install/')body=body.replace('</p>','</p>'+downloads()+'<p>Starting fresh? <a href="/arcade/">Download the complete Unity project</a> with all seventeen scenes ready to edit.</p>');
+    if(path==='/install/')body=body.replace('</p>','</p>'+downloads());
     if(path==='/arcade/')body=body.replace('</p>','</p>'+starterDownload())
-        .replace('<ol>','<h2>From Unity Hub to your first game</h2><ol>')
-        .replace('</ol>','</ol>'+figure('orbit-unity.png','Orbit Foundry in the Unity Editor. Select an object in the hierarchy to inspect the scene.')+
-            '<h2>Compare your preview</h2>'+figure('orbit-start.jpg','The three planets and their sockets in Lens Studio Preview.')+
-            '<p>All seventeen scenes passed a <a href="/reports/starter.json">clean Unity import and scene check</a>. Orbit Foundry then ran for <a href="/reports/kit-starter.json">60 frames in the simulator</a>.</p><h2>Explore the other scenes</h2>');
-    if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/install/','Install the SDK','primary')+pill('/arcade/','Open the starter')+'</div>');
+        .replace('</ol>','</ol>'+figure('orbit-unity.png','Orbit Foundry in Unity. Select a planet in the Hierarchy to inspect its components.'))
+        .replace('<h2>Choose your next scene</h2>',figure('orbit-start.jpg','Orbit Foundry in Lens Studio Preview.')+'<h2>Choose your next scene</h2>');
+    if(path==='/start/')body=body.replace('</p>','</p><div class="actions">'+pill('/arcade/','Get the starter','primary')+pill('/install/','Install packages')+'</div>');
     page(path,title,description,categories[path],body);
 }
 catalogPages(page,index,kit);
@@ -132,7 +132,7 @@ copy('docs/unity-links.json','reports/unity-links.json');
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
     .replace('simulator/xr-hand-mesh-only.json','/reports/xr-hand-mesh-only.json')
     .replace('hand-skin.json','/reports/hand-skin.json').replace('hand-simulation.json','/reports/hand-simulation.json')
-    .replace('../tests/hand-visuals.test.mjs','/validation/').replace('../Manual/Hands.md','Hands.md')
+    .replace('../tests/hand-visuals.test.mjs','https://github.com/sherbondy/unity-polyspecs/blob/main/tests/hand-visuals.test.mjs').replaceAll('../Manual/Hands.md','Hands.md')
     .replace('../Manual/Player.md','Player.md').replace(/\]\((play-to-device(-local)?|live-hands)\.json\)/g,'](/reports/$1.json)');
 const device=markdown(deviceMD);
 page('/validation/device/',device.title,device.description,'Test results',device.body);
@@ -173,8 +173,8 @@ for(const key of ['normals','shadows','pictures','pictures-layers','canvas-masks
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
-write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or return to the manual.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
-await build({entryPoints:['docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or <a href="/archive/">open the release archive</a> for earlier Arcade projects.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
+await build({entryPoints:['docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));

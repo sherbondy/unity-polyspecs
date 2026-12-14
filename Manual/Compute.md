@@ -12,8 +12,8 @@ The graph shows the largest three-dimensional position difference among the four
 
 The test uses the original [VfxFollowPath and relay scripts](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925/Assets/VFX/Scripts) from Unity’s Atrio demo. A parallel-for job samples a Catmull–Rom path. The follower reads that table and a particle job uses a separate custom-data stream to remember each launch position.
 
-- [Compare 128 frames](/reports/path-motion.json) at the same time steps. The replay uses the packaged JavaScript on a desktop with our own input points. The saved coordinates round to eight decimal places.
-- [Inspect the Simulator run](/reports/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
+- [Compare 128 frames](https://polyspecs.dev/reports/path-motion.json) at the same time steps. The replay uses the packaged JavaScript on a desktop with our own input points. The saved coordinates round to eight decimal places.
+- [Inspect the Simulator run](https://polyspecs.dev/reports/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
 - This case uses one destination and disables path noise. The original Atrio scenes, lighting and performance on SPECS remain unverified.
 
 ## Build a triangle from a list
@@ -63,7 +63,7 @@ public sealed class TriangleStrip : MonoBehaviour
 
 ![Lens Studio Preview of the collection test. A mint triangle and the yellow outline built from the same four points.](../docs/public/images/buffers-preview.jpg)
 
-[See the guide script run in the Simulator](/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
+[See the guide script run in the Simulator](https://polyspecs.dev/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](https://polyspecs.dev/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
 
 ## Share a buffer
 
@@ -74,20 +74,20 @@ Use a rectangular array for a grid with a fixed rank. The standalone runtime sto
 - Use `ReadOnlySpan<T>` for read-only consumers. String slices use a managed UTF-16 buffer. Keep spans local to a method. Pointer-based construction, unsafe memory, zero-allocation guarantees and `stackalloc` are outside this path.
 - Unity’s Inspector has its own serialization rules. A runtime-created rectangular array does not give a field a custom Inspector or save it in a Unity scene.
 
-The [grid test](/reports/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](/reports/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
+The [grid test](https://polyspecs.dev/reports/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](https://polyspecs.dev/reports/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](https://polyspecs.dev/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
 
 ## Choose an owner
 
 | Type | Owns storage | Use it for |
 | --- | --- | --- |
-| [NativeArray](/bindings/unity-collections/#type-unity-collections-nativearray-1) | Yes when allocated by its constructor | A fixed number of elements. Use `Copy` to populate a range. |
-| [NativeList](/bindings/unity-collections/#type-unity-collections-nativelist-1) | Yes | A variable number of elements. Reserve capacity if you know the size in advance. |
-| [NativeSlice](/bindings/unity-collections/#type-unity-collections-nativeslice-1) | No | A bounded view of a contiguous range. Index zero is the first element in that view. |
-| [NativeReference](/bindings/unity-collections/#type-unity-collections-nativereference-1) | Yes | One shared value, such as a reduction result from a job. |
+| [NativeArray](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativearray-1) | Yes when allocated by its constructor | A fixed number of elements. Use `Copy` to populate a range. |
+| [NativeList](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativelist-1) | Yes | A variable number of elements. Reserve capacity if you know the size in advance. |
+| [NativeSlice](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativeslice-1) | No | A bounded view of a contiguous range. Index zero is the first element in that view. |
+| [NativeReference](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativereference-1) | Yes | One shared value, such as a reduction result from a job. |
 
 Assigning a container to a second variable copies the handle. Writes affect the same allocation. `AsArray`, `AsReadOnly` and `GetSubArray` also share data. After resizing a list, take a fresh view. To keep an independent copy, allocate another array and use `CopyFrom`.
 
-Allocate containers in `Awake`, `Start` or a method that owns the work. A running Lens cannot access a pointer captured in the Editor. If you see [PS202](/diagnostics/#PS202), move authored values to a serialized array and initialize the container when the scene runs.
+Allocate containers in `Awake`, `Start` or a method that owns the work. A running Lens cannot access a pointer captured in the Editor. If you see [PS202](https://polyspecs.dev/diagnostics/#PS202), move authored values to a serialized array and initialize the container when the scene runs.
 
 Use `Allocator.Temp` for a single call or frame. The portable runtime expires these allocations after the frame. Dispose `TempJob` storage promptly and dispose persistent containers in their owner’s teardown. A copied handle may still report `IsCreated` after a different copy releases the storage. Track the owner and dispose it once.
 
@@ -95,17 +95,17 @@ The Lens uses bounds-checked storage and copies value-type elements on read. Arr
 
 ## Use the correct math type
 
-- Select lanes in one expression, such as `position.xz = position.zx`. A write requires distinct destination lanes. Browse the [vector and matrix reference](/bindings/unity-mathematics/).
-- Use [`math.mul`](/bindings/unity-mathematics/#type-unity-mathematics-math--mul) for linear products. The `*` operator between two mathematics matrices multiplies components. A matrix subscript selects a column.
-- [`quaternion.Euler`](/bindings/unity-mathematics/#type-unity-mathematics-quaternion--Euler) accepts radians. Convert degrees with `math.radians`. UnityEngine’s `Quaternion.Euler` takes degrees.
+- Select lanes in one expression, such as `position.xz = position.zx`. A write requires distinct destination lanes. Browse the [vector and matrix reference](https://polyspecs.dev/bindings/unity-mathematics/).
+- Use [`math.mul`](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--mul) for linear products. The `*` operator between two mathematics matrices multiplies components. A matrix subscript selects a column.
+- [`quaternion.Euler`](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-quaternion--Euler) accepts radians. Convert degrees with `math.radians`. UnityEngine’s `Quaternion.Euler` takes degrees.
 - Use `math.normalizesafe` when a direction can vanish. Check inputs to inverses and projections. Singular matrices, overflow, non-finite values and bit-identical floating-point behavior need separate testing.
 
-The [overload comparison](/reports/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](/reports/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
+The [overload comparison](https://polyspecs.dev/reports/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](https://polyspecs.dev/reports/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
 
 ## Schedule bounded work
 
-Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
+Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](https://polyspecs.dev/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
 
-For [particle jobs](/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
+For [particle jobs](https://polyspecs.dev/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](https://polyspecs.dev/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](https://polyspecs.dev/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
 
 The Lens does not run Burst binaries, the native Unity worker scheduler, ECS systems or general multithreaded code. Work still counts toward the script budget. Profile a representative scene on the glasses before choosing batch and particle counts. Use [Play to Lens](Player.md) for projects that require the full Unity job system.

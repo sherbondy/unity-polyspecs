@@ -16,6 +16,7 @@ export const manual={
 };
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};
 function route(href){
+    if(href?.startsWith('https://polyspecs.dev/'))return href.slice('https://polyspecs.dev'.length);
     if(!href||/^(#|https?:|\/)/.test(href))return href;
     const [file,fragment]=href.split('#');
     const target=routes[file.replace(/\.md$/,'')];

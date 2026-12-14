@@ -73,16 +73,16 @@ public sealed class SeededField : MonoBehaviour
 }
 ```
 
-The job writes data. The loop creates Unity objects after `Complete()`. Keep that separation even though the [standalone scheduler](Compute.md#schedule-bounded-work) runs jobs synchronously. The [packaged example](/reports/kit-field.json) checks all 64 poses against the Unity recording.
+The job writes data. The loop creates Unity objects after `Complete()`. Keep that separation even though the [standalone scheduler](Compute.md#schedule-bounded-work) runs jobs synchronously. The [packaged example](https://polyspecs.dev/reports/kit-field.json) checks all 64 poses against the Unity recording.
 
 ### Choose a sequence
 
-- [Random.CreateFromIndex](/bindings/unity-mathematics/#type-unity-mathematics-random--CreateFromIndex) accepts zero. Reserve `uint.MaxValue`. The example checks the full range of 64 indices before scheduling.
+- [Random.CreateFromIndex](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-random--CreateFromIndex) accepts zero. Reserve `uint.MaxValue`. The example checks the full range of 64 indices before scheduling.
 - When constructing `new Rng(seed)` directly, supply a nonzero seed. Copying the struct copies its current state. Pass it by `ref` to advance the caller’s sequence. For a saved game, store the state after drawing and restore the state field when resuming.
 - Keep the draw order stable. Inserting a call before `NextFloat` changes all later results for that index. Use a stable object ID if the order of the objects can change.
-- [math.hash](/bindings/unity-mathematics/#type-unity-mathematics-math--hash) depends on its input type. The build includes only the reachable variants. For repeatable IDs, keep the type, package version and input bits fixed.
+- [math.hash](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--hash) depends on its input type. The build includes only the reachable variants. For repeatable IDs, keep the type, package version and input bits fixed.
 
-The [sequence comparison](/reports/random.json) checks 7,296 draws across 128 streams. All 7,424 recorded states matched, including the initial states. Components of directions and orientations differed by less than 0.00000009 in this test. The [scene check](/reports/seed.json) adds transform products, a collapsed axis, hashes, copied sequences and text. Check [math.pseudoinverse](/bindings/unity-mathematics/#type-unity-mathematics-math--pseudoinverse) with your own scales and near-singular inputs.
+The [sequence comparison](https://polyspecs.dev/reports/random.json) checks 7,296 draws across 128 streams. All 7,424 recorded states matched, including the initial states. Components of directions and orientations differed by less than 0.00000009 in this test. The [scene check](https://polyspecs.dev/reports/seed.json) adds transform products, a collapsed axis, hashes, copied sequences and text. Check [math.pseudoinverse](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--pseudoinverse) with your own scales and near-singular inputs.
 
 ## Check a string before storing it
 
@@ -98,20 +98,20 @@ The example ending in 雪 has 28 ASCII digits followed by a three-byte character
 
 Check return codes when storing scores, chat labels or save keys. Two labels can have the same prefix. Keep a separate identifier so truncating a label cannot overwrite another entry. Indexing and ranges count **bytes**. Use `foreach` or `Read(ref offset)` to step through Unicode scalars. A visible symbol can contain several scalars.
 
-The [inline storage test](/reports/fixed.json) covers the 32, 64, 128, 512 and 4096 byte families. It checks selected conversions, basic formatting, ASCII case changes and sorting. Complex format strings, locale-specific output and the handling of malformed input can still differ from Unity.
+The [inline storage test](https://polyspecs.dev/reports/fixed.json) covers the 32, 64, 128, 512 and 4096 byte families. It checks selected conversions, basic formatting, ASCII case changes and sorting. Complex format strings, locale-specific output and the handling of malformed input can still differ from Unity.
 
 ## Choose storage by lifetime
 
 | Need | Start with | Common mistake |
 | --- | --- | --- |
-| A short name or a small value list | [Fixed strings and lists](/bindings/unity-collections/) | Assigning an inline container copies the values. Mutating the copy leaves the original intact. |
-| Membership or lookup by key | [NativeHashMap](/bindings/unity-collections/#type-unity-collections-nativehashmap-2) or `NativeHashSet` | Iteration order is unsuitable for deterministic game logic. Sort a snapshot when order matters. |
+| A short name or a small value list | [Fixed strings and lists](https://polyspecs.dev/bindings/unity-collections/) | Assigning an inline container copies the values. Mutating the copy leaves the original intact. |
+| Membership or lookup by key | [NativeHashMap](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativehashmap-2) or `NativeHashSet` | Iteration order is unsuitable for deterministic game logic. Sort a snapshot when order matters. |
 | Several results per key | `NativeParallelMultiHashMap` | After a mutation collect a new iterator. Reserve enough capacity before using a parallel writer. |
 | First-in, first-out work | `NativeQueue` or `NativeRingQueue` | A ring queue is bounded. Handle a failed enqueue explicitly. |
-| Ordered data and searches | [NativeSortExtension](/bindings/unity-collections/#type-unity-collections-nativesortextension) | Sort before binary search. A negative search result encodes the insertion index as its bitwise complement. |
+| Ordered data and searches | [NativeSortExtension](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativesortextension) | Sort before binary search. A negative search result encodes the insertion index as its bitwise complement. |
 
 [Native storage](Compute.md#choose-an-owner) shares a handle across copies. Dispose each owning allocation once, including independent key or value snapshots. Reacquire a list view or sort job after a resize. The portable sort uses selected default comparers. Parallel writers run on the single Lens script thread.
 
-**Queue indexing in Collections 2.5.7** can expose an earlier dequeued item through the read-only indexer while the storage block is still retained. Use `Peek` or `ToArray` for the current logical head. The bridge checks the installed package’s behavior during export for that read-only path. The [container comparison](/reports/table.json) includes the block transition.
+**Queue indexing in Collections 2.5.7** can expose an earlier dequeued item through the read-only indexer while the storage block is still retained. Use `Peek` or `ToArray` for the current logical head. The bridge checks the installed package’s behavior during export for that read-only path. The [container comparison](https://polyspecs.dev/reports/table.json) includes the block transition.
 
-The [Unity Collections namespace](/bindings/unity-collections/) lists individual types and methods with links to the package reference. Bounds checks, disposal checks and fixed capacities work in portable storage. Raw pointers, unsafe reinterpretation, native memory addresses and job worker timing are outside this implementation.
+The [Unity Collections namespace](https://polyspecs.dev/bindings/unity-collections/) lists individual types and methods with links to the package reference. Bounds checks, disposal checks and fixed capacities work in portable storage. Raw pointers, unsafe reinterpretation, native memory addresses and job worker timing are outside this implementation.

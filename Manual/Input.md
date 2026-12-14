@@ -12,7 +12,7 @@ Choose a line type and an aim angle. Each view uses a separate **Unity Play Mode
 
 A curved ray tests consecutive straight segments. The distance in `RaycastHit.distance` starts at the beginning of the segment that hit. To place a marker at the target, use the hit point. To measure how far along the path a grab travels, add the lengths of earlier segments. A straight-line distance from the hand will usually be shorter.
 
-The standalone query, pointer, UI hit test and line visual share the sampled path. The [comparison test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/xr-paths.test.mjs) checks 147 points, six first hits and three misses against Unity. The [Lens Studio trace](/reports/rays.json) exercises the exported C# probe. Keep **Sample Frequency** at or below 128 and test fast motion against narrow colliders. A different reference transform or a missing layer mask can move a landing point.
+The standalone query, pointer, UI hit test and line visual share the sampled path. The [comparison test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/xr-paths.test.mjs) checks 147 points, six first hits and three misses against Unity. The [Lens Studio trace](https://polyspecs.dev/reports/rays.json) exercises the exported C# probe. Keep **Sample Frequency** at or below 128 and test fast motion against narrow colliders. A different reference transform or a missing layer mask can move a landing point.
 
 ## Follow a binding
 
@@ -53,7 +53,7 @@ public sealed class TriggerProbe : MonoBehaviour
 }
 ```
 
-A processor changes the value you read. Button thresholds, press interactions and action phase can use different information. Verify all three when tuning a gesture. The [Input System reference test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/input-pipeline.test.mjs) compares 22 actions over 15 gamepad states. A separate [Lens Studio probe](/reports/inputs.json) checks generated bindings, axis values, callback delivery and release.
+A processor changes the value you read. Button thresholds, press interactions and action phase can use different information. Verify all three when tuning a gesture. The [Input System reference test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/input-pipeline.test.mjs) compares 22 actions over 15 gamepad states. A separate [Lens Studio probe](https://polyspecs.dev/reports/inputs.json) checks generated bindings, axis values, callback delivery and release.
 
 | Layer | Portable subset | Check in your scene |
 | --- | --- | --- |
@@ -104,22 +104,22 @@ function polyExtension(topic, value) {
 }
 ```
 
-Map a hand gesture to an action or send an explicit delta if the game depends on a scroll wheel. A pinch does not produce wheel ticks by itself. [Summit](/reports/summit.json) tests wheel input in an upstream mesh editor and compares the collider it produces.
+Map a hand gesture to an action or send an explicit delta if the game depends on a scroll wheel. A pinch does not produce wheel ticks by itself. [Summit](https://polyspecs.dev/reports/summit.json) tests wheel input in an upstream mesh editor and compares the collider it produces.
 
-[Display](/bindings/unityengine/#type-display) exposes one logical display. The default standalone width is 1,280 pixels and height follows the aspect ratio. The resolution reports a nominal 60 Hz and DPI falls back to zero. These values are for game layout. To measure actual rendering cadence, use the [frame meter](Performance.md#read-the-frame-meter). Multiple monitors, moving a window and changing the device display mode are outside this mapping.
+[Display](https://polyspecs.dev/bindings/unityengine/#type-display) exposes one logical display. The default standalone width is 1,280 pixels and height follows the aspect ratio. The resolution reports a nominal 60 Hz and DPI falls back to zero. These values are for game layout. To measure actual rendering cadence, use the [frame meter](Performance.md#read-the-frame-meter). Multiple monitors, moving a window and changing the device display mode are outside this mapping.
 
 ## Tune an existing rig
 
 - **Gaze**. A gaze interactor can use head pose or a supplied gaze pose. Set target-specific dwell and auto-release times. Gaze assistance can switch divergent rays and hold the choice during selection. This does not provide eye tracking or trajectory correction.
 - **Snap volumes**. Assign a trigger collider and target. Check closest-point selection with an obstacle in front. Test the disable-while-selected option. PS435 identifies incomplete volumes.
 - **Grab movement**. Compare Instantaneous, Kinematic and Velocity Tracking with a moving hand. Check attach easing, smoothing, damping, throw direction and rotation. Try the same object with frame timing changes. The standalone solver approximates the physics response.
-- **Distance manipulation**. With an axis bound, rotate, translate and scale an attached object. Check scroll input separately over a ScrollRect. The [manipulation trace](/reports/manipulation.json) checks a directional control, simulated haptic routing and release. Momentum and custom transformers need separate verification.
-- **Hand menus**. Bind palm anchors, menu UI and the tracking preset. Check the palm-facing threshold and the return after tracking loss. PS436 identifies incomplete settings. Compare [follow and stabilization](/reports/follow.json) with the raw pose. The pose used to draw a displaced finger can differ from the joint used by gameplay.
+- **Distance manipulation**. With an axis bound, rotate, translate and scale an attached object. Check scroll input separately over a ScrollRect. The [manipulation trace](https://polyspecs.dev/reports/manipulation.json) checks a directional control, simulated haptic routing and release. Momentum and custom transformers need separate verification.
+- **Hand menus**. Bind palm anchors, menu UI and the tracking preset. Check the palm-facing threshold and the return after tracking loss. PS436 identifies incomplete settings. Compare [follow and stabilization](https://polyspecs.dev/reports/follow.json) with the raw pose. The pose used to draw a displaced finger can differ from the joint used by gameplay.
 
 ## Test haptics and a Bluetooth gamepad
 
 Keep **Bluetooth gamepad** off for distribution. In a private standalone build choose the option in Build and Preview, set `BuildOptions.bluetoothGamepad`, or pass `-polyBluetoothGamepad true`. This requests experimental Lens APIs and emits PS313. The adapter uses Snap’s [GameControllerModule](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerModule.html) and [GameControllerSession](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.GameControllerSession.html) for a single connected pad. Test disconnect and reconnect before relying on it.
 
-The editor uses injected states. Two early simulator runs crashed Lens Studio when switching projects with a native controller session open. The adapter now skips that session in the editor. Switching projects passed after this change. Hardware pairing and motor output remain unverified.
+Lens Studio uses simulated input. Test Bluetooth pairing, disconnects and motor output on a physical device before relying on them.
 
 `HapticImpulsePlayer` and `SimpleHapticFeedback` can route to a compatible extension. Set `polyExtension.haptic = function(side, amplitude, duration, frequency) { ... }` and return `true` only if the output accepted the request. Duration is in seconds. This callback takes priority over pad rumble. A dual-motor pad approximates frequency and cannot address each hand separately. Rumble requests are bounded to five seconds. Hand tracking alone has no actuator. Use a visible hover and press response even when testing haptics.

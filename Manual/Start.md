@@ -1,12 +1,15 @@
 # Your first Lens
 
-Build **Orbit Foundry**, a tabletop game where you grab planets and dock them in matching rings. Start in Unity, inspect a standalone Lens in Lens Studio and finish on SPECS. You can do the first three steps without glasses.
+Grab three planets and dock them in matching rings. You’ll play **Orbit Foundry** in Unity, build a standalone Lens and run it in Lens Studio. You only need glasses for the last step.
 
 ## 1. Prepare Unity
 
-Use a **Universal 3D** project. The tested combination is Unity 6000.2.6f2 on Apple silicon, Lens Studio 5.25.2, the SPECS 27 preview and Node.js 22.12 or later. Install the [three Unity packages](Install.md) in order. This preview is independent of Unity and Snap.
+Use **Unity 6000.2.6f2**. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. Choose a starting point.
 
-Save any open scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. The builder generates an editable scene and its assets. In the Hierarchy, find the main camera, the scene volume, the interaction rig and the planet objects.
+- **New project.** Extract [PolySpecs Arcade](Arcade.md), add **PolySpecsArcade** in Unity Hub and open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**.
+- **Existing project.** [Install the three packages](Install.md) in a Universal 3D project. Save the current scene, then choose **Tools / PolySpecs / Samples / Orbit Foundry**.
+
+Find the main camera, volume, interaction rig and planets in the Hierarchy.
 
 ![The generated Orbit Foundry scene in the Unity Editor](../docs/public/images/orbit-unity.png)
 
@@ -30,13 +33,13 @@ Choose **Open Lens Studio** or open `Project/PolySpecs.esproj` from the output f
 
 ## 4. Try the glasses
 
-[Pair the glasses](Device.md), send the preview and place the board in front of you. Raise one hand. Look for two markers at your fingertips and a ray toward the target. Grab, release and reset. Try the right-hand V to reveal paths. Test while turning your head.
+[Pair the glasses](Device.md), send the preview and place the board in front of you. Raise one hand. Look for two markers at your fingertips and a ray toward the target. Grab, release and reset. Hold a [right-hand V](Hands.md#what-the-v-sign-does) to toggle paths. Test while turning your head.
 
 For live edits, [pair a Play to Lens host](Player.md) instead. To create your own game, [start a spatial scene](Author.md) and check [standalone support](Compatibility.md) as you introduce new components.
 
 ## If the first build fails
 
-- **There is no PolySpecs menu.** Check compilation in the Unity Console. Confirm the local packages still exist where Package Manager expects them.
+- **There is no PolySpecs menu.** Check compilation in the Unity Console. Confirm Package Manager can resolve each package path.
 - **Unity cannot locate a tool.** Select the Lens Studio executable in Advanced settings. Set `POLYSPECS_NODE` to the absolute path of the Node executable if Unity Hub does not inherit your shell environment.
 - **The screen is empty.** Verify the MainCamera tag, active root, volume scale and placement. Confirm the preview is running as SPECS 27. Check the first error in the Lens Studio Logger.
 - **The package is too large.** Open Diagnostics, identify the largest contributions and follow [the build guide](Build.md).

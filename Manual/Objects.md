@@ -51,11 +51,11 @@ Press Play. The right cube finishes after one second. The left takes two. Both s
 
 On an active object, `Awake` and `OnEnable` can run before `AddComponent` returns. If initialization needs assigned fields, create the object inactive, add the script, set its fields and call `SetActive(true)`.
 
-The [installed-package run](/reports/kit-pulse.json) checks both growth speeds and confirms both renderers survive. Only the 12 triangles of one Cube mesh went into that build.
+The [installed-package run](https://polyspecs.dev/reports/kit-pulse.json) checks both growth speeds and confirms both renderers survive. Only the 12 triangles of one Cube mesh went into that build.
 
 ## Keep primitive geometry small
 
-Use a literal [`PrimitiveType` in `CreatePrimitive`](/bindings/unityengine/#type-gameobject--CreatePrimitive) when you know the shape. The exporter includes each requested mesh once. A selection made at runtime can require any of the six shapes, so that build keeps all six. Check the mesh and triangle counts in the build report.
+Use a literal [`PrimitiveType` in `CreatePrimitive`](https://polyspecs.dev/bindings/unityengine/#type-gameobject--CreatePrimitive) when you know the shape. The exporter includes each requested mesh once. A selection made at runtime can require any of the six shapes, so that build keeps all six. Check the mesh and triangle counts in the build report.
 
 | Shape | Collider on the new object |
 | --- | --- |
@@ -64,7 +64,7 @@ Use a literal [`PrimitiveType` in `CreatePrimitive`](/bindings/unityengine/#type
 | Capsule, Cylinder | CapsuleCollider |
 | Plane, Quad | MeshCollider |
 
-The shape includes a MeshFilter, a MeshRenderer and the exported default material. In particular, a cylinder has rounded collision ends. Use a custom prefab if the contact surface has to be flat. The [six-shape comparison](/reports/primitive.json) checks 66 Unity values, including bounds and ray hits.
+The shape includes a MeshFilter, a MeshRenderer and the exported default material. In particular, a cylinder has rounded collision ends. Use a custom prefab if the contact surface has to be flat. The [six-shape comparison](https://polyspecs.dev/reports/primitive.json) checks 66 Unity values, including bounds and ray hits.
 
 ## Inspect a clone
 
@@ -80,17 +80,17 @@ Instantiating Token B clones its entire GameObject, including Token A and a chil
 | Private cache or `[NonSerialized]` field | Uses the fresh instance initializer or default value. |
 | Persistent UnityEvent listener | Retains the exported listener and remaps its receiver. Register runtime listeners again when needed. |
 
-The [Simulator trace](/reports/spawn.json) checks 211 values at the ends of four frames. A separate [physics check](/reports/factory.json) verifies two same-type references authored in the Editor and a Rigidbody2D brought in through `RequireComponent`. A disabled behaviour receives trigger enter and exit on the active object without running `Update`.
+The [Simulator trace](https://polyspecs.dev/reports/spawn.json) checks 211 values at the ends of four frames. A separate [physics check](https://polyspecs.dev/reports/factory.json) verifies two same-type references authored in the Editor and a Rigidbody2D brought in through `RequireComponent`. A disabled behaviour receives trigger enter and exit on the active object without running `Update`.
 
 ## Add dependencies
 
-Use [`AddComponent<T>`](/bindings/unityengine/#type-gameobject--AddComponent) with a concrete game script or supported built-in. Inline `typeof(T)` works with `AddComponent` and the component array in `new GameObject("Pickup", typeof(Pickup))`. The compiler follows `RequireComponent` dependencies and respects `DisallowMultipleComponent` on project scripts. A duplicate can return `null`. Check before accessing the result.
+Use [`AddComponent<T>`](https://polyspecs.dev/bindings/unityengine/#type-gameobject--AddComponent) with a concrete game script or supported built-in. Inline `typeof(T)` works with `AddComponent` and the component array in `new GameObject("Pickup", typeof(Pickup))`. The compiler follows `RequireComponent` dependencies and respects `DisallowMultipleComponent` on project scripts. A duplicate can return `null`. Check before accessing the result.
 
 The bridge can add selected collider, joint, rigidbody, 2D effector, mesh, line, particle, comfort and XR Hands components. Author complex renderers, UI and interaction rigs on prefabs and clone the configured hierarchy. Keep the prefab reachable through a serialized reference or supported `Resources` call. Build analysis rejects unsupported component types and dynamically computed type arguments.
 
 ## Create a runtime asset
 
-Use [`ScriptableObject.CreateInstance<T>()`](/bindings/unityengine/#type-scriptableobject--CreateInstance) for an independent project data object. Inline `typeof(T)` and an unambiguous literal type name are also supported. An asset created this way runs its initializers, `Awake` and `OnEnable`. `Instantiate(asset)` copies serialized state and can call `OnBeforeSerialize` and `OnAfterDeserialize`. A reference from an asset to itself points to the copy.
+Use [`ScriptableObject.CreateInstance<T>()`](https://polyspecs.dev/bindings/unityengine/#type-scriptableobject--CreateInstance) for an independent project data object. Inline `typeof(T)` and an unambiguous literal type name are also supported. An asset created this way runs its initializers, `Awake` and `OnEnable`. `Instantiate(asset)` copies serialized state and can call `OnBeforeSerialize` and `OnAfterDeserialize`. A reference from an asset to itself points to the copy.
 
 Clean up runtime objects you own. Bundled source assets and prefab templates are protected. Test custom serialization, polymorphic data, third-party asset subclasses and shared managed reference graphs separately.
 
@@ -112,13 +112,13 @@ Overloaded receivers and dynamically built names need a direct call, a typed eve
 
 ## Choose what to destroy
 
-- [`Destroy(this)`](/bindings/unityengine/#type-object--Destroy) disables the running behaviour and schedules removal. In the measured `Update` case the reference still compares alive in that call and compares null by `LateUpdate`. A delay uses scaled game time.
+- [`Destroy(this)`](https://polyspecs.dev/bindings/unityengine/#type-object--Destroy) disables the running behaviour and schedules removal. In the measured `Update` case the reference still compares alive in that call and compares null by `LateUpdate`. A delay uses scaled game time.
 - `Destroy(gameObject)` retires the hierarchy, including children. Repeated requests for the same object do not duplicate lifecycle callbacks.
-- [`DestroyImmediate`](/bindings/unityengine/#type-object--DestroyImmediate) removes a supported object synchronously. Prefer `Destroy` during play. Avoid immediate removal inside physics or rendering callbacks.
+- [`DestroyImmediate`](https://polyspecs.dev/bindings/unityengine/#type-object--DestroyImmediate) removes a supported object synchronously. Prefer `Destroy` during play. Avoid immediate removal inside physics or rendering callbacks.
 - Native components have separate teardown paths. Some release resources immediately and some cannot be removed independently. Test the exact component before using it in a pool.
 
 ## Check a real script
 
 The [PICO Spatial Samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan/blob/e4699563f3b39da61488295f482395e4e5329403/Assets/Scripts/UI/MeshGenerator.cs) use a mesh generator that can delete its own script. Our private test adds the unchanged generator to twelve fresh GameObjects. Each gets a MeshFilter and MeshRenderer, generates a panel, disc or ring, then removes only the behaviour.
 
-The [Simulator report](/reports/workshop.json) compares 4,116 triangle indices and 8,400 scalar values covering vertices, normals and bounds. All twelve renderers survived. The test excludes the custom inspector, writing assets to disk, the rest of the PICO project and physical device performance.
+The [Simulator report](https://polyspecs.dev/reports/workshop.json) compares 4,116 triangle indices and 8,400 scalar values covering vertices, normals and bounds. All twelve renderers survived. The test excludes the custom inspector, writing assets to disk, the rest of the PICO project and physical device performance.

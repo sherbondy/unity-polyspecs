@@ -35,15 +35,38 @@ with zipfile.ZipFile(bundle, "w") as output:
         info.external_attr = 0o100644 << 16
         info.create_system = 3
         output.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-digest = sha256(bundle.read_bytes()).hexdigest()
+releases = ROOT / "docs" / "releases"
+previous = json.loads((releases / "archives.json").read_text())
+starters = json.loads((releases / "starters.json").read_text())
+versions = json.loads((releases / "versions.json").read_text())
+
+
+def locked(build, expected, readme):
+    # Once published, even the readme in a ZIP is immutable. Require a new
+    # release if code, assets or dependencies have changed under that version.
+    if release in expected:
+        old = releases / build.name
+        if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected[release]:
+            raise ValueError("Invalid release lock for " + build.name)
+        with zipfile.ZipFile(build) as current, zipfile.ZipFile(old) as saved:
+            if current.namelist() != saved.namelist() or any(
+                    current.read(name) != saved.read(name) for name in current.namelist() if name != readme):
+                raise ValueError("Version already published, new version required for " + build.name)
+        shutil.copyfile(old, build)
+    return sha256(build.read_bytes()).hexdigest()
+
+
+digest = locked(bundle, previous, "README.md")
 checksums = f"{digest}  {bundle.name}\n" + (source / "SHA256SUMS").read_text()
 starter = bundle_starter(site, release, packages)
+project = site / starter['file']
+starter.update(sha256=locked(project, starters, "PolySpecsArcade/README.md"), bytes=project.stat().st_size)
 checksums += f"{starter['sha256']}  {starter['file']}\n"
-# Retain the exact, already published zip and tarballs. Never re-pack or
-# overwrite a versioned URL when its build tools or manual have changed.
-previous = json.loads((ROOT / "docs" / "releases" / "archives.json").read_text())
+# Serve the original SDK archives and Unity package URLs unchanged.
 for version, expected in previous.items():
-    if version == release or len(version.split('.')) != 3 or not all(part.isdigit() for part in version.split('.')):
+    if version == release:
+        continue
+    if len(version.split('.')) != 3 or not all(part.isdigit() for part in version.split('.')):
         raise ValueError("Version collision or invalid archive")
     old = ROOT / "docs" / "releases" / f"polyspecs-{version}.zip"
     if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
@@ -59,14 +82,63 @@ for version, expected in previous.items():
                 raise ValueError("Unexpected archived package")
             (site / name).write_bytes(payload)
             checksums += f"{sums[name]}  {name}\n"
-for version, expected in json.loads((ROOT / "docs" / "releases" / "starters.json").read_text()).items():
+# Keep recent Arcade projects local. For others, point to the byte-identical
+# GitHub file in a pinned commit, never to a moving branch or a repacked ZIP.
+order = sorted(set(previous) | {release}, key=lambda v: tuple(map(int, v.split("."))), reverse=True)
+if order[0] != release or set(order) != set(versions):
+    raise ValueError("Update docs/releases/versions.json for this release")
+for version, expected in starters.items():
+    if version == release:
+        continue
     if version not in previous:
         raise ValueError("Missing SDK for archived starter")
     old = ROOT / "docs" / "releases" / f"polyspecs-arcade-{version}.zip"
     if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
         raise ValueError("Unexpected archived starter")
-    shutil.copyfile(old, site / old.name)
+    if version in order[:3]:
+        shutil.copyfile(old, site / old.name)
     checksums += f"{expected}  {old.name}\n"
+def entry(name, remote=None):
+    path = (releases if remote else site) / name
+    url = "/downloads/" + name
+    if remote:
+        if len(remote) != 40 or any(c not in "abcdef0123456789" for c in remote):
+            raise ValueError("Invalid release commit")
+        url = f"https://raw.githubusercontent.com/sherbondy/unity-polyspecs/{remote}/docs/releases/{name}"
+    return dict(file=name, url=url, bytes=path.stat().st_size, sha256=sha256(path.read_bytes()).hexdigest())
+
+
+items = []
+for version in order:
+    record = versions[version]
+    item = dict(version=version, title=record["title"], sdk=entry(f"polyspecs-{version}.zip"))
+    if version in starters or version == release:
+        commit = None if version in order[:3] else record['archive']
+        item["arcade"] = entry(f"polyspecs-arcade-{version}.zip", commit)
+    items.append(item)
+(site / "history.json").write_text(json.dumps(items, indent=2) + "\n")
+
+# A source-only local scanner. The .NET SDK provides Roslyn, the reader
+# provides a compiled Unity project, and the site receives no project data.
+tool = site / "polyspecs-usage.zip"
+with zipfile.ZipFile(tool, "w") as output:
+    for name in ("LICENSE", "tools/usage.py", "tools/upstream.py", "tools/usage/Program.cs",
+                 "tools/usage/Usage.csproj", "Validation/projects.lock.json", "Validation/usage.json",
+                 "Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json"):
+        src = ROOT / name
+        if src.is_symlink() or src.resolve() != src:
+            raise ValueError("Unexpected file in the API inspector")
+        info = zipfile.ZipInfo("PolySpecsUsage/" + name)
+        info.external_attr = 0o100644 << 16
+        info.create_system = 3
+        output.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    info = zipfile.ZipInfo("PolySpecsUsage/README.md")
+    info.external_attr = 0o100644 << 16
+    output.writestr(info, ("# PolySpecs API usage inspector " + release + "\n\n"
+                           "Follow https://polyspecs.dev/usage/#scan-a-local-project to scan your own project. "
+                           "To inspect the included results with just Python 3.10 or later, run "
+                           "`python3 -B tools/usage.py --read Validation/usage.json --group-by-namespace` here.\n"))
+checksums += f"{sha256(tool.read_bytes()).hexdigest()}  {tool.name}\n"
 (site / 'SHA256SUMS.txt').write_text(checksums)
 (site / 'packages.json').write_text(json.dumps(dict(version=release, bundle=bundle.name, bytes=bundle.stat().st_size,
                                              sha256=digest, packages=packages, starter=starter), indent=2) + "\n")

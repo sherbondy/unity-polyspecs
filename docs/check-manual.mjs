@@ -1,0 +1,52 @@
+// Check both ways to read the guides. GitHub resolves "/reports/…" against
+// github.com, so site references in Markdown need the full public origin.
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,existsSync} from 'node:fs';
+import {dirname,join,normalize} from 'node:path';
+import MarkdownIt from 'markdown-it';
+
+const parse=new MarkdownIt({html:false,linkify:false});
+const site='https://polyspecs.dev',git='https://github.com/sherbondy/unity-polyspecs';
+const surfaces=['README.md','CONTRIBUTING.md','SECURITY.md','THIRD_PARTY_NOTICES.md',
+    ...['Validation','Manual'].flatMap(dir=>readdirSync(dir).filter(f=>f.endsWith('.md')).map(f=>join(dir,f)))];
+const urls=[],headings=new Map();
+for(const file of surfaces){
+    const tokens=parse.parse(readFileSync(file,'utf8'),{}),ids=new Set();
+    for(const [i,t] of tokens.entries()){
+        if(t.type==='heading_open'){
+            const text=tokens[i+1].children.map(c=>c.content).join('').toLowerCase();
+            ids.add(text.replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll(' ','-'));
+        }
+        for(const node of t.children??[]){
+            if(node.type==='link_open')urls.push([file,node.attrGet('href')]);
+            if(node.type==='image')urls.push([file,node.attrGet('src')]);
+        }
+    }
+    headings.set(file,ids);
+}
+export function checkManual(routes,files,links){
+    const missing=[];
+    for(const [source,href] of [...urls,...links.filter(([,to])=>to.startsWith(git+'/'))]){
+        let ref=href,isRepo=false;
+        if(href.startsWith(git+'/')){
+            const match=href.slice(git.length).match(/^\/(blob|tree)\/main\/(.+)$/);
+            if(!match){missing.push([source,href]);continue}
+            isRepo=true;
+            ref=match[2];
+        }else if(href.startsWith(site+'/')){
+            const {pathname,hash}=new URL(href);
+            if(!files.has(pathname)&&!routes.has(pathname)||hash&&!routes.get(pathname)?.has(decodeURIComponent(hash.slice(1))))missing.push([source,href]);
+            continue;
+        }else if(/^[a-z]+:/i.test(href))continue;
+        const [p,id]=ref.split('#');
+        const path=!p?source:normalize(join(isRepo?'':dirname(source),decodeURIComponent(p)));
+        if(isRepo&&path.endsWith('.cs')&&/^L[1-9]\d*$/.test(id)){
+            const line=readFileSync(path,'utf8').split('\n')[Number(id.slice(1))-1];
+            assert(line&&/\b(?:class|struct|enum|interface)\s+/.test(line),href);
+            continue;
+        }
+        if(p.startsWith('/')||path.startsWith('../')||!existsSync(path)||id&&!headings.get(path)?.has(id))missing.push([source,href]);
+    }
+    assert.deepEqual(missing.slice(0,20),[],'broken repository links '+JSON.stringify(missing.slice(0,20)));
+    console.log('Checked',urls.length,'links across',surfaces.length,'Markdown files');
+}

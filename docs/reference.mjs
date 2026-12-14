@@ -155,6 +155,11 @@ for(const t of catalog.types){
     t.example=t.assembly.startsWith('PolySpecs.Arcade');
     t.description=notes[t.name]||found[t.name]||'Public '+t.family+' in '+t.ns+'.';
     t.source=typed.map(s=>s.path.replace('Playground/Packages/',''));
+    const file=typed.find(s=>s.path.endsWith('/'+t.name+'.cs'))??typed[0];
+    const declaration=file?.body.search(new RegExp('\\b(?:class|struct|enum|interface)\\s+'+t.name+'\\b'));
+    if(!file||declaration<0)throw Error('Missing source for '+t.name);
+    const line=file.body.slice(0,declaration).split('\n').length;
+    t.github='https://github.com/sherbondy/unity-polyspecs/blob/main/'+file.path+'#L'+line;
     t.keys=(bindings[t.ns+'.'+t.name]||'').split(' ').filter(Boolean);
     const ids=new Map();
     for(const member of t.members){

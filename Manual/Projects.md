@@ -10,13 +10,13 @@ For a large project, [scan Unity API usage](Usage.md) before you choose the firs
 2. Install the [three packages](Install.md) in a separate checkout. Open the normal entry scene. Verify the scenes in the active build profile and save any intended changes.
 3. For an orthographic project, follow [2D games](Panels.md). For an existing interaction rig, follow [XRI sample rigs](Rig.md). Check scripts that rely on a particular controller profile or XR loader.
 4. Open **Tools / PolySpecs / Build and Preview**. Start with **Standalone game**. Turn on **Include build scenes** for scene transitions. Turn off **Include audio clips** to reproduce the silent trials below.
-5. Select **Analyze**. Expand the first error to find its source. Check [diagnostics](/diagnostics/) and [Unity bindings](/bindings/). Rerun after each fix. An unreachable implementation, an unassigned object and a missing binding need different fixes.
+5. Select **Analyze**. Expand the first error to find its source. Check [diagnostics](https://polyspecs.dev/diagnostics/) and [Unity bindings](https://polyspecs.dev/bindings/). Rerun after each fix. An unreachable implementation, an unassigned object and a missing binding need different fixes.
 
 ### Compare cameras
 
 The [camera trials](Cameras.md) use the original [Robodash](https://github.com/Unity-Technologies/2d-gamedemo-robodash) camera and canvas scripts and the [Gamekit3D](https://github.com/Unity-Technologies/Gamekit3D) mirror component. Test scenes supply a small color chart, a separate overlay material and a reflective plane. The seven source files are unchanged. Only their camera behavior is covered.
 
-Resize a feed and look at the outermost pixel. Then put a colored cube partway through the plane of a mirror. Confirm the reflection flips horizontally and that the portion below the plane disappears. Compare the [resize test](/reports/mosaic.json) and the [mirror test](/reports/looking.json).
+Resize a feed and look at the outermost pixel. Then put a colored cube partway through the plane of a mirror. Confirm the reflection flips horizontally and that the portion below the plane disappears. Compare the [resize test](https://polyspecs.dev/reports/mosaic.json) and the [mirror test](https://polyspecs.dev/reports/looking.json).
 
 ### Capture effects
 
@@ -71,13 +71,13 @@ The equivalent [command line](Build.md) settings include `-polyBuildScenes true`
 
 Use [Glowbrook](Navigation.md) for a complete playable example. To check an existing component, separate the request, the calculated route and the agent’s response. Project a known hit onto the floor, check the area filter and path status, then measure motion before and after crossing a gap.
 
-The [Islands run](/reports/islands.json) exercises four unchanged scripts from [NavMeshComponents](https://github.com/Unity-Technologies/NavMeshComponents) and four from [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom). The private lab places them in a new scene with its own walkway, agent, Timeline and input. [File hashes](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/navigation.lock.json) identify the exact sources.
+The [Islands run](https://polyspecs.dev/reports/islands.json) exercises four unchanged scripts from [NavMeshComponents](https://github.com/Unity-Technologies/NavMeshComponents) and four from [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom). The private lab places them in a new scene with its own walkway, agent, Timeline and input. [File hashes](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/navigation.lock.json) identify the exact sources.
 
 - `ClickToMove` receives a camera ray from a scripted pinch. `AgentLinkMover` traverses a gap under script control. `RandomWalk` chooses a reachable point.
 - `NavMeshPrefabInstance` moves a registered surface, releases it on disable and registers it again on enable.
 - The custom Timeline behavior, clip, mixer and track set an agent destination. The test checks that the agent actually moves.
 
-This exercises the eight components in isolation. The source repository includes the new test rig and the file list. Source projects, imported assets and their full game scenes stay outside the package. For runtime geometry, check [renderer and collider collection](/reports/sources.json) and the [rebuild test](/reports/bake.json).
+This exercises the eight components in isolation. The repository includes the test rig and file list. Source projects, imported assets and their full game scenes stay outside the package. For runtime geometry, check [renderer and collider collection](https://polyspecs.dev/reports/sources.json) and the [rebuild test](https://polyspecs.dev/reports/bake.json).
 
 ## Test a sequence
 
@@ -85,9 +85,9 @@ Start with [Pocket Rail](Playables.md) for a complete game that uses two Animati
 
 Three isolated tests reuse unchanged C# files from existing Unity projects. The [source inventory](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/playables.lock.json) records 22 file digests. The test scenes and drivers are specific to PolySpecs.
 
-- [Unity Atrio Demo](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925) supplies `DefaultAnimationStarter`. The [graph test](/reports/mix.json) checks that a bound clip advances while three original mixers from A Terrible Kingdom drive time, light and an image.
-- [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom/tree/02dab94353b3e6c3b6ab9a52200458d44b888d72/Assets/DefaultPlayables) supplies five sets of behaviors, mixers, clips and tracks. The [Timeline run](/reports/tracks.json) compares 1,968 values including text changes, transform tweening and exposed references. Check for a stale target by changing the reference and evaluating again.
-- [XRI Examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f) supplies `InteractionAnimator`. The [lever test](/reports/lever.json) follows the selected hand’s strength through a director, animation, activation and signal. On a dropped hand, the lever must release and return to the start.
+- [Unity Atrio Demo](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925) supplies `DefaultAnimationStarter`. The [graph test](https://polyspecs.dev/reports/mix.json) checks that a bound clip advances while three original mixers from A Terrible Kingdom drive time, light and an image.
+- [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom/tree/02dab94353b3e6c3b6ab9a52200458d44b888d72/Assets/DefaultPlayables) supplies five sets of behaviors, mixers, clips and tracks. The [Timeline run](https://polyspecs.dev/reports/tracks.json) compares 1,968 values including text changes, transform tweening and exposed references. Check for a stale target by changing the reference and evaluating again.
+- [XRI Examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f) supplies `InteractionAnimator`. The [lever test](https://polyspecs.dev/reports/lever.json) follows the selected hand’s strength through a director, animation, activation and signal. On a dropped hand, the lever must release and return to the start.
 
 These checks exercise selected scripts. The full projects have separate scene, shader, input and performance requirements. For the original XRI scenes and their limits, see [the sample audit](Compatibility.md#original-sample-projects).
 
@@ -100,11 +100,11 @@ The [UI Toolkit walkthrough](Toolkit.md) uses a game with two hand-driven contro
 3. Repeat the run against the signed export at 30, 60 and 120 Hz and with changing time steps. Rasterize the exported triangles at six times the linear resolution, then compare against Unity at the original size.
 4. Separately, run the generated project in Lens Studio Simulator. Check all four projected panel corners and the final graph state.
 
-In the [five frame comparisons](/reports/painting.json), the visible shapes had 99.79% pixel overlap and the graph had at least 99.86%. Overlap is the intersection of marked pixels divided by their union. The [Simulator checks](/reports/paint.json) cover logic and framing. Pixel comparisons use a software renderer. The harness supplies data and a test scene. The complete project, device colors, frame rate and graphics driver behavior remain outside this result.
+In the [five frame comparisons](https://polyspecs.dev/reports/painting.json), the visible shapes had 99.79% pixel overlap and the graph had at least 99.86%. Overlap is the intersection of marked pixels divided by their union. The [Simulator checks](https://polyspecs.dev/reports/paint.json) cover logic and framing. Pixel comparisons use a software renderer. The harness supplies data and a test scene. The complete project, device colors, frame rate and graphics driver behavior remain outside this result.
 
 ## Change a control during play
 
-Start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](/reports/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
+Start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](https://polyspecs.dev/reports/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
 
 1. Read **Move** from the project asset. Move right and confirm the cube, both Rigidbody2D objects and the directional state change. Tap the next palette key.
 2. Press Space. Start rebinding **Player / Jump** and hold Q. The caption changes. The first press selects Q. Release it and press again to jump.
@@ -124,7 +124,7 @@ This private test puts original Unity scripts on a small world-space Canvas. It 
 3. Move off the selected control with the pointer held. The upstream handler suppresses a submit in that state. Release and repeat. Returning from pointer to keyboard selection should restore focus.
 4. Aim the left ray at **Loop** and pinch. Poke **Step** with the right index finger, then pull back. Watch for one new click on each button.
 
-The [Simulator trace](/reports/menu.json) uses synthesized hands. It checks two 16-vertex frames, the menu state, screen queries, hover targets and final click counts. For a smaller case, [inspect the overlapping hits](UI.md#read-a-screen-pointer) in the browser. Physical hand comfort and the behavior of other menus still need testing.
+The [Simulator trace](https://polyspecs.dev/reports/menu.json) uses synthesized hands. It checks two 16-vertex frames, the menu state, screen queries, hover targets and final click counts. For a smaller case, [inspect the overlapping hits](UI.md#read-a-screen-pointer) in the browser. Physical hand comfort and the behavior of other menus still need testing.
 
 ## Compare movement step by step
 
@@ -138,8 +138,8 @@ The replay uses 240 rendered steps at 60 Hz and 180 controller steps at 50 Hz. T
 
 The test keeps the original [Path Creator runtime and examples](https://github.com/SebLague/Path-Creator/tree/619c4c39d8a5a5d85914cc4c315121c288c32327) and [Brackeys 2D Character Controller](https://github.com/Brackeys/2D-Character-Controller/tree/0741917081cb442418b137dc6608eeeba6030de8) unchanged. PolySpecs supplies a six-waypoint path, primitive objects and a driver for movement, crouch and jump. This covers 14 source files and 95 translated methods in one generated test scene.
 
-- [Recorded coordinates](/reports/courier-motion.json) compare Unity with the exact exported program running on the desktop. Maximum differences were under 0.6 µm for the path, 0.4 µm for the body and 0.00027° for path orientation. Playback coordinates are rounded to eight decimals.
-- [Simulator run](/reports/courier.json) samples the recorded curve by distance at the Simulator’s own frame times. It also checks the controller, facing and callback counts at the fixed steps it observes.
+- [Recorded coordinates](https://polyspecs.dev/reports/courier-motion.json) compare Unity with the exact exported program running on the desktop. Maximum differences were under 0.6 µm for the path, 0.4 µm for the body and 0.00027° for path orientation. Playback coordinates are rounded to eight decimals.
+- [Simulator run](https://polyspecs.dev/reports/courier.json) samples the recorded curve by distance at the Simulator’s own frame times. It also checks the controller, facing and callback counts at the fixed steps it observes.
 - [Reproduce the checks](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#compare-path-creator-and-a-2d-controller) with the pinned source files. The trial does not test Path Creator’s editor tools or any complete game.
 
 ## Atrio path effect
@@ -147,7 +147,7 @@ The test keeps the original [Path Creator runtime and examples](https://github.c
 Start with the two scripts that move the follower and particles. This isolates job scheduling, native data and transforms from the original demo’s lighting, art and rendering requirements.
 
 1. [Replay the comparison](Compute.md#replay-a-path-job). Advance to the last frame and check that all four positions converge. Try the same comparison halfway through the curve where the particles are apart.
-2. Check the [Simulator log](/reports/path.json) for 1,024 baked components, 60 follower positions and three moving particles. This export uses the original path and relay scripts, one destination and no path noise.
+2. Check the [Simulator log](https://polyspecs.dev/reports/path.json) for 1,024 baked components, 60 follower positions and three moving particles. This export uses the original path and relay scripts, one destination and no path noise.
 3. To repeat the experiment with your own points, follow the [recording instructions](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-collections-and-job-tests). Record a new baseline before comparing a changed curve.
 
 This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
@@ -158,12 +158,12 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 - Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
-- In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. The [offline gameplay test](/reports/board.json) followed the game’s hints on all three levels at 15, 30, 60, 90 and 120 Hz. All 15 runs reached a result and reloaded the selected level. Nine were wins. Level 2 ran out of moves all five times, as did level 3 at 30 Hz. These are simulated input schedules without rendering.
+- In [Lens Studio](https://polyspecs.dev/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. The [offline gameplay test](https://polyspecs.dev/reports/board.json) followed the game’s hints on all three levels at 15, 30, 60, 90 and 120 Hz. All 15 runs reached a result and reloaded the selected level. Nine were wins. Level 2 ran out of moves all five times, as did level 3 at 30 Hz. These are simulated input schedules without rendering.
 - A separate level 2 test chose available swaps near remaining objectives. It won at 30, 60, 90 and 120 Hz and ran out of moves at 15 Hz. All five level 2 trials replayed successfully. The tests read the board to choose a swipe, then exercise the normal ray, pinch, drag and release path.
 
-The [five-scene build](/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, both the hold mesh and refraction pass appeared each time. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start. A separate portable Preview run exceeded the original 45-second capture window. The [repeat test](../Validation/README.md) now records each step and allows more wall time for reloads. The game still has 36 seconds of simulated time to finish.
+**First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. Both appeared in [12 recorded swipes](https://polyspecs.dev/reports/gem-effects.json) across Preview and Simulator. The counts below show visible frames during each scripted move.
 
 ## Happy Harvest
 
@@ -171,9 +171,9 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
-- The [simulator trace](/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](/reports/farm.json) also checked reload and inventory at 60, 30, 10 and variable simulation steps per second. These are input schedules, not device frame rates.
+- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30, 10 and variable simulation steps per second. These are input schedules, not device frame rates.
 
-The [four-scene build](/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 30 planar effects with no missing bakes. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
+The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 30 planar effects with no missing bakes. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
 
 ## Record the evidence
 
@@ -185,4 +185,4 @@ The [four-scene build](/reports/harvest-scenes.json) included 321 translated met
 | Simulator | Input sequence, observed game state, timing and any runtime faults |
 | Glasses | Visual alignment, latency, thermal behavior, battery impact and reachable interactions |
 
-Use the [validation page](/validation/#original-unity-projects) for the current artifact sizes and tested routes. The two 2D projects have no physical playthrough here. Source assets, project files and generated trial Lenses remain outside the downloadable SDK.
+Use the [validation page](https://polyspecs.dev/validation/#original-unity-projects) for the current artifact sizes and tested routes. The two 2D projects have no physical playthrough here. Source assets, project files and generated trial Lenses remain outside the downloadable SDK.

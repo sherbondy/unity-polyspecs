@@ -1,25 +1,24 @@
 # Install PolySpecs
 
-This preview includes the bridge, the XR package and seventeen editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
+Add PolySpecs to an existing Unity project. For a new project, use the [Arcade starter](https://polyspecs.dev/arcade/) with all 17 scenes and the packages already installed.
 
-1. Unzip the kit into a stable location. Keep the three .tgz archives intact. Copy them into a folder such as `LocalPackages` at the root of your Unity project, next to Assets. This keeps the paths portable.
-2. In Unity, open **Window / Package Management / Package Manager**. Use **Install package from tarball** in the add menu. Install **com.polyspecs.bridge** first, then **com.polyspecs.xr**, then **com.polyspecs.samples**. Let Unity finish resolving dependencies and compiling each package before installing the next.
-3. If Unity prompts to enable the Input System, allow the change and restart. In **Project Settings / Player**, check **Active Input Handling**. Choose **Input System Package (New)** or **Both**.
-4. Save your current scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Pick Right, Tracked and Ray. Drag to aim. Hold a pinch, move a planet onto the matching ring, then release.
-5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**. Select **Analyze**. Resolve any errors, use **Build SPK**, then **Open Lens Studio**. The generated `Project/PolySpecs.esproj` is the entry point for the SPECS preview.
+## Prepare the project
 
-Choose **Tools / PolySpecs / Samples / Breakwater** to try runtime terrain edits. Press **1** to clear the first two shoals. Wait for the **Sail** light. [Play all three crossings in a browser](https://polyspecs.dev/terrain/#play-breakwater).
+Use **Unity 6000.2.6f2** with URP 17. To follow the first game tutorial, create a **Universal 3D** project. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. You can play the samples in Unity before connecting glasses.
 
-For a custom XRI test, choose **Tools / PolySpecs / Samples / Updraft**. Aim at the Wind dial and drag to a gold stop. Move Lift to its matching mark. The Fly button turns mint. [Try the exported controls in a browser](https://polyspecs.dev/controls/#fly-updraft).
+## Add the packages
 
-For a camera test, choose **Tools / PolySpecs / Samples / Field Notes**. Aim at a bird, pinch and wait for the shutter to become available. A second Unity camera supplies all the images. See [Cameras and textures](https://polyspecs.dev/cameras/) for the setup and memory limits.
+1. Extract the SDK ZIP. Copy the three `.tgz` files into a `LocalPackages` folder next to your project's `Assets` folder. Leave the tarballs intact and keep them there while the project references them.
+2. Open **Window / Package Management / Package Manager**. In the add menu choose **Install package from tarball**. Select **com.polyspecs.bridge**.
+3. Let Unity finish compiling. Repeat for **com.polyspecs.xr** to add hand tracking, then **com.polyspecs.samples** for the example scenes. Use matching versions.
+4. In **Project Settings / Player**, set **Active Input Handling** to **Input System Package (New)** or **Both**. Restart Unity if prompted.
 
-For a navigation test, choose **Tools / PolySpecs / Samples / Glowbrook**. Catch the first firefly, visit the middle island, then swap bridges. [The navigation guide](https://polyspecs.dev/navigation/) shows how to use a baked floor or build a new surface at runtime. The built-in AI module is included. Install AI Navigation separately if you use its surface components.
+## Check the installation
 
-For an animation test, choose **Tools / PolySpecs / Samples / Pocket Rail**. Start on Sun, then switch to Moon when the engine passes the first gold parcel. The [Playables guide](https://polyspecs.dev/playables/) covers both clips and their shared clock.
+Save your scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Choose **Right**, **Tracked** and **Ray**. Aim at the gold planet, pinch, move it to the middle ring and release. The counter should advance.
 
-To upgrade, exit Play Mode and use **Forget keys** in Play to Lens. Install all three matching tarballs in the same order. Rebuild any live hosts before testing. To keep edits, save an existing sample under a new scene name before creating it again.
+Stop Play Mode and follow [Build and inspect](https://polyspecs.dev/start/#3-build-and-inspect) to export the scene. To use your own assets, [build a spatial scene](https://polyspecs.dev/author/) or [map a 2D game to a panel](https://polyspecs.dev/2d/).
 
-See the [getting started guide](https://polyspecs.dev/start/), [UI walkthrough](https://polyspecs.dev/ui/), [API reference](https://polyspecs.dev/api/) and [feature table](https://polyspecs.dev/support/).
+## Use a different version
 
-Keep the .tgz files available while the project references them. Never put a private Play to Lens host in a shared package. See SECURITY.md for pairing and signing precautions. The MIT license applies to PolySpecs and its original examples. Third-party tools and dependencies retain their terms.
+Save edited samples under a new scene name. End any live session with **Forget keys**, install the matching tarballs from the [archive](https://polyspecs.dev/archive/) and rebuild your Lenses. Keep private development hosts out of shared packages. See [development security](https://polyspecs.dev/security/).

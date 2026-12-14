@@ -9,12 +9,13 @@ import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
 import {memberName,splitCall,namespace,namespaceReference,unityReference} from './symbols.mjs';
 import {samples} from './content.mjs';
+import {checkManual} from './check-manual.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
     assert(member.note.trim(),t.name+'.'+member.name+' has no reference note');
 }
 const base='docs/dist',routes=new Map(),links=[],files=new Set(),host='https://polyspecs.dev';
-let screenshots=0,htmlCount=0;
+let screenshots=0,htmlCount=0,siteBytes=0;
 const get=p=>readFileSync(join(base,p),'utf8');
 const json=p=>JSON.parse(get(p));
 function enumerate(relative=''){
@@ -26,6 +27,7 @@ function enumerate(relative=''){
         assert(/\.(woff2|js|svg|html|txt|css|json|zip|tgz|png|jpg)$/.test(name),'unexpected file '+name);
         files.add(url);
         assert(statSync(join(base,name)).size>0,name);
+        siteBytes+=statSync(join(base,name)).size;
         if(/\.(jpg|png|woff2|zip|tgz)$/.test(url))continue;
         const data=get(name);
         assert(!/(?:\/Users\/|\.mcp\.json|trycloudflare\.com|-----BEGIN [A-Z ]*PRIVATE KEY|POLYSPECS_(?:KEY|LAN_KEY)=[a-z0-9]{12,})/i.test(data),'unexpected local data in '+url);
@@ -48,6 +50,7 @@ function enumerate(relative=''){
     }
 }
 enumerate();
+assert(siteBytes<248*1024*1024,'Leave room for the Sites archive headers');
 const search=json('/assets/search.json');
 for(const [title,tag,url] of search){assert(title&&tag&&url);links.push(['/',url])}
 assert.equal(search.length,new Set(search.map(row=>row[2])).size);
@@ -59,8 +62,10 @@ for(const [from,to] of links){
     if(!routes.has(path)&&!files.has(path)||hash&&!routes.get(path)?.has(decodeURIComponent(hash.slice(1))))broken.push([from,to]);
 }
 assert.deepEqual(broken.slice(0,20),[],'broken links '+JSON.stringify(broken.slice(0,20)));
+checkManual(routes,files,links);
 for(const type of catalog.types){
     const ids=routes.get(apiPath(type.name));assert(ids,type.name);
+    assert(links.some(([from,to])=>from===apiPath(type.name)&&to===type.github),'Missing source link for '+type.name);
     for(const m of type.members)assert(ids.has(m.id),type.name+'.'+m.id);
 }
 for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
@@ -136,7 +141,13 @@ for(const name of ['scroll','transitions','choices']){
 }
 assert(get('/ui/index.html').includes('/assets/canvas.js'));
 assert(!get('/rigs/index.html').includes('/assets/canvas.js'));
-assert(get('/rigs/index.html').includes('class="time-study"'));
+const rigPage=get('/rigs/index.html');
+assert(rigPage.includes('class="rig-study"'));
+for(const name of ['visualizer','gestures']){
+    const rig=json('/reports/xr-'+name+'.json');
+    for(const key of ['objects','triangles','scripts'])
+        assert(rigPage.includes('<strong>'+rig[key].toLocaleString('en-US')+'</strong>'),name+' '+key);
+}
 const handFrames=json('/reports/hand-frames.json');
 for(const scene of Object.values(handFrames.scenes)){
     const {before,after}=scene;
@@ -628,15 +639,41 @@ for(const mode of ['play-mode','edit-mode']){
     assert(rows.length&&rows.every(row=>row.result==='Passed'));
     assert.equal(new Set(rows.map(row=>row.name)).size,rows.length);
 }
-const verified=new Set();
+const history=json('/downloads/history.json'),verified=new Set(),remote=new Map();
+const archived=JSON.parse(readFileSync('docs/releases/archives.json'));
+const starters=JSON.parse(readFileSync('docs/releases/starters.json'));
+const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
+assert.deepEqual(history.map(r=>r.version),[kit.version,...Object.keys(archived).reverse().filter(v=>v!==kit.version)]);
+for(const [i,{version,title,sdk,arcade}] of history.entries()){
+    assert(routes.get('/archive/').has('v-'+version.replaceAll('.','-')));
+    assert.equal(title,versions[version].title);
+    assert.equal(sdk.file,'polyspecs-'+version+'.zip');
+    assert.equal(sdk.sha256,i?archived[version]:kit.sha256);
+    assert.equal(arcade?.sha256,i?starters[version]:kit.starter.sha256);
+    if(arcade)assert.equal(arcade.file,'polyspecs-arcade-'+version+'.zip');
+    for(const item of [sdk,arcade].filter(Boolean)){
+        const publicFile='/downloads/'+item.file,isRemote=i>=3&&item===arcade;
+        const expected=isRemote?'https://raw.githubusercontent.com/sherbondy/unity-polyspecs/'+versions[version].archive+'/docs/releases/'+item.file:publicFile;
+        assert.equal(item.url,expected);
+        assert(links.some(([from,to])=>from==='/archive/'&&to===expected));
+        assert.equal(item.bytes,statSync(join(isRemote?'docs/releases':base+'/downloads',item.file)).size);
+        assert.equal(files.has(publicFile),!isRemote);
+        if(isRemote)remote.set(item.file,item.sha256);
+    }
+}
+console.log('Verified',history.length,'releases,',remote.size,'GitHub references,',siteBytes,'site bytes');
 for(const line of get('/downloads/SHA256SUMS.txt').trim().split('\n')){
     const [digest,path]=line.split(/\s+/);
     assert(/^[\w.-]+\.(tgz|zip)$/.test(path)&&!verified.has(path));
-    assert.equal(createHash('sha256').update(readFileSync(join(base,'downloads',path))).digest('hex'),digest,path);
+    assert.equal(createHash('sha256').update(readFileSync(join(remote.has(path)?'docs/releases':base+'/downloads',path))).digest('hex'),digest,path);
     verified.add(path);
 }
+for(const name of remote.keys())assert.ok(verified.has(name),name);
 for(const name of files)if(name.match(/\.(tgz|zip)$/))assert.ok(verified.has(name.slice(11)),name);
 assert.equal(kit.packages.length,3);
+assert.equal(json('/reports/sample-audits.json').release,kit.version);
+assert(get('/releases/index.html').includes('PolySpecs '+kit.version+' '));
+assert(get('/usage/index.html').includes('/downloads/polyspecs-usage.zip'));
 assert.deepEqual([...kit.starter.scenes].sort(),samples.map(s=>s.name).sort());
 for(const item of [kit,kit.starter,...kit.packages]){
     const path=join(base,'downloads',item.file||item.bundle),buf=readFileSync(path);
@@ -647,6 +684,13 @@ execFileSync('python3',['-c',`
 from pathlib import Path
 import sys, io, zipfile, tarfile, json, hashlib
 folder=Path(sys.argv[1]); meta=json.loads((folder / 'packages.json').read_text())
+with zipfile.ZipFile(folder/'polyspecs-usage.zip') as scanner:
+    assert scanner.testzip() is None
+    expected={'LICENSE','tools/usage.py','tools/upstream.py','tools/usage/Program.cs','tools/usage/Usage.csproj',
+              'Validation/projects.lock.json','Validation/usage.json','Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json'}
+    assert set(scanner.namelist())=={'PolySpecsUsage/'+f for f in expected|{'README.md'}}
+    for f in expected:
+        assert scanner.read('PolySpecsUsage/'+f)==Path(f).read_bytes()
 base='PolySpecsArcade/'
 sys.path.insert(0,'tools')
 sys.dont_write_bytecode=True

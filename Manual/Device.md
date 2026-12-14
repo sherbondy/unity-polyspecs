@@ -14,7 +14,7 @@ A standalone preview and a live development player exercise different paths. Sta
 
 Face an open area where you can comfortably reach the board. Raise one hand. Check the index and thumb markers, then turn your head while keeping that hand still. Repeat at a second depth. The markers should follow the fingertips. The far ray should point at the highlighted target.
 
-If the markers move with your head, verify that the package contains the camera-relative attachment fix. Check the volume scale and remove any additional camera transform in your extension. See [hand coordinates](Hands.md#where-the-ray-starts).
+If the markers move with your head, check the volume scale and remove any extra camera transform in your extension. The tracker already supplies world-space positions. See [hand coordinates](Hands.md#where-the-ray-starts).
 
 ## Complete a round
 

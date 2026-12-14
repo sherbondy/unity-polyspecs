@@ -28,11 +28,11 @@ Pick **Two docks** and press **Replay drop**. The faded crate marks the release 
 
 At 2.36 s the tilted crate touches both docks. Dock 02 reports first, then dock 01. Port Shift collects the entire step before scoring. Its centre is 9.6 cm from the target, so dock 01 counts. Move one tick earlier to 2.34 s. The crate still contacts both docks, but its centre lands outside the scoring margin.
 
-Each of the [240 recorded drops](/reports/port-motion.json) starts from a fresh world and activates the same XRI button. The replay runs at one-sixth speed. The thin blue outline shows where [Unity Play Mode](/reports/port-unity.json) placed the crate at contact. Dock offset measures the crate from the centre of dock 01. Position and angle gaps compare the crate with Unity before rounding. Both runs agreed on the first contact step, the colour of the guide and the score for every release. Of 40 deliveries, 37 had a mint guide at release. Every mint release scored in this run. At impact, 229 of the 240 centres were within 1 mm of Unity and 232 angles were within 1°. The largest centre gap was 3.005 mm and the largest angle gap was 2.706° rounded up.
+Each of the [240 recorded drops](https://polyspecs.dev/reports/port-motion.json) starts from a fresh world and activates the same XRI button. The replay runs at one-sixth speed. The thin blue outline shows where [Unity Play Mode](https://polyspecs.dev/reports/port-unity.json) placed the crate at contact. Dock offset measures the crate from the centre of dock 01. Position and angle gaps compare the crate with Unity before rounding. Both runs agreed on the first contact step, the colour of the guide and the score for every release. Of 40 deliveries, 37 had a mint guide at release. Every mint release scored in this run. At impact, 229 of the 240 centres were within 1 mm of Unity and 232 angles were within 1°. The largest centre gap was 3.005 mm and the largest angle gap was 2.706° rounded up.
 
 ### Diagnose a stiff hinge
 
-In an early version the load stopped swinging in Unity after the first fixed step. The hook already had a hinge and the crate had a fixed joint. Extra X and Y rotation locks made the constraint system sensitive to joint preprocessing. Unity and the native replay disagreed on 66 of the 240 scores.
+If a load barely swings, inspect every constraint on the chain. Port Shift uses a hinge on the hook and a fixed joint on the crate. Extra rotation locks on the hook can overconstrain the mechanism.
 
 Open the Rigidbody on the hook. Leave **Freeze Position Z** on. Clear **Freeze Rotation X** and **Freeze Rotation Y**. Repeat the same drop in both runtimes. For another mechanism, you can also compare a run with **Enable Preprocessing** disabled on the hinge. Check the rest of the motion before keeping either change.
 
@@ -112,13 +112,13 @@ Speed is the horizontal speed at the brake command. Stop offset is the final hor
 
 **Scene** opens a separate physics scene for each trial. **Clone** instantiates an inactive template then enables the copy. Unity can visit the bodies in a different order in these two cases. The exporter preserves relative creation order for saved bodies. A clone starts with fresh mass properties and joint links. These small changes can matter after contact.
 
-The [replay recording](/reports/rally-motion.json) comes from the translated game on the CPU host. It compares against Unity Play Mode for the [original scene](/reports/rally-unity.json) and [instantiated course](/reports/rally-clone-unity.json). The [Lens Studio input test](/reports/rally-trace.json) drives past the first stop, reverses, parks at all three and pokes Reset. It uses synthetic hand input. Check real reach and performance on glasses before shipping.
+The [replay recording](https://polyspecs.dev/reports/rally-motion.json) comes from the translated game on the CPU host. It compares against Unity Play Mode for the [original scene](https://polyspecs.dev/reports/rally-unity.json) and [instantiated course](https://polyspecs.dev/reports/rally-clone-unity.json). The [Lens Studio input test](https://polyspecs.dev/reports/rally-trace.json) drives past the first stop, reverses, parks at all three and pokes Reset. It uses synthetic hand input. Check real reach and performance on glasses before shipping.
 
 ### Compare a newly generated course
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](/reports/installed-rally.json) uses the newly generated course for both sides. It checks all 91 braking times and 484 wheel contacts for each of the loaded and cloned versions. The [crane comparison](/reports/installed-port.json) also checks the installed Port Shift export against the 240 original releases.
+The [installed package comparison](https://polyspecs.dev/reports/installed-rally.json) uses the newly generated course for both sides. It checks all 91 braking times and 484 wheel contacts for each of the loaded and cloned versions. The [crane comparison](https://polyspecs.dev/reports/installed-port.json) also checks the installed Port Shift export against the 240 original releases.
 
 ### Wire a wheel motor
 
@@ -141,17 +141,17 @@ With this layout, −440 degrees per second drives forward. A speed of zero brak
 
 ### Contacts, ray depth and stepping
 
-- `Physics2D.GetRayIntersection` intersects the XY plane of each candidate at its own Z. A tilted camera can hit a deeper collider at a different XY point. Check layer masks, the near plane and whether the ray starts inside the shape. The [depth probe](/reports/planes.json) exercises single, buffered and array results. A 2D raycast projects directly in XY.
-- `Collider2D.includeLayers` and `excludeLayers`, layer override priority, contact capture and callback layers have different jobs. A body can respond physically while reporting no callback. `Physics2D.IgnoreCollision` controls a specific pair. The [impact probe](/reports/impact.json) checks point velocities and accumulated impulses on discrete and continuous contacts.
-- For moving wheels, keep neighbouring road segments in one edge collider. When splitting the road, supply the adjacent endpoints so the contact normal at the seam has a neighbouring segment. The [suspension test](/reports/road.json) also exercises the hinge anchor switch and round-ended capsules.
-- `Physics2D.defaultPhysicsScene` and `Physics2D.Simulate` step the same portable 2D world. Use script simulation mode when your game owns the clock. The [step probe](/reports/substep.json) covers substeps, motion limits and sleeping. No independent local physics scenes or Unity job scheduling run in the Lens. Split very large manual steps. The runtime bounds a call to 512 substeps.
+- `Physics2D.GetRayIntersection` intersects the XY plane of each candidate at its own Z. A tilted camera can hit a deeper collider at a different XY point. Check layer masks, the near plane and whether the ray starts inside the shape. The [depth probe](https://polyspecs.dev/reports/planes.json) exercises single, buffered and array results. A 2D raycast projects directly in XY.
+- `Collider2D.includeLayers` and `excludeLayers`, layer override priority, contact capture and callback layers have different jobs. A body can respond physically while reporting no callback. `Physics2D.IgnoreCollision` controls a specific pair. The [impact probe](https://polyspecs.dev/reports/impact.json) checks point velocities and accumulated impulses on discrete and continuous contacts.
+- For moving wheels, keep neighbouring road segments in one edge collider. When splitting the road, supply the adjacent endpoints so the contact normal at the seam has a neighbouring segment. The [suspension test](https://polyspecs.dev/reports/road.json) also exercises the hinge anchor switch and round-ended capsules.
+- `Physics2D.defaultPhysicsScene` and `Physics2D.Simulate` step the same portable 2D world. Use script simulation mode when your game owns the clock. The [step probe](https://polyspecs.dev/reports/substep.json) covers substeps, motion limits and sleeping. No independent local physics scenes or Unity job scheduling run in the Lens. Split very large manual steps. The runtime bounds a call to 512 substeps.
 - `GetShapeHash` is useful as a change detector within one runtime. Its numeric value can differ from Unity’s. Mesh, composite and effectors can still produce different contact order, especially when several fixtures overlap.
 
 ## Compare a cast
 
 Choose a collider in purple and a shape in mint. The solid segment ends at Unity’s centroid. The yellow mark shows its contact point and outward normal. Each grid square spans 0.5 m. Adjust height relative to the target’s centre. Each preset selects a recorded combination of origin, direction, size and rotation. The two distances below the drawing come from the same inputs.
 
-The [cast records](/reports/casts.json) cover 1,080 queries from Unity 6000.2.6f2 and the portable JavaScript runtime. Both identified the same target or clear path every time. Of 720 hits, 719 distances agreed within 1 mm. Select **Largest difference** for a circle grazing a polygon corner. The gap there was 4.79 mm. Test grazing contacts if a small change in distance could let a character slip through a gate.
+The [cast records](https://polyspecs.dev/reports/casts.json) cover 1,080 queries from Unity 6000.2.6f2 and the portable JavaScript runtime. Both identified the same target or clear path every time. Of 720 hits, 719 distances agreed within 1 mm. Select **Largest difference** for a circle grazing a polygon corner. The gap there was 4.79 mm. Test grazing contacts if a small change in distance could let a character slip through a gate.
 
 ## Move against a wall
 
@@ -179,7 +179,7 @@ public class PreviewMove : MonoBehaviour
 }
 ```
 
-With unit boxes and the default contact offset, expect about 0.985 m of horizontal travel in this setup. See [Unity’s Slide API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody2D.Slide.html) for movement options. All 56 wall trials matched the iteration count and ended within 1 mm. Slopes, multiple obstacles, moving ground, gravity and anchoring need separate comparisons. The [Simulator test](/reports/slides.json) also checks array and list overloads, contact filters and distance.
+With unit boxes and the default contact offset, expect about 0.985 m of horizontal travel in this setup. See [Unity’s Slide API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody2D.Slide.html) for movement options. All 56 wall trials matched the iteration count and ended within 1 mm. Slopes, multiple obstacles, moving ground, gravity and anchoring need separate comparisons. The [Simulator test](https://polyspecs.dev/reports/slides.json) also checks array and list overloads, contact filters and distance.
 
 ## Build a moving mechanism
 
@@ -191,7 +191,7 @@ With unit boxes and the default contact offset, expect about 0.985 m of horizont
 
 The planar module uses a modified [Box2D TypeScript port](https://github.com/lusito/box2d.ts) in the Lens script. Capsules use a rectangle and round end pieces for dynamics. Runtime shape splitting, friction changes, solver ordering and floating-point precision can alter the response. A tall stack or a group of bodies constrained to each other can amplify a small discrepancy. Profile spawning and settling separately.
 
-For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` or `Collider2D.CreateMesh`. Check holes and coincident vertices on complex outlines. A matching silhouette can have a different triangle order. For automatic tiling, compare both `SpriteRenderer.size` and the collider after edits. See the [tiling replay](/reports/tiling.json) and [editable mesh guide](Rendering.md#change-a-mesh-at-runtime).
+For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` or `Collider2D.CreateMesh`. Check holes and coincident vertices on complex outlines. A matching silhouette can have a different triangle order. For automatic tiling, compare both `SpriteRenderer.size` and the collider after edits. See the [tiling replay](https://polyspecs.dev/reports/tiling.json) and [editable mesh guide](Rendering.md#change-a-mesh-at-runtime).
 
 ## Use a 3D mesh surface
 
@@ -207,31 +207,31 @@ Choose a MeshCollider for a cave, a bridge with space below or a surface where t
 
 ## Read the comparisons
 
-The [numerical report](/reports/physics.json) compares an isolated Unity physics scene with the offline portable runtime. The linked Simulator traces check selected paths in the Lens. They do not measure device frame rate.
+The [numerical report](https://polyspecs.dev/reports/physics.json) compares an isolated Unity physics scene with the offline portable runtime. The linked Simulator traces check selected paths in the Lens. They do not measure device frame rate.
 
 | Trial | What agreed | Where to inspect further |
 | --- | --- | --- |
-| [Mesh queries](/reports/surfaces.json) | 792 ray decisions, 504 hit triangles and 1,188 overlap decisions | Back faces, seams and thin surfaces |
+| [Mesh queries](https://polyspecs.dev/reports/surfaces.json) | 792 ray decisions, 504 hit triangles and 1,188 overlap decisions | Back faces, seams and thin surfaces |
 | Penetration | All 792 yes/no decisions and 128 sphere corrections within 2 mm and 3° | 181 of 185 box corrections met both limits. The largest depth difference was 52.10 mm and the largest direction difference was 65.42°. |
-| [3D sweeps](/reports/sweeps.json) | 1,620 hit or miss decisions. Of 1,068 hits, 1,063 distances agreed within 1 mm. | 13 points differed by over 5 mm, nine normals by over 3°. |
-| [2D joints](/reports/joints.json) | 19 bodies over 100 steps, all 1,900 poses within 1 mm and 1° | Long chains, collisions between connected bodies and break timing |
-| [2D effectors](/reports/effectors.json) | 14 bodies over 60 steps, all 840 poses within 1 mm and 1° | Area, point, platform, surface and buoyancy under changing loads |
+| [3D sweeps](https://polyspecs.dev/reports/sweeps.json) | 1,620 hit or miss decisions. Of 1,068 hits, 1,063 distances agreed within 1 mm. | 13 points differed by over 5 mm, nine normals by over 3°. |
+| [2D joints](https://polyspecs.dev/reports/joints.json) | 19 bodies over 100 steps, all 1,900 poses within 1 mm and 1° | Long chains, collisions between connected bodies and break timing |
+| [2D effectors](https://polyspecs.dev/reports/effectors.json) | 14 bodies over 60 steps, all 840 poses within 1 mm and 1° | Area, point, platform, surface and buoyancy under changing loads |
 
 ### What changes with PhysX
 
-The [native comparison](/reports/native-physics.json) replays the same exported scenes against Unity on an Apple silicon Mac. The [body](/reports/rigid.json) and [joint](/reports/hinges.json) Simulator checks cover events and outcomes separately.
+The [native comparison](https://polyspecs.dev/reports/native-physics.json) replays the same exported scenes against Unity on an Apple silicon Mac. The [body](https://polyspecs.dev/reports/rigid.json) and [joint](https://polyspecs.dev/reports/hinges.json) Simulator checks cover events and outcomes separately.
 
 | Test | Native result | Check in your project |
 | --- | --- | --- |
 | 40 bodies, 120 steps each | 4,800 poses within 1 mm and 1°. Worst errors were 0.020 mm and 0.0024° rounded up. | Long-running stacks, sleep transitions and motor loads. |
-| Mesh correction | All 128 sphere and 185 box corrections within 2 mm and 3°. | [4,096 extra queries](/reports/depth.json) agreed on overlap, with all 2,187 corrections within tolerance. |
-| Shape sweeps | 1,620 decisions matched. Of 1,068 hits, 1,067 distances agreed within 1 mm. A capsule differed by 1.09 mm. | In [9,216 more casts](/reports/volume.json), one extra hit appeared on a corner. Of 5,651 hits, 5,642 agreed on the triangle. |
+| Mesh correction | All 128 sphere and 185 box corrections within 2 mm and 3°. | [4,096 extra queries](https://polyspecs.dev/reports/depth.json) agreed on overlap, with all 2,187 corrections within tolerance. |
+| Shape sweeps | 1,620 decisions matched. Of 1,068 hits, 1,067 distances agreed within 1 mm. A capsule differed by 1.09 mm. | In [9,216 more casts](https://polyspecs.dev/reports/volume.json), one extra hit appeared on a corner. Of 5,651 hits, 5,642 agreed on the triangle. |
 
 These are short, controlled comparisons. A different timing sequence can change collision order, joint breakage and scoring.
 
 ### What happened on Unity’s own examples
 
-The [94-scene study](/reports/mechanisms.json) uses the OldPhysics2D folder in [PhysicsExamples2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a). It separates execution from numerical agreement.
+The [94-scene study](https://polyspecs.dev/reports/mechanisms.json) uses the OldPhysics2D folder in [PhysicsExamples2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a). It separates execution from numerical agreement.
 
 - **Execution.** With the example scripts, the local runner checked each exported scene for 120 frames. The Simulator switched through the scenes in 12 batches, 60 frames each. These checks look for exceptions and invalid motion, plus selected mesh and control changes. They exclude upstream visual assets, audio and project settings.
 - **Motion.** The script-free test opened each original scene directly in an isolated Unity physics world. It compared the first step and every tenth step through step 100. The first capture put 3,811 of 3,861 dynamic poses within 1 cm and 1° of Unity. In 51 of 54 scenes, every sampled pose passed. The other 40 scenes had no active dynamic body without their scripts.
@@ -244,6 +244,6 @@ The [94-scene study](/reports/mechanisms.json) uses the OldPhysics2D folder in [
 | `HingeJoint2D_Limits` | 0 of 5 | The assembly diverged between Unity runs and in the exported result. Check the first limit impact. |
 | `RelativeJoint2D_AngularOffset` | 0 of 5 | The first cross-engine comparison diverged by up to 8.47 m and 175.2°. Repeated Unity runs differed by up to 9.96 m. |
 
-The comparisons count every miss, including cases where Unity itself varied. For outcomes that decide a win or collision, compare contact events and scores as well as poses. See the [scene report](/reports/mechanisms.json) for all five runs and the reparenting control.
+The comparisons count every miss, including cases where Unity itself varied. For outcomes that decide a win or collision, compare contact events and scores as well as poses. See the [scene report](https://polyspecs.dev/reports/mechanisms.json) for all five runs and the reparenting control.
 
 See [validation](../Validation/README.md) for project and version details. Report a reproduction with the timestep, body and collider settings, first unexpected contact and a minimal scene you can share.

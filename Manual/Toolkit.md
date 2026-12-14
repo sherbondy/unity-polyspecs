@@ -6,7 +6,7 @@ Make a custom control with ordinary C# and a UIDocument. In Sky Dial, each hand 
 
 Drag each needle into its matching arc. You can move one at a time, or use two fingers on a touchscreen. Let go when both say **SYNC** and the center light will fill. Complete all three pairs.
 
-The browser runs the [sample’s C# export](/samples/sky-dial/) and draws its generated triangles in a canvas. The numbers beneath each dial show the current angle and the goal. **Watch test run** starts a fresh game and replays the same input script used in Lens Studio. The replay crosses both hands, loses one pointer, uses two pokes and finishes with one hand. It pauses between links and resets at the end.
+The browser runs the [sample’s C# export](https://polyspecs.dev/samples/sky-dial/) and draws its generated triangles in a canvas. The numbers beneath each dial show the current angle and the goal. **Watch test run** starts a fresh game and replays the same input script used in Lens Studio. The replay crosses both hands, loses one pointer, uses two pokes and finishes with one hand. It pauses between links and resets at the end.
 
 This view uses browser fonts and a flat color renderer. Use Simulator to judge text, depth, physical scale and the whole Lens rendering path.
 
@@ -47,7 +47,7 @@ void Drag(PointerMoveEvent evt)
 - **Coordinates** are local to the receiving element, with positive Y down. The dial uses `Atan2` about its center. The panel adapter handles the conversion from the game camera’s bottom-left viewport.
 - **Propagation** can run through parents in the trickle and bubble phases. Use `target` to inspect the original hit and `currentTarget` to identify the element receiving the callback. Check which events bubble before moving a handler to a parent.
 
-Compare [PointerCaptureHelper in PolySpecs](/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](/reports/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
+Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](https://polyspecs.dev/reports/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
 
 ## Bind the score
 
@@ -75,9 +75,9 @@ static DataBinding ToTarget(string path) => new DataBinding
 
 The compiler records public instance fields and properties explicitly marked `[CreateProperty]` on reachable game types. `[DontCreateProperty]` excludes a member. Make the source type reachable from the exported code. For a nested source, set `panel.dataSourcePath` to `new PropertyPath("channels[1]")` and bind a child to `"Level"`. Test a source replacement and an empty list as well as the normal case.
 
-The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](/reports/views.json) checks 630 values against Unity, including manual updates and edits through a control.
+The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](https://polyspecs.dev/reports/views.json) checks 630 values against Unity, including manual updates and edits through a control.
 
-Use the [UIElements binding table](/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-runtime-binding.html) together.
+Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-runtime-binding.html) together.
 
 ## Draw on demand
 
@@ -98,7 +98,7 @@ Get `p` from `context.painter2D` inside the callback. Each independent shape sta
 
 For custom triangles, use `MeshGenerationContext.Allocate` and fill the declared counts exactly. Choose sequential writes or a complete vertex and index array. Keep indices inside the allocation. A batch is limited to 65,535 vertices. Repeated texture switches, very large paths and expensive fills also have limits. Split complex art before reaching them. Do not keep the painter or mesh writer after the callback returns.
 
-See [Painter2D](/bindings/unityengine-uielements/#type-uielements-painter2d), [MeshGenerationContext](/bindings/unityengine-uielements/#type-uielements-meshgenerationcontext) and [Unity’s guide to drawing 2D content](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-generate-2d-visual-content.html).
+See [Painter2D](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-painter2d), [MeshGenerationContext](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-meshgenerationcontext) and [Unity’s guide to drawing 2D content](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-generate-2d-visual-content.html).
 
 ![The completed game in Lens Studio Simulator. The bound score reads 3 / 3 and both needles are in their target arcs.](../docs/public/images/sky-win.jpg)
 
@@ -112,4 +112,4 @@ See [Painter2D](/bindings/unityengine-uielements/#type-uielements-painter2d), [M
 | A pointer stops at a child label | Check picking mode, pointer capture and cancellation. Temporarily record the pointer ID on down, up and capture out. |
 | A corner is missing | Check PS318, aspect and screen width. Start with automatic sizing, then test the smallest intended distance. |
 
-Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](/reports/sky-trace.json) and [package install run](/reports/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.
+Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](https://polyspecs.dev/reports/sky-trace.json) and [package install run](https://polyspecs.dev/reports/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.

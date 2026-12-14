@@ -12,7 +12,7 @@ The compiler stores positions and UVs as 16-bit values inside each mesh’s boun
 
 Drag the divider to compare real captures with the same scene framing. Choose **Point** or **Spot** to move the illumination across the chart. Select a surface to inspect it. **Mark differences** shows samples where at least one channel differed by more than four levels. Larger dots indicate more than ten.
 
-The reference uses Unity 6000.2.6f2, the Mobile URP quality profile and linear color. The second image comes from a virtual camera in Lens Studio Simulator. Each chart compares 972 positions using 3 × 3 pixel averages in lossless PNGs. The mean absolute error was 0.79 for a directional light, 0.93 for a point light and 0.99 for a spot light, on an 8-bit scale. The largest difference was 17. Inspect the translucent patch and reflective finishes first. [Download all measured colors](/reports/forward.json).
+The reference uses Unity 6000.2.6f2, the Mobile URP quality profile and linear color. The second image comes from a virtual camera in Lens Studio Simulator. Each chart compares 972 positions using 3 × 3 pixel averages in lossless PNGs. The mean absolute error was 0.79 for a directional light, 0.93 for a point light and 0.99 for a spot light, on an 8-bit scale. The largest difference was 17. Inspect the translucent patch and reflective finishes first. [Download all measured colors](https://polyspecs.dev/reports/forward.json).
 
 The images cover one controlled setup. The desktop renderer in this project also applies screen-space ambient occlusion, which darkens parts of the normal-map test. Check the quality profile when comparing an Editor screenshot. The comparison does not measure the optical display, real-world backgrounds or sustained frame rate.
 
@@ -34,7 +34,7 @@ The standalone build uses generated [Lens material code nodes](https://developer
 
 When the project uses linear color, try **Advanced settings / Linear transparency** in the Unity build window. Select the transparent teal surface in the comparison above and switch the same option on and off. Look at the difference where the background shows through the tint.
 
-On the translucent panel, the peak difference across the three lights fell from **14 levels to 1**. The mean errors for that panel were 0.25, 0.25 and 0.15 with the option enabled. [Compare the same positions](/reports/forward-layers.json) and [inspect the separate package](/reports/lit-layers.json).
+On the translucent panel, the peak difference across the three lights was **1 level** with linear blending and **14** with default blending. The mean errors for that panel were 0.25, 0.25 and 0.15 with the option enabled. [Compare the same positions](https://polyspecs.dev/reports/forward-layers.json) and [inspect the separate package](https://polyspecs.dev/reports/lit-layers.json).
 
 The default pass uses hardware blending. It is inexpensive, but a bright foreground can add too much color when the target already contains a dark object. The optional pass samples the [current render target](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.ScreenTextureProvider.html), blends in linear light and converts back for display. The extra texture stays on the GPU. Each visible layer may require another render-target update. This setting also affects uGUI Image and RawImage graphics in a linear project. [Compare the same UI with both blends](UI.md#compare-unity-ui-renders).
 
@@ -42,7 +42,7 @@ This option applies to supported transparent Lit surfaces, the wrist shader and 
 
 ## Change a material from C#
 
-To find an authored color, search the [UnityEngine.Color palette](/bindings/unityengine/#type-color--aliceBlue) by property name or hex value. The chip shows the Unity value and a checkerboard indicates transparency. Select the hex value to copy it. Check project color space and the material before comparing those bytes to a lit pixel.
+To find an authored color, search the [UnityEngine.Color palette](https://polyspecs.dev/bindings/unityengine/#type-color--aliceBlue) by property name or hex value. The chip shows the Unity value and a checkerboard indicates transparency. Select the hex value to copy it. Check project color space and the material before comparing those bytes to a lit pixel.
 
 A material instance belongs to its renderer. Changing a shared material affects other renderers that use it. A [MaterialPropertyBlock](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html) can override selected values without creating another material.
 
@@ -68,7 +68,7 @@ Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `G
 
 Use the indexed overload for one material slot. An indexed block takes precedence over the renderer-wide block. Remove it with `target.SetPropertyBlock(null, 0)` to restore the renderer-wide values. Color overrides and HDR material colors pass through different color conversions. Avoid manually converting a `SetColor` input twice.
 
-The [signed test](/reports/lit.json) assigns a material to a mesh that started without tangents, switches the `_NORMALMAP` and `_EMISSION` keywords, blends two strengths and restores the shared finish. The first use can build missing tangents from positions and UVs. Author the tangent stream in Unity for curved surfaces, seams and animated meshes. Reassigning shaders can select only a pass included in the package. A custom keyword does not compile new shader code at runtime.
+The [signed test](https://polyspecs.dev/reports/lit.json) assigns a material to a mesh that started without tangents, switches the `_NORMALMAP` and `_EMISSION` keywords, blends two strengths and restores the shared finish. The first use can build missing tangents from positions and UVs. Author the tangent stream in Unity for curved surfaces, seams and animated meshes. Reassigning shaders can select only a pass included in the package. A custom keyword does not compile new shader code at runtime.
 
 ## Budget for lighting
 
@@ -113,7 +113,7 @@ Use this on a subdivided horizontal surface. Cache the array to avoid allocating
 
 **Limits.** A single editable mesh can have up to 262,144 vertices, 524,288 triangles and 1,024 submeshes. The renderer can split larger index ranges into smaller batches for [Lens MeshIndexType](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.MeshIndexType.html). Changing a visible mesh can rebuild its render buffers. To [update a MeshCollider](Terrain.md#rebuild-a-mesh-collider), assign the edited mesh to sharedMesh after changing its vertices. The collision geometry has a lower size limit. Compare a small animated region before deforming an entire scene.
 
-The [mesh replay](/reports/meshes.json) checks asset sharing, a generated wave and a mesh built from a CustomCollider2D. For authored contact surfaces, see [3D mesh collisions](Physics.md#use-a-3d-mesh-surface).
+The [mesh replay](https://polyspecs.dev/reports/meshes.json) checks asset sharing, a generated wave and a mesh built from a CustomCollider2D. For authored contact surfaces, see [3D mesh collisions](Physics.md#use-a-3d-mesh-surface).
 
 ## Draw lines and rays
 
@@ -147,9 +147,9 @@ public class BoardPath : MonoBehaviour
 - **Stretch** and **Tile** use distance along the line. **Distribute Per Segment** and **Repeat Per Segment** use point order. Compare a short segment next to a long one. **Static** uses the current distance. The bridge does not retain texture coordinates from a moving trail. See [Unity texture modes](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineTextureMode.html).
 - Use one unlit surface. Textures multiply the vertex colors. Custom panel shaders can read them separately. Lighting data, view alignment at extreme angles, coincident points, variable-width joins and sharp reversals can differ. The point limit is 16,384. Subdivisions are reduced above 256 per cap or join and to keep the generated mesh within 65,535 vertices.
 
-**Default-Line** uses the premultiplied particle material. [Unity’s line gradient](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer-colorGradient.html) affects both color and opacity. In a linear project, `applyActiveColorSpace` changes how the key colors enter the shader. A test with eight strips over two backgrounds covered 1,024 sample positions. With linear transparency enabled the [largest RGB channel difference](/reports/ribbons.json) was one level on an 8-bit scale. Soft particles and fog remain separate.
+**Default-Line** uses the premultiplied particle material. [Unity’s line gradient](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer-colorGradient.html) affects both color and opacity. In a linear project, `applyActiveColorSpace` changes how the key colors enter the shader. A test with eight strips over two backgrounds covered 1,024 sample positions. With linear transparency enabled the [largest RGB channel difference](https://polyspecs.dev/reports/ribbons.json) was one level on an 8-bit scale. Soft particles and fog remain separate.
 
-The [line test](/reports/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
+The [line test](https://polyspecs.dev/reports/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
 
 ## Stage and camera
 
@@ -159,7 +159,7 @@ Author in Unity’s left-handed world coordinates. Leave a single perspective ca
 
 ## Animation
 
-For programmatic control, [blend two AnimationClips](Playables.md#blend-two-clips) with `AnimationMixerPlayable` or use a [Timeline](Playables.md#bind-a-timeline). Choose a [controller playable](/bindings/unityengine-animations/#type-animations-animatorcontrollerplayable) when transitions and parameters belong to an Animator Controller. An override controller can replace clips by name or object at runtime. Restore the original and inspect a second Animator before relying on shared overrides. See the [override test](/reports/overrides.json).
+For programmatic control, [blend two AnimationClips](Playables.md#blend-two-clips) with `AnimationMixerPlayable` or use a [Timeline](Playables.md#bind-a-timeline). Choose a [controller playable](https://polyspecs.dev/bindings/unityengine-animations/#type-animations-animatorcontrollerplayable) when transitions and parameters belong to an Animator Controller. An override controller can replace clips by name or object at runtime. Restore the original and inspect a second Animator before relying on shared overrides. See the [override test](https://polyspecs.dev/reports/overrides.json).
 
 Use generic bone tracks for characters. Give every skin valid bind poses, a root bone and exported joints. The compiler retains and normalizes up to four influences per vertex. Compare the same pose in Unity and in the Lens. Inspect the tip of a long limb, where small errors are easiest to see.
 
@@ -169,9 +169,9 @@ Review transitions at slow speed. Humanoid retargeting, Animator IK, custom stat
 
 ### Blend shapes and constraints
 
-The compiler keeps sparse position and normal changes for supported blend shapes. Compare zero, intermediate and full weights on an animated skinned mesh. The Lens [MeshBuilder](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.MeshBuilder.html) can expand a shared vertex into several triangle corners. The bridge writes all corresponding corners during updates. PS133 means the bone mapping needs repair. See the [morph test](/reports/morphs.json).
+The compiler keeps sparse position and normal changes for supported blend shapes. Compare zero, intermediate and full weights on an animated skinned mesh. The Lens [MeshBuilder](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.MeshBuilder.html) can expand a shared vertex into several triangle corners. The bridge writes all corresponding corners during updates. PS133 means the bone mapping needs repair. See the [morph test](https://polyspecs.dev/reports/morphs.json).
 
-Position, rotation, scale, parent, aim and look-at constraints use their exported sources and weights. Move the source before testing locked axes, offsets and changing weights. A cycle, custom solver or a different update order can change the pose. See the [Unity position constraint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-PositionConstraint.html) and [constraint trace](/reports/constraints.json). Legacy [AnimationState](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AnimationState.html) workflows also support selected time, speed, loop and playback calls.
+Position, rotation, scale, parent, aim and look-at constraints use their exported sources and weights. Move the source before testing locked axes, offsets and changing weights. A cycle, custom solver or a different update order can change the pose. See the [Unity position constraint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-PositionConstraint.html) and [constraint trace](https://polyspecs.dev/reports/constraints.json). Legacy [AnimationState](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AnimationState.html) workflows also support selected time, speed, loop and playback calls.
 
 ## Physics and collisions
 
@@ -189,10 +189,10 @@ For orthographic games, see [2D games](Panels.md) for editable maps, sprite mask
 
 ## Effects and video
 
-- [Compare 288 particle poses](Effects.md#compare-billboard-corners) and try an emitter with mesh rotation and world collisions. Compare particle counts and trajectories with the same fixed step. The [particle test](/reports/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
-- Shuriken’s [Noise module](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysNoiseModule.html) uses a portable turbulence field. Tune strength, frequency, scroll and remapping at the same fixed step. Check displacement, rotation and visible quad size. The [noise test](/reports/noise.json) covers Low, Medium and High. PS173 means individual paths can differ, even with the same random seed. Use explicit transforms for an effect that must land on a target.
+- [Compare 288 particle poses](Effects.md#compare-billboard-corners) and try an emitter with mesh rotation and world collisions. Compare particle counts and trajectories with the same fixed step. The [particle test](https://polyspecs.dev/reports/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
+- Shuriken’s [Noise module](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysNoiseModule.html) uses a portable turbulence field. Tune strength, frequency, scroll and remapping at the same fixed step. Check displacement, rotation and visible quad size. The [noise test](https://polyspecs.dev/reports/noise.json) covers Low, Medium and High. PS173 means individual paths can differ, even with the same random seed. Use explicit transforms for an effect that must land on a target.
 - Assign a local VideoClip to a VideoPlayer and choose Material Override or Render Texture. Install an FFmpeg executable with libx264 on the build machine. Set `POLYSPECS_FFMPEG` to its absolute path before opening Unity if needed. PolySpecs exports a silent H.264 image stream. It omits audio tracks and metadata. A custom URL or camera-plane player needs an adapter.
-- Check the first visible frame, pause, seek, resume and final state in Preview. The Lens [video texture provider](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.VideoTextureProvider.html) can finish a seek asynchronously. See the [seek trace](/reports/video.json).
+- Check the first visible frame, pause, seek, resume and final state in Preview. The Lens [video texture provider](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.VideoTextureProvider.html) can finish a seek asynchronously. See the [seek trace](https://polyspecs.dev/reports/video.json).
 
 ## When results differ
 

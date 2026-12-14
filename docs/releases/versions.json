@@ -1,0 +1,101 @@
+{
+  "0.1.0": {
+    "title": "Developer preview",
+    "archive": "f99127f96e8497319f1701f30e1df5b2893b6472"
+  },
+  "0.2.0": {
+    "title": "World-space forms",
+    "archive": "c71b1be6d96592d43cdee19e0a0d19d400b0bc62"
+  },
+  "0.3.0": {
+    "title": "Articulated hands",
+    "archive": "964a4f4895261f8e43d3848c8b9a9a04420d45b4"
+  },
+  "0.4.0": {
+    "title": "Existing Unity projects",
+    "archive": "c45a24eab43164e78dcfa2f3dd0025cab0cc48d5"
+  },
+  "0.5.0": {
+    "title": "2D lighting and effects",
+    "archive": "c2086bfb8b0bfcd72248217c39358f5778abe395"
+  },
+  "0.6.0": {
+    "title": "Input actions and XRI rigs",
+    "archive": "93d64c7be0156effd51e9ba4a06384a0db3fbb46"
+  },
+  "0.7.0": {
+    "title": "Physics and touchable panels",
+    "archive": "5a96bd17ea143fffed4f964d452f92112c74448b"
+  },
+  "0.8.0": {
+    "title": "Native 3D physics and Port Shift",
+    "archive": "a08f482e99465bc57a180eeb6f339477dabe6825"
+  },
+  "0.9.0": {
+    "title": "Wheel suspension, contact rules and Dusk Rally",
+    "archive": "6bdf749023902140040d638812920d766faa7df6"
+  },
+  "0.10.0": {
+    "title": "XR Hands and Unity UI",
+    "archive": "459b9e9aafc0ea30b9b8df7640990ace318932f4"
+  },
+  "0.11.0": {
+    "title": "Lit materials, wrist fades and live edits",
+    "archive": "ec23eea5e0e9d82f0764a64a54dc3aed2b4d5935"
+  },
+  "0.12.0": {
+    "title": "Unity UI graphics and interaction",
+    "archive": "6b42fa8407fe0cf538f3ac7774dfa411ac95b117"
+  },
+  "0.13.0": {
+    "title": "Particle motion and XRI comfort",
+    "archive": "a62453072dafe2c0004d748b6d861ffcc5d86556"
+  },
+  "0.14.0": {
+    "title": "Two hands on a game screen",
+    "archive": "1dad19355175dbbca805d3b0c7477c58f6a99a39"
+  },
+  "0.15.0": {
+    "title": "Runtime objects and Unity API navigation",
+    "archive": "d54d3db3356e6d98420cc5c8407c018912d2134e"
+  },
+  "0.16.0": {
+    "title": "Collections, mathematics and jobs",
+    "archive": "58bf3dcb3fa2147296124145f718ad70ab1aec78"
+  },
+  "0.17.0": {
+    "title": "Seeded worlds and movement",
+    "archive": "72429eaa2f53c23c29e466ac1715b485b54a7627"
+  },
+  "0.18.0": {
+    "title": "Interactive menus",
+    "archive": "1fd8b939d92ac8a26813b151f8f3f8be4fc8fdb2"
+  },
+  "0.19.0": {
+    "title": "Controls and rebinding",
+    "archive": "5a33fb5f8fc835cf35aa42fa870c49400851ac82"
+  },
+  "0.20.0": {
+    "title": "UI Toolkit and Sky Dial",
+    "archive": "8ee3268ca56623af14154ed79617552725536d59"
+  },
+  "0.21.0": {
+    "title": "Playables and Pocket Rail",
+    "archive": "200f5566c0abc6d15eef3d9d39d252d91ee8a2c0"
+  },
+  "0.22.0": {
+    "title": "Navigation and Glowbrook",
+    "archive": "a73677a89782151a996300aae8a07d891c3f968c"
+  },
+  "0.23.0": {
+    "title": "Cameras and Field Notes",
+    "archive": "3e452fb22d44d23d03a10226cc7a70669942f4b5"
+  },
+  "0.24.0": {
+    "title": "Custom XRI controls and profiling",
+    "archive": "144d01dc13aba5d6e0561d6af2f592b37dba962c"
+  },
+  "0.25.0": {
+    "title": "Editable terrain and XRI focus"
+  }
+}

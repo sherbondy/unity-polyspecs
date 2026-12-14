@@ -1,4 +1,5 @@
-import {compareFrames} from '../tools/compare-hands.mjs';
+import {readFileSync} from 'node:fs';
+import {bytes,format} from './render.mjs';
 
 export function dragBoard(){
     return `<section class="drag-board" data-drag-board aria-label="Test a Unity drag">
@@ -33,12 +34,15 @@ export function dragBoard(){
     </section>`;
 }
 
-export function frameChart(){
-    const data=compareFrames();
-    return `<section class="time-study" aria-label="Simulator CPU comparison">
-        <div class="drag-top"><strong>Time per translated frame</strong><span>ms · lower is better</span></div>
-        <div class="time-bars">`+Object.values(data).map(row=>`<div><div class="time-label"><strong>${row.scene==='HandGestures'?'Gestures':'HandVisualizer'}</strong><b>${row.reduction}% less time</b></div>
-            `+['before','after'].map((k,i)=>`<div class="time-row"><span>${i?'0.10':'0.9'}</span><i><span style="width:${row[k].game.median/40*100}%"></span><b style="left:${row[k].game.p95/40*100}%"></b></i>
-            <strong>${row[k].game.median.toFixed(1)}<small> / ${row[k].game.p95.toFixed(1)}</small></strong></div>`).join('')+'</div>').join('')+
-        `</div><div class="time-key"><span>Median</span><span>95th percentile</span><a href="/reports/hand-frames.json">View raw timings</a></div></section>`;
+export function handSceneChart(){
+    const read=key=>JSON.parse(readFileSync('Validation/simulator/xr-'+key+'.json'));
+    const rows=[['HandVisualizer',read('visualizer')],['Gestures',read('gestures')]];
+    return `<section class="rig-study" aria-label="XR Hands standalone scene comparison">
+        <div class="drag-top"><strong>Inside the two XR Hands scenes</strong><span>Standalone export</span></div>
+        <div class="rig-bars">`+[['objects','Objects'],['triangles','Triangles'],['scripts','Scripts'],['packageBytes','Signed size']].map(([key,title])=>{
+            const max=Math.max(...rows.map(([,r])=>r[key]));
+            return '<div><strong>'+title+'</strong>'+rows.map(([name,r])=>
+                `<div class="rig-row"><span>${name}</span><i><span style="width:${100*r[key]/max}%"></span></i>
+                <strong>${key==='packageBytes'?bytes(r[key]):format(r[key])}</strong></div>`).join('')+'</div>';
+        }).join('')+`</div><div class="rig-key">Simulator reports <a href="/reports/xr-visualizer.json">HandVisualizer</a> <a href="/reports/xr-gestures.json">Gestures</a></div></section>`;
 }

@@ -1,12 +1,18 @@
-# What has run
+# Validation guide
 
-This directory separates measured tests from compatibility estimates. Results use Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and the SPECS 27 preview. Individual reports record different builds. Compare hashes before treating two runs as evidence for the same artifact.
+Use the [results overview](https://polyspecs.dev/validation/) to find a tested feature. Use this directory to reproduce it. Reports identify the specific builds behind each result.
+
+- [Try a sample](https://polyspecs.dev/start/) or [test an existing project](https://polyspecs.dev/projects/).
+- [Check the development setup](../CONTRIBUTING.md), [repeat local checks](#repeat-local-checks) or [verify the starter](#check-the-project-download).
+- [Inspect Unity project trials](#original-unity-scenes), [API usage](https://polyspecs.dev/usage/) or [physical observations](device.md).
+
+The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and the SPECS 27 simulator.
 
 ## Games
 
 [Arcade build reports](arcade.json) record seventeen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 62 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 62 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -66,7 +72,7 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Menu choices](simulator/choices.json) and [Selectable states](simulator/transitions.json) | 25 script checks and a mixed-hand menu replay. 20 Animator and Sprite Swap state checks | Generated fixtures use real uGUI components and a TMP flag list. Five offline time steps. |
 | [ScrollRect](simulator/scroll.json) | 2,352 fields over 48 configurations, simulator tolerance 0.002 | Five offline time steps use a tighter tolerance of 0.0001. |
 | [UI coordinates](simulator/canvas-space.json) | Native marker position after a captured drag outside the original hit area | Two camera modes, 360 numerical samples, five bounds and 14 layout snapshots checked offline. |
-| [XR Hands CPU timings](hand-frames.json) | 12 runs, two full sample scenes and two runtime versions. Gestures median fell 28% and HandVisualizer 35%. | Synchronous translated tick in Simulator. Excludes camera capture, sensor processing, GPU completion and display latency. |
+| [XR Hands CPU timings](hand-frames.json) | Twelve controlled runs on two sample scenes. See [the protocol](#reproduce-the-xr-hands-timing-comparison). | Synchronous translated tick in Simulator. Excludes camera capture, sensor processing, GPU completion and display latency. |
 | [Input actions](simulator/inputs.json) | Generated bindings, phases, control reads and release. An offline check compares 22 actions at 15 sample states with Unity | Synthetic sources. Bluetooth, motor output and physical eye gaze remain unverified |
 | [Curved ray](simulator/rays.json) | Nine Play Mode paths and six first hits checked offline. Lens Studio ran the C# ray probe | Static floor, separate sampled reference frames |
 | [XRI manipulation](simulator/manipulation.json) | Axis changes, simulated haptic request and release. 400 offline comparisons across five rates | Selected transformer operations |
@@ -224,8 +230,6 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 | Gem Hunter Match | [Five scenes](simulator/gem-scenes.json) | [One swipe in Lens Studio](simulator/gem-swipe.json), [level outcomes and replays offline](board.json) |
 | Happy Harvest | [Four scenes](simulator/harvest-scenes.json) | [Two items harvested in Lens Studio](simulator/harvest-walk.json), [inventory and reload offline](farm.json) |
 
-In 0.5.0, two early launches of the full XRI Hands Interaction Demo reached a Lens reset but timed out before the Simulator reported startup. The same signed build subsequently passed multiple launches, including a fresh project switch. The cause remains unconfirmed. The injected interaction trace also passed separately.
-
 Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project>` or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
 
 [Terrain](simulator/terrain.json) compares 1,120 point queries after tile changes, including negative cell coordinates, negative scale, rotated maps, offsets, disabled components and an attached body. [Stencil](stencil.json) compares samples inside, outside and beyond sprite masks. [Motion](simulator/motion.json), [layout](simulator/layout.json), [blend shapes](simulator/morphs.json) and [particle buffers](simulator/drag.json) have separate focused runs.
@@ -291,7 +295,7 @@ For a new local capture, use the pinned checkout in [projects.lock.json](project
 
 Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
 
-An earlier standard Preview run missed the hold effect. Six subsequent diagnostic Preview runs and a native retry showed it. After adding bounded background texture decoding, [12 more runs](gem-effects.json) covered six Preview refreshes and six Simulator launches. The report records the visible frame count for each effect and backend. In a separate attempt, portable Preview exceeded the original 45-second collection window on the fourth cycle. The runner now records the step, frame and elapsed game time at each transition and allows 82 seconds of wall time for the project to reload and run. The trace still fails at 36 seconds of game time. The causes of the earlier miss and timeout remain uncertain. Open the private [signed swipe project](simulator/gem-swipe.json) and run `node tools/repeat-effects.mjs <Project> 6 --write` to repeat the measurement. The tool verifies the build and script digests and retains only numeric observations.
+The [effect visibility test](gem-effects.json) records the number of visible frames for each effect across six Preview refreshes and six Simulator launches. Open the [signed swipe build](simulator/gem-swipe.json) locally and run `node tools/repeat-effects.mjs <Project> 6 --write`. The tool verifies build and script digests and retains numeric observations. Each run allows 82 seconds for reload and execution with a 36-second game-time limit.
 
 The private imports were compared with the downloaded Asset Store archives using [verify-sample-import.py](../tools/verify-sample-import.py). The comparisons matched 449 of 453 and 949 of 959 asset payloads, including all inspected scripts, scenes and prefabs. Unity changed 12 materials and two URP settings across the two imports. The Gem Hunter Match test copy also required a Level1 build settings reference repair. No third-party project content is included in the SDK.
 
@@ -324,11 +328,11 @@ node tools/lens-preview.mjs "$project" RunAndCollectLogsTool \
   '{"mode":"close","previewName":"Simulator"}'
 ```
 
-Alternate old and new builds, reversing their order on each repetition. Keep all raw logs and project files private. The timing hook samples 120 translated ticks from update 24 through 143. It uses [Lens real-time counters](https://developers.snap.com/lens-studio/api/lens-scripting/documents/Global_Methods_and_Properties). Each tick includes two XR Hands phases. UI and pointer work is reported for Gestures. A displayed 95th percentile is the middle of the three per-run values. These figures cannot predict a physical frame rate.
+Alternate the baseline and candidate builds, reversing their order on each repetition. Keep all raw logs and project files private. The timing hook samples 120 translated ticks from update 24 through 143. It uses [Lens real-time counters](https://developers.snap.com/lens-studio/api/lens-scripting/documents/Global_Methods_and_Properties). Each tick includes two XR Hands phases. UI and pointer work is reported for Gestures. A displayed 95th percentile is the middle of the three per-run values. These figures cannot predict a physical frame rate.
 
 A capture manifest has `baseline` and `candidate` version strings and two keys in `scenes`, `gestures` and `visualizer`. Each scene has a `before` and an `after`. Each of those contains `dir`, the build directory above Project, and `logs`, the three log paths for that build. Run `node tools/compare-hands.mjs --capture path/to/manifest.json`. Use `--write` to refresh the checked-in aggregates after review. Run without flags to verify the published records on another machine.
 
-The checker matches the timing hook, signature report, package digest, translated scene input, visible mesh, line and text counts, and expected pass markers. The scene hash ignores the bare CanvasRenderer declaration added in 0.10.0 on 208 Gestures nodes without a Graphic. No rendering work is removed for that comparison.
+The checker matches the timing hook, signature report, package digest, translated scene input, visible mesh, line and text counts, and expected pass markers. The scene hash ignores bare CanvasRenderer declarations on Gestures nodes without a Graphic. No rendering work is removed for that comparison.
 
 ## Reproduce runtime component tests
 
