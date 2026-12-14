@@ -250,5 +250,5 @@ function polyBuffers(M,S){
         const block={$type:'$storage',data,live:true,stride,version:0};
         return {$type:array,$struct:true,$buffer:true,block,start:0,size:data.length,version:0};
     }
-    return {call,dispose,endFrame,toArray,exchange,borrow};
+    return {call,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length};
 }

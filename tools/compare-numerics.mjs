@@ -6,7 +6,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const cases=JSON.parse(readFileSync('Playground/Builds/Tests/numerics.json','utf8'));
 assert(cases.length>7000);
-const s=polyScene({v:1,nodes:[],types:{},numerics:true,rotations:true,values:true},[]);
+const numericHashes=JSON.parse(readFileSync('Playground/Builds/Tests/numeric-hashes.json','utf8'));
+const s=polyScene({v:1,nodes:[],types:{},numerics:true,rotations:true,mathRandom:true,numericText:true,numericHashes,affine:true,values:true},[]);
 const rows={},errors=new Map(),ops=new Set();
 const tolerance=0.00001;
 let maxScaled=0,scalars=0;
@@ -35,7 +36,7 @@ for(const [type,name,receiver,inputs,out,first,expected,after,writes] of cases){
         for(const i of Object.keys(writes))args[i]=s.ref(inputs,+i);
         const result=s.numerics.call(type,name,receiver,args,out,first);
         if(out!=='Void')check(result,expected,/^(?:Bool|bool|u?int|U?Int)/.test(out));
-        if(receiver!=null)check(receiver,after);
+        if(receiver!=null)check(receiver,after,/^(?:Random|u?int|bool)/.test(type));
         for(const [i,x] of Object.entries(writes))check(inputs[i],x);
         state.matched++;
     }catch(e){

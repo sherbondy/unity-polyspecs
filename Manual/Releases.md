@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.17.0 · Seeded worlds and movement
+
+**When upgrading**, rebuild with matching packages. Check saved replays, procedural geometry and contacts close to a surface. Scalar float storage and axis-aligned box contacts can change a decision at a loop or collision boundary.
+
+- [Replay a path follower and a controller](Projects.md#compare-movement-step-by-step). The compiler now rounds scalar float storage at assignments. A closed curve in Path Creator previously produced an extra point. The 2D solver checks the stationary face in moving-body space and clips in world space for axis-aligned box contacts.
+- [Generate a field from a seed](Generation.md) with independent sequences, transforms and a scheduled job. Inspect [7,296 random draws](/reports/random.json) and [13,751 fixed numerical cases](/reports/numerics.json).
+- Use selected [hash maps, sets, queues, inline text, fixed lists and sorting](Generation.md#choose-storage-by-lifetime). The reference divides [Unity.Collections](/bindings/unity-collections/) into smaller groups and links types and operations to Unity’s documentation.
+- The [41-source survey](Usage.md) now lists 2,036 of 3,536 member names and 50,467 of 57,125 static uses. All 176 surveyed Unity.Mathematics names are listed. Check argument types and runtime behavior separately.
+
 ## 0.16.0 · Collections, mathematics and jobs
 
 **When upgrading**, install matching packages and rebuild your Lens. Keep container allocation inside runtime code. Schedule small workloads and profile the complete frame. The portable scheduler executes jobs synchronously.

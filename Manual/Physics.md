@@ -114,6 +114,12 @@ Speed is the horizontal speed at the brake command. Stop offset is the final hor
 
 The [replay recording](/reports/rally-motion.json) comes from the translated game on the CPU host. It compares against Unity Play Mode for the [original scene](/reports/rally-unity.json) and [instantiated course](/reports/rally-clone-unity.json). The [Lens Studio input test](/reports/rally-trace.json) drives past the first stop, reverses, parks at all three and pokes Reset. It uses synthetic hand input. Check real reach and performance on glasses before shipping.
 
+### Compare a newly generated course
+
+If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
+
+The [installed package comparison](/reports/installed-rally.json) uses the newly generated course for both sides. It checks all 91 braking times and 484 wheel contacts for each of the loaded and cloned versions. The [crane comparison](/reports/installed-port.json) also checks the installed Port Shift export against the 240 original releases.
+
 ### Wire a wheel motor
 
 Put a `Rigidbody2D` on the chassis and one on each wheel. Use `WheelJoint2D` on the chassis, assign the wheel body to `connectedBody` and place the anchor at the wheel centre. Point the suspension along local Y with an angle of 90°. Give each tire a circle collider. Draw the road and set the points on one `EdgeCollider2D` from the same array.

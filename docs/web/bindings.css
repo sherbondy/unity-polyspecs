@@ -65,8 +65,13 @@
 .bound-type:target,.bound-type:has(.call-row:target){border-top:1px solid var(--link);margin-top:-1px}
 .bound-type:target summary span{color:var(--link)}
 .type-body{padding:0 .14rem .88rem 1.55rem}
-.type-handle{padding:.06rem 0 .76rem;font-size:.85rem}
-.type-handle .type-doc{display:none}
+.bound-type:has(>details[open])>.type-doc{display:none}
+.type-body .type-handle{display:grid;grid-template-columns:minmax(0,1fr) auto auto;position:sticky;top:calc(var(--top) + 1px);z-index:2;background:var(--bg);font-size:.85rem;padding:.64rem .1rem .64rem 0;box-shadow:0 1px var(--bound)}
+.type-link,.type-handle .type-doc{display:block;position:static;max-width:none;padding:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.type-link{font:510 .875rem/1.6 var(--mono);color:var(--body);letter-spacing:-.025em}
+.type-handle button{justify-self:end}
+.type-handle .type-doc:after,.call-row a:first-child:is(:hover,:focus-visible):after,.call-row:target a:first-child:after{content:" ↗";font:470 .8rem/1 var(--font)}
+.type-body .call-row,.type-body .call-group>summary{scroll-margin-top:2.25rem}
 .type-handle .icon{width:.89rem;height:.89rem}
 .bound-type .call-group{border-top:1px solid var(--bound)}
 .bound-type .call-group>summary{display:flex;padding:.75rem .1rem;gap:.72rem;color:var(--dim)}
@@ -97,9 +102,10 @@
     .bound-type summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.26rem .6rem;padding:.84rem .04rem}
     .bound-type summary small{grid-column:2;text-align:left}
     .bound-type>.type-doc{top:auto;display:block;width:max-content;max-width:calc(100% - 7.5rem);margin:-2.31rem 0 .58rem auto;position:relative}
-    .bound-type:has(details[open])>.type-doc{display:none}
-    .type-handle{gap:.44rem .65rem}
-    .type-handle .type-doc{display:block;position:static;max-width:none;padding:0}
+    .type-body .type-handle{gap:.5rem;grid-template-columns:minmax(0,1fr) fit-content(47%) auto;font-size:.8rem}
+    .type-handle button{min-height:1.5rem;padding-inline:.3rem}
+    .type-handle button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .type-link{font-size:.83rem}
     .ns-topic .bound-type{margin-left:.6rem}
     .ns-topic>summary h2{font-size:1.02rem}
     .ns-family summary span small{font-size:.84rem}

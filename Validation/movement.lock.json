@@ -1,0 +1,20 @@
+{
+  "Brackeys/2D-Character-Controller": {
+    "CharacterController2D.cs": "930e6aae8a9f0147012cddbfb9204e4f812ee7276b4a94313e74a214497cffee"
+  },
+  "SebLague/Path-Creator": {
+    "Assets/PathCreator/Core/Runtime/Objects/BezierPath.cs": "ae471ba08b233a1b18487afbb5be5f0fc9cdf6e96b021bc4856bf0e2331770c7",
+    "Assets/PathCreator/Core/Runtime/Objects/EndOfPathInstruction.cs": "ac03fa56d1be0878576c7d0fd3d46e0e9504abc44261dc40027612f4d761be7a",
+    "Assets/PathCreator/Core/Runtime/Objects/GlobalDisplaySettings.cs": "b75082facc9396dd0f810359900c9450d18eb36b66491bd6402215bc55bd835e",
+    "Assets/PathCreator/Core/Runtime/Objects/MinMax3D.cs": "96f51be0e47d6cd578c6f6903cc465804787caca101d48b4f694c94e858fd1f9",
+    "Assets/PathCreator/Core/Runtime/Objects/PathCreator.cs": "c946a78f1a11c6b83660d9e2ef8b60f827b1f8a652d2cbcaae6c1897e23994c5",
+    "Assets/PathCreator/Core/Runtime/Objects/PathCreatorData.cs": "66633175addfe2ede64d7949f7c1d540f953330196adedbe99621cfc1d9548ef",
+    "Assets/PathCreator/Core/Runtime/Objects/PathSpace.cs": "4aa573c5de02551456936cceb389bb59a80af3a4fe9171111cb86cebb7145c38",
+    "Assets/PathCreator/Core/Runtime/Objects/VertexPath.cs": "073b48bab5c022b43303b798462198858b523c4e6741776c4fcc3967248c527a",
+    "Assets/PathCreator/Core/Runtime/Utility/CubicBezierUtility.cs": "52f576c95183a192f52e65a0bae827a5184ff51350e9aa414b030118505fc3a6",
+    "Assets/PathCreator/Core/Runtime/Utility/MathUtility.cs": "31aa5cfd7cd55985cdebd78507c6dce64315440692d7df3c69c087b16fd9d159",
+    "Assets/PathCreator/Core/Runtime/Utility/VertexPathUtility.cs": "7a7abf65ae5565ebfa65779ca9de131a659d01ff62f6de1f844bbe50ebac6fd2",
+    "Assets/PathCreator/Examples/Scripts/GeneratePathExample.cs": "771cfca24ecc2b7b2936fce31aed0e357ac5b560d64a2e9019b0312e7a10e382",
+    "Assets/PathCreator/Examples/Scripts/PathFollower.cs": "1914f04c8c92fab4bc2a8df54ee5eeed5286e44e19213bb7e2118d5d1b3ce336"
+  }
+}

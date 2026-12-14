@@ -7,6 +7,7 @@ const source=readFileSync(path,'utf8');
 const names={};
 const add=(key,ops)=>{
     const unique=new Set(ops.trim().split(/\s+/));
+    if(key!=='Random'&&key!=='math'){unique.add('GetHashCode');unique.add('ToString')}
     names['Unity.Mathematics.'+key]=Array.from(unique).join(' ');
 };
 const rotations='AxisAngle Euler EulerXYZ EulerXZY EulerYXZ EulerYZX EulerZXY EulerZYX RotateX RotateY RotateZ';
@@ -43,9 +44,12 @@ for(const kind of ['float','int','uint','bool','double']){
         }
     }
 }
-add('math',[scalar,linear,...factories].join(' '));
+add('math',[scalar,linear,...factories,'AffineTransform hash hashwide pseudoinverse rotation decompose'].join(' '));
+add('AffineTransform','.ctor Equals op_Implicit');
 add('quaternion','.ctor Equals op_Implicit '+orientation);
 add('RigidTransform','.ctor Equals Translate '+rotations);
+add('Random','.ctor InitState CreateFromIndex NextFloat2Direction NextDouble2Direction NextFloat3Direction NextDouble3Direction NextQuaternionRotation '+
+    ['Bool','Int','UInt','Float','Double'].flatMap(kind=>['',2,3,4].map(n=>'Next'+kind+n)).join(' '));
 const rows=Object.entries(names).map(([key,value])=>'  '+JSON.stringify(key)+':'+JSON.stringify(value)+',');
 let inserted=false;
 const next=source.split('\n').flatMap(line=>{

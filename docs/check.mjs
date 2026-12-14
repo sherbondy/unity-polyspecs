@@ -247,6 +247,9 @@ for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
 for(const [key,marker] of [
     ['buffers','184 Unity values PASS'],['numeric','178 Unity values'],
     ['jobs','182 job observations'],['path','1024 baked values, 60 follower positions, 3 job-driven particles'],
+    ['courier','crouch, release, jumps and reversal PASS'],['precision','560 loop exits and samples PASS'],
+    ['seed','64 seeded poses | 571 values | 153 words | 6 strings'],['kit-field','64 poses and scales PASS'],
+    ['table','126 Unity integers PASS'],['fixed','132 integers and 18 Unity strings PASS'],
     ['kit-triangle','three vertices and four outline points PASS']]){
     const report=json('/reports/'+key+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&!report.diagnostics.length,key);
@@ -277,8 +280,60 @@ for(const [i,key] of ['maxFollower','maxParticle'].entries()){
     assert(pathRecording[key]<1e-5,key);
 }
 assert(pathRecording.maxVelocity>=0&&pathRecording.maxVelocity<.0002);
+for(const [slug,kit] of [['dusk-rally','rally'],['port-shift','port']]){
+    const record=json('/reports/installed-'+kit+'.json'),proof=json('/reports/kit-'+kit+'.json');
+    assert(proof.signatureVerified&&!proof.errors&&!proof.warningCount);
+    for(const field of ['unity','packageSha256','scriptSha256'])assert.equal(record[field],proof[field]);
+    const methods=readFileSync('Examples/'+slug+'/methods.js');
+    assert.equal(record.methodsSha256,createHash('sha256').update(methods).digest('hex'));
+    if(kit==='rally'){
+        for(const trial of [record.loaded,record.instantiated]){
+            for(const key of ['matchingZone','matchingStation','matchingArrival'])assert.equal(trial[key],91);
+            assert.equal(trial.contactsMatched,484);
+            assert.equal(trial.poseCount,242);
+            assert(trial.maxChassisMm<2&&trial.maxTireMm<3&&trial.maxAngleDegrees<.2);
+        }
+    }else for(const key of ['matchingScore','matchingGuide','matchingContactStep'])assert.equal(record.comparison[key],240);
+}
+const courierData=json('/reports/courier-motion.json'),courierProof=json('/reports/courier.json');
+for(const key of ['unity','packageSha256','scriptSha256'])assert.equal(courierData[key],courierProof[key],key);
+assert.equal(courierData.frameCount,240);
+assert.equal(courierData.frames.length,courierData.frameCount);
+assert.equal(courierData.physics.length,181);
+assert.equal(courierData.steps,180);
+assert.equal(courierData.scale,1e8);
+assert.equal(courierData.frameRate,60);
+assert.equal(courierData.fixedRate,50);
+assert.equal(courierProof.methods,95);
+assert.deepEqual(courierData.changes,[1,14,24,39,59,84,104,124]);
+assert.deepEqual(courierData.physics.at(-1).slice(4),[-1,5,1,1]);
+assert(get('/projects/index.html').includes('data-series="'+JSON.stringify(courierData.frames)+'"'));
+assert(get('/projects/index.html').includes('data-physics="'+JSON.stringify(courierData.physics)+'"'));
+for(const [rows,n,key] of [[courierData.frames,3,'maxPath'],[courierData.physics,2,'maxBody']]){
+    let error=0;
+    for(const row of rows){
+        assert(row.length===8&&row.every(Number.isSafeInteger));
+        error=Math.max(error,Math.hypot(...row.slice(0,n).map((v,i)=>v-row[i+n]))/courierData.scale);
+    }
+    assert(Math.abs(error-courierData[key])<=Math.sqrt(n)/courierData.scale);
+    assert(courierData[key]>=0&&courierData[key]<(n===3?6e-7:4e-7));
+}
+assert(courierData.maxAngle>=0&&courierData.maxAngle<.00027);
+assert(courierData.maxKnot<1e-5&&courierData.maxBasis<.0001&&courierData.maxLength<1e-5);
+const seenSteps=new Set(courierData.frames.map(row=>row[7]));
+for(let i=1;i<=180;i++)assert(seenSteps.has(i));
+const boundaries=json('/reports/box-boundaries.json');
+assert.equal(boundaries.inputs.length,480);
+for(const name of ['left','right','up','down'])assert(/^[01]{480}$/.test(boundaries[name]));
+const random=json('/reports/random.json');
+assert.equal(random.streams,128);assert.equal(random.overloads,57);
+assert.equal(random.draws,random.streams*random.overloads);
+assert.equal(random.matchedStates,random.streams+random.draws);
+assert.equal(random.maximum.floats,0);assert.equal(random.maximum.doubles,0);
+assert(random.maximum.orientations>=0&&random.maximum.orientations<9e-8);
+assert(get('/generation/index.html').includes('data-byte-lab'));
 const numbers=json('/reports/numerics.json');
-assert(numbers.cases>=13069&&numbers.memberNames>=4201&&numbers.scalars>=87708);
+assert(numbers.cases>=13751&&numbers.memberNames>=4364&&numbers.scalars>=91280);
 assert(numbers.maxScaled>=0&&numbers.maxScaled<=numbers.tolerance&&numbers.tolerance<=1e-5);
 assert.equal(Object.values(numbers.byType).reduce((n,row)=>{
     assert(row.cases>0&&row.cases===row.matched);

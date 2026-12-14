@@ -20,7 +20,7 @@ bool Supported(Type t){
     if(t.IsEnum)return t.Name=="RotationOrder"||t.Name=="ShuffleComponent";
     if(t.IsPrimitive)return new[]{"Single","Boolean","Int32","UInt32","Double","Void"}.Contains(t.Name);
     if(t.Namespace=="UnityEngine")return new[]{"Vector2","Vector3","Vector4","Quaternion","Matrix4x4"}.Contains(t.Name);
-    return t.Namespace=="Unity.Mathematics"&&(shape.IsMatch(t.Name)||new[]{"quaternion","RigidTransform","Random"}.Contains(t.Name));
+    return t.Namespace=="Unity.Mathematics"&&(shape.IsMatch(t.Name)||new[]{"quaternion","RigidTransform","Random","AffineTransform"}.Contains(t.Name));
 }
 bool mixed=false;
 object Input(Type t,int sample,string op){
@@ -34,6 +34,7 @@ object Input(Type t,int sample,string op){
     if(t==typeof(float))return (float)x;
     if(t==typeof(double))return x;
     if(t==typeof(quaternion))return mixed?quaternion.Euler(-1.4f+sample*.11f,1.753f,2.41f):quaternion.Euler(.067f*sample,.45f,-.13f);
+    if(t==typeof(AffineTransform))return new AffineTransform(new float3(.2f,-.48f,.17f),quaternion.Euler(-.31f,.068f*sample,.6f),new float3(1.24f,1.73f,2.17f));
     if(t==typeof(RigidTransform))return new RigidTransform(quaternion.Euler(-.293f,.013f*sample,.115f),new float3(-.21f,.034f*sample,.027f));
     if(t==typeof(Unity.Mathematics.Random))return new Unity.Mathematics.Random((uint)(sample+734932));
     if(t==typeof(UnityEngine.Quaternion))return UnityEngine.Quaternion.Euler(11,sample,32);
@@ -62,7 +63,7 @@ object Pack(object x){
     if(t==typeof(bool))return (bool)x?1:0;
     if(t.IsPrimitive||t==typeof(string))return x;
     var obj=t.GetFields(BindingFlags.Public|BindingFlags.Instance).ToDictionary(f=>f.Name,f=>Pack(f.GetValue(x)));
-    if(t.Name is "quaternion" or "Random" or "RigidTransform"||t.Name.Contains("x")&&t.Namespace=="Unity.Mathematics"){
+    if(t.Name is "quaternion" or "Random" or "RigidTransform" or "AffineTransform"||t.Name.Contains("x")&&t.Namespace=="Unity.Mathematics"){
         obj["$type"]="Unity.Mathematics."+t.Name;
         obj["$struct"]=true;
     }
@@ -73,18 +74,24 @@ var items=new List<object>();
 var flags=BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static|BindingFlags.DeclaredOnly;
 var excluded=new List<string>();
 var byType=new Dictionary<string,int>();
+var hashes=new Dictionary<string,object>();
+var method=typeof(PolySpecs.Editor.LensBuild).Assembly.GetType("PolySpecs.Editor.ScriptCompiler").GetMethod("NumericHashTable",BindingFlags.Static|BindingFlags.NonPublic);
 foreach(var entry in bindings.Where(p=>p.Key.StartsWith("Unity.Mathematics."))){
     var t=typeof(math).Assembly.GetType(entry.Key,true);
     var names=entry.Value.Split(' ').ToHashSet();
+    if(names.Contains("GetHashCode")){
+        hashes[t.Name]=method.Invoke(null,new object[]{t,false});
+        hashes[t.Name+"Wide"]=method.Invoke(null,new object[]{t,true});
+    }
     int start=items.Count;
     for(int set=0;set<2;set++)
     foreach(var m in t.GetMembers(flags).OfType<MethodBase>().Where(m=>names.Contains(m.Name)).OrderBy(m=>m.MetadataToken)){
-        if(m.IsGenericMethod||m.Name=="ToString")continue;
+        if(m.IsGenericMethod||m.Name=="ToString"&&m.GetParameters().Length>0)continue;
         mixed=set!=0;
         if(mixed&&Regex.IsMatch(m.Name,@"^(get|set)_[xyzw]{2,4}$"))continue;
         var info=m as MethodInfo;
         if(info!=null&&info.ReturnType.IsByRef)continue;
-        if(info!=null&&!Supported(info.ReturnType))continue;
+        if(info!=null&&!Supported(info.ReturnType)&&info.ReturnType!=typeof(string))continue;
         var pars=m.GetParameters();
         if(pars.Any(p=>!Supported(p.ParameterType)))continue;
         // Indexers are checked separately on all valid axes and bounds.
@@ -93,6 +100,11 @@ foreach(var entry in bindings.Where(p=>p.Key.StartsWith("Unity.Mathematics."))){
         var args=pars.Select((p,i)=>Input(p.ParameterType,i*3+1,m.Name)).ToArray();
         if(m.Name=="get_Item"||m.Name=="set_Item")args[0]=1;
         if(m.Name=="CreateFromIndex")args[0]=(uint)813123;
+        if(t==typeof(Unity.Mathematics.Random)&&m.Name.StartsWith("Next")&&args.Length>0){
+            // Choose valid positive limits even when testing other operations on signed inputs.
+            mixed=false;
+            for(int i=0;i<args.Length;i++)args[i]=Input(pars[i].ParameterType,i*3+1,m.Name);
+        }
         var inst=(m.IsStatic||info==null)?null:Input(t,4,m.Name);
         var original=Pack(inst);
         var values=args.Select(Pack).ToArray();
@@ -109,5 +121,6 @@ foreach(var entry in bindings.Where(p=>p.Key.StartsWith("Unity.Mathematics."))){
     byType[t.Name]=items.Count-start;
 }
 Directory.CreateDirectory("Builds/Tests");
+File.WriteAllText("Builds/Tests/numeric-hashes.json",JsonConvert.SerializeObject(hashes));
 File.WriteAllText("Builds/Tests/numerics.json",JsonConvert.SerializeObject(items));
 return new{count=items.Count,byType,excluded=excluded.GroupBy(x=>x).Select(g=>new{message=g.Key,count=g.Count()}).ToArray()};

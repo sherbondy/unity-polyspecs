@@ -1,0 +1,22 @@
+{
+  "runner": "Installed SDK · exported Bridge.js on the desktop host",
+  "unity": "6000.2.6f2",
+  "packageSha256": "d364ee94656a0095bcf48b0723d946c7d23b51fa85cf1dcf2404fd9d368d65dd",
+  "scriptSha256": "0beef02233897edfc879860002ce73949dfd341146d2b65b09d016aac62aaf9b",
+  "sceneSha256": "767879c627c37eaf8e0de8e6f11b68c571378e4edf6309bb87e4aaf2894ed26b",
+  "methodsSha256": "270519b73eb2ab3dc583c8b8a7110df39a3eae9ef5ded439c2c6b8c8b50d0cf0",
+  "comparison": {
+    "unity": "6000.2.6f2",
+    "sha256": "e9456c9381ed89838b5a2b186685bdb982fde25eef7dd916382b8308da0bc0ed",
+    "matchingScore": 240,
+    "matchingGuide": 240,
+    "matchingContactStep": 240,
+    "within1mm": 229,
+    "within1deg": 232,
+    "maxLaunchMm": 0.000225,
+    "maxGuideMm": 0.000983,
+    "maxAngleDegrees": 2.705523,
+    "maxArrivalMm": 3.005402,
+    "largestAtMs": 4020
+  }
+}

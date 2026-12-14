@@ -307,12 +307,17 @@ namespace PolySpecs.Editor
             if(!t.IsValueType)return "null";
             TrackValue(t);
             Observe(t);
+            if(InlineStorage(t))return InlineDefault(t);
+            if(TypeKey(t)=="Unity.Collections.Unicode+Rune")return "R.fixedValues.rune(0)";
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Nullable<>))return "null";
             return t.IsPrimitive||t.IsEnum?"0":"R.zero("+Quote(TypeKey(t))+")";
         }
         void TrackValue(Type t)
         {
-            if(t.Namespace=="Unity.Collections")UsesBuffers=true;
+            if(t.Namespace=="Unity.Collections"){
+                if(FixedFamily(t))UsesFixedValues=true;
+                else UsesBuffers=true;
+            }
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
             if(NumericData(t))UsesNumerics=true;
             if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
@@ -323,7 +328,7 @@ namespace PolySpecs.Editor
         {
             if(value is float fp&&float.IsInfinity(fp))return fp>0?"Infinity":"-Infinity";
             if(value is double dp&&double.IsInfinity(dp))return dp>0?"Infinity":"-Infinity";
-            if(value is float f)return float.IsFinite(f)?f.ToString("R",CultureInfo.InvariantCulture):throw new NotSupportedException("Non-finite float");
+            if(value is float f)return float.IsFinite(f)?((double)f).ToString("R",CultureInfo.InvariantCulture):throw new NotSupportedException("Non-finite float");
             if(value is double d)return double.IsFinite(d)?d.ToString("R",CultureInfo.InvariantCulture):throw new NotSupportedException("Non-finite double");
             if(value is long v && (v>9007199254740991L || v< -9007199254740991L))throw new NotSupportedException("Integer outside JS safe range");
             return Convert.ToString(value,CultureInfo.InvariantCulture);
@@ -382,7 +387,7 @@ namespace PolySpecs.Editor
             }
             static bool NeedsCopy(Type type)=>type.IsValueType&&!type.IsPrimitive&&!type.IsEnum||
                 type.IsGenericParameter||type==typeof(object);
-            static string Value(string expression,Type type)=>NeedsCopy(type)?"R.val("+expression+")":expression;
+            static string Value(string expression,Type type)=>NeedsCopy(type)?"R.val("+expression+")":NumericSlot(expression,type);
             var parameters=method.GetParameters();
             for(int index=0;index<il.Count;index++)
             {
@@ -414,7 +419,7 @@ namespace PolySpecs.Editor
                     if(op.StartsWith("st",StringComparison.Ordinal))Emit(address+"="+Value(Pop(),local)+";");
                     else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+storage+","+n+")");
                     else if(storage=="a"&&slot==0&&!method.IsStatic&&method.DeclaringType.IsValueType)Push(address);
-                    else Push(Value(address,local));
+                    else Push(storage=="l"&&local==typeof(float)?address:Value(address,local));
                     continue;
                 }
                 if(Binary.TryGetValue(op,out string token))
@@ -428,12 +433,12 @@ namespace PolySpecs.Editor
                 if(op=="ldelema"){Emit("y="+Pop()+";");Push("R.ref("+Pop()+",y)");continue;}
                 if(op.StartsWith("ldelem",StringComparison.Ordinal)){
                     Emit("y="+Pop()+";");
-                    Push((op=="ldelem.ref"?"R.element(":"R.at(")+Pop()+",y)");
+                    Push(NumericLoad((op=="ldelem.ref"?"R.element(":"R.at(")+Pop()+",y)",op));
                     continue;
                 }
-                if(op.StartsWith("stelem",StringComparison.Ordinal)){Emit("z="+Pop()+";y="+Pop()+";R.put("+Pop()+",y,z);");continue;}
-                if(op.StartsWith("ldind",StringComparison.Ordinal)||op=="ldobj"){Push("R.val(R.get("+Pop()+"))");continue;}
-                if(op.StartsWith("stind",StringComparison.Ordinal)||op=="stobj"){Emit("y="+Pop()+";R.write("+Pop()+",y);");continue;}
+                if(op.StartsWith("stelem",StringComparison.Ordinal)){Emit("z="+(op=="stelem.r4"||v is Type element&&element==typeof(float)?NumericSlot(Pop(),typeof(float)):Pop())+";y="+Pop()+";R.put("+Pop()+",y,z);");continue;}
+                if(op.StartsWith("ldind",StringComparison.Ordinal)||op=="ldobj"){Push(NumericLoad("R.val(R.get("+Pop()+"))",op));continue;}
+                if(op.StartsWith("stind",StringComparison.Ordinal)||op=="stobj"){Emit("y="+(op=="stind.r4"||v is Type target&&target==typeof(float)?NumericSlot(Pop(),typeof(float)):Pop())+";R.write("+Pop()+",y);");continue;}
                 if(op.StartsWith("conv.",StringComparison.Ordinal))
                 {
                     if(op=="conv.i8"||op=="conv.u8"){
@@ -489,7 +494,12 @@ namespace PolySpecs.Editor
                     case "brtrue":case "brfalse": Emit("if("+(op=="brfalse"?"!":"")+"R.truth("+Pop()+")){p="+v+";continue;}");break;
                     case "switch":Emit("x=["+string.Join(",",(int[])v)+"]["+Pop()+"];if(x!==undefined){p=x;continue;}");break;
                     case "ldlen":Push(Pop()+".length");break;
-                    case "newarr":Push("R.array("+Pop()+","+Default((Type)v)+")");break;
+                    case "newarr":{
+                        var elementType=(Type)v;
+                        var numeric=elementType.IsEnum?Enum.GetUnderlyingType(elementType):elementType;
+                        string tag=numeric==typeof(int)?",1":numeric==typeof(uint)?",2":"";
+                        Push("R.array("+Pop()+","+Default(elementType)+tag+")");break;
+                    }
                     case "box":case "unbox.any":case "castclass":break;
                     case "isinst":Push("R.as("+Pop()+","+Quote(TypeKey((Type)v))+")");break;
                     case "initobj":Emit("R.write("+Pop()+","+Default((Type)v)+");");break;
@@ -518,9 +528,12 @@ namespace PolySpecs.Editor
                         bool storing=op.StartsWith("st",StringComparison.Ordinal);
                         string assigned=storing?Pop():null;
                         string receiver=field.IsStatic?"R.statics":field.DeclaringType.IsValueType?"R.get("+Pop()+")":Pop();
-                        if(storing)Emit("R.set("+receiver+","+Quote(key)+","+assigned+");");
+                        if(storing)Emit("R.set("+receiver+","+Quote(key)+","+NumericSlot(assigned,field.FieldType)+");");
                         else if(op.EndsWith("a",StringComparison.Ordinal))Push("R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
-                        else Push((NeedsCopy(field.FieldType)?"R.field(":"R.member(")+receiver+","+Quote(key)+","+Default(field.FieldType)+")");
+                        else {
+                            string read=(NeedsCopy(field.FieldType)?"R.field(":"R.member(")+receiver+","+Quote(key)+","+Default(field.FieldType)+")";
+                            Push(field.FieldType==typeof(float)?NumericSlot(read,field.FieldType):read);
+                        }
                         break;
                     case "call":case "callvirt":case "newobj":
                         var callee=(MethodBase)v;
@@ -568,12 +581,17 @@ namespace PolySpecs.Editor
                              valueType==typeof(Color32)||valueType==typeof(Quaternion))){
                             call="R.call("+Quote(TypeKey(valueType))+",\"ToString\","+self+",[])";
                         }
+                        else if((callee.Name=="ToString"||callee.Name=="GetHashCode")&&count==0&&index>0&&
+                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(NumericData(numericType)||InlineStorage(numericType))&&
+                            numericType.GetMethod(callee.Name,Type.EmptyTypes) is MethodInfo impl&&impl.DeclaringType==numericType)
+                            call=TranslateCall(impl,false,self,args,false);
                         else call=TranslateCall(callee,ctor,self,args,op=="callvirt");
-                        if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
+                        if(!ctor && callee is MethodInfo result && result.ReturnType==typeof(float))Push(NumericSlot(call,result.ReturnType));
+                        else if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
                         else Emit(call+";");
                         break;
                     case "throw":Emit("throw R.exception("+Pop()+");");break;
-                    case "ret":Emit(method is MethodInfo m && m.ReturnType!=typeof(void)?"return "+Pop()+";":"return;");break;
+                    case "ret":Emit(method is MethodInfo m && m.ReturnType!=typeof(void)?"return "+NumericSlot(Pop(),m.ReturnType)+";":"return;");break;
                     default:throw new NotSupportedException("Unsupported IL "+op+" at IL_"+i.offset.ToString("x4"));
                 }
             }
@@ -677,7 +695,8 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
-            if(t.Namespace=="Unity.Collections")return BufferCall(m,self,arguments);
+            if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
+            if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
             if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments);
             if(pars.Any(p=>IsBuffer(p.ParameterType))){
                 for(int i=0;i<pars.Length;i++)if(IsBuffer(pars[i].ParameterType))

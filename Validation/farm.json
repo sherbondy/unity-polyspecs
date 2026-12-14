@@ -3,8 +3,8 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 321,
-  "packageBytes": 13657637,
-  "sha256": "63b0bfada13ad2a62507bfc41895aba2b229764c5413b6e9fd258c91ade38bb4",
+  "packageBytes": 13662376,
+  "sha256": "2145d03d7a91cad206cd1657dc1b8f05b0ac241a27610866527f4792d2b438d7",
   "textureLimit": 2048,
   "audio": false,
   "signatureVerified": true,
@@ -34,7 +34,7 @@
   "rows": [
     {
       "hz": 60,
-      "frames": 2058,
+      "frames": 2060,
       "phases": [
         "MainMenu",
         "Loader",
@@ -55,11 +55,11 @@
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 1897,
+          "frame": 1898,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
-          "frame": 2057,
+          "frame": 2059,
           "event": "Reload and inventory PASS"
         }
       ]

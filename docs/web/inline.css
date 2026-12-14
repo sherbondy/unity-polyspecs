@@ -1,0 +1,44 @@
+.byte-lab{
+    --gut:1.12rem;
+    margin:1.35rem 0 1.8rem;
+    border:1px solid var(--strong);
+    border-radius:var(--round);
+    background:var(--subtle);
+    container-type:inline-size;
+    color:var(--body);
+    font:480 .84rem/1.42 var(--font)
+}
+.byte-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,.36fr);gap:.75rem;padding:var(--gut)}
+.byte-head label{display:grid;min-width:0;gap:.34rem;color:var(--dim)}
+.byte-head :is(textarea,select){font:500 .94rem/1.5 var(--mono);border:1px solid var(--strong);background:var(--bg);color:var(--text);padding:.5rem .62rem;border-radius:.4rem;width:100%;min-width:0}
+.byte-head textarea{resize:vertical;min-height:2.56rem;overflow-wrap:anywhere}
+.byte-head select{align-self:start}
+.byte-options{display:flex;align-items:center;flex-wrap:wrap;gap:.48rem;color:var(--dim);padding:0 var(--gut) 1rem}
+.byte-options button{color:var(--body);background:var(--bg);font-size:.8rem;line-height:1.5;border:1px solid var(--bound);cursor:pointer;border-radius:99px;padding:.3rem .7rem}
+.byte-options button:hover{color:var(--link);border-color:currentColor}
+.byte-body{background:var(--bg);border-block:1px solid var(--bound);padding:var(--gut)}
+.byte-caption{display:flex;gap:.34rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font:500 .84rem/1.52 var(--mono)}
+.byte-meter{height:.3rem;background:var(--strong);border-radius:1rem;overflow:hidden;margin:.75rem 0 1.2rem}
+.byte-meter span{display:block;height:100%;background:var(--mint)}
+.byte-grid{display:grid;gap:.28rem;grid-template-columns:repeat(16,minmax(0,1fr));font:500 .75rem/1.4 var(--mono)}
+.byte-grid span{text-align:center;padding:.38rem 0;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:.27rem}
+.byte-grid .free{border-style:dashed}
+.byte-grid .kept,.byte-key :first-child,.byte-footer strong{color:var(--mint)}
+.byte-grid .kept{background:color-mix(in srgb,var(--mint) 10%,transparent)}
+.byte-grid .omitted,.byte-key :nth-child(2),.truncated .byte-footer strong{color:var(--link)}
+.byte-grid .omitted{background:color-mix(in srgb,var(--link) 11%,transparent)}
+.byte-key{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.76rem;color:var(--dim);margin-top:1.1rem}
+.byte-key span::before{content:'';display:inline-block;width:.48rem;height:.48rem;border-radius:.13rem;margin-right:.36rem;border:1px solid currentColor;vertical-align:.02rem}
+.byte-key span:last-child::before{border-style:dashed}
+.byte-footer{padding:var(--gut);display:grid;gap:.7rem}
+.byte-footer p{margin:0;font-size:.83rem;line-height:1.46;color:var(--dim)}
+.byte-footer p:first-child{display:flex;gap:.36rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.byte-footer output{max-height:9rem;overflow:auto;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;font:500 .95rem/1.48 var(--mono)}
+@container(max-width:34rem){
+    .byte-lab>div{--gut:.84rem}
+    .byte-head{grid-template-columns:minmax(0,1fr)}
+    .byte-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+    .byte-head :is(textarea,select){font-size:1rem}
+    .byte-head textarea{min-height:4.2rem}
+    .byte-options button{font-size:.77rem;padding:.36rem .61rem}
+}

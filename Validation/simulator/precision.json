@@ -1,0 +1,26 @@
+{
+  "label": "precision",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.precision",
+  "packageSha256": "67eb9d0be9a24080a4b08d627ab30a5dc17bd30fb08acc90c0dbe2aa18a3c0ae",
+  "scriptSha256": "3c44d4506c5fc6ffdf03a46c35138237c3bdd36474696ba4806de652bbbd10dc",
+  "packageBytes": 300805,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 6 methods | NDK",
+    "Float storage | 560 loop exits and samples PASS",
+    "60 frames | 2 objects"
+  ]
+}

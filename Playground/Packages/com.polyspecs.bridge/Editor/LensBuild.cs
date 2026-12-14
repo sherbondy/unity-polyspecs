@@ -605,10 +605,17 @@ namespace PolySpecs.Editor
             if(scene?.data["toolkit"]!=null)js.AppendLine(Source("toolkit.js"));
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
             if(scene?.data["buffers"]!=null)js.AppendLine(Source("buffers.js"));
+            if(scene?.data["tables"]!=null)js.AppendLine(Source("nativeTables.js"));
+            if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
+            if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
             if(scene?.data["particleJobs"]!=null)js.AppendLine(Source("particleJobs.js"));
             if(scene?.data["numerics"]!=null)js.AppendLine(Source("mathematics.js"));
             if(scene?.data["rotations"]!=null)js.AppendLine(Source("rotations.js"));
+            if(scene?.data["affine"]!=null)js.AppendLine(Source("affine.js"));
+            if(scene?.data["mathRandom"]!=null)js.AppendLine(Source("mathRandom.js"));
+            if(scene?.data["numericText"]!=null)js.AppendLine(Source("numericText.js"));
+            if(scene?.data["numericHashes"]!=null)js.AppendLine(Source("numericHashes.js"));
             if(live||scene?.data["values"]!=null)js.AppendLine(Source("values.js"));
             if(live||scene?.data["curves"]!=null)js.AppendLine(Source("curves.js"));
             if(live||scene?.data["lines"]!=null)js.AppendLine(Source("lines.js"));

@@ -1,0 +1,17 @@
+{
+  "streams": 128,
+  "overloads": 57,
+  "draws": 7296,
+  "matchedStates": 7424,
+  "comparisons": {
+    "integers": 8960,
+    "floats": 3840,
+    "doubles": 3840,
+    "orientations": 1792
+  },
+  "maximum": {
+    "floats": 0,
+    "doubles": 0,
+    "orientations": 8.84483337681985e-8
+  }
+}

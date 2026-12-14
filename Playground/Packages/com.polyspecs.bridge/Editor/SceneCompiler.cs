@@ -150,10 +150,17 @@ namespace PolySpecs.Editor
                 if(scripts.Storage!=null)data["storage"]=scripts.Storage;
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
+                if(scripts.UsesTables)data["tables"]=true;
+                if(scripts.UsesFixedValues)data["fixedValues"]=true;
+                if(scripts.UsesNativeSort)data["nativeSort"]=true;
                 if(scripts.UsesJobs)data["jobs"]=true;
                 if(scripts.UsesParticleJobs)data["particleJobs"]=true;
                 if(scripts.UsesNumerics)data["numerics"]=true;
                 if(scripts.UsesRotations)data["rotations"]=true;
+                if(scripts.UsesAffine)data["affine"]=true;
+                if(scripts.UsesMathRandom)data["mathRandom"]=true;
+                if(scripts.UsesNumericText)data["numericText"]=true;
+                if(scripts.NumericHashes.Count>0)data["numericHashes"]=scripts.NumericHashes;
                 if(scripts.UsesQueries2D)data["queries2D"]=true;
                 if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
                     data["polygons"]=true;
@@ -817,6 +824,7 @@ namespace PolySpecs.Editor
             }
             var numeric=value.GetType();
             if(ScriptCompiler.NumericData(numeric))return NumericValue(value,path,depth);
+            if(ScriptCompiler.InlineStorage(numeric))return InlineValue(value,path,depth);
             if(value is Vector2Int iv2)return new JObject{{"$v",new JArray(iv2.x,iv2.y)}};
             if(value is Vector3Int iv3)return new JObject{{"$v",new JArray(iv3.x,iv3.y,iv3.z)}};
             if(value is Vector4 v4)return new JObject{{"$v",new JArray(v4.x,v4.y,v4.z,v4.w)}};

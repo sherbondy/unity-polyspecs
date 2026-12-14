@@ -2,6 +2,8 @@
 
 Use familiar Unity data structures to build a mesh, move objects along a curve or change particles in a standalone Lens. The exporter includes the supporting code when it encounters a call that needs it.
 
+For a small game example, [generate a field from a seed](Generation.md) and inspect a label’s UTF-8 byte budget. To compare two third-party components, [replay a path follower and a 2D controller](Projects.md#compare-movement-step-by-step).
+
 ## Replay a path job
 
 Drag the frame control to compare Unity Play Mode with the exported program. A sphere follows the solid path. Three particles start at different heights and converge. An open circle marks a Unity position. The smaller dot inside it marks the exported position.

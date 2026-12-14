@@ -86,7 +86,7 @@ function overview(page,index){
         <h2>Reading the reference</h2>
         <p>A listed name means the standalone compiler recognizes the call. Check overloads with <strong>Analyze</strong> and test behavior in the Simulator. See <a href="/support/">compatibility</a> for limits and the <a href="/usage/">API usage explorer</a> for calls found in real projects.</p>
         <p>Read and write access count separately. Choose <strong>Compiler names</strong> in a namespace to see the exact entries, such as <code>get_position</code> and <code>set_position</code>. Methods in your own translated scripts follow a separate path.</p>
-        <p>Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older package references carry the version that still documents the type.</p></div>`);
+        <p>Open a blue member name to read its API reference. Use <strong>#</strong> to link to the same row in PolySpecs. Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older package references carry the version that still documents the type.</p></div>`);
 }
 
 function memberRow(key,id,name,keys){
@@ -139,7 +139,7 @@ function typeView({key,label,members},index){
     const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
     return `<section class="bound-type" id="${id}" data-type="${esc(key)}">
         <details><summary><span>${esc(label)}</span><small>${words(byName.size,'member')}</small></summary>
-        <div class="type-body"><div class="type-handle">${link}<a href="#${id}"># Type link</a>${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
+        <div class="type-body"><div class="type-handle"><a class="type-link" href="#${id}" title="${esc(label)}" aria-label="Link to ${esc(label)}"># ${esc(label)}</a>${link}${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
         ${hint?`<p>${hint}</p>`:''}${calls(key,id,ordered)}</div></details>${link}</section>`;
 }
 
@@ -147,7 +147,7 @@ function typeView({key,label,members},index){
 // preserve the same permalink when a topic or category changes.
 const topics={
     'Unity.Mathematics':[
-        ['Math functions and rotations',/^(math|quaternion|RigidTransform|Random)$/],
+        ['Math functions and rotations',/^(math|quaternion|RigidTransform|AffineTransform|Random)$/],
         ['Vectors',/^[a-z]+[234]$/],
         ['Float matrices',/^float/],
         ['Double matrices',/^double/],
@@ -157,6 +157,11 @@ const topics={
     'Unity.Collections':[
         ['Arrays and slices',/^Native(Array|Slice)/],
         ['Lists and references',/^Native(List|Reference)/],
+        ['Hash maps and sets',/^(Native.*Hash|NativeKeyValue|KVPair)/],
+        ['Queues',/^Native(Ring)?Queue/],
+        ['Inline strings and runes',/^(FixedString|Unicode)/],
+        ['Inline lists',/^FixedList/],
+        ['Sorting',/^(NativeSort|SortJob)/],
         ['Other types',/./]
     ],
     UnityEngine:[
@@ -209,8 +214,10 @@ export function bindingPages(page,index){
         const prefix=name.slice(0,name.lastIndexOf('.')+1);
         const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
-        const warning=['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
-            'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits.':
+        const warning=name==='Unity.Collections.LowLevel.Unsafe'?
+            'Only the value returned while iterating a <a href="/generation/#choose-storage-by-lifetime">native map</a> is available here. This binding does not expose native pointers.':
+            ['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
+            'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
             'Open a type to inspect its calls. Check overloads with Analyze and review <a href="/support/">runtime limits</a>.';
         const samples=uses.has(name)?` · <a class="ns-uses" href="/usage/?namespace=${encodeURIComponent(name)}#explore-member-names">Usage in ${words(uses.get(name).size,'source')} ↗</a>`:'';

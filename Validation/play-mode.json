@@ -39,6 +39,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.FixedChecks.InlineStorageUtf8SortingAndViewAliasing",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.GlasswingChecks.TwoContactsAndIndependentRelease",
       "result": "Passed"
     },
@@ -111,6 +115,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.PrecisionChecks.FloatStorageAndLoopTermination",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.RallyChecks.CloneKeepsLiveSettingsWithFreshMassAndWheelLinks",
       "result": "Passed"
     },
@@ -127,6 +135,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.SeedChecks.RecoverSeededJobResultsAndDegenerateMatrices",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.SelectionChecks.NavigationSelectionEventsAndText",
       "result": "Passed"
     },
@@ -136,6 +148,10 @@
     },
     {
       "name": "PolySpecs.Checks.SpawnChecks.RequiredBodyReceivesContactsWhileDisabled",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.TableChecks.NativeCollectionsWritersSnapshotsAndQueueWrap",
       "result": "Passed"
     },
     {

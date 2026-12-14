@@ -38,6 +38,7 @@ function polyNumerics(M,S){
     function zero(type,identity=false){
         if(type==='quaternion')return typed(type,{value:q(0,0,0,+identity)});
         if(type==='RigidTransform')return typed(type,{pos:v(),rot:zero('quaternion',identity)});
+        if(type==='AffineTransform')return typed(type,{rs:zero('float3x3',identity),t:v()});
         if(type==='Random')return typed(type,{state:0});
         return build(type,(i,j)=>+(identity&&i===j));
     }
@@ -132,6 +133,9 @@ function polyNumerics(M,S){
     function math(name,args,out,first){
         const [a,b,c,d,e]=args;
         const k=layout(out).kind,src=layout(first).kind;
+        if(name==='hash'||name==='hashwide')return hash(first,a,out,name==='hashwide');
+        if(a?.rs||b?.rs||name==='AffineTransform'||name==='rotation'||name==='decompose'||name==='pseudoinverse')
+            return affine.math(name,args,out);
         if(a?.value?.w!==undefined||a?.rot?.value||name==='quaternion'||name==='RigidTransform')
             return transform.math(name,args,out,first);
         if(name===out&&layout(out).rows>1)return components(out,args);
@@ -186,8 +190,11 @@ function polyNumerics(M,S){
         return transform.math(name,args,out,first);
     }
     function call(type,name,target,args,out,first){
+        if(type==='Random')return random(name,target,args,out);
         if(type==='math')return math(name,args,out,first);
         const x=S.get(target),[a,b]=args;
+        if(name==='GetHashCode')return hash(type,x,'Int32');
+        if(name==='ToString')return text(type,x);
         if(name==='Equals')return +equal(x,a);
         if(name==='get_Item'||name==='set_Item'){
             const mat=matrix(x);
@@ -204,7 +211,8 @@ function polyNumerics(M,S){
             return;
         }
         if(name==='.ctor'||name==='op_Implicit'||name==='op_Explicit'){
-            const value=out==='quaternion'||out==='RigidTransform'?transform.construct(out,args):components(out,args);
+            const value=out==='AffineTransform'||a?.rs?affine.construct(out,args):
+                out==='quaternion'||out==='RigidTransform'?transform.construct(out,args):components(out,args);
             if(name==='.ctor'&&target?.$ref)S.write(target,value);
             return value;
         }
@@ -218,5 +226,12 @@ function polyNumerics(M,S){
     }
     const transform=typeof polyRotations==='function'&&S.doc.rotations?
         polyRotations(M,S,{build,at,typed,product,zero,normalized,dot,layout,components,clamp}):null;
+    const affine=typeof polyAffine==='function'&&S.doc.affine?
+        polyAffine(M,S,{build,typed,product,at,zero,dot},transform):null;
+    const text=typeof polyNumericText==='function'&&S.doc.numericText?polyNumericText({at,layout}):null;
+    const hash=typeof polyNumericHashes==='function'&&S.doc.numericHashes?
+        polyNumericHashes(S.doc.numericHashes,{at,asWord,build,layout}):null;
+    const random=typeof polyMathRandom==='function'&&S.doc.mathRandom?
+        polyMathRandom(M,S,{build,typed,lane}):null;
     return {call,zero};
 }

@@ -1,0 +1,26 @@
+{
+  "label": "courier",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.lab.motion",
+  "packageSha256": "e88bcb14dfcee1aa0b31ea4c8a41ae89faf0044921d9a537a1bd2bf72854faf8",
+  "scriptSha256": "c3d8e8832747a4b87fcc2878fe593ec918a84c707103eba6b758a10c0b07882d",
+  "packageBytes": 650248,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 17,
+  "scripts": 5,
+  "methods": 95,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 17 objects | 1 meshes | 95 methods | NDK",
+    "60 frames | 17 objects",
+    "Path Creator and 2D controller | 107 poses | path 6.990e-7 m | body 3.726e-7 m | crouch, release, jumps and reversal PASS"
+  ]
+}

@@ -11,13 +11,16 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesNumerics {get;private set;}
+        internal bool UsesMathRandom {get;private set;}
+        internal bool UsesNumericText {get;private set;}
+        internal bool UsesAffine {get;private set;}
         internal bool UsesRotations {get;private set;}
         static readonly Regex NumericShape=new Regex(@"^(float|int|uint|bool|double)[234](x[234])?$");
 
         internal static bool NumericData(Type type)
         {
             return type.Namespace=="Unity.Mathematics"&&
-                (NumericShape.IsMatch(type.Name)||type.Name is "RigidTransform" or "quaternion");
+                (NumericShape.IsMatch(type.Name)||type.Name is "RigidTransform" or "quaternion" or "Random" or "AffineTransform");
         }
 
         static bool NumericParameter(Type type)
@@ -35,12 +38,25 @@ namespace PolySpecs.Editor
             var pars=m.GetParameters();
             Type result=m is MethodInfo info?info.ReturnType:t;
             if(result.IsByRef)result=result.GetElementType();
+            if(m.Name=="ToString"&&NumericData(t)&&t.Name!="Random"){
+                if(pars.Length!=0)
+                    throw new NotSupportedException("Only parameterless Mathematics.ToString uses the portable invariant number format.");
+                UsesNumerics=true;
+                UsesNumericText=true;
+                return "R.numerics.call("+Quote(t.Name)+",\"ToString\","+target+",[],\"String\",\"\")";
+            }
             if(!NumericParameter(result)||pars.Any(p=>!NumericParameter(p.ParameterType)&&
                     !(m.Name=="Equals"&&p.ParameterType==typeof(object))))
                 throw new NotSupportedException("Unsupported Mathematics overload "+m+". Use int, uint, float, double, bool or supported vectors, matrices and rotations.");
             string name=m.Name;
             var source=pars.Length>0?pars[0].ParameterType.Name:"";
             UsesNumerics=true;
+            if(t.Name=="Random")UsesMathRandom=true;
+            if(name=="hash"||name=="hashwide")RecordNumericHash(pars[0].ParameterType,name=="hashwide");
+            if(name=="GetHashCode")RecordNumericHash(t,false);
+            if(t.Name=="AffineTransform"||result.Name=="AffineTransform"||
+                name is "rotation" or "decompose" or "pseudoinverse"||
+                pars.Any(p=>p.ParameterType.Name=="AffineTransform"))UsesAffine=UsesRotations=true;
             if(result==typeof(Matrix4x4)||pars.Any(p=>p.ParameterType==typeof(Matrix4x4)))UsesValues=true;
             if(t.Name is "quaternion" or "RigidTransform"||source is "quaternion" or "RigidTransform"||
                 result.Name is "quaternion" or "RigidTransform"||

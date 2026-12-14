@@ -61,6 +61,22 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Compare movement step by step
+
+Press Play on the recording or jump to a specific input. The upper marker follows a closed 3D curve viewed from the front. The lower marker shows a 2D character, its collider and the direction it faces. A ring marks Unity’s position. The mint dot shows the exported position.
+
+The replay uses 240 rendered steps at 60 Hz and 180 controller steps at 50 Hz. The lower marker holds the last controller pose after the input sequence finishes. Errors use all three coordinates for the path and both coordinates for the body. They measure calculated positions in a scene where one unit is one meter. They do not measure tracking accuracy.
+
+1. **Crouch** moves to step 14. The crouch callback fires once. The controller releases at step 24.
+2. **First jump** and **Second jump** move to steps 38 and 103. Step through the arcs with the arrow keys on the slider. Both runs send the same jump command.
+3. **Turn** moves to step 84. The character reverses its horizontal scale. Both programs recorded five ground callbacks across the whole run. The ground sensor can report contact on consecutive parts of a jump, so a callback count alone cannot tell you how many jumps were made.
+
+The test keeps the original [Path Creator runtime and examples](https://github.com/SebLague/Path-Creator/tree/619c4c39d8a5a5d85914cc4c315121c288c32327) and [Brackeys 2D Character Controller](https://github.com/Brackeys/2D-Character-Controller/tree/0741917081cb442418b137dc6608eeeba6030de8) unchanged. PolySpecs supplies a six-waypoint path, primitive objects and a driver for movement, crouch and jump. This covers 14 source files and 95 translated methods in one generated test scene.
+
+- [Recorded coordinates](/reports/courier-motion.json) compare Unity with the exact exported program running on the desktop. Maximum differences were under 0.6 µm for the path, 0.4 µm for the body and 0.00027° for path orientation. Playback coordinates are rounded to eight decimals.
+- [Simulator run](/reports/courier.json) samples the recorded curve by distance at the Simulator’s own frame times. It also checks the controller, facing and callback counts at the fixed steps it observes.
+- [Reproduce the checks](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#compare-path-creator-and-a-2d-controller) with the pinned source files. The trial does not test Path Creator’s editor tools or any complete game.
+
 ## Atrio path effect
 
 Start with the two scripts that move the follower and particles. This isolates job scheduling, native data and transforms from the original demo’s lighting, art and rendering requirements.
@@ -80,9 +96,9 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 - In [Lens Studio](/reports/gem-swipe.json) the test selected the first level, found 85 cells and spent a move by ray swipe. The [offline gameplay test](/reports/board.json) followed the game’s hints on all three levels at 15, 30, 60, 90 and 120 Hz. All 15 runs reached a result and reloaded the selected level. Nine were wins. Level 2 ran out of moves all five times, as did level 3 at 30 Hz. These are simulated input schedules without rendering.
 - A separate level 2 test chose available swaps near remaining objectives. It won at 30, 60, 90 and 120 Hz and ran out of moves at 15 Hz. All five level 2 trials replayed successfully. The tests read the board to choose a swipe, then exercise the normal ray, pinch, drag and release path.
 
-The [five-scene build](/reports/gem-scenes.json) included 271 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, the hold mesh appeared for 34–40 frames and refraction for 78–102. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
+**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, the hold mesh appeared for 19–40 frames and refraction for 27–99. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
 
 ## Happy Harvest
 

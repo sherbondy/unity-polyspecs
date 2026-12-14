@@ -115,7 +115,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

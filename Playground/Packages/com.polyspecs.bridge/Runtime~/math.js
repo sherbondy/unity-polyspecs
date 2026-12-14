@@ -26,6 +26,7 @@ function polyMath() {
                 return {position:{x:p.x,y:p.y,z:p.z},rotation:{x:r.x,y:r.y,z:r.z,w:r.w}};
             }
         }
+        if(a.$fixed)return {...a,zero:copy(a.zero),values:a.values.map(copy)};
         if(a.$struct){
             const fields=Object.create(null);
             for(const key of Object.keys(a))fields[key]=copy(a[key]);

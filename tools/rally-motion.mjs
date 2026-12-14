@@ -3,14 +3,15 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {play} from './runtime.mjs';
+import {sampleRunner} from './installed-sample.mjs';
+const open=sampleRunner('dusk-rally','kit-rally');
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 const mm=x=>Math.round(x*1000);
 const hz=50;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)*1000;
 const round=x=>+x.toFixed(5);
 const run=(ref,step,record)=>{
-    const app=play('dusk-rally');
+    const app=open();
     const s=app.state;
     let g=app.script('DuskRally');
     if(ref.instantiated){
@@ -67,7 +68,8 @@ const run=(ref,step,record)=>{
     return {poses,drivePath,brakePath,station:g.station,arrival,inZone,brake,rest:sample()};
 };
 function compare(instantiated){
-    const file='Validation/rally'+(instantiated?'-clone':'')+'-unity.json';
+    const stem=instantiated?'rally-clone':'rally';
+    const file=process.argv.includes('--consumer')?'.work/SampleLab/Builds/Captures/'+stem+'.json':'Validation/'+stem+'-unity.json';
     const ref=JSON.parse(readFileSync(file,'utf8'));
     assert.equal(ref.instantiated,instantiated);
     assert.ok(Math.abs(ref.dt*hz-1)<1e-6);
@@ -127,4 +129,9 @@ const report={
     stopFields:'brakeMs xMm unityX parkMs unityPark inZone unityInZone score unityScore centerErrorMm',
     loaded:compare(false),instantiated:compare(true)
 };
-if(process.argv.includes('--write'))writeFileSync('Validation/rally-motion.json',JSON.stringify(report)+'\n');
+if(process.argv.includes('--write')){
+    if(open.receipt)writeFileSync('Validation/installed-rally.json',JSON.stringify({
+        ...open.receipt,loaded:report.loaded.stats,instantiated:report.instantiated.stats
+    },null,2)+'\n');
+    else writeFileSync('Validation/rally-motion.json',JSON.stringify(report)+'\n');
+}

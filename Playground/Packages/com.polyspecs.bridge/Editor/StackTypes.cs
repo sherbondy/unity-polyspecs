@@ -94,6 +94,35 @@ namespace PolySpecs.Editor
                 }
             }
         }
+        // IL carries Int32 and UInt32 (and narrower integral types) in
+        // identical stack slots. Reapply the declared type on storage and
+        // signed/unsigned loads instead of inferring it from a JS number.
+        static string NumericSlot(string v,Type type)
+        {
+            // Mono keeps intermediate arithmetic on the evaluation stack in
+            // extended precision. Storing a Single rounds it, which can change
+            // loop termination and the topology of generated curves and meshes.
+            if(type==typeof(float))return "Math.fround("+v+")";
+            if(type.IsEnum)type=Enum.GetUnderlyingType(type);
+            if(type==typeof(int))return "("+v+"|0)";
+            if(type==typeof(uint))return "("+v+">>>0)";
+            if(type==typeof(byte))return "("+v+"&255)";
+            if(type==typeof(sbyte))return "("+v+"<<24>>24)";
+            if(type==typeof(short))return "("+v+"<<16>>16)";
+            if(type==typeof(ushort))return "("+v+"&65535)";
+            return v;
+        }
+        static string NumericLoad(string v,string opcode)
+        {
+            if(opcode.EndsWith(".r4"))return NumericSlot(v,typeof(float));
+            if(opcode.EndsWith(".i4"))return NumericSlot(v,typeof(int));
+            if(opcode.EndsWith(".u4"))return NumericSlot(v,typeof(uint));
+            if(opcode.EndsWith(".i2"))return NumericSlot(v,typeof(short));
+            if(opcode.EndsWith(".u2"))return NumericSlot(v,typeof(ushort));
+            if(opcode.EndsWith(".i1"))return NumericSlot(v,typeof(sbyte));
+            if(opcode.EndsWith(".u1"))return NumericSlot(v,typeof(byte));
+            return v;
+        }
         static string Expression(Instruction ins,string token)
         {
             string op=ins.code;
@@ -104,6 +133,7 @@ namespace PolySpecs.Editor
                     return "R.divide(x,y,"+(op.EndsWith(".un")?1:0)+","+(op.StartsWith("rem")?1:0)+")";
                 if(op=="ceq"||op=="beq"||op=="bne.un")return "(x|0)"+token+"(y|0)";
                 if(op.EndsWith(".un"))return "(x>>>0)"+token+"(y>>>0)";
+                if(op.StartsWith("c")||op.StartsWith("b"))return "(x|0)"+token+"(y|0)";
             }
             if(ins.input==NumberKind.I8)
                 return "R.i64.op(\""+op+"\",x,y)";

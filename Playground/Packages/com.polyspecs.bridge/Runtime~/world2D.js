@@ -130,17 +130,23 @@ function polyWorld2D(M,S,api){
         };
         const make=(shape,cell=null)=>{
             if(record.fixtureCount>=16384)throw Error('Split 2D body with more than 16,384 convex pieces: '+b.n.name);
-            slot.fixtures.push(body.CreateFixture({shape,userData:{source:slot,cell},isSensor:!!c.trigger,
+            const fixture=body.CreateFixture({shape,userData:{source:slot,cell},isSensor:!!c.trigger,
                 density:c.density??1,friction:c.friction??.4,restitution:c.bounce||0,
-                restitutionThreshold:cfg.bounceThreshold??1}));
+                restitutionThreshold:cfg.bounceThreshold??1});
+            slot.fixtures.push(fixture);
             record.fixtureCount++;
+            return fixture.GetShape();
         };
         function box(center,x,y,a){
             if(x<=1e-7||y<=1e-7)return;
             const polygon=new B.b2PolygonShape().SetAsBox(x,y,center,a);
             // Unity's box edge radius is already in physics world units.
             polygon.m_radius=skin+(c.edge||0);
-            make(polygon);
+            const shape=make(polygon);
+            // Only plain, axis-aligned boxes use the single-precision face
+            // comparisons. The Box2D contact pass checks body rotation and
+            // body type each tick, including after a runtime type change.
+            if(!a)shape.polyBoxBody=body;
         }
         function cells(parts){
             for(const part of parts){

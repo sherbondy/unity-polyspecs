@@ -54,6 +54,8 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 
 ## Test an existing project
 
+[Replay Path Creator and a 2D controller](https://polyspecs.dev/projects/#compare-movement-step-by-step) with position errors at each frame. [Generate a field from a seed](Manual/Generation.md) and try the [UTF-8 byte inspector](https://polyspecs.dev/generation/#check-a-string-before-storing-it).
+
 [Compare a path job](https://polyspecs.dev/compute/) frame by frame or [build a mesh from a native list](Manual/Compute.md). The portable runtime executes selected Unity jobs synchronously.
 
 Find a class in the [standalone binding directory](https://polyspecs.dev/bindings/), open a namespace and follow its links to Unity’s API reference. [Inspect calls in a local project](https://polyspecs.dev/usage/) or [run a small example](https://polyspecs.dev/objects/) that creates, clones and removes scripts at runtime.
@@ -87,6 +89,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/dist
 ```
 
 Use Node 22.12+ and Python 3.10+. The docs build packs the Unity packages, renders the [manual](Manual), [API reference](docs/reference.mjs) and [example catalog](docs/catalog.mjs), and bundles a browser demo from the exported Orbit Foundry methods and meshes. Preview it at [localhost](http://127.0.0.1:8080/). Checks cover search results, internal anchors, package contents and download digests. Publish only the checked `docs/dist` output. Keep local Lens projects and private preview keys outside it.
+
+To exercise deep links, member filtering, keyboard navigation and interactive guides in Chromium, run `npm exec -- playwright-core install --only-shell chromium` once, then `npm run test:docs` after building the site. You can point `POLYSPECS_CHROMIUM` to an existing Chromium executable. Pass `-- --screenshots` to save desktop and phone captures under `.work/qa`. The browser tests route requests to the built site on disk.
 
 When changing the public C# surface, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through Unity’s script runner in the Playground project, update the type notes in `docs/reference.mjs` and rebuild. For sample gameplay changes, rebuild the Arcade and refresh the reviewed exports before generating the site.
 

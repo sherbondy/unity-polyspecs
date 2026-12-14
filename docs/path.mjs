@@ -45,3 +45,55 @@ export function motion(){
     </div>
     </div>`;
 }
+
+export function courier(){
+    const {frames,physics,scale,frameRate}=JSON.parse(readFileSync('Validation/courier-motion.json','utf8'));
+    const start=frames.findIndex(row=>row[7]===50);
+    assert(start>0&&frames.length===240&&physics.length===181);
+    const positions=(list,j)=>list.map(row=>[330+row[j]*477/scale,290-row[j+1]*477/scale].map(v=>+v.toFixed(3)));
+    const xy=positions(frames,0),runner=positions(physics,0);
+    const jumps=[[14,'Crouch'],[38,'First jump'],[84,'Turn'],[103,'Second jump'],[180,'End']];
+    const steps=jumps.map(([step,name])=>{
+        const frame=name==='End'?frames.length:frames.findIndex(row=>row[7]===step)+1;
+        assert(frame>0);
+        return `<button type="button" data-skip="${frame}">${name}</button>`;
+    });
+    const at=frames[start][7];
+    return `<div class="path-study courier" data-courier data-rate="${frameRate}" data-scale="${scale}" data-series="${JSON.stringify(frames)}" data-physics="${JSON.stringify(physics)}">
+        <div class="path-key"><span><i></i>Unity</span><span><i></i>PolySpecs</span><span>XY plane</span></div>
+        <svg class="path-plane" viewBox="0 0 660 549" role="img" aria-label="Unity and exported positions of an object on a closed path and a 2D character jumping twice">
+            <defs><pattern id="courier-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle fill="var(--strong)" cx="11" cy="11" r="1.35"/></pattern></defs>
+            <rect width="660" height="549" fill="url(#courier-dots)"/>
+            <path d="M32 289H628" stroke="var(--bound)" stroke-width="1.5"/>
+            <g class="path-rails">
+                <polyline points="${xy.join(' ')}"/><polyline points="${runner.join(' ')}"/>
+                <polyline data-route class="path-progress" points="${xy.slice(0,start+1).join(' ')}"/>
+                <polyline data-track class="path-progress" points="${runner.slice(0,at+1).join(' ')}"/>
+            </g>
+            <path d="M35 538H625" stroke="var(--strong)" stroke-linecap="round" stroke-width="3"/>
+            <g class="courier-labels"><text x="30" y="36">3D PATH</text><text x="30" y="328">2D BODY</text></g>
+            <circle data-unity-route class="unity-point" cx="${xy[start][0]}" cy="${xy[start][1]}" r="13"/>
+            <circle data-export-route class="ps-point" cx="${xy[start][0]}" cy="${xy[start][1]}" r="7.8"/>
+            <g transform="translate(${runner[at]})" data-unity-track>
+                <rect x="-28.62" y="-38.16" width="57.24" height="76.32" rx="6" stroke="var(--dim)" fill="none" stroke-width="1.8" stroke-dasharray="5 4"/>
+                <circle class="unity-point" r="13"/>
+            </g>
+            <g transform="translate(${runner[at]})" data-export-track>
+                <circle class="ps-point" r="7.8"/>
+                <path d="M18 -8L29 0L18 8" fill="none" stroke="var(--mint)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+            </g>
+        </svg>
+        <div class="courier-actions">${steps.join('')}</div>
+        <div class="courier-stats">
+            <div><span>Path error</span><output data-route-delta></output></div>
+            <div><span>Body error</span><output data-body-delta></output></div>
+            <div><span>Physics step</span><output data-step></output></div>
+            <div><span>Facing</span><output data-facing></output></div>
+        </div>
+        <div class="path-controls">
+            <button type="button" data-replay aria-label="Play replay">${icon('play')}${icon('pause')}</button>
+            <input type="range" min="1" max="${frames.length}" value="${start+1}" aria-label="Recorded frame">
+            <output data-counter></output>
+        </div>
+    </div>`;
+}

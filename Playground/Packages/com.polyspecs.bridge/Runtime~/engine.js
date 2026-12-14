@@ -61,6 +61,9 @@ function polyScene(doc,program,adapter={},native=null) {
     S.visual=polyVisual(M,S);
     if(typeof polyInt64==='function')S.i64=polyInt64();
     if(doc.buffers)S.buffers=polyBuffers(M,S);
+    if(doc.tables)S.tables=polyNativeTables(M,S);
+    if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
+    if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
     if(doc.jobs)S.jobs=polyJobs(M,S);
     if(doc.particleJobs)S.particleJobs=polyParticleJobs(M,S);
     if(doc.numerics)S.numerics=polyNumerics(M,S);
@@ -190,7 +193,13 @@ function polyScene(doc,program,adapter={},native=null) {
         return Object.create(null);
     }
     function get(x){return x&&x.$ref?x.owner[x.key]:x}
-    function set(owner,key,value){if(!owner)throw Error('Null reference at '+key);owner[key]=copy(value)}
+    const integerArrays=new WeakMap();
+    function stored(owner,value){
+        if(typeof value!=='number'||!Array.isArray(owner))return copy(value);
+        const tag=integerArrays.get(owner);
+        return tag===1?value|0:tag===2?value>>>0:value;
+    }
+    function set(owner,key,value){if(!owner)throw Error('Null reference at '+key);owner[key]=stored(owner,value)}
     function ref(owner,key,fallback){
         if(owner==null)throw exception('Null reference at '+key);
         if(fallback!==undefined&&!own(owner,key))owner[key]=fallback;
@@ -211,25 +220,28 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function initializeArray(dst,values){
         if(!Array.isArray(values)||dst.length!==values.length)throw Error('Array initializer size');
-        for(let i=0;i<values.length;i++)dst[i]=values[i];
+        for(let i=0;i<values.length;i++)dst[i]=stored(dst,values[i]);
     }
-    function array(count,def){
+    function array(count,def,kind){
         if(count<0||count>1000000||!Number.isInteger(count))throw Error('Array length out of range');
-        return Array.from({length:count},()=>copy(def));
+        const output=Array.from({length:count},()=>copy(def));
+        if(kind)integerArrays.set(output,kind);
+        return output;
     }
     function element(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return arr[k]}
     function at(arr,k){return copy(element(arr,k))}
-    function put(arr,k,value){element(arr,k);arr[k]=copy(value)}
+    function put(arr,k,value){element(arr,k);arr[k]=stored(arr,value)}
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$buffer)return S.buffers.dispose(x);
         if(x?.$pool)return S.collections.pool(x.$type,'Dispose',x,[]);
         if(x?.$tween&&S.reactive)return S.reactive.complete(x);
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$buffer&&obj.owns)||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns)||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];

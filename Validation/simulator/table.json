@@ -1,0 +1,26 @@
+{
+  "label": "table",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.table",
+  "packageSha256": "27566c9ae013b3a3516136a17d98b26953f719577a392a6bee246538f6843a67",
+  "scriptSha256": "5bc46a40b484b1b0cd57411382fc626623e922f42eb10f476a7022255efee05c",
+  "packageBytes": 360255,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 10 methods | NDK",
+    "Hash sets, maps, multi-values and queues | 126 Unity integers PASS",
+    "60 frames | 3 objects"
+  ]
+}

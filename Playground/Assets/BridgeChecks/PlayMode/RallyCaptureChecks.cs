@@ -61,7 +61,21 @@ namespace PolySpecs.Measurements
             if(template.isLoaded)yield return SceneManager.UnloadSceneAsync(template);
         }
 
-        const string PathToCourse="Assets/PolySpecs Arcade/Dusk Rally/Dusk Rally.unity";
+        // Generating a project from the tarballs can assign different local
+        // file IDs. Measure the same saved scene as the installed export.
+        static string PathToCourse
+        {
+            get
+            {
+                if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab")
+                    return "Assets/PolySpecs Arcade/Dusk Rally/Dusk Rally.unity";
+                var course=File.ReadAllText("Builds/latest-rally-scene.txt").Trim();
+                if(!course.StartsWith("Assets/PolySpecs Arcade/Dusk Rally",StringComparison.Ordinal)||
+                    !course.EndsWith("/Dusk Rally.unity",StringComparison.Ordinal)||course.Contains("..")||!File.Exists(course))
+                    throw new InvalidDataException("Run ConsumerTrials in the private sample lab first.");
+                return course;
+            }
+        }
 
         [UnityTest] public IEnumerator LoadedCourse() => CaptureBrakes(false);
         [UnityTest] public IEnumerator InstantiatedCourse() => CaptureBrakes(true);

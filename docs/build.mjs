@@ -14,7 +14,8 @@ import {rayDemo} from './rays.mjs';
 import {dragBoard,frameChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
 import {touchView,usageView} from './inspection.mjs';
-import {motion} from './path.mjs';
+import {motion,courier} from './path.mjs';
+import {inlineTool} from './inline.mjs';
 import {objectReplay} from './objects.mjs';
 import {pictureDemo} from './pictures.mjs';
 import {lightsDemo,surfaceDemo} from './lighting.mjs';
@@ -76,6 +77,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
+    if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
+    if(path==='/projects/')body=body.replace(/(<h2>Compare movement step by step<\/h2>\s*<p>.*?<\/p>)/s,match=>match+courier());
     if(path==='/compute/')body=body.replace(/(<h2>Replay a path job<\/h2>\s*<p>.*?<\/p>)/s,match=>match+motion());
     if(path==='/objects/')body=body.replace(/(<h2>Inspect a clone<\/h2>\s*<p>.*?<\/p>)/s,match=>match+objectReplay());
     if(path==='/touch/')body=body.replace('<h2>Replay a touch</h2>','<h2>Replay a touch</h2>'+touchView(copy));
@@ -111,8 +114,9 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/seed','simulator/table','simulator/fixed','random',
     'simulator/buffers','simulator/jobs','simulator/numeric','simulator/path','path-motion','numerics',
-    'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','simulator/kit-pulse','simulator/kit-triangle',
+    'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','simulator/kit-pulse','simulator/kit-triangle','simulator/kit-field',
     'usage','live-wing','simulator/touches','simulator/touchlab','simulator/glasswing-trace','simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
@@ -132,9 +136,13 @@ for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
 write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or return to the manual.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
-await build({entryPoints:['docs/web/guide.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/guide.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
+        ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
+        ctx.onLoad({filter:/.*/,namespace:'text'},()=>({
+            contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/fixedValues.js')+'\nexport {polyFixedValues}',loader:'js'
+        }));
         ctx.onResolve({filter:/^polyspecs:screen$/},()=>({path:'mapping',namespace:'panel'}));
         ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
             contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/display.js')+'\nexport {polyScreenMapping}',loader:'js'

@@ -17,7 +17,7 @@ namespace PolySpecs.Editor
         internal static bool NativeStorage(Type t)
         {
             if(t.Namespace!="Unity.Collections"||!t.IsGenericType)return false;
-            return TypeKey(t) is "Unity.Collections.NativeArray`1" or "Unity.Collections.NativeList`1" or
+            return TableType(t)||TypeKey(t) is "Unity.Collections.NativeArray`1" or "Unity.Collections.NativeList`1" or
                 "Unity.Collections.NativeSlice`1" or "Unity.Collections.NativeReference`1" or
                 "Unity.Collections.NativeReference`1+ReadOnly" or "Unity.Collections.NativeArray`1+ReadOnly";
         }
@@ -30,9 +30,31 @@ namespace PolySpecs.Editor
             return open==typeof(NativeArray<>)||open==typeof(NativeSlice<>);
         }
 
+        internal bool UsesNativeSort {get;private set;}
+
+        string SortCall(MethodBase method,string self,string args)
+        {
+            UsesNativeSort=UsesBuffers=true;
+            var t=method.DeclaringType;
+            var pars=method.GetParameters();
+            var types=method.IsGenericMethod?method.GetGenericArguments():t.GetGenericArguments();
+            var element=types[0];
+            if(pars.Any(p=>p.ParameterType.IsPointer||p.ParameterType.Name.StartsWith("Unsafe",StringComparison.Ordinal))||
+               types.Length>1&&TypeKey(types[1])!="Unity.Collections.NativeSortExtension+DefaultComparer`1"||
+               !element.IsPrimitive&&!element.IsEnum&&!(InlineStorage(element)&&!element.IsGenericType))
+                throw new NotSupportedException("Use a scalar or FixedString sort with the default comparer on a NativeArray, NativeSlice or NativeList.");
+            if(element==typeof(long)||element==typeof(ulong))UsesInt64=true;
+            if(InlineStorage(element))UsesFixedValues=true;
+            if(method.Name=="Schedule")UsesJobs=true;
+            return "R.nativeSort("+Quote(method.Name)+","+self+","+args+","+Quote(TypeKey(element))+")";
+        }
+
         string BufferCall(MethodBase method,string self,string args)
         {
             var owner=method.DeclaringType;
+            if(owner.Name=="NativeSortExtension"||owner.Name=="SortJob`2"||
+                owner.DeclaringType?.Name=="NativeSortExtension")return SortCall(method,self,args);
+            if(TableType(owner))return TableCall(method,self,args);
             var key=TypeKey(owner);
             var pars=method.GetParameters();
             var name=method.Name;
@@ -49,17 +71,25 @@ namespace PolySpecs.Editor
             string spec="";
             if(name==".ctor"){
                 Type element=owner.GetGenericArguments().Single();
-                if(!UnsafeUtility.IsUnmanaged(element)||element.IsPointer||element==typeof(IntPtr)||element==typeof(UIntPtr))
-                    throw new NotSupportedException("Use unmanaged data without pointers or managed references.");
-                if(element.IsGenericType&&element.Namespace=="Unity.Collections")
-                    throw new NotSupportedException("Nested native containers are unsupported.");
-                if(!element.IsPrimitive&&!element.IsEnum&&!scripts.Contains(element.Assembly)&&
-                    !BufferElement(element))
-                    throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
+                CheckNativeElement(element);
                 spec=","+Default(element)+","+UnsafeUtility.SizeOf(element)+","+Quote(TypeKey(pars[0].ParameterType));
             }
             UsesBuffers=true;
             return "R.buffers.call("+Quote(key)+","+Quote(name)+","+self+","+args+spec+")";
+        }
+
+        void CheckNativeElement(Type element)
+        {
+            if(!UnsafeUtility.IsUnmanaged(element)||element.IsPointer||element==typeof(IntPtr)||element==typeof(UIntPtr))
+                throw new NotSupportedException("Use unmanaged data without pointers or managed references.");
+            if(InlineStorage(element))return;
+            if(element.IsGenericType&&element.Namespace=="Unity.Collections")
+                throw new NotSupportedException("Nested native containers are unsupported.");
+            if(!element.IsPrimitive&&!element.IsEnum&&!scripts.Contains(element.Assembly)&&!BufferElement(element))
+                throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
+            if(scripts.Contains(element.Assembly)&&element.IsValueType&&!element.IsEnum)
+                foreach(var field in element.GetFields(BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance))
+                    CheckNativeElement(field.FieldType);
         }
 
         static bool BufferElement(Type t)

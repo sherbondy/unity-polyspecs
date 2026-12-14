@@ -25,6 +25,43 @@ function manifold(js) {
         if(custom)custom(this.m_manifold,first,xfA,second,xfB);
         else `+line);
 }
+// Unity tests a stationary box face in the moving box's local coordinates,
+// then clips in world coordinates. Rounding the final gap alone loses a
+// contact at some translations. Reproduce both float32 decisions near the
+// contact boundary. Leave rotated boxes, other pairs, the manifold geometry
+// and all contact impulses to Box2D.
+function axisFace(base,lo,hi,moving,first,last,radius){
+    const f=Math.fround;
+    // Test both sides of the interval. The normal can have either sign.
+    const left=f(f(base)+f(lo)),right=f(f(base)+f(hi));
+    const x=f(moving),a=f(first),b=f(last);
+    return f(f(x-right)+a)<=radius&&f(f(x+a)-right)<=radius&&
+        f(f(left-x)-b)<=radius&&f(left-f(x+b))<=radius;
+}
+function axisContact(a,xf,b,yf){
+    if(!a.polyBoxBody||!b.polyBoxBody||xf.q.c!==1||yf.q.c!==1||xf.q.s||yf.q.s)return null;
+    const t=a.polyBoxBody.GetType(),u=b.polyBoxBody.GetType();
+    if(t===2&&u===0)return axisContact(b,yf,a,xf);
+    if(t!==0||u!==2)return null;
+    const l=a.m_vertices[0],h=a.m_vertices[2],p=b.m_vertices[0],q=b.m_vertices[2];
+    const r=Math.fround(Math.fround(a.m_radius)+Math.fround(b.m_radius));
+    return axisFace(xf.p.x,l.x,h.x,yf.p.x,p.x,q.x,r)&&axisFace(xf.p.y,l.y,h.y,yf.p.y,p.y,q.y,r);
+}
+function polygonContacts(js){
+    const lines=[
+        ['if (separationA > totalRadius) {',
+            'const tested = polyA.polyBoxBody && polyB.polyBoxBody && Math.abs(separationA-totalRadius)<0.00001 ? '+
+            'axisContact(polyA,xfA,polyB,xfB) : null;'+
+            'if (tested===false || (tested===null && separationA > totalRadius)) {'],
+        ['if (separationB > totalRadius) {','if (tested===null && separationB > totalRadius) {'],
+        ['if (separation <= totalRadius) {','if (tested===true || separation <= totalRadius) {']
+    ];
+    for(const [needle,code] of lines){
+        if(js.split(needle).length!==2)throw Error('Review polygon contact layout');
+        js=js.replace(needle,code);
+    }
+    return js+'\n'+axisFace+'\n'+axisContact+'\n';
+}
 function parameters(js,step,fields,expected){
     let count=0;
     for(const [name,key] of Object.entries(fields)){
@@ -189,11 +226,11 @@ function projectVelocity(body,data) {
 const physics = {
     name: 'unity-physics2d',
     setup(b) {
-        b.onLoad({filter: /b2_(contact_solver|contact|island|world|collide_edge|wheel_joint|revolute_joint|prismatic_joint)\.js$/}, async ({path}) => {
+        b.onLoad({filter: /b2_(contact_solver|contact|island|world|collide_edge|collide_polygon|wheel_joint|revolute_joint|prismatic_joint)\.js$/}, async ({path}) => {
             const js = await readFile(path, 'utf8');
             const transform = path.endsWith('world.js') ? continuous : path.endsWith('island.js') ? islands : path.endsWith('prismatic_joint.js') ? sliders :
                 path.endsWith('revolute_joint.js') ? hinges : path.endsWith('wheel_joint.js') ? wheels : path.endsWith('collide_edge.js') ? adjacent :
-                path.endsWith("b2_contact.js") ? manifold : contacts;
+                path.endsWith("b2_collide_polygon.js") ? polygonContacts : path.endsWith("b2_contact.js") ? manifold : contacts;
             return { contents: transform(js), loader: 'js' };
         });
     }
@@ -205,7 +242,7 @@ const { outputFiles } = await build({
     // Only Box2D's optional profile counters use the browser timer.
     define: { 'performance.now': 'Date.now' }, lineLimit: 1000,
     platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'ascii',
-    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, capsule manifolds, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
+    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
 });
 const js = outputFiles[0].text;
 if (/\b(?:require|eval|Function)\s*\(/.test(js)) throw Error('Dynamic code in physics bundle');

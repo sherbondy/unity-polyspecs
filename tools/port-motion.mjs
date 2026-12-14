@@ -4,7 +4,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {openDriver} from './compare-native.mjs';
-import {play} from './runtime.mjs';
+import {sampleRunner} from './installed-sample.mjs';
+const open=sampleRunner('port-shift','kit-port');
 
 const native=openDriver();
 const rows=[];
@@ -20,7 +21,7 @@ const mm=v=>Math.round(v*1000);
 assert.equal(reference.rows.length,240);
 assert.ok(Math.abs(reference.dt*hz-1)<1e-6);
 for(let frame=4;frame<244;frame++){
-    const app=play('port-shift',new Map(),{native});
+    const app=open({native});
     const s=app.state,g=app.script('PortShift');
     const world=c=>s.world(c.$node);
     const position=c=>world(c).p;
@@ -86,7 +87,12 @@ const report={source:'Port Shift · first load · PolySpecs CPU host · PhysX 4.
     sceneSha256:hash('scene.json'),methodsSha256:hash('methods.js'),hz,
     units:'Fixed clock in ms. Positions and landing estimates in mm. Angles in tenths of a degree.',
     comparison,columns:['trolleyX','hookX','hookY','cargoX','cargoY','angle'],rows};
-if(process.argv.includes('--write'))writeFileSync('Validation/port-motion.json',JSON.stringify(report)+'\n');
+if(process.argv.includes('--write')){
+    if(open.receipt)writeFileSync('Validation/installed-port.json',JSON.stringify({
+        ...open.receipt,comparison
+    },null,2)+'\n');
+    else writeFileSync('Validation/port-motion.json',JSON.stringify(report)+'\n');
+}
 console.log(comparison);
 const count=test=>rows.filter(test).length;
 console.log(rows.length+' releases · '+count(r=>r.aligned)+' mint indicators · '+count(r=>r.result==='Delivered')+' deliveries · '+count(r=>r.result==='Overboard')+' overboard · '+count(r=>r.aligned!==(r.result==='Delivered'))+' different from guide');

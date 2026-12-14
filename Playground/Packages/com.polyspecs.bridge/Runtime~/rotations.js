@@ -216,5 +216,5 @@ function polyRotations(M,S,ops){
         }
         throw Error('Unsupported math operation '+name);
     }
-    return {construct,math};
+    return {construct,math,orientation,frame};
 }
