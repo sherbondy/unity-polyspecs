@@ -1,0 +1,26 @@
+{
+  "label": "lookup",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lookup",
+  "packageSha256": "10e4eff644f69a2502c4c275c1a80d4c54e104bfba367db2566925689f9eef73",
+  "scriptSha256": "6c4ad14fbc3e48f3d14f6d530c6d9ca5b6c96f62b98e3829fe1ea5fc46bcca57",
+  "packageBytes": 362829,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 7 methods | NDK",
+    "60 frames | 3 objects",
+    "Addressables | eight checks, dynamic keys, conversion and synchronous waiting PASS"
+  ]
+}

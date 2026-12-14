@@ -1,0 +1,12 @@
+{
+  "name": "PolySpecs.AddressTests",
+  "references": [
+    "PolySpecs.AddressLab",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

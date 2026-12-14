@@ -1,0 +1,7 @@
+{
+  "name": "PolySpecs.AddressLab",
+  "references": [
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ]
+}

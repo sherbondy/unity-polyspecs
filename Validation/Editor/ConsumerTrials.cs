@@ -24,6 +24,41 @@ if(packages.Length!=3||packages.Any(p=>p.source.ToString()!="LocalTarball")||pac
 var root=Path.GetFullPath("Builds/Consumer-"+Guid.NewGuid().ToString("N"));
 var results=new List<object>();
 var initial=scene.path;
+// The sample menu always creates new folders. Clean up only folders created
+// by this invocation. Rally is the sole scene read later by a Play Mode test.
+const string arcade="Assets/PolySpecs Arcade";
+const string rallyPointer="Builds/latest-rally-scene.txt";
+const string rallyStamp="Builds/consumer-rally.sha256";
+var existing=new HashSet<string>(AssetDatabase.IsValidFolder(arcade)?
+    AssetDatabase.GetSubFolders(arcade):Array.Empty<string>(),StringComparer.OrdinalIgnoreCase);
+var generated=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+string keepCourse=null;
+string Stamp(string folder){
+    if(!Directory.Exists(folder)||Directory.GetDirectories(folder).Length>0||
+        (File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)return null;
+    using var sha=System.Security.Cryptography.SHA256.Create();
+    var entries=new List<string>{AssetDatabase.AssetPathToGUID(folder)};
+    foreach(var file in Directory.GetFiles(folder).OrderBy(s=>s,StringComparer.Ordinal)){
+        if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return null;
+        entries.Add(file+" "+Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(file))));
+    }
+    return Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",entries))));
+}
+void TrackCourse(string path){
+    keepCourse=Path.GetDirectoryName(path).Replace('\\','/');
+    if(File.Exists(rallyPointer)&&File.Exists(rallyStamp)){
+        string old=File.ReadAllText(rallyPointer).Trim();
+        string folder=Path.GetDirectoryName(old)?.Replace('\\','/');
+        if(!string.IsNullOrEmpty(folder)&&folder!=keepCourse&&old==folder+"/Dusk Rally.unity"&&
+           Path.GetDirectoryName(folder)?.Replace('\\','/')==arcade&&
+           Path.GetFileName(folder).StartsWith("Dusk Rally",StringComparison.Ordinal)&&
+           File.ReadAllText(rallyStamp)==Stamp(folder))
+            generated.Add(folder);
+    }
+    File.WriteAllText(rallyPointer,path);
+    File.WriteAllText(rallyStamp,Stamp(keepCourse)??"");
+}
+
 void Export(string label,string extension=null){
     bool desk=label=="kit-desk";
     var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=!desk};
@@ -123,14 +158,27 @@ try{
     foreach(var row in builders){
         var path=row.Value();
         if(!File.Exists(path))throw new InvalidDataException("No sample scene for "+row.Key);
+        var folder=Path.GetDirectoryName(path).Replace('\\','/');
+        if(Path.GetDirectoryName(folder)?.Replace('\\','/')!=arcade||existing.Contains(folder))
+            throw new InvalidOperationException("Expected a new sample folder.");
+        generated.Add(folder);
         EditorSceneManager.OpenScene(path);
         Export(row.Key,row.Key=="kit-desk"?"FerryDeskTrace":row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
             row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":null);
-        if(row.Key=="kit-rally")File.WriteAllText("Builds/latest-rally-scene.txt",path);
+        if(row.Key=="kit-rally")TrackCourse(path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);
     return new{root,version=packages[0].version,results};
 }finally{
-    if(!SceneManager.GetActiveScene().isDirty)EditorSceneManager.OpenScene(initial);
+    if(!SceneManager.GetActiveScene().isDirty){
+        EditorSceneManager.OpenScene(initial);
+        var pinned=new HashSet<string>(EditorBuildSettings.scenes.Select(s=>s.path)){initial};
+        var referenced=new HashSet<string>(AssetDatabase.GetDependencies(pinned.Where(File.Exists).ToArray(),true));
+        var remove=generated.Where(folder=>folder!=keepCourse&&
+            !pinned.Concat(referenced).Any(f=>f.StartsWith(folder+"/",StringComparison.OrdinalIgnoreCase))).ToArray();
+        var failed=new List<string>();
+        if(remove.Length>0&&!AssetDatabase.DeleteAssets(remove,failed))
+            throw new IOException("Could not remove generated sample copies "+string.Join(", ",failed));
+    }
 }

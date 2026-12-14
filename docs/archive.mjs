@@ -1,12 +1,10 @@
-import {readFileSync} from 'node:fs';
 import {esc,resultsFilter,icon} from './design.mjs';
 import {slug,bytes,copyText} from './render.mjs';
 
 const fileLink=(file,label)=>`<a download class="btn" href="${file.url}">${label} · ${bytes(file.bytes)}</a>`;
 const fingerprint=(file,label)=>`<div class="zip-sum"><span>${label}</span><code>${file.sha256}</code>${copyText(label+' SHA-256',file.sha256)}</div>`;
 export const anchor=version=>'v-'+slug(version);
-export function archive(page,index,kit,parity){
-    const releases=JSON.parse(readFileSync('docs/dist/downloads/history.json'));
+export function archive(page,index,kit,parity,releases){
     const title='Release archive',intro='Choose a version to download the Unity SDK or open its matching Arcade project. Use all three packages from the same release.';
     const entries=releases.map(({version,sdk,arcade,title:name},i)=>{
         index(version+' · '+name,'Downloads','/archive/#'+anchor(version));

@@ -1,0 +1,9 @@
+{
+  "name": "PolySpecs.SpatialLab",
+  "references": [
+    "PolySpecs",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ]
+}

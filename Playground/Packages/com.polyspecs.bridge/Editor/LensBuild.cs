@@ -623,8 +623,11 @@ namespace PolySpecs.Editor
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("graphicMeshes.js"));
             if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
+            if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null)js.AppendLine(Source("utf8.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
+            if(scene?.data["textAssets"]!=null)js.AppendLine(Source("resourceFiles.js"));
             if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
+            if(scene?.data["addresses"]!=null)js.AppendLine(Source("addressables.js"));
             if(scene?.data["webOrigins"] is JArray origins){
                 js.AppendLine(Source("requests.js"));
                 if(origins.Count>0)js.AppendLine(Source("lensRead.js"));
@@ -824,6 +827,7 @@ namespace PolySpecs.Editor
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.webOrigins=Option("-polyWebOrigins","");
+            opts.addressableKeys=Option("-polyAddressableKeys","");
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);

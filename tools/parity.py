@@ -60,6 +60,45 @@ def controllers(data):
             all(r['pass'] and r['compiled'] for r in rows))
 
 
+# Cross-check the offline runs against both the package and script exercised
+# in Lens Studio. A second export of the same scene needs a fresh replay.
+def workflow(reports, key):
+    data = reports['workflows']
+    runs = data['demos']
+    schedules = [[15], [30], [60], [90], [120], [90, 60, 27, 15, 80]]
+    scenarios = ['address', 'lookup'] if key == 'assets' else ['spatial']
+    for name in scenarios:
+        trace = reports['simulator/' + name]
+        run = runs[name]
+        package_id = 'room' if name == 'spatial' else name
+        if (trace['unity'] != data['unity'] or trace['packageId'] != 'dev.polyspecs.tests.' + package_id
+                or any(run[k] != trace[k] for k in ('scriptSha256', 'packageSha256'))
+                or not re.fullmatch('[a-f0-9]{64}', run['traceSha256'])
+                or [r['hz'] for r in run['replays']] != schedules
+                or any(r['passed'] is not True or type(r['frames']) is not int or r['frames'] < 65
+                       for r in run['replays'])):
+            return False
+        if key == 'assets' and not (trace['textures'] == run['textures'] == 1 and
+                                    run['version'] == '2.7.6' and run['entries'] == 2 and run['shared'] >= 1):
+            return False
+    return True
+
+
+def asset_tests(data):
+    return all('PolySpecs.Measurements.AddressChecks.' + test in data['play']
+               for test in ('DynamicKeyAndConversion', 'DependencyLifetime'))
+
+
+def spatial_tests(data):
+    return ('PolySpecs.Measurements.SpatialRoomChecks.PlaceSelectDragHome' in data['play'] and
+            data['room'] == 'e4699563f3b39da61488295f482395e4e5329403' and data['inputs'] == 62 and
+            data['scene'] == '0b9676585c495c5203bae44657dc172ab099d437809c6ea5f39cb3d6aff86364' and
+            set(data['demos']['spatial']['classes']) == {
+                'Select', 'SelectOption', 'Slider', 'AddButton', 'UIManager',
+                'InputManager', 'ButtonVisual', 'LoadSceneButton'
+            })
+
+
 def rigid(data):
     for part, bodies in [('rigid', 18), ('hinges', 22)]:
         r = data[part]
@@ -115,7 +154,10 @@ case('jobs', 'Match indexed, particle and transform jobs, including removed tran
      preview('jobs', 'dependency and particle batches'), preview('transform-jobs', 'invalid transforms and dependencies'))
 case('requests', 'Complete, cancel and handle errors in a UnityWebRequest GET inside a Lens.',
      preview('requests', 'GET, completion order, 404 and abort'))
-case('assets', 'Load, share and release a local Addressables prefab and its texture dependency.')
+case('assets', 'Load, share and release a local Addressables prefab and its texture dependency.',
+     preview('address', '32 checks, prefab, shared texture, callbacks and release'),
+     preview('lookup', 'eight checks, dynamic keys, conversion and synchronous waiting'),
+     ('workflows', asset_tests))
 
 area = 'Rendering'
 GROUPS[area] = []
@@ -198,7 +240,9 @@ case('gem', 'Spend a move in Gem Hunter Match and replay 20 win or loss outcomes
      preview('gem-swipe', '85 cells, ray swipe, move spent'), ('board', board))
 case('farm', 'Harvest two items in Happy Harvest and reload inventory offline at four rates.',
      preview('harvest-walk', 'Harvested 2 items through dual-hand input'), ('farm', harvest))
-case('spatial', 'Run an original PICO Spatial Samples scene from placement to interaction and reset.')
+case('spatial', 'Run an original PICO Spatial Samples scene from placement to interaction and reset.',
+     preview('spatial', 'level placement, two hands, select, drag, six shapes and Home reset'),
+     ('workflows', spatial_tests))
 case('platformer', 'Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.')
 case('race', 'Start, finish and restart a Boat Attack race with input adaptations only.')
 
@@ -249,6 +293,8 @@ def evaluate(reports):
         if not requirements:
             continue
         try:
+            if key in ('assets', 'spatial') and not workflow(reports, key):
+                continue
             if all(check(reports[file]) for file, check in requirements):
                 passed.append(key)
         except (KeyError, IndexError, TypeError, AttributeError):

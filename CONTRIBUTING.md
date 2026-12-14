@@ -38,7 +38,24 @@ For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through
 
 1. Pin the previous release’s Git commit in the `source` field of [versions.json](docs/releases/versions.json). The `archive` field names the commit containing its frozen download.
 2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
-3. Update the one-line [release note](Manual/Releases.md) with the score, change and next priority. Review [the current gaps](Manual/Benchmark.md). Run `python3 -B tools/parity.py --history` and the site checks.
+3. Update the one-line [release note](Manual/Releases.md) with the score, change and next priority. Review [the current gaps](Manual/Benchmark.md). Run the [release checks](#bound-temporary-storage).
+
+### Bound temporary storage
+
+Finish exports and close older previews before checking a release. `npm run release:space` reports the number, file count and size of superseded validation runs. Add `-- --minutes 0` to include just-completed runs, or `-- --verbose` to inspect paths.
+
+For individual trials, use `npm run release:trial -- <command> [args...]`. Put extracted kits, one-off builds, logs and captures under `POLYSPECS_SCRATCH` inside that command. The folder is private to the pass and is removed when the command exits, including on failure. Finish child processes before returning and save the measurements you need outside the folder. For example, test the package builder without keeping its tarballs on disk.
+
+```sh
+npm run release:trial -- sh -c 'python3 -B tools/pack.py --output "$POLYSPECS_SCRATCH/kit"'
+```
+
+Run `npm run release:check` between candidates. It checks historical scores, runs the tests, builds the packages and validates the manual. It uses a disposable temporary directory and removes superseded test exports on entry and exit, including on a failed check. The manual builds beside `docs/dist` and replaces it only after generation succeeds.
+
+- **Keep a run.** The cleaner preserves the runs targeted by `Builds/latest-*.txt`, including a pointer to a nested scene. To protect another preview, create a `.keep` file inside the export or pass `npm run release:check -- --keep <project-path>`. Close other previews first.
+- **Clean between lab runs.** Use `npm run release:space -- --apply` after reviewing the list. This standalone command skips changes from the last 15 minutes. The release command includes completed runs of any age. The cleaner targets GUID-named validation exports in the listed private labs and Playground. It leaves authoring projects and the normal Build and Preview output alone.
+- **Finish the release.** Verify downloads and the published manual, then close temporary Unity and Simulator projects. Run `npm run release:finish -- --verbose` to preview the final cleanup. In addition to superseded exports it can retire the latest test runs in the private labs and `Playground/Builds/Tests` when every signed package and bridge script matches a successful Simulator report. That includes deleting their `latest-*.txt` pointers. Mark anything you still need with `.keep` or `--keep`. Run `npm run release:finish -- --apply` with those same exclusions after review.
+- **Review remaining scratch files.** Remove disposable extraction directories, closed lab caches and upload archives. Keep reports, pinned release archives and sources for any later measurements. Check Unity package references before retiring local tarballs.
 
 ### Archive the downloads
 

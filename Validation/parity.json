@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -45,7 +45,11 @@
       {
         "id": "assets",
         "name": "Load, share and release a local Addressables prefab and its texture dependency.",
-        "reports": []
+        "reports": [
+          "simulator/address",
+          "simulator/lookup",
+          "workflows"
+        ]
       }
     ],
     "Rendering": [
@@ -271,7 +275,10 @@
       {
         "id": "spatial",
         "name": "Run an original PICO Spatial Samples scene from placement to interaction and reset.",
-        "reports": []
+        "reports": [
+          "simulator/spatial",
+          "workflows"
+        ]
       },
       {
         "id": "platformer",
@@ -990,7 +997,46 @@
       ],
       "names": 2877,
       "sites": 55520,
-      "bindings": "8128402bcb0d33725c99585150b55d33ae36e0a8fe4e7b48351de8a0ce4ab013"
+      "bindings": "8128402bcb0d33725c99585150b55d33ae36e0a8fe4e7b48351de8a0ce4ab013",
+      "source": "28729d73f2702400c44e71892b324160c6665501"
+    },
+    "0.29.0": {
+      "score": 75.0,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "physics",
+        "navigation",
+        "terrain",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "farm",
+        "spatial",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 2878,
+      "sites": 55523,
+      "bindings": "593e5c87da75b3bcc846c4397cbad8baf03c1cd9d587af3617dffac1e1100ec2"
     }
   },
   "priorities": {
@@ -1131,6 +1177,11 @@
     },
     "0.28.0": {
       "assets": "Addressables",
+      "platformer": "3D Game Kit",
+      "sustained": "On-device frame times"
+    },
+    "0.29.0": {
+      "humanoid": "Humanoid motion",
       "platformer": "3D Game Kit",
       "sustained": "On-device frame times"
     }

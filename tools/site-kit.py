@@ -5,12 +5,22 @@ import json
 import zipfile
 import shutil
 import sys
+import re
 
 sys.dont_write_bytecode = True
 from starter import bundle as bundle_starter
 
 ROOT = Path(__file__).resolve().parents[1]
-site = ROOT / "docs" / "dist" / "downloads"
+output = ROOT / "docs" / "dist"
+if len(sys.argv) > 1:
+    if len(sys.argv) != 3 or sys.argv[1] != "--stage":
+        raise SystemExit("Use --stage with the folder created by docs/build.mjs")
+    output = Path(sys.argv[2]).absolute()
+    if (output.resolve() != output or output.parent.parent != ROOT / "docs" or
+            not re.fullmatch(r"\.site-build-[a-zA-Z0-9]{6}", output.parent.name) or
+            not output.parent.is_dir() or output.name != "next" or output.exists()):
+        raise SystemExit("Expected a fresh documentation build directory")
+site = output / "downloads"
 site.mkdir(parents=True, exist_ok=True)
 source = ROOT / "Builds" / "Unity"
 packages = json.loads((source / "packages.json").read_text())

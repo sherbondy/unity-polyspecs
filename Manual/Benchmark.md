@@ -10,8 +10,8 @@ Each check is worth 2.5 percentage points. **Met** requires evidence for the ent
 
 ## Highest impact work
 
-- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. The 3D targets include a checkpoint and respawn, a race and a PICO spatial scene. Isolated controller results cover only part of those workflows.
-- **Keep gameplay intact.** Asynchronous Addressables loading, nonlinear effects and Humanoid motion affect shared game systems. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
+- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
+- **Keep gameplay intact.** [Local Addressables](LocalAssets.md) cover a prefab and shared texture. Humanoid retargeting, cloth, nonlinear color and effects that sample nearby pixels still need comparisons with Unity. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
 - **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
 
 ## What the score measures

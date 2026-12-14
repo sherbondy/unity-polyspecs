@@ -104,6 +104,8 @@ export function catalogPages(page,index,kit){
         if(t.declaringType)details.splice(1,0,['Declaring type',t.declaringType]);
         let body=heading(t.declaringType?t.declaringType+'.'+t.name:t.name,t.description)+`<dl class="attributes">${details.map(([k,v])=>`<div><dt>${k}</dt><dd><code>${esc(v)}</code></dd></div>`).join('')}<div><dt>Source</dt><dd><a class="type-source" href="${esc(t.github)}">${esc(t.github.split('/').at(-1).split('#')[0])} ↗</a></dd></div></dl>`;
         if(t.declaringType)body+='<p>Nested inside <a href="'+apiPath(t.declaringType)+'">'+esc(t.declaringType)+'</a>.</p>';
+        if(t.name==='SpatialInput')body+='<p><a href="/touch/#identify-the-sending-hand">Resolve a contact to a hand</a> or see the <a href="/projects/#pico-spatial-ui">two-hand PICO Spatial UI test</a>.</p>';
+        if(t.name==='BuildOptions')body+='<p>Review <a href="/local-assets/#choose-what-ships">which assets ship</a>, <a href="/requests/">HTTPS permissions</a> and the <a href="/build/">signed package budget</a>.</p>';
         if(t.name==='FerryDesk')body+='<p>Use <a href="/api/arcadebuilder/#TicketOffice">ArcadeBuilder.TicketOffice</a> to create the sample in the Editor. <a href="/forms/">Try the ticket desk</a>.</p>';
         if(t.name==='SkyDial')body+='<p>The nested types <a href="/api/dial/">Dial</a> and <a href="/api/flight/">Flight</a> handle interaction and state. <a href="/toolkit/">Try the live sample</a>.</p>';
         if(t.editor)body+='<p class="note">Use this type in Editor code. Keep it out of runtime scripts compiled into a standalone Lens.</p>';
@@ -249,6 +251,9 @@ export function validation(){
             ['<a href="/projects/#compare-a-custom-panel">UI Toolkit drawing</a>','5 frames','<a href="/reports/painting.json">Unity and rasterized triangles</a> from three unmodified components. <a href="/reports/paint.json">Simulator</a> checked the callbacks, chart state and four corners.']
         ]],
         ['Scene objects and C#',[
+            ['<a href="/local-assets/">Local assets</a>','40 Addressables checks','<a href="/reports/address.json">Shared texture, prefab and release</a> and <a href="/reports/lookup.json">computed keys and handles</a>. <a href="/reports/delivery.json">CrateDelivery</a> runs the guide verbatim.'],
+            ['<a href="/local-assets/#read-text-and-binary-data">Resource requests</a>','22 checks','<a href="/reports/quay.json">Four files and three concurrent loads</a> with UTF-8, UTF-16 and binary data.'],
+            ['<a href="/projects/#pico-spatial-ui">PICO Spatial UI</a>','Two hands, six shapes','<a href="/reports/spatial.json">Place, select, drag, spawn and reset</a> with an input adapter. <a href="/reports/workflows.json">Unity tests and offline replays</a> cover local assets and the room.'],
             ['<a href="/objects/#inspect-a-clone">Object lifecycle</a>','211 values','<a href="/reports/spawn.json">Four frame boundaries</a> in Unity and Simulator. A second check covers <a href="/reports/factory.json">automatic physics dependencies and disabled scripts</a>.'],
             ['Built-in geometry','6 primitives','<a href="/reports/primitive.json">66 Unity values</a> for the dynamic case. The <a href="/reports/kit-pulse.json">two-cube guide</a> used one mesh and 12 triangles.'],
             ['PICO mesh generator','12 renderers','<a href="/reports/workshop.json">4,116 indices and 8,400 geometry values</a> for the original runtime generator. The full PICO app remains unverified.'],

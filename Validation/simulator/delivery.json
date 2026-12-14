@@ -1,0 +1,26 @@
+{
+  "label": "delivery",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.delivery",
+  "packageSha256": "0e9e3738145703275fc301ce4b6bc04d680877131e0a6d0288c4287cf0674960",
+  "scriptSha256": "5bb37ddee856e32cd78b3f74116affede66aaafe71f4c9c82ea8abf972971210",
+  "packageBytes": 363420,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 6 methods | NDK",
+    "60 frames | 4 objects",
+    "Guide | file label, Addressables crate, three seconds and release PASS"
+  ]
+}

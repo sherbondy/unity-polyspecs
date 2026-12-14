@@ -34,6 +34,7 @@ namespace PolySpecs.Editor
         internal bool UsesWeb {get;private set;}
         internal bool SendsRequests {get;private set;}
         internal bool UsesScenes {get;private set;}
+        internal bool UsesFiles {get;private set;}
         internal bool LoadsScenes {get;private set;}
         internal bool UsesInt64 {get;private set;}
         internal bool UsesToolkit {get;private set;}
@@ -643,6 +644,7 @@ namespace PolySpecs.Editor
                         var callee=(MethodBase)v;
                         int count=callee.GetParameters().Length;
                         FactoryCall(il,index,callee);
+                        AddressCall(callee,il,index,targets);
                         if(callee.DeclaringType==typeof(RenderTexture)&&callee.IsConstructor&&
                             !FixedSurface(il,index,callee,targets))ReviewTargets=true;
                         if(callee.DeclaringType==typeof(GameObject)&&callee.Name=="CreatePrimitive")
@@ -653,12 +655,16 @@ namespace PolySpecs.Editor
                                 throw new NotSupportedException("Use Resources.GetBuiltinResource<Font>(\"LegacyRuntime.ttf\") or a serialized Font reference.");
                             LegacyFont=true;
                         }
-                        if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"))
+                        if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"||callee.Name=="LoadAsync"))
                         {
-                            if(count!=1||index==0||il[index-1].code!="ldstr"||!(il[index-1].operand is string resource))
-                                throw new NotSupportedException("Use a literal Resources.Load<T> or Resources.LoadAll<T> path, or serialize a reference.");
-                            CaptureResource(callee.IsGenericMethod?callee.GetGenericArguments()[0]:typeof(UnityEngine.Object),
-                                resource,callee.Name=="LoadAll");
+                            var wanted=count==2?LiteralType(il,index):
+                                callee.IsGenericMethod?callee.GetGenericArguments()[0]:typeof(UnityEngine.Object);
+                            int path=index-(count==2?3:1);
+                            if(path<0||il[path].code!="ldstr"||!(il[path].operand is string resource)||
+                               il.Skip(path+1).Take(index-path).Any(step=>targets.Contains(step.offset)))
+                                throw new NotSupportedException("Use a literal Resources path with a generic type or an inline typeof(T). For computed paths serialize a reference.");
+                            if(callee.Name=="LoadAsync")UsesFiles=true;
+                            CaptureResource(wanted,resource,callee.Name=="LoadAll");
                         }
                         if(callee.DeclaringType==typeof(MonoBehaviour)&&(callee.Name=="Invoke"||callee.Name=="InvokeRepeating"||
                            callee.Name=="StartCoroutine"&&callee.GetParameters()[0].ParameterType==typeof(string))){
@@ -820,6 +826,7 @@ namespace PolySpecs.Editor
                 if(m.GetParameters().Any(p=>p.ParameterType==typeof(Uri)||p.ParameterType==typeof(System.Text.Encoding)))
                     throw new NotSupportedException("Use an HTTPS string URL and UTF-8 encoding.");
             }
+            if(type=="TextAsset"||type=="ResourceRequest")UsesFiles=true;
             if(type.StartsWith("SceneManagement.",StringComparison.Ordinal)||type=="UnityEditor.SceneManagement.EditorSceneManager"||
                type=="AsyncOperation"||type=="GameObject"&&name=="get_scene"||type=="Object"&&name=="DontDestroyOnLoad"){
                 UsesScenes=true;
@@ -874,6 +881,7 @@ namespace PolySpecs.Editor
                 type.StartsWith("InputSystem.",StringComparison.Ordinal)&&
                 (name=="get_bindings"||name=="get_id"||name=="get_asset"||name=="get_actionMaps"||name=="get_actionReference"))
                 UsesBindingDetails=true;
+            if(type=="PolySpecs.SpatialInput"&&name=="TryGetSource")UsesTouches=UsesInput=UsesHands=true;
             if(type=="Touch"||type=="Input"&&name.IndexOf("touch",StringComparison.OrdinalIgnoreCase)>=0||
                 type=="InputSystem.Touchscreen"||type=="InputSystem.Controls.TouchControl"||
                 type.StartsWith("InputSystem.EnhancedTouch.",StringComparison.Ordinal)){
@@ -1107,6 +1115,8 @@ namespace PolySpecs.Editor
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=Quote(generic);
+            if(type=="AddressableAssets.AssetReferenceT`1"||type=="ResourceManagement.AsyncOperations.AsyncOperationHandle`1")
+                typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(playableType!=null)typeArgument=Quote(playableType);
             if(type=="UIElements.BindingId"&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
             if((type=="Unity.Properties.PropertyContainer"||type=="UIElements.ConverterGroup"||type=="UIElements.ConverterGroups")&&m.IsGenericMethod)

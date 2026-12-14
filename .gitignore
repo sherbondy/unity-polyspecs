@@ -27,6 +27,7 @@ Playground/Packages/com.polyspecs.bridge/Native~/build/
 **/node_modules/
 **/Builds/
 **/dist/
+docs/.site-build-*/
 **/Screenshots/
 **/Recordings/
 *.user

@@ -164,6 +164,7 @@ function polyScene(doc,program,adapter={},native=null) {
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(S.addresses&&S.addresses.handles(type))return S.addresses.empty(type);
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
@@ -278,7 +279,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return S.requests?.matches(obj,type)||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return type==='AsyncOperation'&&obj.$type==='ResourceRequest'||S.requests?.matches(obj,type)||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
@@ -352,6 +353,8 @@ function polyScene(doc,program,adapter={},native=null) {
     const mixers=(doc.mixers||[]).map(m=>({$asset:true,$type:'Audio.AudioMixer',name:m.name,defaults:m.values,
         values:Object.assign(Object.create(null),m.values)}));
     const assets=records.map(a=>Object.assign(Object.create(null),{$asset:true,$type:a.type,name:a.name}));
+    if(doc.textAssets)S.files=polyResourceFiles(S);
+    if(doc.addresses)S.addresses=polyAddressables(S);
     if(doc.webOrigins)S.requests=polyRequests(S);
     if(doc.voices)S.sounds=polySounds(M,S,mixers);
     S.assets=assets;
@@ -397,6 +400,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function createAsset(type,original){
         if(original?.$dead)throw exception('Cannot clone destroyed asset');
         if(!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
+        if(original&&type==='TextAsset')return S.files.clone(original);
         if(original&&type==='TerrainData')return S.terrain.clone(original);
         if(original)invoke(original,'$before');
         const clone=Object.assign(Object.create(null),{$asset:true,$type:type,$clone:true,name:original?original.name+'(Clone)':''});
@@ -431,6 +435,8 @@ function polyScene(doc,program,adapter={},native=null) {
     S.listeners=listeners;
     function decode(value,remap) {
         if(value===null||typeof value!=='object')return value;
+        if(value.$textAsset!==undefined)return S.files.files[value.$textAsset];
+        if(value.$address!==undefined)return S.addresses.reference(value);
         if(value.$runtimeDefault)return zero(value.$runtimeDefault);
         if(value.$dimensions)return S.rectArrays.decode(value,remap);
         if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
@@ -1230,7 +1236,8 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!active(r.owner.$node)){r.done=true;routines.delete(r);continue}
             const w=r.wait;
             if(w?.seconds&&time.time+1e-9<r.at||w?.waitTime&&time.unscaledTime+1e-9<r.wall||
-               (w?.$type==='AsyncOperation'||w?.$type==='Networking.UnityWebRequestAsyncOperation')&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
+               w?.$addressOp&&S.addresses.waiting(w)||
+               (w?.$type==='AsyncOperation'||w?.$type==='ResourceRequest'||w?.$type==='Networking.UnityWebRequestAsyncOperation')&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
             if(w?.predicate&&truth(broadcast(w.predicate,[]))===w.whileTrue)continue;
             advance(r);
         }
@@ -1318,6 +1325,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
         if(S.requests)S.requests.tick();
+        if(S.files)S.files.tick();
+        if(S.addresses)S.addresses.tick();
         if(S.sounds)S.sounds.tick(realDelta);
         // An inactive prefab may contain thousands of dormant behaviours.
         // Revisit Start in execution order only on creation or activation.

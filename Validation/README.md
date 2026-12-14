@@ -111,6 +111,33 @@ The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Len
 
 The [project inventory](survey.json) records lexical matches in 41 [pinned repositories](projects.lock.json). [Scene inventory](scenes.json) records serialized dependencies. These are migration aids. No coverage percentage or full-game claim can be inferred from them. See [compatibility](../Manual/Compatibility.md).
 
+## Reproduce local assets and Spatial UI
+
+Use a disposable Unity 6000.2.6f2 project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.
+
+1. Install Addressables 2.7.6. Use the default local group, an empty catalog and the **Use Asset Database** Play Mode script. Run `python3 -B tools/local-lab.py` from the repository root. It stages the local asset tests and the [crate guide](../Manual/LocalAssets.md) verbatim.
+2. In Unity, evaluate [AddressSetupTrials](Editor/AddressSetupTrials.cs) and [QuaySetupTrials](Editor/QuaySetupTrials.cs) with the script runner. The first creates three explicit entries. The second imports four small files. Run `PolySpecs.Measurements.AddressChecks` and `PolySpecs.Measurements.ResourceChecks` separately in Play Mode. Save the two successful test reports as `addresses.xml` and `files.xml`.
+3. Evaluate [AddressTrials](Editor/AddressTrials.cs), [LookupTrials](Editor/LookupTrials.cs), [QuayTrials](Editor/QuayTrials.cs) and [DeliveryTrials](Editor/DeliveryTrials.cs). Verify the computed-key test rejects an empty key list and excluded or remote groups before building. Only two catalog entries and one texture should ship in each Addressables comparison.
+4. Check out [PICO Spatial Samples at the tested revision](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan/tree/e4699563f3b39da61488295f482395e4e5329403). Import TextMesh Pro Essentials in SampleLab. Use Input System with the test framework. Run `python3 -B tools/spatial-lab.py <path-to-PICO-project>` with the directory containing `Assets`. This checks [62 input hashes](room.lock.json), links the original files and stages the adapters. Keep that checkout read-only during the test.
+5. Refresh the project. Evaluate [SpatialTrials](Editor/SpatialTrials.cs) to make a lab copy. The source has 64 objects with eight pointer targets. The copy drops 18 unavailable scene components and two platform components on each primitive. [Placement](Runtime/SpatialRoomPlacement.cs) and [touch input](Runtime/SpatialTouchAdapter.cs) use SPECS APIs. The trial uses 4.5 cm per unit and omits audio.
+6. Record the lab’s scene list. Temporarily use only `Assets/SpatialRoomPrepared/SpatialUI.unity` at index 0. Run `PolySpecs.Measurements.SpatialRoomChecks` in Play Mode, save `room.xml` and restore the scene list. The test places the room, keeps the two contacts separate through nine presses, adds six shapes and returns Home.
+7. Open each exported `Project/PolySpecs.esproj` in Lens Studio. Use the table below to run the acceptance tool once per project. Supply the required marker for both text arguments. It verifies the signed package separately from the simulator run.
+
+```sh
+folder=$(cat .work/SampleLab/Builds/latest-address.txt)
+node tools/accept.mjs "$folder/Project" address "and release PASS" "and release PASS" 90000
+```
+
+| Build and report | Marker |
+| --- | --- |
+| [address](simulator/address.json) | `shared texture, callbacks and release PASS` |
+| [lookup](simulator/lookup.json) | `synchronous waiting PASS` |
+| [quay](simulator/quay.json) | `three requests PASS` |
+| [delivery](simulator/delivery.json) | `three seconds and release PASS` |
+| [spatial](simulator/spatial.json) | `six shapes and Home reset PASS` |
+
+Run `node tools/workflows.mjs addresses.xml room.xml files.xml --write` against the freshly generated reports. Review the hashes, rerun without `--write` and check `python3 -B tools/parity.py`. The replay uses 15, 30, 60, 90 and 120 Hz plus an uneven schedule. These are simulated update rates. They do not measure GPU frame times on SPECS.
+
 ## Reproduce web, audio and transform checks
 
 Use a clean, saved SampleLab scene with the matching SDK tarballs and a **SPECS** simulator. The HTTP test uses public GET requests to `polyspecs.dev`. The audio test uses only digital silence.
@@ -384,7 +411,9 @@ The checker matches the timing hook, signature report, package digest, translate
 2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6000.2 project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
 3. Run `Validation/Editor/ShapeTrials.cs` inside SampleLab. It creates a temporary scene, records Unity mesh arrays, removes temporary geometry and exports a new standalone project. Open the project under `Builds/latest-workshop.txt` in Lens Studio. From the repository root, run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-workshop.txt)/Project" workshop "PICO Workshop 12 scripts removed"`. Only the aggregate Simulator report belongs in this repository.
 4. In Playground run `Validation/Editor/PrimitiveTrials.cs` and open the generated project recorded in `Builds/latest-primitive.txt`. Check the six shapes with `node tools/accept.mjs "$(cat Playground/Builds/latest-primitive.txt)/Project" primitive "66 Unity values PASS"`.
-5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all seven published scripts, the test drivers and the traces. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the six game projects under the same directory with their respective labels and the default frame checkpoint.
+5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all seven published scripts, the test drivers and the traces. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the game projects under the same directory with their respective labels and checkpoints.
+
+Use a clean, saved scene in the disposable SampleLab project. ConsumerTrials returns to that scene and removes the copies it creates, keeping the course used by RallyCaptureChecks. On the next pass it can retire the previous course if its folder and files still match the recorded hash and the starting scene and build settings do not reference it. HarborTrials also removes its own copy of Field Notes. Before starting another release pass, close superseded previews and follow the [storage instructions](../CONTRIBUTING.md#bound-temporary-storage).
 
 ### Compare the installed games
 

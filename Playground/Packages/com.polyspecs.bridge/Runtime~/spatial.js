@@ -303,7 +303,15 @@ function polySpatial(M,S){
             if(name==='set_xrHandDevicePoseSource'){x.xrHandDevicePoseSource=a;return}
             return x.xrHandDevicePoseSource||0;
         }
-        if(type==='PolySpecs.SpatialInput')return Object.assign({},slots[a]);
+        if(type==='PolySpecs.SpatialInput'){
+            if(name==='Get')return Object.assign({},slots[a]);
+            if(name==='TryGetSource'){
+                const item=a?.record||a;
+                const linked=!!item?.valid&&Number.isInteger(item.source)&&item.source>=0&&item.source<=2;
+                S.write(b,linked?item.source:0);
+                return +linked;
+            }
+        }
         if(type==='PolySpecs.SpatialPointer'){
             const d=dot(x.Ray.direction,b),k=dot(sub(a,x.Ray.origin),b)/d;
             const valid=x.Tracked&&Math.abs(d)>1e-6&&Number.isFinite(k)&&k>=0;

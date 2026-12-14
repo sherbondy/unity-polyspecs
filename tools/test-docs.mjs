@@ -116,6 +116,16 @@ async function render(browser,width,height){
         await go('/benchmark/?v=unknown');
         await verifyScore(current);
     }
+    await go('/local-assets/');
+    await one('article a[href="/bindings/unityengine-addressableassets/"]').click();
+    await one('article a[href="/local-assets/"]').first().waitFor();
+    assert.ok(await one('article a[href*="com.unity.addressables@2.7/"]').count());
+    await one('article a[href="/local-assets/"]').first().click();
+    await one('article a[href="/api/buildoptions/#addressableKeys"]').click();
+    await one('#addressableKeys').first().waitFor();
+    await go('/touch/#identify-the-sending-hand');
+    await one('article a[href="/api/spatialinput/#TryGetSource"]').click();
+    await one('#TryGetSource').first().waitFor();
     await go('/start/');
     await snap('start');
     await one('article .actions a[href="/arcade/"]').click();

@@ -6,6 +6,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using AssetDatabase=UnityEditor.AssetDatabase;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using PolySpecs.Arcade.Editor;
@@ -21,7 +22,10 @@ var packages=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
 if(packages.Length!=3||packages.Any(p=>p.source.ToString()!="LocalTarball")||packages.Select(p=>p.version).Distinct().Count()!=1)
     throw new InvalidOperationException("Install all three tarballs first.");
 var initialPath=initial.path;
+const string arcade="Assets/PolySpecs Arcade";
+var before=AssetDatabase.IsValidFolder(arcade)?AssetDatabase.GetSubFolders(arcade):Array.Empty<string>();
 var path=ArcadeBuilder.PhotoJournal();
+string generated=Path.GetDirectoryName(path).Replace('\\','/');
 if(!File.Exists(path)||SceneManager.GetActiveScene().isDirty)
     throw new InvalidOperationException("Check the generated Field Notes scene.");
 var saved=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
@@ -58,4 +62,7 @@ try{
     SceneManager.SetActiveScene(saved);
     EditorSceneManager.CloseScene(trial,true);
     EditorSceneManager.OpenScene(initialPath);
+    if(Path.GetDirectoryName(generated)?.Replace('\\','/')==arcade&&
+        !before.Contains(generated,StringComparer.OrdinalIgnoreCase)&&!AssetDatabase.DeleteAsset(generated))
+        throw new IOException("Could not remove the generated Field Notes copy.");
 }

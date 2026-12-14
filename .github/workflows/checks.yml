@@ -31,15 +31,12 @@ jobs:
           test -f "$headers/node_api.h"
           python3 Playground/Packages/com.polyspecs.bridge/Native~/build-navigation.py .work/nav-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/nav-sdk/host/nav_driver.node
-      - run: npm test
       - run: node tools/rally-motion.mjs
       - run: node tools/compare-hands.mjs
       - run: node tools/bundle-relay.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Tools~
-      - name: Recheck v1 against each published SDK and Git tree
-        run: python3 -B tools/parity.py --history
-      - run: npm run build:docs
-      - run: npm run check:docs
+      - name: Verify archived scores, runtime, packages and docs in a temporary workspace
+        run: npm run release:check
       - name: Check the documentation in a desktop and two phone viewports
         run: |
           if command -v google-chrome >/dev/null; then

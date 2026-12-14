@@ -35,7 +35,9 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | [Jobs](Compute.md#schedule-bounded-work) | Partial | Supported single, indexed, particle and [transform jobs](Compute.md#move-a-group-of-transforms) finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
 | [Rectangular arrays and spans](Compute.md#share-a-buffer) | Partial | Rank 2 through 8, row-major access, bounded copies, array-backed spans, slices and selected string views. Native pointer and stack allocation paths require adaptation. |
 | [Object lifetimes](Objects.md) | Partial | Add concrete project behaviours, follow supported dependencies, send literal messages, clone live serialized fields and remove individual scripts. Repeated components keep distinct references. Native component teardown varies. |
-| Prefab instantiation | Partial | Captured hierarchies and internal references. Selected Resources loads and parent-dependent layout. No Addressables or AssetBundle loader. |
+| Prefab instantiation | Partial | Captured hierarchies, internal references and selected parent-dependent layout. |
+| [Addressables](LocalAssets.md#choose-what-ships) | Partial | Local main assets, Inspector references, explicit computed keys, shared dependencies, selected callbacks, instantiation and release. No remote catalog or AssetBundle loading. |
+| [Resources and TextAsset](LocalAssets.md#read-text-and-binary-data) | Partial | Literal Load, LoadAll and LoadAsync paths. Imported text, original bytes and selected file operations. |
 | [ScriptableObject](Objects.md#create-a-runtime-asset) | Partial | Shared asset references, selected CreateInstance calls, live clones, initializers and serialization callbacks. Managed reference graphs and third-party asset types require separate tests. |
 | [HTTPS reads](Requests.md) | Partial | Explicit HTTPS origins. GET with a string URL, buffer, selected headers, callbacks, timeout and cancellation. Maximum 1 MB per body. No uploads or redirects. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |

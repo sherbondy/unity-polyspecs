@@ -15,6 +15,24 @@ namespace PolySpecs.Editor
         readonly TouchState[] contacts=new TouchState[13];
         Touchscreen screen;
         int count,next=1;
+        // Touch IDs identify contact lifetimes, independently of the finger
+        // index that the Input System happens to assign this update.
+        readonly System.Collections.Generic.Dictionary<int,SpatialSource> links=new System.Collections.Generic.Dictionary<int,SpatialSource>();
+        readonly System.Collections.Generic.Queue<int> finished=new System.Collections.Generic.Queue<int>();
+        SpatialSource? Source(UnityEngine.InputSystem.EnhancedTouch.Touch touch)
+        {
+            if(screen!=null&&screen.added&&touch.screen==screen&&links.TryGetValue(touch.touchId,out var source))
+                return source;
+            return null;
+        }
+        void End(int id)
+        {
+            if(!links.ContainsKey(id))return;
+            finished.Enqueue(id);
+            // Retain through callbacks and the frames that separate a same-tick
+            // press and release, even when Enhanced Touch recycles the finger.
+            while(finished.Count>1024)links.Remove(finished.Dequeue());
+        }
         internal int Count=>count;
         // Apply contacts only to this virtual screen during a player input
         // update. The editor can direct queued pointer events to an unfocused
@@ -55,6 +73,8 @@ namespace PolySpecs.Editor
             Array.Clear(contacts,0,contacts.Length);
             count=0;
             screen=InputSystem.AddDevice<Touchscreen>("PolySpecsTouchscreen");
+            links.Clear();finished.Clear();
+            SpatialInput.ContactSource=Source;
             pending.Clear();
             InputSystem.onAfterUpdate-=Flush;
             InputSystem.onAfterUpdate+=Flush;
@@ -65,6 +85,7 @@ namespace PolySpecs.Editor
             for(int i=0;i<contacts.Length;i++)if(contacts[i].touchId>0){
                 var point=contacts[i];
                 point.phase=Phase.Canceled;
+                End(point.touchId);
                 point.pressure=0;
                 if(screen!=null&&screen.added)pending.Enqueue(point);
                 contacts[i]=default;
@@ -77,6 +98,8 @@ namespace PolySpecs.Editor
             count=0;
             InputSystem.onAfterUpdate-=Flush;
             pending.Clear();
+            if(SpatialInput.ContactSource==Source)SpatialInput.ContactSource=null;
+            links.Clear();finished.Clear();
             var old=screen;
             screen=null;
             if(old!=null&&old.added){
@@ -109,6 +132,7 @@ namespace PolySpecs.Editor
                 if(began){
                     if(!held||count>=screen.touches.Count)continue;
                     contact.touchId=next;
+                    if(slot<3)links[contact.touchId]=(SpatialSource)slot;
                     next=next==int.MaxValue?1:next+1;
                     count++;
                 }
@@ -120,7 +144,7 @@ namespace PolySpecs.Editor
                 contact.phase=began?Phase.Began:held?Phase.Moved:cancel?Phase.Canceled:Phase.Ended;
                 pending.Enqueue(contact);
                 contacts[slot]=held?contact:default;
-                if(!held)count--;
+                if(!held){count--;End(contact.touchId);}
             }
             return true;
         }

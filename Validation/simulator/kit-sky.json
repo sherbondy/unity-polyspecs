@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "a2258c09d34cc0c27be36aaeddc6d107ec2fe04e1f396632e4960d304316d7d1",
-  "scriptSha256": "051248962e3e4764d20c70ce93e653e1ac7e68e3dd3e3d3feae8c6d30635e5dc",
-  "packageBytes": 650393,
+  "packageSha256": "75f4dc795901b893a0b9e18bd9444a4071622dee872e96dd767bc029e060c1bb",
+  "scriptSha256": "aa86fc8cdd53a0c591dc21f94166934053a6d6c61365820539549e8bfa8b07c5",
+  "packageBytes": 651443,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -21,7 +21,7 @@
   "checkpoints": [
     "Sky Dial ready | 4 objects | 1 meshes | 43 methods | NDK | 21 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "Sky Dial | capture, one hand loss, simultaneous pokes, three links and restart PASS",
-    "60 frames | 29 objects"
+    "60 frames | 29 objects",
+    "Sky Dial | capture, one hand loss, simultaneous pokes, three links and restart PASS"
   ]
 }

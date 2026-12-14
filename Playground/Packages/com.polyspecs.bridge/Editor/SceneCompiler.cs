@@ -131,12 +131,24 @@ namespace PolySpecs.Editor
             // Compiling a reachable method can discover additional prefabs.
             // Visit those roots before the compiler exhausts its work list,
             // including scripts on prefabs that load another prefab.
+            var extraAddresses=(options.addressableKeys??"").Split(new[]{';','\n','\r'},StringSplitOptions.RemoveEmptyEntries)
+                .Select(s=>s.Trim()).Where(s=>s.Length>0).Distinct(StringComparer.Ordinal).ToArray();
+            scripts.IncludeAddress=key=>{
+                if(key!=null){
+                    try{CaptureAddress(key);}
+                    catch(Exception ex){report.Error("PS198",key,ex.Message);}
+                }
+                else if(extraAddresses.Length==0)
+                    report.Error("PS198",scene.name,"For computed Addressables keys, set Addressable keys in Build and Preview. Alternatively use a literal key or Inspector reference.");
+                CapturePending();
+            };
             scripts.CaptureResource=(type,key,all)=>{
                 Resource(type,key,all);
                 CapturePending();
             };
             if(options.mode==BuildMode.Standalone)
             {
+                foreach(var key in extraAddresses)scripts.IncludeAddress(key);
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
@@ -174,6 +186,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesFixedValues)data["fixedValues"]=true;
                 if(scripts.UsesNativeSort)data["nativeSort"]=true;
                 if(scripts.UsesWeb)ConfigureRequests();
+                if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
+                if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
                 if(scripts.UsesJobs)data["jobs"]=true;
                 if(scripts.UsesTransformJobs)data["transformJobs"]=true;
                 if(scripts.UsesParticleJobs)data["particleJobs"]=true;
@@ -390,6 +404,27 @@ namespace PolySpecs.Editor
                 points[k]=(char)('A'+dx+dy*3);
             }
             return new JObject{{"origin",origin},{"gain",gain},{"points",new string(points)}};
+        }
+        readonly Dictionary<TextAsset,int> fileIds=new Dictionary<TextAsset,int>();
+        JToken IncludeFile(TextAsset file)
+        {
+            // MonoScript also derives from TextAsset. Never embed Editor source.
+            if(file.GetType()!=typeof(TextAsset))
+                throw new NotSupportedException("Use imported text or binary data. Script assets cannot be bundled as text.");
+            if(!fileIds.TryGetValue(file,out var id))
+            {
+                var rows=(JArray)(data["textAssets"]??(data["textAssets"]=new JArray()));
+                fileIds[file]=id=rows.Count;
+                // Preserve Unity's importer output, including its BOM handling.
+                // UTF-8 files can be reconstructed losslessly from the string.
+                string content=file.text;
+                var bytes=file.bytes;
+                var row=new JObject{{"name",file.name},{"text",content},{"size",bytes.Length}};
+                if(!System.Text.Encoding.UTF8.GetBytes(content).SequenceEqual(bytes))
+                    row["raw"]=Convert.ToBase64String(bytes);
+                rows.Add(row);
+            }
+            return new JObject{{"$textAsset",id}};
         }
         void Resource(Type type,string key,bool all)
         {
@@ -852,6 +887,7 @@ namespace PolySpecs.Editor
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is UnityEngine.Audio.AudioMixerGroup group&&Standalone)return MixerGroup(group,path);
             if(o is AudioClip sound)return live?JValue.CreateNull():ClipToken(sound);
+            if(Standalone&&o is TextAsset file)return IncludeFile(file);
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
@@ -905,6 +941,14 @@ namespace PolySpecs.Editor
         {
             if(value==null)return JValue.CreateNull();
             if(depth>8)throw new NotSupportedException("Nested field depth exceeds 8.");
+            if(Standalone&&IsAddressReference(value.GetType()))return AddressReference(value);
+            // An AsyncOperationHandle belongs to the process that started
+            // its operation. Initialize fields and array elements as invalid.
+            if(Standalone&&value.GetType().Namespace=="UnityEngine.ResourceManagement.AsyncOperations"&&
+               (value.GetType().Name=="AsyncOperationHandle"||value.GetType().Name=="AsyncOperationHandle`1")){
+                if(data["addresses"]==null)data["addresses"]=new JArray();
+                return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
+            }
             if(IsReader(value.GetType()))return Reader(value,path);
             if(value is UnityEngine.InputSystem.InputAction||value is UnityEngine.InputSystem.InputActionProperty||
                value is UnityEngine.InputSystem.InputActionReference||value is UnityEngine.InputSystem.InputActionAsset||

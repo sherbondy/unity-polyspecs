@@ -60,6 +60,8 @@ namespace PolySpecs.Editor
         public bool includeAudio = true;
         /// <summary>Exact HTTPS origins permitted for standalone UnityWebRequest GET. Separate entries with spaces. Empty disables requests.</summary>
         public string webOrigins = "";
+        /// <summary>Additional local Addressables keys for dynamic lookups. Separate keys with semicolons.</summary>
+        public string addressableKeys = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
         public bool bluetoothGamepad;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>

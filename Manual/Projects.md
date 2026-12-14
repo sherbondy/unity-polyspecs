@@ -126,6 +126,18 @@ This private test puts original Unity scripts on a small world-space Canvas. It 
 
 The [Simulator trace](https://polyspecs.dev/reports/menu.json) uses synthesized hands. It checks two 16-vertex frames, the menu state, screen queries, hover targets and final click counts. For a smaller case, [inspect the overlapping hits](UI.md#read-a-screen-pointer) in the browser. Physical hand comfort and the behavior of other menus still need testing.
 
+## PICO Spatial UI
+
+The [PICO Spatial Samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan/tree/e4699563f3b39da61488295f482395e4e5329403) include a room where two hands can select a shape, set a count and add objects. The [validation setup](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-local-assets-and-spatial-ui) uses that room and the original UI scripts.
+
+1. Place the room on a horizontal surface with a left pinch.
+2. Drag the slider with one hand while changing the selected shape with the other. The pointer that started the drag should keep it.
+3. Spawn three cylinders, then three cubes. Press **Home** and check that the six shapes disappear and the original control values return.
+
+The test adapts camera scale, placement and pointer input for SPECS. A [touch adapter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SpatialTouchAdapter.cs) connects [Enhanced Touch](Touch.md#identify-the-sending-hand) to the room. The lab omits platform and editor components, uses the built-in physics on copies of the shape prefabs and reloads this scene for Home. It excludes the PICO lobby and decorative assets.
+
+[Unity Play Mode and offline replays](https://polyspecs.dev/reports/workflows.json) and [Lens Studio Simulator](https://polyspecs.dev/reports/spatial.json) exercise this sequence with scripted hands and a supplied surface. The result covers the room interaction. PICO runtime compatibility, visual equivalence and on-device placement are unmeasured. The upstream project stays separate from the SDK.
+
 ## Compare movement step by step
 
 Press Play on the recording or jump to a specific input. The upper marker follows a closed 3D curve viewed from the front. The lower marker shows a 2D character, its collider and the direction it faces. A ring marks Unity’s position. The mint dot shows the exported position.

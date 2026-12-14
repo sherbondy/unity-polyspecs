@@ -88,6 +88,8 @@ PS193:'The feature material maps to a color transform. Only the named Range can 
 PS194:'Use a single supported pass on _BlitTexture. Keep the output a weighted sum of the current pixel channels and a constant within the 0 to 1 range. Bake spatial or nonlinear effects separately.',
 PS195:'Check the named USS rule or inline property in the imported sheet. Use simple selectors and test focus, hover, selection and dynamic theme changes in Simulator.',
 PS196:'Check pitch and stereo pan. The mono track plays at its exported rate. Use world placement for spatial cues and test timing on glasses.',
+PS198:'Use an included local Addressables group and an explicit main asset. Give each key a unique match and list any computed keys under Addressable keys.',
+PS199:'Check the local catalog entry, address, label or GUID. Make sure that key is included in the catalog and handle a failed lookup in the script.',
 PS197:'Enter exact HTTPS origins under Build and Preview. Omit paths, user information, wildcard hosts and custom ports. Remove the request if the game should run offline.',
 PS184:'Choose a 2D color RenderTexture with volume depth one and disable random writes. Replace cube, array or compute output with a supported target.',
 PS175:'Check the named Timeline track, marker, clip or update mode. Bake unsupported curves to generic transforms and use the frame clock. Foot IK settings do not run a Humanoid solver.',

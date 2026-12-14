@@ -1,5 +1,10 @@
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Contact = UnityEngine.InputSystem.EnhancedTouch.Touch;
+
+#if UNITY_EDITOR
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PolySpecs.Editor")]
+#endif
 
 namespace PolySpecs
 {
@@ -63,6 +68,24 @@ namespace PolySpecs
         static int primary=-1;
         internal static bool Valid(Vector3 p)=>float.IsFinite(p.x)&&float.IsFinite(p.y)&&float.IsFinite(p.z);
         internal static bool Valid(Quaternion q)=>float.IsFinite(q.x)&&float.IsFinite(q.y)&&float.IsFinite(q.z)&&float.IsFinite(q.w)&&Quaternion.Dot(q,q)>.000001f;
+
+#if UNITY_EDITOR
+        internal static System.Func<Contact, SpatialSource?> ContactSource;
+#endif
+        /// <summary>Resolve a current Enhanced Touch record to its originating PolySpecs pointer.
+        /// Returns false for other screens, additional display contacts and expired records.</summary>
+        public static bool TryGetSource(Contact touch, out SpatialSource source)
+        {
+#if UNITY_EDITOR
+            if (touch.valid && ContactSource != null && ContactSource(touch) is SpatialSource linked)
+            {
+                source = linked;
+                return true;
+            }
+#endif
+            source = default;
+            return false;
+        }
 
         /// <summary>Get a sample. In the editor the Touch slot falls back to the main camera and local pointer.</summary>
         public static SpatialPointer Get(SpatialSource source)

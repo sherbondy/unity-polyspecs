@@ -1,0 +1,301 @@
+{
+  "unity": "6000.2.6f2",
+  "play": [
+    "PolySpecs.Measurements.AddressChecks.DependencyLifetime",
+    "PolySpecs.Measurements.AddressChecks.DynamicKeyAndConversion",
+    "PolySpecs.Measurements.SpatialRoomChecks.PlaceSelectDragHome",
+    "PolySpecs.Measurements.ResourceChecks.FilesAndRequests"
+  ],
+  "room": "e4699563f3b39da61488295f482395e4e5329403",
+  "inputs": 62,
+  "scene": "0b9676585c495c5203bae44657dc172ab099d437809c6ea5f39cb3d6aff86364",
+  "demos": {
+    "delivery": {
+      "scriptSha256": "5bb37ddee856e32cd78b3f74116affede66aaafe71f4c9c82ea8abf972971210",
+      "packageSha256": "0e9e3738145703275fc301ce4b6bc04d680877131e0a6d0288c4287cf0674960",
+      "traceSha256": "c0757ad0c0fedac6da1d5cbb37172f46ef259664c4278bfa75daa30c4f68d595",
+      "replays": [
+        {
+          "hz": [
+            15
+          ],
+          "frames": 66,
+          "passed": true
+        },
+        {
+          "hz": [
+            30
+          ],
+          "frames": 94,
+          "passed": true
+        },
+        {
+          "hz": [
+            60
+          ],
+          "frames": 184,
+          "passed": true
+        },
+        {
+          "hz": [
+            90
+          ],
+          "frames": 274,
+          "passed": true
+        },
+        {
+          "hz": [
+            120
+          ],
+          "frames": 364,
+          "passed": true
+        },
+        {
+          "hz": [
+            90,
+            60,
+            27,
+            15,
+            80
+          ],
+          "frames": 109,
+          "passed": true
+        }
+      ],
+      "entries": 1,
+      "files": 1
+    },
+    "quay": {
+      "scriptSha256": "a9c17b8cc1d2bd72643383729eac7d1f4fff48cc7a26cdb42d39a237b033b6eb",
+      "packageSha256": "05bd63d85a437c1296d010e01d1dadaa5a4996c0b9ff1f3aea9499bcf4e42ace",
+      "traceSha256": "f42e57382b118e477e504b42c238cbda0e0abb8f064205ac3e1b7d152c4b236c",
+      "replays": [
+        {
+          "hz": [
+            15
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            30
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            60
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            120
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90,
+            60,
+            27,
+            15,
+            80
+          ],
+          "frames": 65,
+          "passed": true
+        }
+      ],
+      "files": 4,
+      "binary": 2
+    },
+    "address": {
+      "scriptSha256": "f2a98275dbd89201ba08fa0a58383a1025a25779996a21e52235010347409363",
+      "packageSha256": "c66eed4567a6b70b6c69c20ac474ea10d640bb69b7567a5bf08dc6be680fac1c",
+      "traceSha256": "3e0df727cf7953459c3de09893f0500146b6d49ca3e979f4dc39b8d4838472f5",
+      "replays": [
+        {
+          "hz": [
+            15
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            30
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            60
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            120
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90,
+            60,
+            27,
+            15,
+            80
+          ],
+          "frames": 65,
+          "passed": true
+        }
+      ],
+      "version": "2.7.6",
+      "shared": 1,
+      "entries": 2,
+      "textures": 1
+    },
+    "lookup": {
+      "scriptSha256": "6c4ad14fbc3e48f3d14f6d530c6d9ca5b6c96f62b98e3829fe1ea5fc46bcca57",
+      "packageSha256": "10e4eff644f69a2502c4c275c1a80d4c54e104bfba367db2566925689f9eef73",
+      "traceSha256": "65271a705c3f081cac276a075582bd0df49813b551b24bc828b3f99a751e5b61",
+      "replays": [
+        {
+          "hz": [
+            15
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            30
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            60
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            120
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            90,
+            60,
+            27,
+            15,
+            80
+          ],
+          "frames": 65,
+          "passed": true
+        }
+      ],
+      "version": "2.7.6",
+      "shared": 1,
+      "entries": 2,
+      "textures": 1
+    },
+    "spatial": {
+      "scriptSha256": "9fa6c2d50a812be15be0171c85611509d8b097f259f7512e49443edd2140a3a7",
+      "packageSha256": "449b4c7f3919ae67e033d093b3cf5c338bb621ae2c829caa1999b0d660da2935",
+      "traceSha256": "ff453b0491c072bc7414e60daf5a631cd8dcbdcc8cecb8d3e594a5dd079be3da",
+      "replays": [
+        {
+          "hz": [
+            15
+          ],
+          "frames": 65,
+          "passed": true
+        },
+        {
+          "hz": [
+            30
+          ],
+          "frames": 71,
+          "passed": true
+        },
+        {
+          "hz": [
+            60
+          ],
+          "frames": 95,
+          "passed": true
+        },
+        {
+          "hz": [
+            90
+          ],
+          "frames": 119,
+          "passed": true
+        },
+        {
+          "hz": [
+            120
+          ],
+          "frames": 143,
+          "passed": true
+        },
+        {
+          "hz": [
+            90,
+            60,
+            27,
+            15,
+            80
+          ],
+          "frames": 76,
+          "passed": true
+        }
+      ],
+      "classes": [
+        "Select",
+        "SelectOption",
+        "Slider",
+        "AddButton",
+        "UIManager",
+        "InputManager",
+        "ButtonVisual",
+        "LoadSceneButton"
+      ]
+    }
+  }
+}

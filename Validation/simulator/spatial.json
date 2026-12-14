@@ -1,0 +1,27 @@
+{
+  "label": "spatial",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.room",
+  "packageSha256": "449b4c7f3919ae67e033d093b3cf5c338bb621ae2c829caa1999b0d660da2935",
+  "scriptSha256": "9fa6c2d50a812be15be0171c85611509d8b097f259f7512e49443edd2140a3a7",
+  "packageBytes": 1701170,
+  "signatureVerified": true,
+  "meshCount": 13,
+  "triangles": 2510,
+  "textures": 0,
+  "nativeBytes": 2348736,
+  "objects": 68,
+  "scripts": 12,
+  "methods": 48,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SpatialUI ready | 68 objects | 9 meshes | 48 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects",
+    "Spatial UI | level placement, two hands, select, drag, six shapes and Home reset PASS"
+  ]
+}

@@ -208,6 +208,7 @@ namespace PolySpecs.Editor
                 if(options.screenControls!=ScreenControls.PointerOnly)
                     options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);
                 options.webOrigins=EditorGUILayout.TextField(new GUIContent("HTTPS origins","Space-separated HTTPS origins for UnityWebRequest. Example https://polyspecs.dev. Empty disables network reads."), options.webOrigins);
+                options.addressableKeys=EditorGUILayout.TextField(new GUIContent("Addressable keys","Extra local keys for dynamic Addressables lookups, separated by semicolons. Literal keys and Inspector references are automatic."), options.addressableKeys);
                 if (!string.IsNullOrWhiteSpace(options.webOrigins))
                     EditorGUILayout.HelpBox("GET only. All code in this Lens can read from these origins. Keep secrets and personal data out of requests.",MessageType.Info);
                 options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);

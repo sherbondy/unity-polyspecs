@@ -1,11 +1,12 @@
 // Build public documentation only from the manual, public SDK packages,
 // reviewed screenshots and an explicit list of validation results.
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync,renameSync,lstatSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,lstatSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {scoreboard} from './benchmark.mjs';
 import {archive} from './archive.mjs';
+import {stageManual} from './output.mjs';
 import {panelDemo} from './panel.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
@@ -32,7 +33,8 @@ import {pictureDemo} from './pictures.mjs';
 import {lightsDemo,surfaceDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
 
-const out='docs/dist';
+const manualOutput=stageManual('docs');
+const out=manualOutput.path;
 const read=path=>readFileSync(path,'utf8');
 const write=(path,body)=>{mkdirSync(dirname(join(out,path)),{recursive:true});writeFileSync(join(out,path),body)};
 function copy(source,path){
@@ -40,12 +42,7 @@ function copy(source,path){
     mkdirSync(dirname(join(out,path)),{recursive:true});
     copyFileSync(source,join(out,path));
 }
-if(existsSync(out)){
-    if(!lstatSync(out).isDirectory()||!(existsSync(out+'/index.html')||existsSync(out+'/downloads/packages.json')))throw Error('Unexpected docs/dist folder');
-    mkdirSync('.work/sites/previous',{recursive:true});
-    renameSync(out,'.work/sites/previous/'+Date.now());
-}
-execFileSync('python3',['tools/site-kit.py'],{stdio:'inherit'});
+execFileSync('python3',['tools/site-kit.py','--stage',out],{stdio:'inherit'});
 const kit=JSON.parse(read(out+'/downloads/packages.json'));
 const paths=new Set(),search=[],seen=new Set(),images=new Set();
 function index(title,tag,url,detail=''){
@@ -82,7 +79,7 @@ save('/',layout({path:'/',title,description:'Build small XR games with Unity and
 index('How it works','Overview','/#how-it-works','How PolySpecs translates gameplay, packs a standalone Lens and runs on glasses.');
 const parity=JSON.parse(read('Validation/parity.json'));
 if(parity.version!==kit.version)throw Error('Update Validation/parity.json for the current release');
-archive(page,index,kit,parity);
+archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
     if(path==='/benchmark/')body=body.replace('<h2>Compare releases</h2>',()=>'<h2>Compare releases</h2>'+scoreboard(parity));
@@ -153,7 +150,8 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast'])li
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+for(const name of ['parity','workflows',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+    'simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
     ...Object.keys(JSON.parse(read('Validation/renderer-cases.json'))).map(name=>{
@@ -195,7 +193,8 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/we
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
         ctx.onLoad({filter:/.*/,namespace:'text'},()=>({
-            contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/fixedValues.js')+'\nexport {polyFixedValues}',loader:'js'
+            contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/utf8.js')+'\n'+
+                read('Playground/Packages/com.polyspecs.bridge/Runtime~/fixedValues.js')+'\nexport {polyFixedValues}',loader:'js'
         }));
         ctx.onResolve({filter:/^polyspecs:screen$/},()=>({path:'mapping',namespace:'panel'}));
         ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
@@ -290,4 +289,5 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/we
             return {contents:runtimeSource+'\nconst doc='+scene+';\nconst methods='+methods+';\nexport {polyScene,polyDecode,doc,methods};',loader:'js'};
         });
     }}]});
+manualOutput.publish();
 console.log('Generated',paths.size,'routes,',search.length,'search results,',images.size,'screenshots.');

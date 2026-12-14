@@ -399,7 +399,9 @@ export function bindingPages(page,index){
         const prefix=name.slice(0,name.lastIndexOf('.')+1);
         const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
-        const warning=name==='UnityEngine.Networking'?
+        const warning=name==='UnityEngine.AddressableAssets'||name==='UnityEngine.ResourceManagement.AsyncOperations'?
+            'Learn how to <a href="/local-assets/">load and release a local prefab</a>. Check group settings and register computed keys before export.':
+            name==='UnityEngine.Networking'?
             'Follow the <a href="/requests/">HTTPS reads guide</a> for approved origins, response limits and a coroutine that handles a failed request.':
             name==='UnityEngine.Jobs'?
             'Use the <a href="/compute/#move-a-group-of-transforms">transform job example</a> and check the <a href="/reports/transform-jobs.json">reference poses</a>.':

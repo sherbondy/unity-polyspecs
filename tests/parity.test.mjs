@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 test('Each SDK uses the same parity criteria, survey and denominator',()=>{
@@ -61,8 +62,73 @@ world = copy.deepcopy(original['mechanisms'])
 world['reference']['within1cmAnd1deg'] = 54
 world['reference']['repetitions']['count'] = 1
 assert 'box' not in p.evaluate({**original, 'mechanisms': world})
+for case, name in [('assets', 'address'), ('assets', 'lookup'), ('spatial', 'spatial')]:
+    assert case in p.evaluate(original)
+    for field, value in [('scriptSha256', '0'*64), ('packageSha256', '1'*64),
+                         ('traceSha256', 'no'), ('replays', [])]:
+        run = copy.deepcopy(original['workflows'])
+        run['demos'][name][field] = value
+        assert case not in p.evaluate({**original, 'workflows': run})
+    for change in [{'passed': False}, {'hz': [31]}, {'frames': 5}]:
+        run = copy.deepcopy(original['workflows'])
+        run['demos'][name]['replays'][1].update(change)
+        assert case not in p.evaluate({**original, 'workflows': run})
+    run = copy.deepcopy(original['workflows'])
+    run['play'] = []
+    assert case not in p.evaluate({**original, 'workflows': run})
+    run = copy.deepcopy(original['workflows'])
+    if case == 'assets':
+        run['demos'][name]['shared'] = 0
+    else:
+        run['demos'][name]['classes'].remove('UIManager')
+    assert case not in p.evaluate({**original, 'workflows': run})
 assert p.evaluate({}) == []
 assert not p.priorities(p.TESTS)
 assert set(p.priorities(set(p.TESTS) - {'assets', 'post'})) == {'assets', 'post'}
 `]);
+});
+
+test('Published workflow replays match the test inputs, signed packages and pinned scene',()=>{
+    const plan=read('Validation/workflows.json');
+    const lock=read('Validation/room.lock.json');
+    assert.equal(lock.project,'Pico-Developer/Unity-Spatial-Samples-ForProjectSwan');
+    assert.equal(lock.revision,plan.room);
+    assert.equal(Object.keys(lock.files).length,plan.inputs);
+    assert.equal(lock.files[lock.source],plan.scene);
+    for(const id of Object.values(lock.files))assert.match(id,/^[a-f0-9]{64}$/);
+    assert.ok(plan.play.includes('PolySpecs.Measurements.ResourceChecks.FilesAndRequests'));
+    assert.deepEqual(Object.keys(plan.demos).sort(),['address','delivery','lookup','quay','spatial']);
+    assert.equal(plan.demos.delivery.entries,1);
+    assert.equal(plan.demos.delivery.files,1);
+    assert.equal(plan.demos.quay.files,4);
+    assert.equal(plan.demos.quay.binary,2);
+    const scripts=new Set(),packages=new Set();
+    for(const [id,run] of Object.entries(plan.demos)){
+        const name=id[0].toUpperCase()+id.slice(1);
+        const source=readFileSync('Validation/Interop/'+name+'Trace.js');
+        assert.equal(createHash('sha256').update(source).digest('hex'),run.traceSha256,id);
+        const report=read('Validation/simulator/'+id+'.json');
+        assert.equal(report.label,id);
+        assert.equal(report.packageId,'dev.polyspecs.tests.'+(id==='spatial'?'room':id));
+        assert.equal(report.mode,'Standalone');
+        assert.equal(report.runner,'Lens Studio Simulator');
+        assert.equal(report.unity,plan.unity);
+        assert.equal(report.signatureVerified,true);
+        assert.equal(report.errors,0);
+        assert.equal(report.warningCount,0);
+        assert.ok(report.packageBytes>0&&report.packageBytes<=25_000_000);
+        for(const key of ['scriptSha256','packageSha256']){
+            assert.match(run[key],/^[a-f0-9]{64}$/);
+            assert.equal(run[key],report[key],id);
+        }
+        scripts.add(run.scriptSha256);
+        packages.add(run.packageSha256);
+        assert.ok(report.checkpoints.some(line=>line.startsWith('60 frames |')));
+        assert.ok(report.checkpoints.some(line=>line.endsWith(' PASS')));
+        assert.ok(!report.checkpoints.some(line=>/FAIL|FAULT|Exception/.test(line)));
+        assert.deepEqual(run.replays.map(r=>r.hz),[[15],[30],[60],[90],[120],[90,60,27,15,80]]);
+        assert.ok(run.replays.every(r=>r.passed===true&&Number.isInteger(r.frames)&&r.frames>=65));
+    }
+    assert.equal(scripts.size,5);
+    assert.equal(packages.size,5);
 });

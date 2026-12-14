@@ -8,6 +8,7 @@ import {bindings,hooks} from '../docs/reference.mjs';
 import {qualified,memberName,splitCall,namespace} from '../docs/symbols.mjs';
 
 const packages={
+    addresses:'com.unity.addressables@2.7',
     xri:'com.unity.xr.interaction.toolkit@3.7',hands:'com.unity.xr.hands@1.10',
     input:'com.unity.inputsystem@1.14',ugui:'com.unity.ugui@2.0',math:'com.unity.mathematics@1.3',
     anim:'com.unity.2d.animation@12.0',cine:'com.unity.cinemachine@3.1',

@@ -573,6 +573,10 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(S.addresses&&(type.startsWith('AddressableAssets.')||type.startsWith('ResourceManagement.AsyncOperations.')))
+            return S.addresses.call(type,name,target,args,generic);
+        if(S.files&&(type==='TextAsset'||type==='ResourceRequest'||name==='ToString'&&x?.$type==='TextAsset'))
+            return S.files.call(name,x,a);
         if(S.requests&&type.startsWith('Networking.'))return S.requests.call(type,name,x,args);
         if(S.transformJobs){
             if(type==='Jobs.TransformAccessArray'||name==='Dispose'&&x?.$type==='Jobs.TransformAccessArray')
@@ -1451,10 +1455,11 @@ function polyBindings(M,S) {
         if(name==='GetContact')return x.contacts?.[a]||x;
         if(type==='Resources'){
             if(name==='GetBuiltinResource')return a==='LegacyRuntime.ttf'?S.typography?.fonts[doc.legacyFont]||null:null;
-            const all=name==='LoadAll',id=(all?'all:':'one:')+(generic||'Object')+'/'+a;
-            if(!Object.prototype.hasOwnProperty.call(doc.resources||{},id))return all?[]:null;
-            if(!Object.prototype.hasOwnProperty.call(resources,id))resources[id]=S.decode(doc.resources[id]);
-            return all?resources[id].slice():resources[id];
+            const all=name==='LoadAll',id=(all?'all:':'one:')+(generic||b||'Object')+'/'+a;
+            if(!Object.prototype.hasOwnProperty.call(resources,id))
+                resources[id]=Object.prototype.hasOwnProperty.call(doc.resources||{},id)?S.decode(doc.resources[id]):(all?[]:null);
+            const value=resources[id];
+            return all?value.slice():name==='LoadAsync'?S.files.request(value):value;
         }
         if(type==='Application'){
             if(name==='Quit'){

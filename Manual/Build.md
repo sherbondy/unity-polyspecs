@@ -27,6 +27,10 @@ The size of source assets differs from the final compressed size. **Export proje
 3. Shorten oversized audio assets or choose smaller variants you have rights to use. Check the timing and quality of the exported clips.
 4. Use **Build SPK**. If the final size exceeds the budget, automatic fitting retries with smaller texture limits, down to 64 pixels for normal Editor profiles. The source assets in Unity stay intact. Check the final limit in the report. Strict mode treats warnings as errors and skips retries.
 
+### Local assets
+
+Use [local Addressables or Resources](LocalAssets.md) for data and prefabs loaded by script. Keep **Addressable keys** limited to the dynamic keys your game can request. Literal keys are detected automatically. Review each Resources.LoadAll folder for assets that add size without affecting play.
+
 ### Navigation size
 
 A scene with a baked surface stores walkable triangles and omits the runtime builder. A project that calls a runtime build method also includes the Recast module. The current ARM64 navigation library is 72,992 bytes before packaging. Reading meshes for source collection can add more than the library itself. Compare the final SPK after replacing dense decorative renderers with simple collider proxies. See [runtime navigation](Navigation.md#build-at-runtime).

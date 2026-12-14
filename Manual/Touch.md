@@ -80,6 +80,21 @@ public sealed class DragLight : MonoBehaviour
 
 Attach this to a sprite facing a camera that looks along the world Z axis. Assign **View**. Use the **Glasswing** script for a complete two-owner example with mouse fallback, cancellation, snap, hover, restart and focus handling. Call `Disable` once per `Enable`. When the last subscriber disables support, the bridge clears the finger history.
 
+## Identify the sending hand
+
+Call [SpatialInput.TryGetSource](https://polyspecs.dev/api/spatialinput/#TryGetSource) for each active contact. The result tells you which ray to use with a 3D object. Keep the touch ID for the lifetime of a drag. The Input System can assign a different finger index when the next press begins.
+
+```csharp
+foreach (var touch in UnityEngine.InputSystem.EnhancedTouch.Touch.activeTouches)
+{
+    if (!PolySpecs.SpatialInput.TryGetSource(touch, out var source)) continue;
+    var pointer = PolySpecs.SpatialInput.Get(source);
+    if (pointer.Tracked) Debug.DrawRay(pointer.Ray.origin, pointer.Ray.direction);
+}
+```
+
+Enable Enhanced Touch as in the example above. In Play to Lens, turn on **Virtual touchscreen**. Touch, Left and Right are the three PolySpecs sources. The method returns false for expired records, other touchscreens and extra display touches. For an example that uses the ray with several controls at once, see [PICO Spatial UI](Projects.md#pico-spatial-ui).
+
 ## Replay a touch
 
 The recording below comes from Unity Play Mode with Input System 1.14.2. Step through **Tap in one frame**. The raw press and release happen in one update. The active touch shows Began, then Ended on the next update. Under **Reuse a finger**, ID 8 uses the same slot as ID 7. The labels use screen pixels and the plot shows the part of the screen used in the test.

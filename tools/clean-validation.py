@@ -1,0 +1,274 @@
+"""Clean completed PolySpecs validation exports, never ordinary Build and Preview outputs.
+
+Defaults to a report. Run between validation passes with no exporter writing
+to these projects. Add --keep for a simulator left on an older export.
+"""
+
+from argparse import ArgumentParser
+from collections import Counter
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+LABS = ('.work/SampleLab', '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
+        '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms')
+RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
+GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing',
+          'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles'}
+EXTRA = {'report.json', 'methods.js', 'scene.json', 'PolySpecs.spk', 'Licenses.txt', 'build.log',
+         'reference.json', 'unity.json', 'rays.json', 'panel.json', 'wing.log.json', 'unity.bin',
+         'unity.png', 'wing.png', 'trials.json', 'supplemental.json', 'batches.json', 'checks.json'}
+FIXTURES = re.compile(r'reference-[0-9]+\.json|frame-[0-9]+\.rgba|[\w-]+-unity\.png')
+
+
+def direct(path):
+    return not path.is_symlink() and path.resolve() == path
+
+
+def metadata(file):
+    if file.is_file() and direct(file) and file.stat().st_size <= 16_000_000:
+        try:
+            data = json.loads(file.read_bytes())
+            if isinstance(data, dict):
+                return data
+        except (UnicodeError, ValueError):
+            pass
+    return {}
+
+
+def bridge(folder, kind=None):
+    data = metadata(folder / 'report.json')
+    if not (str(data.get('packageId', '')).startswith('dev.polyspecs.')
+            and data.get('mode') in ('Standalone', 'GeometryOnly', 'Live')
+            and all(k in data for k in ('unity', 'objects', 'issues', 'sourceBytes'))):
+        return False
+    for item in folder.iterdir():
+        if item.is_symlink():
+            return False
+        if item.name == 'Project' and item.is_dir():
+            if not (item / 'PolySpecs.esproj').is_file() or not (item / 'Assets/Bridge.js').is_file():
+                return False
+        elif kind == 'Trials' and item.name == 'reparented.json' and item.is_file():
+            # Secondary reference produced by MechanismTrials.Record.
+            continue
+        elif not item.is_file() or (item.name not in EXTRA and not FIXTURES.fullmatch(item.name)):
+            return False
+    return True
+
+
+def generated(path, kind):
+    if not direct(path) or not path.is_dir():
+        return False
+    if (path / 'report.json').is_file():
+        return bridge(path)
+    if kind in ('XR-Survey', '2D-Survey'):
+        return (bool(metadata(path / 'results.json').get('unity')) and
+                all(p.is_file() and not p.is_symlink() and p.suffix == '.json' for p in path.iterdir()))
+    if kind not in GROUPS:
+        return False
+    count = 0
+    for item in path.iterdir():
+        if item.is_symlink():
+            return False
+        if item.is_dir():
+            if not bridge(item, kind):
+                return False
+            count += 1
+        elif not item.is_file() or item.name not in EXTRA:
+            return False
+    return count > 0
+
+
+def pointers(base):
+    # A pointer may name a child of a multi-scene run, or a file inside Tests.
+    for directory in (base, base / 'Tests'):
+        if not direct(directory):
+            continue
+        for link in directory.glob('latest*.txt'):
+            if link.is_symlink() or not link.is_file() or link.stat().st_size > 16384:
+                raise ValueError('Check the validation pointer ' + str(link))
+            value = link.read_text().strip()
+            if not value:
+                raise ValueError('Empty validation pointer ' + str(link))
+            target = Path(value)
+            if target.is_absolute():
+                yield link, Path(os.path.abspath(target))
+                yield link, target.resolve()
+            else:
+                yield link, (directory / target).resolve()
+                yield link, (base.parent / target).resolve()
+                yield link, (base / target).resolve()
+
+
+def current(base):
+    return (target for _, target in pointers(base))
+
+
+def receipts(root):
+    # Only a successfully signed standalone export with an independent
+    # simulator record can be retired while it is still the latest run.
+    result = set()
+    for path in (root / 'Validation/simulator').glob('*.json'):
+        row = metadata(path)
+        if (row.get('runner') == 'Lens Studio Simulator' and row.get('mode') == 'Standalone'
+                and row.get('signatureVerified') is True and row.get('errors') == 0
+                and row.get('label') == path.stem and row.get('checkpoints')):
+            fields = (row.get('packageId'), row.get('packageSha256'), row.get('scriptSha256'))
+            if all(isinstance(key, str) for key in fields):
+                result.add(fields)
+    return result
+
+
+def recorded(path, proofs):
+    folders = [path] if (path / 'report.json').is_file() else [p for p in path.iterdir() if p.is_dir()]
+    if not folders:
+        return False
+    for folder in folders:
+        report = metadata(folder / 'report.json')
+        archive, script = folder / 'PolySpecs.spk', folder / 'Project/Assets/Bridge.js'
+        if (report.get('signatureVerified') is not True or report.get('accepted') is not True
+                or report.get('mode') != 'Standalone' or not archive.is_file() or not direct(archive)
+                or not script.is_file() or not direct(script) or not 0 < archive.stat().st_size <= 25_000_000):
+            return False
+        digest = sha256(archive.read_bytes()).hexdigest()
+        if digest != report.get('sha256') or (
+                report['packageId'], digest, sha256(script.read_bytes()).hexdigest()) not in proofs:
+            return False
+    return True
+
+
+def finished_links(path, base):
+    # Retire only simple, absolute test pointers with an unambiguous target.
+    links = set()
+    for link, target in pointers(base):
+        if not protected(path, [target]):
+            continue
+        if (not link.name.startswith('latest-') or target != Path(link.read_text().strip())
+                or target.resolve() != target or path != target and path not in target.parents):
+            return set()
+        links.add(link)
+    return links
+
+
+def inventory(path, cutoff):
+    count = size = 0
+
+    def fail(exc):
+        raise exc
+
+    for top, dirs, files in os.walk(path, onerror=fail):
+        parent = Path(top)
+        if parent.lstat().st_mtime > cutoff:
+            return None
+        subdirs = set(dirs)
+        simulator = parent.parts[-4:] == ('Project', 'Cache', 'PreviewSimulator', 'lib')
+        for name in dirs + files:
+            item = parent / name
+            if name in ('.keep', '.git', '.hg'):
+                return None
+            stat = item.lstat()
+            if stat.st_mtime > cutoff:
+                return None
+            if item.is_symlink():
+                # Lens Studio makes file links to its dylibs. Only unlink
+                # those cache entries. Never walk, stat or change a target.
+                if not (simulator and name not in subdirs and
+                        re.fullmatch(r'/Applications/Lens Studio\.app/Contents/Frameworks/[\w.+-]+\.dylib',
+                                     os.readlink(item))):
+                    return None
+            elif name in subdirs:
+                if item.is_mount():
+                    return None
+                continue
+            elif not item.is_file():
+                return None
+            count += 1
+            size += stat.st_size
+    return count, size
+
+
+def protected(path, pointers):
+    return any(p == path or path in p.parents or p in path.parents for p in pointers)
+
+
+def clean(root, apply=False, playground=False, keep=(), minutes=15, verbose=False, finish=False):
+    if apply and not shutil.rmtree.avoids_symlink_attacks:
+        raise RuntimeError('This Python cannot safely remove validation directories.')
+    total = Counter()
+    proofs = receipts(root) if finish else set()
+    cutoff = time.time() - minutes * 60
+    for lab in LABS + (('Playground',) if playground else ()):
+        base = root / lab / 'Builds'
+        if not direct(base) or not base.is_dir() or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
+            continue
+        counts = Counter()
+        pins = list(current(base))
+        for directory in (base, base / 'Tests'):
+            if not direct(directory) or not directory.is_dir():
+                continue
+            for path in sorted(directory.iterdir()):
+                run = RUN.fullmatch(path.name)
+                if not run or not direct(path) or path.is_mount():
+                    continue
+                pinned = protected(path, pins)
+                if protected(path, keep) or (pinned and not finish):
+                    counts['kept'] += 1
+                    continue
+                if not generated(path, run[1]):
+                    continue
+                info = inventory(path, cutoff)
+                if info is None:
+                    continue
+                links = set()
+                if pinned:
+                    if (lab == 'Playground' and directory != base / 'Tests') or not recorded(path, proofs):
+                        counts['kept'] += 1
+                        continue
+                    links = finished_links(path, base)
+                    if not links:
+                        counts['kept'] += 1
+                        continue
+                files, size = info
+                if verbose:
+                    print(path.relative_to(root), files, size, *(link.name for link in sorted(links)))
+                if apply:
+                    # The run may have become current during a long scan.
+                    if not direct(path) or path.is_mount():
+                        continue
+                    if links:
+                        if finished_links(path, base) != links or not recorded(path, proofs):
+                            continue
+                    elif protected(path, current(base)):
+                        continue
+                    shutil.rmtree(path)
+                    for link in links:
+                        target = Path(link.read_text().strip())
+                        if target == path or path in target.parents:
+                            link.unlink()
+                if links:
+                    counts['retired'] += 1
+                counts.update(runs=1, files=files, bytes=size)
+        print(lab, dict(counts), flush=True)
+        total.update(counts)
+    return total
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--apply', action='store_true', help='Remove matching superseded test runs.')
+    parser.add_argument('--playground', action='store_true', help='Include generated Playground validation runs.')
+    parser.add_argument('--keep', type=Path, action='append', default=[], help='Protect an additional run, project or file.')
+    parser.add_argument('--minutes', type=int, default=15, help='Skip anything changed in the last N minutes.')
+    parser.add_argument('--verbose', action='store_true')
+    parser.add_argument('--finish', action='store_true', help='Also retire latest lab runs with matching published package and script hashes.')
+    opts = parser.parse_args()
+    if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
+        parser.error('Check the retention period and every --keep path.')
+    result = clean(ROOT, opts.apply, opts.playground, [p.resolve() for p in opts.keep], opts.minutes, opts.verbose, opts.finish)
+    print('Removed' if opts.apply else 'Would remove', result['runs'], 'runs,', result['files'],
+          'files,', result['bytes'], 'bytes')

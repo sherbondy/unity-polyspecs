@@ -1,0 +1,26 @@
+{
+  "label": "quay",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.quay",
+  "packageSha256": "05bd63d85a437c1296d010e01d1dadaa5a4996c0b9ff1f3aea9499bcf4e42ace",
+  "scriptSha256": "a9c17b8cc1d2bd72643383729eac7d1f4fff48cc7a26cdb42d39a237b033b6eb",
+  "packageBytes": 371250,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "60 frames | 2 objects",
+    "Quay | 22 checks, UTF-8 and UTF-16, binary bytes, three requests PASS"
+  ]
+}

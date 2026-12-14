@@ -1,8 +1,8 @@
 {
   "unity": "6000.2.6f2",
   "runner": "Unity Play Mode, exported script and Lens Studio Simulator",
-  "scriptSha256": "cd5ad8d66828be719a0b1bbc43aa5e4ede9c9a5b1cc6b44fc01e714596d1ebd2",
-  "packageSha256": "59c9e8ccaed4ec8f16a564a992ef09925884c39f1d988628332c0e08415d13b7",
+  "scriptSha256": "e4927286b4b1fb13ba08defc5fcb9a9f1fb9a55483b4b4492cb0048f8f86248b",
+  "packageSha256": "4f4955d73303e058c6afff387b83f52545808d81e1052a175d38af53123f5e63",
   "inputs": 10,
   "fields": 26,
   "comparisons": 260,

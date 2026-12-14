@@ -421,6 +421,11 @@
           "name": "Submit",
           "kind": "Method",
           "signature": "static void Submit(SpatialSource source, SpatialMode mode, Vector2 viewport, Ray ray, Vector3 point, Quaternion rotation, GameObject target, bool held, float strength)"
+        },
+        {
+          "name": "TryGetSource",
+          "kind": "Method",
+          "signature": "static bool TryGetSource(Touch touch, out SpatialSource source)"
         }
       ]
     },
@@ -743,6 +748,11 @@
           "name": "additionalScenes",
           "kind": "Field",
           "signature": "string[] additionalScenes"
+        },
+        {
+          "name": "addressableKeys",
+          "kind": "Field",
+          "signature": "string addressableKeys"
         },
         {
           "name": "bluetoothGamepad",
