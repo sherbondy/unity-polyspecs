@@ -65,7 +65,9 @@ test('Dispatch puzzle uses the dropdown, toggle, slider, button, disabled states
     assert.equal(+g.complete,1);assert.equal(g.status.$node.label.text,'All mail delivered');
     assert.equal(g.sendText.$node.label.text,'Play again');
     click(g.send);assert.equal(g.delivered,0);assert.equal(g.mistakes,0);assert.equal(+g.complete,0);
-    assert.ok(audio.length>=12);
+    const played=audio.filter(([, ,play])=>play).map(([,track])=>track);
+    assert.ok(played.length>=12);
+    assert.equal(played.filter(track=>track===g.departure.track).length,g.levels.length);
 });
 test('Loss during a ray press cancels the click and clears independent hand state',()=>{
     const {g,s,frame,ray,tip}=post();

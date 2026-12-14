@@ -31,6 +31,10 @@ The size of source assets differs from the final compressed size. **Export proje
 
 A scene with a baked surface stores walkable triangles and omits the runtime builder. A project that calls a runtime build method also includes the Recast module. The current ARM64 navigation library is 72,992 bytes before packaging. Reading meshes for source collection can add more than the library itself. Compare the final SPK after replacing dense decorative renderers with simple collider proxies. See [runtime navigation](Navigation.md#build-at-runtime).
 
+### Audio and internet access
+
+Turn off **Include audio clips** for a silent test that keeps [source timing](Audio.md#keep-timing-in-a-silent-build). For a game that uses [UnityWebRequest](Requests.md), set **HTTPS origins** to the exact hosts the game reads from. Keep it empty for an offline Lens.
+
 ## Verify the exact artifact
 
 A successful report has **accepted** and **signatureVerified** set, a nonzero package byte count within budget, and a SHA-256 digest of those bytes. In **Advanced settings**, choose **Verify existing SPK** to repeat the check with the current package ID, version and budget. The inspector validates the embedded signature and payload, manifest and required native library. Check the signing identity separately.

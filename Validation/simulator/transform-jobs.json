@@ -1,0 +1,26 @@
+{
+  "label": "transform-jobs",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.transformjobs",
+  "packageSha256": "5e2a9ad63f6c58c3ed5d08924006fb9e99348e9ff7d4d336fe08b1aaa7fe371c",
+  "scriptSha256": "f2b6cc7dffc30d65b56391f96e55b1e7d58d8e35c10121998a380a55903cbc2b",
+  "packageBytes": 390936,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 8 methods | NDK",
+    "Jobs | 245 Unity values, peak 0.0000014300000001910007, invalid transforms and dependencies PASS",
+    "60 frames | 5 objects"
+  ]
+}

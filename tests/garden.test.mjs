@@ -42,11 +42,21 @@ test('A fist starts the timed pattern and five fingertip pokes complete it once'
     sample(hand(1,1,1,0,false,{curl:30}),28);assert.ok(g.demonstrating);
     poke(g.notes[0]);assert.equal(g.notesPlayed,0);
     sample({slot:2,cancel:true});tick(220);
-    assert.equal(audio.length,5);assert.ok(g.listening);
+    const started=()=>audio.filter(([, ,play])=>play).map(([,track])=>track);
+    const stopped=()=>audio.filter(([, ,play])=>!play).map(([,track])=>track);
+    const demo=Array.from(g.pattern,i=>g.tones[i].track);
+    assert.equal(demo.length,5);
+    assert.deepEqual(started(),demo);
+    assert.deepEqual(stopped(),demo);
+    assert.ok(g.listening);
     for(const note of g.pattern)poke(g.notes[note]);
     assert.equal(g.score,5);assert.equal(g.notesPlayed,5);
     assert.equal(g.prompt.$node.label.text,'Perfect echo');
-    tick(50);assert.equal(audio.length,11);
+    tick(50);
+    const expected=[...demo,...demo,g.victory.track];
+    assert.deepEqual(started(),expected);
+    // Several independent one-shots can finish out of order.
+    assert.deepEqual(stopped().sort(),expected.sort());
     assert.deepEqual(messages,[['garden.complete','5']]);
 });
 test('Ray selects can also restart and recover from a mistake',()=>{

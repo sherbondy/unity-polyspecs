@@ -207,6 +207,9 @@ namespace PolySpecs.Editor
                 options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive shows a stick for active movement bindings. Pointer Only keeps both hands for pointing."),options.screenControls);
                 if(options.screenControls!=ScreenControls.PointerOnly)
                     options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);
+                options.webOrigins=EditorGUILayout.TextField(new GUIContent("HTTPS origins","Space-separated HTTPS origins for UnityWebRequest. Example https://polyspecs.dev. Empty disables network reads."), options.webOrigins);
+                if (!string.IsNullOrWhiteSpace(options.webOrigins))
+                    EditorGUILayout.HelpBox("GET only. All code in this Lens can read from these origins. Keep secrets and personal data out of requests.",MessageType.Info);
                 options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
                 options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
                 options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);

@@ -110,7 +110,10 @@ function polyCollections(M,S) {
         if(name==='GetEnumerator')return {$enumerator:true,values:items(x),source:x.source||x,index:-1,version:(x.source||x).$version||0};
         if(name==='MoveNext')return S.nextItem(x);
         if(name==='get_Current')return S.currentItem(x);
-        if(name==='Reset'){x.index=-1;return}
+        if(name==='Reset'){
+            if(x.$next>=0)throw S.exception('Compiled C# iterators cannot be reset');
+            x.index=-1;return;
+        }
         if(name==='Dispose')return;
         if(name==='get_Count')return x.map instanceof Map?x.map.size:x.$view?x.source.map.size:Array.isArray(x)?x.length:x.values.length;
         if(name==='ToArray')return items(x).map(copy);

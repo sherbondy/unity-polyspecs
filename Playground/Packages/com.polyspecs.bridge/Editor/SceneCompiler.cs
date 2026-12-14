@@ -153,6 +153,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesTextFields)EnablePanelFields();
                 if(scripts.UsesLists)EnableLists();
                 if(scripts.UsesScrollers)data["scrollers"]=true;
+                if(scripts.UsesVoices)EnableVoices();
+                if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
@@ -171,7 +173,9 @@ namespace PolySpecs.Editor
                     CaptureRaycasters(nodes);
                 if(scripts.UsesFixedValues)data["fixedValues"]=true;
                 if(scripts.UsesNativeSort)data["nativeSort"]=true;
+                if(scripts.UsesWeb)ConfigureRequests();
                 if(scripts.UsesJobs)data["jobs"]=true;
+                if(scripts.UsesTransformJobs)data["transformJobs"]=true;
                 if(scripts.UsesParticleJobs)data["particleJobs"]=true;
                 if(scripts.UsesNumerics)data["numerics"]=true;
                 if(scripts.UsesRotations)data["rotations"]=true;
@@ -601,14 +605,10 @@ namespace PolySpecs.Editor
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
                     {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
                     {"mask",light.cullingMask},{"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
-            if(go.TryGetComponent<AudioSource>(out var sound))
+            if(go.TryGetComponent<AudioSource>(out _))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");
-                else{
-                    var entry=new JObject{{"clip",assets.Sound(sound.clip)},{"volume",sound.volume},{"pitch",sound.pitch},{"loop",sound.loop},{"auto",sound.playOnAwake}};
-                    SoundRoute(sound,entry,path);
-                    n["sound"]=entry;
-                }
+                else if(Standalone||options.includeAudio)CaptureSounds(go,n,path);
             }
             if(go.TryGetComponent<Camera>(out var cam)){
                 n["camera"]=true;
@@ -850,7 +850,8 @@ namespace PolySpecs.Editor
             if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);
             if(Standalone&&o is RuntimeAnimatorController controller)return ControllerReference(controller,path);
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
-            if(o is AudioClip sound)return new JObject{{"$sound",assets.Sound(sound)}};
+            if(o is UnityEngine.Audio.AudioMixerGroup group&&Standalone)return MixerGroup(group,path);
+            if(o is AudioClip sound)return live?JValue.CreateNull():ClipToken(sound);
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
@@ -880,6 +881,7 @@ namespace PolySpecs.Editor
                 var same=go.GetComponents(o.GetType()).Where(item=>item&&item.GetType()==o.GetType()).ToArray();
                 if(same.Length>1)token["$ordinal"]=Array.IndexOf(same,o);
             }
+            if(o is AudioSource speaker)token["$source"]=Array.IndexOf(go.GetComponents<AudioSource>(),speaker);
             if(o.GetType()==typeof(UnityEngine.EventSystems.EventTrigger))
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o.GetType().FullName=="PolySpecs.XR.SpecsGesture")

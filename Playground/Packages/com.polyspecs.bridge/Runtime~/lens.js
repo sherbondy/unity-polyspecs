@@ -704,7 +704,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             e.light.lightType=LightType[n.light.type]===undefined?LightType.Point:LightType[n.light.type];
             e.light.falloffRange=n.light.range*doc.scale;
         }
-        if(n.sound){
+        if(n.sound&&!n.speakers){
             e.audio=obj.createComponent('Component.AudioComponent');
             if(n.sound.auto&&n.sound.clip)audio(n,n.sound.clip,true,1);
         }
@@ -752,6 +752,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         }
         const l=e.last,t=e.t,p=n.p,r=n.q,s=n.s;
         if(changed(l,0,enabled))e.obj.enabled=enabled;
+        if(n.speakers)polyLensSounds(e,n,state,tracks,enabled);
         if(!enabled)return;
         if(l[1]!==p.x||l[2]!==p.y||l[3]!==p.z){t.setLocalPosition(xyz(p));l[1]=p.x;l[2]=p.y;l[3]=p.z}
         if(l[4]!==r.x||l[5]!==r.y||l[6]!==r.z||l[7]!==r.w){t.setLocalRotation(rot(r));l[4]=r.x;l[5]=r.y;l[6]=r.z;l[7]=r.w}
@@ -925,7 +926,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         state.hidden.clear();
         let back=null,reflections=null,axisX=null,axisY=null;
         for(const n of state.visible){
-            if(state.visibility&&!state.visibility.required(n)){
+            if(state.visibility&&!n.speakers&&!state.visibility.required(n)){
                 const old=entries[n.id];
                 if(old&&old.last[0]!==false)update(old,n,false,state.doc,state,null);
                 continue;
@@ -1017,6 +1018,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const previous=preserve&&stage.getTransform();
         const oldPosition=previous&&previous.getWorldPosition(),oldRotation=previous&&previous.getWorldRotation();
         if(world&&world.ui)world.ui.close();
+        if(world?.requests)world.requests.close();
         if(world?.video)world.video.close();
         if(world?.physics?.world3D)world.physics.world3D.close();
         if(comfort){comfort.close();comfort=null}
@@ -1057,7 +1059,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            webRead:doc.webOrigins?.length?polyLensRead:null,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1180,6 +1183,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(meters&&!isNull(meters))meters.destroy();
         if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();
+        if(world?.requests)world.requests.close();
         if(world?.video)world.video.close();
         if(world?.physics?.world3D)world.physics.world3D.close();
         if(stage&&!isNull(stage))stage.destroy();

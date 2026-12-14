@@ -109,3 +109,44 @@ Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls s
 For [particle jobs](https://polyspecs.dev/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](https://polyspecs.dev/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](https://polyspecs.dev/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
 
 The Lens does not run Burst binaries, the native Unity worker scheduler, ECS systems or general multithreaded code. Work still counts toward the script budget. Profile a representative scene on the glasses before choosing batch and particle counts. Use [Play to Lens](Player.md) for projects that require the full Unity job system.
+
+## Move a group of transforms
+
+Use `IJobParallelForTransform` for a group of objects that share one update. Create two cubes and attach this script to their parent. Assign the cubes to **Items**. Press Play and check both cubes move along their local X axis. Export the scene and compare the final position.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Jobs;
+
+public sealed class GroupShift : MonoBehaviour
+{
+    public Transform[] items;
+
+    struct Shift : IJobParallelForTransform
+    {
+        public void Execute(int index, TransformAccess item)
+        {
+            item.localPosition += Vector3.right * 0.05f;
+        }
+    }
+
+    void Start()
+    {
+        var group = new TransformAccessArray(items);
+        try
+        {
+            new Shift().Schedule(group).Complete();
+        }
+        finally
+        {
+            group.Dispose();
+        }
+    }
+}
+```
+
+- A write job skips missing transforms and retains the original indices. A [read-only schedule](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Jobs.IJobParallelForTransformExtensions.ScheduleReadOnly.html) visits missing entries. Check `item.isValid` before reading one.
+- Copies share the same transform list. Avoid resizing it from a job. Use the access object only during `Execute`, then dispose the array once in its owner.
+- The Lens serializes these operations. Depend on the job handle and input index, and avoid relying on worker order.
+
+The [Simulator comparison](https://polyspecs.dev/reports/transform-jobs.json) checks 245 Unity values. It covers parented transforms, local and world poses, nonuniform scale, both transform matrices, invalid entries, dependencies and by-reference scheduling. Browse the [UnityEngine.Jobs bindings](https://polyspecs.dev/bindings/unityengine-jobs/).

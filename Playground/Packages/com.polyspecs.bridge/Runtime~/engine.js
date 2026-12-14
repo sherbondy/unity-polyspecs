@@ -69,6 +69,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
     if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
     if(doc.jobs)S.jobs=polyJobs(M,S);
+    if(doc.transformJobs)S.transformJobs=polyTransformJobs(M,S);
     if(doc.particleJobs)S.particleJobs=polyParticleJobs(M,S);
     if(doc.numerics)S.numerics=polyNumerics(M,S);
     if(typeof polyCollections==='function')S.collections=polyCollections(M,S);
@@ -199,6 +200,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='Quaternion')return q(0,0,0,0);
         if(type==='Color'||type==='Color32')return color(0,0,0,0);
         if(type==='Unity.Jobs.JobHandle'&&S.jobs)return S.jobs.done(0);
+        if(type==='Jobs.TransformAccessArray'||type==='Jobs.TransformAccess')return {$type:type,$struct:true};
         if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
@@ -264,6 +266,8 @@ function polyScene(doc,program,adapter={},native=null) {
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
         if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
+        if(S.requests&&x&&S.requests.matches(x,'System.IDisposable'))return S.requests.dispose(x);
+        if(x?.$type==='Jobs.TransformAccessArray')return S.transformJobs.array('Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
         if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
@@ -274,7 +278,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return S.requests?.matches(obj,type)||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
@@ -348,6 +352,8 @@ function polyScene(doc,program,adapter={},native=null) {
     const mixers=(doc.mixers||[]).map(m=>({$asset:true,$type:'Audio.AudioMixer',name:m.name,defaults:m.values,
         values:Object.assign(Object.create(null),m.values)}));
     const assets=records.map(a=>Object.assign(Object.create(null),{$asset:true,$type:a.type,name:a.name}));
+    if(doc.webOrigins)S.requests=polyRequests(S);
+    if(doc.voices)S.sounds=polySounds(M,S,mixers);
     S.assets=assets;
     // Every source-to-clone association exists before copying fields. This
     // includes references back to self or to the second component of a type.
@@ -435,6 +441,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$terrainData!==undefined)return S.terrain.data(value.$terrainData);
         if(value.$terrainLayer!==undefined)return S.terrain.layer(value.$terrainLayer);
         if(value.$mixer!==undefined)return mixers[value.$mixer];
+        if(value.$group!==undefined&&S.sounds)return S.sounds.groups[value.$group];
         if(value.$font!==undefined)return S.typography.fonts[value.$font]||null;
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
@@ -454,6 +461,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 const repeated=(value.kind==='UI.Shadow'||value.kind==='UI.Outline'?node.ui?.effects||[]:node.scripts).filter(s=>s.$type===value.kind);
                 if(repeated.length)return repeated[value.$ordinal]||null;
             }
+            if(value.$source!==undefined)return node?.speakers?.[value.$source]||null;
             if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
             if(value.$gesture!==undefined&&node&&node.gestures)return node.gestures[value.$gesture]||null;
             if(value.$joint3D!==undefined)return node?.joints3D?.[value.$joint3D]||null;
@@ -467,7 +475,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
-        if(value.$sound!==undefined)return value.$sound;
+        if(value.$sound!==undefined)return S.sounds?S.sounds.clips[value.$sound]||null:value.$sound;
         if(Array.isArray(value))return value.map(x=>decode(x,remap));
         const result=Object.create(null);
         const schema=value.$type&&hooks.$data?.[value.$type];
@@ -602,6 +610,7 @@ function polyScene(doc,program,adapter={},native=null) {
         };
         for(const key of Object.keys(n.components))if(key!=='GameObject')add(n.components[key]);
         if(n.navParts)for(const part of n.navParts)add(part);
+        if(n.speakers)for(const c of n.speakers)add(c);
         for(const script of n.scripts)add(script);
         for(const shape of n.shapes||[])add(shape.component);
         for(const joint of n.joints3D||[])add(joint);
@@ -752,6 +761,7 @@ function polyScene(doc,program,adapter={},native=null) {
             attach(n,'Light');n.light=Object.assign({},raw.light,{color:color(...raw.light.color)});
             (S.lamps||(S.lamps=new Set())).add(n);
         }
+        if(raw.speakers)for(const rawSource of raw.speakers)S.sounds.attach(n,rawSource);
         if(raw.sound){attach(n,'AudioSource');n.sound=Object.assign({playing:false,spatialBlend:0},raw.sound,{mixer:decode(raw.sound.mixer)})}
         if(raw.body){
             attach(n,raw.body.d2?'Rigidbody2D':'Rigidbody');
@@ -874,6 +884,7 @@ function polyScene(doc,program,adapter={},native=null) {
             else if(raw.animator)delete raw.animator;
             if(n.ui)S.ui.snapshot(n,raw);
             if(n.casters)raw.casters=S.ui.raycasters.snapshot(n);
+            if(n.speakers)raw.speakers=S.sounds.snapshot(n);
             if(n.light)raw.light={...n.light,color:ar(n.light.color)};
             if(S.libraries)S.libraries.clone(n,raw);
             if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);
@@ -929,7 +940,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 let i=0;
                 for(const shape of n.shapes)if(!shape.panelCollider)transfer.to.set(shape.component,child.shapes[i++].component);
             }
-            for(const kind of ['joints3D','joints2D','triggers','effectors2D'])
+            for(const kind of ['joints3D','joints2D','triggers','effectors2D','speakers'])
                 if(child[kind])n[kind].forEach((c,i)=>transfer.to.set(c,child[kind][i]));
             if(n.parts)S.visual.cloneParts(n,child);
             for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
@@ -1012,6 +1023,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
         if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
+        if(n.speakers)for(const c of n.speakers)S.sounds.enable(c,on);
         if(!on)for(const script of n.scripts)stopRoutines(script);
         if(!on&&n.shapes)physics.deactivate2D(n);
         if(!on&&S.interaction)S.interaction.deactivate(n);
@@ -1088,17 +1100,19 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
         const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
+        const speaker=n?.speakers?.includes(item);
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
-        if(!item.$asset&&!script&&!animator&&!navigation&&!levels&&item.$type!=='GameObject')
+        if(!item.$asset&&!script&&!speaker&&!animator&&!navigation&&!levels&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!animator&&!navigation&&!levels)disableTree(n);
+            else if(n&&!speaker&&!animator&&!navigation&&!levels)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(speaker){S.sounds.detach(item);return}
         if(levels){S.levels.detach(item);return}
         if(navigation){S.nav.detach(item);return}
         if(animator){S.animation.detach(item);return}
@@ -1139,6 +1153,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.document)S.toolkit.release(n);
         screens.delete(n);
         if(S.layout&&n.ui)S.layout.mark(map[n.parent]);
+        if(n.speakers)for(const c of n.speakers)S.sounds.stop(c);
         if(S.ui)S.ui.dispose(n);
         if(S.spriteMasks)S.spriteMasks.dispose(n);
         if(n.joints3D)for(const c of n.joints3D)physics.joints3D.remove(c);
@@ -1151,6 +1166,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.drawMesh)S.meshes.release(n);
         S.visual.release(n);
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
+        if(S.transformJobs)S.transformJobs.forget(n);
         if(S.actions)S.actions.activate(n);
         if(input.target===n.id)input.target=0;
         if(S.spatial)for(const slot of S.spatial.slots){
@@ -1214,7 +1230,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!active(r.owner.$node)){r.done=true;routines.delete(r);continue}
             const w=r.wait;
             if(w?.seconds&&time.time+1e-9<r.at||w?.waitTime&&time.unscaledTime+1e-9<r.wall||
-               w?.$type==='AsyncOperation'&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
+               (w?.$type==='AsyncOperation'||w?.$type==='Networking.UnityWebRequestAsyncOperation')&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
             if(w?.predicate&&truth(broadcast(w.predicate,[]))===w.whileTrue)continue;
             advance(r);
         }
@@ -1301,6 +1317,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.contacts)S.contacts.tick();
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
+        if(S.requests)S.requests.tick();
+        if(S.sounds)S.sounds.tick(realDelta);
         // An inactive prefab may contain thousands of dormant behaviours.
         // Revisit Start in execution order only on creation or activation.
         // Start callbacks can enable another script, including an earlier one.
@@ -1368,6 +1386,7 @@ function polyScene(doc,program,adapter={},native=null) {
         phase('Update');
         if(S.comfort)S.comfort.tick();
         resume('update');
+        if(S.requests)S.requests.notify();
         flushDestroyed();
         if(S.animation)S.animation.tick(false);
         if(S.directors)S.directors.tick();

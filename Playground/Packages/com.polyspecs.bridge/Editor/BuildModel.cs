@@ -58,6 +58,8 @@ namespace PolySpecs.Editor
         public PhysicsBackend3D physics3D;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
+        /// <summary>Exact HTTPS origins permitted for standalone UnityWebRequest GET. Separate entries with spaces. Empty disables requests.</summary>
+        public string webOrigins = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
         public bool bluetoothGamepad;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>

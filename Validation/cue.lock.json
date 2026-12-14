@@ -1,0 +1,12 @@
+{
+  "Unity-Technologies/Unity-Atrio-Demo": {
+    "Assets/Scripts/Audio/AudioEmitter.cs": "41329704a9def83a4a231f5b54d812b4388755a4df65d80c0f24706b2cd32faf",
+    "Assets/Scripts/Audio/LightSwitchAudio.cs": "7c50754ae8bdd938e73b2985479eb3127838b7b2dd28d16e403d5177076ba64e"
+  },
+  "Unity-Technologies/Gamekit3D": {
+    "Assets/3DGamekit/Scripts/Game/Audio/RandomAudioPlayer.cs": "667781ab3be7432c340f093149b284d05cda463983ea94865cf487b70937a695"
+  },
+  "Unity-Technologies/EndlessRunnerSampleGame": {
+    "Assets/Scripts/Sounds/CountdownSound.cs": "92da32be102c975d6c8b1594f8079c742978dae2a41a095c671a96c4213480aa"
+  }
+}

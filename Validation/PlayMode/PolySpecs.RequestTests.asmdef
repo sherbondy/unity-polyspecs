@@ -1,0 +1,10 @@
+{
+  "name": "PolySpecs.RequestTests",
+  "references": [
+    "PolySpecs.RequestLab"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

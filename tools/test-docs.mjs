@@ -63,6 +63,12 @@ async function render(browser,width,height){
             assert.equal(await one('.parity [data-score]').textContent(),result.score+'%');
             assert.equal(await one('.parity-meter .met').count(),result.passed.length);
             assert.equal(await one('.parity-area [data-met=true]').count(),result.passed.length);
+            const focus=Object.entries(benchmark.priorities[v]);
+            assert.deepEqual(await one('[data-priorities] a').allTextContents(),focus.map(e=>e[1]));
+            for(const [key] of focus){
+                assert.equal(await one('[data-priorities] a[href="#check-'+key+'"]').count(),1);
+                assert.equal(await one('#check-'+key).getAttribute('data-met'),'false');
+            }
             assert.equal(await one('.parity-static [data-name-count]').textContent(),count(result.names)+' / '+count(benchmark.scope.names));
         };
         await go('/#how-it-works');
@@ -73,7 +79,17 @@ async function render(browser,width,height){
         await chosen.waitFor();
         await verifyScore(current);
         await snap('parity',one('[data-parity]'));
+        const first=Object.keys(benchmark.priorities[current])[0];
+        if(first){
+            await one('[data-priorities] a').first().click();
+            await one('#check-'+first).waitFor();
+            assert.equal(new URL(page.url()).hash,'#check-'+first);
+            await page.reload({waitUntil:'load'});
+            await one('#check-'+first).waitFor();
+            await one('#check-'+first).locator('..').locator('..').locator('summary').click();
+        }
         await chosen.selectOption(previous);
+        assert.equal(new URL(page.url()).hash,'');
         await verifyScore(previous);
         const record=one('[data-case=grab]');
         await record.locator('..').locator('..').locator('summary').click();

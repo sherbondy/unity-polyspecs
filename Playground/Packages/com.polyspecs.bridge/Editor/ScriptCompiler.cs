@@ -31,6 +31,8 @@ namespace PolySpecs.Editor
         readonly Dictionary<MethodBase,int> ids=new Dictionary<MethodBase,int>();
         readonly HashSet<Assembly> scripts=new HashSet<Assembly>();
         readonly BuildReport report;
+        internal bool UsesWeb {get;private set;}
+        internal bool SendsRequests {get;private set;}
         internal bool UsesScenes {get;private set;}
         internal bool LoadsScenes {get;private set;}
         internal bool UsesInt64 {get;private set;}
@@ -38,6 +40,8 @@ namespace PolySpecs.Editor
         internal bool UsesTextFields {get;private set;}
         internal bool UsesLists {get;private set;}
         internal bool UsesScrollers {get;private set;}
+        internal bool UsesVoices {get;private set;}
+        internal bool UsesVoiceEffects {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
         internal bool UsesStyleSheets {get;private set;}
         internal bool ReadsStyleSheets {get;private set;}
@@ -371,6 +375,7 @@ namespace PolySpecs.Editor
             if(t==typeof(Guid))UsesGuid=true;
             if(t==typeof(UnityEngine.InputSystem.InputBinding))UsesBindingDetails=true;
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
+            if(t==typeof(UnityEngine.Jobs.TransformAccessArray)||t==typeof(UnityEngine.Jobs.TransformAccess))UsesTransformJobs=UsesJobs=true;
             if(NumericData(t))UsesNumerics=true;
             if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
                 t==typeof(Bounds)||t==typeof(BoundsInt)||t==typeof(Plane)||t==typeof(Matrix4x4)||
@@ -400,11 +405,13 @@ namespace PolySpecs.Editor
             // regions it exits have run their finally blocks, innermost first.
             // Each handler gets a continuation register (branch or exception).
             var catches=body.ExceptionHandlingClauses.ToList();
-            if(catches.Any(c=>c.Flags!=ExceptionHandlingClauseOptions.Finally&&
+            // C# emits a fault region around MoveNext for iterators with using
+            // or try/finally. It unwinds only on exception, never on leave.
+            if(catches.Any(c=>c.Flags!=ExceptionHandlingClauseOptions.Finally&&c.Flags!=ExceptionHandlingClauseOptions.Fault&&
                 (c.Flags!=ExceptionHandlingClauseOptions.Clause||c.CatchType!=typeof(Exception))))
-                throw new NotSupportedException("Use catch (System.Exception) or finally. Filters, fault and typed catches are unsupported.");
+                throw new NotSupportedException("Use catch (System.Exception) or finally. Filters and typed catches are unsupported.");
             bool Protects(ExceptionHandlingClause c,int offset)=>offset>=c.TryOffset&&offset<c.TryOffset+c.TryLength;
-            int Handler(int offset,ExceptionHandlingClauseOptions kind)=>catches.Where(c=>c.Flags==kind&&
+            int Handler(int offset,params ExceptionHandlingClauseOptions[] kinds)=>catches.Where(c=>kinds.Contains(c.Flags)&&
                 offset>=c.HandlerOffset&&offset<c.HandlerOffset+c.HandlerLength).OrderBy(c=>c.HandlerLength).First().HandlerOffset;
             TraceTypes(il,method,body);
             if(il.Any(i=>i.input==NumberKind.I8||i.code=="ldc.i8"||i.code=="conv.i8"||i.code=="conv.u8"))UsesInt64=true;
@@ -545,7 +552,7 @@ namespace PolySpecs.Editor
                         break;
                     }
                     case "endfinally":{
-                        string branch="h"+Handler(i.offset,ExceptionHandlingClauseOptions.Finally);
+                        string branch="h"+Handler(i.offset,ExceptionHandlingClauseOptions.Finally,ExceptionHandlingClauseOptions.Fault);
                         Emit("if(typeof "+branch+"!=='number')throw "+branch+";p="+branch+";continue;");
                         break;
                     }
@@ -806,6 +813,13 @@ namespace PolySpecs.Editor
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
             if(type.StartsWith("Tilemaps.",StringComparison.Ordinal))UsesTiles=true;
             if(type=="Transform"&&(name=="get_localToWorldMatrix"||name=="get_worldToLocalMatrix"))UsesValues=true;
+            if(type.StartsWith("Networking.",StringComparison.Ordinal)){
+                UsesWeb=true;
+                if(name=="SendWebRequest")SendsRequests=true;
+                if(name=="GetResponseHeaders")UsesCollections=true;
+                if(m.GetParameters().Any(p=>p.ParameterType==typeof(Uri)||p.ParameterType==typeof(System.Text.Encoding)))
+                    throw new NotSupportedException("Use an HTTPS string URL and UTF-8 encoding.");
+            }
             if(type.StartsWith("SceneManagement.",StringComparison.Ordinal)||type=="UnityEditor.SceneManagement.EditorSceneManager"||
                type=="AsyncOperation"||type=="GameObject"&&name=="get_scene"||type=="Object"&&name=="DontDestroyOnLoad"){
                 UsesScenes=true;
@@ -817,6 +831,8 @@ namespace PolySpecs.Editor
             if(type=="UIElements.VisualElement"&&name.Contains("ClassList"))UsesStyleSheets=true;
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
+            if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer")UsesVoices=true;
+            if(type=="AudioSource"&&(name=="set_pitch"||name=="set_panStereo"))UsesVoiceEffects=true;
             if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
                 "UIElements.CollectionViewController")UsesLists=true;
@@ -942,7 +958,7 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Override OnPopulateMesh(VertexHelper) for custom uGUI geometry.");
                 UsesGraphicMeshes=true;
             }
-            if(t.Namespace is "Unity.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
+            if(t.Namespace is "Unity.Jobs" or "UnityEngine.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
             if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments);

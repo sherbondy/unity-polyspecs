@@ -14,7 +14,9 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/PanelStyleCompiler.cs","Runtime~/panelStyles.js","Runtime~/panelMotion.js","Runtime~/panelScrollers.js",
+    "bridge":["Editor/WebCompiler.cs","Editor/MixerCompiler.cs","Runtime~/requests.js","Runtime~/lensRead.js",
+              "Runtime~/transformJobs.js","Runtime~/sounds.js",
+              "Editor/PanelStyleCompiler.cs","Runtime~/panelStyles.js","Runtime~/panelMotion.js","Runtime~/panelScrollers.js",
               "Runtime~/listViews.js","Runtime~/textFields.js","Editor/RendererFeatures.cs","Editor/PassColor.cs","Runtime~/rendererFeatures.js","Runtime~/renderGraph.js",
               "Editor/TerrainCompiler.cs","Editor/TerrainMaterials.cs","Runtime~/terrain.js","Runtime~/meshCooking.js",
               "Editor/EnvironmentCompiler.cs","Editor/LevelCompiler.cs","Runtime~/environment.js",

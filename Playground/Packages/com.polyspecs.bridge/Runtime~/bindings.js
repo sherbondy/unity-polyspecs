@@ -51,7 +51,10 @@ function polyBindings(M,S) {
     const identities=new WeakMap(),resources=Object.create(null),emptyArrays=new Map();
     function identity(o){
         if(o===null||typeof o!=='object')throw Error('Null reference at GetInstanceID');
-        if(!identities.has(o))identities.set(o,++serial);
+        if(!identities.has(o)){
+            identities.set(o,++serial);
+            if(S.transformJobs)S.transformJobs.identity(o,serial);
+        }
         return identities.get(o);
     }
     function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
@@ -93,6 +96,7 @@ function polyBindings(M,S) {
             if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
             const all=doc.types?.$queries&&S.candidates(node,type);
             if(all)result.push(...all);
+            else if(node.speakers&&type==='AudioSource')result.push(...node.speakers);
             else if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
                 for(const script of node.scripts)if(S.matches(script,type))result.push(script);
             }else if(node.effectors2D&&type==='Effector2D'){
@@ -153,6 +157,8 @@ function polyBindings(M,S) {
             case 'IsChildOf':for(let item=n;item;item=map[item.parent])if(item===a?.$node)return 1;return 0;
             case 'GetChild':return component(S.childNodes(n)[a],'Transform');
             case 'Find':return component(S.find(a,n),'Transform');
+            case 'GetPositionAndRotation':S.write(a,w.p);S.write(b,w.q);return;
+            case 'GetLocalPositionAndRotation':S.write(a,n.p);S.write(b,n.q);return;
             case 'SetPositionAndRotation':S.move(n,a);S.turn(n,b);return;
             case 'SetLocalPositionAndRotation':n.p=copy(a);n.q=M.qnorm(b);return;
             case 'Translate':{
@@ -517,6 +523,7 @@ function polyBindings(M,S) {
             if(n.control?.derived===x)n.control.$enabled=x.$enabled;
             else if(n.control===x&&x.derived)x.derived.$enabled=x.$enabled;
             if(n.control&&(n.control===x||n.control.derived===x))S.ui.transition(n.control,true);
+            if(x.sound&&S.sounds)S.sounds.enable(x,S.active(n));
             if(x===n.terrain)S.terrain.show(x);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
@@ -526,10 +533,14 @@ function polyBindings(M,S) {
     }
     function nextItem(x){
         if(x?.$nativeSequence)return +S.reactive.advance(x);
+        if(x?.$next>=0)return +S.run(x.$next,[x]);
         if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration');
         return +(++x.index<x.values.length);
     }
-    function currentItem(x){return x?.$nativeSequence?null:S.at(x.values,x.index)}
+    function currentItem(x){
+        if(x?.$nativeSequence)return null;
+        return x?.$next>=0?copy(x['<>2__current']):S.at(x.values,x.index);
+    }
     function graphicColor(x,value){
         const n=x.$node;
         if(n.ui?.customGraphic){n.ui.ink=copy(value);n.ui.dirty=true;return}
@@ -562,6 +573,12 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(S.requests&&type.startsWith('Networking.'))return S.requests.call(type,name,x,args);
+        if(S.transformJobs){
+            if(type==='Jobs.TransformAccessArray'||name==='Dispose'&&x?.$type==='Jobs.TransformAccessArray')
+                return S.transformJobs.array(name,target,args);
+            if(type==='Jobs.TransformAccess')return S.transformJobs.access(name,target,args);
+        }
         if(type==='ScriptableObject'&&name==='CreateInstance'){
             const aliases=doc.types.$assetNames;
             const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
@@ -1518,6 +1535,9 @@ function polyBindings(M,S) {
             const hits=nodes.filter(o=>active(o)&&o.tag===a).map(o=>component(o,'GameObject'));
             return name==='FindGameObjectsWithTag'?hits:hits[0]||null;
         }
+        if(S.sounds&&(type==='AudioSource'||type==='AudioClip'||type==='AudioListener'||type==='AudioSettings'||
+            type==='Audio.AudioMixerGroup'||type==='Audio.AudioMixer'&&name==='FindMatchingGroups'))
+            return S.sounds.call(type,name,x,args);
         if(type==='Audio.AudioMixer'){
             const found=Object.prototype.hasOwnProperty.call(x.defaults,a);
             if(name==='GetFloat')S.write(b,found?x.values[a]:0);
@@ -1682,6 +1702,11 @@ function polyBindings(M,S) {
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
+                if(generic==='AudioSource'&&S.sounds){
+                    const c=S.sounds.attach(n);
+                    S.sounds.enable(c,S.active(n));
+                    return c;
+                }
                 if(generic==='LODGroup')return S.levels.attach(n);
                 if(generic==='Terrain')return S.terrain.attach(n,{});
                 if(generic==='TerrainCollider')return S.addShape(n,{kind:generic,empty:true});

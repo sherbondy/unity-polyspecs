@@ -11,12 +11,13 @@ export function archive(page,index,kit,parity){
     const entries=releases.map(({version,sdk,arcade,title:name},i)=>{
         index(version+' · '+name,'Downloads','/archive/#'+anchor(version));
         const {score,passed}=parity.releases[version];
+        const focus=Object.values(parity.priorities[version]).map(esc);
         const project=arcade?fileLink(arcade,'Arcade'):'';
         const parts=kit.packages.map(p=>`<a download href="/downloads/${p.name}-${version}.tgz">${p.name.split('.').pop()}</a>`);
         return `<details class="archive-row" id="${anchor(version)}" data-item="${version} ${esc(name)}" data-release="${version}"${i?'':' open'}>
             <summary><strong>${version}</strong><span>${esc(name)}</span>${!i?'<small>Latest</small>':''}${icon('arrow')}</summary>
             <div class="archive-body"><div class="actions">${fileLink(sdk,'SDK')}${project}</div>
-            <p class="upm-links"><a href="/benchmark/?v=${version}">Parity v1 · ${score}%</a> · ${passed.length} of ${parity.total} checks met</p>
+            <p class="upm-links"><a href="/benchmark/?v=${version}">Parity v1 · ${score}%</a> · ${passed.length} of ${parity.total} checks met${focus.length?'<br>Priorities · '+focus.join(' · '):''}</p>
             <p class="upm-links">Unity packages ${parts.join(' · ')}<a href="#${anchor(version)}">Link to this version</a></p>
             ${fingerprint(sdk,'SDK')}${arcade?fingerprint(arcade,'Arcade'):''}
             </div></details>`;

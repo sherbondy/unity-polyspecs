@@ -138,6 +138,7 @@ for(const key of Object.keys(bindings)){
 const modules={
     UnityEngine:'Core','UnityEngine.Animations':'Animation','UnityEngine.Audio':'Audio',
     'UnityEngine.Assertions':'Core','UnityEngine.Events':'Core','UnityEngine.Pool':'Core',
+    'UnityEngine.Jobs':'Core','UnityEngine.Networking':'UnityWebRequest',
     'UnityEngine.SceneManagement':'Core','UnityEngine.ParticleSystemJobs':'ParticleSystem',
     'UnityEngine.SubsystemsImplementation':'Subsystems','UnityEngine.Tilemaps':'Tilemap',
     'UnityEngine.UIElements':'UIElements','UnityEngine.Video':'Video','Unity.Properties':'Properties',

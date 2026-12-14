@@ -878,6 +878,11 @@
           "name": "warningsAsErrors",
           "kind": "Field",
           "signature": "bool warningsAsErrors"
+        },
+        {
+          "name": "webOrigins",
+          "kind": "Field",
+          "signature": "string webOrigins"
         }
       ]
     },

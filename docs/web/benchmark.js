@@ -1,7 +1,8 @@
 const panel=document.querySelector('[data-parity]');
 const find=key=>panel.querySelector(key);
-const {releases,total,version,scope}=JSON.parse(find('[data-results]').textContent);
+const {releases,total,version,scope,priorities}=JSON.parse(find('[data-results]').textContent);
 const selector=find('#benchmark-release'),gaps=find('[data-gaps]');
+const focus=find('[data-priorities]');
 const versions=Object.keys(releases);
 const count=(n,total)=>n.toLocaleString('en-US')+' / '+total.toLocaleString('en-US');
 const percent=(n,total)=>(100*n/total).toFixed(1)+'%';
@@ -19,6 +20,15 @@ function update(key){
     find('[data-delta]').textContent=before?(change?(change>0?'+':'')+change+' points':'Unchanged')+' vs '+before:'First release';
     find('[data-delta]').title='Change in percentage points';
     find('[data-release-link]').href='/archive/#v-'+ver.replaceAll('.','-');
+    focus.replaceChildren();
+    for(const [id,label] of Object.entries(priorities[ver])){
+        const link=document.createElement('a');
+        link.href='#check-'+id;
+        link.textContent=label;
+        if(focus.childElementCount)focus.append(' · ');
+        focus.append(link);
+    }
+    focus.parentElement.hidden=!focus.childElementCount;
     find('[data-name-count]').textContent=count(r.names,scope.names);
     find('[data-site-count]').textContent=count(r.sites,scope.sites);
     find('[data-names]').textContent=percent(r.names,scope.names);
@@ -47,9 +57,20 @@ function update(key){
 }
 function sync(){
     update(new URL(location.href).searchParams.get('v'));
+    const target=document.getElementById(location.hash.slice(1));
+    if(target?.matches('[data-case]')&&!target.hidden)target.closest('details').open=true;
 }
+focus.addEventListener('click',e=>{
+    const link=e.target.closest('a');
+    if(link&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+        const item=document.getElementById(link.hash.slice(1));
+        item.closest('details').open=true;
+        item.focus({preventScroll:true});
+    }
+});
 selector.addEventListener('change',()=>{
     const url=new URL(location.href);
+    if(url.hash.startsWith('#check-'))url.hash='';
     if(selector.value===version)url.searchParams.delete('v');
     else url.searchParams.set('v',selector.value);
     history.pushState(null,'',url);

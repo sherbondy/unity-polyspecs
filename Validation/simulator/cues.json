@@ -1,0 +1,29 @@
+{
+  "label": "cues",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cues",
+  "packageSha256": "f367b878d185907aba3de4effbd1a61c3f6e49256639bb4b8603fc3ad796aede",
+  "scriptSha256": "bdfb9e70d43d9b4678a162dc1221646b7029e203d22d7c2d1a9d225a513ce355",
+  "packageBytes": 393782,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 5,
+  "methods": 24,
+  "diagnostics": [
+    "PS152",
+    "PS196"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 24 methods | NDK",
+    "60 frames | 7 objects",
+    "Cues | 25 source values, 20 playback checks, four original scripts, two silent tracks PASS"
+  ]
+}

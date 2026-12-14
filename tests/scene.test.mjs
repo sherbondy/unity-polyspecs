@@ -28,8 +28,12 @@ test('Prism Relay plays to completion from actual Unity-produced CIL and persist
   assert.ok(game.sockets.every(s=>state.active(s.$node)));
   assert.deepEqual(messages,[['result','6']]);
   assert.equal(storage.get('prism.best'),'6');
-  assert.equal(audio.length,7);
-  assert.equal(audio.at(-1)[1],game.finish);
+  const hits=Array(6).fill(game.hit.track);
+  assert.deepEqual(audio.filter(([, ,play])=>play).map(([,track])=>track),[...hits,game.finish.track]);
+  assert.deepEqual(audio.filter(([, ,play])=>!play).map(([,track])=>track),hits);
+  tick(40);
+  assert.equal(audio.length,14);
+  assert.deepEqual(audio.at(-1).slice(1,3),[game.finish.track,false]);
   const replay=play('prism-relay',storage);replay.tick();
   assert.equal(replay.script('PrismRelay').record,6);
 });

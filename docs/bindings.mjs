@@ -399,7 +399,13 @@ export function bindingPages(page,index){
         const prefix=name.slice(0,name.lastIndexOf('.')+1);
         const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
-        const warning=name==='Unity.Collections.LowLevel.Unsafe'?
+        const warning=name==='UnityEngine.Networking'?
+            'Follow the <a href="/requests/">HTTPS reads guide</a> for approved origins, response limits and a coroutine that handles a failed request.':
+            name==='UnityEngine.Jobs'?
+            'Use the <a href="/compute/#move-a-group-of-transforms">transform job example</a> and check the <a href="/reports/transform-jobs.json">reference poses</a>.':
+            name==='UnityEngine.Audio'?
+            'See <a href="/audio/">source playback and mixer group limits</a>. The clock continues to work in silent builds.':
+            name==='Unity.Collections.LowLevel.Unsafe'?
             'Only the value returned while iterating a <a href="/generation/#choose-storage-by-lifetime">native map</a> is available here. This binding does not expose native pointers.':
             ['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':

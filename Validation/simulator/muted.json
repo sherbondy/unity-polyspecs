@@ -1,0 +1,28 @@
+{
+  "label": "muted",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.muted",
+  "packageSha256": "7eecf11fc5af765f09c9735ef31f495a68490827f3a424191784fb9c89d2663b",
+  "scriptSha256": "9e82688fd62d80404aaeae5318e530f3b7103bace8ba5c218a8df5f3b77bcc48",
+  "packageBytes": 392876,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 5,
+  "methods": 24,
+  "diagnostics": [
+    "PS152"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 24 methods | NDK",
+    "60 frames | 7 objects",
+    "Cues | 25 source values, 20 playback checks, four original scripts, metadata only PASS"
+  ]
+}

@@ -625,7 +625,12 @@ namespace PolySpecs.Editor
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
             if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
+            if(scene?.data["webOrigins"] is JArray origins){
+                js.AppendLine(Source("requests.js"));
+                if(origins.Count>0)js.AppendLine(Source("lensRead.js"));
+            }
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
+            if(scene?.data["transformJobs"]!=null)js.AppendLine(Source("transformJobs.js"));
             if(scene?.data["particleJobs"]!=null)js.AppendLine(Source("particleJobs.js"));
             if(scene?.data["numerics"]!=null)js.AppendLine(Source("mathematics.js"));
             if(scene?.data["rotations"]!=null)js.AppendLine(Source("rotations.js"));
@@ -664,6 +669,7 @@ namespace PolySpecs.Editor
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
+            if(scene?.data["voices"]!=null)js.AppendLine(Source("sounds.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
@@ -817,6 +823,7 @@ namespace PolySpecs.Editor
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
+            opts.webOrigins=Option("-polyWebOrigins","");
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);

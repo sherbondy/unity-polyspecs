@@ -32,11 +32,12 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, 64-bit integers, selected collections, delegates, virtual and interface calls, iterators, pooling and static initialization. Single-precision storage for scalar float slots. Intermediate arithmetic and some library calls can still differ. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
 | [Collections](Compute.md#choose-an-owner) | Partial | Checked element storage and shared views for selected NativeArray, NativeSlice, NativeList and NativeReference calls. Selected [hash tables, queues, fixed lists, UTF-8 strings and sorting](Generation.md#choose-storage-by-lifetime). No unsafe memory access, byte reinterpretation or custom allocators. |
 | [Mathematics](Compute.md#use-the-correct-math-type) | Partial | Selected math functions, vectors, swizzles, matrices, quaternions, rigid and affine transforms, [seeded streams and hashes](Generation.md). Precision and overflow can differ. |
-| [Jobs](Compute.md#schedule-bounded-work) | Partial | Supported single, indexed and particle jobs finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
+| [Jobs](Compute.md#schedule-bounded-work) | Partial | Supported single, indexed, particle and [transform jobs](Compute.md#move-a-group-of-transforms) finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
 | [Rectangular arrays and spans](Compute.md#share-a-buffer) | Partial | Rank 2 through 8, row-major access, bounded copies, array-backed spans, slices and selected string views. Native pointer and stack allocation paths require adaptation. |
 | [Object lifetimes](Objects.md) | Partial | Add concrete project behaviours, follow supported dependencies, send literal messages, clone live serialized fields and remove individual scripts. Repeated components keep distinct references. Native component teardown varies. |
 | Prefab instantiation | Partial | Captured hierarchies and internal references. Selected Resources loads and parent-dependent layout. No Addressables or AssetBundle loader. |
 | [ScriptableObject](Objects.md#create-a-runtime-asset) | Partial | Shared asset references, selected CreateInstance calls, live clones, initializers and serialization callbacks. Managed reference graphs and third-party asset types require separate tests. |
+| [HTTPS reads](Requests.md) | Partial | Explicit HTTPS origins. GET with a string URL, buffer, selected headers, callbacks, timeout and cancellation. Maximum 1 MB per body. No uploads or redirects. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
 
@@ -66,7 +67,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | URP 2D | Partial | Sorting layers, camera-specific buffers, secondary normals, selected shadow casters and four blend styles. Inspect highlights at overlapping lamps, silhouettes, softness, volumetric effects and post-processing. |
 | [Particle effects](Effects.md) | Partial | Shuriken billboards, stretched quads, mesh batches, three-axis spin, bursts, ring buffers, orbital motion, selected sheet modes and swept 3D impacts. Check PS142 and PS173. VFX Graph uses cached planar frames and selected refraction maps. Output events need an adapter. |
 | Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
-| Audio | Partial | Reachable clips downmixed for size. Basic playback and one-shots. Live mode plays on Unity. No mixer graph transfer. |
+| [Audio](Audio.md) | Partial | Up to 32 voices, delays, scheduling, seeks, loops, one-shots and exposed group gain. Mono output up to 24 kHz. No mixer DSP, audible pitch changes or stereo pan. Live playback stays in Unity. |
 
 ## Animation, physics and navigation
 

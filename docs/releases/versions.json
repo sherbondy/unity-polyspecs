@@ -126,9 +126,14 @@
   },
   "0.26.0": {
     "title": "URP renderer features and color passes",
-    "source": "27ddf6c5c452851a646cd083075674fb169365de"
+    "source": "27ddf6c5c452851a646cd083075674fb169365de",
+    "archive": "8f363116428d1539bf8927cbe8cdba98315a6c91"
   },
   "0.27.0": {
-    "title": "UI Toolkit forms, lists and animation"
+    "title": "UI Toolkit forms, lists and animation",
+    "source": "8f363116428d1539bf8927cbe8cdba98315a6c91"
+  },
+  "0.28.0": {
+    "title": "Audio sources, transform jobs and HTTPS reads"
   }
 }

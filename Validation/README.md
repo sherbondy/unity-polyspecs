@@ -111,6 +111,31 @@ The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Len
 
 The [project inventory](survey.json) records lexical matches in 41 [pinned repositories](projects.lock.json). [Scene inventory](scenes.json) records serialized dependencies. These are migration aids. No coverage percentage or full-game claim can be inferred from them. See [compatibility](../Manual/Compatibility.md).
 
+## Reproduce web, audio and transform checks
+
+Use a clean, saved SampleLab scene with the matching SDK tarballs and a **SPECS** simulator. The HTTP test uses public GET requests to `polyspecs.dev`. The audio test uses only digital silence.
+
+1. Follow the [upstream setup](../CONTRIBUTING.md) for the three sources in [cue.lock.json](cue.lock.json). Run `python3 -B tools/cue-lab.py`, then add `--check` to verify the four unmodified components. Run `python3 -B tools/guide-lab.py` for [the published examples](../Manual/Compute.md#move-a-group-of-transforms).
+2. Make folders `Assets/RequestLab`, `Assets/RequestTests` and `Assets/TransformLab` in the private project. Place [RequestTrial.cs](Runtime/RequestTrial.cs) and [its assembly definition](Runtime/PolySpecs.RequestLab.asmdef) in RequestLab. Use [WebChecks.cs](PlayMode/WebChecks.cs) and [the test assembly](PlayMode/PolySpecs.RequestTests.asmdef) in RequestTests and [TransformTrial.cs](Runtime/TransformTrial.cs) in TransformLab.
+3. Run `PolySpecs.Measurements.WebChecks` in Unity Play Mode. It checks callback order, a 404, cancellation and iterator cleanup. In Edit Mode, stage [CueTrace](Interop/CueTrace.js), [RequestTrace](Interop/RequestTrace.js) and [TransformTrace](Interop/TransformTrace.js) in `Inputs`. Evaluate [CueTrials](Editor/CueTrials.cs), [RequestTrials](Editor/RequestTrials.cs), [TransformTrials](Editor/TransformTrials.cs) and [GuideReadTrials](Editor/GuideReadTrials.cs) with the Unity script runner. The request test verifies eight invalid origin settings before it exports.
+4. Run `node tools/service-checks.mjs`. This compares the emitted gameplay with fixed and irregular frame schedules. The local harness supplies deterministic HTTP responses. It checks that the three offline builds omit InternetModule.
+5. Open each generated project in Lens Studio. The `Builds/latest-*.txt` files name the output directories. Run the command below for the request project. Use the matching file, label and final marker for each additional run.
+
+```sh
+node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-request.txt)/Project" requests \
+  "GET, completion order, 404 and abort PASS" "abort PASS" 55000
+```
+
+| Build key | Report label | Required marker |
+| --- | --- | --- |
+| cues | [cues](simulator/cues.json) | `two silent tracks PASS` |
+| muted | [muted](simulator/muted.json) | `metadata only PASS` |
+| request | [requests](simulator/requests.json) | `GET, completion order, 404 and abort PASS` |
+| transform | [transform-jobs](simulator/transform-jobs.json) | `invalid transforms and dependencies PASS` |
+| guide-read | [guide-read](simulator/guide-read.json) | `two shifted transforms, one shot and public icon PASS` |
+
+The transform marker arrives early. Wait for `60 frames |` as the fourth argument. The other trials print their final marker after frame 60. The [audio guide](../Manual/Audio.md) separates source timing from audible playback.
+
 ## Check the project download
 
 Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene. The check allows only PS146 in Ferry Desk, where the measured UXML layout needs visual review. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.

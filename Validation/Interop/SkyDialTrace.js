@@ -92,6 +92,8 @@ polyExtension.beforeTick=(function(){
                 check(game['<Restarts>k__BackingField']===1&&!game.resetHeld&&model.links===0,'single restart');
                 drop(2);break;
             case 19:
+                // A fast simulation can reach reset before the common readiness marker.
+                if(s.time.frameCount<62)return;
                 check(!game.resetHover&&!left.hover&&!right.hover,'hover exit');
                 print('[PolySpecs] Sky Dial | capture, one hand loss, simultaneous pokes, three links and restart PASS');
                 done=true;return;

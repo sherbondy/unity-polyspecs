@@ -6,7 +6,6 @@ import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {scoreboard} from './benchmark.mjs';
 import {archive} from './archive.mjs';
-import {runtimeSource} from '../tools/runtime.mjs';
 import {panelDemo} from './panel.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
@@ -154,7 +153,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast'])li
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+for(const name of ['parity','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
     ...Object.keys(JSON.parse(read('Validation/renderer-cases.json'))).map(name=>{
@@ -282,6 +281,11 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/we
         });
         ctx.onResolve({filter:/^polyspecs:orbit$/},()=>({path:'example',namespace:'sample'}));
         ctx.onLoad({filter:/.*/,namespace:'sample'},()=>{
+            // Mirror the standalone export. The interactive homepage uses local
+            // pointer input and has no Lens Studio or network dependencies.
+            const modules=['math','tracking','codec','forward','geometry','physics','visual','curves',
+                'bindings','spatial','xrGrabs','interaction','cameras','sounds','engine'];
+            const runtimeSource=modules.map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
             const scene=read('Examples/orbit-foundry/scene.json'),methods=read('Examples/orbit-foundry/methods.js');
             return {contents:runtimeSource+'\nconst doc='+scene+';\nconst methods='+methods+';\nexport {polyScene,polyDecode,doc,methods};',loader:'js'};
         });

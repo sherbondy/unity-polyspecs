@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parent.parent
-ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip",),
+ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip", "GroupShift"),
+            "Requests": ("WebRead",), "Audio": ("DockCue",),
             "Generation": ("SeededField",), "UI": ("Signal", "ScreenPick"),
             "Rebinding": ("ControlPicker",), "Playables": ("RoutePreview", "LampPulse"),
             "Navigation": ("WalkToMarker",), "Cameras": ("GameMonitor",),
@@ -22,7 +23,8 @@ def inputs():
     yield "Assets/GuideSamples/GuidePickProbe.cs", (ROOT / "Validation/Runtime/GuidePickProbe.cs").read_bytes()
     yield "Assets/GuideSamples/GuideRebindProbe.cs", (ROOT / "Validation/Runtime/GuideRebindProbe.cs").read_bytes()
     yield "Assets/GuideSamples/GuideChannelProbe.cs", (ROOT / "Validation/Runtime/GuideChannelProbe.cs").read_bytes()
-    for name in ("HarborTrace.js", "GuideChannelTrace.js", "BreakwaterTrace.js", "UpdraftTrace.js", "FieldNotesTrace.js", "GlowbrookTrace.js", "RailTrace.js", "SkyDialTrace.js", "FerryDeskTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
+    yield "Assets/GuideSamples/GuideReadProbe.cs", (ROOT / "Validation/Runtime/GuideReadProbe.cs").read_bytes()
+    for name in ("GuideReadTrace.js", "HarborTrace.js", "GuideChannelTrace.js", "BreakwaterTrace.js", "UpdraftTrace.js", "FieldNotesTrace.js", "GlowbrookTrace.js", "RailTrace.js", "SkyDialTrace.js", "FerryDeskTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
         yield "Inputs/" + name, (ROOT / "Validation/Interop" / name).read_bytes()
     yield "Inputs/seed-reference.json", (ROOT / "Validation/Fixtures/seed/reference.json").read_bytes()
 

@@ -51,6 +51,7 @@ function enumerate(relative=''){
     }
 }
 enumerate();
+assert(!get('/assets/orbit.js').includes('LensStudio:InternetModule'));
 assert(siteBytes<248*1024*1024,'Leave room for the Sites archive headers');
 const search=json('/assets/search.json');
 for(const [title,tag,url] of search){assert(title&&tag&&url);links.push(['/',url])}
@@ -148,6 +149,32 @@ assert(get('/toolkit/index.html').includes('/assets/sky.js'));
 assert(get('/toolkit/index.html').includes('id="play-sky-dial"'));
 assert(get('/forms/index.html').includes('id="play-ferry-desk"'));
 assert(get('/forms/index.html').includes('data-ferry-desk'));
+for(const [slug, guide] of [
+    ['networking','/requests/'],['audio','/audio/'],['jobs','/compute/#move-a-group-of-transforms']
+]){
+    const page=get('/bindings/unityengine-'+slug+'/index.html');
+    assert(page.includes('href="'+guide+'"'),slug);
+    assert(page.includes('data-namespace-doc href="https://docs.unity3d.com/'),slug);
+}
+assert(get('/requests/index.html').includes('href="/api/buildoptions/#webOrigins"'));
+assert(routes.get('/api/buildoptions/').has('webOrigins'));
+for(const [name, expected] of [
+    ['requests','GET, completion order, 404 and abort'],
+    ['cues','20 playback checks, four original scripts, two silent tracks'],
+    ['muted','20 playback checks, four original scripts, metadata only'],
+    ['transform-jobs','invalid transforms and dependencies'],
+    ['guide-read','two shifted transforms, one shot and public icon']
+]){
+    const run=json('/reports/'+name+'.json');
+    assert.equal(run.label,name);
+    assert.equal(run.mode,'Standalone');
+    assert.equal(run.runner,'Lens Studio Simulator');
+    assert(run.signatureVerified&&run.packageBytes>0&&run.packageBytes<=25_000_000,name);
+    assert.equal(run.errors,0,name);
+    assert.equal(run.warningCount,0,name);
+    assert(run.checkpoints.some(line=>line.startsWith('60 frames |')),name);
+    assert(run.checkpoints.some(line=>line.endsWith(expected+' PASS')),name);
+}
 assert(get('/bindings/unityengine-uielements-experimental/index.html').includes('/forms/'));
 assert(get('/bindings/unityengine-uielements/index.html').includes('/forms/'));
 const gallery=get('/ui/index.html');
@@ -730,6 +757,12 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
         assert.equal(score,100*passed.length/report.total);
         assert.equal(new Set(passed).size,passed.length);
         assert(passed.every(key=>known.has(key)));
+        const priorities=Object.entries(report.priorities[v]);
+        assert.equal(priorities.length,Math.min(3,report.total-passed.length));
+        for(const [key,label] of priorities){
+            assert(known.has(key)&&!passed.includes(key)&&label);
+            assert(routes.get('/benchmark/').has('check-'+key));
+        }
         const ref='/benchmark/?v='+v;
         assert(get('/archive/index.html').includes('href="'+ref+'">Parity v1 · '+score+'%</a> · '+passed.length+' of '+report.total+' checks met'));
     }

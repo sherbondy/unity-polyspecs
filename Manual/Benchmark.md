@@ -6,10 +6,12 @@ Track progress toward running Unity games on SPECS with changes limited to input
 
 Each check is worth 2.5 percentage points. **Met** requires evidence for the entire check. **Open** covers partial results, mismatches and missing measurements. A release can add useful features without completing a new check.
 
+**Top priorities** highlights up to three open checks for the selected SDK. They reflect an editorial assessment of impact across engine support, complete games and hardware. The same priority order applies to every release and has no effect on the score.
+
 ## Highest impact work
 
 - **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. The 3D targets include a checkpoint and respawn, a race and a PICO spatial scene. Isolated controller results cover only part of those workflows.
-- **Keep gameplay intact.** Transform jobs, asynchronous asset loading, web requests and audio timing affect shared game systems. Rendering work includes nonlinear effects and Humanoid motion. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
+- **Keep gameplay intact.** Asynchronous Addressables loading, nonlinear effects and Humanoid motion affect shared game systems. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
 - **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
 
 ## What the score measures
@@ -28,6 +30,7 @@ Download the [results for every SDK](https://polyspecs.dev/reports/parity.json) 
 
 ```bash
 python3 -B tools/parity.py --all --open
+python3 -B tools/parity.py --release 0.26.0 --open
 python3 -B tools/parity.py --history
 ```
 

@@ -1,0 +1,277 @@
+// Logical clip time uses the original imported sample rate, independent of
+// mono downsampling or a deliberate silent export. The host receives one
+// independently controlled channel for each active playback.
+function polySounds(M,S,mixers){
+    const {clamp}=M,config=S.doc.voices,active=new Set(),listener={volume:1,pause:false};
+    const clips=config.clips.map((item,id)=>({$asset:true,$type:'AudioClip',...item,id,loadState:2}));
+    const groups=config.groups.map((item,id)=>{
+        const audioMixer=mixers[item.mixer];
+        const group={$asset:true,$type:'Audio.AudioMixerGroup',...item,audioMixer,id};
+        (audioMixer.groups||(audioMixer.groups=[])).push(group);
+        return group;
+    });
+    const maxVoices=32;
+    let now=0,voiceCount=0,warned=false;
+    const defaults={playOnAwake:true,volume:1,mute:false,pitch:1,loop:false,minDistance:1,maxDistance:500,
+        spatialBlend:0,panStereo:0,priority:128,ignoreListenerPause:false,ignoreListenerVolume:false};
+    function attach(n,raw={}){
+        const speakers=n.speakers||(n.speakers=[]);
+        const c=S.attach(n,'AudioSource');
+        speakers.push(c);
+        n.components.AudioSource=speakers[0];
+        c.$enabled=raw.enabled!==false;
+        c.sound={...defaults,clip:S.decode(raw.clip)||null,outputAudioMixerGroup:S.decode(raw.outputAudioMixerGroup)||null,
+            voices:[],main:null,sample:0,playing:false,enabled:false};
+        for(const k of Object.keys(defaults))if(raw[k]!==undefined)c.sound[k]=raw[k];
+        n.sound=speakers[0].sound;
+        return c;
+    }
+    function snapshot(n){
+        return n.speakers.map(c=>{
+            const z=c.sound,raw={enabled:c.$enabled};
+            for(const k of Object.keys(defaults))raw[k]=z[k];
+            if(z.clip)raw.clip={$sound:z.clip.id};
+            if(z.outputAudioMixerGroup)raw.outputAudioMixerGroup={$group:z.outputAudioMixerGroup.id};
+            return raw;
+        });
+    }
+    function pause(z){return listener.pause&&!z.ignoreListenerPause}
+    function sync(c){
+        const z=c.sound;
+        z.playing=z.voices.some(v=>!v.paused);
+        if(!z.voices.length)active.delete(c);
+        else active.add(c);
+    }
+    function end(c,v){
+        const z=c.sound;
+        if(v===z.main){z.main=null;z.sample=0}
+        const i=z.voices.indexOf(v);
+        if(i<0)return;
+        z.voices.splice(i,1);voiceCount--;
+        if(S.adapter.audio&&v.started&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,false,v.gain);
+        sync(c);
+    }
+    function stop(c){
+        const z=c.sound;
+        while(z.voices.length)end(c,z.voices[z.voices.length-1]);
+        z.sample=0;
+    }
+    function enable(c,on){
+        const z=c.sound;
+        on=!!(on&&c.$enabled);
+        if(z.enabled===on)return;
+        z.enabled=on;
+        if(!on)stop(c);
+        else if(z.playOnAwake&&z.clip&&!z.main)play(c,z.clip);
+    }
+    function detach(c){
+        const n=c.$node;
+        stop(c);
+        c.$dead=true;
+        n.speakers.splice(n.speakers.indexOf(c),1);
+        if(n.speakers.length){
+            n.components.AudioSource=n.speakers[0];n.sound=n.speakers[0].sound;
+        }else{
+            delete n.components.AudioSource;delete n.sound;
+        }
+    }
+    function admit(c){
+        if(voiceCount<maxVoices)return true;
+        // Lower numeric priorities win. Within the same priority, retire
+        // the oldest transient sound first. Never grow a native pool forever.
+        let src,candidate;
+        for(const other of active)for(const v of other.sound.voices){
+            if(!src||other.sound.priority>src.sound.priority||
+                other.sound.priority===src.sound.priority&&(v.shot&&!candidate.shot||
+                v.shot===candidate.shot&&v.at<candidate.at)){src=other;candidate=v}
+        }
+        if(!warned){
+            warned=true;
+            S.adapter.log?.('PolySpecs: audio voice limit reached. Reusing lower priority channels.');
+        }
+        if(!src||src.sound.priority<c.sound.priority)return false;
+        end(src,candidate);
+        if(src.sound.temporary&&!src.sound.voices.length)S.dispose(src.$node);
+        return true;
+    }
+    function start(c,v){
+        if(v.started||v.paused||pause(c.sound))return;
+        v.started=true;
+        if(S.adapter.audio&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,true,v.gain);
+    }
+    function play(c,clip,shot=false,gain=1,delay=0){
+        if(!clip||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)||!c.$enabled||!S.active(c.$node))return false;
+        const z=c.sound;
+        if(!shot&&z.main)end(c,z.main);
+        if(!admit(c))return false;
+        const v={clip,shot,gain:Math.max(0,gain),at:now+Math.max(0,delay),wait:Math.max(0,delay),
+            duration:null,started:false,paused:false,position:shot?0:z.sample,revision:0};
+        if(!shot)z.main=v;
+        z.voices.push(v);voiceCount++;
+        if(!v.wait)start(c,v);
+        sync(c);
+        return true;
+    }
+    function point(clip,p,gain){
+        if(!clip)return;
+        const n=S.makeNode({name:'One shot audio',p:M.ar(p)});
+        S.activate(n);
+        const c=attach(n,{playOnAwake:false,spatialBlend:1,volume:clamp(gain??1)});
+        c.sound.temporary=true;
+        enable(c,true);
+        if(!play(c,clip))S.dispose(n);
+    }
+    function tick(dt){
+        if(!listener.pause)now+=dt;
+        for(const c of active){
+            const z=c.sound;
+            if(!S.active(c.$node)||!c.$enabled){stop(c);continue}
+            if(pause(z))continue;
+            for(let i=z.voices.length-1;i>=0;--i){
+                const v=z.voices[i];
+                if(v.paused)continue;
+                if(v.duration!=null&&(v.duration-=dt)<=1e-9){end(c,v);continue}
+                let elapsed=dt;
+                if(v.wait>0){
+                    elapsed-=v.wait;v.wait=Math.max(0,-elapsed);
+                    if(v.wait>1e-9)continue;
+                    elapsed=Math.max(0,elapsed);
+                }
+                start(c,v);
+                const length=v.clip.samples;
+                v.position+=elapsed*v.clip.frequency*z.pitch;
+                if(v.position>=length-1e-7||v.position<0){
+                    if(!v.shot&&z.loop){
+                        v.position=(v.position%length+length)%length;
+                        if(length-v.position<1e-7)v.position=0;
+                    }else{end(c,v);continue}
+                }
+                if(v===z.main)z.sample=Math.trunc(v.position+1e-7);
+            }
+            if(z.temporary&&!z.voices.length)S.dispose(c.$node);
+        }
+    }
+    function level(z){
+        if(z.mute)return 0;
+        let value=z.volume*(z.ignoreListenerVolume?1:listener.volume);
+        const group=z.outputAudioMixerGroup;
+        if(group)for(const param of group.route)value*=Math.pow(10,group.audioMixer.values[param]/20);
+        return value;
+    }
+    function seek(z,value){
+        if(!z.clip||!Number.isFinite(value))return;
+        z.sample=clamp(Math.trunc(value),0,Math.max(0,z.clip.samples-1));
+        if(z.main){z.main.position=z.sample;z.main.revision++}
+    }
+    function call(type,name,x,args){
+        const [a,b,d]=args,k=name.slice(4);
+        if(type==='AudioClip')return typeof x[k]==='boolean'?+x[k]:x[k];
+        if(type==='AudioSettings')return k==='dspTime'?now:config.sampleRate;
+        if(type==='Audio.AudioMixerGroup')return x.audioMixer;
+        if(type==='Audio.AudioMixer')return (x.groups||[]).filter(g=>g.path.includes(a));
+        if(type==='AudioListener'){
+            if(name.startsWith('get_'))return k==='pause'?+listener.pause:listener.volume;
+            listener[k]=k==='pause'?!!a:clamp(a);return;
+        }
+        if(name==='PlayClipAtPoint')return point(a,b,d);
+        const z=x.sound;
+        switch(name){
+            case 'Play':play(x,z.clip,false,1,(a||0)/44100);return;
+            case 'PlayDelayed':play(x,z.clip,false,1,a);return;
+            case 'PlayScheduled':play(x,z.clip,false,1,a-now);return;
+            case 'SetScheduledStartTime':
+                if(z.main&&!z.main.started)z.main.wait=Math.max(0,a-now);
+                return;
+            case 'SetScheduledEndTime':
+                if(z.main)z.main.duration=Math.max(0,a-now);
+                return;
+            case 'PlayOneShot':play(x,a,true,b??1);return;
+            case 'Stop':return stop(x);
+            case 'Pause':case 'UnPause':
+                for(const v of z.voices)v.paused=name==='Pause';
+                sync(x);return;
+            case 'get_isPlaying':return +z.playing;
+            case 'get_timeSamples':return z.sample;
+            case 'set_timeSamples':return seek(z,a);
+            case 'get_time':return z.clip?Math.fround(z.sample/z.clip.frequency):0;
+            case 'set_time':return seek(z,a*(z.clip?.frequency||0));
+            case 'get_resource':return z.clip;
+            case 'set_resource':case 'set_clip':
+                if(a&&a.$type!=='AudioClip')throw S.exception('Only AudioClip resources are available');
+                if(a===z.clip)return;
+                if(z.main)end(x,z.main);
+                z.clip=a;z.sample=0;return;
+            case 'set_panStereo':z.panStereo=clamp(a,-1,1);return;
+            case 'set_priority':z.priority=clamp(Math.trunc(a),0,256);return;
+            case 'set_minDistance':z.minDistance=clamp(a,0,z.maxDistance);return;
+            case 'set_maxDistance':z.maxDistance=Math.max(0,a);z.minDistance=Math.min(z.minDistance,z.maxDistance);return;
+            case 'set_spatialBlend':case 'set_volume':z[k]=clamp(a);return;
+        }
+        if(name.startsWith('get_'))return typeof z[k]==='boolean'?+z[k]:z[k];
+        if(name.startsWith('set_')){z[k]=typeof z[k]==='boolean'?!!a:a;return}
+        throw S.exception('Unsupported AudioSource call '+name);
+    }
+    return {clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick};
+}
+
+// Native components follow the lifetime of each voice. Keep this separate
+// from the host-independent sample clock so silent builds need no tracks.
+function polyLensSounds(entry,node,state,tracks,visible){
+    const manager=state.sounds;
+    const channels=entry.channels||(entry.channels=new Map());
+    for(const [voice,slot] of channels){
+        if(visible&&!slot.source.$dead&&slot.source.sound.voices.includes(voice))continue;
+        slot.audio.stop(false);
+        slot.audio.destroy();
+        channels.delete(voice);
+    }
+    if(!visible)return;
+    for(const source of node.speakers){
+        const sound=source.sound;
+        if(!sound.voices.length)continue;
+        const level=manager.level(sound);
+        for(const voice of sound.voices){
+            const track=tracks[voice.clip.track];
+            if(!voice.started||!track)continue;
+            const paused=voice.paused||manager.pause(sound);
+            let slot=channels.get(voice);
+            if(!slot){
+                if(paused)continue;
+                slot={source,audio:entry.obj.createComponent('Component.AudioComponent')};
+                channels.set(voice,slot);
+            }
+            const a=slot.audio;
+            const volume=Math.max(0,Math.min(1,voice.gain*level));
+            if(slot.volume!==volume)a.volume=slot.volume=volume;
+            const spatial=sound.spatialBlend>=.5;
+            if(slot.spatial!==spatial||spatial&&(slot.min!==sound.minDistance||slot.max!==sound.maxDistance)){
+                const sa=a.spatialAudio;
+                sa.enabled=slot.spatial=spatial;
+                if(spatial){
+                    slot.min=sound.minDistance;slot.max=sound.maxDistance;
+                    sa.positionEffect.enabled=true;
+                    sa.distanceEffect.enabled=true;
+                    sa.distanceEffect.minDistance=Math.max(.01,slot.min)*state.doc.scale;
+                    sa.distanceEffect.maxDistance=Math.max(.01,slot.min,slot.max)*state.doc.scale;
+                }
+            }
+            const loop=!voice.shot&&sound.loop;
+            const restart=slot.loop!==loop;
+            if(restart){
+                if(slot.loop!==undefined)a.stop(false);
+                a.audioTrack=track;
+                a.play(loop?-1:1);
+                slot.loop=loop;slot.paused=false;
+            }
+            if(restart||voice.revision!==slot.revision){
+                const cursor=voice.position/voice.clip.frequency;
+                if(!restart||cursor>0)a.position=cursor;
+                slot.revision=voice.revision;
+            }
+            if(paused!==slot.paused){
+                if(paused)a.pause();else a.resume();
+                slot.paused=paused;
+            }
+        }
+    }
+}

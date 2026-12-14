@@ -17,10 +17,12 @@ try {
   else {
     if(!tools.some(t=>t.name===name)) throw Error('Tool unavailable: '+name);
     const args=JSON.parse(json);
-    // Multi-scene Simulator checks can run past the SDK's one-minute
-    // request timeout. Keep short commands on the regular deadline.
-    const options=name==='RunAndCollectLogsTool'&&Number(args.maxWindowMs)>30000?
-        {timeout:Math.min(660000,Number(args.maxWindowMs)+60000)}:undefined;
+    // Opening a project synchronously imports meshes and compiles shaders.
+    // Allow that call to finish before sending another editor command.
+    const importing=name==='ExecuteEditorCode'&&/\.openProject\s*\(/.test(args.code);
+    const options=importing?{timeout:240000}:
+        name==='RunAndCollectLogsTool'&&Number(args.maxWindowMs)>30000?
+            {timeout:Math.min(660000,Number(args.maxWindowMs)+60000)}:undefined;
     const result=await client.callTool({name,arguments:args},undefined,options);
     for (const part of result.content) {
       if (part.type==='image' && output) await writeFile(output,Buffer.from(part.data,'base64'));

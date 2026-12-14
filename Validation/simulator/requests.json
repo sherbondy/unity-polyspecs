@@ -1,0 +1,26 @@
+{
+  "label": "requests",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.requests",
+  "packageSha256": "df6814dbe138f3f4e55db2a80f6d3d18a0e573baac21f27acffa49df8e25f804",
+  "scriptSha256": "728ef46d41dac16ddd85e73c570d5ab325814a85996d52c2967829fa579f3be0",
+  "packageBytes": 392479,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 14,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 14 methods | NDK",
+    "60 frames | 2 objects",
+    "HTTPS | 22 checks, 346 bytes, GET, completion order, 404 and abort PASS"
+  ]
+}

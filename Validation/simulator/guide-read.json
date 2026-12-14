@@ -1,0 +1,26 @@
+{
+  "label": "guide-read",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.guideread",
+  "packageSha256": "5d956cefafc2258dd9d00a672a746ea9eaa7cb99f0bf5f6257f37ead85f56943",
+  "scriptSha256": "ae5d58a8145e7aaff84c5a77b62178b24a2685811e257c348b1c955cdca58895",
+  "packageBytes": 386352,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 4,
+  "methods": 10,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 1 meshes | 10 methods | NDK",
+    "60 frames | 6 objects",
+    "Guides | two shifted transforms, one shot and public icon PASS"
+  ]
+}

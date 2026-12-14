@@ -45,6 +45,8 @@ Start with a small URP scene. For a spatial game, [add a volume and hand rig](ht
 
 **Compatibility.** PolySpecs is an independent developer preview. Standalone builds include a subset of Unity APIs and omit the Unity player and CLR. Check [your project's API usage](https://polyspecs.dev/usage/), look up the [supported features](https://polyspecs.dev/support/) and compare a full interaction in Unity and the simulator. [Validation results](https://polyspecs.dev/validation/) distinguish automated checks from [device tests](https://polyspecs.dev/validation/device/).
 
+For a game that loads remote data, [enable HTTPS reads](Manual/Requests.md) for its public endpoints. You can [test clip timing](Manual/Audio.md) with audio disabled and [schedule transform updates](Manual/Compute.md#move-a-group-of-transforms) in C#.
+
 ## Develop PolySpecs
 
 [Build and test the bridge](CONTRIBUTING.md) · [Reproduce the checks](Validation/README.md) · [Development security](SECURITY.md) · [Release archive](https://polyspecs.dev/archive/)

@@ -22,7 +22,7 @@ Resize a feed and look at the outermost pixel. Then put a colored cube partway t
 
 With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Rebuild after changing these dependencies.
 
-The baker looks ahead for delayed emissions, discards empty lead-in frames from the texture atlas and records the wait separately. Effects that sample the sorting layer can include a second texture for distortion. Check the color, timing and background as you move the camera. Re-bake older projects before exporting with 0.5.
+The baker looks ahead for delayed emissions, discards empty lead-in frames from the texture atlas and records the wait separately. Effects that sample the sorting layer can include a second texture for distortion. Check the color, timing and background as you move the camera. Repeat the bake after editing an effect or its source textures.
 
 PS154 means the exported effect lacks usable frames. Check that it emits visible particles in the preview. PS155 marks planar playback. View-dependent effects, graph feedback and output events can differ. Keep essential game state independent of emitted particles. PS156 flags output event handlers that still need Unity or an adapter.
 

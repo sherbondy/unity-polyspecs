@@ -1,8 +1,8 @@
 # Current release
 
-PolySpecs 0.27.0 includes the Unity bridge, XR integration and 18 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.28.0 includes the Unity bridge, XR integration and 18 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Parity benchmark v1](Benchmark.md) **62.5%** · 25 of 40 checks met, up 2.5 percentage points with the UI Toolkit forms test. Next priorities include transform jobs, audio and complete 3D game loops.
+[Parity benchmark v1](Benchmark.md) **70%** · 28 of 40 checks met, up 7.5 percentage points with transform jobs, audio timing and HTTPS reads. Next priorities include asset loading, complete 3D games and sustained device tests.
 
 ## Choose a download
 
@@ -12,9 +12,9 @@ PolySpecs 0.27.0 includes the Unity bridge, XR integration and 18 editable sampl
 
 ## Explore this release
 
-[Play Ferry Desk](Forms.md#play-ferry-desk) to enter names and seat counts, page through a ListView and switch between two USS themes. Explore the [Unity UI Toolkit bindings](https://polyspecs.dev/bindings/unityengine-uielements/) for the available fields and callbacks.
-
-[Try Harbor Grade](RendererFeatures.md#try-harbor-grade) to change the colors of a camera texture with a URP renderer feature. [Compare 24 sampled colors](RendererFeatures.md#compare-the-colors) from Unity and Lens Studio, then animate the effect from C#.
+- [Read public data over HTTPS](Requests.md) with a coroutine. Set the allowed origins and inspect error handling, timeout and cancellation.
+- [Schedule transform jobs](Compute.md#move-a-group-of-transforms) with local and world poses. Test missing entries and keep callbacks independent of worker order.
+- [Play overlapping effects](Audio.md), route volume through mixer groups and keep clip timing when the audio payload is omitted.
 
 Use the [Unity binding directory](https://polyspecs.dev/bindings/) to find a type by namespace. Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

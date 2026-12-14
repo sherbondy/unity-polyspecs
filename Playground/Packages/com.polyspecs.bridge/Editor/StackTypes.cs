@@ -55,7 +55,7 @@ namespace PolySpecs.Editor
             foreach(var c in body.ExceptionHandlingClauses)
                 if(c.Flags==ExceptionHandlingClauseOptions.Clause)
                     work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>{NumberKind.Other}));
-                else if(c.Flags==ExceptionHandlingClauseOptions.Finally)
+                else if(c.Flags==ExceptionHandlingClauseOptions.Finally||c.Flags==ExceptionHandlingClauseOptions.Fault)
                     work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>()));
             while(work.Count>0)
             {

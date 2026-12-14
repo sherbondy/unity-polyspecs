@@ -2,6 +2,12 @@
 
 PolySpecs is an experimental local developer tool. Treat a Unity project, Editor script, Lens extension, generated method table and native binary as executable code. Inspect new sources before opening them. Run untrusted project surveys in isolation. The upstream survey reads sparse files. A separate explicit step stages reviewed behaviours into a disposable Unity project.
 
+## Standalone web requests
+
+Network reads through [UnityWebRequest](https://polyspecs.dev/requests/) require an explicit list of HTTPS origins. All scripts in a build share that list. Treat URLs, paths, query strings and request headers as visible to the receiving service. Use public read-only data, keep credentials out of the package and avoid sending device or tracking data.
+
+The list controls PolySpecs web requests. Custom Lens scripts and third-party integrations can call platform APIs independently. Review them and the final Lens permissions before sharing the project.
+
 ## Pairing data
 
 - Keep live hosts, generated Lens projects, reports, logs, signing keys and Lens Studio automation configuration in private storage. A host embeds the connection endpoint and a credential. Builds are ignored by default. Never publish a host as a sample Lens.

@@ -26,6 +26,7 @@ TESTS = {}
 
 def package(row):
     return (row.get('signatureVerified') is True and
+            type(row.get('packageBytes')) is int and
             0 < row.get('packageBytes', 0) <= 25_000_000)
 
 
@@ -36,6 +37,10 @@ def preview(label, *markers):
                 row.get('label') == label and row.get('mode') == 'Standalone' and
                 row.get('warningCount') == 0 and row.get('errors') == 0 and
                 re.fullmatch('[a-f0-9]{64}', row.get('packageSha256', '')) and
+                re.fullmatch('[a-f0-9]{64}', row.get('scriptSha256', '')) and
+                any('ready |' in line for line in trace) and
+                any(line.startswith('60 frames |') for line in trace) and
+                not any(re.search('FAIL|FAULT|Exception', line) for line in trace) and
                 all(any(text in line and line.endswith('PASS') for line in trace)
                     for text in markers))
     return 'simulator/' + label, check
@@ -108,7 +113,8 @@ case('lifecycle', 'Create, copy and destroy components and assets. Match 211 Uni
      preview('spawn', '211 Unity script and asset lifecycle values'), preview('factory', 'repeated script references'))
 case('jobs', 'Match indexed, particle and transform jobs, including removed transforms.',
      preview('jobs', 'dependency and particle batches'), preview('transform-jobs', 'invalid transforms and dependencies'))
-case('requests', 'Complete, cancel and handle errors in a UnityWebRequest GET inside a Lens.')
+case('requests', 'Complete, cancel and handle errors in a UnityWebRequest GET inside a Lens.',
+     preview('requests', 'GET, completion order, 404 and abort'))
 case('assets', 'Load, share and release a local Addressables prefab and its texture dependency.')
 
 area = 'Rendering'
@@ -210,6 +216,33 @@ case('wifi', 'Finish a round and reconnect to the Editor directly over local Wi-
 case('sustained', 'Sustain 30 fps at the 95th percentile for 10 minutes each in a 2D and 3D game on SPECS.')
 
 
+# Editorial guidance, independent of the score. Prefer one broad engine need,
+# one full project and one hardware or input need. Backfill from any group if
+# fewer than three groups have open checks.
+PRIORITIES = [
+    {'controllers': 'Controller scripts', 'lifecycle': 'Object lifecycle', 'motion': 'Animator and skinning',
+     'physics': 'Rigid bodies', 'sprites': '2D lighting', 'materials': 'Lit materials',
+     'cameras': 'Camera stacks', 'urp': 'URP passes', 'assets': 'Addressables',
+     'humanoid': 'Humanoid motion', 'post': 'Post-processing', 'audio': 'Audio timing',
+     'box': '2D physics', 'navigation': 'Navigation', 'timeline': 'Timeline', 'particles': 'Particles',
+     'jobs': 'Jobs', 'requests': 'HTTPS reads', 'terrain': 'Terrain edits', 'cloth': 'Cloth'},
+    {'arcade': 'Arcade builds', 'farm': 'Happy Harvest', 'gem': 'Gem Hunter Match',
+     'platformer': '3D Game Kit', 'spatial': 'PICO spatial scene', 'race': 'Boat Attack'},
+    {'poses': 'Hand tracking', 'grab': 'XRI grab', 'poke': 'Poke and keyboard',
+     'touch': 'Two-hand touch', 'actions': 'Input actions', 'live': 'Live editing',
+     'wss': 'Remote play', 'controls': 'XRI controls', 'forms': 'UI Toolkit forms',
+     'movement': 'Locomotion', 'sustained': 'On-device frame times', 'wifi': 'Local Wi-Fi',
+     'anchors': 'Persistent anchors', 'ime': 'Text composition'},
+]
+
+
+def priorities(passed):
+    remaining = [[(k, label) for k, label in group.items() if k not in passed] for group in PRIORITIES]
+    choices = [group[0] for group in remaining if group]
+    choices += [item for group in remaining for item in group[1:]]
+    return dict(choices[:3])
+
+
 def evaluate(reports):
     passed = []
     for key, requirements in TESTS.items():
@@ -304,7 +337,14 @@ def calculate(historical=False):
     existing = saved.get('releases', {})
     if len(TESTS) != 40 or len(GROUPS) != 8 or any(len(group) != 5 for group in GROUPS.values()):
         raise ValueError('Changing the denominator needs a separate benchmark version')
-    if saved and (saved['groups'] != GROUPS or saved['scope'] != scope):
+    if sorted(k for g in PRIORITIES for k in g) != sorted(TESTS):
+        raise ValueError('Each priority must name exactly one check')
+    # Adding evidence to an open goal is expected. Changing a goal, its
+    # order, or the comparison corpus requires a separately versioned series.
+    def criteria(groups):
+        return [(area, [(c['id'], c['name']) for c in cases]) for area, cases in groups.items()]
+
+    if saved and (criteria(saved['groups']) != criteria(GROUPS) or saved['scope'] != scope):
         raise ValueError('Keep v1 criteria and inputs fixed')
     results = {}
     for v, meta in releases.items():
@@ -328,22 +368,30 @@ def calculate(historical=False):
         row = dict(score=100 * len(passed) / len(TESTS), passed=passed, **metric(rows, raw))
         if source:
             row['source'] = source
+            if v in existing and {**existing[v], 'source': source} != row:
+                raise ValueError('Archived parity results changed for ' + v)
         results[v] = row
-    return dict(benchmark='v1', version=version, total=len(TESTS), scope=scope, groups=GROUPS, releases=results)
+    focus = {v: priorities(r['passed']) for v, r in results.items()}
+    return dict(benchmark='v1', version=version, total=len(TESTS), scope=scope, groups=GROUPS,
+                releases=results, priorities=focus)
 
 
 def summary(data, version):
     item, scope = data['releases'][version], data['scope']
+    focus = ', '.join(data['priorities'][version].values())
     return (f"{version}   {item['score']:5.1f}%   {len(item['passed']):2}/{data['total']} cases   "
-            f"{item['names']}/{scope['names']} names   {item['sites']}/{scope['sites']} uses")
+            f"{item['names']}/{scope['names']} names   {item['sites']}/{scope['sites']} uses"
+            + ('   Priorities · ' + focus if focus else ''))
 
 
 def main():
     arg = ArgumentParser(description=__doc__)
     arg.add_argument('--write', action='store_true', help='Save measured results to Validation/parity.json')
     arg.add_argument('--history', action='store_true', help='Recompute historical cases from a full Git clone')
-    arg.add_argument('--all', action='store_true', help='Print each SDK release')
-    arg.add_argument('--open', action='store_true', help='Print the cases that still need evidence')
+    view = arg.add_mutually_exclusive_group()
+    view.add_argument('--all', action='store_true', help='Print each SDK release')
+    view.add_argument('--release', help='Show one SDK, for example 0.26.0')
+    arg.add_argument('--open', action='store_true', help='List open cases for the selected or latest SDK')
     args = arg.parse_args()
     data = calculate(args.history)
     encoded = write_table(data)
@@ -351,7 +399,9 @@ def main():
         RESULT.write_text(encoded, encoding='utf-8')
     elif not RESULT.is_file() or RESULT.read_text(encoding='utf-8') != encoded:
         raise SystemExit('Benchmark needs review. Run python3 -B tools/parity.py --write and inspect the delta.')
-    version = data['version']
+    version = args.release or data['version']
+    if version not in data['releases']:
+        arg.error('No recorded results for ' + version)
     for v in data['releases'] if args.all else [version]:
         print(summary(data, v))
     if args.open:
