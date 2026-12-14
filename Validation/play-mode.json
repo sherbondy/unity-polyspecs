@@ -115,6 +115,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.PocketRailChecks.SwitchLinesAndDeliverFiveParcels",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.PointerDeckChecks.GeometryRoundTripAndFilteredRaycasts",
       "result": "Passed"
     },

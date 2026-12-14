@@ -1,0 +1,26 @@
+{
+  "label": "clips",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.clips",
+  "packageSha256": "7aa97c9c0b4eb951d9488157681d7d4edfcdb00b7a925fac7279f7cf9597a457",
+  "scriptSha256": "ff4ff0336245f08a32b174658195b10e6bb87c85e9bd98025632a2debc5bae64",
+  "packageBytes": 386459,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 4 methods | NDK",
+    "Clips | 192 transforms, peak 9.999999994736442e-8 PASS",
+    "60 frames | 3 objects"
+  ]
+}

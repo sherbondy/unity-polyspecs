@@ -70,14 +70,23 @@ function polyMath() {
         const k=Math.sin(d*rad/2),a=unit(axis);
         return q(a.x*k,a.y*k,a.z*k,Math.cos(d*rad/2));
     }
+    function canonicalRotation(r){
+        // A matrix with non-positive trace is converted using its largest
+        // diagonal. Choose the same sign for subsequent component reads.
+        const a=Math.abs(r.x),b=Math.abs(r.y),c=Math.abs(r.z);
+        const major=a>=b&&a>=c?r.x:b>=c?r.y:r.z;
+        if((Math.abs(r.w)>.5?r.w:major)<0)return q(-r.x,-r.y,-r.z,-r.w);
+        return r;
+    }
     function fromTo(from,to){
         const start=unit(from),end=unit(to),d=dot(start,end);
         if(d<-.999999){
-            const axis=cross(start,Math.abs(start.y)<.95?v(0,1):v(1));
-            return axisAngle(180,axis);
+            const axis=Math.abs(start.x)>Math.abs(start.y)?v(0,1):v(1);
+            const p=unit(sub(axis,scale(start,dot(start,axis))));
+            return canonicalRotation(q(p.x,p.y,p.z,0));
         }
         const c=cross(start,end);
-        return qnorm(q(c.x,c.y,c.z,1+d));
+        return canonicalRotation(qnorm(q(c.x,c.y,c.z,1+d)));
     }
     function euler(a,y,z) {
         const p=typeof a==='number'?v(a,y,z):a;
@@ -92,26 +101,44 @@ function polyMath() {
     function look(fwd,up=v(0,1,0)) {
         const f=unit(fwd);
         if(!len(f))return q();
+        if(len(cross(f,up))<1e-6)return fromTo(v(0,0,1),f);
         const a=euler(-Math.asin(clamp(f.y,-1,1))*deg,Math.atan2(f.x,f.z)*deg,0);
         const u=rotate(inv(a),up);
-        return product(a,axisAngle(Math.atan2(-u.x,u.y)*deg,v(0,0,1)));
+        return canonicalRotation(product(a,axisAngle(Math.atan2(-u.x,u.y)*deg,v(0,0,1))));
     }
-    function slerp(a,b,t,linear) {
+    function slerp(a,b,t,linear,unclamped=false) {
         const d=dot(a,b)+a.w*b.w,sign=d<0?-1:1;
         // Unity uses a normalized linear blend for nearly parallel quaternions.
         linear=linear||Math.abs(d)>.95;
         const theta=Math.acos(clamp(Math.abs(d))),k=Math.sin(theta);
-        t=clamp(t);
+        if(!unclamped)t=clamp(t);
         const u=linear||k<1e-6?1-t:Math.sin((1-t)*theta)/k;
         const w=sign*(linear||k<1e-6?t:Math.sin(t*theta)/k);
         return qnorm(q(a.x*u+b.x*w,a.y*u+b.y*w,a.z*u+b.z*w,a.w*u+b.w*w));
     }
+    const qBits=new Float32Array(1),qInt=new Int32Array(qBits.buffer);
+    function floatHash(f){
+        if(!f)return 0;
+        qBits[0]=f;return qInt[0];
+    }
     function quat(name,x,args) {
         const [a,b,t]=args;
-        const dist=()=>2*deg*Math.acos(clamp(Math.abs(dot(a,b)+a.w*b.w)));
+        const dist=()=>{
+            const cos=Math.abs(dot(a,b)+a.w*b.w);
+            return cos>.999999?0:2*deg*Math.acos(clamp(cos));
+        };
         switch(name) {
             case 'get_identity':return q();
             case 'get_eulerAngles':return angles(x);
+            case 'get_normalized':return qnorm(x);
+            case 'Dot':return dot(a,b)+a.w*b.w;
+            case 'Set':return q(...args);
+            case 'set_eulerAngles':return euler(a);
+            case 'SetFromToRotation':return fromTo(a,b);
+            case 'SetLookRotation':return look(...args);
+            case 'Equals':return +(a!=null&&x.x===a.x&&x.y===a.y&&x.z===a.z&&x.w===a.w);
+            case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(floatHash(x.z)>>2)^(floatHash(x.w)>>1);
+            case 'LerpUnclamped':case 'SlerpUnclamped':return slerp(a,b,t,name==='LerpUnclamped',true);
             case 'Euler':return euler(...args);
             case 'LookRotation':return look(...args);
             case 'FromToRotation':return fromTo(a,b);
@@ -120,7 +147,10 @@ function polyMath() {
             case 'Normalize':return qnorm(a||x);
             case 'Lerp':case 'Slerp':return slerp(a,b,t,name==='Lerp');
             case 'Angle':return dist();
-            case 'RotateTowards':return slerp(a,b,t/Math.max(dist(),1e-6));
+            case 'RotateTowards':{
+                const angle=dist();
+                return angle===0?copy(b):slerp(a,b,Math.min(1,t/angle),false,true);
+            }
             case 'op_Multiply':return b.w===undefined?rotate(a,b):product(a,b);
             case 'op_Equality':return +(dot(a,b)+a.w*b.w>0.999999);
             case 'op_Inequality':return +(dot(a,b)+a.w*b.w<=0.999999);
@@ -173,15 +203,41 @@ function polyMath() {
             default:throw Error(type+'.'+name);
         }
     }
-    function tint(name,args) {
+    const gammaToLinear=x=>x<=.04045?x/12.92:x<1?Math.pow((x+.055)/1.055,2.4):Math.pow(x,2.2);
+    const linearToGamma=x=>x<=0?0:x<=.0031308?12.92*x:x<1?1.055*Math.pow(x,1/2.4)-.055:Math.pow(x,1/2.2);
+    function rgbToHsv(c){
+        const {r,g,b}=c,hi=Math.max(r,g,b),delta=hi-Math.min(r,g,b);
+        if(!delta||!hi)return [0,0,hi];
+        let h=(hi===r?(g-b)/delta:hi===g?2+(b-r)/delta:4+(r-g)/delta)/6;
+        if(h<0)h++;
+        return [h,delta/hi,hi];
+    }
+    function tint(name,args,x) {
         const [a,b,t]=args;
         const constants={red:[1,0,0],green:[0,1,0],blue:[0,0,1],white:[1,1,1],black:[0,0,0],yellow:[1,0.9215686,0.0156863],magenta:[1,0,1],cyan:[0,1,1],gray:[.5,.5,.5],grey:[.5,.5,.5],clear:[0,0,0,0]};
+        if(name==='get_grayscale')return x.r*.299+x.g*.587+x.b*.114;
+        if(name==='get_maxColorComponent')return Math.max(x.r,x.g,x.b);
+        if(name==='get_gamma'||name==='get_linear'){
+            const f=name==='get_gamma'?linearToGamma:gammaToLinear;
+            return color(f(x.r),f(x.g),f(x.b),x.a);
+        }
         if(name.startsWith('get_'))return color(...constants[name.slice(4)]);
+        if(name==='op_Implicit')return a.r===undefined?color(a.x,a.y,a.z,a.w):q(a.r,a.g,a.b,a.a);
         if(name==='HSVToRGB'){
-            const ch=n=>t-t*b*clamp(Math.min((n+a*6)%6,4-(n+a*6)%6));
+            if(!b)return color(t,t,t);
+            const h=a*6;
+            if(!t||h< -1||h>=7)return color(0,0,0);
+            const ch=n=>{
+                const f=(n+h+6)%6;
+                const value=t*(1-b*clamp(Math.min(f,4-f)));
+                return args.length>3&&!args[3]?clamp(value):value;
+            };
             return color(ch(5),ch(3),ch(1));
         }
-        if(name==='op_Equality'||name==='op_Inequality')return +(ar(a).every((k,i)=>Math.abs(k-ar(b)[i])<1e-5)===(name==='op_Equality'));
+        if(name==='op_Equality'||name==='op_Inequality'){
+            const d=(a.r-b.r)**2+(a.g-b.g)**2+(a.b-b.b)**2+(a.a-b.a)**2;
+            return +((d<1e-10)===(name==='op_Equality'));
+        }
         return color(...['r','g','b','a'].map(k=>{
             const u=typeof a==='number'?a:a[k],w=typeof b==='number'?b:b[k];
             if(name==='op_Multiply')return u*w;
@@ -194,6 +250,16 @@ function polyMath() {
     function scalar(name,args) {
         const [a,b,t]=args;
         switch(name) {
+            case 'GammaToLinearSpace':return gammaToLinear(a);
+            case 'LinearToGammaSpace':return linearToGamma(a);
+            case 'Gamma':return Math.abs(a)>b?a:Math.sign(a)*Math.pow(Math.abs(a)/b,t)*b;
+            case 'IsPowerOfTwo':return +((a&(a-1))===0);
+            case 'NextPowerOfTwo':case 'ClosestPowerOfTwo':{
+                const p=((a>>>0)>0x80000000||!a)?0:1<<(32-Math.clz32(a-1));
+                if(name==='NextPowerOfTwo')return p;
+                const lo=p>>1;
+                return ((a-lo)|0)<((p-a)|0)?lo:p;
+            }
             case 'Ceiling':case 'CeilToInt':return Math.ceil(a);
             case 'FloorToInt':return Math.floor(a);
             case 'RoundToInt':case 'Round':return round(a);
@@ -216,5 +282,5 @@ function polyMath() {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {rad,deg,axes,round,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,scalar};
+    return {rad,deg,axes,round,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
 }

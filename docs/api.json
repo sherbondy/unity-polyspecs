@@ -3444,6 +3444,156 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "PocketRail",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "TakeMoon",
+          "kind": "Method",
+          "signature": "void TakeMoon()"
+        },
+        {
+          "name": "TakeSun",
+          "kind": "Method",
+          "signature": "void TakeSun()"
+        },
+        {
+          "name": "blend",
+          "kind": "Field",
+          "signature": "float blend"
+        },
+        {
+          "name": "bursts",
+          "kind": "Field",
+          "signature": "Transform[] bursts"
+        },
+        {
+          "name": "cargo",
+          "kind": "Field",
+          "signature": "Transform[] cargo"
+        },
+        {
+          "name": "delivered",
+          "kind": "Field",
+          "signature": "int delivered"
+        },
+        {
+          "name": "high",
+          "kind": "Field",
+          "signature": "bool high"
+        },
+        {
+          "name": "lantern",
+          "kind": "Field",
+          "signature": "Transform lantern"
+        },
+        {
+          "name": "loops",
+          "kind": "Field",
+          "signature": "int loops"
+        },
+        {
+          "name": "moon",
+          "kind": "Field",
+          "signature": "Button moon"
+        },
+        {
+          "name": "moonLight",
+          "kind": "Field",
+          "signature": "GameObject moonLight"
+        },
+        {
+          "name": "moonLine",
+          "kind": "Field",
+          "signature": "AnimationClip moonLine"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "float progress"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "Text prompt"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "Button reset"
+        },
+        {
+          "name": "resetLabel",
+          "kind": "Field",
+          "signature": "Text resetLabel"
+        },
+        {
+          "name": "running",
+          "kind": "Field",
+          "signature": "bool running"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "Text score"
+        },
+        {
+          "name": "seconds",
+          "kind": "Field",
+          "signature": "float seconds"
+        },
+        {
+          "name": "stops",
+          "kind": "Field",
+          "signature": "float[] stops"
+        },
+        {
+          "name": "sun",
+          "kind": "Field",
+          "signature": "Button sun"
+        },
+        {
+          "name": "sunLight",
+          "kind": "Field",
+          "signature": "GameObject sunLight"
+        },
+        {
+          "name": "sunLine",
+          "kind": "Field",
+          "signature": "AnimationClip sunLine"
+        },
+        {
+          "name": "train",
+          "kind": "Field",
+          "signature": "Animator train"
+        },
+        {
+          "name": "upper",
+          "kind": "Field",
+          "signature": "bool[] upper"
+        },
+        {
+          "name": "wheels",
+          "kind": "Field",
+          "signature": "Transform[] wheels"
+        },
+        {
+          "name": "won",
+          "kind": "Field",
+          "signature": "bool won"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "PortCargo",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -4243,6 +4393,11 @@
           "name": "Prism",
           "kind": "Method",
           "signature": "static string Prism()"
+        },
+        {
+          "name": "Rail",
+          "kind": "Method",
+          "signature": "static string Rail()"
         },
         {
           "name": "Rally",

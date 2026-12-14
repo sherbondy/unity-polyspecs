@@ -83,6 +83,9 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/playables/index.html').includes('data-rail'));
+assert(get('/playables/index.html').includes('/assets/rail.js'));
+assert(get('/playables/index.html').includes('id="drive-pocket-rail"'));
 assert(get('/toolkit/index.html').includes('data-sky'));
 assert(get('/toolkit/index.html').includes('/assets/sky.js'));
 assert(get('/toolkit/index.html').includes('id="play-sky-dial"'));
@@ -244,6 +247,13 @@ for(const [name,marker] of [
     ['factory','Required Box2D body, disabled receiver and repeated script references PASS'],
     ['workshop','12 scripts removed | 4116 indices | 8400 scalars'],
     ['touches','3980 Unity values PASS'],['touchlab','marker reuse and canvas timeout PASS'],
+    ['graph','1781 clock and callback comparisons PASS'],['clocks','210 lifecycle checks PASS'],
+    ['clips','192 transforms, peak'],['overrides','overrides, 24 positions and runtime component PASS'],
+    ['machine','461 state, blend and pose checks PASS'],['director','402 timeline observations PASS'],
+    ['layers','320 masked values, 18 marker and track checks PASS'],['tracks','1968 values, peak'],
+    ['mix','1040 mixer values, clip advanced PASS'],['lever','hover, pinch, scrub, signal, release and tracking loss PASS'],
+    ['pose','215 type and rotation checks, peak'],['palette','157 colors, 1102 checks, peak'],
+    ['rail-play','pinch, poke, five parcels, win and reset PASS'],['kit-rail','pinch, poke, five parcels, win and reset PASS'],
     ['sky-trace','three links and restart PASS'],['kit-sky','three links and restart PASS'],
     ['views','630 binding comparisons PASS'],['paint','120 bars, 4 shapes, 6 paints, 150 frames PASS'],
     ['paint','four projected corners in view PASS'],
@@ -436,6 +446,11 @@ for(const {nodes,id} of tree){
     }
 }
 assert.equal(published.size,Object.keys(bindings).length);
+const palette=get('bindings/unityengine/index.html');
+assert.equal([...palette.matchAll(/ data-swatch="/g)].length,157);
+assert.equal([...palette.matchAll(/ data-swatch="(#[A-F0-9]{6}(?:[A-F0-9]{2})?)" [^>]*>.*?data-copy="\1"/g)].length,157);
+assert(get('bindings/unityengine-playables/index.html').includes('Build a graph'));
+assert(get('bindings/unityengine-timeline/index.html').includes('Signals and markers'));
 assert.equal(new Set(namespaces.map(n=>n.path)).size,namespaces.length);
 const urls=new Set(search.map(row=>row[2]));
 const undocumented=new Set(['XR.Hands.Analytics.XRHandAnalyticsData','XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility\x601']);
@@ -470,6 +485,11 @@ for(const [type,name,end] of [
     ['Unity.Jobs.JobHandle','Complete','/Unity.Jobs.JobHandle.Complete.html'],
     ['MonoBehaviour','OnParticleUpdateJobScheduled','/MonoBehaviour.OnParticleUpdateJobScheduled.html'],
     ['Unity.Mathematics.math','mul','/Unity.Mathematics.math.mul.html'],
+    ['Playables.PlayableGraph',undefined,'/Playables.PlayableGraph.html'],
+    ['Playables.PlayableHandle',undefined,'/Playables.Playable.html'],
+    ['Playables.PlayableOutputHandle',undefined,'/Playables.PlayableOutput.html'],
+    ['Color','aliceBlue','/Color-aliceBlue.html'],
+    ['Timeline.TimelineAsset',undefined,'/UnityEngine.Timeline.TimelineAsset.html'],
     ['Transform','position','/Transform-position.html'],['Object','Instantiate','/Object.Instantiate.html'],
     ['SceneManagement.SceneManager','LoadScene','/SceneManagement.SceneManager.LoadScene.html'],
     ['ParticleSystem+MainModule','duration','/ParticleSystem.MainModule-duration.html'],
@@ -526,7 +546,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

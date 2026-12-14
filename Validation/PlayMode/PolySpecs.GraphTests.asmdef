@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.GraphTests",
+  "references": ["PolySpecs.GraphLab"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

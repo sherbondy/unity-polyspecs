@@ -4,7 +4,7 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record twelve signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record thirteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
 [Unity Play Mode](play-mode.json) ran 56 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
@@ -20,6 +20,12 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
 | [Runtime dependencies](simulator/factory.json) | A body required by a script falls through a gate with one enter and exit and no Update on the disabled receiver | Box2D included without a Rigidbody2D token in the compiled program |
 | [PICO generator](simulator/workshop.json) | 12 surviving renderers, 4,116 matching indices and 8,400 geometry values within 0.0001 | Unmodified MeshGenerator in a private test scene. Excludes the PICO inspector, save function and complete app |
+| [Pocket Rail](simulator/rail-play.json) | Pinch, poke, five deliveries, win and restart. [Play Mode pose reference](Fixtures/rail/reference.json) includes 334 sampled positions and weights. Maximum error 0.595 mm or less | Unity, nine portable rates, Lens Studio and [package install](simulator/kit-rail.json) |
+| [Graph](simulator/graph.json) and [clock](simulator/clocks.json) | 1,781 graph comparisons and 210 timing and lifecycle checks | Manual and automatic playback |
+| [Clips](simulator/clips.json), [overrides](simulator/overrides.json), [controller](simulator/machine.json) | Pose and layer mixing, clip replacement, state and transition queries | Unity and exported C# |
+| [Director](simulator/director.json) and [layers](simulator/layers.json) | 402 playback observations and 320 masked values, plus track and marker comparisons | Generic animation, controls and signal tests |
+| [Mixers](simulator/mix.json), [tracks](simulator/tracks.json), [XRI](simulator/lever.json) | 1,040 mixer values, 1,968 Timeline values, lever release and cancellation | Isolated scenes using 22 original components |
+| [Pose](simulator/pose.json) and [Color](simulator/palette.json) | 215 type and rotation checks, 1,102 checks including all 157 named colors | Unity values and standalone replay |
 | [Sky Dial](simulator/sky-trace.json) | Two independent captures, crossing rays, single-hand interruption, direct pokes, three links and Reset | Play Mode, six offline rates, Simulator and [fresh package install](simulator/kit-sky.json) |
 | [UI Toolkit bindings](simulator/views.json) | 630 comparisons over 42 updates against a Unity panel | Inherited data sources, nested paths, changes and converters |
 | [UI Toolkit painting](simulator/paint.json) | 120 bars, four shapes, six paint callbacks and four projected corners | [Five software comparisons](painting.json) against Unity render textures. Three unchanged private components |
@@ -29,8 +35,8 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | 39 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json) and [Sky Dial](simulator/kit-sky.json) from three local tarballs in a separate project. Verified all seven signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all twelve scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json), [Sky Dial](simulator/kit-sky.json) and [Pocket Rail](simulator/kit-rail.json) from three local tarballs in a separate project. Verified all eight signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all thirteen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -77,6 +83,22 @@ The [project inventory](survey.json) records lexical matches in 41 [pinned repos
 Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene with warnings treated as errors. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
+
+## Reproduce Playables checks
+
+1. Open the Playground project. Run `PocketRailChecks` in Play Mode. This records the two screenshots and measured poses in `Playground/Builds/Tests`. From the repository root run `node tools/compare-rail.mjs`. To refresh a reviewed Unity capture, run the same command with `--write` and inspect the reference diff. The tool verifies the C# source, test and scene builder fingerprints.
+2. Evaluate [RailTrials.cs](Editor/RailTrials.cs) from a single saved, clean Playground scene, open the generated Lens Studio project and run the command below from the checkout. The test uses a [public input trace](Interop/RailTrace.js). A separate `ConsumerTrials` run exercises the three installed tarballs.
+3. For the custom track checks, use a separate Unity 6000.2.6f2 project named `.work/SampleLab` with the three SDK tarballs, Timeline 1.8.9, uGUI, the Input System and Test Framework. Save an empty scene. Review the [component list](playables.lock.json) and the licenses for the three upstream sources. Stage only the listed C# files and our probes in the private project.
+4. Refresh Unity and run `PolySpecs.GraphTests` in Play Mode to record `Builds/clocks.json`. Evaluate the individual `AgentScripts/*Trials.cs` files staged by `tools/graph-lab.py` in the Unity editor. Each creates a temporary scene, builds it with its own trace and records a `Builds/latest-*.txt` path. Use the Simulator with that project and check the expected marker recorded in the corresponding JSON report. Tracks and Layers need more than 60 frames.
+5. Run the portable tests separately. Their public fixtures exclude third-party scripts. The unmodified mixer, track and lever runs require the private lab. Compare the signed package and script hashes before combining results.
+
+```sh
+node tools/accept.mjs "$(cat Playground/Builds/latest-rail.txt)/Project" rail-play "five parcels, win and reset PASS" "five parcels, win and reset PASS" 85000
+python3 -B tools/upstream.py Unity-Technologies/Unity-Atrio-Demo UnityTechnologies/ATerribleKingdom Unity-Technologies/XR-Interaction-Toolkit-Examples
+python3 -B tools/graph-lab.py
+python3 -B tools/graph-lab.py --check
+node --test tests/playables.test.mjs tests/pocket-rail.test.mjs
+```
 
 ## Reproduce UI Toolkit checks
 

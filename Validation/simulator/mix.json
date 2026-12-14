@@ -1,0 +1,26 @@
+{
+  "label": "mix",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.mix",
+  "packageSha256": "201a5a517e8f6116ba30f51f828cfe479354d94c4c9f1976fa60d8e7b038631f",
+  "scriptSha256": "fc903a16dd6cf9adcb7658f4385299a9fca9a646d5728066284b6c2a99e3372f",
+  "packageBytes": 467381,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 14,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 6,
+  "scripts": 2,
+  "methods": 27,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 2 meshes | 27 methods | NDK",
+    "60 frames | 6 objects",
+    "Playables | seven scripts, 1040 mixer values, clip advanced PASS"
+  ]
+}

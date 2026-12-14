@@ -1,0 +1,26 @@
+{
+  "label": "tracks",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tracks",
+  "packageSha256": "8fbe3da4aaaa032618ad96ede70a9c3684e7fa02268492aef1f670d93dc12bb5",
+  "scriptSha256": "b94e4e7911220f421535b940cb07c72bdf553ffeb541fd9a78ab1a8d9b714d8d",
+  "packageBytes": 458610,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 14,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 10,
+  "scripts": 1,
+  "methods": 47,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 10 objects | 2 meshes | 47 methods | NDK",
+    "60 frames | 10 objects",
+    "Custom Timeline | 1968 values, peak 2.499999993688107e-7 PASS"
+  ]
+}

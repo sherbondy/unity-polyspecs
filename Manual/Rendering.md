@@ -42,6 +42,8 @@ This option applies to supported transparent Lit surfaces, the wrist shader and 
 
 ## Change a material from C#
 
+To find an authored color, search the [UnityEngine.Color palette](/bindings/unityengine/#type-color--aliceBlue) by property name or hex value. The chip shows the Unity value and a checkerboard indicates transparency. Select the hex value to copy it. Check project color space and the material before comparing those bytes to a lit pixel.
+
 A material instance belongs to its renderer. Changing a shared material affects other renderers that use it. A [MaterialPropertyBlock](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html) can override selected values without creating another material.
 
 ```csharp
@@ -154,6 +156,8 @@ The [line test](/reports/lines.json) exercises seven strips. The automated compa
 Author in Unity’s left-handed world coordinates. Leave a single perspective camera tagged MainCamera. A PolyVolume determines the conversion to centimeters, initial placement and follow behavior. Check the near plane and comfort at two different head distances. An orthographic game without a PolyVolume uses the [spatial panel](Panels.md). Check the projection separately for an orthographic camera inside a volume. Stacked cameras, a second spectator view and platform system windows need separate designs.
 
 ## Animation
+
+For programmatic control, [blend two AnimationClips](Playables.md#blend-two-clips) with `AnimationMixerPlayable` or use a [Timeline](Playables.md#bind-a-timeline). Choose a [controller playable](/bindings/unityengine-animations/#type-animations-animatorcontrollerplayable) when transitions and parameters belong to an Animator Controller. An override controller can replace clips by name or object at runtime. Restore the original and inspect a second Animator before relying on shared overrides. See the [override test](/reports/overrides.json).
 
 Use generic bone tracks for characters. Give every skin valid bind poses, a root bone and exported joints. The compiler retains and normalizes up to four influences per vertex. Compare the same pose in Unity and in the Lens. Inspect the tip of a long limb, where small errors are easiest to see.
 

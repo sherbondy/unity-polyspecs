@@ -140,7 +140,7 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download twelve editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download thirteen editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
         resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
         `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
@@ -153,6 +153,7 @@ export function catalogPages(page,index,kit){
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='pocket-rail'?'<p><a href="/playables/#drive-pocket-rail">Drive the exported train</a> and inspect both blend weights. The <a href="/reports/rail-play.json">Simulator replay</a> uses a pinch, a direct poke and a final reset.</p>':'')+
             (s.slug==='sky-dial'?'<p><a href="/toolkit/#play-sky-dial">Play the exported scene</a> in this browser or review the <a href="/reports/sky-trace.json">two-pointer Simulator replay</a>.</p>':'')+
             (s.slug==='glasswing'?'<p><a href="/touch/#replay-a-touch">Step through a touch capture</a> to see when an ID becomes available. The <a href="/reports/glasswing-trace.json">Simulator test</a> uses rays, direct contact, tracking loss and restart.</p>':'')+
             (s.slug==='port-shift'?'<p><a href="/physics/#replay-a-drop">Replay 240 drops</a> to inspect the release time and compare each impact with Unity.</p>':'')+
@@ -216,7 +217,7 @@ export function validation(){
         ['Built-in geometry','6 primitives','<a href="/reports/primitive.json">66 Unity values</a> for the dynamic case. The <a href="/reports/kit-pulse.json">two-cube guide</a> used one mesh and 12 triangles.'],
         ['PICO mesh generator','12 renderers','<a href="/reports/workshop.json">4,116 indices and 8,400 geometry values</a> for the original runtime generator. The full PICO app remains unverified.'],
         ['SDK installation','3 local packages','Rebuilt Orbit Foundry, Beacon Atlas, Hand Lab, Port Shift, Dusk Rally, Glasswing and Sky Dial in a separate Unity project from the three released tarballs. All seven signed packages passed verification and ran for 60 frames in Lens Studio.'],
-        ['Starter project','12 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
+        ['Starter project','13 scenes','A clean Unity import found no missing scripts or broken component references. Orbit Foundry passed the export and simulator checks.'],
         ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
         ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.'],
         ['Physical standalone','Orbit Foundry and Lantern Trail','Observed by a wearer. The hand placement fix was confirmed in a later run.'],
@@ -224,6 +225,10 @@ export function validation(){
         ['Particle geometry','3,456 coordinates','<a href="/effects/#compare-billboard-corners">288 billboard pairs</a> across six settings. A separate <a href="/reports/confetti.json">mesh comparison</a> includes 432 contact values and ring lifetimes.'],
         ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.'],
         ['XRI vignette','72 frames','<a href="/reports/comfort.json">Controller values and native mesh readback</a> during a pause, two overlapping requests and a reversal.'],
+        ['<a href="/playables/#drive-pocket-rail">Pocket Rail</a>','5 deliveries and reset','<a href="/reports/rail-play.json">Pinch and poke</a> through the signed project and <a href="/reports/kit-rail.json">from the installed SDK</a>.'],
+        ['<a href="/playables/">Playables</a>','Graphs and clocks','<a href="/reports/graph.json">1,781 graph observations</a>, <a href="/reports/clocks.json">Play Mode clock replay</a>, <a href="/reports/clips.json">192 transform values</a>, <a href="/reports/overrides.json">controller overrides</a> and <a href="/reports/machine.json">461 state and mix checks</a>.'],
+        ['Timeline','Tracks, markers and C#','<a href="/reports/director.json">402 director comparisons</a>, <a href="/reports/layers.json">override tracks</a>, <a href="/reports/tracks.json">1,968 custom track values</a>, <a href="/reports/mix.json">three mixers</a> and <a href="/reports/lever.json">XRI pressure control</a>.'],
+        ['Types and color','Two Unity comparisons','<a href="/reports/pose.json">215 component and quaternion checks</a> and <a href="/reports/palette.json">1,102 palette, conversion and math checks</a>.'],
         ['<a href="/toolkit/#play-sky-dial">Sky Dial</a>','3 links and restart','<a href="/reports/sky-trace.json">Two captured pointers</a>, tracking loss and fingertip pokes. Repeated from the <a href="/reports/kit-sky.json">SDK download</a>.'],
         ['UI Toolkit model','630 comparisons','<a href="/reports/views.json">42 panel updates</a> including nested paths, property changes, one-time and two-way bindings.'],
         ['<a href="/projects/#compare-a-custom-panel">UI Toolkit drawing</a>','5 frames','<a href="/reports/painting.json">Unity and rasterized triangles</a> from three unmodified components. <a href="/reports/paint.json">Simulator</a> checked the callbacks, chart state and four corners.'],

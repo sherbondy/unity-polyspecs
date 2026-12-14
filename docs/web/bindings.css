@@ -84,7 +84,7 @@
 .call-row a:first-child{color:var(--blue)}
 .call-row small{display:block;color:var(--dim);font-size:.815rem}
 .call-hash{color:var(--mute);font:450 .9rem/1 var(--mono);padding:.51rem .36rem}
-.call-row:target{background:color-mix(in srgb,var(--yellow) 7%,var(--bg));box-shadow:-3px 0 var(--link)}
+.call-row:target{padding-left:.42rem;background:color-mix(in srgb,var(--yellow) 7%,var(--bg));box-shadow:-3px 0 var(--link)}
 .call-row:target>:first-child{color:var(--link)}
 .call-row .il-names,.use-il .call-label{display:none}
 .use-il .il-names{display:inline}
@@ -119,4 +119,13 @@
 @media(max-width:390px){
     .bindings-controls .filterbar output:not(:empty){white-space:nowrap;line-height:1.25;text-align:right}
     .call-row small{max-width:4.3rem}
+}
+
+.call-row[data-swatch] [data-copy]{font:470 .8125rem/1.4 var(--mono);margin:0;padding:.32rem .2rem;letter-spacing:-.028em}
+.call-row[data-swatch] .palette-color{width:1.3rem;height:1.3rem;flex:none;border-radius:.35rem;background:linear-gradient(var(--ink),var(--ink)),repeating-conic-gradient(#c6c7ca 0 25%,#eee 0 50%) 0 0/.62rem .62rem;box-shadow:inset 0 0 0 1px #78839b58}
+.type-body .palette-tip{line-height:1.6;margin:.45rem 0 1rem}
+@media(max-width:560px){
+    .call-row[data-swatch] [data-copy] .icon{display:none}
+    .call-row[data-swatch] [data-copy]{font-size:.74rem}
+    .call-row[data-swatch]{margin-left:0}
 }

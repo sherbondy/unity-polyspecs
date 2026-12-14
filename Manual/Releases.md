@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.21.0 · Playables and Pocket Rail
+
+**When upgrading**, install matching bridge, XR and samples packages and rebuild. Inspect PS175 on directors and tracks. Check masks, signal timing and transitions when an Animator and a graph can both drive the same transform.
+
+- [Drive Pocket Rail](Playables.md#drive-pocket-rail). The thirteenth Arcade scene uses two clips, a shared clock and world-space Canvas buttons with far pinch and direct poke. The guide lets you pause the exported game, step through a switch and replay the five-delivery test.
+- [Build and evaluate graphs](Playables.md#blend-two-clips) with translated script callbacks, selected controller operations, overrides, animation outputs, mixers and layers. [Bind a Timeline](Playables.md#bind-a-timeline) with generic and exposed references, supported signals, masks and custom tracks.
+- [Check 22 original components](Projects.md#test-a-sequence) from three Unity repositories in isolated scenes. The [source survey](Usage.md) lists 2,378 of 3,536 names and 52,849 of 57,125 uses. This measures name matches.
+- Browse [83 namespaces](/bindings/) with new sections for [Playables](/bindings/unityengine-playables/), [Animations](/bindings/unityengine-animations/) and [Timeline](/bindings/unityengine-timeline/). The [Color reference](/bindings/unityengine/#type-color) includes 157 searchable swatches with copyable values. See the [pose comparison](/reports/pose.json) for additional transform and quaternion calls.
+- These changes have Unity and desktop Simulator results. The new game and Timeline paths still need physical SPECS testing.
+
 ## 0.20.0 · UI Toolkit and Sky Dial
 
 **When upgrading**, update all three packages and rebuild the Lens. If you set a fixed screen width, inspect all four corners and check PS318. Width **0** lets the bridge size the screen for its distance.

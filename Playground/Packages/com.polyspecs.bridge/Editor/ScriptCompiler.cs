@@ -250,6 +250,7 @@ namespace PolySpecs.Editor
                     FinishStorage();
                     FinishCopies();
                     FinishPanelData();
+                    if(UsesClipPlayables)CapturePlayableClips?.Invoke();
                     LinkMissingOverrides();
                     if(i==methods.Count)break;
                 }
@@ -262,6 +263,7 @@ namespace PolySpecs.Editor
                     output.Append("null");
                 }
             }
+            CompileContracts();
             ValidateDispatch();
             report.methods=methods.Count;
             return output.Append("]").ToString();
@@ -522,10 +524,10 @@ namespace PolySpecs.Editor
                         Push("R.array("+Pop()+","+Default(elementType)+tag+")");break;
                     }
                     case "box":case "unbox.any":case "castclass":break;
-                    case "isinst":Push("R.as("+Pop()+","+Quote(TypeKey((Type)v))+")");break;
+                    case "isinst":RequestContract((Type)v);Push("R.as("+Pop()+","+Quote(TypeKey((Type)v))+")");break;
                     case "initobj":Emit("R.write("+Pop()+","+Default((Type)v)+");");break;
                     case "ldtoken":
-                        if(v is Type type)Push(Quote(TypeKey(type)));
+                        if(v is Type type){RequestQuery(type);Push(Quote(TypeKey(type)));}
                         else Push(ArrayLiteral(il,index));
                         break;
                     case "ldfld":case "stfld":case "ldflda":case "ldsfld":case "stsfld":case "ldsflda":
@@ -640,7 +642,7 @@ namespace PolySpecs.Editor
                             call="R.call("+Quote(TypeKey(valueType))+",\"ToString\","+self+",[])";
                         }
                         else if((callee.Name=="ToString"||callee.Name=="GetHashCode")&&count==0&&index>0&&
-                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(NumericData(numericType)||InlineStorage(numericType))&&
+                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(numericType==typeof(Quaternion)||numericType==typeof(Color)||numericType==typeof(Color32)||NumericData(numericType)||InlineStorage(numericType))&&
                             numericType.GetMethod(callee.Name,Type.EmptyTypes) is MethodInfo impl&&impl.DeclaringType==numericType)
                             call=TranslateCall(impl,false,self,args,false);
                         else call=TranslateCall(callee,ctor,self,args,op=="callvirt");
@@ -670,6 +672,7 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
             TrackValue(t);
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
@@ -694,7 +697,7 @@ namespace PolySpecs.Editor
             if(type=="Unity.XR.CoreUtils.XROrigin"||type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
                 UsesLocomotion=true;UsesHands=true;
             }
-            if(type.StartsWith("Animations.",StringComparison.Ordinal))UsesConstraints=true;
+            if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput")UsesConstraints=true;
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
             if(type.StartsWith("Tilemaps.",StringComparison.Ordinal))UsesTiles=true;
             if(type=="Transform"&&(name=="get_localToWorldMatrix"||name=="get_worldToLocalMatrix"))UsesValues=true;
@@ -716,7 +719,7 @@ namespace PolySpecs.Editor
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
                 UsesHands=true;
-            if(type=="Animator"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
+            if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
             if(type=="InputSystem.Keyboard"&&name=="get_Item"||type=="InputSystem.Controls.KeyControl"&&name=="get_keyCode")UsesKeyIndex=true;
@@ -744,6 +747,7 @@ namespace PolySpecs.Editor
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
                type.StartsWith("XR.",StringComparison.Ordinal)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+            if(!ctor&&name==".ctor"&&(t==typeof(UnityEngine.Playables.PlayableAsset)||type=="Timeline.TrackAsset"))return "void 0";
             if(!ctor&&name==".ctor"&&(t==typeof(MonoBehaviour)||t==typeof(ScriptableObject)||t==typeof(UnityEngine.Tilemaps.TileBase)))return "void 0";
             if(t==typeof(IDisposable)&&name=="Dispose"){
                 if(types["$dispose"]==null){
@@ -774,6 +778,13 @@ namespace PolySpecs.Editor
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name))
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
+            // Fold Unity's named palette in the editor. Each property must
+            // produce a fresh value type, even for repeated reads in a frame.
+            if(t==typeof(Color)&&name.StartsWith("get_",StringComparison.Ordinal)&&m.IsStatic&&
+                m is MethodInfo swatch&&swatch.ReturnType==typeof(Color)&&pars.Length==0){
+                var color=(Color)swatch.Invoke(null,null);
+                return "R.color("+Constant(color.r)+","+Constant(color.g)+","+Constant(color.b)+","+Constant(color.a)+")";
+            }
             if(type=="UI.Graphic"&&(name=="Raycast"||name=="get_depth")||type=="EventSystems.EventSystem"&&name=="RaycastAll"||
                type is "UI.GraphicRaycaster" or "EventSystems.BaseRaycaster" or "EventSystems.PhysicsRaycaster" or "EventSystems.Physics2DRaycaster")
                 UsesRaycasters=true;
@@ -834,7 +845,7 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use a managed ParticleSystem.Particle array for particle access.");
             if(type=="LineRenderer"&&(name=="SetPositions"||name=="GetPositions")&&(pars.Length!=1||pars[0].ParameterType!=typeof(Vector3[])&&!IsBuffer(pars[0].ParameterType)))
                 throw new NotSupportedException("Use an array of Vector3 positions for line updates.");
-            if(type=="System.Exception"&&name==".ctor"&&pars.Length>1)
+            if((type=="System.Exception"||type=="UnityException")&&name==".ctor"&&pars.Length>1)
                 throw new NotSupportedException("Use Exception() or Exception(message) without an inner exception.");
             if(type=="Material"&&name==".ctor"&&(pars.Length!=1||pars[0].ParameterType!=typeof(Material)&&pars[0].ParameterType!=typeof(Shader)))
                 throw new NotSupportedException("Construct a material from a material asset or supported Shader.Find result.");
@@ -896,8 +907,16 @@ namespace PolySpecs.Editor
             if(type=="Object"&&name=="Instantiate")copies=true;
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
+            if(m.IsGenericMethod){
+                var requested=m.GetGenericArguments()[0];
+                if(name.StartsWith("GetComponent",StringComparison.Ordinal)||name=="TryGetComponent")RequestQuery(requested);
+                else RequestContract(requested);
+                if((type=="GameObject"&&name=="AddComponent")||(type=="ScriptableObject"&&name=="CreateInstance"))
+                    SceneType(requested);
+            }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=Quote(generic);
+            if(playableType!=null)typeArgument=Quote(playableType);
             if(type=="UIElements.BindingId"&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
             if((type=="Unity.Properties.PropertyContainer"||type=="UIElements.ConverterGroup"||type=="UIElements.ConverterGroups")&&m.IsGenericMethod)
                 typeArgument=Quote(string.Join("|",m.GetGenericArguments().Select(TypeKey)));
@@ -978,6 +997,7 @@ namespace PolySpecs.Editor
                 string member=name.EndsWith("localScale",StringComparison.Ordinal)?"s":
                     name.EndsWith("localRotation",StringComparison.Ordinal)?"q":name.EndsWith("localPosition",StringComparison.Ordinal)?"p":null;
                 if(member!=null&&name.StartsWith("get_",StringComparison.Ordinal))return "R.val("+self+".$node."+member+")";
+                if(name=="set_localRotation")return self+".$node.q=R.qnorm("+args[0]+")";
                 if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return self+".$node."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.world("+self+".$node)."+(name=="get_position"?"p":"q")+")";

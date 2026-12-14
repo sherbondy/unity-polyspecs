@@ -7,6 +7,26 @@ import {tree,namespaces} from './binding-tree.mjs';
 
 const refs=JSON.parse(readFileSync('docs/unity-links.json','utf8'));
 const core='https://docs.unity3d.com/'+refs.version+'/Documentation/ScriptReference/';
+// Pair the literal property reads with the swatches Unity returned in the
+// public fixture. HTML color names differ from Unity's own named colors.
+const palette=(()=>{
+    const data=JSON.parse(readFileSync('Validation/Fixtures/palette/reference.json','utf8'));
+    const code=readFileSync('Validation/Runtime/PaletteProbe.cs','utf8');
+    const block=code.match(/var palette=new Color\[\]\{([^}]+)\}/)[1];
+    const colors=new Map();
+    for(const [,name] of block.matchAll(/Color\.(\w+)/g)){
+        const rgba=data.text[colors.size];
+        if(!/^[A-F0-9]{8}$/.test(rgba)||colors.has(name)||!bindings.Color.split(' ').includes('get_'+name))
+            throw Error('Unexpected Unity color '+name);
+        const [r,g,b]=rgba.match(/../g).map(s=>parseInt(s,16));
+        const max=Math.max(r,g,b),d=max-Math.min(r,g,b);
+        const h=d?((max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d)+6)%6*60:0;
+        const family=d<16?'Neutrals and transparent':h<15||h>=345?'Reds':h<45?'Oranges and browns':
+            h<75?'Yellows':h<165?'Greens':h<195?'Teals and cyans':h<255?'Blues':h<300?'Violets':'Pinks';
+        colors.set(name,{family,hex:'#'+(rgba.endsWith('FF')?rgba.slice(0,6):rgba)});
+    }
+    return colors;
+})();
 const words=(n,unit)=>format(n)+' '+unit+(n===1?'':'s');
 const api=new Map(catalog.types.map(t=>[t.ns+'.'+t.name,t]));
 export const bindingPath=key=>namespacePath(namespace(key))+'#'+keySlug(key);
@@ -27,6 +47,11 @@ export function reference(key,name){
         if(name)return;
         return ['.NET','https://learn.microsoft.com/en-us/dotnet/api/'+key.toLowerCase().replaceAll('+','.').replaceAll('\x60','-')+'?view=netstandard-2.1'];
     }
+    if(!name&&['Playables.PlayableHandle','Playables.PlayableOutputHandle'].includes(key)){
+        const owner=key.slice(0,-6);
+        return [typeLabel(owner),reference(owner)[1]];
+    }
+    if(!name&&key==='UnityException')return ['Exception base',reference('System.Exception')[1]];
     if(!name&&key==='ParticleSystemJobs.IParticleSystemJobExtensions')
         return ['Job callback',reference('MonoBehaviour','OnParticleUpdateJobScheduled')[1]];
     if(!name&&key==='Unity.Collections.NativeSliceExtensions')
@@ -93,19 +118,24 @@ function memberRow(key,id,name,keys){
     const target=reference(key,name);
     const label=esc(memberLabel(key,name));
     const access=keys.map(k=>({get:'read',set:'write',add:'add',remove:'remove'})[k.split('_')[0]]).filter(Boolean);
+    const swatch=key==='Color'?palette.get(name):null;
     const text=`<span class="call-label">${label}</span><span class="il-names">${keys.map(esc).join(' · ')}</span>`;
     const link=target?`<a href="${target[1]}" title="${esc(typeLabel(key)+'.'+memberLabel(key,name))} · ${target[0]}">${text}</a>`:`<span>${text}</span>`;
-    return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}">${link}${access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
+    const chip=swatch?`<span class="palette-color" style="--ink:${swatch.hex}" aria-hidden="true"></span>`+
+        copyText(name+' hex '+swatch.hex,swatch.hex,swatch.hex):'';
+    const extra=swatch?` data-swatch="${swatch.hex}" data-family="${esc(swatch.family)}"`:'';
+    return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
 }
 function calls(key,id,ordered){
     const row=([name,keys])=>memberRow(key,id,name,keys);
-    if(!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
+    if(key!=='Color'&&!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
     const panels=new Map();
     const single=[];
     for(const item of ordered){
         const name=item[0];
         let title;
-        if(key==='Unity.Mathematics.math'){
+        if(key==='Color')title=palette.get(name)?.family;
+        else if(key==='Unity.Mathematics.math'){
             title=/^(uint|int|bool|float|double)[234](x[234])?$/.test(name)?'Create vectors and matrices':
                 /^(Euler|angle|back|conjugate|determinant|down|fastinverse|forward|inverse|left|mul$|nlerp|orthonormalize|quaternion|right|RigidTransform|rotate|slerp|transform|transpose|up)/.test(name)?'Transforms and rotations':
                 /^(as(float|int|uint)|bitmask|countbits|lzcnt|reversebits|ror|rol|tzcnt|ispow2|ceilpow2|ceillog2|floorlog2)/.test(name)?'Binary operations':
@@ -116,7 +146,8 @@ function calls(key,id,ordered){
         if(!panels.has(title))panels.set(title,[]);
         panels.get(title).push(item);
     }
-    return single.map(row).join('')+Array.from(panels).sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,entries])=>
+    const intro=key==='Color'?'<p class="palette-tip">Open a color family to see the '+palette.size+' swatches from Unity. Select a hex value to copy it, or use the filter above to find a color by name or hex.</p>':'';
+    return intro+single.map(row).join('')+Array.from(panels).sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,entries])=>
         `<details class="call-group"><summary><span>${label}</span><small>${entries.length}</small></summary>${entries.map(row).join('')}</details>`).join('');
 }
 function typeView({key,label,members},index){
@@ -130,7 +161,9 @@ function typeView({key,label,members},index){
     }
     const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
     const ref=reference(key);
-    const hint=key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
+    const hint=key==='UnityException'?'Catch a standalone throw with <code>catch (System.Exception)</code>. Typed catch filters are unavailable.':
+        key==='Playables.PlayableHandle'||key==='Playables.PlayableOutputHandle'?'Unity documents the owning struct. Use its methods to check validity before reading this handle.':
+        key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
         ref?.[0]==='GetEnumerator'?'Unity describes this iterator on the collection’s GetEnumerator page.':
         key==='Unity.Collections.NativeSliceExtensions'?'The Unity link explains how the returned NativeSlice shares the original array’s storage.':
         key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
@@ -146,6 +179,20 @@ function typeView({key,label,members},index){
 // Give long lists a second level. Keep every type in its real namespace and
 // preserve the same permalink when a topic or category changes.
 const topics={
+    'UnityEngine.Playables':[
+        ['Build a graph',/^(PlayableGraph|PlayableDirector|PlayableAsset|PlayableBinding)$/],
+        ['Evaluate behavior',/FrameData|PlayableBehaviour|ScriptPlayable</],
+        ['Route outputs',/Output/],
+        ['Nodes and handles',/./]
+    ],
+    'UnityEngine.Animations':[
+        ['Play and mix clips',/Playable/],
+        ['Constrain transforms',/./]
+    ],
+    'UnityEngine.Timeline':[
+        ['Signals and markers',/Marker|Signal/],
+        ['Tracks and clips',/./]
+    ],
     'Unity.Mathematics':[
         ['Math functions and rotations',/^(math|quaternion|RigidTransform|AffineTransform|Random)$/],
         ['Vectors',/^[a-z]+[234]$/],
@@ -165,11 +212,11 @@ const topics={
         ['Other types',/./]
     ],
     UnityEngine:[
-        ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|Debug|LayerMask|ISubsystem|SubsystemManager)$/],
+        ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
         ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
         ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
         ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|TextMesh)/],
-        ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|Audio)/],
+        ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|AvatarMask|Audio)/],
         ['Particles',/^Particle/],
         ['Joints and effectors',/Joint|Effector|ConstantForce/],
         ['2D physics',/2D/],
@@ -233,6 +280,10 @@ export function bindingPages(page,index){
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
             name==='UnityEngine.UIElements'||name==='Unity.Properties'?
             'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
+            ['UnityEngine.Animations','UnityEngine.Playables','UnityEngine.Timeline'].includes(name)?
+            'Try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
+            name==='UnityEngine'?
+            'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a> or <a href="#type-animator">animation controllers</a>.':
             name==='UnityEngine.InputSystem'?
             'See <a href="/input/">input mapping</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':

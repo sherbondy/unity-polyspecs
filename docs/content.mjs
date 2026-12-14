@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'pocket-rail',type:'PocketRail',name:'Pocket Rail',area:'XR',accent:'#ffd45d',
+        summary:'Switch between the Sun and Moon lines to collect five parcels.',
+        focus:'PlayableGraph, animation blending and XR UI',unity:'rail-station.png',lens:'rail-preview.jpg',extra:'rail-journey.png',
+        intro:'A miniature railway with two animation clips. Switch lines with either hand while the train keeps moving. Parcels you miss wait for the next loop.',
+        steps:['Aim at Sun. Wait for the hover frame, then pinch and release. The train starts on the gold line.','After the first gold parcel, touch Moon with your index finger. Pull back to release. Keep the train on this line for both blue parcels.','Switch back to Sun for the last gold parcel, then to Moon. The game stops at 5 / 5.','Press Again and deliberately miss a parcel. Confirm that the others stay collected when the train loops.'],
+        experiment:'Change Seconds on Pocket Rail to give yourself more time between stops. In the Animation window, compare Sun.anim and Moon.anim. Try editing their Y curves without moving the X keys.',
+        code:'TakeSun and TakeMoon select a destination. Pose samples the two clips at the same progress, then evaluates the mixer with complementary weights. The uGUI buttons receive both ray and direct input.',
+        api:['PocketRail','SpecsUIFeedback','SpecsInteractor','ArcadeBuilder'],related:'/playables/',caption:'Unity Play Mode at two parcels. The direct pointer is on Moon.',
+    },
+    {
         slug:'sky-dial',type:'SkyDial',name:'Sky Dial',area:'2D',accent:'#69e7d6',
         summary:'Turn the two needles into their bright arcs to connect three pairs of signals.',
         focus:'UI Toolkit painting, binding and pointer capture',unity:'sky-unity.png',lens:'sky-start.jpg',extra:'sky-win.jpg',
@@ -125,7 +135,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

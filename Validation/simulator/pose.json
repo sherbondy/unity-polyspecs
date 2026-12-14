@@ -1,0 +1,27 @@
+{
+  "label": "pose",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pose",
+  "packageSha256": "b0efff237c57e09bd63719c308ca030c6e9178a02eefe577b336a3872aaa0217",
+  "scriptSha256": "ea97f935832d27acf2cdbab5c12dff6e75af6879d2abf61ae134c5bb6217baa4",
+  "packageBytes": 493217,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 3 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Pose | 215 type and rotation checks, peak 0.000007086826762758847 PASS",
+    "60 frames | 4 objects"
+  ]
+}

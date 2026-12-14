@@ -1,0 +1,26 @@
+{
+  "label": "pocket-rail",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.rail",
+  "packageSha256": "64e615988efa930e176dad76c2358d211a95981aa2429d4d26b7403119511577",
+  "scriptSha256": "239d41356bf8fc2e8d4a22120a6b0d0279e1031d9c753f044515b049482ac14a",
+  "packageBytes": 573237,
+  "signatureVerified": true,
+  "meshCount": 45,
+  "triangles": 4226,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 74,
+  "scripts": 6,
+  "methods": 31,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Pocket Rail ready | 74 objects | 31 meshes | 31 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects"
+  ]
+}

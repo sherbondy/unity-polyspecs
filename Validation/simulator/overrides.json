@@ -1,0 +1,26 @@
+{
+  "label": "overrides",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.overrides",
+  "packageSha256": "7c3ffea1a5b97b1c8a1a9d2b15d637efb94b4dda70a6f870cc86f6fdc70cd1c3",
+  "scriptSha256": "821b4bd85952052d1d81ea049109e16e1325d41d84c58868f6d0e4a847494dbe",
+  "packageBytes": 385280,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 5 methods | NDK",
+    "Animator | overrides, 24 positions and runtime component PASS",
+    "60 frames | 4 objects"
+  ]
+}

@@ -551,6 +551,33 @@ describe('Glasswing',{
     settleSeconds:'Unscaled time for which both lights must stay in range before the pair counts.'
 });
 
+describe('PocketRail',{
+    sunLine:'Upper route. The clip moves the Animator along X and Y and tilts the cab around Z.',
+    moonLine:'Lower route. Keep X aligned with the Sun clip at every normalized time.',
+    train:'Generic Animator driven by the output of the manual PlayableGraph.',
+    wheels:'Three transforms that spin according to distance along the line.',
+    cargo:'Parcel art in stop order. Each item hides on delivery and returns on reset.',
+    bursts:'One animated starburst per parcel. These are reused across rounds.',
+    lantern:'Engine artwork under the Animator. Its scale hides the join between loops.',
+    sun:'World-space Button that calls TakeSun on click.',
+    moon:'World-space Button that calls TakeMoon on click.',
+    reset:'World-space Button that calls Restart on click.',
+    sunLight:'Gold route indicator under the Sun button.',
+    moonLight:'Blue route indicator under the Moon button.',
+    score:'Text showing the delivered count and the total number of parcels.',
+    prompt:'Text that changes at the start, on a missed loop and on completion.',
+    resetLabel:'Reset changes to Again when the fifth parcel is delivered.',
+    upper:'Route for each parcel. True selects Sun and false selects Moon.',
+    stops:'Normalized parcel positions along the line. Align these entries with cargo, bursts and upper.',
+    seconds:'Seconds per trip. The script uses a minimum of three seconds.',
+    delivered:'Parcel count for the current round. Persists through a missed loop.',
+    loops:'Completed passes through the right tunnel since the last reset.',
+    progress:'Normalized time shared by both route clips.',
+    blend:'Sun input weight from zero to one. Moon receives the remainder.',
+    running:'True while the engine is moving.',
+    high:'Sun is the selected destination when this is true. The actual blend changes over time.',
+    won:'True from the last successful pickup until Restart.'
+});
 describe('SkyDial',{
     Left:'West control. Its needle and target use a clockwise angle measured from the right.',
     Right:'East control. It has a separate capture owner so both hands can drag together.',

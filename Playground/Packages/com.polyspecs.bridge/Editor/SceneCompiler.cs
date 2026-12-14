@@ -137,10 +137,15 @@ namespace PolySpecs.Editor
             };
             if(options.mode==BuildMode.Standalone)
             {
+                CompleteDirectors();
+                scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesAnimator)data["animation"]=true;
+                if(scripts.UsesClipPlayables)data["clipPlayables"]=true;
                 if(scripts.UsesLines)Lines();
+                if(scripts.UsesPlayables)data["playables"]=true;
+                if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesPainter)data["painter"]=true;
@@ -563,7 +568,7 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Light>(out var light))
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
                     {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
-                    {"mask",light.cullingMask},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
+                    {"mask",light.cullingMask},{"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
             if(go.TryGetComponent<AudioSource>(out var sound))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");
@@ -589,7 +594,9 @@ namespace PolySpecs.Editor
             PhysicsState(n,go,path);
             if(Standalone)Effectors(n,go);
             AnimationState(n,go,path);
-            foreach(var c in go.GetComponents<Component>())
+            var attached=go.GetComponents<Component>();
+            if(Standalone)scripts.SceneComponents(n,attached);
+            foreach(var c in attached)
             {
                 if(!c){
                     if(options.mode==BuildMode.Standalone)report.Error("PS200",path,"Missing component or MonoBehaviour script.");
@@ -602,6 +609,14 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 if(c is UnityEngine.Video.VideoPlayer playerVideo){CaptureVideo(playerVideo,n,path);continue;}
+                if(c is UnityEngine.Playables.PlayableDirector director){
+                    if(Standalone)CaptureDirector(n,director,path);
+                    continue;
+                }
+                if(IsSignalReceiver(c)){
+                    if(Standalone)CaptureSignals(n,c,path);
+                    continue;
+                }
                 if(CapturePanelInput(c,path))continue;
                 if(c is UnityEngine.UIElements.UIDocument document){CaptureDocument(n,document,path);continue;}
                 if(type==typeof(UnityEngine.EventSystems.EventTrigger))continue; // Listener modes and routing captured by CaptureUI.
@@ -775,7 +790,9 @@ namespace PolySpecs.Editor
         {
             if(!o)return JValue.CreateNull();
             if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
-            if(o is AnimationClip clip)return new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
+            if(o is AnimationClip clip)return PlayableClipReference(clip);
+            if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);
+            if(Standalone&&o is RuntimeAnimatorController controller)return ControllerReference(controller,path);
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is AudioClip sound)return new JObject{{"$sound",assets.Sound(sound)}};
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
@@ -832,6 +849,12 @@ namespace PolySpecs.Editor
                 return new JObject{{"$event",Callbacks(path,signal,serializedOwner,property)}};
             if(value is AnimationCurve curve){data["curves"]=true;return CurveData.Curve(curve);}
             if(value is Gradient gradient){data["curves"]=true;return CurveData.Ramp(gradient);}
+            if(value is PropertyName propertyName)return PropertyId(propertyName);
+            if(value.GetType().IsGenericType&&value.GetType().GetGenericTypeDefinition()==typeof(ExposedReference<>))
+                return CaptureExposed(value,path);
+            // Native handles are process-local. Recreate them in Awake or Start.
+            if(ScriptCompiler.IsGraphValue(value.GetType()))
+                return new JObject{{"$type",TypeKey(value.GetType())}};
             if(value is LayerMask mask)return mask.value;
             if(value is ContactFilter2D filter){
                 data["queries2D"]=true;

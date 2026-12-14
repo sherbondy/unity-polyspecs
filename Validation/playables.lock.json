@@ -1,0 +1,30 @@
+{
+  "Unity-Technologies/Unity-Atrio-Demo": {
+    "Assets/Scripts/DefaultAnimationStarter.cs": "329225ca2750892229c97beed25632895a7d69ae6312b2d4bbe614544514a1c4"
+  },
+  "UnityTechnologies/ATerribleKingdom": {
+    "Assets/DefaultPlayables/TimeDilation/TimeDilationBehaviour.cs": "bbfdf981d4b3cae231f848d982a761ac1202ff4443f14fcbd2bbfb5e7066366a",
+    "Assets/DefaultPlayables/TimeDilation/TimeDilationMixerBehaviour.cs": "82aca287c6850a2d059ef6bffc63d4028e7be5917bb33d557a4f8e1f97b78ad4",
+    "Assets/DefaultPlayables/LightControl/LightControlBehaviour.cs": "f9d457abf9f2e559d74da09e457423d539a4587c8c7f29b5ee8f160246f4511b",
+    "Assets/DefaultPlayables/LightControl/LightControlMixerBehaviour.cs": "cd775354a9c519d0a6691eb0aeb6997f5dc14a692a660e791ed680d59c92f11a",
+    "Assets/DefaultPlayables/ScreenFader/ScreenFaderBehaviour.cs": "e16341caabc93d085590a109f151cbf65830700229e7cd2cbe9c605416e4f0dd",
+    "Assets/DefaultPlayables/ScreenFader/ScreenFaderMixerBehaviour.cs": "0862a7d261afe3c53a3dcb19d712396cc460283e7a5c033635a55252858a00f2",
+    "Assets/DefaultPlayables/TimeDilation/TimeDilationClip.cs": "b4a07ee7276c5921d72ee7a836edc118d15e2bf22b8ff45438472422c8b0def7",
+    "Assets/DefaultPlayables/TimeDilation/TimeDilationTrack.cs": "6160ac855f27cf787b50a1a15b4b2a10c269e3787df6624ebcbaca39737f3409",
+    "Assets/DefaultPlayables/LightControl/LightControlClip.cs": "6d0a761dff1828a3ffc992b066d189403a8080e21b4ffbf45a7261f560741fb4",
+    "Assets/DefaultPlayables/LightControl/LightControlTrack.cs": "9e6402650c4373aa924f7002ab0294ad775922ba09a3ed421f06d5a76b06f46d",
+    "Assets/DefaultPlayables/ScreenFader/ScreenFaderClip.cs": "5a540f731c1a857557a760855750b7cdd59a4046efea61217aadc114c5c206e5",
+    "Assets/DefaultPlayables/ScreenFader/ScreenFaderTrack.cs": "bcd4d96e4c32b45e55cbb17b1cae15bfadbadacb11cb50486d78dff1a8959f3b",
+    "Assets/DefaultPlayables/TextSwitcher/TextSwitcherClip.cs": "da5f35c2b32e28350dfbc2deea383e4975f71b76c6d05ddbb493fb46478db77d",
+    "Assets/DefaultPlayables/TextSwitcher/TextSwitcherTrack.cs": "2f3e973989c3c438dcfa63c452755518768baea8d11b64f48e309e9a2f048938",
+    "Assets/DefaultPlayables/TextSwitcher/TextSwitcherBehaviour.cs": "7fc1dd80be28235a6c6a6126f397b871ae403342c5570a5441af06ac9f81865f",
+    "Assets/DefaultPlayables/TextSwitcher/TextSwitcherMixerBehaviour.cs": "b37069224f5e5ac70f06185a1efb44cc7485fcecd23999936b4edefb4d27d38d",
+    "Assets/DefaultPlayables/TransformTween/TransformTweenClip.cs": "6b04aeca3cd7b77ea6cd468bce97ced595ebad515416a18562d6b43b81c8c3ae",
+    "Assets/DefaultPlayables/TransformTween/TransformTweenTrack.cs": "764624b6f7016a263c3242b8833b6a00651becf5617886e40d2c343cfeabde64",
+    "Assets/DefaultPlayables/TransformTween/TransformTweenBehaviour.cs": "df5241023744eed250bf82b6cf308d669a28db81a1658620fd7e69660b4b3bdf",
+    "Assets/DefaultPlayables/TransformTween/TransformTweenMixerBehaviour.cs": "b0fa24400112b81c7da667513e010b9f1b6858d3dd8c5aff5a72501c9765aded"
+  },
+  "Unity-Technologies/XR-Interaction-Toolkit-Examples": {
+    "Assets/XRI_Examples/Global/Scripts/InteractionAnimator.cs": "edfc60586a82bc3e93374ea7d4ba21824492d88745143ad8c5de5b6a0fc641a2"
+  }
+}

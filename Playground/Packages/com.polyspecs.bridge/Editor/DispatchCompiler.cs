@@ -20,6 +20,52 @@ namespace PolySpecs.Editor
         readonly HashSet<string> messages=new HashSet<string>();
         const BindingFlags Instance=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
 
+        // Engine, XRI and package behaviours aren't game scripts. Retain just
+        // the assignability edges reached by a type test or component query.
+        // Derive these in the editor so version-specific interfaces stay exact.
+        readonly HashSet<Type> sceneTypes=new HashSet<Type>{typeof(GameObject),typeof(Transform)};
+        readonly HashSet<Type> contracts=new HashSet<Type>();
+        readonly HashSet<Type> queries=new HashSet<Type>();
+        readonly List<(JObject node,Type[] components)> componentOrder=new List<(JObject,Type[])>();
+        internal void SceneType(Type type)=>sceneTypes.Add(type);
+        internal void SceneComponents(JObject node,Component[] components)
+        {
+            var list=components.Where(c=>c).Select(c=>c.GetType()).ToArray();
+            sceneTypes.UnionWith(list);
+            if(list.Length>1)componentOrder.Add((node,list));
+        }
+        void RequestQuery(Type type)
+        {
+            RequestContract(type);
+            if(type.IsInterface||typeof(Component).IsAssignableFrom(type))queries.Add(type);
+        }
+        void RequestContract(Type type)
+        {
+            if(!type.ContainsGenericParameters&&(type.IsInterface||typeof(UnityEngine.Object).IsAssignableFrom(type)))
+                contracts.Add(type);
+        }
+        void CompileContracts()
+        {
+            var links=new JObject();
+            foreach(var query in contracts.OrderBy(TypeKey,StringComparer.Ordinal)){
+                var names=sceneTypes.Where(type=>type!=query&&!receivers.Contains(type)&&query.IsAssignableFrom(type))
+                    .Select(TypeKey).Distinct().OrderBy(key=>key,StringComparer.Ordinal).ToArray();
+                if(names.Length!=0)links[TypeKey(query)]=new JArray(names);
+            }
+            if(links.Count!=0)types["$contracts"]=links;
+            // Keep source component order when a base query can return
+            // multiple kinds from one object. Never infer ordering by name.
+            var multi=queries.Where(t=>links[TypeKey(t)]!=null).ToArray();
+            if(multi.Length==0)return;
+            types["$queries"]=new JObject(multi.Select(TypeKey).Distinct().OrderBy(t=>t,StringComparer.Ordinal)
+                .Select(t=>new JProperty(t,true)));
+            var targets=new HashSet<Type>(sceneTypes.Where(t=>multi.Any(q=>q.IsAssignableFrom(t))));
+            foreach(var (node,components) in componentOrder){
+                var order=components.Where(targets.Contains).ToArray();
+                if(order.Length>1)node["componentOrder"]=new JArray(order.Select(TypeKey));
+            }
+        }
+
         internal bool Observe(Type t)
         {
             if(!scripts.Contains(t.Assembly)||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||

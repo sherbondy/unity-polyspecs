@@ -1,0 +1,26 @@
+{
+  "label": "palette",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.palette",
+  "packageSha256": "6bebdd0b96cc54e62c8ec99e561e3de6da86f8a00f256c909db12c8c752fd317",
+  "scriptSha256": "dda661272a78e4430afff4b1aed899637e562d5155494608199704974d5e1410",
+  "packageBytes": 355652,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 2 methods | NDK",
+    "Palette | 157 colors, 1102 checks, peak 6.802978518294367e-7 PASS",
+    "60 frames | 2 objects"
+  ]
+}

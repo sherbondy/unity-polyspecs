@@ -12,18 +12,113 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        readonly List<(AnimationClip clip,JObject reference)> clipReferences=new List<(AnimationClip,JObject)>();
+        readonly Dictionary<AnimationClip,int> clipIds=new Dictionary<AnimationClip,int>();
+        readonly List<GameObject> animationRoots=new List<GameObject>();
+        int capturedClips;
+        readonly Dictionary<RuntimeAnimatorController,int> controllerIds=new Dictionary<RuntimeAnimatorController,int>();
+        readonly List<(RuntimeAnimatorController asset,JObject config,string path)> controllerBindings=
+            new List<(RuntimeAnimatorController,JObject,string)>();
+        int capturedControllers;
+
+        // Controllers shared by several animators or referenced by game code
+        // need portable child paths. Keep a single state machine and clip table.
+        JObject ControllerReference(RuntimeAnimatorController controller,string path)
+        {
+            scripts.RequireControllers();
+            if(!controllerIds.TryGetValue(controller,out int id)){
+                if(data["controllerLibrary"]==null)data["controllerLibrary"]=new JArray();
+                var library=(JArray)data["controllerLibrary"];
+                id=library.Count;
+                controllerIds.Add(controller,id);
+                var record=new JObject{{"name",controller.name}};
+                library.Add(record);
+                if(controller is AnimatorOverrideController overlay){
+                    if(!overlay.runtimeAnimatorController||overlay.runtimeAnimatorController is AnimatorOverrideController)
+                        throw new NotSupportedException("An Animator Override Controller needs a base Animator Controller.");
+                    record["base"]=ControllerReference(overlay.runtimeAnimatorController,path);
+                    var changes=new JArray();
+                    var pairs=new List<KeyValuePair<AnimationClip,AnimationClip>>();
+                    overlay.GetOverrides(pairs);
+                    foreach(var pair in pairs)if(pair.Key&&pair.Value){
+                        changes.Add(new JObject{{"clip",PlayableClipReference(pair.Key)},{"value",PlayableClipReference(pair.Value)}});
+                    }
+                    record["changes"]=changes;
+                }else if(controller is AnimatorController machine){
+                    record["config"]=new ControllerCapture(this,null,path).Machine(machine);
+                }else throw new NotSupportedException("Expected an Animator Controller asset.");
+            }
+            return new JObject{{"$controller",id}};
+        }
+
+        readonly Dictionary<AvatarMask,int> maskIds=new Dictionary<AvatarMask,int>();
+        JObject AvatarReference(AvatarMask mask)
+        {
+            if(!maskIds.TryGetValue(mask,out var id)){
+                if(data["avatarMasks"]==null)data["avatarMasks"]=new JArray();
+                var catalog=(JArray)data["avatarMasks"];
+                id=catalog.Count;maskIds[mask]=id;
+                var paths=new JArray();
+                for(int i=0;i<mask.transformCount;i++)paths.Add(new JArray(mask.GetTransformPath(i),mask.GetTransformActive(i)));
+                catalog.Add(new JObject{{"name",mask.name},{"paths",paths}});
+            }
+            return new JObject{{"$avatarMask",id}};
+        }
+
+        JObject PlayableClipReference(AnimationClip clip)
+        {
+            var value=new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
+            if(!live){
+                value["frameRate"]=clip.frameRate;value["legacy"]=clip.legacy;
+                value["wrapMode"]=(int)clip.wrapMode;value["empty"]=clip.empty;
+                clipReferences.Add((clip,value));
+            }
+            return value;
+        }
+
+        // Script fields are visited before reachability analysis. Delay the
+        // curve payload until a translated script actually plays a clip.
+        void ExportPlayableClips()
+        {
+            if(scripts.UsesOverrides)while(capturedControllers<controllerBindings.Count){
+                var (source,config,path)=controllerBindings[capturedControllers++];
+                var reference=ControllerReference(source,path);
+                config.Remove("clips");config.Remove("parameters");config.Remove("layers");
+                config["controller"]=reference;
+            }
+            while(capturedClips<clipReferences.Count){
+                var (clip,reference)=clipReferences[capturedClips++];
+                if(!clipIds.TryGetValue(clip,out int id)){
+                    if(data["clipLibrary"]==null)data["clipLibrary"]=new JArray();
+                    var library=(JArray)data["clipLibrary"];
+                    id=library.Count;
+                    clipIds.Add(clip,id);
+                    library.Add(new ControllerCapture(this,null,clip.name).RelativeClip(clip));
+                }
+                reference["$clip"]=id;
+            }
+        }
+
         void AnimationState(JObject node,GameObject go,string path)
         {
             if(live)return; // Unity evaluates clips and sends the current bone transforms.
-            if(go.TryGetComponent<Animator>(out var animator)&&animator.runtimeAnimatorController)
+            if(go.TryGetComponent<Animator>(out var animator))animationRoots.Add(go);
+            if(animator&&animator.runtimeAnimatorController)
             {
                 data["animation"]=true;
-                node["animator"]=new ControllerCapture(this,go,path).AnimatorData(animator);
+                var config=new ControllerCapture(this,go,path).AnimatorData(animator);
+                node["animator"]=config;
+                controllerBindings.Add((animator.runtimeAnimatorController,config,path));
             }
             else if(go.TryGetComponent<Animation>(out var legacy))
             {
                 data["animation"]=true;
                 node["animator"]=new ControllerCapture(this,go,path).LegacyData(legacy);
+            }
+            else if(animator){
+                data["animation"]=true;
+                node["animator"]=new JObject{{"unbound",true},{"enabled",animator.enabled},{"speed",animator.speed},
+                    {"mode",animator.updateMode.ToString()},{"parameters",new JArray()},{"layers",new JArray()},{"clips",new JArray()}};
             }
         }
 
@@ -53,6 +148,13 @@ namespace PolySpecs.Editor
                 if(animator.avatar&&animator.avatar.isHuman)
                     Warn("PS134","Humanoid muscle retargeting is unavailable. Bake to generic bone tracks for standalone.");
                 if(animator.applyRootMotion)Warn("PS135","Root motion extraction is omitted. Animate the root transform explicitly.");
+                var config=Machine(controller);
+                config["enabled"]=animator.enabled;config["speed"]=animator.speed;config["mode"]=animator.updateMode.ToString();
+                return config;
+            }
+
+            internal JObject Machine(AnimatorController controller)
+            {
                 var parameters=new JArray();
                 foreach(var p in controller.parameters)
                 {
@@ -68,8 +170,7 @@ namespace PolySpecs.Editor
                     var sourceLayer=layer.syncedLayerIndex>=0?controller.layers[layer.syncedLayerIndex]:layer;
                     layers.Add(Layer(layer,sourceLayer.stateMachine,layers.Count));
                 }
-                return new JObject{{"name",controller.name},{"parameters",parameters},{"layers",layers},{"clips",clips},
-                    {"enabled",animator.enabled},{"speed",animator.speed},{"mode",animator.updateMode.ToString()}};
+                return new JObject{{"name",controller.name},{"parameters",parameters},{"layers",layers},{"clips",clips}};
             }
 
             JObject Layer(AnimatorControllerLayer layer,AnimatorStateMachine machine,int index)
@@ -138,6 +239,7 @@ namespace PolySpecs.Editor
                     for(int i=0;i<mask.transformCount;i++)if(!mask.GetTransformActive(i))
                     {
                         string p=mask.GetTransformPath(i);
+                        if(!target){excluded.Add(p);continue;}
                         var t=string.IsNullOrEmpty(p)?target.transform:target.transform.Find(p);
                         if(t&&scene.Id(t)!=0)excluded.Add(scene.Id(t));
                     }
@@ -180,18 +282,29 @@ namespace PolySpecs.Editor
                     {"enabled",legacy.enabled},{"wrap",(int)legacy.wrapMode},{"speed",1},{"mode","Normal"},{"play",legacy.playAutomatically&&legacy.clip}};
             }
 
+            bool relative;
+            internal JObject RelativeClip(AnimationClip source)
+            {
+                relative=true;
+                return (JObject)clips[Clip(source)];
+            }
+
             int Clip(AnimationClip source)
             {
                 var clip=overrides.TryGetValue(source,out var substitute)?substitute:source;
                 if(indices.TryGetValue(clip,out int previous))return previous;
                 int index=clips.Count;
                 indices.Add(clip,index);
+                if(!target&&!relative){
+                    clips.Add(scene.PlayableClipReference(clip));
+                    return index;
+                }
                 var tracks=new JArray();
                 var events=new JArray();
                 int steps=Mathf.Clamp(Mathf.CeilToInt(clip.length*Mathf.Clamp(clip.frameRate,30,60)),1,7200);
                 int omitted=0;
                 string example="";
-                Transform Node(EditorCurveBinding channel)=>string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
+                Transform Node(EditorCurveBinding channel)=>!target?null:string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
                 foreach(var channel in AnimationUtility.GetCurveBindings(clip))
                 {
                     var t=Node(channel);
@@ -207,6 +320,7 @@ namespace PolySpecs.Editor
                     {
                         if(p=="m_Enabled")key="visible";
                         if(p=="m_SortingOrder")key="order";
+                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&!target)key="blendName:"+p.Substring(11);
                         if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&t&&
                             t.TryGetComponent<SkinnedMeshRenderer>(out var skinned)&&skinned.sharedMesh){
                             var blend=skinned.sharedMesh.GetBlendShapeIndex(p.Substring(11));
@@ -258,7 +372,7 @@ namespace PolySpecs.Editor
                     if(channel.type.Namespace==IKNamespace&&p=="m_Weight")
                         key=channel.type.Name=="IKManager2D"?"ikManagerWeight":"ikSolverWeight";
                     if(channel.type==typeof(GameObject)&&p=="m_IsActive")key="active";
-                    if(key==null||!t||scene.Id(t)==0){omitted++;example=p;continue;}
+                    if(key==null||target&&(!t||scene.Id(t)==0)){omitted++;example=p;continue;}
                     var curve=AnimationUtility.GetEditorCurve(clip,channel);
                     if(curve==null||curve.length==0)continue;
                     var times=new JArray();var values=new JArray();var tangents=new JArray();
@@ -290,7 +404,8 @@ namespace PolySpecs.Editor
                     {
                         for(int j=0;j<=steps;j++)values.Add((float)Math.Round(curve.Evaluate(j*clip.length/steps),6));
                     }
-                    var item=new JObject{{"id",scene.Id(t)},{"key",key},{"values",values}};
+                    var item=new JObject{{"key",key},{"values",values}};
+                    if(target)item["id"]=scene.Id(t);else item["path"]=channel.path;
                     if(times.Count>0)item["times"]=times;
                     if(tangents.Count>0)item["tangents"]=tangents;
                     tracks.Add(item);
@@ -299,18 +414,24 @@ namespace PolySpecs.Editor
                 {
                     var t=Node(binding);
                     bool image=binding.type==typeof(UnityEngine.UI.Image);
-                    if((binding.type!=typeof(SpriteRenderer)&&!image)||binding.propertyName!="m_Sprite"||!t||scene.Id(t)==0)
+                    if((binding.type!=typeof(SpriteRenderer)&&!image)||binding.propertyName!="m_Sprite"||target&&(!t||scene.Id(t)==0))
                     {omitted++;example=binding.propertyName;continue;}
                     var times=new JArray();var values=new JArray();
                     foreach(var key in AnimationUtility.GetObjectReferenceCurve(clip,binding))
                     {times.Add(key.time);values.Add(scene.assets.SpriteId(key.value as Sprite));}
-                    if(times.Count>0)tracks.Add(new JObject{{"id",scene.Id(t)},{"key",image?"imageSprite":"sprite"},{"times",times},{"values",values}});
+                    if(times.Count>0){
+                        var item=new JObject{{"key",image?"imageSprite":"sprite"},{"times",times},{"values",values}};
+                        if(target)item["id"]=scene.Id(t);else item["path"]=binding.path;
+                        tracks.Add(item);
+                    }
                 }
                 if(omitted>0)Warn("PS118",clip.name+": skipped "+omitted+" unbound or unsupported channels, including "+example+".");
                 if(scene.Standalone)foreach(var signal in AnimationUtility.GetAnimationEvents(clip))
                 {
                     bool handled=false;
-                    foreach(var script in target.GetComponents<MonoBehaviour>())
+                    var candidates=target?target.GetComponents<MonoBehaviour>():scene.animationRoots
+                        .SelectMany(obj=>obj.GetComponents<MonoBehaviour>()).Where(obj=>obj).GroupBy(obj=>obj.GetType()).Select(g=>g.First()).ToArray();
+                    foreach(var script in candidates)
                     {
                         if(!script)continue;
                         var type=script.GetType();
@@ -319,6 +440,7 @@ namespace PolySpecs.Editor
                             m.DeclaringType!=typeof(MonoBehaviour)&&m.DeclaringType!=typeof(UnityEngine.Object)).ToArray();
                         if(methods.Length!=1)continue;
                         var callback=methods[0];
+                        if(!target&&!scene.scripts.IsGameMethod(callback))continue;
                         var args=new JArray();
                         if(callback.GetParameters().Length==1)
                         {

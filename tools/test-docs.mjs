@@ -37,6 +37,10 @@ async function render(browser,width,height){
         errors.push('Missing file '+url.pathname);
         return route.fulfill({status:404,body:''});
     });
+    // Intercept clipboard writes even on hosts with a shared system clipboard.
+    await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        writeText:async value=>{window.copiedByDocs=value}
+    }}));
     const go=async path=>{
         await page.goto(origin+path,{waitUntil:'load'});
         await page.evaluate(()=>document.fonts.ready);
@@ -124,6 +128,66 @@ async function render(browser,width,height){
     await one('#type-transform--position').waitFor();
 
     const action=(panel,name)=>panel.getByRole('button',{name,exact:true}).click();
+    await go('/bindings/unityengine/#type-color--aliceBlue');
+    const alice=one('#type-color--aliceBlue');
+    await alice.waitFor();
+    assert.equal(await alice.getAttribute('data-swatch'),'#F0F8FF');
+    assert.match(await alice.locator('a').first().getAttribute('href'),/Color-aliceBlue\.html$/);
+    await query.fill('#F0F8FF');
+    await alice.waitFor();
+    assert.equal(await one('[data-swatch]:visible').count(),1);
+    await alice.locator('[data-copy]').click();
+    assert.equal(await page.evaluate(()=>window.copiedByDocs),'#F0F8FF');
+    await query.fill('aliceBlue');
+    assert.equal(await one('[data-swatch]:visible').count(),1);
+    await query.fill('');
+    await alice.waitFor();
+    await alice.scrollIntoViewIfNeeded();
+    await snap('color');
+    await go('/bindings/unityengine-playables/#type-playables-playablegraph--Evaluate');
+    const evaluate=one('#type-playables-playablegraph--Evaluate');
+    await evaluate.waitFor();
+    assert.match(await evaluate.locator('a').first().getAttribute('href'),/Playables\.PlayableGraph\.Evaluate\.html$/);
+    assert.equal(await evaluate.evaluate(el=>el.closest('details.ns-topic').querySelector('summary h2').firstChild.textContent),'Build a graph');
+    await go('/bindings/unityengine-timeline/#type-timeline-timelineasset');
+    await one('#type-timeline-timelineasset .type-body').waitFor();
+    assert.match(await one('#type-timeline-timelineasset .type-body .type-doc').getAttribute('href'),/UnityEngine\.Timeline\.TimelineAsset\.html$/);
+    await go('/playables/');
+    const rail=one('[data-rail]');
+    assert.deepEqual(errors,[]);
+    await rail.scrollIntoViewIfNeeded();
+    await one('[data-rail][data-playing=false]').waitFor();
+    assert.equal(await rail.locator('.rail-hint').innerText(),'Choose Sun or Moon to start');
+    assert(await rail.locator('canvas').evaluate(el=>{
+        const p=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+        let pixels=0,gold=0;
+        for(let i=0;i<p.length;i+=4)if(p[i+3]===255){pixels++;if(p[i]>210&&p[i+1]>130&&p[i+2]<145)gold++}
+        return pixels>el.width*el.height*.45&&gold>1500;
+    }),'Railway and parcel geometry');
+    await snap('rail',rail);
+    await rail.locator('[data-line=sun]').press('Space');
+    assert.equal(await rail.getAttribute('data-playing'),'true');
+    await one('[data-rail][data-delivered="1"]').waitFor();
+    await action(rail,'Moon');
+    await action(rail,'Pause');
+    const time=async()=>parseFloat(await rail.locator('[data-time]').innerText());
+    const phase=await time();
+    await action(rail,'Step');
+    assert((await time())>phase&&(await time())-phase<=.0021);
+    assert.equal(await rail.locator('[data-line=moon]').getAttribute('aria-pressed'),'true');
+    await action(rail,'Resume');
+    await one('[data-rail][data-delivered="2"]').waitFor();
+    await action(rail,'Reset');
+    assert.equal(await rail.getAttribute('data-delivered'),'0');
+    assert.equal(await rail.getAttribute('data-playing'),'false');
+    await action(rail,'Watch test run');
+    assert.equal(await rail.getAttribute('data-replay'),'true');
+    if(width===1440){
+        await rail.getByText('Test passed. Five deliveries and a reset.',{exact:true}).waitFor({timeout:24000});
+    }else await action(rail,'Stop test run');
+    assert.equal(await rail.getAttribute('data-replay'),'false');
+    assert.equal(await rail.getAttribute('data-delivered'),'0');
+    assert.deepEqual(errors,[]);
     await go('/bindings/unityengine-uielements/#type-uielements-painter2d--Arc');
     await one('#type-uielements-painter2d--Arc').waitFor();
     assert.match(await one('[data-namespace-doc]').getAttribute('href'),/ScriptReference\/UnityEngine\.UIElementsModule\.html$/);

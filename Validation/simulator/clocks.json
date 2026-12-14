@@ -1,0 +1,26 @@
+{
+  "label": "clocks",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.clocks",
+  "packageSha256": "757b9ea3780f913bf230d32c750c51b0fb0011e3da8ea9c23a9cf4cc9801a94e",
+  "scriptSha256": "df595fd8a87700d36671c787e28b7d97cdc89adc890f25b447b33457a53f8ebf",
+  "packageBytes": 334502,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 13,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 13 methods | NDK",
+    "Automatic playback | 15 frames, 210 lifecycle checks PASS",
+    "60 frames | 2 objects"
+  ]
+}

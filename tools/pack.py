@@ -27,7 +27,9 @@ REQUIRED = {
               "Runtime/PolyScreen.cs", "Runtime~/touches.js", "Runtime~/touchActions.js",
               "Runtime~/guids.js", "Runtime~/actionBindings.js", "Runtime~/rebinding.js", "Runtime~/players.js",
               "Runtime~/actionSetup.js", "Editor/LiveTouchscreen.cs",
-              "Runtime~/painter.js", "Runtime~/panelEvents.js", "Runtime~/panelData.js", "Editor/PanelBindingCompiler.cs",
+              "Runtime~/painter.js", "Runtime~/panelEvents.js", "Runtime~/panelData.js",
+              "Runtime~/playables.js", "Runtime~/clipPlayables.js", "Runtime~/directors.js",
+              "Editor/DirectorCompiler.cs", "Editor/PlayableCompiler.cs", "Editor/PanelBindingCompiler.cs",
               "Editor/MeshSurfaces.cs", "Runtime~/meshSurfaces.js", "Runtime~/sweeps.js", "Tools~/box2d-LICENSE.txt",
               "Runtime~/boxCore.js", "Runtime~/queries2D.js", "Runtime~/joints2D.js", "Runtime~/shapes2D.js", "Runtime~/procedural.js", "Runtime~/colliderMeshes.js", "Editor/EditableMeshes.cs", "Runtime~/world2D.js", "Editor/Effectors.cs", "Runtime~/effectors2D.js", "Runtime~/imgui.js", "Editor/Joints.cs",
               "Runtime~/keyboard.js", "Runtime~/navigation.js", "Runtime~/textInput.js", "Runtime~/clipping.js", "Runtime~/scroll.js",
@@ -44,7 +46,8 @@ REQUIRED = {
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
-    "samples":["Runtime/SkyDial.cs","Editor/SkyDialBuilder.cs","Runtime/Glasswing.cs","Editor/GlasswingBuilder.cs","Editor/GlasswingArt.cs",
+    "samples":["Runtime/PocketRail.cs", "Editor/PocketRailBuilder.cs", "Editor/RailArt.cs",
+               "Runtime/SkyDial.cs","Editor/SkyDialBuilder.cs","Runtime/Glasswing.cs","Editor/GlasswingBuilder.cs","Editor/GlasswingArt.cs",
                "Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs","Editor/PortBuilder.cs","Runtime/PortCargo.cs","Runtime/PortShift.cs","Runtime/DuskRally.cs","Editor/RallyBuilder.cs"]
 }
 

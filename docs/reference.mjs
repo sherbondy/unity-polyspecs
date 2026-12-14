@@ -18,6 +18,7 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    PocketRail:'Steer a train between two authored clips with a shared normalized time. A Unity UI press changes the blend, so the train keeps moving forward as it switches lines.',
     SkyDial:'Match three pairs of signals. Each custom UI Toolkit dial captures one pointer and paints in local coordinates. The progress bar reads the shared score.',
     Dial:'SkyDial.Dial is a VisualElement subclass with its own capture owner, target, needle and Painter2D drawing callback.',
     Flight:'SkyDial.Flight supplies the current link count and hint to UI Toolkit data bindings on the shared panel.',

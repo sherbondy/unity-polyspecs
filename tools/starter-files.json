@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     26,
-    "a096de3f1c3e1ecb85ee3804a263979186cc425e59e1c6d685f6c10e39c1aa99"
+    "1e2106d54b3937a6156eb40f290b626d525ea5af856e6a357203e89775c043af"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "4882d51f31548280906aefc47deadb32998b7c881f4c17ab6f8a91c0eb956e46"
+    "49b219f75e2789989f67149940f2d4a68ea22314549a0856c883328c8506f5bd"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -74,6 +74,10 @@
   "Assets/PolySpecs Arcade/Sky Dial": [
     5,
     "97e3b6a3cac48cb05d4bd8ad945fe9bea439aec4d836164743d4c9d1049aa418"
+  ],
+  "Assets/PolySpecs Arcade/Pocket Rail": [
+    61,
+    "793836aa9cb43738351b6247b97a8987a7ca7a2370e066d50ae3a5897805dd7e"
   ],
   "Assets/PolySpecs Arcade.meta": [
     1,

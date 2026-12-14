@@ -1,0 +1,26 @@
+{
+  "label": "graph",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.graph",
+  "packageSha256": "d78973c222afe63e5362894a9085fcb5b74382b4445480fd5678bf826b69b5c6",
+  "scriptSha256": "18a595be008f67fe522bd514ed18627c81449d736a043866ad36beaef05a2564",
+  "packageBytes": 357641,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 17,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 17 methods | NDK",
+    "Playables | 1781 clock and callback comparisons PASS",
+    "60 frames | 2 objects"
+  ]
+}

@@ -36,9 +36,33 @@ function polyAnimation(M,S){
         const c=n.animator=S.attach(n,data.legacy?'Animation':'Animator');
         c.config=data;c.$enabled=data.enabled!==false;c.speed=data.speed===undefined?1:data.speed;
         c.mode=mode(data.mode);c.fireEvents=1;c.playing=!data.legacy||!!data.play;
-        c.asset={$type:'RuntimeAnimatorController',name:data.name,clips:data.clips.map(a=>({
-            $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop
+        if(data.controller){
+            c.asset=S.clipPlayer.control(data.controller);
+            c.config=S.clipPlayer.machine(c.asset);
+            c.machineBase=c.asset.base||c.asset;
+            c.asset.bound?.add(c);
+            return;
+        }
+        c.asset=data.unbound?null:{$type:'RuntimeAnimatorController',name:data.name,config:data,clips:data.clips.map(a=>({
+            $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop,$clipData:a
         }))};
+    }
+    function addAnimator(n){
+        if(n.animator)throw S.exception('An Animator already exists on '+n.name);
+        const data={unbound:true,enabled:true,speed:1,mode:'Normal',parameters:[],layers:[],clips:[]};
+        attach(n,data);
+        prepare(n.animator,null);
+        S.animated.add(n);
+        return n.animator;
+    }
+    function detach(c){
+        const n=c.$node;
+        c.asset?.bound?.delete(c);
+        if(n.animator===c){
+            delete n.animator;delete n.components.Animator;
+            S.animated.delete(n);
+        }
+        c.$enabled=false;c.$dead=true;
     }
     const lightKeys={planarColor:'color',planarIntensity:'intensity',planarInner:'pointLightInnerRadius',
         planarShadow:'shadowIntensity',planarSoftness:'shadowSoftness',planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
@@ -143,19 +167,7 @@ function polyAnimation(M,S){
         c.remap=remap;
         c.parameters=Object.create(null);c.keys=Object.create(null);c.props=Object.create(null);
         for(const p of d.parameters){c.parameters[p.name]=p.value;c.keys[p.hash]=p.name}
-        c.clips=d.clips.map(raw=>{
-            const groups=Object.create(null);
-            for(const track of raw.tracks){
-                const n=S.map[local(track.id)];
-                if(!n)continue;
-                const [kind,axis]=track.key.split('.'),key=kind==='e'?'q':kind;
-                const id=n.id+'_'+key;
-                const prop=c.props[id]||(c.props[id]={id,n,key,rest:rest(n,key)});
-                const group=groups[id]||(groups[id]={prop,euler:kind==='e',tracks:[]});
-                group.tracks.push({axis,times:track.times,values:track.values,tangents:track.tangents});
-            }
-            return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[]};
-        });
+        c.clips=d.clips.map(raw=>bindClip(raw,c,local));
         if(d.legacy){c.wrap=d.wrap||0;c.auto=!!d.play}
         c.layers=d.layers.map((layer,i)=>{
             if(d.legacy){
@@ -163,7 +175,10 @@ function polyAnimation(M,S){
                 c.states=layer.states.map(state=>({$type:'AnimationState',owner:c,state}));
             }
             const props=Object.create(null),excluded=Object.create(null);
-            for(const id of layer.excluded||[])excluded[local(id)]=true;
+            for(const id of layer.excluded||[]){
+                const key=typeof id==='string'?S.find(id,c.$node)?.id:local(id);
+                if(key!=null)excluded[key]=true;
+            }
             function collect(motion){
                 if(typeof motion==='number'){
                     const clip=c.clips[motion];
@@ -175,6 +190,25 @@ function polyAnimation(M,S){
                 current:layer.states[layer.initial]?entry(layer.states[layer.initial],layer.initial):null,blend:null};
         });
     }
+    function bindClip(raw,c,local=id=>id){
+        const groups=Object.create(null);
+        for(const track of raw.tracks){
+            const n=track.path!=null?c.$node&&S.find(track.path,c.$node):S.map[local(track.id)];
+            if(!n)continue;
+            let [kind,axis]=track.key.split('.');
+            if(track.key.startsWith('blendName:')){
+                const index=n.morph?.mesh.names?.indexOf(track.key.slice(10))??-1;
+                if(index<0)continue;
+                kind='blend:'+index;axis=undefined;
+            }
+            const key=kind==='e'?'q':kind;
+            const id=n.id+'_'+key;
+            const prop=c.props[id]||(c.props[id]={id,n,key,rest:rest(n,key)});
+            const group=groups[id]||(groups[id]={prop,euler:kind==='e',tracks:[]});
+            group.tracks.push({axis,times:track.times,values:track.values,tangents:track.tangents});
+        }
+        return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[]};
+    }
     function entry(state,id,t=0){return {state,id,t,first:true}}
     function key(c,id){return typeof id==='number'?c.keys[id]:id}
     function get(c,id){return c.parameters[key(c,id)]||0}
@@ -182,7 +216,7 @@ function polyAnimation(M,S){
     function motion(c,data,out,weight=1,speed=1,offset=0){
         if(!weight)return;
         if(typeof data==='number'){
-            if(c.clips[data])out.push({clip:c.clips[data],weight,speed,offset});
+            if(c.clips[data])out.push({clip:c.clips[data],index:data,weight,speed,offset});
             return;
         }
         const children=data.children,count=children.length;
@@ -336,8 +370,9 @@ function polyAnimation(M,S){
         fade(l,tr.to,duration,tr.offset,0,overshoot);
         return true;
     }
-    function layerStep(c,l,dt){
+    function layerStep(c,l,dt,out){
         if(!l.current)return;
+        l.retired=l.current.seek&&l.current.first?sample(c,l.current).clips.length:0;
         const source=l.current;
         let a=advance(c,l,source,dt);
         if(l.current!==source)return; // a callback requested a different state
@@ -350,34 +385,35 @@ function polyAnimation(M,S){
             // The controller accumulates normalized single-precision progress.
             blend.progress=Math.fround(blend.progress+Math.fround(Math.abs(delta)/blend.duration));
             fraction=clamp(blend.progress);
-            if(fraction>=1&&l.blend===blend){l.current=blend.target;l.blend=null}
+            if(fraction>=1&&l.blend===blend){l.retired=a.data.clips.length;l.current=blend.target;l.blend=null}
         }
         for(const p of l.props){
+            const prior=()=>out?(out[p.id]??p.rest):rest(p.n,p.key);
             let value=a.pose[p.id];
             if(b){
                 let next=b.pose[p.id];
-                if(value===undefined)value=rest(p.n,p.key);
+                if(value===undefined)value=prior();
                 if(next===undefined)next=value;
                 value=tween(p,value,next,fraction);
             }
             if(value===undefined||l.weight<=0)continue;
             if(l.layer.additive){
-                const prev=rest(p.n,p.key);
+                const prev=prior();
                 if(p.key==='p'||p.key==='s')value=add(prev,scale(sub(value,p.rest),l.weight));
                 else if(p.key==='q')value=product(prev,slerp(q(),product(inv(p.rest),value),l.weight));
                 else value=tween(p,prev,value,l.weight);
-            }else if(l.weight<1)value=tween(p,rest(p.n,p.key),value,l.weight);
+            }else if(l.weight<1)value=tween(p,prior(),value,l.weight);
             if(c.config.legacy&&source.state.weight!==undefined)value=tween(p,p.rest,value,source.state.weight);
-            assign(p,value);
+            if(out)out[p.id]=value;else assign(p,value);
         }
         if(c.config.legacy&&!a.data.loop&&a.data.wrap!==4&&a.data.wrap!==8&&!l.blend&&l.current===source&&
             (a.data.speed>0&&a.to>=1||a.data.speed<0&&a.to<=0)&&dt>0){
             c.playing=false;source.state.position=source.t=0;
         }
     }
-    function update(c,dt){
+    function update(c,dt,out){
         if(!c.playing||!c.$enabled)return;
-        for(const l of c.layers)layerStep(c,l,dt*c.speed);
+        for(const l of c.layers)layerStep(c,l,dt*c.speed,out);
     }
     function tick(fixed){
         for(const n of S.animated){
@@ -439,13 +475,45 @@ function polyAnimation(M,S){
     function call(type,name,c,args){
         const [a,b,d,e]=args;
         if(name==='StringToHash')return hash(a);
+        if(type==='AnimatorClipInfo'||type==='AnimatorControllerParameter')return c[name.slice(4)];
+        if(name==='GetParameter'||name==='get_parameters'){
+            const parameter=p=>({$type:'AnimatorControllerParameter',name:p.name,nameHash:p.hash,
+                type:{Float:1,Int:3,Bool:4,Trigger:9}[p.type],defaultInt:p.type==='Int'?p.value:0,
+                defaultBool:p.type==='Bool'?p.value:0,defaultFloat:p.type==='Float'?p.value:0});
+            if(name==='get_parameters')return c.config.parameters.map(parameter);
+            if(!c.config.parameters[a])throw S.exception('Animator parameter index out of range');
+            return parameter(c.config.parameters[a]);
+        }
+        if(name.includes('AnimatorClipInfo')){
+            const layer=c.layers[a],next=name.startsWith('GetNext');
+            const state=next?layer?.blend?.target:layer?.current;
+            const fraction=layer?.blend?.progress||0;
+            const clips=state?sample(c,state).clips:[];
+            // At the transition boundary Unity returns the previous slot
+            // count with zero contribution until the next evaluation.
+            const retired=next&&!state?layer?.retired||0:0;
+            if(name.endsWith('Count'))return clips.length+retired;
+            const arr=b||[];arr.length=0;
+            for(const entry of clips){
+                const base=c.asset?.base||c.asset;
+                const original=base?.clips[entry.index];
+                const clip=c.asset?.changes?.get(original)||original;
+                arr.push({$type:'AnimatorClipInfo',$struct:true,clip,weight:entry.weight*(next?fraction:1-fraction)});
+            }
+            for(let i=0;i<retired;i++)arr.push({$type:'AnimatorClipInfo',$struct:true,clip:null,weight:0});
+            if(b)arr.$version=(arr.$version||0)+1;
+            return arr;
+        }
         if(type==='AnimatorStateInfo'){
             if(name==='IsName')return +(c.name===a||c.full===a&&!!a);
             if(name==='IsTag')return +(c.tag===a);
             return c[name.slice(4)]||0;
         }
         if(type==='RuntimeAnimatorController')return c.clips.slice();
-        if(type==='AnimationClip'||type==='Motion')return name==='get_isLooping'?+!!c.isLooping:c.length;
+        if(type==='AnimationClip'||type==='Motion'){
+            if(name==='get_isLooping'||name==='get_empty'||name==='get_legacy')return +!!c[name.slice(4)];
+            return c[name.slice(4)]??0;
+        }
         if(type==='AnimationState')return legacyState(c,name,args);
         if(type==='Animation'){
             const layer=c.layers[0],current=layer.current;
@@ -517,5 +585,5 @@ function polyAnimation(M,S){
             default:throw Error(type+'.'+name);
         }
     }
-    return {attach,prepare,tick,call,hash};
+    return {attach,prepare,update,tick,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach};
 }

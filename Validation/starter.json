@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.20.0.zip",
-  "sha256": "4e0f1b6c9d10efe55c2deb79627048aadfae1f9677deade9b360c4325fe72f77",
-  "bytes": 5713616,
+  "file": "polyspecs-arcade-0.21.0.zip",
+  "sha256": "13544fa420059b90bfa9347e02ed52ce7b2bed5467789590f37f6f9744a4443f",
+  "bytes": 5880581,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.20.0",
+      "version": "0.21.0",
       "source": "Embedded"
     }
   ],
@@ -113,6 +113,14 @@
       "scene": "Sky Dial",
       "objects": 4,
       "methods": 43,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Pocket Rail",
+      "objects": 74,
+      "methods": 31,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

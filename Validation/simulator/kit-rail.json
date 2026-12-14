@@ -1,0 +1,27 @@
+{
+  "label": "kit-rail",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "5fc98ed0a30f66031b99ef2653327b622405bcc4a23f629936488acaf8d1851c",
+  "scriptSha256": "74100032fee8d3cc999c2c41504cc6375b56863fd06843f8a53785b79ec5f1d7",
+  "packageBytes": 575570,
+  "signatureVerified": true,
+  "meshCount": 45,
+  "triangles": 4226,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 74,
+  "scripts": 6,
+  "methods": 31,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Pocket Rail ready | 74 objects | 31 meshes | 31 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects",
+    "Pocket Rail | pinch, poke, five parcels, win and reset PASS"
+  ]
+}

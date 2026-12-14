@@ -2,6 +2,21 @@ function polyBindings(M,S) {
     const {v,v2,v3,q,vec,ar,color,copy,mul,scale,add,sub,div,rotate,inv,product,euler,angles,unit,deg,rad,clamp,len}=M;
     const {input,time,map,nodes,doc,component,world,active}=S;
     const width=1280;
+    const htmlColors={
+        black:'000000FF',blue:'0000FFFF',brown:'A52A2AFF',cyan:'00FFFFFF',darkblue:'00008BFF',
+        grey:'808080FF',green:'008000FF',lightblue:'ADD8E6FF',magenta:'FF00FFFF',maroon:'800000FF',
+        olive:'808000FF',orange:'FFA500FF',purple:'800080FF',red:'FF0000FF',silver:'C0C0C0FF',
+        teal:'008080FF',white:'FFFFFFFF',yellow:'FFFF00FF',navy:'000080FF',fuchsia:'FF00FFFF',
+        aqua:'00FFFFFF',lime:'00FF00FF',transparent:'00000000',
+    };
+    const toByte=f=>M.round(Math.fround(255*clamp(f)));
+    function fromHtml(value){
+        const s=typeof value==='string'?value.trim().toLowerCase():'';
+        if(s[0]!=='#')return Object.prototype.hasOwnProperty.call(htmlColors,s)?htmlColors[s]:null;
+        if(!/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(s))return null;
+        const hex=s.length<6?s.slice(1).replace(/./g,c=>c+c):s.slice(1);
+        return hex.length===6?hex+'ff':hex;
+    }
     S.screen={width,fullScreen:true,visible:true,cursor:null,hotspot:v2()};
     let height=width/(doc.aspect||1.5);
     let seed=0x554e4954,frameRate=-1;
@@ -51,7 +66,9 @@ function polyBindings(M,S) {
         const result=[];
         function visit(node){
             if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
-            if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
+            const all=doc.types?.$queries&&S.candidates(node,type);
+            if(all)result.push(...all);
+            else if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
                 for(const script of node.scripts)if(S.matches(script,type))result.push(script);
             }else if(node.effectors2D&&type==='Effector2D'){
                 for(const c of node.effectors2D)if(c.$type.endsWith('Effector2D'))result.push(c);
@@ -83,7 +100,7 @@ function polyBindings(M,S) {
             case 'get_localPosition':return copy(n.p);
             case 'set_localPosition':n.p=copy(a);return;
             case 'get_localRotation':return copy(n.q);
-            case 'set_localRotation':n.q=copy(a);return;
+            case 'set_localRotation':n.q=M.qnorm(a);return;
             case 'get_localScale':return copy(n.s);
             case 'set_localScale':return S.setLocalScale(n,a);
             case 'get_lossyScale':return copy(w.s);
@@ -112,7 +129,7 @@ function polyBindings(M,S) {
             case 'GetChild':return component(S.childNodes(n)[a],'Transform');
             case 'Find':return component(S.find(a,n),'Transform');
             case 'SetPositionAndRotation':S.move(n,a);S.turn(n,b);return;
-            case 'SetLocalPositionAndRotation':n.p=copy(a);n.q=copy(b);return;
+            case 'SetLocalPositionAndRotation':n.p=copy(a);n.q=M.qnorm(b);return;
             case 'Translate':{
                 const xyz=typeof a==='number'?v(a,b,c):a,space=typeof a==='number'?d:b;
                 return S.move(n,add(w.p,space===0?xyz:rotate(space&&space.$node?world(space.$node).q:w.q,xyz)));
@@ -609,6 +626,8 @@ function polyBindings(M,S) {
         }
         if(S.reactive&&(type.startsWith('Unity.XR.CoreUtils.Bindings.')||type.startsWith('XR.Interaction.Toolkit.Utilities.Tweenables.')||
             type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
+        if(S.directors?.handles(type))return S.directors.call(type,name,x,args,generic,target);
+        if(S.playables?.handles(type))return S.playables.call(type,name,x,args,generic,param);
         if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
         if(type==='Light'){
             const key=name.slice(4);
@@ -618,7 +637,7 @@ function polyBindings(M,S) {
                 n.light.type=kinds[a]||'Point';return;
             }
             const field={spotAngle:'angle',innerSpotAngle:'inner',range:'range',cullingMask:'mask',
-                colorTemperature:'temperature',useColorTemperature:'useTemperature'}[key];
+                colorTemperature:'temperature',useColorTemperature:'useTemperature',bounceIntensity:'bounce'}[key];
             if(field){
                 if(name.startsWith('get_'))return field==='useTemperature'?+n.light[field]:n.light[field];
                 n.light[field]=field==='useTemperature'?!!a:a;return;
@@ -684,7 +703,7 @@ function polyBindings(M,S) {
             if(target?.$ref)S.write(target,value);
             return value;
         }
-        if(type.startsWith('System.')&&type.endsWith('Exception')){
+        if(type==='UnityException'||type.startsWith('System.')&&type.endsWith('Exception')){
             if(name==='.ctor')return S.exception(a??("Exception of type '"+type+"' was thrown."));
             if(name==='get_Message')return x.managedMessage??x.message;
         }
@@ -704,7 +723,10 @@ function polyBindings(M,S) {
             if(name==='get_running')return +!!x?.running;
             if(S.spatial&&x===S.spatial.subsystem&&(name==='Start'||name==='Stop'))return S.spatial.setRunning(name==='Start');
         }
-        if(S.animation&&(type==='Animator'||type==='Animation'||type==='AnimationState'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
+        if(S.clipPlayer&&(type==='AvatarMask'||type==='AnimatorOverrideController'||type==='Animator'&&name==='set_runtimeAnimatorController'||
+           type==='AnimationClip'&&name==='SampleAnimation'||type==='RuntimeAnimatorController'&&x?.$type==='AnimatorOverrideController'))
+            return S.clipPlayer.call(type,name,x,args);
+        if(S.animation&&(type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
@@ -972,19 +994,65 @@ function polyBindings(M,S) {
             return value;
         }
         if(type==='Quaternion'){
+            if(name==='get_Item'||name==='set_Item'){
+                if(a<0||a>=4)throw S.exception('Quaternion index out of range');
+                const key=M.axes[a];
+                if(name==='get_Item')return x[key];
+                x[key]=b;
+                if(target?.$ref)S.write(target,x);
+                return;
+            }
+            if(name==='ToAngleAxis'){
+                const r=M.qnorm(x),mag=Math.hypot(r.x,r.y,r.z);
+                S.write(a,2*M.deg*Math.acos(clamp(r.w,-1,1)));
+                S.write(b,mag>1e-7?v(r.x/mag,r.y/mag,r.z/mag):v(1,0,0));
+                return;
+            }
             const value=M.quat(name,x,args);
-            if(name==='Normalize'&&target&&target.$ref)S.write(target,value);
+            if(target?.$ref&&(name==='Normalize'||name.startsWith('Set')||name==='set_eulerAngles'))S.write(target,value);
             return value;
         }
+        if(type==='ColorUtility'){
+            if(name==='TryParseHtmlString'){
+                const hex=fromHtml(a);
+                const channels=(hex||'FFFFFFFF').match(/../g).map(pair=>Math.fround(parseInt(pair,16)/255));
+                S.write(b,color(...channels));
+                return +!!hex;
+            }
+            return ar(a).slice(0,name==='ToHtmlStringRGB'?3:4).map(z=>('0'+toByte(z).toString(16)).slice(-2)).join('').toUpperCase();
+        }
+        if(type==='Color'||type==='Color32'){
+            if(name==='get_Item'||name==='set_Item'){
+                if(a<0||a>3)throw S.exception('Color index out of range');
+                const key='rgba'[a];
+                if(name==='get_Item')return x[key];
+                x[key]=b;if(target?.$ref)S.write(target,x);return;
+            }
+            if(name==='Equals')return +(a!=null&&x.r===a.r&&x.g===a.g&&x.b===a.b&&x.a===a.a);
+            if(name==='GetHashCode'){
+                if(type==='Color32')return x.r|(x.g<<8)|(x.b<<16)|(x.a<<24);
+                const h=M.floatHash;
+                return h(x.r)^(h(x.g)<<2)^(h(x.b)>>2)^(h(x.a)>>1);
+            }
+            if(name==='RGBToHSV'){
+                const hsv=M.rgbToHsv(a);
+                for(let i=0;i<3;i++)S.write(args[i+1],Math.fround(hsv[i]));
+                return;
+            }
+        }
         if(type==='Color32'){
-            if(name==='op_Implicit')return color(...ar(a).map(z=>param==='Color'?M.scalar('Round',[255*clamp(z)]):z/255));
+            if(name==='op_Implicit')return color(...ar(a).map(z=>param==='Color'?toByte(z):Math.fround(z/255)));
             const t=name==='Lerp'?clamp(c):c,to=ar(b);
             return color(...ar(a).map((z,i)=>Math.trunc(M.mix(z,to[i],t))&255));
         }
-        if(type==='Color')return M.tint(name,args);
+        if(type==='Color')return M.tint(name,args,x);
         if(type==='Mathf'||type==='System.Math'||type==='System.MathF'){
             if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
             if(name==='Sign'&&type!=='Mathf')return Math.sign(a);
+            // A Single call parameter is rounded before the callee sees
+            // the value, including halfway results of a multiplication.
+            if((name==='Round'||name==='RoundToInt')&&type!=='System.Math'&&args.length===1)
+                return M.scalar(name,[Math.fround(a)]);
             return M.scalar(name,args);
         }
         if(type==='Time'){
@@ -1155,7 +1223,7 @@ function polyBindings(M,S) {
         if(type==='Camera')return projection(n,name,a);
         if(type==='Unity.XR.CoreUtils.TransformExtensions'){
             const node=a.$node;
-            if(name==='SetLocalPose'){node.p=copy(b.position);node.q=copy(b.rotation);return}
+            if(name==='SetLocalPose'){node.p=copy(b.position);node.q=M.qnorm(b.rotation);return}
             if(name==='SetWorldPose'){S.move(node,b.position);S.turn(node,b.rotation);return}
             const pose=name==='GetWorldPose'?world(node):node;
             return {position:copy(pose.p),rotation:copy(pose.q)};
@@ -1542,6 +1610,7 @@ function polyBindings(M,S) {
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='LineRenderer')return S.lines.add(n);
+                if(generic==='Animator')return S.animation.addAnimator(n);
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
                 if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);
                 if(generic.endsWith('Effector2D')||generic==='ConstantForce2D'){

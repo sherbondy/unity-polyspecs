@@ -1,0 +1,27 @@
+{
+  "label": "lever",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lever",
+  "packageSha256": "42985e4293652d6b498202d14205ea3beffed17d718b4559e5db81513725ef48",
+  "scriptSha256": "901f6d654a8d0405219cb4abef9e628e7ff191a7912769ab85d633694ef46866",
+  "packageBytes": 548914,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 1 meshes | 4 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "InteractionAnimator | hover, pinch, scrub, signal, release and tracking loss PASS",
+    "60 frames | 8 objects"
+  ]
+}

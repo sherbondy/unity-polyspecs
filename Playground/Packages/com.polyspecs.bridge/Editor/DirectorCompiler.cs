@@ -1,0 +1,258 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Playables;
+using static PolySpecs.Editor.Format;
+using Object=UnityEngine.Object;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class SceneCompiler
+    {
+        // The Timeline package is optional. Read its public asset API in
+        // the Editor and keep only track data and reachable callbacks.
+        const string TimelinePrefix="UnityEngine.Timeline.";
+        static Type TimelineBase(Type type,string name)
+        {
+            for(var t=type;t!=null;t=t.BaseType)
+                if(t.FullName==TimelinePrefix+name)return t;
+            return null;
+        }
+        static object TimelineValue(object sender,string member,object fallback=null)
+        {
+            if(sender==null)return fallback;
+            var type=sender.GetType();
+            return type.GetProperty(member)?.GetValue(sender)??type.GetField(member)?.GetValue(sender)??fallback;
+        }
+        static IEnumerable<object> TimelineItems(object owner,string method)
+        {
+            if(owner?.GetType().GetMethod(method,Type.EmptyTypes)?.Invoke(owner,null) is IEnumerable source)
+                foreach(var item in source)if(item!=null)yield return item;
+        }
+        static double TimeValue(object value,string name,double fallback=0)
+        {
+            var number=Convert.ToDouble(TimelineValue(value,name,fallback));
+            return double.IsFinite(number)?number:fallback;
+        }
+        static string TimelineName(object value,string name,string fallback="None")=>
+            TimelineValue(value,name)?.ToString()??fallback;
+
+        readonly Dictionary<string,PropertyName> exposedIds=new Dictionary<string,PropertyName>();
+        readonly List<(PlayableDirector director,JArray values,string path)> directorValues=
+            new List<(PlayableDirector,JArray,string)>();
+        string PropertyId(PropertyName name)
+        {
+            if(PropertyName.IsNullOrEmpty(name))return "";
+            var label=name.ToString();
+            int last=label.LastIndexOf(':');
+            if(last>=0&&int.TryParse(label.Substring(last+1),out _))label=label.Substring(0,last);
+            exposedIds[label]=name;
+            return label;
+        }
+        JObject CaptureExposed(object value,string path)
+        {
+            scripts.RequireDirector();
+            return new JObject{{"$type","ExposedReference`1"},{"$struct",true},
+                {"exposedName",PropertyId((PropertyName)TimelineValue(value,"exposedName"))},
+                {"defaultValue",Reference(TimelineValue(value,"defaultValue") as Object,path)}};
+        }
+        void CompleteDirectors()
+        {
+            foreach(var (director,values,path) in directorValues){
+                foreach(var pair in exposedIds.ToArray()){
+                    var target=director.GetReferenceValue(pair.Value,out bool valid);
+                    if(valid)values.Add(new JObject{{"id",pair.Key},{"value",Reference(target,path)}});
+                }
+            }
+        }
+        void CaptureDirector(JObject node,PlayableDirector director,string path)
+        {
+            scripts.RequireDirector();
+            var links=new JArray();
+            var refs=new JArray();
+            var asset=director.playableAsset;
+            if(director.timeUpdateMode==DirectorUpdateMode.DSPClock)
+                report.Warn("PS175",path,"DSP clock timing falls back to the unscaled frame clock.");
+            if(asset)foreach(var output in asset.outputs){
+                if(!output.sourceObject)continue;
+                var binding=director.GetGenericBinding(output.sourceObject);
+                links.Add(new JObject{{"key",Reference(output.sourceObject,path)},{"target",Reference(binding,path)}});
+            }
+            var raw=new JObject{{"enabled",director.enabled},{"playOnAwake",director.playOnAwake},
+                {"mode",(int)director.timeUpdateMode},{"wrap",(int)director.extrapolationMode},
+                {"initial",director.initialTime},{"asset",Reference(asset,path)},{"links",links},{"references",refs}};
+            directorValues.Add((director,refs,path));
+            node["director"]=raw;
+        }
+
+        static bool IsSignalReceiver(Component obj)=>TimelineBase(obj.GetType(),"SignalReceiver")!=null;
+        void CaptureSignals(JObject node,Component receiver,string path)
+        {
+            scripts.RequireDirector();
+            var signals=new JArray();
+            var type=receiver.GetType();
+            int count=(int)type.GetMethod("Count",Type.EmptyTypes).Invoke(receiver,null);
+            for(int i=0;i<count;i++){
+                var key=type.GetMethod("GetSignalAssetAtIndex").Invoke(receiver,new object[]{i}) as Object;
+                var reaction=type.GetMethod("GetReactionAtIndex").Invoke(receiver,new object[]{i}) as UnityEventBase;
+                var entry=new JObject{{"asset",Reference(key,path)}};
+                if(reaction!=null)entry["reaction"]=new JObject{{"$event",Callbacks(path,reaction,receiver,$"m_Events.m_Events.Array.data[{i}]")}};
+                signals.Add(entry);
+            }
+            node["signals"]=new JObject{{"enabled",((Behaviour)receiver).enabled},{"reactions",signals}};
+        }
+        bool CapturePlayableAsset(ScriptableObject asset,JObject fields,string path)
+        {
+            var type=asset.GetType();
+            if(type.FullName==TimelinePrefix+"SignalAsset"){scripts.RequireDirector();return true;}
+            if(type.FullName==TimelinePrefix+"SignalEmitter"){
+                scripts.RequireDirector();
+                fields["time"]=TimeValue(asset,"time");
+                fields["asset"]=Reference(TimelineValue(asset,"asset") as Object,path);
+                fields["parent"]=Reference(TimelineValue(asset,"parent") as Object,path);
+                fields["emitOnce"]=TimelineValue(asset,"emitOnce") is true;
+                fields["retroactive"]=TimelineValue(asset,"retroactive") is true;
+                return true;
+            }
+            if(!(asset is PlayableAsset playable))return false;
+            scripts.RequireDirector();
+            var label=type.FullName;
+            if(label==TimelinePrefix+"TimelineAsset"){
+                fields["$timeline"]=true;
+                fields["duration"]=playable.duration;
+                fields["tracks"]=new JArray(TimelineItems(asset,"GetOutputTracks").OfType<Object>().Select(t=>Reference(t,path)));
+                fields["roots"]=new JArray(TimelineItems(asset,"GetRootTracks").OfType<Object>().Select(t=>Reference(t,path)));
+                var markers=TimelineValue(asset,"markerTrack") as Object;
+                if(markers)fields["markerTrack"]=Reference(markers,path);
+            }
+            else if(TimelineBase(type,"TrackAsset") is Type track){
+                CaptureTrack(playable,track,fields,path);
+                return true;
+            }
+            else if(label==TimelinePrefix+"AnimationPlayableAsset"){
+                scripts.RequireDirector(true);
+                fields["clip"]=Reference(TimelineValue(asset,"clip") as AnimationClip,path);
+                return true;
+            }
+            else if(label==TimelinePrefix+"ActivationPlayableAsset"){
+                fields["$activation"]=true;
+                return true;
+            }
+            else if(label.StartsWith(TimelinePrefix,StringComparison.Ordinal)){
+                report.Warn("PS175",path,"Unsupported Timeline asset "+type.Name+". This asset keeps its duration only.");
+                fields["duration"]=TimeValue(asset,"duration");
+                return true;
+            }
+            else {
+                var create=type.GetMethod("CreatePlayable",new[]{typeof(PlayableGraph),typeof(GameObject)});
+                if(create==null||create.IsAbstract)throw new NotSupportedException("No playable factory for "+label);
+                fields["$create"]=scripts.RegisterCallback(create);
+                fields.Merge(CaptureFields(asset,typeof(PlayableAsset),path));
+                fields["duration"]=TimeValue(asset,"duration");
+            }
+            var outputs=new JArray();
+            foreach(var output in playable.outputs){
+                var key=output.sourceObject;
+                outputs.Add(new JObject{{"$type","Playables.PlayableBinding"},{"$struct",true},{"streamName",output.streamName},
+                    {"sourceObject",Reference(key,path)},{"outputTargetType",output.outputTargetType!=null?TypeKey(output.outputTargetType):null}});
+            }
+            fields["outputs"]=outputs;
+            return true;
+        }
+
+        void CaptureTrack(PlayableAsset track,Type boundary,JObject fields,string path)
+        {
+            var type=track.GetType();
+            var kind=type.FullName;
+            string label=path+" / "+track.name;
+            var clips=new JArray();
+            var markers=new JArray();
+            var mode="unsupported";
+            if(kind==TimelinePrefix+"AnimationTrack"){
+                scripts.RequireDirector(true);
+                mode="motion";
+                var mask=TimelineValue(track,"avatarMask") as AvatarMask;
+                fields["applyAvatarMask"]=TimelineValue(track,"applyAvatarMask") is true;
+                if(mask)fields["avatarMask"]=AvatarReference(mask);
+                CaptureOffsets(fields,track);
+                fields["offsetMode"]=TimelineName(track,"trackOffset");
+                if(TimelineValue(track,"infiniteClip") is AnimationClip infinite&&infinite){
+                    fields["infinite"]=PlayableClipReference(infinite);
+                    CaptureOffsets(fields,track,"infiniteClipOffset");
+                }
+
+            }
+            else if(kind==TimelinePrefix+"ActivationTrack"){
+                mode="activation";fields["post"]=Convert.ToInt32(TimelineValue(track,"postPlaybackState",3));
+            }
+            else if(kind==TimelinePrefix+"SignalTrack"||kind==TimelinePrefix+"MarkerTrack")mode="signals";
+            else if(kind==TimelinePrefix+"GroupTrack")mode="group";
+            else if(!kind.StartsWith(TimelinePrefix,StringComparison.Ordinal)){
+                var mixer=type.GetMethod("CreateTrackMixer",new[]{typeof(PlayableGraph),typeof(GameObject),typeof(int)});
+                if(mixer!=null&&mixer.DeclaringType!=boundary)fields["$mixFactory"]=scripts.RegisterCallback(mixer);
+                fields.Merge(CaptureFields(track,boundary,label));
+                mode="script";
+            }
+            if(mode=="unsupported")report.Warn("PS175",label,"Unsupported Timeline track "+type.Name+". Its clips will not run.");
+            fields["kind"]=mode;
+            fields["$track"]=true;
+            fields["muted"]=TimelineValue(track,"muted",false) is true;
+            fields["mutedInHierarchy"]=TimelineValue(track,"mutedInHierarchy",false) is true;
+            fields["children"]=new JArray(TimelineItems(track,"GetChildTracks").OfType<Object>().Select(child=>Reference(child,label)));
+            if(TimelineValue(track,"parent") is Object parent&&parent)fields["parent"]=Reference(parent,label);
+            fields["start"]=TimeValue(track,"start");fields["end"]=TimeValue(track,"end");
+            fields["duration"]=TimeValue(track,"duration");
+            if(mode=="script"||mode=="motion"||mode=="activation"){
+                foreach(var item in TimelineItems(track,"GetClips").OrderBy(c=>TimeValue(c,"start"))){
+                    if(clips.Count>=2048)throw new NotSupportedException("A track supports at most 2,048 clips.");
+                    var clip=TimelineValue(item,"asset") as Object;
+                    if(!clip){report.Warn("PS175",label,"A Timeline clip is missing its asset.");continue;}
+                    if(TimelineValue(item,"hasCurves") is true)
+                        report.Warn("PS175",label,"Timeline parameter curves require explicit script updates.");
+                    double duration=TimeValue(item,"duration");
+                    var data=new JObject{{"$type","Timeline.TimelineClip"},{"asset",Reference(clip,label)},{"duration",duration},
+                        {"start",TimeValue(item,"start")},{"end",TimeValue(item,"end")},{"name",TimelineName(item,"displayName","")},
+                        {"timeScale",TimeValue(item,"timeScale",1)},{"clipIn",TimeValue(item,"clipIn")},
+                        {"pre",TimelineName(item,"preExtrapolationMode")},{"post",TimelineName(item,"postExtrapolationMode")}};
+                    if(mode=="motion"){
+                        CaptureOffsets(data,clip);
+                        if(TimelineValue(clip,"removeStartOffset") is true)data["removeStart"]=true;
+                        data["loop"]=TimelineName(clip,"loop","UseSourceAsset");
+                    }
+                    foreach(var side in new[]{"In","Out"}){
+                        var span=TimeValue(item,"mix"+side+"Duration");
+                        if(span<=0)continue;
+                        data["mix"+side+"Duration"]=span;
+                        if(TimelineValue(item,"mix"+side+"Curve") is AnimationCurve curve){
+                            var samples=new JArray();
+                            for(int i=0;i<=128;i++)samples.Add(curve.Evaluate(i/128f));
+                            data["mix"+side]=samples;
+                        }
+                    }
+                    clips.Add(data);
+                }
+            }
+            foreach(var marker in TimelineItems(track,"GetMarkers")){
+                if(TimelineBase(marker.GetType(),"SignalEmitter")==null){
+                    report.Warn("PS175",label,"A custom Timeline marker requires a notification adapter.");
+                    continue;
+                }
+                markers.Add(Reference((Object)marker,label));
+            }
+            fields["clips"]=clips;fields["markers"]=markers;
+        }
+
+        static void CaptureOffsets(JObject data,object value,string prefix="")
+        {
+            var position=TimelineValue(value,prefix.Length==0?"position":prefix+"Position");
+            var rotation=TimelineValue(value,prefix.Length==0?"rotation":prefix+"Rotation");
+            if(position is Vector3 p&&p!=Vector3.zero)data["position"]=V(p);
+            if(rotation is Quaternion q&&q!=Quaternion.identity)data["rotation"]=new JArray(q.x,q.y,q.z,q.w);
+        }
+    }
+}

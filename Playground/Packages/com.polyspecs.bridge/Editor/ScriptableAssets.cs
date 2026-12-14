@@ -16,6 +16,7 @@ namespace PolySpecs.Editor
         JToken ScriptableReference(ScriptableObject asset,string path)
         {
             var type=asset.GetType();
+            scripts.SceneType(type);
             if(assetIds.TryGetValue(asset,out var index))return new JObject{{"$asset",index}};
             if(assetIds.Count>=4096||assetDepth>=64)
                 throw new NotSupportedException("The asset graph exceeds 4,096 assets or 64 nested references.");
@@ -30,7 +31,7 @@ namespace PolySpecs.Editor
             try
             {
                 var fields=new JObject();
-                bool claimed=TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
+                bool claimed=CapturePlayableAsset(asset,fields,path)||TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
                 if(!claimed)
                 {
                     var assembly=type.Assembly.GetName().Name;

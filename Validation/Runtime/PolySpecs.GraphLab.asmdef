@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.GraphLab",
+  "references": ["Unity.Timeline", "UnityEngine.UI", "Unity.XR.Interaction.Toolkit", "Unity.InputSystem"]
+}

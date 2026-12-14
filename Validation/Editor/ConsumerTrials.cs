@@ -109,13 +109,14 @@ try{
     var builders=new Dictionary<string,Func<string>>{
         {"kit-install",ArcadeBuilder.Orbit},{"kit-hands",ArcadeBuilder.Lab},{"kit-beacon",ArcadeBuilder.Beacon},
         {"kit-port",ArcadeBuilder.Port},{"kit-rally",ArcadeBuilder.Rally},{"kit-wing",ArcadeBuilder.WingGarden},
-        {"kit-sky",ArcadeBuilder.Observatory}
+        {"kit-sky",ArcadeBuilder.Observatory},
+        {"kit-rail",ArcadeBuilder.Rail}
     };
     foreach(var row in builders){
         var path=row.Value();
         if(!File.Exists(path))throw new InvalidDataException("No sample scene for "+row.Key);
         EditorSceneManager.OpenScene(path);
-        Export(row.Key,row.Key=="kit-sky"?"SkyDialTrace":null);
+        Export(row.Key,row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":null);
         if(row.Key=="kit-rally")File.WriteAllText("Builds/latest-rally-scene.txt",path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

@@ -61,6 +61,18 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Test a sequence
+
+Start with [Pocket Rail](Playables.md) for a complete game that uses two AnimationClips. Then choose a smaller sequence in your own project. Keep its script, bindings and tracks together. Change one input at a time and compare a target transform and one visible state such as a label. Toggle a mask, release a grab, seek past a marker and play through a loop.
+
+Three isolated tests reuse unchanged C# files from existing Unity projects. The [source inventory](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/playables.lock.json) records 22 file digests. The test scenes and drivers are specific to PolySpecs.
+
+- [Unity Atrio Demo](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925) supplies `DefaultAnimationStarter`. The [graph test](/reports/mix.json) checks that a bound clip advances while three original mixers from A Terrible Kingdom drive time, light and an image.
+- [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom/tree/02dab94353b3e6c3b6ab9a52200458d44b888d72/Assets/DefaultPlayables) supplies five sets of behaviors, mixers, clips and tracks. The [Timeline run](/reports/tracks.json) compares 1,968 values including text changes, transform tweening and exposed references. Check for a stale target by changing the reference and evaluating again.
+- [XRI Examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f) supplies `InteractionAnimator`. The [lever test](/reports/lever.json) follows the selected hand’s strength through a director, animation, activation and signal. On a dropped hand, the lever must release and return to the start.
+
+These checks exercise selected scripts. The full projects have separate scene, shader, input and performance requirements. For the original XRI scenes and their limits, see [the sample audit](Compatibility.md#original-sample-projects).
+
 ## Compare a custom panel
 
 The [UI Toolkit walkthrough](Toolkit.md) uses a game with two hand-driven controls. To check unrelated drawing code, the private comparison uses three unchanged [Bagel Express source files](https://github.com/Unity-Technologies/BagelExpress/tree/4edba1ebcea3a424b98e88bdc59aceb19739e805/Assets/UI/Runtime) in a separate test panel. `PainterShapes` draws a rounded rectangle, a star, an ellipse and a circle. `PerfGraph` maintains a 120-sample display. `DataSourceUtility` finds an object through a nested source path.
