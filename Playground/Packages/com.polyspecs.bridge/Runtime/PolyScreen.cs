@@ -10,8 +10,9 @@ namespace PolySpecs
         [Range(.1f,10f)] public float aspectRatio=1.6f;
         /// <summary>Panel distance in metres. A nonzero BuildOptions.screenDistance overrides this value.</summary>
         [Range(.25f,5f)] public float distanceMeters=.55f;
-        /// <summary>Panel width in metres. A nonzero BuildOptions.screenWidth overrides this value.</summary>
-        [Range(.1f,3f)] public float widthMeters=.45f;
+        /// <summary>Panel width in metres. Zero fits the distance and aspect. A positive BuildOptions.screenWidth overrides this value.</summary>
+        [Tooltip("Leave at 0 to fit the aspect and distance. For a fixed width, enter 0.1–3 metres.")]
+        [Min(0)] public float widthMeters;
         /// <summary>Allow tracked index fingertips to poke the game screen when the build profile also enables pokes.</summary>
         public bool allowPoke=true;
         /// <summary>Use both hands as pointers when the build uses adaptive controls. Turn off for automatic movement controls.</summary>

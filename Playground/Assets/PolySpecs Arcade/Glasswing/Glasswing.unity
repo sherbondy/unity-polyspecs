@@ -5811,7 +5811,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PolySpecs::PolySpecs.PolyScreen
   aspectRatio: 1.6
   distanceMeters: 0.56
-  widthMeters: 0.46
+  widthMeters: 0.3
   allowPoke: 1
   pointerOnly: 1
 --- !u!81 &1879875971

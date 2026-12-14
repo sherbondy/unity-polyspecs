@@ -1,0 +1,109 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Unity panel render texture and standalone triangle stream",
+  "packageSha256": "ebe155f67133d69d2496d8d2ba8a6a0280ceafd9a70de62e304a4b39576d95b0",
+  "scriptSha256": "04bf76a4d445b7d02c36355a8b5b918070532557d2983bcb3fc1a5b10632dfda",
+  "schedules": [
+    {
+      "hz": [
+        30
+      ],
+      "frames": 150,
+      "callbacks": 6
+    },
+    {
+      "hz": [
+        60
+      ],
+      "frames": 150,
+      "callbacks": 6
+    },
+    {
+      "hz": [
+        120
+      ],
+      "frames": 150,
+      "callbacks": 6
+    },
+    {
+      "hz": [
+        15,
+        90,
+        20,
+        72
+      ],
+      "frames": 150,
+      "callbacks": 6
+    }
+  ],
+  "scale": 6,
+  "width": 960,
+  "height": 540,
+  "frames": [
+    {
+      "frame": 1,
+      "shapes": {
+        "meanByteError": 0.48307,
+        "inkOverlap": 0.99792,
+        "unionPixels": 68400
+      },
+      "graph": {
+        "meanByteError": 1.44345,
+        "inkOverlap": 0.99876,
+        "unionPixels": 49043
+      }
+    },
+    {
+      "frame": 6,
+      "shapes": {
+        "meanByteError": 0.48307,
+        "inkOverlap": 0.99792,
+        "unionPixels": 68400
+      },
+      "graph": {
+        "meanByteError": 0.50154,
+        "inkOverlap": 1,
+        "unionPixels": 1680
+      }
+    },
+    {
+      "frame": 34,
+      "shapes": {
+        "meanByteError": 0.29833,
+        "inkOverlap": null,
+        "unionPixels": 0
+      },
+      "graph": {
+        "meanByteError": 0.72694,
+        "inkOverlap": 0.99897,
+        "unionPixels": 12672
+      }
+    },
+    {
+      "frame": 46,
+      "shapes": {
+        "meanByteError": 0.29833,
+        "inkOverlap": null,
+        "unionPixels": 0
+      },
+      "graph": {
+        "meanByteError": 0.81882,
+        "inkOverlap": 0.99862,
+        "unionPixels": 17393
+      }
+    },
+    {
+      "frame": 150,
+      "shapes": {
+        "meanByteError": 0.48307,
+        "inkOverlap": 0.99792,
+        "unionPixels": 68400
+      },
+      "graph": {
+        "meanByteError": 1.43899,
+        "inkOverlap": 0.99863,
+        "unionPixels": 49049
+      }
+    }
+  ]
+}

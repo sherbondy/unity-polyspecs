@@ -1,0 +1,115 @@
+# UI Toolkit
+
+Make a custom control with ordinary C# and a UIDocument. In Sky Dial, each hand turns a separate instrument. The game paints its own needles and binds a shared score to a progress bar.
+
+## Play Sky Dial
+
+Drag each needle into its matching arc. You can move one at a time, or use two fingers on a touchscreen. Let go when both say **SYNC** and the center light will fill. Complete all three pairs.
+
+The browser runs the [sample’s C# export](/samples/sky-dial/) and draws its generated triangles in a canvas. The numbers beneath each dial show the current angle and the goal. **Watch test run** starts a fresh game and replays the same input script used in Lens Studio. The replay crosses both hands, loses one pointer, uses two pokes and finishes with one hand. It pauses between links and resets at the end.
+
+This view uses browser fonts and a flat color renderer. Use Simulator to judge text, depth, physical scale and the whole Lens rendering path.
+
+## Open the scene in Unity
+
+1. Download [PolySpecs Arcade](Arcade.md). Open **Assets / PolySpecs Arcade / Sky Dial / Sky Dial.unity**. In a project with the three packages installed, **Tools / PolySpecs / Samples / Sky Dial** creates a copy.
+2. Set the Game view to **16:10**. Select **Sky Dial**. Its UIDocument uses **Observatory** Panel Settings. The stage is 960 × 600 panel units. The script creates the tree in `OnEnable` and removes it in `OnDisable`. An empty source UXML field is expected here.
+3. Enter Play Mode and drag a needle. Move the mouse over the other instrument before releasing. The first dial should still respond. Check the score, press Reset and stop Play Mode.
+4. On the main camera, leave the [Game Screen width](Panels.md#put-the-panel-within-reach) at **0**. Build the scene in standalone mode. Open the generated project and run **Simulator**. For a direct poke, approach from in front of the panel, cross the surface and withdraw. Check all four corners before moving the screen closer.
+
+![The Sky Dial Game view in Unity Play Mode. The mint and gold instruments share one UIDocument.](../docs/public/images/sky-unity.png)
+
+## Capture one pointer per control
+
+Register callbacks on the element that should own the drag. Labels and decorations use `PickingMode.Ignore` so they cannot steal the hit. Keep `evt.pointerId` for the whole drag. A hovered element can change while the captured element still owns the gesture.
+
+```csharp
+// Inside SkyDial.Dial, a VisualElement subclass.
+void Begin(PointerDownEvent evt)
+{
+    if (locked || owner >= 0 || evt.button != 0) return;
+    owner = evt.pointerId;
+    captures++;
+    this.CapturePointer(owner);
+    Focus();
+    Aim(evt.localPosition);
+    evt.StopPropagation();
+}
+
+void Drag(PointerMoveEvent evt)
+{
+    if (evt.pointerId == owner && !locked) Aim(evt.localPosition);
+}
+```
+
+- **Enter and leave** adjust the glow. A second pointer can hover while the first owns a drag.
+- **Up** samples the last position and releases that pointer. **Cancel** releases without committing another position. **Capture out** clears a stale owner if another element takes over. A lost hand must never count as a click on Reset.
+- **Coordinates** are local to the receiving element, with positive Y down. The dial uses `Atan2` about its center. The panel adapter handles the conversion from the game camera’s bottom-left viewport.
+- **Propagation** can run through parents in the trickle and bubble phases. Use `target` to inspect the original hit and `currentTarget` to identify the element receiving the callback. Check which events bubble before moving a handler to a parent.
+
+Compare [PointerCaptureHelper in PolySpecs](/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](/reports/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
+
+## Bind the score
+
+Give the stage one data source. Descendants inherit it, so changing the flight updates both the hint and the progress bar. These excerpts use `Unity.Properties` and `UnityEngine.UIElements`.
+
+```csharp
+static DataBinding ToTarget(string path) => new DataBinding
+{
+    bindingMode = BindingMode.ToTarget,
+    dataSourcePath = new PropertyPath(path)
+};
+
+// In OnEnable, after creating the controls
+// stage.dataSource = flight;
+// message.SetBinding("text", ToTarget(nameof(Flight.status)));
+// progress.SetBinding("value", ToTarget(nameof(Flight.links)));
+```
+
+| Mode | Where to use it |
+| --- | --- |
+| `ToTarget` | Update a label or indicator from a game value. |
+| `ToSource` | Write a change from an editable control to a writable field or property. |
+| `TwoWay` | Initialize a control from the source and allow edits to flow back. Check that its siblings update after an edit. |
+| `ToTargetOnce` | Take an initial value. Mark the binding dirty when it should read again. |
+
+The compiler records public instance fields and properties explicitly marked `[CreateProperty]` on reachable game types. `[DontCreateProperty]` excludes a member. Make the source type reachable from the exported code. For a nested source, set `panel.dataSourcePath` to `new PropertyPath("channels[1]")` and bind a child to `"Level"`. Test a source replacement and an empty list as well as the normal case.
+
+The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](/reports/views.json) checks 630 values against Unity, including manual updates and edits through a control.
+
+Use the [UIElements binding table](/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-runtime-binding.html) together.
+
+## Draw on demand
+
+Subscribe once to `generateVisualContent`. Keep the geometry local to the element. Use `MarkDirtyRepaint()` after changing a value that affects the art. Sky Dial keeps the stars in their own element so moving a needle does not redraw every star.
+
+```csharp
+static void Disk(Painter2D p, Vector2 center, float radius, Color color)
+{
+    p.BeginPath();
+    p.Arc(center, radius, 0, 360);
+    p.ClosePath();
+    p.fillColor = color;
+    p.Fill();
+}
+```
+
+Get `p` from `context.painter2D` inside the callback. Each independent shape starts with `BeginPath`. Use lines, arcs or Bézier curves to build the path, set the fill or stroke and draw it. Nonzero and odd-even fills handle holes differently. Check sharp corners and translucent strokes at the actual display size.
+
+For custom triangles, use `MeshGenerationContext.Allocate` and fill the declared counts exactly. Choose sequential writes or a complete vertex and index array. Keep indices inside the allocation. A batch is limited to 65,535 vertices. Repeated texture switches, very large paths and expensive fills also have limits. Split complex art before reaching them. Do not keep the painter or mesh writer after the callback returns.
+
+See [Painter2D](/bindings/unityengine-uielements/#type-uielements-painter2d), [MeshGenerationContext](/bindings/unityengine-uielements/#type-uielements-meshgenerationcontext) and [Unity’s guide to drawing 2D content](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-generate-2d-visual-content.html).
+
+![The completed game in Lens Studio Simulator. The bound score reads 3 / 3 and both needles are in their target arcs.](../docs/public/images/sky-win.jpg)
+
+## Check a project before shipping
+
+| Symptom | First check |
+| --- | --- |
+| The document is absent in object preview | Build a standalone Lens. Check the panel settings and the root’s dimensions. |
+| A colored square appears behind a dial | Inspect the element’s background and inherited style. Registering a pointer listener alone should leave it transparent. |
+| Labels lag behind the model | Check the source instance, exact path, update trigger and property visibility. Use a converter for incompatible source and target types. |
+| A pointer stops at a child label | Check picking mode, pointer capture and cancellation. Temporarily record the pointer ID on down, up and capture out. |
+| A corner is missing | Check PS318, aspect and screen width. Start with automatic sizing, then test the smallest intended distance. |
+
+Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](/reports/sky-trace.json) and [package install run](/reports/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.

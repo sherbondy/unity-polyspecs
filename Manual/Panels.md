@@ -16,9 +16,13 @@ The standard panel sits 112 cm away and fits inside 60 by 52 cm. Its aspect matc
 
 ## Put the panel within reach
 
-To set the size separately for each level, add **PolySpecs / Game Screen** to the main camera. The [Glasswing walkthrough](Touch.md#place-the-screen) uses a 46 cm panel and two independent contacts. A positive build setting takes precedence over the same setting on the camera.
+To set the size separately for each level, add **PolySpecs / Game Screen** to the main camera. The [Glasswing walkthrough](Touch.md#place-the-screen) uses a 30 cm panel and two independent contacts. A positive build setting takes precedence over the same setting on the camera.
 
-Try **Screen distance (m)** at `0.5` with **Screen width (m)** at `0` and **Screen poke** on. At 16:9 the automatic panel is about 26.8 cm wide at this distance. To make it larger, try `0.38` for width. Check that the corners are still reachable. The controls accept metres. `0` restores the automatic value, including the default distance of 1.12 m.
+Try **Screen distance (m)** at `0.5` with **Screen width (m)** at `0` and **Screen poke** on. At 16:9 the automatic panel is about 26.8 cm wide at this distance. Build settings of zero inherit the **Game Screen** component. New components use automatic width and a distance of 55 cm. Without a component or build override, the distance is 112 cm.
+
+A fixed width can put part of the image outside the glasses’ field of view. If [PS318](/diagnostics/#PS318) appears, set both widths to zero and check the four corners in Simulator. Existing scenes keep their serialized dimensions until you change them. At 55 cm the 16:9 test panel spans 29.5 cm. Its left edge moved from outside the Simulator view at 45 cm width to 3.7% inside the view at the automatic width. Check the reach and framing again on hardware.
+
+![Glasswing fits inside the Lens Studio preview with both targets, the score and Reset visible](../docs/public/images/wing-panel.jpg)
 
 - Begin with your index tip a few centimetres in front of the panel. The standard pointer turns yellow for near hover within 3.5 cm. Approach from at least 1.25 cm away to arm the touch.
 - Press to within 5.5 mm. The standard pointer shrinks and turns orange. Drag while pressed. Pull back at least 1.65 cm to release.

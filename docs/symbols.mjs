@@ -39,3 +39,18 @@ export function unityReference(refs,key,name){
     const url=suffix.startsWith('.')?base+suffix+'.html':base+'.html'+(suffix?'#'+stem.replace(/\W/g,'_')+'_'+suffix:'');
     return [vendors[id]+' '+pkg.split('@')[1],url];
 }
+
+// Return the actual provider and version. Module pages describe a broader
+// Unity assembly, so do not label those links as namespace indexes.
+export function namespaceReference(refs,name){
+    if(name==='Unity.Jobs')return ['Job system manual','https://docs.unity3d.com/'+refs.version+'/Documentation/Manual/job-system-overview.html'];
+    if(/^System(?:\.[A-Za-z]+)*$/.test(name))return ['.NET reference','https://learn.microsoft.com/en-us/dotnet/api/'+name.toLowerCase()+'?view=netstandard-2.1'];
+    if(!refs.namespaces||!Object.hasOwn(refs.namespaces,name))return;
+    const record=refs.namespaces[name];
+    if(!record)return;
+    const [id,stem]=record;
+    if(id==='core')return ['Unity '+stem.replace(/^UnityEngine\./,'').replace(/Module$/,' module'),
+        'https://docs.unity3d.com/'+refs.version+'/Documentation/ScriptReference/'+stem+'.html'];
+    const pkg=refs.packages[id];
+    return [vendors[id]+' '+pkg.split('@')[1]+' API','https://docs.unity3d.com/Packages/'+pkg+'/api/'+stem+'.html'];
+}

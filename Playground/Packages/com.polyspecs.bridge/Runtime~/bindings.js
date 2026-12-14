@@ -575,6 +575,11 @@ function polyBindings(M,S) {
             return S.send(n,name,a,second?null:b,(second?b:c)!==1);
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
         if(type==='System.Guid')return S.guids.call(name,target,args);
+        if(name==='ToString'&&type==='System.Object'){
+            if(S.panelData&&['Unity.Properties.PropertyPath','Unity.Properties.PropertyPathPart','UIElements.BindingId'].includes(x?.$type))
+                return S.panelData.call(x.$type,name,target,args,generic,param);
+            if(x?.$type==='UIElements.Angle')return S.toolkit.call(x.$type,name,target,args,generic,param);
+        }
         if(name==='ToString'&&x?.$type==='System.Guid')return S.guids.format(x,a);
         if(name==='ToString'&&/^(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
@@ -643,6 +648,7 @@ function polyBindings(M,S) {
             if(name==='CompareTo')return S.i64.compare(x,a,u);
             if(name==='Equals')return +(S.i64.compare(x,a)===0);
         }
+        if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
         if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args);
         if(type.startsWith('System.Collections.')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param);
@@ -893,10 +899,10 @@ function polyBindings(M,S) {
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
             return S.interaction.call(type,name,x,args);
         if(type==='System.Delegate')return S.combine(a,b,name==='Remove');
-        if(type==='Video.VideoPlayer+EventHandler'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
+        if(type==='Video.VideoPlayer+EventHandler'||type==='System.EventHandler`1'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
             type==='System.Predicate`1'||type==='System.Comparison`1'||type==='System.Converter`2'){
             if(name==='.ctor')return {id:b,receiver:a,args:type.startsWith('System.Func')?+type.split('`')[1]-1:
-                type==='System.Comparison`1'?2:type==='System.Converter`2'?1:type.includes('`')?+type.split('`')[1]:0};
+                type==='System.Comparison`1'||type==='System.EventHandler`1'?2:type==='System.Converter`2'?1:type.includes('`')?+type.split('`')[1]:0};
             return S.broadcast(x,args);
         }
         if(type.startsWith('Events.UnityEvent')){

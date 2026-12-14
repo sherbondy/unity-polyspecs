@@ -23,12 +23,12 @@ Choose the main orthographic camera. Select **Add Component → PolySpecs → Ga
 | Setting | Glasswing | What to check |
 | --- | --- | --- |
 | Aspect Ratio | 1.6 | Width divided by height. Match the Game view to compare positions. |
-| Width Meters | 0.46 | Width in the room. At this aspect the panel is about 29 cm tall. |
+| Width Meters | 0.30 | At this aspect the panel is 18.75 cm tall. |
 | Distance Meters | 0.56 | Measured along the forward axis. Pick a depth that the player can reach comfortably. |
 | Allow Poke | On | Accept the index tip at the panel surface when the build also allows poke. |
 | Pointer Only | On | With adaptive controls, keep both hands available for touches. Leave this off to detect movement controls. |
 
-Use a width of 0.1 to 3 meters, distance of 0.25 to 5 meters and aspect of 0.1 to 10. A nonzero `BuildOptions.screenWidth`, `screenDistance` or `displayAspect` overrides that field across the build. A forced Movement or Pointer Only control profile wins over adaptive detection. Poke requires permission from both the build and the scene.
+Set the width to zero for [automatic sizing](Panels.md#put-the-panel-within-reach). For an explicit size, use a width of 0.1 to 3 meters, distance of 0.25 to 5 meters and aspect of 0.1 to 10. A nonzero `BuildOptions.screenWidth`, `screenDistance` or `displayAspect` overrides that field across the build. A forced Movement or Pointer Only control profile wins over adaptive detection. Poke requires permission from both the build and the scene.
 
 One active main camera drives the display. Remove its target texture and keep `PolyVolume` off the scene. Use [world-space interaction](Input.md) for objects in the room. An ordinary orthographic scene still gets an automatic [game screen](Panels.md) without this component. Changes to the authored screen take effect on export or a new live snapshot.
 

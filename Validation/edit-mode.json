@@ -67,6 +67,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.NewGameScreenFitsTheDistanceAndAspect",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.PreserveAuthoredFixedStepUntilTheFrequencyChanges",
       "result": "Passed"
     },
@@ -132,6 +136,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"secondary\",\"PS001\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"tiny\",\"PS314\")",
       "result": "Passed"
     },
     {

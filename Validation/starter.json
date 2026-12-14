@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.19.0.zip",
-  "sha256": "33937d72e94935befc1ca4f63a2c35b0b73e0adbd32ff444482a3f56269f16cf",
-  "bytes": 5679033,
+  "file": "polyspecs-arcade-0.20.0.zip",
+  "sha256": "4e0f1b6c9d10efe55c2deb79627048aadfae1f9677deade9b360c4325fe72f77",
+  "bytes": 5713616,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "source": "Embedded"
     }
   ],
@@ -105,6 +105,14 @@
       "scene": "Glasswing",
       "objects": 66,
       "methods": 19,
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 0
+    },
+    {
+      "scene": "Sky Dial",
+      "objects": 4,
+      "methods": 43,
       "missingScripts": 0,
       "brokenComponentReferences": 0,
       "diagnostics": 0

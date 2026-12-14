@@ -8,7 +8,7 @@ const trace=readFileSync('Validation/Interop/WingTrace.js','utf8');
 test('Glasswing maps two hand rays and direct tips to independent touches and all five matches',()=>{
     for(const fps of [15,24,30,60,90,120]){
         const app=play('glasswing'),s=app.state,d=app.doc;
-        assert.equal(d.screenWidth,46);assert.equal(d.screenDistance,56);
+        assert.ok(Math.abs(d.screenWidth-30)<.001);assert.equal(d.screenDistance,56);
         assert.equal(d.aspect,1.6);assert.equal(d.pointerOnly,true);
         assert.equal(d.touches,true);
         const mapping=polyScreenMapping(d.aspect,d.screenDistance,d.screenWidth,d.screenPoke);

@@ -17,6 +17,7 @@ function family(ns){
     if(ns.startsWith(xri))return 'xri';
     if(ns.startsWith('UnityEngine.InputSystem'))return 'input';
     if(/^(UnityEngine|Unity)\.XR\b/.test(ns))return 'hands';
+    if(ns==='Unity.Properties')return 'interface';
     if(/^(TMPro|UnityEngine\.(UI|UIElements|Events|EventSystems))\b/.test(ns))return 'interface';
     if(/^UnityEngine\.(U2D|Rendering|Tilemaps|VFX|Video|ParticleSystemJobs)\b|^Unity\.Cinemachine\b/.test(ns))return 'graphics';
     if(ns.startsWith('System')||/^Unity\.Collections\b/.test(ns)||ns==='Unity.Mathematics'||ns==='Unity.Jobs')return 'code';

@@ -10,7 +10,7 @@ function polyExtension(topic,payload,post,entries,native){
     const star=host.object(d.starId);
     if(!left||!right||!star||isNull(left)||isNull(right)||isNull(star))return;
     function send(slot,p){
-        const x=p.x*46/9.6,y=p.y*46/9.6;
+        const x=p.x*30/9.6,y=p.y*30/9.6;
         if(d.action==='cancel'){host.submit({slot,cancel:true});return}
         const frame={slot,mode:1,x:.5,y:.5,held:d.action==='pinch',id:0,
             strength:d.action==='pinch'?1:0,ray:[0,0,0,x,y,56],rotation:[0,0,0,1],mask:0,estimated:0,joints:[]};

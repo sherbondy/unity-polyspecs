@@ -128,14 +128,16 @@ function polyUI(M,S){
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
         if(u.sprite!==undefined&&u.shape===undefined)image(n,true);
-        if(u.control){
-            const d=u.control,c=n.control=S.attach(n,d.type);
-            c.config={...d};c.rawValue=d.value;c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
-            c.value=d.value;c.min=d.min;c.max=d.max;c.whole=d.whole;c.direction=d.direction||0;
-            c.size=d.size||0;c.events=Object.create(null);c.options=d.options||null;
-            c.onValueChanged={signals:c.events,key:'onValueChanged'};
-            controls.push(c);
-        }
+        if(u.control)attachControl(n,u.control);
+    }
+    function attachControl(n,d){
+        const c=n.control=S.attach(n,d.type);
+        c.config={...d};c.rawValue=d.value;c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
+        c.value=d.value;c.min=d.min;c.max=d.max;c.whole=d.whole;c.direction=d.direction||0;
+        c.size=d.size||0;c.events=Object.create(null);c.options=d.options||null;
+        c.onValueChanged={signals:c.events,key:'onValueChanged'};
+        controls.push(c);
+        return c;
     }
     // Instantiate serializes the component as it is now. Copy persistent
     // settings and references and let hydrate wire them to the new subtree.
@@ -520,7 +522,10 @@ function polyUI(M,S){
         data.pointerPress=data.rawPointerPress=data.pointerDrag=null;data.dragging=0;
     }
     function cancel(p){
-        if(p.data){clearPress(p,true);hoverPath(p,[])}
+        if(p.data){
+            if(S.toolkit)S.toolkit.input.cancel(p.data);
+            clearPress(p,true);hoverPath(p,[]);
+        }
         p.hit=p.hover=p.capture=p.prevTip=p.data=p.owner=p.armed=p.clickOwner=null;
         p.direct=p.held=p.poke=false;
     }
@@ -546,6 +551,15 @@ function polyUI(M,S){
         const scroll=p.owner?.uiScrollInput&&S.readers?S.readers.read(p.owner.uiScrollInput,'ReadValue'):null;
         const speed=S.doc.xr?.trackedScrollDeltaMultiplier??5;
         data.scrollDelta=scroll?v2(scroll.x*speed,scroll.y*speed):v2();
+        const toolkit=S.toolkit?.input;
+        if(toolkit){
+            const cap=toolkit.capture(index);
+            const receiver=cap||hit?.n?.element;
+            data.$world=cap?project(cap.node,ray,tip)?.point:hit?.point;
+            data.$direct=p.direct;data.$pressure=input.Strength??(p.held?1:0);
+            data.$preventClick=false;
+            if(receiver)toolkit.move(receiver,data);
+        }
         hoverPath(p,next);
         if(data.scrollDelta.x||data.scrollDelta.y){
             const first=next.find(n=>scrolling?.ready(n.scroll)||handler([n],'OnScroll'));
@@ -591,7 +605,10 @@ function polyUI(M,S){
         }
         if(up){
             const owner=p.clickOwner;
+            const cap=toolkit?.capture(index);
+            if(cap&&!p.press?.element)toolkit.pointer(cap,'OnPointerUp',data);
             clearPress(p,false);
+            if(toolkit)toolkit.end(index);
             const clicked=data.eligibleForClick&&owner===handler(next,'OnPointerClick',true);
             if(clicked)route(owner,'OnPointerClick',data);
             else p.capture=null;
@@ -689,7 +706,7 @@ function polyUI(M,S){
         dispatchPointer(p,index,input,candidate,down,release,ray,near||p.scroll?.direct?tip:null);
         if(release){
             const prev=p.capture;p.capture=null;
-            if(prev&&p.hover===prev)click(prev);
+            if(prev&&p.hover===prev&&!p.data?.$preventClick)click(prev);
         }
     }
     function tick(){
@@ -765,7 +782,7 @@ function polyUI(M,S){
         if(u.legacy)S.typography.style(n);
         const opacity=hierarchy(n);
         let alpha=u.checked===false||u.cull?0:tint[3]*Math.max(0,opacity);
-        if(u.customGraphic||n.parts&&pictures&&pictures.render(n)){
+        if(u.customGraphic||u.painted||n.parts&&pictures&&pictures.render(n)){
             const d=u.draw||(u.draw=[]);
             d[0]=d[1]=1;d[2]=d[3]=0;d[4]=alpha;
         }else if(n.parts){
@@ -1007,5 +1024,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {attach,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
 }

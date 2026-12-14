@@ -64,7 +64,7 @@ foreach(var assembly in own){
             members.Add(new{name,kind,signature,tip});count++;
         }
         var family=t.IsEnum?"enum":t.IsValueType?"struct":t.IsInterface?"interface":t.IsAbstract&&t.IsSealed?"static class":"class";
-        data.Add(new{assembly,ns=t.Namespace,name=t.Name,family,baseType=t.BaseType==null||t.IsValueType||t.BaseType==typeof(object)?null:TypeName(t.BaseType),
+        data.Add(new{assembly,ns=t.Namespace,name=t.Name,declaringType=t.DeclaringType?.Name,family,baseType=t.BaseType==null||t.IsValueType||t.BaseType==typeof(object)?null:TypeName(t.BaseType),
             interfaces=t.GetInterfaces().Except(t.BaseType?.GetInterfaces()??Array.Empty<Type>()).Select(TypeName).OrderBy(x=>x).ToArray(),members});
     }
 }

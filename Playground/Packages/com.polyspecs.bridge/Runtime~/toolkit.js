@@ -6,6 +6,7 @@ function polyToolkit(M,S){
     const panels=new Set(),scheduled=new Set(),animations=new Set();
     const api='UIElements.',unit=S.doc.toolkit.graphic;
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
+    const painter=S.doc.painter?polyPainter(M,S,unit):null;
     const number=value=>typeof value==='number'?value:(value?.value??0);
     const size=(value,extent,fallback)=>value==null||value.keyword?fallback:value.unit===1?value.value*extent*.01:number(value);
     const short=type=>type?.startsWith(api)?type.slice(api.length):type;
@@ -14,18 +15,26 @@ function polyToolkit(M,S){
     const inTree=(a,b)=>{for(let p=b;p;p=p.parent)if(p===a)return true;return false};
     const enabled=e=>e&&e.enabled!==false&&(!e.parent||enabled(e.parent));
     const dirty=e=>{if(e?.panel)e.panel.dirty=true};
+    const input=polyPanelEvents(M,S,enabled,dirty,bounds);
+    const {emit,pointer}=input;
     function visit(e,fn){fn(e);for(const child of e.children)visit(child,fn)}
-    function element(raw={},parent=null){
+    function element(raw={},parent=null,instance=null){
         const type=raw.type||api+'VisualElement',kind=short(type);
-        const e={$type:type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
+        const e=Object.assign(instance||{},{$type:instance?.$type||type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
             classes:new Set(raw.classes||[]),children:[],enabled:raw.enabled!==false,ignore:!!raw.ignore,
             handlers:Object.create(null),text:raw.text||'',value:raw.value??0,
             low:raw.low??0,high:raw.high??1,choices:(raw.choices||[]).slice(),index:raw.index??0,
-            style:Object.create(null),bounds:{x:0,y:0,width:0,height:0},position:v(),scaling:v(1,1,1)};
+            style:Object.create(null),bounds:{x:0,y:0,width:0,height:0},position:v(),scaling:v(1,1,1)});
+        e.tabIndex=raw.tabIndex||0;
+        e.focusable=raw.focusable??['Button','Toggle','Slider','SliderInt','DropdownField','TextField'].includes(kind);
+        e.tooltip=raw.tooltip||'';e.usageHints=raw.usageHints||0;
+        if(kind==='ProgressBar'){e.high=raw.high??100;e.title=raw.title||''}
+        if(kind==='Button')input.setButton(e,input.clickable(null));
         if(kind==='DropdownField')e.value=raw.value??e.choices[e.index]??'';
         e.style.$owner=e;
         e.resolved={$owner:e};
         e.transform={$owner:e};
+        if(S.panelData)S.panelData.restore(e,raw);
         e.children=(raw.children||[]).map(child=>element(child,e));
         return e;
     }
@@ -54,13 +63,14 @@ function polyToolkit(M,S){
                 if(provider&&!provider.pokeCollider)provider.pokeCollider=panel.collider;
             }
         }
-        visit(c.root,e=>{e.panel=panel});
+        visit(c.root,e=>{e.panel=panel;if(S.panelData)S.panelData.attach(e)});
         panels.add(panel);
     }
     function release(n){
         const panel=n.document?.panel;
         if(!panel)return;
         panels.delete(panel);
+        visit(panel.root,e=>{input.detach(e);if(S.panelData)S.panelData.detach(e);e.panel=null});
         if(panel.draw)S.dispose(panel.draw);
         for(const item of scheduled)if(item.e.panel===panel)scheduled.delete(item);
         for(const item of animations)if(item.e.panel===panel)animations.delete(item);
@@ -71,7 +81,7 @@ function polyToolkit(M,S){
         parent.children.splice(parent.children.indexOf(e),1);
         dirty(parent);
         if(e.node)S.dispose(e.node);
-        visit(e,z=>{z.panel=null;z.node=z.knob=z.track=z.body=null});
+        visit(e,z=>{input.detach(z);if(S.panelData)S.panelData.detach(z);z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
         e.parent=null;
     }
     function insert(parent,e,index){
@@ -87,7 +97,7 @@ function polyToolkit(M,S){
             if(z.children.length===raw.children?.length)z.children.forEach((child,i)=>apply(child,raw.children[i]));
         }
         if(variant)apply(e,variant);
-        visit(e,z=>{z.panel=parent.panel});
+        visit(e,z=>{z.panel=parent.panel;if(S.panelData)S.panelData.attach(z)});
         e.dynamic=true;
         dirty(parent);
     }
@@ -96,34 +106,16 @@ function polyToolkit(M,S){
         const filter=Array.isArray(classes)?classes:classes?[classes]:[];
         visit(base,e=>{
             if(name&&name!==e.name)return;
-            if(wanted&&wanted!=='VisualElement'&&wanted!==e.kind&&!(wanted==='TextElement'&&isText(e)))return;
+            if(wanted&&wanted!=='VisualElement'&&wanted!==e.kind&&!S.matches(e,type)&&!(wanted==='TextElement'&&isText(e)))return;
             if(filter.every(c=>!c||e.classes.has(c)))result.push(e);
         });
         return result;
     }
-    function emit(e,event,detail={},bubble=false){
-        const data={$type:api+event+'Event',target:e,...detail};
-        for(let p=e;p;p=p.parent){
-            data.currentTarget=p;
-            for(const entry of (p.handlers[event]||[]).slice()){
-                S.broadcast(entry,[data]);
-                if(data.immediate)return;
-            }
-            if(!bubble||data.stopped)return;
-        }
-    }
     function control(c,event,args){
         const e=c.element;
         if(!e||!enabled(e))return;
-        if(event==='onClick')S.broadcast(e.clicked,[]);
+        if(event==='onClick')input.activate(e);
         if(event==='onValueChanged')change(e,e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
-    }
-    const pointerEvents={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',OnPointerDown:'PointerDown',
-        OnPointerUp:'PointerUp',OnPointerClick:'Click',OnDrag:'PointerMove'};
-    function pointer(e,hook,data){
-        const event=pointerEvents[hook];
-        if(!event||!enabled(e))return;
-        emit(e,event,{position:data?.position||v2(),pointerId:data?.pointerId||0,button:0},true);
     }
     function change(e,value,notify){
         if(e.kind==='Slider'||e.kind==='SliderInt'){
@@ -134,11 +126,15 @@ function polyToolkit(M,S){
         if(e.kind==='DropdownField')e.index=e.choices.indexOf(value);
         const old=e.value;if(old===value)return;
         e.value=value;dirty(e);
-        if(notify)emit(e,'Change',{previousValue:old,newValue:value});
+        if(notify){
+            if(S.panelData)S.panelData.changed(e,'value');
+            emit(e,'Change',{previousValue:old,newValue:value});
+        }
     }
     function opts(e){
         const type={Button:'Button',Slider:'Slider',SliderInt:'Slider',Toggle:'Toggle',DropdownField:'Dropdown'}[e.kind];
-        if(!type&&!(e.handlers.Click||e.handlers.PointerDown||e.handlers.PointerUp||e.handlers.PointerEnter||e.handlers.PointerLeave))return null;
+        if(!type&&!e.manipulators?.length&&!Object.keys(e.handlers).some(name=>
+            (name==='Click'||name.startsWith('Pointer'))&&e.handlers[name].length))return null;
         const value=e.kind==='DropdownField'?e.index:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
             whole:e.kind==='SliderInt',options:e.kind==='DropdownField'?e.choices:null,panel:unit.mesh,
@@ -165,6 +161,12 @@ function polyToolkit(M,S){
             n.scroll.config.content=body.id;
         }
         S.ui.hydrate(n);
+        if(e.kind==='ProgressBar'){
+            const bar=(name,label=false)=>S.makeNode({name,parent:n.id,kind:'UI.Image',rect:[-.5,-.5,1,1],
+                ui:{ray:false,base:[-.5,-.5,1,1],alignment:4,toolkit:true},parts:[rawPart()],
+                label:label?{text:e.title,size:16,color:white}:null});
+            e.track=bar('Progress');e.knob=bar('Title',true);
+        }
         if(e.kind==='Slider'||e.kind==='SliderInt'){
             const child=(name,tint)=>S.makeNode({name,parent:n.id,kind:'UI.Image',rect:[-.5,-.5,1,1],ui:{ray:false,base:[-.5,-.5,1,1],toolkit:true},
                 parts:[{...rawPart(),color:tint}]});
@@ -204,10 +206,13 @@ function polyToolkit(M,S){
             if(!part.uv||part.uv[0]!==sx||part.uv[1]!==sy)part.uv=[sx,sy,(1-sx)*.5,(1-sy)*.5];
         }
         let shade=bg?e.tint||raw.tint||white:style.backgroundColor||raw.background;
-        if(!shade)shade=n.control&&e.kind!=='Slider'&&e.kind!=='SliderInt'?[.13,.19,.27,1]:clear;
+        // A handler makes a plain element pickable. It must not add a
+        // button backplate under transparent custom artwork.
+        if(!shade)shade=['Button','ProgressBar','DropdownField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
         if(!Array.isArray(shade))shade=ar(shade);
         part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
         if(n.label){
+            n.ui.alignment=style.unityTextAlign??raw.align??4;
             const source=style.color||raw.color||white,ink=Array.isArray(source)?source:ar(source);
             n.label.color=color(ink[0],ink[1],ink[2],ink[3]*alpha);
             n.label.size=number(style.fontSize??raw.fontSize)||16;
@@ -218,7 +223,17 @@ function polyToolkit(M,S){
             n.control.value=e.kind==='DropdownField'?e.index:e.value;
             if(e.kind==='DropdownField')n.control.options=e.choices;
         }
-        if(e.knob){
+        if(e.kind==='ProgressBar'){
+            const amount=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
+            e.track.rect=[-w/2,-h/2,w*amount,h];
+            e.track.order=order+1;e.track.parts[0].color=color(.11,.59,.52,alpha);
+            e.knob.rect=[-w/2,-h/2,w,h];e.knob.order=order+2;
+            e.knob.label.text=e.title;
+            const ink=style.color||raw.color||white;
+            const rgba=Array.isArray(ink)?ink:ar(ink);
+            e.knob.label.color=color(rgba[0],rgba[1],rgba[2],rgba[3]*alpha);
+            e.knob.label.size=number(style.fontSize??raw.fontSize)||16;
+        }else if(e.knob){
             const t=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
             const k=Math.min(w,h)*.65,thick=Math.max(k*.18,1);
             const [tw,th]=raw.vertical?[thick,h]:[w,thick];
@@ -378,7 +393,7 @@ function polyToolkit(M,S){
         function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
             const hidden=(style.display??raw.display)===1||(style.visibility??raw.visibility)===1;
-            if(hidden){if(e.node)S.enable(e.node,false);return}
+            if(hidden){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
             const adjust=e.adjust||zeros;
             const w=Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
             const h=Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)?(raw.fontSize||16)*1.6:0))+adjust[3]));
@@ -389,6 +404,7 @@ function polyToolkit(M,S){
             const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
             e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x,y,width:w,height:h};
             const node=paint(e,parent,w,h,opacity,order+=4);
+            if(painter&&(e.generate||e.paint))painter.render(e,w,h,opacity,order+1);
             node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,e.position.z);
             const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
             node.s=v(a[0]*e.scaling.x,a[1]*e.scaling.y,1);
@@ -440,7 +456,10 @@ function polyToolkit(M,S){
                     panel.draw.q=copy(w.q);
                 }
             }
-            if(panel.draw&&panel.shown!==visible)S.enable(panel.draw,visible);
+            if(panel.draw&&panel.shown!==visible){
+                S.enable(panel.draw,visible);
+                if(!visible)visit(panel.root,input.detach);
+            }
             if(panel.collider&&panel.shown!==visible)panel.collider.shape.enabled=panel.collider.$enabled=visible;
             panel.shown=visible;
         }
@@ -452,6 +471,7 @@ function polyToolkit(M,S){
         if(k==='backgroundImage')return raw.graphic||null;
         if(k==='opacity')return raw.opacity??1;
         if(k==='fontSize')return raw.fontSize||16;
+        if(k==='unityTextAlign')return raw.align??4;
         if(k==='width'||k==='height')return e.bounds[k];
         if(k==='left'||k==='top')return e.local?.[k==='left'?'x':'y']||0;
         if(k==='flexGrow')return raw.grow||0;
@@ -470,18 +490,21 @@ function polyToolkit(M,S){
                 return;
             }
         }
-        e.style[k]=value;dirty(e);
+        e.style[k]=value;if(k.startsWith('padding'))e.repaint=true;dirty(e);
     }
     function schedule(e,fn){
         const item={e,fn,at:S.time.unscaledTime,active:true};scheduled.add(item);return item;
     }
     function tick(){
+        input.tick();
         const now=S.time.unscaledTime;
         for(const item of Array.from(scheduled)){
             if(!item.active||item.at>now||!item.e.panel?.shown)continue;
             if((item.end!=null&&now>=item.end)||(item.until&&S.broadcast(item.until,[]))){item.active=false;scheduled.delete(item);continue}
             if(item.interval!=null)item.at=now+item.interval;else{item.active=false;scheduled.delete(item)}
-            S.broadcast(item.fn,[{now:now*1000,deltaTime:S.time.unscaledDeltaTime*1000}]);
+            const stamp=Math.floor(now*1000);
+            S.broadcast(item.fn,[{$type:api+'TimerState',now:stamp,deltaTime:stamp-(item.previous??stamp)}]);
+            item.previous=stamp;
         }
         for(const item of Array.from(animations)){
             const {e,k,old,value,start,duration,easing}=item,progress=clamp((now-start)/duration);
@@ -562,21 +585,52 @@ function polyToolkit(M,S){
         });
         return found;
     }
-    function events(e,event,fn,remove=false){
+    function events(e,event,fn,remove=false,trickle=false,user=false,arg=null,once=false){
         const handlers=e.handlers[event]||(e.handlers[event]=[]);
-        if(remove){
-            const index=handlers.findIndex(entry=>fn.id===entry.id&&fn.receiver===entry.receiver);
-            if(index!==-1)handlers.splice(index,1);
-        }else if(!handlers.some(entry=>entry.id===fn.id&&entry.receiver===fn.receiver))handlers.push(fn);
-        if(e.node&&!e.node.control&&opts(e)){
-            S.dispose(e.node);
-            visit(e,z=>{z.node=z.knob=z.track=null});
+        const index=handlers.findIndex(entry=>fn.id===entry.fn.id&&fn.receiver===entry.fn.receiver&&entry.trickle===trickle);
+        if(remove){if(index!==-1)handlers.splice(index,1)}
+        else if(index<0)handlers.push({fn,trickle,user,arg,once});
+        else if(user)handlers[index].arg=arg;
+        interactive(e);
+    }
+    function interactive(e){
+        const n=e.node;
+        if(n){
+            // Registering a listener on a parent must not recreate its
+            // children, drop an active drag or re-run paint callbacks.
+            const target=opts(e);
+            if(target&&!n.control){
+                target.target=n.id;
+                n.ui.control=target;
+                const c=S.ui.attachControl(n,target);
+                c.target=n.id;c.element=e;
+            }
+            if(!['Button','Toggle','DropdownField','Slider','SliderInt','ScrollView'].includes(e.kind))
+                S.ui.target(n,!!target&&!e.ignore);
         }
         dirty(e);
     }
     function call(type,name,target,args,generic,param){
         const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
+        if(kind==='MeshGenerationContext'||kind==='MeshWriteData'||kind==='Painter2D')return painter.call(kind,name,x,args);
+        if(kind==='Angle'){
+            const make=(value,unit)=>({$type:type,$struct:true,value,unit});
+            const units=['Degrees','Gradians','Radians','Turns'],scale=[360,400,2*Math.PI,1];
+            if(name==='.ctor'||name==='op_Implicit')return set(make(a,b||0));
+            const unit=units.indexOf(name);
+            if(unit>=0)return make(a,unit);
+            if(get)return x[k];
+            if(name.startsWith('set_')){x[k]=a;return}
+            if(name==='ToString')return x.value+['deg','grad','rad','turn'][x.unit];
+            if(name.startsWith('To'))return Math.fround(x.value/scale[x.unit]*scale[units.indexOf(name.slice(2))]);
+            const l=name==='Equals'?x:a,r=name==='Equals'?a:b;
+            return +((l.value===r?.value&&l.unit===r?.unit)===(name!=='op_Inequality'));
+        }
+        if(kind==='VisualElement+Hierarchy'){
+            if(name==='Equals')return +(x===a);
+            if(name.startsWith('op_'))return +((a===b)===(name==='op_Equality'));
+        }
         if(kind==='UIDocument'){
             if(name==='get_rootVisualElement')return x.root;
             if(name==='get_panelSettings')return x.settings;
@@ -665,18 +719,27 @@ function polyToolkit(M,S){
         }
         if(kind==='VisualElementExtensions'||kind==='VisualElementTransformExtensions'){
             if(name==='StretchToParentSize'){write(a,'width',{value:100,unit:1});write(a,'height',{value:100,unit:1});return}
-            if(name==='AddManipulator'||name==='RemoveManipulator')return events(a,'Click',b.callback,name==='RemoveManipulator');
+            if(name==='AddManipulator'||name==='RemoveManipulator'){
+                if(name==='AddManipulator'||a===b.target)input.setTarget(b,name==='AddManipulator'?a:null);
+                interactive(a);return;
+            }
             if(name==='ChangeCoordinatesTo')return coords(b,coords(a,c,1),-1);
             return coords(a,b,name==='WorldToLocal'?-1:1);
         }
-        if(kind==='Clickable')return {callback:a};
+        if(['Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','EventBase',
+            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','TimerState'].includes(kind)||
+            kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
+            return input.call(kind,name,x,args,param);
         if(kind==='INotifyValueChangedExtensions'){events(a,'Change',b,name.startsWith('Unregister'));return 1}
-        if(kind==='EventCallback`1'){
-            if(name==='.ctor')return {id:b,receiver:a,args:1};
+        if(kind==='EventCallback`1'||kind==='EventCallback`2'){
+            if(name==='.ctor')return {id:b,receiver:a,args:kind.endsWith('2')?2:1};
             return S.broadcast(x,args);
         }
-        if(kind==='CallbackEventHandler')return events(x,key(generic),a,name==='UnregisterCallback');
-        if(kind==='EventBase'||kind==='ChangeEvent`1'||kind==='TransitionEventBase`1'){
+        if(kind==='CallbackEventHandler'){
+            const user=param===api+'EventCallback`2'&&name!=='UnregisterCallback';
+            return events(x,key(generic),a,name==='UnregisterCallback',!!(user?c:b),user,b,name==='RegisterCallbackOnce');
+        }
+        if(kind==='ChangeEvent`1'||kind==='TransitionEventBase`1'){
             if(get)return x[k];
             x.stopped=true;x.immediate=name==='StopImmediatePropagation';return;
         }
@@ -695,9 +758,9 @@ function polyToolkit(M,S){
             return x;
         }
         if(name==='.ctor'){
-            const e=element({type});
+            const e=element({type},null,x);
             if(kind==='ScrollView')e.mode=a??0;
-            if(kind==='Button'&&a)e.clicked=a;
+            if(kind==='Button'&&a)e.clickable.clicked=a;
             if(kind==='Label')e.text=a||'';
             if(kind==='Slider'||kind==='SliderInt'){
                 const i=typeof a==='string'||a===null?1:0;
@@ -710,6 +773,18 @@ function polyToolkit(M,S){
             return e;
         }
         switch(name){
+            case 'get_generateVisualContent':return x.generate||null;
+            case 'set_generateVisualContent':x.generate=a;x.repaint=true;dirty(x);return;
+            case 'MarkDirtyRepaint':x.repaint=true;dirty(x);return;
+            case 'get_hierarchy':return x;
+            case 'Sort':x.children.sort((l,r)=>S.broadcast(a,[l,r]));dirty(x);return;
+            case 'PlaceInFront':case 'PlaceBehind':{
+                if(!x.parent||a?.parent!==x.parent)throw S.exception('Expected sibling elements');
+                if(x===a)return;
+                const list=x.parent.children;
+                list.splice(list.indexOf(x),1);list.splice(list.indexOf(a)+(name==='PlaceInFront'?1:0),0,x);
+                dirty(x);return;
+            }
             case 'get_style':return x.style;
             case 'get_resolvedStyle':return x.resolved;
             case 'get_transform':return x.transform;
@@ -733,9 +808,23 @@ function polyToolkit(M,S){
                     if(name==='BringToFront')siblings.push(x);else siblings.unshift(x);dirty(x);
                 }
                 return;
+            case 'GetFirstAncestorOfType':{
+                for(let p=x.parent;p;p=p.parent)
+                    if(generic===api+'VisualElement'||short(generic)===p.kind||S.matches(p,generic))return p;
+                return null;
+            }
+            case 'FindAncestorUserData':{
+                for(let p=x.parent;p;p=p.parent)if(p.userData!=null)return p.userData;
+                return null;
+            }
+            case 'FindCommonAncestor':{
+                for(let p=x;p;p=p.parent)if(inTree(p,a))return p;
+                return null;
+            }
+            case 'ContainsPoint':return +(a.x>=0&&a.y>=0&&a.x<x.bounds.width&&a.y<x.bounds.height);
+            case 'set_enabledSelf':case 'SetEnabled':x.enabled=!!a;if(!x.enabled)visit(x,input.detach);dirty(x);return;
             case 'get_enabledSelf':return +x.enabled;
             case 'get_enabledInHierarchy':return +enabled(x);
-            case 'SetEnabled':x.enabled=!!a;dirty(x);return;
             case 'get_layout':return copy(x.local||x.bounds);
             case 'get_worldBound':return bounds(x);
             case 'get_mode':return x.mode??x.raw.mode??0;
@@ -751,7 +840,12 @@ function polyToolkit(M,S){
                     x.body.p.y+axis(child.y,child.height,view.y,view.height));
                 dirty(x);return;
             }
-            case 'get_contentRect':case 'get_localBound':return {...x.bounds,x:0,y:0};
+            case 'get_contentRect':{
+                const pad=x.raw.padding||zeros,r=x.bounds;
+                const [l,t,rgt,b]=['Left','Top','Right','Bottom'].map((k,i)=>size(x.style['padding'+k],r.width,pad[i]));
+                return {x:l,y:t,width:Math.max(0,r.width-l-rgt),height:Math.max(0,r.height-t-b)};
+            }
+            case 'get_localBound':return {...x.bounds,x:0,y:0};
             case 'get_visible':return +!read(x,'visibility');
             case 'set_visible':return write(x,'visibility',+!a);
             case 'get_pickingMode':return +x.ignore;
@@ -764,7 +858,12 @@ function polyToolkit(M,S){
             case 'ClassListContains':return +x.classes.has(a);
             case 'ClearClassList':x.classes.clear();dirty(x);return;
             case 'GetClasses':return Array.from(x.classes);
-            case 'remove_clicked':case 'add_clicked':x.clicked=S.combine(x.clicked,a,name==='remove_clicked');return;
+            case 'get_clickable':return x.clickable||null;
+            case 'set_clickable':return input.setButton(x,a);
+            case 'remove_clicked':case 'add_clicked':{
+                if(!x.clickable)input.setButton(x,input.clickable(null));
+                x.clickable.clicked=S.combine(x.clickable.clicked,a,name==='remove_clicked');return;
+            }
             case 'get_value':return x.value;
             case 'set_value':case 'SetValueWithoutNotify':return change(x,a,name==='set_value');
             case 'get_lowValue':return x.low;
@@ -779,8 +878,13 @@ function polyToolkit(M,S){
             case 'get_sprite':case 'get_image':return x.image||null;
         }
         if(get)return x[k]??null;
-        if(name.startsWith('set_')){x[k]=a;dirty(x);return}
+        if(name.startsWith('set_')){
+            if(x[k]===a)return;
+            x[k]=a;
+            if(S.panelData)S.panelData.changed(x,k);
+            dirty(x);return;
+        }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {attach,hydrate,release,refresh,tick,feedback,pointer,control,call,panels};
+    return {attach,hydrate,release,refresh,tick,feedback,pointer,control,call,panels,input};
 }

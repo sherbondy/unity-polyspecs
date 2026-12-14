@@ -17,16 +17,25 @@ assert.equal(proof.packageSha256,hash(join(path,'..','PolySpecs.spk')));
 const cli=fileURLToPath(new URL('./lens-preview.mjs',import.meta.url));
 function invoke(options){
     return JSON.parse(execFileSync(process.execPath,[cli,path,'RunAndCollectLogsTool',JSON.stringify(options)],
-        {encoding:'utf8',timeout:92000,maxBuffer:8*1024*1024}));
+        {encoding:'utf8',timeout:Math.max(92000,(options.maxWindowMs||0)+65000),maxBuffer:8*1024*1024}));
 }
 const runs=[];
 for(let cycle=1;cycle<=+cycles;cycle++){
     for(const previewName of ['Preview 1','Simulator']){
         let result;
         try{
-            result=invoke({previewName,mode:'refresh',maxWindowMs:45000,untilText:'blocks PASS'});
+            // The game still fails after 36 seconds of its clock. Allow
+            // extra wall time for Lens Studio to reload a private project.
+            result=invoke({previewName,mode:'refresh',maxWindowMs:82000,untilText:'blocks PASS'});
             assert.equal(result.previewName,previewName);
-            assert.equal(result.status,'success');
+            const progress=result.prints.map(x=>/\[PolySpecs\] Board step (\d+) frame (\d+) ms (\d+)/.exec(x))
+                .filter(Boolean).map(m=>m.slice(1).map(Number));
+            const last=progress[progress.length-1];
+            const load=result.prints.some(x=>x.includes('ready | '+proof.objects+' objects'));
+            const errorCount=result.errors.filter(line=>!line.startsWith('W ')).length;
+            const failed=result.prints.some(x=>/FAULT|FAIL|Exception/.test(x));
+            assert.equal(result.status,'success','Cycle '+cycle+' '+previewName+' '+result.status+
+                ' loaded='+load+' last step/frame/ms='+(last?last.join('/'):'none')+' errors='+errorCount+' failed='+failed);
             assert(result.untilTextSeen&&!result.truncated&&!result.errorsCapped&&!result.printsCapped);
             const errors=result.errors.filter(line=>!line.startsWith('W '));
             if(errors.length)throw Error('Cycle '+cycle+' '+previewName+' reported '+errors.length+
@@ -38,10 +47,12 @@ for(let cycle=1;cycle<=+cycles;cycle++){
             assert(!lines.some(x=>/FAULT|FAIL|Exception/.test(x)));
             const matches=lines.map(x=>/^Hold (\d+) and refraction (\d+) effect frames PASS$/.exec(x)).filter(Boolean);
             assert.equal(matches.length,1);
+            assert.deepEqual([...new Set(progress.map(p=>p[0]))],[0,1,2,3,4,5,6,7]);
+            assert(progress.every((p,i)=>!i||p[1]>progress[i-1][1]&&p[2]>=progress[i-1][2]));
             assert(lines.some(x=>/^Level select, 85 cells, ray swipe, move spent, peak \d+ blocks PASS$/.test(x)));
             const holdFrames=Number(matches[0][1]),refractionFrames=Number(matches[0][2]);
             assert(holdFrames>0&&refractionFrames>0);
-            runs.push({cycle,backend,holdFrames,refractionFrames});
+            runs.push({cycle,backend,holdFrames,refractionFrames,progress});
             console.log(cycle,backend,holdFrames,refractionFrames);
         }finally{
             if(previewName==='Simulator')invoke({mode:'close',previewName});

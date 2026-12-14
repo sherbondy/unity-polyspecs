@@ -4,12 +4,17 @@ function polyExtension(){}
 polyExtension.beforeTick=(function(){
     let phase=0,at=0,from,to,moves,high=0,heldFrames=0,refracted=0;
     const math=polyMath();
+    let previous=-1,lastProgress=0;
     function check(value,message){
         if(!value)throw Error("FAIL level probe "+message);
     }
     return function(s,submit,entries){
         if(phase===8)return;
         const t=s.time.unscaledTime;
+        if(entries&&(phase!==previous||t-lastProgress>=5)){
+            print('[PolySpecs] Board step '+phase+' frame '+s.time.frameCount+' ms '+Math.round(t*1000));
+            previous=phase;lastProgress=t;
+        }
         high=Math.max(high,s.lastWork||0);
         check(t<36,'timed out at phase '+phase);
         if(entries&&phase>=5)for(const n of s.visible){

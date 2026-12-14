@@ -1,8 +1,8 @@
 {
   "unity": "6000.2.6f2",
   "runner": "Unity InputTestFixture and standalone desktop replay",
-  "packageSha256": "b1222801adfd72ad6704908a4cd5ba578d7a7c881ebc5eb169f2f52719322e62",
-  "scriptSha256": "c4fa3f6cf974586929e4d2f46be48b98b2f577f8f12b2c2b741d778d198525da",
+  "packageSha256": "7823a559dfb06913ea34fec1595fc2560f4365bf915280e0c7f759b3b6f0b7e3",
+  "scriptSha256": "d7b34c4f3de0e46235a384dfe55174f3c42455e1077aefbfbe26346017dfe44d",
   "schedules": [
     {
       "hz": [

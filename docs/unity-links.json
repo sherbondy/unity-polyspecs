@@ -1,6 +1,272 @@
 {
  "version":"6000.2",
  "packages":{"xri":"com.unity.xr.interaction.toolkit@3.7","hands":"com.unity.xr.hands@1.10","input":"com.unity.inputsystem@1.14","ugui":"com.unity.ugui@2.0","math":"com.unity.mathematics@1.3","anim":"com.unity.2d.animation@12.0","cine":"com.unity.cinemachine@3.1","coreutils":"com.unity.xr.core-utils@2.5","urp":"com.unity.render-pipelines.universal@17.2","vfx":"com.unity.visualeffectgraph@17.2","collections":"com.unity.collections@2.5","srp":"com.unity.render-pipelines.core@17.2","timeline":"com.unity.timeline@1.8","burst":"com.unity.burst@1.8","legacy":"com.unity.xr.legacyinputhelpers@2.1","xri31":"com.unity.xr.interaction.toolkit@3.1","urp12":"com.unity.render-pipelines.universal@12.1","xri26":"com.unity.xr.interaction.toolkit@2.6"},
+ "namespaces":{
+  "TMPro": [
+    "ugui",
+    "TMPro"
+  ],
+  "Unity.Cinemachine": [
+    "cine",
+    "Unity.Cinemachine"
+  ],
+  "Unity.Collections": [
+    "collections",
+    "Unity.Collections"
+  ],
+  "Unity.Collections.LowLevel.Unsafe": [
+    "collections",
+    "Unity.Collections.LowLevel.Unsafe"
+  ],
+  "Unity.Mathematics": [
+    "math",
+    "Unity.Mathematics"
+  ],
+  "Unity.Properties": [
+    "core",
+    "UnityEngine.PropertiesModule"
+  ],
+  "Unity.XR.CoreUtils": [
+    "coreutils",
+    "Unity.XR.CoreUtils"
+  ],
+  "Unity.XR.CoreUtils.Bindings": [
+    "coreutils",
+    "Unity.XR.CoreUtils.Bindings"
+  ],
+  "Unity.XR.CoreUtils.Bindings.Variables": [
+    "coreutils",
+    "Unity.XR.CoreUtils.Bindings.Variables"
+  ],
+  "UnityEngine": [
+    "core",
+    "UnityEngine.CoreModule"
+  ],
+  "UnityEngine.Animations": [
+    "core",
+    "UnityEngine.AnimationModule"
+  ],
+  "UnityEngine.Assertions": [
+    "core",
+    "UnityEngine.CoreModule"
+  ],
+  "UnityEngine.Audio": [
+    "core",
+    "UnityEngine.AudioModule"
+  ],
+  "UnityEngine.EventSystems": [
+    "ugui",
+    "UnityEngine.EventSystems"
+  ],
+  "UnityEngine.Events": [
+    "core",
+    "UnityEngine.CoreModule"
+  ],
+  "UnityEngine.InputSystem": [
+    "input",
+    "UnityEngine.InputSystem"
+  ],
+  "UnityEngine.InputSystem.Controls": [
+    "input",
+    "UnityEngine.InputSystem.Controls"
+  ],
+  "UnityEngine.InputSystem.EnhancedTouch": [
+    "input",
+    "UnityEngine.InputSystem.EnhancedTouch"
+  ],
+  "UnityEngine.InputSystem.Haptics": [
+    "input",
+    "UnityEngine.InputSystem.Haptics"
+  ],
+  "UnityEngine.InputSystem.LowLevel": [
+    "input",
+    "UnityEngine.InputSystem.LowLevel"
+  ],
+  "UnityEngine.InputSystem.Utilities": [
+    "input",
+    "UnityEngine.InputSystem.Utilities"
+  ],
+  "UnityEngine.ParticleSystemJobs": [
+    "core",
+    "UnityEngine.ParticleSystemModule"
+  ],
+  "UnityEngine.Pool": [
+    "core",
+    "UnityEngine.CoreModule"
+  ],
+  "UnityEngine.Rendering.Universal": [
+    "urp",
+    "UnityEngine.Rendering.Universal"
+  ],
+  "UnityEngine.SceneManagement": [
+    "core",
+    "UnityEngine.CoreModule"
+  ],
+  "UnityEngine.SubsystemsImplementation": [
+    "core",
+    "UnityEngine.SubsystemsModule"
+  ],
+  "UnityEngine.Tilemaps": [
+    "core",
+    "UnityEngine.TilemapModule"
+  ],
+  "UnityEngine.U2D.Animation": [
+    "anim",
+    "UnityEngine.U2D.Animation"
+  ],
+  "UnityEngine.U2D.IK": [
+    "anim",
+    "UnityEngine.U2D.IK"
+  ],
+  "UnityEngine.UI": [
+    "ugui",
+    "UnityEngine.UI"
+  ],
+  "UnityEngine.UIElements": [
+    "core",
+    "UnityEngine.UIElementsModule"
+  ],
+  "UnityEngine.Video": [
+    "core",
+    "UnityEngine.VideoModule"
+  ],
+  "UnityEngine.XR": [
+    "core",
+    "UnityEngine.XRModule"
+  ],
+  "UnityEngine.XR.Hands": [
+    "hands",
+    "UnityEngine.XR.Hands"
+  ],
+  "UnityEngine.XR.Hands.Configuration": [
+    "hands",
+    "UnityEngine.XR.Hands.Configuration"
+  ],
+  "UnityEngine.XR.Hands.Gestures": [
+    "hands",
+    "UnityEngine.XR.Hands.Gestures"
+  ],
+  "UnityEngine.XR.Hands.Processing": [
+    "hands",
+    "UnityEngine.XR.Hands.Processing"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Audio": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Audio"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Primitives": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.Receiver.Primitives"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.State": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.AffordanceSystem.State"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Attachment": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Attachment"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Feedback": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Feedback"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Filtering": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Filtering"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Gaze": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Gaze"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Inputs": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Inputs"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Inputs.Readers": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Inputs.Readers"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Interactables": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Interactables"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Interactors": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Interactors"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Climbing": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Climbing"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Transformers": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Transformers"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.UI": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.UI"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.UI.BodyUI": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.UI.BodyUI"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Utilities": [
+    "xri",
+    "UnityEngine.XR.Interaction.Toolkit.Utilities"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Utilities.Tweenables": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.Utilities.Tweenables"
+  ],
+  "UnityEngine.XR.Interaction.Toolkit.Utilities.Tweenables.Primitives": [
+    "xri26",
+    "UnityEngine.XR.Interaction.Toolkit.Utilities.Tweenables.Primitives"
+  ]
+},
  "types":{
   "AI.NavMesh":["core","AI.NavMesh",{"AddLink":".AddLink","AddNavMeshData":".AddNavMeshData","CalculatePath":".CalculatePath","GetSettingsByID":".GetSettingsByID","SamplePosition":".SamplePosition"}],
   "AI.NavMeshAgent":["core","AI.NavMeshAgent",{"CalculatePath":".CalculatePath","CompleteOffMeshLink":".CompleteOffMeshLink","Move":".Move","ResetPath":".ResetPath","Resume":".Resume","SetDestination":".SetDestination","Stop":".Stop","Warp":".Warp","angularSpeed":"-angularSpeed","autoTraverseOffMeshLink":"-autoTraverseOffMeshLink","baseOffset":"-baseOffset","currentOffMeshLinkData":"-currentOffMeshLinkData","destination":"-destination","hasPath":"-hasPath","isOnNavMesh":"-isOnNavMesh","isOnOffMeshLink":"-isOnOffMeshLink","isStopped":"-isStopped","nextPosition":"-nextPosition","pathPending":"-pathPending","pathStatus":"-pathStatus","remainingDistance":"-remainingDistance","speed":"-speed","stoppingDistance":"-stoppingDistance","updatePosition":"-updatePosition","velocity":"-velocity"}],
@@ -513,8 +779,8 @@
   "UI.Toggle":["ugui","UnityEngine.UI.Toggle",{"OnPointerClick":"OnPointerClick_UnityEngine_EventSystems_PointerEventData_","OnSubmit":"OnSubmit_UnityEngine_EventSystems_BaseEventData_","SetIsOnWithoutNotify":"SetIsOnWithoutNotify_System_Boolean_","group":"group","isOn":"isOn","onValueChanged":"onValueChanged"}],
   "UI.ToggleGroup":["ugui","UnityEngine.UI.ToggleGroup",{"ActiveToggles":"ActiveToggles","AnyTogglesOn":"AnyTogglesOn","EnsureValidState":"EnsureValidState","GetFirstActiveToggle":"GetFirstActiveToggle","NotifyToggleOn":"NotifyToggleOn_UnityEngine_UI_Toggle_System_Boolean_","RegisterToggle":"RegisterToggle_UnityEngine_UI_Toggle_","SetAllTogglesOff":"SetAllTogglesOff_System_Boolean_","UnregisterToggle":"UnregisterToggle_UnityEngine_UI_Toggle_","allowSwitchOff":"allowSwitchOff"}],
   "UI.VertexHelper":["ugui","UnityEngine.UI.VertexHelper",{".ctor":"_ctor","AddTriangle":"AddTriangle_System_Int32_System_Int32_System_Int32_","AddUIVertexQuad":"AddUIVertexQuad_UnityEngine_UIVertex___","AddUIVertexStream":"AddUIVertexStream_System_Collections_Generic_List_UnityEngine_UIVertex__System_Collections_Generic_List_System_Int32__","AddUIVertexTriangleStream":"AddUIVertexTriangleStream_System_Collections_Generic_List_UnityEngine_UIVertex__","AddVert":"AddVert_UnityEngine_UIVertex_","Clear":"Clear","Dispose":"Dispose","FillMesh":"FillMesh_UnityEngine_Mesh_","GetUIVertexStream":"GetUIVertexStream_System_Collections_Generic_List_UnityEngine_UIVertex__","PopulateUIVertex":"PopulateUIVertex_UnityEngine_UIVertex__System_Int32_","SetUIVertex":"SetUIVertex_UnityEngine_UIVertex_System_Int32_","currentIndexCount":"currentIndexCount","currentVertCount":"currentVertCount"}],
-  "UIElements.AbstractProgressBar":["core","UIElements.AbstractProgressBar",{"highValue":"-highValue","lowValue":"-lowValue","title":"-title","value":"-value"}],
-  "UIElements.Angle":["core","UIElements.Angle",{"Degrees":".Degrees","value":"-value"}],
+  "UIElements.AbstractProgressBar":["core","UIElements.AbstractProgressBar",{"SetValueWithoutNotify":".SetValueWithoutNotify","highValue":"-highValue","lowValue":"-lowValue","title":"-title","value":"-value"}],
+  "UIElements.Angle":["core","UIElements.Angle",{".ctor":"-ctor","Degrees":".Degrees","Gradians":".Gradians","Radians":".Radians","ToDegrees":".ToDegrees","ToGradians":".ToGradians","ToRadians":".ToRadians","ToTurns":".ToTurns","Turns":".Turns","unit":"-unit","value":"-value"}],
   "UIElements.Background":["core","UIElements.Background",{"FromSprite":".FromSprite","FromTexture2D":".FromTexture2D","sprite":"-sprite","texture":"-texture"}],
   "UIElements.BaseBoolField":["core","UIElements.BaseBoolField",{"SetValueWithoutNotify":".SetValueWithoutNotify","text":"-text"}],
   "UIElements.BaseFieldTraits`2":["core","UIElements.BaseFieldTraits_2",{"Init":".Init"}],
@@ -523,36 +789,44 @@
   "UIElements.BasePopupField`2":["core","UIElements.BasePopupField_2",{"choices":"-choices"}],
   "UIElements.BaseSlider`1":["core","UIElements.BaseSlider_1",{"fill":"-fill","highValue":"-highValue","lowValue":"-lowValue","showInputField":"-showInputField","value":"-value"}],
   "UIElements.BaseVerticalCollectionView":["core","UIElements.BaseVerticalCollectionView",{"ClearSelection":".ClearSelection","RefreshItems":".RefreshItems","fixedItemHeight":"-fixedItemHeight","itemsChosen":"-itemsChosen","itemsSource":"-itemsSource","selectedIndex":"-selectedIndex","selectedItem":"-selectedItem","selectionChanged":"-selectionChanged","selectionType":"-selectionType","virtualizationMethod":"-virtualizationMethod"}],
-  "UIElements.BindablePropertyChangedEventArgs":["core","UIElements.BindablePropertyChangedEventArgs",{".ctor":"-ctor"}],
-  "UIElements.Binding":["core","UIElements.Binding",{"updateTrigger":"-updateTrigger"}],
-  "UIElements.BindingId":["core","UIElements.BindingId",{".ctor":"-ctor"}],
+  "UIElements.BindablePropertyChangedEventArgs":["core","UIElements.BindablePropertyChangedEventArgs",{".ctor":"-ctor","propertyName":"-propertyName"}],
+  "UIElements.Binding":["core","UIElements.Binding",{"MarkDirty":".MarkDirty","isDirty":"-isDirty","updateTrigger":"-updateTrigger"}],
+  "UIElements.BindingId":["core","UIElements.BindingId",{".ctor":"-ctor","Equals":".Equals","ToString":".ToString"}],
+  "UIElements.BindingInfo":["core","UIElements.BindingInfo",{"binding":"-binding","bindingId":"-bindingId","targetElement":"-targetElement"}],
+  "UIElements.BindingResult":["core","UIElements.BindingResult",{"message":"-message","status":"-status"}],
   "UIElements.Button":["core","UIElements.Button",{".ctor":"-ctor","clickable":"-clickable","clicked":"-clicked"}],
-  "UIElements.CallbackEventHandler":["core","UIElements.CallbackEventHandler",{"RegisterCallback":".RegisterCallback","UnregisterCallback":".UnregisterCallback"}],
+  "UIElements.CallbackEventHandler":["core","UIElements.CallbackEventHandler",{"NotifyPropertyChanged":".NotifyPropertyChanged","RegisterCallback":".RegisterCallback","RegisterCallbackOnce":".RegisterCallbackOnce","UnregisterCallback":".UnregisterCallback"}],
   "UIElements.ChangeEvent`1":["core","UIElements.ChangeEvent_1",{"newValue":"-newValue","previousValue":"-previousValue"}],
-  "UIElements.Clickable":["core","UIElements.Clickable",{".ctor":"-ctor","clicked":"-clicked","clickedWithEventInfo":"-clickedWithEventInfo"}],
-  "UIElements.ConverterGroup":["core","UIElements.ConverterGroup",{".ctor":"-ctor","AddConverter":".AddConverter"}],
-  "UIElements.ConverterGroups":["core","UIElements.ConverterGroups",{"RegisterConverterGroup":".RegisterConverterGroup"}],
+  "UIElements.Clickable":["core","UIElements.Clickable",{".ctor":"-ctor","clicked":"-clicked","clickedWithEventInfo":"-clickedWithEventInfo","lastMousePosition":"-lastMousePosition"}],
+  "UIElements.ConverterGroup":["core","UIElements.ConverterGroup",{".ctor":"-ctor","AddConverter":".AddConverter","TryConvert":".TryConvert","description":"-description","displayName":"-displayName","id":"-id"}],
+  "UIElements.ConverterGroups":["core","UIElements.ConverterGroups",{"RegisterConverterGroup":".RegisterConverterGroup","RegisterGlobalConverter":".RegisterGlobalConverter","TryConvert":".TryConvert","TryGetConverterGroup":".TryGetConverterGroup"}],
   "UIElements.CustomStyleProperty`1":["core","UIElements.CustomStyleProperty_1",{".ctor":"-ctor"}],
-  "UIElements.DataBinding":["core","UIElements.DataBinding",{".ctor":"-ctor","bindingMode":"-bindingMode","dataSource":"-dataSource","dataSourcePath":"-dataSourcePath","sourceToUiConverters":"-sourceToUiConverters"}],
+  "UIElements.DataBinding":["core","UIElements.DataBinding",{".ctor":"-ctor","ApplyConverterGroupToSource":".ApplyConverterGroupToSource","ApplyConverterGroupToUI":".ApplyConverterGroupToUI","bindingMode":"-bindingMode","dataSource":"-dataSource","dataSourcePath":"-dataSourcePath","sourceToUiConverters":"-sourceToUiConverters","uiToSourceConverters":"-uiToSourceConverters"}],
   "UIElements.DataSourceContext":["core","UIElements.DataSourceContext",{"dataSource":"-dataSource","dataSourcePath":"-dataSourcePath"}],
   "UIElements.DropdownField":["core","UIElements.DropdownField",{".ctor":"-ctor"}],
   "UIElements.EnumField":["core","UIElements.EnumField",{".ctor":"-ctor","Init":".Init"}],
-  "UIElements.EventBase":["core","UIElements.EventBase",{"PreventDefault":".PreventDefault","StopImmediatePropagation":".StopImmediatePropagation","StopPropagation":".StopPropagation","currentTarget":"-currentTarget","target":"-target","timestamp":"-timestamp"}],
+  "UIElements.EventBase":["core","UIElements.EventBase",{"PreventDefault":".PreventDefault","StopImmediatePropagation":".StopImmediatePropagation","StopPropagation":".StopPropagation","currentTarget":"-currentTarget","isDefaultPrevented":"-isDefaultPrevented","isImmediatePropagationStopped":"-isImmediatePropagationStopped","isPropagationStopped":"-isPropagationStopped","target":"-target","timestamp":"-timestamp"}],
   "UIElements.EventCallback`1":["core","UIElements.EventCallback_1",{}],
+  "UIElements.EventCallback`2":["core","UIElements.EventCallback_2",{}],
   "UIElements.Experimental.Easing":["core","UIElements.Experimental.Easing",{}],
   "UIElements.Experimental.ITransitionAnimations":["core","UIElements.Experimental.ITransitionAnimations",{"Position":".Position","Rotation":".Rotation","Scale":".Scale","Start":".Start"}],
   "UIElements.Experimental.StyleValues":["core","UIElements.Experimental.StyleValues",{"opacity":"-opacity","top":"-top"}],
   "UIElements.Experimental.ValueAnimation`1":["core","UIElements.Experimental.ValueAnimation_1",{"Ease":".Ease","OnCompleted":".OnCompleted","easingCurve":"-easingCurve"}],
   "UIElements.FloatField":["core","UIElements.FloatField",{".ctor":"-ctor"}],
   "UIElements.FocusController":["core","UIElements.FocusController",{"IgnoreEvent":".IgnoreEvent","focusedElement":"-focusedElement"}],
-  "UIElements.Focusable":["core","UIElements.Focusable",{"Blur":".Blur","focusable":"-focusable"}],
+  "UIElements.FocusEventBase`1":["core","UIElements.FocusEventBase_1",{"relatedTarget":"-relatedTarget"}],
+  "UIElements.Focusable":["core","UIElements.Focusable",{"Blur":".Blur","Focus":".Focus","canGrabFocus":"-canGrabFocus","focusController":"-focusController","focusable":"-focusable","tabIndex":"-tabIndex"}],
   "UIElements.ICustomStyle":["core","UIElements.ICustomStyle",{"TryGetValue":".TryGetValue"}],
+  "UIElements.IDataSourceViewHashProvider":["core","UIElements.IDataSourceViewHashProvider",{"GetViewHashCode":".GetViewHashCode"}],
   "UIElements.IExperimentalFeatures":["core","UIElements.IExperimentalFeatures",{"animation":"-animation"}],
+  "UIElements.IManipulator":["core","UIElements.IManipulator",{"target":"-target"}],
   "UIElements.IMouseEvent":["core","UIElements.IMouseEvent",{"mousePosition":"-mousePosition"}],
+  "UIElements.INotifyBindablePropertyChanged":["core","UIElements.INotifyBindablePropertyChanged",{"propertyChanged":"-propertyChanged"}],
   "UIElements.INotifyValueChangedExtensions":["core","UIElements.INotifyValueChangedExtensions",{"RegisterValueChangedCallback":".RegisterValueChangedCallback","UnregisterValueChangedCallback":".UnregisterValueChangedCallback"}],
   "UIElements.INotifyValueChanged`1":["core","UIElements.INotifyValueChanged_1",{"SetValueWithoutNotify":".SetValueWithoutNotify","value":"-value"}],
   "UIElements.IPanel":["core","UIElements.IPanel",{"Pick":".Pick","contextType":"-contextType","focusController":"-focusController","visualTree":"-visualTree"}],
-  "UIElements.IResolvedStyle":["core","UIElements.IResolvedStyle",{"alignItems":"-alignItems","alignSelf":"-alignSelf","backgroundColor":"-backgroundColor","backgroundImage":"-backgroundImage","borderBottomLeftRadius":"-borderBottomLeftRadius","borderBottomRightRadius":"-borderBottomRightRadius","borderBottomWidth":"-borderBottomWidth","borderLeftColor":"-borderLeftColor","borderLeftWidth":"-borderLeftWidth","borderRightWidth":"-borderRightWidth","borderTopLeftRadius":"-borderTopLeftRadius","borderTopRightRadius":"-borderTopRightRadius","borderTopWidth":"-borderTopWidth","bottom":"-bottom","color":"-color","display":"-display","flexDirection":"-flexDirection","flexGrow":"-flexGrow","flexShrink":"-flexShrink","fontSize":"-fontSize","height":"-height","justifyContent":"-justifyContent","left":"-left","marginBottom":"-marginBottom","marginLeft":"-marginLeft","marginRight":"-marginRight","marginTop":"-marginTop","opacity":"-opacity","paddingBottom":"-paddingBottom","paddingLeft":"-paddingLeft","paddingRight":"-paddingRight","paddingTop":"-paddingTop","position":"-position","right":"-right","rotate":"-rotate","scale":"-scale","top":"-top","translate":"-translate","visibility":"-visibility","width":"-width"}],
+  "UIElements.IPointerEvent":["core","UIElements.IPointerEvent",{"button":"-button","clickCount":"-clickCount","deltaPosition":"-deltaPosition","deltaTime":"-deltaTime","isPrimary":"-isPrimary","localPosition":"-localPosition","pointerId":"-pointerId","pointerType":"-pointerType","position":"-position","pressedButtons":"-pressedButtons","pressure":"-pressure"}],
+  "UIElements.IResolvedStyle":["core","UIElements.IResolvedStyle",{"alignItems":"-alignItems","alignSelf":"-alignSelf","backgroundColor":"-backgroundColor","backgroundImage":"-backgroundImage","borderBottomLeftRadius":"-borderBottomLeftRadius","borderBottomRightRadius":"-borderBottomRightRadius","borderBottomWidth":"-borderBottomWidth","borderLeftColor":"-borderLeftColor","borderLeftWidth":"-borderLeftWidth","borderRightWidth":"-borderRightWidth","borderTopLeftRadius":"-borderTopLeftRadius","borderTopRightRadius":"-borderTopRightRadius","borderTopWidth":"-borderTopWidth","bottom":"-bottom","color":"-color","display":"-display","flexDirection":"-flexDirection","flexGrow":"-flexGrow","flexShrink":"-flexShrink","fontSize":"-fontSize","height":"-height","justifyContent":"-justifyContent","left":"-left","marginBottom":"-marginBottom","marginLeft":"-marginLeft","marginRight":"-marginRight","marginTop":"-marginTop","opacity":"-opacity","paddingBottom":"-paddingBottom","paddingLeft":"-paddingLeft","paddingRight":"-paddingRight","paddingTop":"-paddingTop","position":"-position","right":"-right","rotate":"-rotate","scale":"-scale","top":"-top","translate":"-translate","unityTextAlign":"-unityTextAlign","visibility":"-visibility","width":"-width"}],
   "UIElements.IStyle":["core","UIElements.IStyle",{"alignItems":"-alignItems","alignSelf":"-alignSelf","backgroundColor":"-backgroundColor","backgroundImage":"-backgroundImage","borderBottomColor":"-borderBottomColor","borderBottomLeftRadius":"-borderBottomLeftRadius","borderBottomRightRadius":"-borderBottomRightRadius","borderBottomWidth":"-borderBottomWidth","borderLeftColor":"-borderLeftColor","borderLeftWidth":"-borderLeftWidth","borderRightColor":"-borderRightColor","borderRightWidth":"-borderRightWidth","borderTopColor":"-borderTopColor","borderTopLeftRadius":"-borderTopLeftRadius","borderTopRightRadius":"-borderTopRightRadius","borderTopWidth":"-borderTopWidth","bottom":"-bottom","color":"-color","display":"-display","flexBasis":"-flexBasis","flexDirection":"-flexDirection","flexGrow":"-flexGrow","flexShrink":"-flexShrink","flexWrap":"-flexWrap","fontSize":"-fontSize","height":"-height","justifyContent":"-justifyContent","left":"-left","marginBottom":"-marginBottom","marginLeft":"-marginLeft","marginRight":"-marginRight","marginTop":"-marginTop","maxHeight":"-maxHeight","opacity":"-opacity","paddingBottom":"-paddingBottom","paddingLeft":"-paddingLeft","paddingRight":"-paddingRight","paddingTop":"-paddingTop","position":"-position","right":"-right","rotate":"-rotate","scale":"-scale","textShadow":"-textShadow","top":"-top","transformOrigin":"-transformOrigin","transitionDelay":"-transitionDelay","transitionDuration":"-transitionDuration","translate":"-translate","unityBackgroundImageTintColor":"-unityBackgroundImageTintColor","unityFontStyleAndWeight":"-unityFontStyleAndWeight","unityTextAlign":"-unityTextAlign","unityTextOutlineWidth":"-unityTextOutlineWidth","visibility":"-visibility","whiteSpace":"-whiteSpace","width":"-width"}],
   "UIElements.ITextEdition":["core","UIElements.ITextEdition",{"hidePlaceholderOnFocus":"-hidePlaceholderOnFocus","isReadOnly":"-isReadOnly","placeholder":"-placeholder"}],
   "UIElements.ITransform":["core","UIElements.ITransform",{"position":"-position","rotation":"-rotation","scale":"-scale"}],
@@ -565,16 +839,17 @@
   "UIElements.ListView":["core","UIElements.ListView",{".ctor":"-ctor","bindItem":"-bindItem","makeItem":"-makeItem","unbindItem":"-unbindItem"}],
   "UIElements.Manipulator":["core","UIElements.Manipulator",{"target":"-target"}],
   "UIElements.ManipulatorActivationFilter":["core","UIElements.ManipulatorActivationFilter",{"button":"-button"}],
-  "UIElements.MeshGenerationContext":["core","UIElements.MeshGenerationContext",{"DrawVectorImage":".DrawVectorImage","painter2D":"-painter2D","visualElement":"-visualElement"}],
+  "UIElements.MeshGenerationContext":["core","UIElements.MeshGenerationContext",{"Allocate":".Allocate","DrawMesh":".DrawMesh","DrawVectorImage":".DrawVectorImage","painter2D":"-painter2D","visualElement":"-visualElement"}],
+  "UIElements.MeshWriteData":["core","UIElements.MeshWriteData",{"SetAllIndices":".SetAllIndices","SetAllVertices":".SetAllVertices","SetNextIndex":".SetNextIndex","SetNextVertex":".SetNextVertex","indexCount":"-indexCount","vertexCount":"-vertexCount"}],
   "UIElements.MinMaxSlider":["core","UIElements.MinMaxSlider",{".ctor":"-ctor"}],
   "UIElements.MouseEventBase`1":["core","UIElements.MouseEventBase_1",{"currentTarget":"-currentTarget","mousePosition":"-mousePosition"}],
   "UIElements.MouseManipulator":["core","UIElements.MouseManipulator",{"activators":"-activators"}],
   "UIElements.NavigationMoveEvent":["core","UIElements.NavigationMoveEvent",{"direction":"-direction"}],
-  "UIElements.Painter2D":["core","UIElements.Painter2D",{".ctor":"-ctor","Arc":".Arc","ArcTo":".ArcTo","BeginPath":".BeginPath","BezierCurveTo":".BezierCurveTo","Clear":".Clear","ClosePath":".ClosePath","Fill":".Fill","LineTo":".LineTo","MoveTo":".MoveTo","SaveToVectorImage":".SaveToVectorImage","Stroke":".Stroke","fillColor":"-fillColor","lineCap":"-lineCap","lineJoin":"-lineJoin","lineWidth":"-lineWidth","strokeColor":"-strokeColor","strokeGradient":"-strokeGradient"}],
+  "UIElements.Painter2D":["core","UIElements.Painter2D",{".ctor":"-ctor","Arc":".Arc","ArcTo":".ArcTo","BeginPath":".BeginPath","BezierCurveTo":".BezierCurveTo","Clear":".Clear","ClosePath":".ClosePath","Fill":".Fill","LineTo":".LineTo","MoveTo":".MoveTo","QuadraticCurveTo":".QuadraticCurveTo","SaveToVectorImage":".SaveToVectorImage","Stroke":".Stroke","fillColor":"-fillColor","lineCap":"-lineCap","lineJoin":"-lineJoin","lineWidth":"-lineWidth","miterLimit":"-miterLimit","strokeColor":"-strokeColor","strokeGradient":"-strokeGradient"}],
   "UIElements.PanelSettings":["core","UIElements.PanelSettings",{"match":"-match","referenceResolution":"-referenceResolution","sortingOrder":"-sortingOrder","themeStyleSheet":"-themeStyleSheet"}],
-  "UIElements.PointerCaptureEventBase`1":["core","UIElements.PointerCaptureEventBase_1",{"pointerId":"-pointerId"}],
+  "UIElements.PointerCaptureEventBase`1":["core","UIElements.PointerCaptureEventBase_1",{"pointerId":"-pointerId","relatedTarget":"-relatedTarget"}],
   "UIElements.PointerCaptureHelper":["core","UIElements.PointerCaptureHelper",{"CapturePointer":".CapturePointer","GetCapturingElement":".GetCapturingElement","HasPointerCapture":".HasPointerCapture","ReleasePointer":".ReleasePointer"}],
-  "UIElements.PointerEventBase`1":["core","UIElements.PointerEventBase_1",{"button":"-button","currentTarget":"-currentTarget","isPrimary":"-isPrimary","localPosition":"-localPosition","pointerId":"-pointerId","pointerType":"-pointerType","position":"-position"}],
+  "UIElements.PointerEventBase`1":["core","UIElements.PointerEventBase_1",{"button":"-button","clickCount":"-clickCount","currentTarget":"-currentTarget","deltaPosition":"-deltaPosition","deltaTime":"-deltaTime","isPrimary":"-isPrimary","localPosition":"-localPosition","pointerId":"-pointerId","pointerType":"-pointerType","position":"-position","pressedButtons":"-pressedButtons","pressure":"-pressure"}],
   "UIElements.PointerManipulator":["core","UIElements.PointerManipulator",{"CanStartManipulation":".CanStartManipulation"}],
   "UIElements.PopupField`1":["core","UIElements.PopupField_1",{"index":"-index","value":"-value"}],
   "UIElements.ProgressBar":["core","UIElements.ProgressBar",{}],
@@ -616,8 +891,8 @@
   "UIElements.UxmlAttributeDescription":["core","UIElements.UxmlAttributeDescription",{"name":"-name"}],
   "UIElements.UxmlIntAttributeDescription":["core","UIElements.UxmlIntAttributeDescription",{".ctor":"-ctor","GetValueFromBag":".GetValueFromBag"}],
   "UIElements.UxmlStringAttributeDescription":["core","UIElements.UxmlStringAttributeDescription",{".ctor":"-ctor","GetValueFromBag":".GetValueFromBag"}],
-  "UIElements.VisualElement":["core","UIElements.VisualElement",{".ctor":"-ctor","Add":".Add","AddToClassList":".AddToClassList","BringToFront":".BringToFront","Children":".Children","ClassListContains":".ClassListContains","Clear":".Clear","ClearBinding":".ClearBinding","ClearBindings":".ClearBindings","ClearClassList":".ClearClassList","Contains":".Contains","ContainsPoint":".ContainsPoint","ElementAt":".ElementAt","EnableInClassList":".EnableInClassList","GetClasses":".GetClasses","GetFirstAncestorOfType":".GetFirstAncestorOfType","GetHierarchicalDataSourceContext":".GetHierarchicalDataSourceContext","IndexOf":".IndexOf","Insert":".Insert","Item":".Index_operator","MarkDirtyRepaint":".MarkDirtyRepaint","Remove":".Remove","RemoveAt":".RemoveAt","RemoveFromClassList":".RemoveFromClassList","RemoveFromHierarchy":".RemoveFromHierarchy","SendToBack":".SendToBack","SetBinding":".SetBinding","SetEnabled":".SetEnabled","ToggleInClassList":".ToggleInClassList","childCount":"-childCount","contentContainer":"-contentContainer","contentRect":"-contentRect","customStyle":"-customStyle","dataSource":"-dataSource","enabledInHierarchy":"-enabledInHierarchy","enabledSelf":"-enabledSelf","experimental":"-experimental","generateVisualContent":"-generateVisualContent","hierarchy":"-hierarchy","layout":"-layout","localBound":"-localBound","name":"-name","panel":"-panel","parent":"-parent","pickingMode":"-pickingMode","resolvedStyle":"-resolvedStyle","schedule":"-schedule","style":"-style","styleSheets":"-styleSheets","tooltip":"-tooltip","transform":"-transform","usageHints":"-usageHints","userData":"-userData","visible":"-visible","worldBound":"-worldBound"}],
-  "UIElements.VisualElement+Hierarchy":["core","UIElements.VisualElement.Hierarchy",{"Add":".Add","parent":"-parent"}],
+  "UIElements.VisualElement":["core","UIElements.VisualElement",{".ctor":"-ctor","Add":".Add","AddToClassList":".AddToClassList","BringToFront":".BringToFront","Children":".Children","ClassListContains":".ClassListContains","Clear":".Clear","ClearBinding":".ClearBinding","ClearBindings":".ClearBindings","ClearClassList":".ClearClassList","Contains":".Contains","ContainsPoint":".ContainsPoint","ElementAt":".ElementAt","EnableInClassList":".EnableInClassList","FindAncestorUserData":".FindAncestorUserData","FindCommonAncestor":".FindCommonAncestor","GetBinding":".GetBinding","GetBindingInfos":".GetBindingInfos","GetClasses":".GetClasses","GetDataSourceContext":".GetDataSourceContext","GetFirstAncestorOfType":".GetFirstAncestorOfType","GetHierarchicalDataSourceContext":".GetHierarchicalDataSourceContext","HasBinding":".HasBinding","IndexOf":".IndexOf","Insert":".Insert","Item":".Index_operator","MarkDirtyRepaint":".MarkDirtyRepaint","PlaceBehind":".PlaceBehind","PlaceInFront":".PlaceInFront","Remove":".Remove","RemoveAt":".RemoveAt","RemoveFromClassList":".RemoveFromClassList","RemoveFromHierarchy":".RemoveFromHierarchy","SendToBack":".SendToBack","SetBinding":".SetBinding","SetEnabled":".SetEnabled","Sort":".Sort","ToggleInClassList":".ToggleInClassList","TryGetBinding":".TryGetBinding","TryGetDataSourceContext":".TryGetDataSourceContext","TryGetLastBindingToSourceResult":".TryGetLastBindingToSourceResult","TryGetLastBindingToUIResult":".TryGetLastBindingToUIResult","childCount":"-childCount","contentContainer":"-contentContainer","contentRect":"-contentRect","customStyle":"-customStyle","dataSource":"-dataSource","dataSourcePath":"-dataSourcePath","enabledInHierarchy":"-enabledInHierarchy","enabledSelf":"-enabledSelf","experimental":"-experimental","generateVisualContent":"-generateVisualContent","hierarchy":"-hierarchy","layout":"-layout","localBound":"-localBound","name":"-name","panel":"-panel","parent":"-parent","pickingMode":"-pickingMode","resolvedStyle":"-resolvedStyle","schedule":"-schedule","style":"-style","styleSheets":"-styleSheets","tooltip":"-tooltip","transform":"-transform","usageHints":"-usageHints","userData":"-userData","visible":"-visible","worldBound":"-worldBound"}],
+  "UIElements.VisualElement+Hierarchy":["core","UIElements.VisualElement.Hierarchy",{"Add":".Add","Children":".Children","Clear":".Clear","ElementAt":".ElementAt","Equals":".Equals","IndexOf":".IndexOf","Insert":".Insert","Item":".Index_operator","Remove":".Remove","RemoveAt":".RemoveAt","Sort":".Sort","childCount":"-childCount","op_Equality":"-operator_eq","op_Inequality":"-operator_ne","parent":"-parent"}],
   "UIElements.VisualElement+UxmlTraits":["core","UIElements.VisualElement.UxmlTraits",{"Init":".Init"}],
   "UIElements.VisualElementExtensions":["core","UIElements.VisualElementExtensions",{"AddManipulator":".AddManipulator","ChangeCoordinatesTo":".ChangeCoordinatesTo","LocalToWorld":".LocalToWorld","RemoveManipulator":".RemoveManipulator","StretchToParentSize":".StretchToParentSize","WorldToLocal":".WorldToLocal"}],
   "UIElements.VisualElementStyleSheetSet":["core","UIElements.VisualElementStyleSheetSet",{"Add":".Add","Contains":".Contains","Remove":".Remove"}],
@@ -786,9 +1061,11 @@
   "Unity.Profiling.ProfilerRecorder":["core","Unity.Profiling.ProfilerRecorder",{"CurrentValue":".CurrentValue","LastValue":".LastValue","StartNew":".StartNew","Valid":".Valid"}],
   "Unity.Properties.IPropertyAccept`1":["core","Unity.Properties.IPropertyAccept_1",{"Accept":".Accept"}],
   "Unity.Properties.IPropertyBag`1":["core","Unity.Properties.IPropertyBag_1",{"GetProperties":".GetProperties"}],
-  "Unity.Properties.PropertyContainer":["core","Unity.Properties.PropertyContainer",{"Accept":".Accept","TryAccept":".TryAccept","TryGetValue":".TryGetValue"}],
-  "Unity.Properties.PropertyPath":["core","Unity.Properties.PropertyPath",{".ctor":"-ctor","FromName":".FromName","IsEmpty":".IsEmpty"}],
+  "Unity.Properties.PropertyContainer":["core","Unity.Properties.PropertyContainer",{"Accept":".Accept","GetValue":".GetValue","SetValue":".SetValue","TryAccept":".TryAccept","TryGetValue":".TryGetValue","TrySetValue":".TrySetValue"}],
+  "Unity.Properties.PropertyPath":["core","Unity.Properties.PropertyPath",{".ctor":"-ctor","AppendIndex":".AppendIndex","AppendKey":".AppendKey","AppendName":".AppendName","AppendPart":".AppendPart","Combine":".Combine","Equals":".Equals","FromIndex":".FromIndex","FromKey":".FromKey","FromName":".FromName","FromPart":".FromPart","IsEmpty":".IsEmpty","Item":".Index_operator","Length":".Length","Pop":".Pop","SubPath":".SubPath"}],
+  "Unity.Properties.PropertyPathPart":["core","Unity.Properties.PropertyPathPart",{".ctor":"-ctor","Equals":".Equals","Index":".Index","IsIndex":".IsIndex","IsKey":".IsKey","IsName":".IsName","Key":".Key","Kind":".Kind","Name":".Name"}],
   "Unity.Properties.Property`2":["core","Unity.Properties.Property_2",{"GetValue":".GetValue","HasAttribute":".HasAttribute","SetValue":".SetValue"}],
+  "Unity.Properties.TypeConverter`2":["core","Unity.Properties.TypeConverter_2",{}],
   "Unity.XR.CoreUtils.Bindings.BindingsGroup":["coreutils","Unity.XR.CoreUtils.Bindings.BindingsGroup",{"AddBinding":"AddBinding_Unity_XR_CoreUtils_Bindings_IEventBinding_","Bind":"Bind","Clear":"Clear","ClearBinding":"ClearBinding_Unity_XR_CoreUtils_Bindings_IEventBinding_","Unbind":"Unbind"}],
   "Unity.XR.CoreUtils.Bindings.EventBinding":["coreutils","Unity.XR.CoreUtils.Bindings.EventBinding",{".ctor":"_ctor_System_Action_System_Action_","Bind":"Bind","ClearBinding":"ClearBinding","IsBound":"IsBound","Unbind":"Unbind"}],
   "Unity.XR.CoreUtils.Bindings.IEventBinding":["coreutils","Unity.XR.CoreUtils.Bindings.IEventBinding",{"Bind":"Bind","ClearBinding":"ClearBinding","IsBound":"IsBound","Unbind":"Unbind"}],

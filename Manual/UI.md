@@ -1,6 +1,6 @@
 # Poke and Unity UI
 
-Start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, **[Beacon Atlas](Text.md)** for scrolling and text entry, or **Orbit Foundry** for collider-based 3D buttons. Each scene is editable.
+For controls authored with a UIDocument, see [UI Toolkit](Toolkit.md). For Canvas and 3D controls, start with **Hand Lab** for stock XR Poke Interactors, **Cloud Post** for uGUI controls, **[Beacon Atlas](Text.md)** for scrolling and text entry, or **Orbit Foundry** for collider-based 3D buttons. Each scene is editable.
 
 ## Drag beyond a button
 
@@ -301,7 +301,7 @@ Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a ro
 
 Start with a UIDocument and Panel Settings. Use explicit element names so a script can find controls through `rootVisualElement.Q<T>()`. The bridge measures the authored tree and maps supported text, images, buttons, sliders, toggles, dropdowns and scroll views. Test `RegisterValueChangedCallback` and `SetValueWithoutNotify` separately. An update that repaints a value should only trigger a callback when your game expects one.
 
-World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. Runtime UI Toolkit uses a portable subset of layout and style rules. Custom drawing, arbitrary USS, vector images and deeply nested dynamic documents require inspection. See the [world controls replay](/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
+World-space panels receive mapped rays and pokes. Check the panel transform, event camera and the element’s picking mode before changing hit tolerances. For [pointer capture, runtime data binding and custom drawing](Toolkit.md), open Sky Dial. Recheck USS changes, vector assets and nested layout after export. See the [world controls replay](/reports/xr-ui-input.json) and [existing rig guide](Rig.md).
 
 ## Further reading
 

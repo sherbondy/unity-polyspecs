@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.20.0 · UI Toolkit and Sky Dial
+
+**When upgrading**, update all three packages and rebuild the Lens. If you set a fixed screen width, inspect all four corners and check PS318. Width **0** lets the bridge size the screen for its distance.
+
+- [Play Sky Dial](Toolkit.md#play-sky-dial). The twelfth Arcade scene uses a code-built UIDocument, two independent pointer captures, focus, cancellation, live data bindings and custom geometry.
+- [Bind values](Toolkit.md#bind-the-score) through property paths and change notifications. [Paint controls](Toolkit.md#draw-on-demand) with Painter2D or custom mesh data. Check [three unchanged project components](Projects.md#compare-a-custom-panel) and the limits of the rendering comparison.
+- [Try Glasswing](Touch.md) at a width of 30 cm and a distance of 56 cm. The previous fixed width could put outer targets beyond the visible display.
+- Browse [81 namespaces](/bindings/), including [Unity.Properties](/bindings/unity-properties/), with links to Unity’s scripting reference. The [41-source survey](Usage.md) matches 2,225 of 3,536 API names and 51,819 of 57,125 uses. This measures name coverage. Test each gameplay path separately.
+- These changes have Unity and desktop Simulator coverage. Device performance, poke comfort and custom rendering still need testing on glasses.
+
 ## 0.19.0 · Controls and rebinding
 
 **When upgrading**, update all three packages together. Check any existing `OnMove` or `OnJump` methods on PlayerInput objects. If you also subscribe to an action directly, the same press could reach two handlers.

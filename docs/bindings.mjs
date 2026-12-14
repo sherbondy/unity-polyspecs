@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {apiPath,catalog,bindings,hooks} from './reference.mjs';
 import {esc,icon} from './design.mjs';
 import {format,keySlug,copyText} from './render.mjs';
-import {namespace,namespacePath,memberName,memberLabel,typeLabel,unityReference,splitCall} from './symbols.mjs';
+import {namespace,namespacePath,namespaceReference,memberName,memberLabel,typeLabel,unityReference,splitCall} from './symbols.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 
 const refs=JSON.parse(readFileSync('docs/unity-links.json','utf8'));
@@ -64,7 +64,7 @@ function familyView({id,title,icon:glyph,caption,nodes}){
 function overview(page,index){
     const title='Standalone Unity bindings';
     const summary=`Browse ${format(count)} types and ${format(total)} compiler names across ${namespaces.length} namespaces. Follow a type or member to its API reference.`;
-    const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors'];
+    const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.UIElements','UnityEngine.InputSystem','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors'];
     const messages=hooks.map(name=>{
         const target=reference('MonoBehaviour',name);
         index(name,'Unity messages','/bindings/#message-'+name);
@@ -77,7 +77,7 @@ function overview(page,index){
         ${browser(true)}
         <div data-binding-hits hidden></div>
         <div data-directory>
-        <div class="ns-jumps">${jumps.map((n,i)=>`<a href="${namespacePath(n)}">${['UnityEngine','uGUI','XR Hands','XRI interactors'][i]}</a>`).join('')}</div>
+        <div class="ns-jumps">${jumps.map((n,i)=>`<a href="${namespacePath(n)}">${['UnityEngine','uGUI','UI Toolkit','Input System','XR Hands','XRI interactors'][i]}</a>`).join('')}</div>
         <h2>Namespaces</h2>
         <div class="ns-groups">${tree.map(familyView).join('')}</div>
         <h2>Unity messages</h2>
@@ -177,10 +177,23 @@ const topics={
         ['Cameras and rendering',/./]
     ],
     'UnityEngine.UIElements':[
-        ['Controls and fields',/Field|Button|Label|Image|Scroll|Slider|Toggle|TextElement/],
+        ['Controls and fields',/Field|Button|Label|Image|Scroll|Slider|Toggle|TextElement|ProgressBar/],
+        ['Data binding',/Bind|Converter|DataSource/],
+        ['Custom drawing',/Painter|Mesh|^Angle$/],
+        ['Pointer input and focus',/Pointer|Clickable|Focus|Manipulator/],
         ['Style and layout',/Style|Translate|^Scale|^Length|Background|Transform/],
         ['Events and scheduling',/Event|Notify|Clickable|Schedul/],
         ['Panels and visual trees',/./]
+    ],
+    'UnityEngine.InputSystem':[
+        ['Actions and maps',/^(InputAction($|Map|Asset|Property|Reference|\.)|PlayerInput|InputValue)/],
+        ['Binding and setup',/Binding|Setup|Rebind|ControlScheme/],
+        ['Devices and controls',/./]
+    ],
+    'System.Collections.Generic':[
+        ['Dictionaries and sets',/^(Dictionary|HashSet|KeyValue)/],
+        ['Lists, stacks and queues',/^(List|Queue|Stack)/],
+        ['Collection interfaces',/./]
     ],
     'UnityEngine.UI':[
         ['Controls',/Button|Dropdown|InputField|Toggle|Selectable|Slider|Scrollbar|Navigation/],
@@ -218,10 +231,16 @@ export function bindingPages(page,index){
             'Only the value returned while iterating a <a href="/generation/#choose-storage-by-lifetime">native map</a> is available here. This binding does not expose native pointers.':
             ['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
+            name==='UnityEngine.UIElements'||name==='Unity.Properties'?
+            'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
+            name==='UnityEngine.InputSystem'?
+            'See <a href="/input/">input mapping</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
             'Open a type to inspect its calls. Check overloads with Analyze and review <a href="/support/">runtime limits</a>.';
         const samples=uses.has(name)?` · <a class="ns-uses" href="/usage/?namespace=${encodeURIComponent(name)}#explore-member-names">Usage in ${words(uses.get(name).size,'source')} ↗</a>`:'';
-        const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}${samples}</p>
+        const source=namespaceReference(refs,name);
+        const external=source?` · <a data-namespace-doc href="${esc(source[1])}">${esc(source[0])} ↗</a>`:'';
+        const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}${external}${samples}</p>
         <p class="ns-tip">${warning}</p>${browser(false)}
         <div class="ns-types">${sections(name,types,index)}</div>
         <div class="ns-foot"><a href="/bindings/#group-${id}">Browse ${title}</a><a href="/bindings/#reading-the-reference">Reading the reference</a></div>`;

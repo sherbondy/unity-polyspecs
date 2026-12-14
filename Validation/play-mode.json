@@ -155,6 +155,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.SkyDialChecks.PairSignalsAndReset",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.SpawnChecks.CompareScriptLifetimes",
       "result": "Passed"
     },

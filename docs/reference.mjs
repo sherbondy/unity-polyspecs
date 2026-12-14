@@ -18,6 +18,9 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    SkyDial:'Match three pairs of signals. Each custom UI Toolkit dial captures one pointer and paints in local coordinates. The progress bar reads the shared score.',
+    Dial:'SkyDial.Dial is a VisualElement subclass with its own capture owner, target, needle and Painter2D drawing callback.',
+    Flight:'SkyDial.Flight supplies the current link count and hint to UI Toolkit data bindings on the shared panel.',
     Glasswing:'Move two lights using independent touches or a sequence of single drags. Inspect the camera and the two target lists in the Glasswing sample.',
     PolyScreen:'Choose how an orthographic game fits into the room and whether an index fingertip can press its surface. Put this on the main camera.',
     SpecsHands:'Read joint poses in Unity world space. Check availability on each frame. A wrist enables hand tracking, and a missing tip still makes a tip query fail.',
@@ -56,7 +59,7 @@ const extra={
     'BuildReport.physX':'True when the export selects the native PhysX library. Confirm the PhysX marker in Lens Studio to check that the runtime loaded it.',
     'BuildOptions.physics2D':'Adaptive includes Box2D when the scene needs planar dynamics. Choose Box2D to force inclusion or Compact for simple contacts without joints, effectors or manual steps.',
     'BuildOptions.screenDistance':'Panel depth in metres. Set 0 for 1.12 m or choose 0.25 to 5 m. For a touchable panel try 0.5 m.',
-    'BuildOptions.screenWidth':'Panel width in metres. Set 0 to fit the aspect and distance automatically, or specify 0.1 to 3 m.',
+    'BuildOptions.screenWidth':'Panel width in metres. Zero inherits the camera setting. Set both widths to zero for automatic sizing, or override with 0.1 to 3 m.',
     'BuildOptions.screenPoke':'Allow the measured index tip to press or drag on an orthographic panel. Defaults to true. XRI Canvas interaction has separate settings.',
     'BuildOptions.screenControls':'Adaptive follows input mappings. PointerOnly gives both hands a pointer. Movement keeps the left hand available for directional input.',
     'BuildOptions.screenKeys':'Space-separated action buttons, such as Q E F5 F9. The panel can show six distinct keys. PointerOnly hides them.',

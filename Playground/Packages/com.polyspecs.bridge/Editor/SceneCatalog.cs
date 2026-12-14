@@ -109,9 +109,9 @@ namespace PolySpecs.Editor
                     report.Error("PS001",camera.name,"Use PolyScreen on the main orthographic camera without PolyVolume or a target texture.");
                 if(!float.IsFinite(panel.aspectRatio)||panel.aspectRatio<.1f||panel.aspectRatio>10)
                     report.Error("PS311",camera.name,"PolyScreen aspect ratio must be in the range 0.1–10.");
-                if(!float.IsFinite(panel.widthMeters)||panel.widthMeters<.1f||panel.widthMeters>3||
+                if(!float.IsFinite(panel.widthMeters)||panel.widthMeters!=0&&(panel.widthMeters<.1f||panel.widthMeters>3)||
                    !float.IsFinite(panel.distanceMeters)||panel.distanceMeters<.25f||panel.distanceMeters>5)
-                    report.Error("PS314",camera.name,"Use a distance from 0.25 to 5 m and a width from 0.1 to 3 m on PolyScreen.");
+                    report.Error("PS314",camera.name,"Use a distance from 0.25 to 5 m. Set width to 0 for automatic sizing or use 0.1 to 3 m on PolyScreen.");
             }
             bool align=camera&&(!volume||volume.alignCamera);
             float scale=volume?volume.centimetersPerUnit:100;
@@ -128,7 +128,13 @@ namespace PolySpecs.Editor
                     float distance=options.screenDistance>0?options.screenDistance:panel?panel.distanceMeters:0;
                     float width=options.screenWidth>0?options.screenWidth:panel?panel.widthMeters:0;
                     if(distance>0&&float.IsFinite(distance))entry["screenDistance"]=distance*100;
-                    if(width>0&&float.IsFinite(width))entry["screenWidth"]=width*100;
+                    if(width>0&&float.IsFinite(width)){
+                        entry["screenWidth"]=width*100;
+                        float aspect=ScreenAspect(camera);
+                        float span=Mathf.Min(.60f,.52f*aspect)*Mathf.Min(1,(distance>0?distance:1.12f)/1.12f);
+                        if(width>span*1.02f)
+                            report.Warn("PS318",camera.name,"The authored panel extends beyond the automatic fit. Check all four corners in Simulator. Set both PolyScreen and build width to 0 to fit the distance and aspect.");
+                    }
                     if(!options.screenPoke||panel&&!panel.allowPoke)entry["screenPoke"]=false;
                     if(panel&&panel.pointerOnly&&options.screenControls==ScreenControls.Adaptive)entry["pointerOnly"]=true;
                     if(!panel)report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyScreen to author its size or PolyVolume for room placement.");

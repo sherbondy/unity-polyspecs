@@ -5,7 +5,7 @@
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {bindings,hooks} from '../docs/reference.mjs';
-import {qualified,memberName,splitCall} from '../docs/symbols.mjs';
+import {qualified,memberName,splitCall,namespace} from '../docs/symbols.mjs';
 
 const packages={
     xri:'com.unity.xr.interaction.toolkit@3.7',hands:'com.unity.xr.hands@1.10',
@@ -33,16 +33,20 @@ function read(file,resource){
 const source=read('core-index',version+'/Documentation/ScriptReference/docdata/index.js');
 const pages=new Set(JSON.parse(source.split('var pages =')[1].split('var info =')[0].trim().replace(/;$/,'')).map(([url])=>url));
 if(pages.size<20000||!pages.has('Transform-position'))throw Error('Unexpected Unity scripting index');
-const xrefs=new Map();
+const xrefs=new Map(),packageIndexes=new Map();
 for(const [id,pkg] of Object.entries(packages)){
     const raw=read(id+'-xref','Packages/'+pkg+'/xrefmap.yml');
     const rows=new Map();
     // DocFX emits a simple uid, href, commentId record. Read this subset only.
     for(const item of raw.split('\n- uid: ').slice(1)){
         const path=item.match(/^  href: api\/([\w.-]+)\.html(?:#([\w-]+))?$/m);
-        const info=item.match(/^  commentId: (T|M|P|E|F|Overload):([^\s(]+)/m);
+        const info=item.match(/^  commentId: (N|T|M|P|E|F|Overload):([^\s(]+)/m);
         if(!path||!info)continue;
         const [,kind,uid]=info;
+        if(kind==='N'){
+            if(path[1]===uid&&!path[2])packageIndexes.set(id+' '+uid,path[1]);
+            continue;
+        }
         if(kind==='T'){
             if(!xrefs.has(uid))xrefs.set(uid,{id,stem:path[1],members:{}});
             if(xrefs.get(uid).id===id)rows.set(path[1],uid);
@@ -118,8 +122,34 @@ for(const key of [...requested.keys()].sort()){
 }
 console.log('No public binding page:',missing.filter(key=>Object.hasOwn(bindings,key)).join(', ')||'none');
 console.log('Other surveyed types without a public page:',missing.filter(key=>!Object.hasOwn(bindings,key)).length);
+// DocFX publishes namespace landing pages. The core scripting index has
+// module pages instead. Only use a module for namespaces it actually covers.
+const groups=new Map();
+for(const key of Object.keys(bindings)){
+    const name=namespace(key);
+    if(!groups.has(name))groups.set(name,new Set());
+    if(selected[key])groups.get(name).add(selected[key][0]);
+}
+const modules={
+    UnityEngine:'Core','UnityEngine.Animations':'Animation','UnityEngine.Audio':'Audio',
+    'UnityEngine.Assertions':'Core','UnityEngine.Events':'Core','UnityEngine.Pool':'Core',
+    'UnityEngine.SceneManagement':'Core','UnityEngine.ParticleSystemJobs':'ParticleSystem',
+    'UnityEngine.SubsystemsImplementation':'Subsystems','UnityEngine.Tilemaps':'Tilemap',
+    'UnityEngine.UIElements':'UIElements','UnityEngine.Video':'Video','Unity.Properties':'Properties',
+    'UnityEngine.XR':'XR','UnityEngine.Playables':'Core','UnityEngine.AI':'AI'
+};
+const indexes={};
+for(const name of [...groups.keys()].sort()){
+    const sources=groups.get(name);
+    const id=Object.keys(packages).find(k=>sources.has(k)&&packageIndexes.has(k+' '+name));
+    if(id)indexes[name]=[id,packageIndexes.get(id+' '+name)];
+    else if(Object.hasOwn(modules,name)){
+        const stem='UnityEngine.'+modules[name]+'Module';
+        if(pages.has(stem))indexes[name]=['core',stem];
+    }
+}
 const lines=Object.entries(selected).map(([key,row])=>'  '+JSON.stringify(key)+':'+JSON.stringify(row));
-const output='{\n "version":'+JSON.stringify(version)+',\n "packages":'+JSON.stringify(packages)+',\n "types":{\n'+lines.join(',\n')+'\n }\n}\n';
+const output='{\n "version":'+JSON.stringify(version)+',\n "packages":'+JSON.stringify(packages)+',\n "namespaces":'+JSON.stringify(indexes,null,2)+',\n "types":{\n'+lines.join(',\n')+'\n }\n}\n';
 if(process.argv.includes('--check')){
     if(output!==readFileSync('docs/unity-links.json','utf8'))throw Error('Stale docs/unity-links.json');
 }else writeFileSync('docs/unity-links.json',output);

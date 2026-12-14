@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Glasswing/Glasswing.unity
     guid: 74b0b0ceb41a94911b92e5e4758bac9a
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Sky Dial/Sky Dial.unity
+    guid: dd15096f2cb3f414291ec824352ff6a8
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

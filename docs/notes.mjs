@@ -550,3 +550,28 @@ describe('Glasswing',{
     radius:'Distance in scene units for matching a flower. Releasing inside 1.25 times this radius also snaps to the center.',
     settleSeconds:'Unscaled time for which both lights must stay in range before the pair counts.'
 });
+
+describe('SkyDial',{
+    Left:'West control. Its needle and target use a clockwise angle measured from the right.',
+    Right:'East control. It has a separate capture owner so both hands can drag together.',
+    Score:'Number of completed links from zero to three. Read this after the hold interval.',
+    Restart:'Release both pointers, reset the score and return to the first pair of targets.',
+    Restarts:'Number of restart requests since the component was created.',
+    settleSeconds:'Unscaled seconds both needles must remain in their target arcs to count one link.'
+});
+describe('Dial',{
+    Dial:'Use a distinct element name, a horizontal origin in panel pixels and an accent color.',
+    Tune:'Cancel the current capture and set the start and goal angles in degrees.',
+    Animate:'Advance the hover and press highlight by the specified number of seconds.',
+    aligned:'True inside the target arc, within 16 degrees of the center in either direction.',
+    angle:'Current clockwise angle of the needle in degrees.',
+    canceled:'Number of pointer cancellations while this dial owned a drag.',
+    captures:'Number of accepted pointer presses since creation.',
+    goal:'Center of the target arc in degrees.',
+    locked:'Stops dragging after the player completes the last pair.',
+    owner:'UI Toolkit pointer ID for the active drag, or -1 when released.'
+});
+describe('Flight',{
+    links:'Score as a float for the ProgressBar.value binding.',
+    status:'Current instruction displayed in the hint label.'
+});

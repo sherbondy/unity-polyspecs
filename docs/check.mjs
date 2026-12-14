@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {catalog,apiPath,diagnosticIds,bindings,hooks} from './reference.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
-import {memberName,splitCall,namespace,unityReference} from './symbols.mjs';
+import {memberName,splitCall,namespace,namespaceReference,unityReference} from './symbols.mjs';
 import {samples} from './content.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -83,6 +83,9 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/toolkit/index.html').includes('data-sky'));
+assert(get('/toolkit/index.html').includes('/assets/sky.js'));
+assert(get('/toolkit/index.html').includes('id="play-sky-dial"'));
 const gallery=get('/ui/index.html');
 assert(gallery.includes('data-hit-lab')&&gallery.includes('data-hit-physics'));
 assert.equal((gallery.match(/data-chapter=/g)||[]).length,12);
@@ -219,6 +222,11 @@ assert.equal(effects.scriptSha256,json('/reports/gem-swipe.json').scriptSha256);
 assert.equal(effects.packageSha256,json('/reports/gem-swipe.json').packageSha256);
 assert(effects.runs.length>=12&&effects.runs.length===effects.cycles*2);
 assert(effects.runs.every(r=>r.holdFrames>0&&r.refractionFrames>0));
+for(const {progress} of effects.runs){
+    assert.deepEqual([...new Set(progress.map(row=>row[0]))],[0,1,2,3,4,5,6,7]);
+    assert(progress.every(([step,frame,ms],i)=>[step,frame,ms].every(Number.isInteger)&&ms>=0&&ms<36000&&
+        (!i||frame>progress[i-1][1]&&ms>=progress[i-1][2])));
+}
 const delta=json('/reports/live-material.json');
 assert.equal(delta.acknowledged,27);assert.equal(delta.steps.length,27);
 assert.deepEqual([delta.contactDown,delta.contactMove,delta.contactUp,delta.contactCanceled],[4,1,1,3]);
@@ -236,9 +244,26 @@ for(const [name,marker] of [
     ['factory','Required Box2D body, disabled receiver and repeated script references PASS'],
     ['workshop','12 scripts removed | 4116 indices | 8400 scalars'],
     ['touches','3980 Unity values PASS'],['touchlab','marker reuse and canvas timeout PASS'],
+    ['sky-trace','three links and restart PASS'],['kit-sky','three links and restart PASS'],
+    ['views','630 binding comparisons PASS'],['paint','120 bars, 4 shapes, 6 paints, 150 frames PASS'],
+    ['paint','four projected corners in view PASS'],
     ['glasswing-trace','five blooms and reset PASS'],['kit-wing','60 frames |']]){
     const report=json('/reports/'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&report.checkpoints.some(line=>line.includes(marker)));
+}
+{
+    const p=json('/reports/painting.json'),run=json('/reports/paint.json');
+    assert.equal(p.packageSha256,run.packageSha256);
+    assert.equal(p.scriptSha256,run.scriptSha256);
+    assert.equal(p.schedules.length,4);
+    assert(p.schedules.every(s=>s.frames===150&&s.callbacks===6));
+    assert.deepEqual(p.frames.map(x=>x.frame),[1,6,34,46,150]);
+    for(const {frame,shapes,graph} of p.frames){
+        assert(graph.inkOverlap>.9985&&graph.unionPixels>=1600&&graph.meanByteError<1.5);
+        if(frame===34||frame===46)assert.equal(shapes.unionPixels,0);
+        else assert(shapes.inkOverlap>.9978&&shapes.unionPixels>60000);
+        assert(shapes.meanByteError<.5);
+    }
 }
 for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
     const proof=json('/reports/'+label+'.json');
@@ -382,6 +407,12 @@ assert.equal(surveyNamespaces.size,73);
 assert(linked>=3532,linked+' survey members with corresponding reference pages');
 for(const group of namespaces){
     const html=get(group.path+'index.html');
+    const source=namespaceReference(usageLinks,group.name);
+    if(source){
+        const url=new URL(source[1]);
+        assert(['https://docs.unity3d.com','https://learn.microsoft.com'].includes(url.origin));
+        assert(html.includes('data-namespace-doc href="'+source[1]+'"'),group.name);
+    }else assert(!html.includes('data-namespace-doc'),group.name);
     assert.equal(html.includes('/usage/?namespace='+encodeURIComponent(group.name)+'#explore-member-names'),
         surveyNamespaces.has(group.name),group.name);
 }
@@ -495,7 +526,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

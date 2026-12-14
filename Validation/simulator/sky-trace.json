@@ -1,0 +1,27 @@
+{
+  "label": "sky-trace",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.sky",
+  "packageSha256": "70afc7c0cb94a7a485ec994b00a37694b980e44b0e8a036b80afb971d80e1a50",
+  "scriptSha256": "bb9c07093249154a2314ffd56f86af51381c9d9604f721164ac830d3891657f2",
+  "packageBytes": 559805,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 43,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Sky Dial ready | 4 objects | 1 meshes | 43 methods | NDK | 21 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Sky Dial | capture, one hand loss, simultaneous pokes, three links and restart PASS",
+    "60 frames | 29 objects"
+  ]
+}

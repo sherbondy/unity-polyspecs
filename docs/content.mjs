@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'sky-dial',type:'SkyDial',name:'Sky Dial',area:'2D',accent:'#69e7d6',
+        summary:'Turn the two needles into their bright arcs to connect three pairs of signals.',
+        focus:'UI Toolkit painting, binding and pointer capture',unity:'sky-unity.png',lens:'sky-start.jpg',extra:'sky-win.jpg',
+        intro:'The whole game fits in one UIDocument. Each instrument is a custom VisualElement. Its needle follows a single pointer even when that pointer moves across the other dial.',
+        steps:['Drag the mint needle to the bright arc. Release when the dial reads SYNC.','Turn the gold needle into its own arc. Keep both aligned until the connecting light fills. You can let go of both hands.','On the second link, try two fingertips together. Pull one away and make sure the other keeps control.','Find the final pair of arcs. Look for three links and a full progress bar. Poke Reset, then withdraw your finger to start over.'],
+        experiment:'Drag a needle past the edge of its dial. Keep moving inside the panel, then take the hand out of view. Watch that just one capture ends. Change Settle Seconds on Sky Dial to give the center light a slower pulse.',
+        code:'Dial.Draw uses Painter2D for the rings, ticks and needle. Begin captures a pointer by ID. End, Cancel and Lost relinquish control. The two data bindings read Flight.links and Flight.status to keep the progress bar and hint in sync.',
+        api:['SkyDial','Dial','Flight','PolyScreen'],related:'/toolkit/',caption:'Three completed links in Lens Studio Simulator. Two tracked rays, simultaneous fingertip pokes and a single pointer each complete one round in the test run.'
+    },
+    {
         slug:'hand-lab',type:'HandLab',name:'Hand Lab',area:'Interaction',accent:'#70ecc5',
         summary:'Inspect two articulated hand meshes and poke a world-space Canvas.',
         focus:'XR Hands, native poke and uGUI',unity:'unity-hand-lab.png',lens:'handlab-start.jpg',extra:'hand-lab-mesh.png',caption:'Two synthetic poses rendered by Lens Studio. The left hand is open and the right hand is making a fist.',
@@ -115,7 +125,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

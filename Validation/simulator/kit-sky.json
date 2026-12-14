@@ -1,0 +1,27 @@
+{
+  "label": "kit-sky",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "e9cfdda8446d0cfd61388869859b2f3d768f5aa617750dcb6c205129308a6c82",
+  "scriptSha256": "bb9c07093249154a2314ffd56f86af51381c9d9604f721164ac830d3891657f2",
+  "packageBytes": 559828,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 43,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Sky Dial ready | 4 objects | 1 meshes | 43 methods | NDK | 21 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 29 objects",
+    "Sky Dial | capture, one hand loss, simultaneous pokes, three links and restart PASS"
+  ]
+}

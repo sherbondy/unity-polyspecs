@@ -11,7 +11,7 @@ polyExtension.beforeTick=(function(){
         const g=s.find('Glasswing').scripts[0];
         const d=s.doc,w=d.screenWidth,h=w/d.aspect,z=d.screenDistance;
         const solved=g['<Blooms>k__BackingField'];
-        check(w===46&&z===56&&d.pointerOnly&&!s.panel.enabled,'placement');
+        check(Math.abs(w-30)<.001&&z===56&&d.pointerOnly&&!s.panel.enabled,'placement');
         check(n<1000,'timeout');
         function hold(slot,p,held,distance){
             const x=p.x*w/9.6,y=p.y*h/6;

@@ -1,0 +1,229 @@
+// UI Toolkit events share hit testing with uGUI. Event coordinates remain
+// in each document's top-left pixel space, including when a captured hand
+// crosses a panel boundary or the document is rotated in the room.
+function polyPanelEvents(M,S,enabled,dirty,bounds){
+    const {v,v2,copy}=M,api='UIElements.';
+    const captures=new Map(),held=new Map(),repeat=new Map();
+    const names={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',
+        OnPointerDown:'PointerDown',OnPointerUp:'PointerUp',OnPointerClick:'Click'};
+    // UI Toolkit reserves separate ID ranges for mouse, touch, pen and XR.
+    // XR hands occupy the first two tracked pointer slots in Unity 6.
+    const pointerId=slot=>slot?22+slot:0;
+    const slot=id=>id>=23?id-22:id;
+    const now=()=>Math.floor(S.time.unscaledTime*1000);
+    const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
+    const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&e.style?.display!==1&&e.style?.visibility!==1;
+    const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
+    function emit(e,event,detail={},bubble=false){
+        const data={$type:api+event+'Event',target:e,timestamp:now(),...detail};
+        // Freeze the path. A handler is allowed to remove or reparent itself.
+        const path=[];
+        for(let p=e;p;p=p.parent)path.push(p);
+        function invoke(p,trickle){
+            const list=p.handlers[event];
+            if(!list)return;
+            data.currentTarget=p;
+            if(detail.world&&p.node){
+                const local=S.project(p.node,detail.world,true);
+                data.localPosition=v(local.x+p.bounds.width/2,p.bounds.height/2-local.y,local.z);
+            }else if(detail.position){
+                const pos=bounds(p);
+                data.localPosition=v(detail.position.x-pos.x,detail.position.y-pos.y);
+            }
+            for(const entry of list.slice()){
+                if(entry.trickle!==trickle)continue;
+                if(entry.once){
+                    const i=list.indexOf(entry);
+                    if(i!==-1)list.splice(i,1);
+                }
+                S.broadcast(entry.fn,entry.user?[data,entry.arg]:[data]);
+                if(data.immediate)break;
+            }
+        }
+        for(let i=path.length-1;i>0;i--){
+            invoke(path[i],true);if(data.stopped)return data;
+        }
+        invoke(e,true);
+        if(!data.immediate)invoke(e,false);
+        if(bubble)for(let i=1;i<path.length&&!data.stopped;i++)invoke(path[i],false);
+        return data;
+    }
+    function focus(e,on){
+        if(!e?.panel)return;
+        const c=controller(e.panel),old=c.focusedElement,next=on?e:null;
+        if(old===next||on&&!canFocus(e)||!on&&old!==e)return;
+        if(old)emit(old,'FocusOut',{relatedTarget:next},true);
+        if(next)emit(next,'FocusIn',{relatedTarget:old},true);
+        c.focusedElement=next;
+        if(old)emit(old,'Blur',{relatedTarget:next});
+        if(next)emit(next,'Focus',{relatedTarget:old});
+    }
+    function capture(id,next){
+        const old=captures.get(id)||null;
+        if(old===next||next&&!next.panel)return;
+        if(next)captures.set(id,next);else captures.delete(id);
+        if(old)emit(old,'PointerCaptureOut',{relatedTarget:next,pointerId:id},true);
+        if(next)emit(next,'PointerCapture',{relatedTarget:old,pointerId:id},true);
+    }
+    function detach(e){
+        if(e.panel?.focus?.focusedElement===e)focus(e,false);
+        for(const [id,owner] of captures)if(owner===e)capture(id,null);
+        for(const [id,owner] of held)if(owner===e)held.delete(id);
+        for(const item of clickables(e))repeat.delete(item);
+        e.clickEvent=null;
+    }
+    function info(e,data){
+        const point=data.$world,panel=e.panel,id=pointerId(data.pointerId);
+        let position;
+        if(point&&panel?.draw){
+            const p=S.project(panel.draw,point,true);
+            position=v(panel.width*.5+p.x,panel.height*.5-p.y,p.z);
+        }else position=data.$last||v();
+        const prior=data.$last;
+        const deltaPosition=prior&&data.$panel===panel?M.sub(position,prior):v();
+        const direct=data.$direct;
+        return {position,deltaPosition,world:point,pointerId:id,pointerType:id?'tracked':'mouse',
+            isPrimary:+(id===0||id===23||!S.spatial?.slots[1]?.Tracked),button:-1,
+            pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:data.clickCount||0,
+            deltaTime:S.time.unscaledDeltaTime||0,direct};
+    }
+    function move(e,data){
+        const cap=captures.get(pointerId(data.pointerId));
+        e=cap||e;
+        if(!e?.panel||!enabled(e))return;
+        const detail=info(e,data);
+        if(data.$last&&data.$panel===e.panel&&Math.abs(detail.deltaPosition.x)+Math.abs(detail.deltaPosition.y)>.0001)
+            emit(e,'PointerMove',detail,true);
+        data.$last=detail.position;data.$panel=e.panel;
+    }
+    function cancel(data){
+        const id=pointerId(data.pointerId),owner=captures.get(id)||held.get(id);
+        if(owner?.panel){
+            const props=info(owner,data);
+            props.pressedButtons=0;
+            emit(owner,'PointerCancel',props,true);
+        }
+        end(id);
+        data.$canceled=true;
+    }
+    function end(id){
+        held.delete(id);
+        for(const [item,r] of repeat)if(r.id===id)repeat.delete(item);
+        capture(id,null);
+    }
+    function clickable(callback,withEvent=false,delay=0,interval=0){
+        return {$type:api+'Clickable',clicked:withEvent?null:callback,
+            clickedWithEventInfo:withEvent?callback:null,delay,interval,lastMousePosition:v2(),target:null};
+    }
+    function invoke(item,data){
+        if(data){
+            data.currentTarget=item.target;
+            if(data.position){
+                const b=bounds(item.target);
+                item.lastMousePosition=v2(data.position.x-b.x,data.position.y-b.y);
+            }
+        }
+        S.broadcast(item.clicked,[]);S.broadcast(item.clickedWithEventInfo,[data||null]);
+    }
+    function activate(e){
+        const evt=e.clickEvent;
+        e.clickEvent=null;
+        if(evt?.defaultPrevented)return;
+        for(const item of clickables(e))if(!item.delay&&!item.interval)invoke(item,evt);
+    }
+    function tick(){
+        for(const [item,r] of repeat){
+            if(!item.target?.panel||!enabled(item.target)||!held.has(r.id)){repeat.delete(item);continue}
+            if(now()>=r.at){
+                r.at=now()+Math.max(1,item.interval);
+                if(S.ui.slots[slot(r.id)]?.hover?.element===item.target)invoke(item,r.data);
+            }
+        }
+        for(const [id,e] of captures)if(!e.node||!S.active(e.node)||!enabled(e))capture(id,null);
+    }
+    function pointer(e,hook,data){
+        const event=names[hook];
+        if(!event||!data||data.$canceled&&event==='PointerUp')return;
+        const id=pointerId(data.pointerId);
+        if(event==='PointerUp'||event==='PointerDown')e=captures.get(id)||e;
+        if(!e?.panel||!enabled(e))return;
+        const enter=event==='PointerEnter',leave=event==='PointerLeave';
+        const detail=info(e,data);
+        if(!enter&&!leave)detail.button=0;
+        if(event==='PointerDown'){held.set(id,e);detail.pressedButtons=1;e.clickEvent=null}
+        if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
+        const result=emit(e,event,detail,!enter&&!leave);
+        if(event==='Click'){
+            e.clickEvent=result;
+            if(result.defaultPrevented)data.$preventClick=true;
+        }
+        if(event==='PointerDown'){
+            if(!result.focusIgnored&&!result.defaultPrevented)for(let p=e;p;p=p.parent){
+                if(canFocus(p)){focus(p,true);break}
+            }
+            if(!result.defaultPrevented)for(const item of clickables(e)){
+                if(!item.delay&&!item.interval)continue;
+                repeat.set(item,{id,data:result,at:now()+Math.max(0,item.delay)});
+                invoke(item,result);
+            }
+        }
+    }
+    function setTarget(item,e){
+        const previous=item.target;
+        if(previous===e)return;
+        if(previous){
+            if(previous.clickable===item)previous.clickable=null;
+            if(previous.manipulators)previous.manipulators=previous.manipulators.filter(v=>v!==item);
+            repeat.delete(item);
+        }
+        item.target=e;
+        if(e){(e.manipulators||(e.manipulators=[])).push(item);dirty(e)}
+    }
+    function setButton(e,item){
+        if(e.clickable===item)return;
+        if(e.clickable)setTarget(e.clickable,null);
+        if(item){setTarget(item,null);item.target=e}
+        e.clickable=item;
+    }
+    function call(kind,name,x,args,param){
+        const [a,b,c]=args,k=name.slice(4);
+        if(kind==='PointerCaptureHelper'){
+            const cap=captures.get(b);
+            if(name==='CapturePointer')return capture(b,a);
+            if(name==='ReleasePointer'){if(cap===a||cap?.panel===a)capture(b,null);return}
+            if(name==='HasPointerCapture')return +(cap===a);
+            return cap?.panel===a?cap:null;
+        }
+        if(kind==='FocusController'){
+            if(name==='IgnoreEvent'){a.focusIgnored=true;return}
+            return x.focusedElement;
+        }
+        if(kind==='Focusable'||kind==='VisualElement'){
+            if(name==='Focus'||name==='Blur')return focus(x,name==='Focus');
+            if(k==='focusController')return controller(x.panel)||null;
+            if(k==='canGrabFocus')return +canFocus(x);
+            if(name.startsWith('get_'))return k==='tabIndex'?x.tabIndex:+!!x[k];
+            x[k]=k==='tabIndex'?a:!!a;
+            if(!canFocus(x))focus(x,false);
+            return;
+        }
+        if(kind==='Clickable'||kind==='Manipulator'||kind==='IManipulator'){
+            if(name==='.ctor')return clickable(a,param==='System.Action`1',b,c);
+            if(k==='target'&&name==='set_target')return setTarget(x,a);
+            if(name.startsWith('get_'))return copy(x[k]);
+            const event=name.slice(name.startsWith('add_')?4:7);
+            x[event]=S.combine(x[event],a,name.startsWith('remove_'));return;
+        }
+        if(name.startsWith('get_')){
+            if(k==='isPropagationStopped')return +!!x.stopped;
+            if(k==='isImmediatePropagationStopped')return +!!x.immediate;
+            if(k==='isDefaultPrevented')return +!!x.defaultPrevented;
+            return copy(x[k]);
+        }
+        if(name==='PreventDefault'){x.defaultPrevented=true;return}
+        if(name==='StopPropagation'||name==='StopImmediatePropagation'){
+            x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
+        }
+    }
+    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(pointerId(id)),cancel,end:id=>end(pointerId(id)),focus,tick,clickable,setTarget,setButton};
+}

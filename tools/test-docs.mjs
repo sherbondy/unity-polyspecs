@@ -54,6 +54,7 @@ async function render(browser,width,height){
     await one('#group-xri summary').click();
     await one('#group-xri a[href="/bindings/unityengine-xr-interaction-toolkit-interactors/"]').click();
     await page.waitForURL('**/bindings/unityengine-xr-interaction-toolkit-interactors/');
+    assert.match(await one('[data-namespace-doc]').getAttribute('href'),/toolkit@3\.7\/api\/UnityEngine\.XR\.Interaction\.Toolkit\.Interactors\.html$/);
     await query.fill('poke');
     await query.press('Escape');
     const poke=one('.bound-type[data-type$=".XRPokeInteractor"]');
@@ -123,6 +124,59 @@ async function render(browser,width,height){
     await one('#type-transform--position').waitFor();
 
     const action=(panel,name)=>panel.getByRole('button',{name,exact:true}).click();
+    await go('/bindings/unityengine-uielements/#type-uielements-painter2d--Arc');
+    await one('#type-uielements-painter2d--Arc').waitFor();
+    assert.match(await one('[data-namespace-doc]').getAttribute('href'),/ScriptReference\/UnityEngine\.UIElementsModule\.html$/);
+    assert.equal(await one('#type-uielements-painter2d').evaluate(el=>el.closest('details.ns-topic').querySelector('summary h2').firstChild.textContent),'Custom drawing');
+    assert.match(await one('#type-uielements-painter2d--Arc a').first().getAttribute('href'),/UIElements\.Painter2D\.Arc\.html$/);
+    await snap('painter');
+    await go('/toolkit/');
+    const sky=one('[data-sky]'),west=sky.locator('.west'),east=sky.locator('.east');
+    assert.deepEqual(errors,[]);
+    assert.equal(await sky.locator('[data-sky-kind]').innerText(),'Play here');
+    await sky.scrollIntoViewIfNeeded();
+    await snap('sky',sky);
+    await west.press('Shift+ArrowRight');
+    assert.equal(await west.getAttribute('aria-valuenow'),'43');
+    await west.press('ArrowLeft');
+    assert.equal(await west.getAttribute('aria-valuenow'),'38');
+    await sky.locator('.sky-reset').press('Enter');
+    assert.equal(await west.getAttribute('aria-valuenow'),'28');
+    const surface=sky.locator('canvas');
+    await surface.scrollIntoViewIfNeeded();
+    const box=await surface.boundingBox();
+    const point=(x,y)=>[box.x+x/960*box.width,box.y+y/600*box.height];
+    await page.mouse.move(...point(360,282));
+    await page.mouse.down();await page.mouse.move(...point(716,282));await page.mouse.up();
+    assert.equal(await west.getAttribute('aria-valuenow'),'0');
+    assert.equal(await east.getAttribute('aria-valuenow'),'152');
+    // Dispatch a touch stream through Chromium, including two simultaneous
+    // down events. The scene has to advance the score through its own timer.
+    const input=await page.context().newCDPSession(page);
+    const tip=(id,a)=>{
+        const t=a*Math.PI/180;
+        const [x,y]=point((id===1?244:716)+123*Math.cos(t),282+123*Math.sin(t));
+        return {id,x,y};
+    };
+    const touch=(type,touchPoints)=>input.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await touch('touchStart',[tip(1,28),tip(2,152)]);
+    await touch('touchMove',[tip(1,230),tip(2,313)]);
+    await touch('touchEnd',[]);
+    await input.detach();
+    await one('[data-sky][data-links="1"]').waitFor();
+    if(width<600){
+        await action(sky,'Reset');
+        assert.equal(await sky.getAttribute('data-links'),'0');
+    }
+    await action(sky,'Watch test run');
+    assert.equal(await sky.getAttribute('data-running'),'true');
+    if(width===1440){
+        await one('[data-sky][data-links="3"]').waitFor({timeout:18000});
+        await snap('sky-won',sky);
+        await sky.getByText('Test passed',{exact:true}).waitFor();
+    }else await action(sky,'Stop test run');
+    assert.equal(await sky.getAttribute('data-links'),'0');
+    assert.deepEqual(errors,[]);
     await go('/rebinding/');
     const panel=one('[data-picker]');
     const launch=label=>action(panel,label);

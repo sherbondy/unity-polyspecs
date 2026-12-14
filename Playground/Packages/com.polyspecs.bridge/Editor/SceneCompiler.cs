@@ -143,6 +143,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesLines)Lines();
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesToolkit)Toolkit();
+                if(scripts.UsesPainter)data["painter"]=true;
+                if(scripts.UsesPanelData)data["panelData"]=true;
                 if(scripts.UsesPixels){
                     data["pixels"]=true;
                     report.Warn("PS153",scene.name,"Texture2D CPU pixels require a runtime-created map and mip level zero. Float lookups retain their values on the CPU. Apply uploads an RGBA8 surface.");

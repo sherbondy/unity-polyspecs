@@ -61,6 +61,17 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Compare a custom panel
+
+The [UI Toolkit walkthrough](Toolkit.md) uses a game with two hand-driven controls. To check unrelated drawing code, the private comparison uses three unchanged [Bagel Express source files](https://github.com/Unity-Technologies/BagelExpress/tree/4edba1ebcea3a424b98e88bdc59aceb19739e805/Assets/UI/Runtime) in a separate test panel. `PainterShapes` draws a rounded rectangle, a star, an ellipse and a circle. `PerfGraph` maintains a 120-sample display. `DataSourceUtility` finds an object through a nested source path.
+
+1. Render a 960 × 540 Unity panel into a render texture. Record the callback count, resolved data, graph cursor, width and sample count on each of 150 frames.
+2. Change the width, detach the painting callback, remove the element and add it back. Check for stale geometry. The shape region is empty on frames 34 and 46.
+3. Repeat the run against the signed export at 30, 60 and 120 Hz and with changing time steps. Rasterize the exported triangles at six times the linear resolution, then compare against Unity at the original size.
+4. Separately, run the generated project in Lens Studio Simulator. Check all four projected panel corners and the final graph state.
+
+In the [five frame comparisons](/reports/painting.json), the visible shapes had 99.79% pixel overlap and the graph had at least 99.86%. Overlap is the intersection of marked pixels divided by their union. The [Simulator checks](/reports/paint.json) cover logic and framing. Pixel comparisons use a software renderer. The harness supplies data and a test scene. The complete project, device colors, frame rate and graphics driver behavior remain outside this result.
+
 ## Change a control during play
 
 Start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](/reports/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
@@ -122,7 +133,7 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 
 The [five-scene build](/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, both the hold mesh and refraction pass appeared each time. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start.
+**First interaction.** In one earlier Preview run the move completed without a visible hold effect. The bridge now starts decoding small effect atlases in the background. In [12 repeated swipes](/reports/gem-effects.json) on the same signed build, both the hold mesh and refraction pass appeared each time. Six ran in Preview and six in the Simulator. These counts measure visibility during the script. They do not identify the cause of the earlier miss or predict hardware timing. Check the first press on a cold start. A separate portable Preview run exceeded the original 45-second capture window. The [repeat test](../Validation/README.md) now records each step and allows more wall time for reloads. The game still has 36 seconds of simulated time to finish.
 
 ## Happy Harvest
 

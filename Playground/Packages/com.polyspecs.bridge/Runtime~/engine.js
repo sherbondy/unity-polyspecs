@@ -124,6 +124,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function broadcast(fn,args){
         let result;
         for(const entry of methods(fn)){
+            if(entry.$panelNotice){entry.$panelNotice(args[1]);continue}
             const owner=entry.receiver;
             if(entry.missing||owner?.$dead||owner?.$node?.dead)continue;
             const list=owner?[owner]:[];
@@ -189,6 +190,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type==='UIElements.BindingId'||type==='Unity.Properties.PropertyPath')return {$type:type,path:'',parts:[]};
+        if(type==='UIElements.Vertex')return {$type:type,$struct:true,position:v(),tint:color(0,0,0,0),uv:v2()};
+        if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();
         if(type==='InputSystem.InputBinding')return S.actions.bindings.empty();
@@ -298,6 +302,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(typeof polyCanvasSpace!=='undefined'&&doc.canvasApi)S.canvasSpace=polyCanvasSpace(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
+    if(doc.panelData)S.panelData=polyPanelData(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
     if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
     if(typeof polyScreenPad==='function'&&doc.panelInput)S.panel=polyScreenPad(M,S);
@@ -1261,6 +1266,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.rig)S.rig.draw();
         prune();
         alignScreens();
+        if(S.panelData)S.panelData.update();
         if(S.toolkit){S.toolkit.refresh();S.toolkit.feedback()}
         if(S.ui)S.ui.refresh();
         if(adapter.sync){

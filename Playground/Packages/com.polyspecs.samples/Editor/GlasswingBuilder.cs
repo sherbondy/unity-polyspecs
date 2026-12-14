@@ -19,7 +19,7 @@ namespace PolySpecs.Arcade.Editor
             camera.orthographic=true;camera.orthographicSize=3;camera.aspect=1.6f;
             camera.backgroundColor=C("101330");
             var screen=camera.gameObject.AddComponent<PolyScreen>();
-            screen.widthMeters=.46f;screen.distanceMeters=.56f;
+            screen.widthMeters=.3f;screen.distanceMeters=.56f;
             var game=root.gameObject.AddComponent<Glasswing>();
             game.view=camera;
             var paper=ReefTexture(SpriteArt.Nocturne());

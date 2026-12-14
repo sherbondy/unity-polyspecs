@@ -1,0 +1,28 @@
+{
+  "label": "paint",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.paint",
+  "packageSha256": "ebe155f67133d69d2496d8d2ba8a6a0280ceafd9a70de62e304a4b39576d95b0",
+  "scriptSha256": "04bf76a4d445b7d02c36355a8b5b918070532557d2983bcb3fc1a5b10632dfda",
+  "packageBytes": 567223,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 22,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 22 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 8 objects",
+    "UI Toolkit | all four projected corners in view PASS",
+    "UI Toolkit | 120 bars, 4 shapes, 6 paints, 150 frames PASS"
+  ]
+}

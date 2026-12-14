@@ -789,6 +789,11 @@ function polyHost(config,library,tracks,extension,handAssets) {
             const readable=n.visible&&ink.a>0&&(!n.ui?.legacy||!!n.ui.face&&n.label.size>0);
             if(changed(l,15,readable))e.text.enabled=readable;
             if(n.ui?.legacy||n.ui?.effects)polyStyleText(n,e,ink);
+            if(n.ui?.toolkit&&n.ui.alignment!==undefined&&e.toolkitAlignment!==n.ui.alignment){
+                const align=e.toolkitAlignment=n.ui.alignment;
+                e.text.horizontalAlignment=[HorizontalAlignment.Left,HorizontalAlignment.Center,HorizontalAlignment.Right][align%3];
+                e.text.verticalAlignment=[VerticalAlignment.Top,VerticalAlignment.Center,VerticalAlignment.Bottom][Math.floor(align/3)];
+            }
             if(e.factor&&n.ui){
                 if(order)e.text.setRenderOrder(drawOrder(n)+1);
                 const font=Math.max(1e-6,n.label.size*43.886/32);

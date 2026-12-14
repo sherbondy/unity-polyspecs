@@ -87,12 +87,14 @@ namespace PolySpecs.Editor
                         entry["space"]["autoCollider"]=true;
                         entry["space"]["isTrigger"]=so.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
                     }
-                    if(tree)entry["layout"]=PanelLayout(tree,panel,path,null,doc);
+                    entry["layout"]=PanelLayout(tree,panel,path,null,doc);
                     if(mode==0||doc.parentUI)
                         report.Warn("PS162",path,"Check dynamic sizing or nested world-space documents. Bounds use the measured layout.");
-                }else if(panel!=defaultPanel&&tree)entry["layout"]=PanelLayout(tree,panel,path);
+                }else if(!tree||panel!=defaultPanel)entry["layout"]=PanelLayout(tree,panel,path);
             }
-            report.Warn("PS146",path,"UI Toolkit uses a measured layout and portable controls. Check font metrics, flex changes, class styles, scrolling and panel placement.");
+            // This diagnostic concerns the UXML/USS snapshot. A script-only
+            // document has no template to flatten or stylesheet to resolve.
+            if(tree)report.Warn("PS146",path,"UI Toolkit uses a measured UXML layout. Check font metrics, flex changes, class styles, scrolling and panel placement.");
         }
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
@@ -178,7 +180,7 @@ namespace PolySpecs.Editor
                 }else{
                     var sheets=new List<UIE.StyleSheet>();
                     for(int i=0;i<root.styleSheets.count;i++)sheets.Add(root.styleSheets[i]);
-                    themes[source]=sheets;
+                    if(source)themes[source]=sheets;
                 }
                 var layout=panel?.GetType().GetMethod("ValidateLayout",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,
                     null,Type.EmptyTypes,null);
@@ -202,6 +204,7 @@ namespace PolySpecs.Editor
                         {"rect",new JArray(Finite(r.x),Finite(r.y),Finite(r.width),Finite(r.height))},
                         {"classes",new JArray(element.GetClasses())},{"display",(int)display},
                         {"direction",(int)s.flexDirection},{"position",(int)s.position}};
+                    CapturePanelBindings(element,node,path,warnings);
                     if(s.visibility==UIE.Visibility.Hidden)node["visibility"]=1;
                     if(s.opacity<1)node["opacity"]=s.opacity;
                     if(s.transitionDuration!=null&&s.transitionDuration.Any(d=>d.value>0)){
@@ -211,6 +214,11 @@ namespace PolySpecs.Editor
                             {"delays",new JArray(s.transitionDelay.Select(Seconds))},
                             {"easing",new JArray(s.transitionTimingFunction.Select(e=>e.ToString()))}};
                     }
+                    if(!string.IsNullOrEmpty(element.tooltip))node["tooltip"]=element.tooltip;
+                    if(element.tabIndex!=0)node["tabIndex"]=element.tabIndex;
+                    if(element.focusable!=(element is UIE.Button or UIE.Toggle or UIE.Slider or UIE.SliderInt or UIE.DropdownField or UIE.TextField))
+                        node["focusable"]=element.focusable;
+                    if(element.usageHints!=UIE.UsageHints.None)node["usageHints"]=(int)element.usageHints;
                     if(!element.enabledSelf)node["enabled"]=false;
                     if(element.pickingMode==UIE.PickingMode.Ignore)node["ignore"]=true;
                     if(s.alignSelf!=UIE.Align.Auto)node["self"]=(int)s.alignSelf;
@@ -261,6 +269,10 @@ namespace PolySpecs.Editor
                     else if(element is UIE.DropdownField drop){
                         node["choices"]=new JArray(drop.choices);node["value"]=drop.value;node["index"]=drop.index;
                     }
+                    if(element is UIE.AbstractProgressBar bar){
+                        node["title"]=bar.title;node["value"]=bar.value;
+                        node["low"]=bar.lowValue;node["high"]=bar.highValue;
+                    }
                     if(element is UIE.ScrollView view){
                         node["mode"]=(int)view.mode;
                         node["scrollOffset"]=V(view.scrollOffset);
@@ -271,14 +283,14 @@ namespace PolySpecs.Editor
                     // The public content container excludes Unity's generated
                     // control chrome. Portable Selectables own that chrome.
                     if(element is not UIE.BaseSlider<float> && element is not UIE.SliderInt &&
-                        element is not UIE.Toggle&&element is not UIE.DropdownField)
+                        element is not UIE.Toggle&&element is not UIE.DropdownField&&element is not UIE.AbstractProgressBar)
                         foreach(var child in element.Children().ToArray())children.Add(Element(child,depth+1));
                     if(children.Count>0)node["children"]=children;
                     if(display==UIE.DisplayStyle.None){element.style.display=saved;Measure();}
                     return node;
                 }
                 var result=Element(root,0);
-                if(warnings.Count>0)report.Warn("PS147",path,source.name+" requires visual review for "+string.Join(", ",warnings.OrderBy(v=>v))+".");
+                if(warnings.Count>0)report.Warn("PS147",path,(source?source.name:"Runtime panel")+" requires visual review for "+string.Join(", ",warnings.OrderBy(v=>v))+".");
                 return new JObject{{"width",Finite(root.layout.width,size.x)},{"height",Finite(root.layout.height,size.y)},{"root",result}};
             }finally{
                 Object.DestroyImmediate(go);

@@ -34,6 +34,7 @@ namespace PolySpecs.Editor
         internal bool LoadsScenes {get;private set;}
         internal bool UsesInt64 {get;private set;}
         internal bool UsesToolkit {get;private set;}
+        internal bool UsesPainter {get;private set;}
         internal bool UsesCollections {get;private set;}
         internal bool UsesColliderMeshes {get;private set;}
         internal bool UsesIMGUI {get;private set;}
@@ -248,6 +249,7 @@ namespace PolySpecs.Editor
                 if(i==methods.Count){
                     FinishStorage();
                     FinishCopies();
+                    FinishPanelData();
                     LinkMissingOverrides();
                     if(i==methods.Count)break;
                 }
@@ -334,6 +336,7 @@ namespace PolySpecs.Editor
                 else UsesBuffers=true;
             }
             if(t==typeof(UIVertex))UsesGraphicMeshes=true;
+            if(t==typeof(UnityEngine.UIElements.Vertex))UsesPainter=UsesToolkit=true;
             if(t==typeof(Guid))UsesGuid=true;
             if(t==typeof(UnityEngine.InputSystem.InputBinding))UsesBindingDetails=true;
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
@@ -540,6 +543,23 @@ namespace PolySpecs.Editor
                             UsesGuid=true;
                             Push(op=="ldsflda"?"R.ref([R.guids.value()],0)":"R.guids.value()");break;
                         }
+                        if(field.IsStatic&&(field.DeclaringType==typeof(UnityEngine.UIElements.PointerType)||
+                            field.DeclaringType==typeof(UnityEngine.UIElements.PointerId))&&(op=="ldsfld"||op=="ldsflda")&&
+                            (field.FieldType==typeof(string)||field.FieldType==typeof(int))&&field.IsPublic&&field.IsInitOnly){
+                            var value=JsonConvert.SerializeObject(field.GetValue(null));
+                            Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
+                        }
+                        if(field.IsStatic&&field.DeclaringType==typeof(UnityEngine.UIElements.BindingId)&&
+                           field.Name=="Invalid"&&(op=="ldsfld"||op=="ldsflda")){
+                            RequirePanelData();
+                            const string empty="R.zero(\"UIElements.BindingId\")";
+                            Push(op=="ldsflda"?"R.ref(["+empty+"],0)":empty);break;
+                        }
+                        if(field.IsStatic&&field.DeclaringType==typeof(UnityEngine.UIElements.Vertex)&&
+                           field.Name=="nearZ"&&(op=="ldsfld"||op=="ldsflda")){
+                            var z=UnityEngine.UIElements.Vertex.nearZ.ToString("R",CultureInfo.InvariantCulture);
+                            Push(op=="ldsflda"?"R.ref(["+z+"],0)":z);break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(UIVertex)&&(op=="ldsfld"||op=="ldsflda")){
                             UsesGraphicMeshes=true;
                             var member=field.Name switch{
@@ -650,6 +670,7 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            PanelDataCall(type,name);
             TrackValue(t);
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
             if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&name=="get_persistentDataPath")
@@ -683,6 +704,10 @@ namespace PolySpecs.Editor
                 if(name.StartsWith("LoadScene",StringComparison.Ordinal))LoadsScenes=true;
             }
             if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
+            if(type=="UIElements.Painter2D"||type=="UIElements.MeshGenerationContext"||type=="UIElements.MeshWriteData"||
+                type=="UIElements.VisualElement"&&(name=="get_generateVisualContent"||name=="set_generateVisualContent"))
+                UsesPainter=true;
+            if(type=="UIElements.Painter2D"&&(name=="get_strokeGradient"||name=="set_strokeGradient"))UsesCurves=true;
             bool collection=type.StartsWith("System.Collections.",StringComparison.Ordinal)||type=="System.Linq.Enumerable";
             if(collection||type.StartsWith("Pool.",StringComparison.Ordinal))UsesCollections=true;
             if(type=="AnimationCurve"||type=="Keyframe"||type=="Gradient"||type=="GradientColorKey"||type=="GradientAlphaKey")
@@ -873,6 +898,9 @@ namespace PolySpecs.Editor
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=Quote(generic);
+            if(type=="UIElements.BindingId"&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
+            if((type=="Unity.Properties.PropertyContainer"||type=="UIElements.ConverterGroup"||type=="UIElements.ConverterGroups")&&m.IsGenericMethod)
+                typeArgument=Quote(string.Join("|",m.GetGenericArguments().Select(TypeKey)));
             if(type.StartsWith("XR.Interaction.Toolkit.Inputs.Readers.",StringComparison.Ordinal)&&t.IsGenericType)
                 typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(type=="XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));

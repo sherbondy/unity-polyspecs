@@ -273,7 +273,8 @@
         {
           "name": "widthMeters",
           "kind": "Field",
-          "signature": "float widthMeters"
+          "signature": "float widthMeters",
+          "tip": "Leave at 0 to fit the aspect and distance. For a fixed width, enter 0.1–3 metres."
         }
       ]
     },
@@ -3908,6 +3909,127 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "SkyDial",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Left",
+          "kind": "Property",
+          "signature": "Dial Left { get; }"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "Restarts",
+          "kind": "Property",
+          "signature": "int Restarts { get; }"
+        },
+        {
+          "name": "Right",
+          "kind": "Property",
+          "signature": "Dial Right { get; }"
+        },
+        {
+          "name": "Score",
+          "kind": "Property",
+          "signature": "int Score { get; }"
+        },
+        {
+          "name": "settleSeconds",
+          "kind": "Field",
+          "signature": "float settleSeconds"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Dial",
+      "declaringType": "SkyDial",
+      "family": "class",
+      "baseType": "VisualElement",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Dial",
+          "kind": "Constructor",
+          "signature": "Dial(string id, float x, Color tint)"
+        },
+        {
+          "name": "Animate",
+          "kind": "Method",
+          "signature": "void Animate(float dt)"
+        },
+        {
+          "name": "Tune",
+          "kind": "Method",
+          "signature": "void Tune(float start, float destination)"
+        },
+        {
+          "name": "aligned",
+          "kind": "Property",
+          "signature": "bool aligned { get; }"
+        },
+        {
+          "name": "angle",
+          "kind": "Field",
+          "signature": "float angle"
+        },
+        {
+          "name": "canceled",
+          "kind": "Field",
+          "signature": "int canceled"
+        },
+        {
+          "name": "captures",
+          "kind": "Field",
+          "signature": "int captures"
+        },
+        {
+          "name": "goal",
+          "kind": "Field",
+          "signature": "float goal"
+        },
+        {
+          "name": "locked",
+          "kind": "Field",
+          "signature": "bool locked"
+        },
+        {
+          "name": "owner",
+          "kind": "Field",
+          "signature": "int owner"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Flight",
+      "declaringType": "SkyDial",
+      "family": "class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "links",
+          "kind": "Field",
+          "signature": "float links"
+        },
+        {
+          "name": "status",
+          "kind": "Field",
+          "signature": "string status"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "Tidepool",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -4096,6 +4218,11 @@
           "name": "Lab",
           "kind": "Method",
           "signature": "static string Lab()"
+        },
+        {
+          "name": "Observatory",
+          "kind": "Method",
+          "signature": "static string Observatory()"
         },
         {
           "name": "Orbit",
