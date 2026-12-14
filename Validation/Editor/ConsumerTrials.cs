@@ -1,0 +1,65 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using PolySpecs.Arcade.Editor;
+using PolySpecs.Editor;
+using BuildOptions=PolySpecs.Editor.BuildOptions;
+
+// Disposable SampleLab only. These are real installs from the public archives.
+// Generate new scenes, never replace an authored sample or the starting scene.
+var scene=SceneManager.GetActiveScene();
+if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab"||Application.isPlaying||
+    scene.isDirty||SceneManager.sceneCount!=1||string.IsNullOrEmpty(scene.path))
+    throw new InvalidOperationException("Expected a clean, saved SampleLab scene.");
+var packages=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
+    .Where(p=>p.name.StartsWith("com.polyspecs.")).OrderBy(p=>p.name).ToArray();
+if(packages.Length!=3||packages.Any(p=>p.source.ToString()!="LocalTarball")||packages.Select(p=>p.version).Distinct().Count()!=1)
+    throw new InvalidOperationException("Install the three kit archives first.");
+var root=Path.GetFullPath("Builds/Consumer-"+Guid.NewGuid().ToString("N"));
+var results=new List<object>();
+var initial=scene.path;
+void Export(string label,string extension=null){
+    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
+    if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
+    var result=LensBuild.Build(Path.Combine(root,label),options);
+    if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
+        throw new InvalidDataException(result.ToJson());
+    if(label=="kit-pulse"){
+        var doc=JObject.Parse(File.ReadAllText(Path.Combine(root,label,"scene.json")));
+        if(doc["primitives"]?.Count()!=1||doc["primitiveTemplates"]?["3"]?["name"]?.ToString()!="Cube"||result.meshes!=1)
+            throw new InvalidDataException("The guide only needs the cube mesh.");
+    }
+    results.Add(new{label,result.packageBytes,result.methods});
+}
+try{
+    var pulse=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+    SceneManager.SetActiveScene(pulse);
+    try{
+        var cam=new GameObject("Eye").AddComponent<Camera>();
+        cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
+        new GameObject("Pulse Pair").AddComponent<PulsePair>();
+        Export("kit-pulse","PulseTrace");
+    }finally{
+        SceneManager.SetActiveScene(scene);EditorSceneManager.CloseScene(pulse,true);
+    }
+    var builders=new Dictionary<string,Func<string>>{
+        {"kit-install",ArcadeBuilder.Orbit},{"kit-hands",ArcadeBuilder.Lab},{"kit-beacon",ArcadeBuilder.Beacon},
+        {"kit-port",ArcadeBuilder.Port},{"kit-rally",ArcadeBuilder.Rally},{"kit-wing",ArcadeBuilder.WingGarden}
+    };
+    foreach(var row in builders){
+        var path=row.Value();
+        if(!File.Exists(path))throw new InvalidDataException("No sample scene for "+row.Key);
+        EditorSceneManager.OpenScene(path);
+        Export(row.Key);
+    }
+    File.WriteAllText("Builds/latest-consumer.txt",root);
+    return new{root,version=packages[0].version,results};
+}finally{
+    if(!SceneManager.GetActiveScene().isDirty)EditorSceneManager.OpenScene(initial);
+}

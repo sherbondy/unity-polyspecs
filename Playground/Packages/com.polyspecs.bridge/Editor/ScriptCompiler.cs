@@ -125,6 +125,7 @@ namespace PolySpecs.Editor
                    t.BaseType!=typeof(MonoBehaviour)&&t.BaseType!=typeof(ScriptableObject)))hooks["$init"]=Id(ctor);
             }
             foreach(var message in messages)RegisterMessage(t,message);
+            foreach(var message in sent)RegisterReceiver(t,message);
             for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)).OrderBy(m=>m.MetadataToken))
@@ -231,6 +232,7 @@ namespace PolySpecs.Editor
             {
                 if(i==methods.Count){
                     FinishStorage();
+                    FinishCopies();
                     LinkMissingOverrides();
                     if(i==methods.Count)break;
                 }
@@ -519,6 +521,9 @@ namespace PolySpecs.Editor
                     case "call":case "callvirt":case "newobj":
                         var callee=(MethodBase)v;
                         int count=callee.GetParameters().Length;
+                        FactoryCall(il,index,callee);
+                        if(callee.DeclaringType==typeof(GameObject)&&callee.Name=="CreatePrimitive")
+                            PrimitiveCall(index>0?il[index-1]:null,targets.Contains(i.offset));
                         if(callee.DeclaringType==typeof(Resources)&&(callee.Name=="Load"||callee.Name=="LoadAll"))
                         {
                             if(count!=1||index==0||il[index-1].code!="ldstr"||!(il[index-1].operand is string resource))
@@ -752,13 +757,9 @@ namespace PolySpecs.Editor
                type!="Collider2D"&&(name=="ClosestPoint"||name=="OverlapPoint"&&type=="Rigidbody2D")))
                 UsesQueries2D=true;
             if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
-            if(type=="GameObject"&&name=="AddComponent" && (!m.IsGenericMethod||!new[]{"Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider","BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D","MeshFilter","MeshRenderer",
-                "AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D","PlatformEffector2D","ConstantForce2D",
-                "FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
-                "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D","SpringJoint2D","TargetJoint2D","WheelJoint2D",
-                "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents","XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController",
-                "ParticleSystem","LineRenderer"}.Contains(TypeKey(m.GetGenericArguments()[0]))))
-                throw new NotSupportedException("AddComponent supports primitive and custom 2D colliders, MeshFilter, MeshRenderer, rigidbodies, 2D effectors, 2D and 3D joints, ParticleSystem, LineRenderer, TunnelingVignetteController and XR hand events, skeletons and mesh controllers.");
+            if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0]);
+            if(type=="ScriptableObject"&&name=="CreateInstance"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0],true);
+            if(type=="Object"&&name=="Instantiate")copies=true;
             if(type=="GameObject"&&name=="CreatePrimitive" && !types.ContainsKey("$primitive"))types["$primitive"]=true;
             if(type=="Vector4"&&name=="op_Implicit"&&((MethodInfo)m).ReturnType==typeof(Vector2))arguments="["+args[0]+",\"Vector2\"]";
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
@@ -776,6 +777,8 @@ namespace PolySpecs.Editor
             }
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
             string second=pars.Length>1&&type=="Transform"&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            if(name=="SendMessage"||name=="BroadcastMessage"||name=="SendMessageUpwards")
+                second=pars.Length>1&&pars[1].ParameterType==typeof(SendMessageOptions)?",true":",false";
             if(type=="Mesh"){
                 int flags=pars.Any(p=>p.Name=="trianglesStart"||p.Name=="indicesStart"||p.Name=="start")?1:0;
                 foreach(var p in pars){

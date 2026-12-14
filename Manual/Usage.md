@@ -4,7 +4,7 @@ Find the Unity methods and accessors a project uses before trying a standalone b
 
 ## Explore member names
 
-Choose **Unity-Spatial-Samples-ForProjectSwan**, then select **Unlisted**. You can also search for `Touchscreen`, `Transform` or `XRGrabInteractable` across the full set. Open a result to see the source repositories. Follow **Listed** to inspect the binding group.
+Choose **Unity-Spatial-Samples-ForProjectSwan**, then select **Listed**. All 73 resolved names now have entries. Select a name to inspect the reference, or read about the [mesh generator test](Objects.md#check-a-real-script) for an example of a call verified in the Simulator. You can also search for `Touchscreen`, `Transform` or `XRGrabInteractable` across the full set. Open a result to see the source repositories. Follow **Listed** to inspect the binding group.
 
 The public [survey](/reports/usage.json) contains 4,222 C# files in 41 pinned sources. Roslyn resolved 3,536 distinct Unity member names. In this survey environment, 1,808 files had compiler errors. Missing project-specific packages, symbols and generated code can all reduce the count of resolved operations.
 

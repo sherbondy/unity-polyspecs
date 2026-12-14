@@ -32,6 +32,8 @@ public sealed class TurnOnPress : MonoBehaviour
 
 The cube should turn once per press. In standalone mode the exporter follows supported calls from Unity callbacks. Inspector fields become scene data. A runtime type name alone is insufficient to discover a component through arbitrary reflection.
 
+To build an object during play, try [adding a behaviour and cloning its live state](Objects.md). You can compare the source, both copies of a script and their children one frame at a time.
+
 ## Make it grabbable
 
 Remove the turning component for this test so only XRI drives the cube. Choose **Tools / PolySpecs / XR / Add hand rig**. Select the cube and choose **Make selection grabbable**. Check that it has one collider and a grab interactable. Keep a single interaction manager.

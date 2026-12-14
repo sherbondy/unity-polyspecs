@@ -162,11 +162,11 @@ namespace PolySpecs.Editor
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
-                if(program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
+                if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
                 if(program.Contains("SpriteMask")||program.Contains("maskInteraction")){SortingCatalog();data["spriteMasks"]=true;}
-                if(program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
+                if(scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
                     program.Contains("ParticlePhysicsExtensions")||program.Contains("ParticleCollisionEvent")){
                     data["particles"]=true;
                     data["curves"]=true;
@@ -192,7 +192,7 @@ namespace PolySpecs.Editor
                     data["layout"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
-                if(program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||
+                if(scripts.CreatesEnding("Collider2D")||program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||
                     program.Contains("\"BoxCollider2D\"")||program.Contains("\"PhysicsScene2D\"")||program.Contains("\"Physics2D\"")&&program.Contains("\"Overlap"))
                     data["polygons"]=true;
                 if(program.Contains("_autoTiling\"")){data["polygons"]=true;data["slices"]=true;}
@@ -235,12 +235,18 @@ namespace PolySpecs.Editor
                 if(scripts.types["$primitive"]!=null)
                 {
                     var primitives=new JObject();
+                    var templates=new JObject();
                     foreach(PrimitiveType shape in Enum.GetValues(typeof(PrimitiveType)))
                     {
+                        if(!scripts.NeedsPrimitive(shape))continue;
                         var go=GameObject.CreatePrimitive(shape);
                         try{
+                            var key=((int)shape).ToString();
                             var mesh=go.GetComponent<MeshFilter>().sharedMesh;
-                            primitives[((int)shape).ToString()]=assets.MeshParts(mesh,Array.Empty<Material>(),shape.ToString());
+                            primitives[key]=assets.MeshParts(mesh,go.GetComponent<MeshRenderer>().sharedMaterials,shape.ToString());
+                            var template=new JObject{{"name",go.name}};
+                            PhysicsState(template,go,shape.ToString());
+                            templates[key]=template;
                             if(scripts.ReadsFilters){
                                 data["primitiveMeshes"]??=new JObject();
                                 data["primitiveMeshes"][((int)shape).ToString()]=EditableId(mesh,shape.ToString());
@@ -249,6 +255,7 @@ namespace PolySpecs.Editor
                         finally{Object.DestroyImmediate(go);}
                     }
                     data["primitives"]=primitives;
+                    data["primitiveTemplates"]=templates;
                 }
             }
             FinishTemplates();
@@ -373,6 +380,7 @@ namespace PolySpecs.Editor
                 {"id",Id(t)},{"parent",Id(t.parent)},{"name",go.name},{"active",go.activeSelf},
                 {"p",V(t.localPosition)},{"q",V(t.localRotation)},{"s",V(t.localScale)},{"tag",go.tag},{"layer",go.layer}
             };
+            if(go.isStatic)n["isStatic"]=true;
             if(templates.Contains(t))n["prefab"]=true;
             else if(Bundled&&sceneIndices.TryGetValue(go.scene,out var index))n["scene"]=index;
             if(t is RectTransform rtSource){
@@ -746,6 +754,10 @@ namespace PolySpecs.Editor
             }
             if(Id(go.transform)==0)throw new NotSupportedException("Reference leaves the exported hierarchy: "+go.name);
             var token=new JObject{{"$id",Id(go.transform)},{"kind",TypeKey(o.GetType())}};
+            if(o is MonoBehaviour){
+                var same=go.GetComponents(o.GetType()).Where(item=>item&&item.GetType()==o.GetType()).ToArray();
+                if(same.Length>1)token["$ordinal"]=Array.IndexOf(same,o);
+            }
             if(o.GetType()==typeof(UnityEngine.EventSystems.EventTrigger))
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
             if(o.GetType().FullName=="PolySpecs.XR.SpecsGesture")

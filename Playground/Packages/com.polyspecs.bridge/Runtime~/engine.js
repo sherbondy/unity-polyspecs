@@ -25,7 +25,10 @@ function polyScene(doc,program,adapter={},native=null) {
         return set.sorted||(set.sorted=Array.from(set).sort(byOrder));
     }
     function phase(name){
-        for(const s of sequence(phases[name]))if(s.$enabled&&active(s.$node))invoke(s,name);
+        // Appending to a live Set during Update must not run a new script in
+        // that Update. It can still receive LateUpdate later in this frame.
+        const limit=orderSerial;
+        for(const s of sequence(phases[name]))if(s.$serial<limit&&s.$running&&active(s.$node))invoke(s,name);
     }
     const visible=new Set(),hidden=new Set(),screens=new Set();
     let tree=0,removed=false,loading=true,stamp=0,reading=false;
@@ -112,7 +115,7 @@ function polyScene(doc,program,adapter={},native=null) {
         let result;
         for(const entry of methods(fn)){
             const owner=entry.receiver;
-            if(entry.missing||owner&&owner.$node&&owner.$node.dead)continue;
+            if(entry.missing||owner?.$dead||owner?.$node?.dead)continue;
             const list=owner?[owner]:[];
             const values=entry.constant!==undefined?[entry.constant]:entry.args!==0?args:[];
             if(entry.builtin)result=S.call(entry.builtin[0],entry.builtin[1],owner,values);
@@ -278,28 +281,66 @@ function polyScene(doc,program,adapter={},native=null) {
         values:Object.assign(Object.create(null),m.values)}));
     const assets=records.map(a=>Object.assign(Object.create(null),{$asset:true,$type:a.type,name:a.name}));
     S.assets=assets;
-    function copyAsset(original){
-        if(original.$dead)throw Error('Cannot clone destroyed asset');
-        const clone=Object.assign(Object.create(null),{$asset:true,$type:original.$type,name:original.name+'(Clone)',$clone:true});
-        const copyValue=item=>{
-            if(!item||typeof item!=='object'||item.$node||item.$asset||item.$type&&!item.$struct)return item;
-            if(Array.isArray(item))return item.map(copyValue);
-            const result=Object.create(null);
-            for(const key of Object.keys(item))result[key]=copyValue(item[key]);
+    // Every source-to-clone association exists before copying fields. This
+    // includes references back to self or to the second component of a type.
+    function copyFields(source,destination,fields,remap){
+        const visited=new Map();
+        function value(item,depth){
+            if(!item||typeof item!=='object')return item;
+            if(item.$dead||item.$node?.dead)return null;
+            if(remap.has(item))return remap.get(item);
+            if(item.$node||item.$asset)return item;
+            if(visited.has(item))return visited.get(item);
+            if(depth>64)throw exception('Serialized clone depth exceeded');
+            const schema=item.$type&&hooks.$data?.[item.$type];
+            if(item.$type&&!schema&&!item.$struct)return item;
+            if(Array.isArray(item)){
+                const list=[];visited.set(item,list);
+                for(const entry of item)list.push(value(entry,depth+1));
+                return list;
+            }
+            if(item.signals&&item.key==='Invoke'){
+                const list=(item.signals.Invoke||[]).filter(e=>e.persistent).map(e=>({
+                    ...e,receiver:value(e.receiver,depth+1),constant:value(e.constant,depth+1)
+                }));
+                return {signals:{Invoke:list},key:'Invoke'};
+            }
+            const result=Object.create(null);visited.set(item,result);
+            if(schema){
+                if(schema.$before!=null)run(schema.$before,[item]);
+                result.$type=item.$type;
+                if(item.$struct)result.$struct=true;
+                if(schema.ctor!=null)run(schema.ctor,[result]);
+            }
+            for(const k of schema?.$fields||Object.keys(item))if(own(item,k))result[k]=value(item[k],depth+1);
+            if(schema?.$after!=null)run(schema.$after,[result]);
             return result;
-        };
-        for(const key of Object.keys(original))if(!key.startsWith('$')&&key!=='name')clone[key]=copyValue(original[key]);
-        invoke(clone,'Awake');invoke(clone,'OnEnable');
+        }
+        for(const k of fields)if(own(source,k))destination[k]=value(source[k],0);
+    }
+    function createAsset(type,original){
+        if(original?.$dead)throw exception('Cannot clone destroyed asset');
+        if(!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
+        if(original)invoke(original,'$before');
+        const clone=Object.assign(Object.create(null),{$asset:true,$type:type,$clone:true,name:original?original.name+'(Clone)':''});
+        invoke(clone,'$init');
+        if(original){
+            const fields=hooks[type]?.$fields||Object.keys(original).filter(k=>!k.startsWith('$')&&k!=='name');
+            copyFields(original,clone,fields,new Map([[original,clone]]));
+            invoke(clone,'$after');
+        }
+        invoke(clone,'Awake');
+        if(!clone.$dead)invoke(clone,'OnEnable');
         return clone;
     }
     function freeAsset(item,seconds=0){
-        if(!item.$clone)throw Error('Only runtime copies of asset objects can be destroyed');
-        if(item.$dead)return;
+        if(!item.$clone)throw exception('Only runtime copies of asset objects can be destroyed');
+        if(item.$dead||item.$dying)return;
         if(seconds>0){delay(null,()=>freeAsset(item),seconds);return}
-        item.$dead=true;
-        invoke(item,'OnDisable');invoke(item,'OnDestroy');
+        item.$dying=true;
+        invoke(item,'OnDisable');invoke(item,'OnDestroy');item.$dead=true;
     }
-    Object.assign(S,{copyAsset,freeAsset});
+    Object.assign(S,{createAsset,copyAsset:item=>createAsset(item.$type,item),freeAsset});
     function listeners(list,remap){
         return list.map(e=>{
             const entry={receiver:decode(e.target,remap),id:e.method,persistent:true,args:e.args,builtin:e.builtin};
@@ -325,6 +366,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$c)return color(...value.$c);
         if(value.$id!==undefined){
             const node=map[remap&&remap[value.$id]||value.$id];
+            if(value.$ordinal!==undefined&&node?.scripts){
+                const repeated=node.scripts.filter(s=>s.$type===value.kind);
+                if(repeated.length)return repeated[value.$ordinal]||null;
+            }
             if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
             if(value.$gesture!==undefined&&node&&node.gestures)return node.gestures[value.$gesture]||null;
             if(value.$joint3D!==undefined)return node?.joints3D?.[value.$joint3D]||null;
@@ -463,6 +508,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function component(n,type){
         if(!n||n.dead)return null;
+        if(n.scripts?.length&&own(hooks,type))return n.scripts.find(s=>matches(s,type))||n.components[type]||null;
         if(type==='Unity.Cinemachine.CinemachineVirtualCameraBase'||type==='Unity.Cinemachine.ICinemachineCamera')return n.cameraRig?.virtual||null;
         if(type==='U2D.IK.Solver2D')return n.ikSolver||null;
         if(type==='GridLayout')return n.grid||n.tilemap||null;
@@ -607,26 +653,48 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.ui)S.ui.attach(n,raw);
         if(raw.responses)S.affordances.attach(n,raw.responses);
         if(raw.document)S.toolkit.attach(n,raw);
-        if(raw.scripts)for(const record of raw.scripts){
-            const script=record.extension&&n.components[record.type]||attach(n,record.type);
-            if(record.extension&&!n.components[record.extension])n.components[record.extension]=script;
-            script.$enabled=record.enabled;
-            script.$order=record.order||0;script.$serial=orderSerial++;
-            if(script.$order)ordered++;
-            n.scripts.push(script);
-            const table=hooks[record.type];
-            if(Number.isInteger(table?.Start)){addScript(scripted,script);startsPending=true}
-            if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],script);
-        }
+        if(raw.scripts)for(const record of raw.scripts)addBehaviour(n,record);
         if(!loading)indexVisibility(n,active(n));
         return n;
     }
-    function hydrate(n,remap) {
+    function addBehaviour(n,record){
+        const type=record.type,first=n.components[type];
+        const s=record.extension&&first||attach(n,type);
+        if(first)n.components[type]=first;
+        if(record.extension&&!n.components[record.extension])n.components[record.extension]=s;
+        s.$record=record;
+        s.$enabled=record.enabled!==false;
+        s.$order=record.order||0;s.$serial=orderSerial++;
+        if(s.$order)ordered++;
+        n.scripts.push(s);
+        const table=hooks[type];
+        if(Number.isInteger(table?.Start)){addScript(scripted,s);startsPending=true}
+        if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],s);
+        return s;
+    }
+    function createBehaviour(n,type){
+        const entry=hooks.$factory?.[type];
+        if(entry?.kind!=='script'||!n||n.dead||n.dying||n.prefab)throw exception('Cannot add '+type+' to this object');
+        if(entry.one&&component(n,entry.one))return null;
+        for(const dep of entry.needs||[]){
+            if(!component(n,dep))S.call('GameObject','AddComponent',n.components.GameObject,[],dep);
+            if(!component(n,dep))throw exception('Missing required component '+dep);
+        }
+        if(n.scripts.length>=1024)throw exception('Component limit reached');
+        const s=addBehaviour(n,{type,enabled:true,order:entry.order,fields:{}});
+        invoke(s,'$init');
+        activateScript(s,active(n));
+        return s;
+    }
+    S.createBehaviour=createBehaviour;
+    function hydrate(n,remap,transfer) {
         if(n.joints3D)physics.joints3D.hydrate(n,remap);
         if(n.joints2D)physics.planar.joints.hydrate(n,remap);
-        n.scripts.forEach((script,i)=>{
+        n.scripts.forEach(script=>{
             invoke(script,'$init');
-            Object.assign(script,decode(n.raw.scripts[i].fields,remap));
+            const fields=hooks[script.$type]?.$fields;
+            if(transfer&&fields)copyFields(transfer.from.get(script),script,fields,transfer.to);
+            else Object.assign(script,decode(script.$record.fields,remap));
             invoke(script,'$after');
         });
         if(n.cameraRig)S.cinema.hydrate(n,remap);
@@ -650,14 +718,17 @@ function polyScene(doc,program,adapter={},native=null) {
         });
         n.click=(n.raw.click||[]).map(c=>({target:decode(c.target,remap),method:c.method}));
     }
-    function duplicate(original,args,configure) {
+    function duplicate(original,args,configure,requested) {
         if(!original||original.dead)throw Error('Instantiate requires an existing object');
-        const remap=Object.create(null),created=[];
+        const remap=Object.create(null),created=[],transfer={to:new Map(),from:new Map()};
         // Only traverse the original subtree. Newly allocated ids start
         // at the watermark, including if we clone below our own child.
         const watermark=serial;
         function clone(n,parent) {
+            for(const source of n.scripts)if(hooks[source.$type]?.$before!=null)invoke(source,'$before');
             const raw=Object.assign({},n.raw,{id:serial++,parent,prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
+            if(n.isStatic!==undefined)raw.isStatic=n.isStatic;
+            if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled}));
             if(n.parts){
                 delete raw.block;delete raw.indexed;
                 if(n.block)raw.block=n.block;
@@ -712,6 +783,19 @@ function polyScene(doc,program,adapter={},native=null) {
             if(n.shapes)raw.shapes=n.shapes.filter(c=>!c.panelCollider).map(c=>Object.assign({},c,{center:ar(c.center),size:ar(c.size),component:null}));
             remap[n.id]=raw.id;
             const child=makeNode(raw);created.push(child);
+            for(const key of Object.keys(n.components)){
+                if(child.components[key])transfer.to.set(n.components[key],child.components[key]);
+            }
+            for(let i=0;i<n.scripts.length;i++){
+                transfer.to.set(n.scripts[i],child.scripts[i]);
+                transfer.from.set(child.scripts[i],n.scripts[i]);
+            }
+            if(n.shapes){
+                let i=0;
+                for(const shape of n.shapes)if(!shape.panelCollider)transfer.to.set(shape.component,child.shapes[i++].component);
+            }
+            for(const kind of ['joints3D','joints2D','triggers','effectors2D'])
+                if(child[kind])n[kind].forEach((c,i)=>transfer.to.set(c,child[kind][i]));
             if(n.parts)S.visual.cloneParts(n,child);
             for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
             return child;
@@ -727,14 +811,14 @@ function polyScene(doc,program,adapter={},native=null) {
                 S.visual.bindSprite(n);
             }
             else if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
-            hydrate(n,remap);
+            hydrate(n,remap,transfer);
         }
         if(args[0]&&args[0].x!==undefined){move(root,args[0]);turn(root,args[1])}
         else if(!parent||args[1]){const w=world(original);move(root,w.p);turn(root,w.q)}
         if(configure)configure(root,remap);
         if(physics.joints3D)for(const n of created)if(n.joints3D)for(const c of n.joints3D)physics.joints3D.calibrate(c);
         activateGroup(created);
-        return root;
+        return requested?transfer.to.get(requested)||component(root,requested.$type):root;
     }
     function detach(n,parent,keep) {
         for(let p=parent;p;p=map[p.parent])if(p===n)throw Error('Cannot parent an ancestor to a descendant');
@@ -762,7 +846,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.element&&S.toolkit&&active(n))S.toolkit.pointer(n.element,name,args?.[0]);
         if((!n.scripts.length&&!n.triggers)||!active(n))return;
         if(n.triggers)for(const c of n.triggers)if(c.$enabled)signal(c,name,args);
-        for(const s of n.scripts)if(s.$enabled)invoke(s,name,args);
+        // Physics can wake a disabled behaviour on an active GameObject.
+        // It must still skip retired scripts and inactive hierarchies.
+        const contact=name.startsWith('OnTrigger')||name.startsWith('OnCollision');
+        for(const s of n.scripts.slice())
+            if(!s.$dead&&!s.$retiring&&!n.retiring&&(s.$running||contact&&s.$awake))invoke(s,name,args);
     }
     function activateGroup(group){
         if(!ordered){for(const n of group)if(!n.dead)activate(n);return}
@@ -772,8 +860,9 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const s of list)if(!s.$node.dead)activateScript(s,active(s.$node));
     }
     function activateScript(s,on){
+        if(s.$dead||s.$dying||s.$retiring||s.$node.retiring||s.$node.dying)return;
         if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
-        const should=on&&s.$enabled&&active(s.$node);
+        const should=on&&s.$enabled&&!s.$dead&&!s.$retiring&&!s.$node.retiring&&active(s.$node);
         if(should&&!s.$started&&scripted.has(s))startsPending=true;
         if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
     }
@@ -788,7 +877,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!on&&n.shapes)physics.deactivate2D(n);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
-        for(const s of n.scripts){
+        for(const s of n.scripts.slice()){
             if(defer)defer.push(s);
             else activateScript(s,on);
         }
@@ -803,12 +892,85 @@ function polyScene(doc,program,adapter={},native=null) {
         rawActive(n,on);
         refreshTree(n);
     }
+    // Messages are resolved against compiler-emitted indices. Disabled
+    // behaviours still receive messages on active GameObjects. Snapshot the
+    // receivers because a callback can destroy itself or its entire subtree.
+    function send(n,route,name,arg,required){
+        let found=false;
+        function visit(node){
+            if(!node||node.dead)return;
+            if(active(node))for(const s of node.scripts.slice()){
+                if(s.$dead||node.dead)continue;
+                const table=hooks[s.$type]?.$send;
+                if(!table||!own(table,name))continue;
+                const [id,count]=table[name];
+                found=true;run(id,count?[s,arg]:[s]);
+            }
+            if(route==='SendMessageUpwards')visit(map[node.parent]);
+            else if(route==='BroadcastMessage')for(const child of childNodes(node))visit(child);
+        }
+        visit(n);
+        if(!found&&required)adapter.log?.(route+' '+name+' has no receiver on '+n.name);
+    }
+    const destruction=new Set();
+    function disableScript(s){
+        if(s.$running){s.$running=false;invoke(s,'OnDisable')}
+    }
+    function disableTree(n){
+        n.retiring=true;
+        for(const s of n.scripts.slice())disableScript(s);
+        for(const child of childNodes(n))disableTree(child);
+    }
+    function releaseScript(s,detach){
+        if(s.$dead||s.$dying)return;
+        s.$dying=true;
+        disableScript(s);
+        if(s.$awake)invoke(s,'OnDestroy');
+        s.$dead=true;
+        stopTasks(s);stopRoutines(s);
+        if(s.$order)ordered--;
+        scripted.delete(s);scripted.sorted=null;
+        for(const set of Object.values(phases))if(set.delete(s))set.sorted=null;
+        if(detach){
+            const node=s.$node,i=node.scripts.indexOf(s);
+            if(i>=0)node.scripts.splice(i,1);
+            for(const key of Object.keys(node.components))if(node.components[key]===s){
+                delete node.components[key];
+                const next=node.scripts.find(other=>matches(other,key));
+                if(next)node.components[key]=next;
+            }
+        }
+    }
+    function destroyObject(item,now=false){
+        const n=item?.$node;
+        if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
+        if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
+        const script=!!item.$record;
+        if(!item.$asset&&!script&&item.$type!=='GameObject')
+            throw exception('Cannot remove '+item.$type+' independently');
+        if(!now){
+            if(destruction.has(item))return;
+            destruction.add(item);
+            if(script){item.$retiring=true;disableScript(item)}
+            else if(n)disableTree(n);
+            return;
+        }
+        destruction.delete(item);
+        if(item.$asset)freeAsset(item);
+        else if(script)releaseScript(item,true);
+        else dispose(n);
+    }
+    function flushDestroyed(){
+        for(const item of destruction)destroyObject(item,true);
+        destruction.clear();
+    }
+    Object.assign(S,{destroyObject,send});
     function dispose(n,seconds=0) {
         if(!n||n.dead||n.dying)return;
         if(seconds>0){delay(null,()=>dispose(n),seconds);return}
         n.dying=true;
         for(const child of childNodes(n))dispose(child);
-        for(const s of n.scripts){if(s.$running)invoke(s,'OnDisable');if(s.$awake)invoke(s,'OnDestroy');stopTasks(s);stopRoutines(s)}
+        for(const s of n.scripts.slice())releaseScript(s,false);
         if(S.interaction)S.interaction.dispose(n);
         if(n.vignette)S.comfort.dispose(n);
         if(S.locomotion)S.locomotion.dispose(n);
@@ -842,11 +1004,6 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         visible.delete(n);hidden.delete(n);
         physical.delete(n);physics.smooth.delete(n);clips.delete(n);animated.delete(n);
-        for(const s of n.scripts){
-            if(s.$order)ordered--;
-            scripted.delete(s);scripted.sorted=null;
-            for(const set of Object.values(phases))if(set.delete(s))set.sorted=null;
-        }
         if(adapter.destroy)adapter.destroy(n);
         delete map[n.id];
     }
@@ -985,7 +1142,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // Start callbacks can enable another script, including an earlier one.
         if(startsPending){
             startsPending=false;
-            for(const s of sequence(scripted))if(!s.$started&&s.$enabled&&active(s.$node)){
+            for(const s of sequence(scripted))if(!s.$started&&s.$running&&active(s.$node)){
                 s.$started=true;invoke(s,'Start');
             }
         }
@@ -1043,6 +1200,7 @@ function polyScene(doc,program,adapter={},native=null) {
         phase('Update');
         if(S.comfort)S.comfort.tick();
         resume('update');
+        flushDestroyed();
         if(S.animation)S.animation.tick(false);
         if(S.tiles)S.tiles.tick();
         if(S.composites)S.composites.tick();
@@ -1056,6 +1214,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
         resume('end');
+        flushDestroyed();
         input.down=input.up=false;
         if(S.locomotion)S.locomotion.rebase();
         if(S.spatial){S.spatial.updateHands(1);S.spatial.finish()}

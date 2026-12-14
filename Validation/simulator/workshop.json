@@ -1,0 +1,26 @@
+{
+  "label": "workshop",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.workshop",
+  "packageSha256": "ccc7c5fb16246b16cf5da14d1e76be42d01dd6c976fd176caebf8b97f30bd46b",
+  "scriptSha256": "a8f202626cf16da6c79e61a580ccfe4df1370c75e20ea0452be868c4c29f6c95",
+  "packageBytes": 357697,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 9 methods | NDK",
+    "PICO Workshop 12 scripts removed | 4116 indices | 8400 scalars | max 0.0000013645194809064343 PASS",
+    "60 frames | 14 objects"
+  ]
+}

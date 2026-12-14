@@ -1,0 +1,26 @@
+{
+  "label": "factory",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.factory",
+  "packageSha256": "7bf035bf67262a2340b49d23dfa911f9dad602e9e5a29714adecb3b58493b1df",
+  "scriptSha256": "3a776fa050e4be1bb376d0010b05122ddef5f9b0eb2e6e8f8eba63fce7f30d8d",
+  "packageBytes": 545900,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 3,
+  "methods": 22,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 22 methods | NDK",
+    "Required Box2D body, disabled receiver and repeated script references PASS",
+    "60 frames | 5 objects"
+  ]
+}

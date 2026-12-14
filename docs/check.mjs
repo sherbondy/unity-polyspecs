@@ -227,10 +227,20 @@ assert.equal(contacts.frames.length,29);
 assert.equal(contacts.frames.reduce((sum,f)=>sum+f.actions.length,0),105);
 const touchFields=['active','fingers','controls','changes','actions'];
 assert.equal(contacts.frames.flatMap(f=>touchFields.flatMap(k=>f[k])).reduce((count,row)=>count+row.values.length,0),3980);
-for(const [name,marker] of [['touches','3980 Unity values PASS'],['touchlab','marker reuse and canvas timeout PASS'],
+assert.equal((get('/objects/index.html').match(/class="life-frame frame-/g)||[]).length,4);
+for(const [name,marker] of [
+    ['primitive','66 Unity values PASS'],['kit-pulse','both scripts removed PASS'],
+    ['spawn','211 Unity script and asset lifecycle values PASS'],
+    ['factory','Required Box2D body, disabled receiver and repeated script references PASS'],
+    ['workshop','12 scripts removed | 4116 indices | 8400 scalars'],
+    ['touches','3980 Unity values PASS'],['touchlab','marker reuse and canvas timeout PASS'],
     ['glasswing-trace','five blooms and reset PASS'],['kit-wing','60 frames |']]){
     const report=json('/reports/'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&report.checkpoints.some(line=>line.includes(marker)));
+}
+for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
+    const proof=json('/reports/'+label+'.json');
+    assert(!proof.warningCount&&!proof.diagnostics.length&&proof.meshCount===count&&proof.triangles===triangles,label);
 }
 const liveWing=json('/reports/live-wing.json');
 assert(liveWing.signatureVerified&&liveWing.restarted&&!liveWing.errors);
@@ -343,7 +353,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','pulse']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

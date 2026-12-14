@@ -73,9 +73,9 @@ namespace PolySpecs.Editor
 
         void SelectSolver3D()
         {
-            bool precise=data["sweeps"]!=null||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
+            bool precise=data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
                 program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\""));
-            bool joints=joints3D||program.Contains("Joint\"")&&
+            bool joints=joints3D||scripts.CreatesEnding("Joint")||program.Contains("Joint\"")&&
                 (program.Contains("\"Joint\"")||program.Contains("\"HingeJoint\"")||program.Contains("\"FixedJoint\"")||
                  program.Contains("\"SpringJoint\"")||program.Contains("\"ConfigurableJoint\"")||program.Contains("\"CharacterJoint\""));
             if(!options.native||options.physics3D==PhysicsBackend3D.Compact)

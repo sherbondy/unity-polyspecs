@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.14.0",
+  "release": "0.15.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -90,7 +90,7 @@
       "scene": "Init",
       "missing": 0,
       "objects": 121,
-      "methods": 97,
+      "methods": 98,
       "errors": 0,
       "warnings": 19,
       "diagnostics": {
@@ -109,7 +109,7 @@
       "scene": "Main",
       "missing": 0,
       "objects": 274,
-      "methods": 113,
+      "methods": 114,
       "errors": 0,
       "warnings": 24,
       "diagnostics": {
@@ -128,7 +128,7 @@
       "scene": "Level1",
       "missing": 0,
       "objects": 198,
-      "methods": 257,
+      "methods": 258,
       "errors": 0,
       "warnings": 33,
       "diagnostics": {
@@ -147,7 +147,7 @@
       "scene": "Level2",
       "missing": 0,
       "objects": 193,
-      "methods": 248,
+      "methods": 249,
       "errors": 0,
       "warnings": 30,
       "diagnostics": {
@@ -166,7 +166,7 @@
       "scene": "Level3",
       "missing": 0,
       "objects": 189,
-      "methods": 239,
+      "methods": 240,
       "errors": 0,
       "warnings": 27,
       "diagnostics": {

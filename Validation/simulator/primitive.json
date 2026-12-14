@@ -1,0 +1,26 @@
+{
+  "label": "primitive",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.primitive",
+  "packageSha256": "48fb033ec520526e03ec8461a7c854657bda6e8d384423750153a7cae049ba21",
+  "scriptSha256": "600fa1ab8bad6fab2d1aef37a7f0a841de1077ba07f08b2e0353cf71b9b32ee1",
+  "packageBytes": 436879,
+  "signatureVerified": true,
+  "meshCount": 6,
+  "triangles": 1894,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "Six built-in primitive meshes, default colliders and 66 Unity values PASS",
+    "60 frames | 8 objects"
+  ]
+}

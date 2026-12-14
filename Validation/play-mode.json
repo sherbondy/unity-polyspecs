@@ -119,6 +119,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.SpawnChecks.CompareScriptLifetimes",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.SpawnChecks.RequiredBodyReceivesContactsWhileDisabled",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.TidepoolChecks.CollectPauseResumeAndReplayWithBothRays",
       "result": "Passed"
     },

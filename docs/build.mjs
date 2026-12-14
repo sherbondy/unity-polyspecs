@@ -14,6 +14,7 @@ import {rayDemo} from './rays.mjs';
 import {dragBoard,frameChart} from './canvas.mjs';
 import {effectsPlot} from './effects.mjs';
 import {touchView,usageView} from './inspection.mjs';
+import {objectReplay} from './objects.mjs';
 import {pictureDemo} from './pictures.mjs';
 import {lightsDemo,surfaceDemo} from './lighting.mjs';
 import {poseExample,catalogPages,validation} from './catalog.mjs';
@@ -74,6 +75,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
+    if(path==='/objects/')body=body.replace(/(<h2>Inspect a clone<\/h2>\s*<p>.*?<\/p>)/s,match=>match+objectReplay());
     if(path==='/touch/')body=body.replace('<h2>Replay a touch</h2>','<h2>Replay a touch</h2>'+touchView(copy));
     if(path==='/usage/')body=body.replace('<h2>Explore member names</h2>','<h2>Explore member names</h2>'+usageView(write));
     if(path==='/effects/')body=body.replace('<h2>Compare billboard corners</h2>','<h2>Compare billboard corners</h2>'+effectsPlot(write));
@@ -106,6 +108,7 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'simulator/spawn','simulator/factory','simulator/workshop','simulator/primitive','simulator/kit-pulse',
     'usage','live-wing','simulator/touches','simulator/touchlab','simulator/glasswing-trace','simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',

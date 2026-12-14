@@ -1,0 +1,26 @@
+{
+  "label": "kit-pulse",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "144c6152b8ce2c7fd6f231ca96d45be683f1a72de7f07f2da3fee8f873f69925",
+  "scriptSha256": "44382369a200f7b9bb469e9fc90253550c7de2d7f27d67b248633d2b2439ec62",
+  "packageBytes": 302493,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "60 frames | 4 objects",
+    "Guide code, two finished cubes, both scripts removed PASS"
+  ]
+}

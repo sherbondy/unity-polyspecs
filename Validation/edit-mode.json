@@ -11,11 +11,7 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift\",1.75f,null)",
-      "result": "Passed"
-    },
-    {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift Esc\",0,\"PS312\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"\",0.01f,\"PS311\")",
       "result": "Passed"
     },
     {
@@ -23,7 +19,11 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"\",0.01f,\"PS311\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift Esc\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E Q F1 F12 9 Shift\",1.75f,null)",
       "result": "Passed"
     },
     {
@@ -31,11 +31,11 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(100000000L,25000000L)",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(0L,1L)",
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(0L,1L)",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(100000000L,25000000L)",
       "result": "Passed"
     },
     {
@@ -55,11 +55,11 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,True,True)",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,False,False)",
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,False,False)",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezeRotationX,True,True)",
       "result": "Passed"
     },
     {
@@ -71,10 +71,6 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,True,True,True)",
-      "result": "Passed"
-    },
-    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,False,True,False)",
       "result": "Passed"
     },
@@ -83,7 +79,15 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,True,True,True)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(True,True,True,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,False,True,True,False,\"PS316\")",
       "result": "Passed"
     },
     {
@@ -91,19 +95,15 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,True,False,True,null)",
-      "result": "Passed"
-    },
-    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,False,True,True,null)",
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Compact,True,True,True,False,\"PS316\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,True,True,False,True,null)",
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Adaptive,False,True,True,False,\"PS316\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SelectsNativePhysicsAndRejectsUnsupportedJoints(Compact,True,True,True,False,\"PS316\")",
       "result": "Passed"
     },
     {
@@ -119,11 +119,15 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"perspective\",\"PS001\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"aspect\",\"PS311\")",
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"volume\",\"PS001\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"distance\",\"PS314\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"perspective\",\"PS001\")",
       "result": "Passed"
     },
     {
@@ -131,11 +135,7 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"aspect\",\"PS311\")",
-      "result": "Passed"
-    },
-    {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"distance\",\"PS314\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"volume\",\"PS001\")",
       "result": "Passed"
     },
     {

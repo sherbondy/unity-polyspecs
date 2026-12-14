@@ -51,7 +51,9 @@ function polyBindings(M,S) {
         const result=[];
         function visit(node){
             if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
-            if(node.effectors2D&&type==='Effector2D'){
+            if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
+                for(const script of node.scripts)if(S.matches(script,type))result.push(script);
+            }else if(node.effectors2D&&type==='Effector2D'){
                 for(const c of node.effectors2D)if(c.$type.endsWith('Effector2D'))result.push(c);
             }else if(node.joints3D&&typeof type==='string'&&type.endsWith('Joint')){
                 for(const j of node.joints3D)if(S.physics.joints3D.matches(j,type))result.push(j);
@@ -560,6 +562,13 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='ScriptableObject'&&name==='CreateInstance'){
+            const aliases=doc.types.$assetNames;
+            const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
+            return S.createAsset(key);
+        }
+        if((type==='GameObject'||type==='Component')&&(name==='SendMessage'||name==='SendMessageUpwards'||name==='BroadcastMessage'))
+            return S.send(n,name,a,second?null:b,(second?b:c)!==1);
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
         if(name==='ToString'&&/^(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
@@ -857,7 +866,11 @@ function polyBindings(M,S) {
                 case 'Quaternion':value=q(...args);break;
                 case 'Pose':value={position:copy(a),rotation:copy(b)};break;
                 case 'Ray':value={origin:a,direction:unit(b)};break;
-                case 'GameObject':return component(S.makeNode({name:a}),'GameObject');
+                case 'GameObject':{
+                    const go=component(S.makeNode({name:a}),'GameObject');
+                    if(b)for(const key of b)call('GameObject','AddComponent',go,[key]);
+                    return go;
+                }
                 case 'WaitForSeconds':return {seconds:a};
                 case 'WaitForFixedUpdate':return {phase:'fixed'};
                 case 'WaitForEndOfFrame':return {phase:'end'};
@@ -1239,38 +1252,31 @@ function polyBindings(M,S) {
                 case 'GetInstanceID':return identity(x);
                 case 'get_name':return (n||x).name;
                 case 'set_name':(n||x).name=a;return;
-                case 'Destroy':if(a?.$type==='Mesh'&&a.users){
-                    if(b>0)S.delay(null,()=>S.meshes.destroy(a),b);else S.meshes.destroy(a);return;
+                case 'DestroyImmediate':
+                case 'Destroy':{
+                    if(!isAlive(a))return;
+                    const now=name==='DestroyImmediate';
+                    if(!now&&b>0){S.delay(null,()=>call('Object','Destroy',null,[a]),b);return}
+                    // Mesh and texture assets own renderer state. Release all
+                    // their users before considering ScriptableObject lifetime.
+                    if(a.$type==='Mesh'&&a.users)return S.meshes.destroy(a);
+                    if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
+                        a.$dead=true;return;
+                    }
+                    if(a.$effector)return S.physics.planar.fields.remove(a);
+                    if(a.$type==='Rigidbody'||a.$type==='Rigidbody2D'||a.shape)return S.physics.destroy(a);
+                    if(a.$joint3D)return S.physics.joints3D.remove(a);
+                    if(a.$joint)return S.physics.planar.joints.remove(a);
+                    if(S.pixels?.pool[a.id]===a)return S.pixels.destroy(a);
+                    return S.destroyObject(a,now);
                 }
-                if(a?.$type==='Material'||a?.$type==='PhysicsMaterial2D'||a?.$type==='PhysicsMaterial'){
-                    if(b>0)S.delay(null,()=>{a.$dead=true},b);else a.$dead=true;return;
-                }
-                if(a?.$effector){
-                    if(b>0)S.delay(null,()=>S.physics.planar.fields.remove(a),b);else S.physics.planar.fields.remove(a);
-                    return;
-                }
-                if(a?.$type==='Rigidbody'||a?.$type==='Rigidbody2D'||a?.shape){
-                    if(b>0)S.delay(null,()=>S.physics.destroy(a),b);else S.physics.destroy(a);
-                    return;
-                }
-                if(a?.$joint3D){
-                    if(b>0)S.delay(null,()=>S.physics.joints3D.remove(a),b);else S.physics.joints3D.remove(a);
-                    return;
-                }
-                if(a?.$joint){
-                    if(b>0)S.delay(null,()=>S.physics.planar.joints.remove(a),b);else S.physics.planar.joints.remove(a);
-                    return;
-                }
-                if(a&&S.pixels?.pool[a.id]===a){
-                    if(b>0)S.delay(null,()=>S.pixels.destroy(a),b);else S.pixels.destroy(a);return;
-                }
-                if(a&&a.$asset)S.freeAsset(a,b);else if(a)S.dispose(a.$node,b);return;
-                case 'Instantiate':if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
+                case 'Instantiate':if(!isAlive(a))throw S.exception('Cannot clone a missing object');
+                    if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
                     if(a.$type==='Material'){
                         const m=S.visual.asset(a,true);m.name=a.name+'(Clone)';return m;
                     }
                     if(a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial')return {...a,name:a.name+'(Clone)'};
-                    return a.$asset?S.copyAsset(a):component(S.duplicate(a.$node,args.slice(1)),a.$type);
+                    return a.$asset?S.copyAsset(a):S.duplicate(a.$node,args.slice(1),null,a);
                 default:{
                     const many=name==='FindObjectsByType'||name==='FindObjectsOfType';
                     const values=generic?args:args.slice(1),type=generic||a;
@@ -1290,8 +1296,11 @@ function polyBindings(M,S) {
         if(type==='GameObject'&&!target) {
             if(name==='Find')return component(S.find(a),'GameObject');
             if(name==='CreatePrimitive'){
-                const node=S.makeNode({parts:doc.primitives[String(a)],kind:'MeshRenderer',filter:true,filterMesh:doc.primitiveMeshes?.[String(a)]});
-                call('GameObject','AddComponent',component(node,'GameObject'),[],a===0?'SphereCollider':'BoxCollider');
+                const k=String(a),template=doc.primitiveTemplates?.[k];
+                if(!doc.primitives?.[k])throw S.exception('Primitive type unavailable: '+k);
+                const node=S.makeNode({...template,parts:doc.primitives[k],kind:'MeshRenderer',filter:true,filterMesh:doc.primitiveMeshes?.[k]});
+                // Older documents stored only draw parts.
+                if(!template)call('GameObject','AddComponent',component(node,'GameObject'),[],a===0?'SphereCollider':'BoxCollider');
                 return component(node,'GameObject');
             }
             const hits=nodes.filter(o=>active(o)&&o.tag===a).map(o=>component(o,'GameObject'));
@@ -1418,6 +1427,8 @@ function polyBindings(M,S) {
             case 'get_layer':return n.layer;
             case 'set_layer':n.layer=a;return;
             case 'CompareTag':return +(n.tag===a);
+            case 'get_isStatic':return +(n.isStatic??!!n.raw.isStatic);
+            case 'set_isStatic':n.isStatic=!!a;return;
             case 'get_activeSelf':return +n.active;
             case 'get_activeInHierarchy':return +active(n);
             case 'SetActive':return S.enable(n,a);
@@ -1449,6 +1460,13 @@ function polyBindings(M,S) {
                 return hits;
             }
             case 'AddComponent':{
+                const factory=doc.types?.$factory;
+                if(!generic){
+                    if(!factory||typeof a!=='string'||!Object.prototype.hasOwnProperty.call(factory,a))
+                        throw S.exception('Component type was not included in this build');
+                    generic=a;
+                }
+                if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='LineRenderer')return S.lines.add(n);

@@ -118,6 +118,7 @@ namespace PolySpecs.Editor
 
         string Forward(MethodInfo method)
         {
+            if(method.DeclaringType==typeof(GameObject)&&method.Name=="CreatePrimitive")PrimitiveCall(null,true);
             var self=method.IsStatic?"null":"a[0]";
             var args=method.GetParameters().Select((p,i)=>"a["+(method.IsStatic?i:i+1)+"]").ToArray();
             return "function(R,a){R.step();return "+TranslateCall(method,false,self,args)+";}";

@@ -49,8 +49,8 @@ namespace PolySpecs.Editor
         {
             // Inspect after the script and prefab queues have drained. AddComponent
             // can be the only place a body or constraint enters a scene.
-            bool joints=joints2D||program.Contains("Joint2D\"");
-            bool effectors=data["effectors2D"]!=null||program.Contains("Effector2D\"")||program.Contains("\"ConstantForce2D\"");
+            bool joints=joints2D||scripts.CreatesEnding("Joint2D")||program.Contains("Joint2D\"");
+            bool effectors=data["effectors2D"]!=null||scripts.CreatesEnding("Effector2D")||scripts.Creates("ConstantForce2D")||program.Contains("Effector2D\"")||program.Contains("\"ConstantForce2D\"");
             if(effectors)data["effectors2D"]=true;
             bool manual=(program.Contains("\"Physics2D\"")||program.Contains("\"PhysicsScene2D\""))&&(program.Contains("imulationMode")||program.Contains("imulationLayers")||program.Contains("\"Simulate\""));
             if(options.physics2D==PhysicsBackend2D.Compact)
@@ -58,7 +58,7 @@ namespace PolySpecs.Editor
                 if(joints||manual||effectors)report.Error("PS119","Build","Joint2D, 2D effectors and manual simulation require Adaptive or Box2D under 2D physics.");
                 return;
             }
-            if(options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!program.Contains("\"Rigidbody2D\""))return;
+            if(options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
             CaptureSolverOrder2D();
             data["world2D"]=new JObject{
                 {"simulationMode",(int)Physics2D.simulationMode},

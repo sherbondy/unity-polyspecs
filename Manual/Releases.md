@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.15.0 · Runtime objects and Unity API navigation
+
+**When upgrading**, install matching packages and rebuild your standalone Lens. If a script used to remove an entire object by calling `Destroy(this)`, use `Destroy(gameObject)` for that result. The former now removes only the behaviour.
+
+- [Browse bindings by namespace](/bindings/), jump to a type or member and follow links to the corresponding Unity documentation. Old member bookmarks still resolve.
+- [Build a pair of growing cubes](Objects.md) with `AddComponent`, `Instantiate` and `Destroy`. A constant primitive type keeps the build small. Runtime selection preserves all six meshes, their materials and their default collider types.
+- [Replay four frames](Objects.md#inspect-a-clone) and compare serialized state, private fields and repeated components. The standalone compiler also supports selected `ScriptableObject.CreateInstance` and named message calls. Use literal types and method names.
+- [Run the PICO mesh generator](Objects.md#check-a-real-script) in a small test scene. The original generator produced twelve renderers that survived script removal. Complex native component removal and arbitrary dynamic type selection still need project-specific work.
+- Verification covers Unity, Lens Studio Preview and Simulator. This release has no new hardware measurements.
+
 ## 0.14.0 · Two hands on a game screen
 
 **When upgrading**, rebuild the standalone Lens and the private live host. Virtual touchscreen input is opt-in. Use the same kit for the Editor and Lens.
