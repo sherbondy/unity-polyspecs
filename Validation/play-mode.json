@@ -39,6 +39,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.ControlMapChecks.CompareLabelsOverridesAndOperations",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.FixedChecks.InlineStorageUtf8SortingAndViewAliasing",
       "result": "Passed"
     },
@@ -104,6 +108,10 @@
     },
     {
       "name": "PolySpecs.Checks.PictureChecks.SpriteOverridesAndControlTransitions",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.PlayerRouteChecks.ComparePlayerInputReceiversAndMapActivation",
       "result": "Passed"
     },
     {

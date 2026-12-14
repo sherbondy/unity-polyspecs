@@ -1,0 +1,52 @@
+{
+  "unity": "6000.2.6f2",
+  "runner": "Unity InputTestFixture and standalone desktop replay",
+  "packageSha256": "b1222801adfd72ad6704908a4cd5ba578d7a7c881ebc5eb169f2f52719322e62",
+  "scriptSha256": "c4fa3f6cf974586929e4d2f46be48b98b2f577f8f12b2c2b741d778d198525da",
+  "schedules": [
+    {
+      "hz": [
+        30
+      ],
+      "observations": 17,
+      "fields": 10,
+      "presses": 3,
+      "releases": 3,
+      "saveMatched": true
+    },
+    {
+      "hz": [
+        60
+      ],
+      "observations": 17,
+      "fields": 10,
+      "presses": 3,
+      "releases": 3,
+      "saveMatched": true
+    },
+    {
+      "hz": [
+        120
+      ],
+      "observations": 17,
+      "fields": 10,
+      "presses": 3,
+      "releases": 3,
+      "saveMatched": true
+    },
+    {
+      "hz": [
+        90,
+        15,
+        60,
+        20,
+        72
+      ],
+      "observations": 17,
+      "fields": 10,
+      "presses": 3,
+      "releases": 3,
+      "saveMatched": true
+    }
+  ]
+}

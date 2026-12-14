@@ -6,10 +6,12 @@ This directory separates measured tests from compatibility estimates. Results us
 
 [Arcade build reports](arcade.json) record eleven signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 54 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 56 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
+| [Bindings](simulator/remap.json) and [PlayerInput](simulator/routes.json) | 45 values, 28 labels and 4 operations. 120 PlayerInput comparisons in four notification modes | One user with explicit test input. |
+| [Input System samples](simulator/actions.json) and [installed picker](simulator/kit-picker.json) | Five performed and canceled pairs in the component test, three launches in the published picker | Synthetic keyboard, gamepad and hand events. |
 | [Sample menu](simulator/menu.json) | Original menu selection, derived Button submit, direct poke, ray and custom geometry | Five unchanged files from two repositories with an input adapter and an authored test scene |
 | [Gradient and pointer queries](simulator/deck.json) | Five stream checks, ten hit checks and a clipped mesh upload | One world panel, a rectangular mask, a box and a tile |
 | [Legacy text](simulator/typepanel.json) | 1,296 Unity layouts and nine property checks | One Unity font. The separate offline test varies width in 48,640 cases. Glyph pixels use the Lens face. |
@@ -241,7 +243,7 @@ The checker matches the timing hook, signature report, package digest, translate
 2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6000.2 project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
 3. Run `Validation/Editor/ShapeTrials.cs` inside SampleLab. It creates a temporary scene, records Unity mesh arrays, removes temporary geometry and exports a new standalone project. Open the project under `Builds/latest-workshop.txt` in Lens Studio. From the repository root, run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-workshop.txt)/Project" workshop "PICO Workshop 12 scripts removed"`. Only the aggregate Simulator report belongs in this repository.
 4. In Playground run `Validation/Editor/PrimitiveTrials.cs` and open the generated project recorded in `Builds/latest-primitive.txt`. Check the six shapes with `node tools/accept.mjs "$(cat Playground/Builds/latest-primitive.txt)/Project" primitive "66 Unity values PASS"`.
-5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all six published scripts, the test driver and the traces. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the six game projects under the same directory with their respective labels and the default frame checkpoint.
+5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all seven published scripts, the test drivers and the traces. With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the six game projects under the same directory with their respective labels and the default frame checkpoint.
 
 ### Compare the installed games
 
@@ -293,3 +295,23 @@ node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-menu.txt)/Project" me
 ```
 
 Keep upstream code and generated programs private. The [published result](simulator/menu.json) contains counts, hashes and test markers. The synthetic scene and the camera view in the guide are specific to this test.
+
+## Compare action settings
+
+1. Run `PolySpecs.Checks.ControlMapChecks` and `PolySpecs.Checks.PlayerRouteChecks` in Playground Play Mode. Use Unity's Input System test runtime. Run `Validation/Editor/ControlMapTrials.cs` and `Validation/Editor/PlayerRouteTrials.cs` in the saved editor scene.
+2. For each export open its generated Project in Lens Studio, then run the matching command below. Review the exported `methods.js`, `scene.json` and `reference.json` before refreshing the corresponding public fixture. The tests in [remap.test.mjs](../tests/remap.test.mjs) run those authored fixtures at several frame rates.
+
+```sh
+node tools/accept.mjs "$(cat Playground/Builds/latest-remap.txt)/Project" remap "labels and 4 operations PASS"
+node tools/accept.mjs "$(cat Playground/Builds/latest-routes.txt)/Project" routes "120 comparisons PASS"
+```
+
+For the installed example use the saved, private SampleLab project with the three SDK tarballs and Unity's default **InputSystem_Actions** project-wide asset. Install Input System 1.14.2, enable its test framework and use the pinned [2D Tech Demos source](actions.lock.json) from `tools/upstream.py`. Run `python3 -B tools/action-lab.py` and `python3 -B tools/guide-lab.py`. Use `--check` with each command to verify exact inputs. Run the private `PolySpecs.Measurements.RebindChecks` Play Mode test, then `Validation/Editor/ActionTrials.cs` and `Validation/Editor/PickerTrials.cs`. Run the following Simulator commands with the corresponding generated Project open.
+
+```sh
+node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-actions.txt)/Project" actions "right pinch PASS" "right pinch PASS" 41000
+node tools/compare-actions.mjs --write
+node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-picker.txt)/Project" kit-picker "cancel and disable PASS"
+```
+
+The comparison reads the private Unity observations and replays the signed export's script on the desktop. It verifies ten fields at each of 17 observations and compares the parsed save record at each rate. The [report](rebinding.json) contains aggregate results and hashes. Keep the upstream scripts and their generated programs in the private project. Only the original picker, control map and notification probes supply public code fixtures.

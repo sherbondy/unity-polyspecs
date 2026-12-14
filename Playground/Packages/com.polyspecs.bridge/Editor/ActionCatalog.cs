@@ -89,6 +89,7 @@ namespace PolySpecs.Editor
             var record=new JObject{{"type","action"},{"name",action.name},{"kind",(int)action.type},
                 {"guid",action.id.ToString()},{"bindings",list}};
             int id=Add(action,record);
+            if(action.wantsInitialStateCheck!=(action.type==InputActionType.Value))record["wantsInitialStateCheck"]=action.wantsInitialStateCheck;
             if(!string.IsNullOrEmpty(action.expectedControlType))record["expected"]=action.expectedControlType;
             Pipeline(record,action.processors,action.interactions,path);
             foreach(var binding in action.bindings)
@@ -123,6 +124,65 @@ namespace PolySpecs.Editor
             if(action.actionMap!=null)record["map"]=Map(action.actionMap);
             return id;
         }
+        // Iterate over a copy. Including a referenced map's parent asset can
+        // add actions from sibling maps which no scene field named directly.
+        internal void Details()
+        {
+            foreach(var map in ids.Keys.OfType<InputActionMap>().ToArray())if(map.asset)Asset(map.asset);
+            foreach(var pair in ids){
+                if(pair.Key is InputActionAsset asset){
+                    var schemes=new JArray();
+                    foreach(var scheme in asset.controlSchemes){
+                        var requirements=new JArray();
+                        foreach(var requirement in scheme.deviceRequirements)
+                            requirements.Add(new JObject{{"controlPath",requirement.controlPath},
+                                {"isOptional",requirement.isOptional},{"isOR",requirement.isOR}});
+                        schemes.Add(new JObject{{"name",scheme.name},{"bindingGroup",scheme.bindingGroup},{"requirements",requirements}});
+                    }
+                    if(schemes.Count!=0)data[pair.Value]["schemes"]=schemes;
+                    continue;
+                }
+                if(pair.Key is InputActionMap map){
+                    // Unity stores bindings on the map. It permits bindings
+                    // for different actions to be interleaved. Keep that order
+                    // for map indices, but omit an unnecessary permutation.
+                    var order=map.bindings.Select(b=>b.id.ToString()).ToArray();
+                    if(!order.SequenceEqual(map.actions.SelectMany(a=>a.bindings).Select(b=>b.id.ToString())))
+                        data[pair.Value]["order"]=new JArray(order);
+                    continue;
+                }
+                if(pair.Key is not InputAction action)continue;
+                var record=(JObject)data[pair.Value];
+                var bindings=(JArray)record["bindings"];
+                int j=0;
+                for(int i=0;i<action.bindings.Count;i++){
+                    var binding=action.bindings[i];
+                    JObject b;
+                    if(string.IsNullOrEmpty(binding.effectivePath)){
+                        b=new JObject();
+                        if(binding.isComposite)b["composite"]="";
+                        else{
+                            b["path"]=binding.effectivePath;
+                            if(binding.isPartOfComposite)b["part"]=binding.name;
+                        }
+                        Pipeline(b,binding.effectiveProcessors,binding.effectiveInteractions,action.name);
+                        bindings.Insert(j,b);
+                    }else b=(JObject)bindings[j];
+                    j++;
+                    b["id"]=binding.id.ToString();
+                    if(!string.IsNullOrEmpty(binding.name))b["name"]=binding.name;
+                    if(!string.IsNullOrEmpty(binding.groups))b["groups"]=binding.groups;
+                    if(!string.IsNullOrEmpty(binding.action))b["action"]=binding.action;
+                    if(binding.overridePath!=null)b["originalPath"]=binding.path;
+                    if(binding.overrideProcessors!=null)b["originalProcessors"]=binding.processors;
+                    if(binding.overrideInteractions!=null)b["originalInteractions"]=binding.interactions;
+                    if(binding.isComposite||string.IsNullOrEmpty(binding.effectivePath)||binding.hasOverrides)continue;
+                    b["display"]=action.GetBindingDisplayString(i,out var layout,out var path);
+                    if(layout!=null)b["layout"]=layout;
+                    if(path!=null)b["control"]=path;
+                }
+            }
+        }
         internal JToken Reference(object value,string path)
         {
             int id;
@@ -142,13 +202,6 @@ namespace PolySpecs.Editor
             }
             else return null;
             return id<0?JValue.CreateNull():new JObject{{"$action",id}};
-        }
-        internal void Player(PlayerInput player,JObject node,string path)
-        {
-            if(!player.actions){report.Warn("PS424",path,"Assign an InputActionAsset to PlayerInput.");return;}
-            node["player"]=new JObject{{"asset",Asset(player.actions)},{"defaultMap",player.defaultActionMap},
-                {"enabled",player.enabled}};
-            report.Warn("PS425",path,"PlayerInput supports actions and map switching. Use action callbacks for messages. Local multiplayer pairing and automatic control schemes require Unity.");
         }
     }
 }

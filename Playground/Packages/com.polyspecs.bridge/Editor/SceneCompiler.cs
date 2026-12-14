@@ -235,7 +235,23 @@ namespace PolySpecs.Editor
                         properties[key]=Shader.PropertyToID(key);
                     data["shaderProperties"]=properties;
                 }
-                if(scripts.UsesInput||inputs.data.Count>0||data["readers"]!=null){
+                if(scripts.UsesKeyIndex){
+                    var codes=Enum.GetValues(typeof(UnityEngine.InputSystem.Key)).Cast<UnityEngine.InputSystem.Key>();
+                    var keys=new JObject();
+                    foreach(var code in codes)keys[((int)code).ToString(System.Globalization.CultureInfo.InvariantCulture)]=code.ToString();
+                    data["keyNames"]=keys;
+                }
+                if(playerMaps.Count!=0)data["players"]=true;
+                if(scripts.UsesProjectActions)
+                    data["projectActions"]=inputs.Asset(UnityEngine.InputSystem.InputSystem.actions);
+                if(scripts.UsesBindingDetails){
+                    inputs.Details();
+                    data["bindingDetails"]=true;
+                }
+                if(scripts.UsesRebinding)data["rebind"]=true;
+                if(scripts.UsesActionSetup)data["setupActions"]=true;
+                if(scripts.UsesBindingDetails||scripts.UsesGuid)data["guids"]=true;
+                if(scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count>0||data["readers"]!=null){
                     data["input"]=inputs.data;
                     if(scripts.UsesTouches||inputs.touches)data["touches"]=true;
                     data["inputSettings"]=ActionCatalog.Settings();
@@ -580,7 +596,7 @@ namespace PolySpecs.Editor
                 }
                 var type=c.GetType();
                 if(c is UnityEngine.InputSystem.PlayerInput player){
-                    if(Standalone)inputs.Player(player,n,path);
+                    if(Standalone)CapturePlayer(player,n,path);
                     continue;
                 }
                 if(c is UnityEngine.Video.VideoPlayer playerVideo){CaptureVideo(playerVideo,n,path);continue;}
@@ -638,6 +654,7 @@ namespace PolySpecs.Editor
             if(!Standalone||type==boundary)return;
             if(!boundary.IsAssignableFrom(type))throw new ArgumentException("Invalid component base "+boundary.FullName);
             scripts.Register(type);
+            RegisterInputMessages(behaviour);
             scripts.RegisterOverrides(type,boundary,overrides);
             var fields=CaptureFields(behaviour,boundary,path);
             var list=(JArray)node["scripts"]??new JArray();

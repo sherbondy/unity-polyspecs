@@ -2,6 +2,8 @@
 
 Start with the input asset your game already uses. Follow one action from a binding to the moment a hand hovers, selects and releases an object. The same test works with the [XRI Starter Assets](Rig.md) and an original scene.
 
+For project-wide actions, PlayerInput notifications or a settings menu, [rebind an action](Rebinding.md) and try the exported picker.
+
 For two independent screen drags or an existing mobile game, start with [multi-touch input](Touch.md). For a world-space target, use the ray, direct or poke interactor that matches the action.
 
 ## Inspect a ray
@@ -56,11 +58,11 @@ A processor changes the value you read. Button thresholds, press interactions an
 | Layer | Portable subset | Check in your scene |
 | --- | --- | --- |
 | Sources | Hands, wrist, poke and aim poses, selected HMD controls, pointer, pinch and twist, injected keys, gamepad and controller controls | Handedness, tracking flags and whether a fallback is active |
-| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Serialized maps, selected runtime actions, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
+| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
 | Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants | Order and parameters on both binding and action |
 | [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
 
-Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, per-user pairing, rebinding UI, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
+Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, per-user pairing, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
 
 ## Adapt an input source
 

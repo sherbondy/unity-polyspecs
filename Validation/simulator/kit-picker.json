@@ -1,0 +1,27 @@
+{
+  "label": "kit-picker",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.guide.picker",
+  "packageSha256": "1224441a7bea18de581b77fd95c42c13c8d7d662ff1202a3197306d4fa74847e",
+  "scriptSha256": "36a0e0acca0fdacd7b9de4bc1ac2e5132ef01a69b7c56904927b1f158bd7b211",
+  "packageBytes": 465254,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 11 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Guide picker, right pinch, save, restore, cancel and disable PASS",
+    "60 frames | 3 objects"
+  ]
+}

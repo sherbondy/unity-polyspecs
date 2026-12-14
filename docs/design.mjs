@@ -120,7 +120,7 @@ export function layout({path,title,description,body,category='',toc=[],wide=fals
     <script>try{document.documentElement.dataset.mode=localStorage.getItem('ps.mode')==='light'?'light':'dark'}catch{}</script>
     <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css"><script type="module" src="/assets/guide.js"></script>
-    ${isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
+    ${isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
     <body class="${isHome?'home':'guide'}"><a class="skip" href="#main">Skip to content</a>${header(path)}
     ${isHome?body:content(path,category,body,toc,wide)}
     <footer><div class="footer-inner"><div>${brand}<p>Independent, open-source tooling for Unity and Snap SPECS.</p></div>

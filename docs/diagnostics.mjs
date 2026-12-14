@@ -141,7 +141,7 @@ PS421:'Check other bindings on this action. EyeGaze and AndroidMouseInteraction 
 PS422:'Reproduce custom processing in portable C# or use live Unity input.',
 PS423:'Use Press, Hold, Tap, SlowTap, MultiTap or an XRI Sector.',
 PS424:'Assign an InputActionAsset to PlayerInput.',
-PS425:'Use action callbacks for messages and check action map switching. Verify local multiplayer separately.',
+PS425:'Check for shared PlayerInput assets and missing action listeners. The Lens has one input user.',
 PS426:'Set Handedness to Left or Right on the XR Poke Interactor. Screen touch has no index joint.',
 PS427:'Assign the poke collider and threshold data on the XR Poke Filter.',
 PS428:'Use SPECS hand poses to drive objects outside the main camera. Check tracked pose drivers independently.',

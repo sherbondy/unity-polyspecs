@@ -26,7 +26,10 @@ function polyActions(M,S){
     let height=width/(S.doc.aspect||1.5);
     const frame=()=>S.time.frameCount;
     const clock=()=>S.time.unscaledTime;
-    const phases=polyActionPhases(M,S,settings,pipeline,frame,clock);
+    let actionChange=null;
+    function notify(a,change){if(actionChange)S.broadcast(actionChange,[a,change])}
+    const players=S.doc.players?polyPlayers(M,S,{enable,findMap,call}):null;
+    const phases=polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players);
     const touchActions=polyTouchActions(M,S,pipeline,phases,control,read,magnitude);
     const lower=x=>String(x||'').toLowerCase();
     function control(path,action){
@@ -47,6 +50,11 @@ function polyActions(M,S){
             const side=control(path).side;
             physical=map.handChannels[side]||map.handChannels[0];
         }
+        // In a hand-aware action the pinch is its own source. Preserve real
+        // pad/key/mouse bindings, but do not feed either hand through the
+        // generic click fallback, which would erase the chosen handedness.
+        if(action&&/^<(?:Keyboard|Gamepad|Mouse|Pointer)>\/(?:space|enter|anyKey|buttonSouth|rightTrigger|leftButton|press|click)$/i.test(path))
+            physical=action.bindings.some(b=>/^<(?:HandInteraction|XRHandDevice|MetaAimHand)>(?:\{(?:Left|Right)Hand\})?\/(?:pinch|select|indexPressed|aimActivated|pointerActivated)/i.test(b.path));
         const key=lower(path)+(physical?'#explicit':'');
         if(!controls[key]){
             const match=String(path).match(/^(?:<([^>]+)>|(\*))(?:\{([^}]+)\})?\/(.+)$/);
@@ -79,7 +87,7 @@ function polyActions(M,S){
         const keys=new Set();
         for(const action of actions){
             if(!action.enabled||/^(ui|menu|navigation|system)$/i.test(action.map?.name||''))continue;
-            const paths=action.bindings.filter(b=>b.path).map(b=>control(b.path));
+            const paths=action.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(action,b))).map(b=>control(b.path));
             if(paths.some(c=>c.device==='gamepad'&&(c.name==='leftstick'||c.name==='dpad'||c.name.startsWith('leftstick/')))||
                 paths.some(c=>c.device==='keyboard'&&S.panel.direction(c.name))&&
                 (action.bindings.some(b=>/^2dvector|^1daxis/i.test(b.composite||''))||/move|walk|steer|locomot|horizontal|vertical/i.test(action.name)))
@@ -95,14 +103,16 @@ function polyActions(M,S){
         if(c.stamp!==frame()||touch&&c.revision!==S.contacts.revision){
             c.stamp=frame();
             if(touch)c.revision=S.contacts.revision;
-            const value=touch?contacts().read(c.name):sources.raw(c,delta,magnitude);
+            const raw=touch?contacts().read(c.name):sources.raw(c,delta,magnitude);
+            const consumed=rebinding?.suppress(c);
+            const value=consumed?pipeline.zero(raw):raw;
             const on=magnitude(value)>=settings.defaultButtonPressPoint*(c.pressed?settings.buttonReleaseThreshold:1);
             if(on!==c.pressed){
                 c.pressed=on;
                 c[on?'down':'up']=frame();
             }
             if(touch)contacts().stamp(c);
-            else if(!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
+            else if(!consumed&&!c.physical&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
                 ['press','leftbutton','primarytouch/press','space','enter','anykey','buttonsouth'].includes(c.name)){
                 if(S.input.down)c.down=frame();
                 if(S.input.up)c.up=frame();
@@ -113,20 +123,37 @@ function polyActions(M,S){
     }
     function create(a){
         if(actions.length>=4096)throw Error('Too many Input Actions');
-        Object.assign(a,{phase:0,value:0,enabled:false,pressed:false,activeControl:null});
+        Object.assign(a,{$type:'InputSystem.InputAction',phase:0,value:0,enabled:false,pressed:false,activeControl:null});
+        if(a.wantsInitialStateCheck===undefined)a.wantsInitialStateCheck=a.kind===0;
+        a.bindings=a.bindings.map(b=>({...b}));
         a.plan=null;actions.push(a);return a;
     }
     const library=S.doc.input.map(def=>Object.assign({},def));
     const at=i=>library[i]||null;
     for(const a of library){
         switch(a.type){
-            case 'asset':a.maps=a.maps.map(at);break;
-            case 'map':a.actions=a.actions.map(at);break;
+            case 'asset':
+                a.$type='InputSystem.InputActionAsset';a.$asset=true;a.maps=a.maps.map(at);
+                for(const map of a.maps)map.asset=a;
+                break;
+            case 'map':a.$type='InputSystem.InputActionMap';a.actions=a.actions.map(at);break;
             case 'action':a.map=at(a.map);create(a);break;
             case 'property':a.reference=at(a.reference);a.action=at(a.action);break;
-            case 'reference':a.action=at(a.action);break;
+            case 'reference':a.$type='InputSystem.InputActionReference';a.$asset=true;a.action=at(a.action);break;
         }
     }
+    const project=at(S.doc.projectActions);
+    const hooks={read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null},
+        change(a){
+            profileCache=null;touchActions.remove(a);
+            if(a.enabled)phases.cancel(a);
+            if(a.map)a.map.handChannels=null;
+            a.plan=null;
+            if(a.enabled){touchActions.add(a);pipeline.arm(a)}
+        }};
+    const bindings=S.doc.bindingDetails?polyActionBindings(M,S,hooks):null;
+    const setup=S.doc.setupActions?polyActionSetup(S,hooks,bindings):null;
+    const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     function findMap(asset,key,required=false){
         key=lower(key);
         const item=asset.maps.find(m=>lower(m.name)===key||m.guid===key);
@@ -136,38 +163,66 @@ function polyActions(M,S){
     function find(x,key,required=false){
         const names=lower(key).split('/');
         const maps=x.maps||[x],name=names.pop();
+        let first=null;
         for(const m of maps){
             if(names.length&&lower(m.name)!==names[0])continue;
             const item=m.actions.find(a=>lower(a.name)===name||a.guid===name);
-            if(item)return item;
+            if(item?.enabled)return item;
+            if(!first)first=item;
         }
+        if(first)return first;
         if(required)throw Error('Missing Input Action '+key);
         return null;
     }
-    function enable(x,on){
-        if(!x||x.enabled===on)return;
+    function enabled(x){
+        return !!x&&(x.maps?x.maps.some(enabled):x.actions?x.actions.some(enabled):!!x.enabled);
+    }
+    function enable(x,on,fromMap=false){
+        if(!x)return;
+        if(x.maps||x.actions){
+            const before=enabled(x);
+            for(const c of x.maps||x.actions)enable(c,on,!!x.actions);
+            x.enabled=on;
+            if(x.actions&&before!==enabled(x))notify(x,on?2:3);
+            return;
+        }
+        if(x.enabled===on)return;
         profileCache=null;
         x.enabled=on;
-        if(x.maps||x.actions){
-            for(const c of x.maps||x.actions)enable(c,on);
-        }else if(on){
+        if(on){
             x.phase=1;x.pressed=false;x.plan=null;
             for(const b of x.bindings)if(b.path)control(b.path);
             touchActions.add(x);
+            pipeline.arm(x);
         }else{
             touchActions.remove(x);phases.cancel(x);
         }
+        if(!fromMap)notify(x,on?0:1);
+    }
+    function dispose(x){
+        if(!x)return;
+        enable(x,false);
+        if(x.maps||x.actions){
+            for(const child of x.maps||x.actions)dispose(child);
+            return;
+        }
+        const index=actions.indexOf(x);
+        if(index!==-1)actions.splice(index,1);
     }
     function attach(n,raw){
         if(raw.player){
             const p=n.player=S.attach(n,'InputSystem.PlayerInput');
             p.$enabled=raw.player.enabled;p.asset=at(raw.player.asset);
-            p.current=raw.player.defaultMap?findMap(p.asset,raw.player.defaultMap):null;
+            p.defaultActionMap=raw.player.defaultMap||'';
+            p.defaultControlScheme=p.currentControlScheme=raw.player.scheme||null;
+            p.current=p.defaultActionMap?findMap(p.asset,p.defaultActionMap):null;
+            p.inputIsActive=p.$enabled;
         }
     }
     function active(n){
         const on=S.active(n);
-        if(n.player)enable(n.player.current,on&&n.player.$enabled);
+        if(n.player&&players)players.active(n.player,!!(on&&n.player.$enabled));
+        else if(n.player)enable(n.player.current,on&&n.player.$enabled);
         for(const id of n.raw.enableActions||[])enable(at(id),on);
     }
     function tick(){
@@ -190,6 +245,7 @@ function polyActions(M,S){
         }
         if(padPresent&&!padPaused&&(motorLow||motorHigh)&&clock()>=renew)motors();
         sources.tick(width,height,needsGestures);
+        if(rebinding)rebinding.tick();
         for(const k of Object.keys(controls))read(controls[k]);
         for(const a of actions.slice())if(a.enabled&&!touchActions.has(a))phases.step(a);
     }
@@ -201,7 +257,7 @@ function polyActions(M,S){
     }
     // Unity's optimized control flag is a managed performance hint. Track
     // requested flag values locally. The Lens input source remains native.
-    function call(type,name,x,args,generic){
+    function call(type,name,x,args,generic,target){
         const [a,b,c]=args;
         const k=name.slice(4);
         if(type==='InputSystem.Gamepad'||type==='InputSystem.Haptics.IDualMotorRumble'||type==='InputSystem.Haptics.IHaptics'){
@@ -214,6 +270,23 @@ function polyActions(M,S){
             type==='InputSystem.Controls.TouchControl'&&name==='get_isInProgress')
             return contacts().call(type,name,x,args);
         if(type==='InputSystem.InputSystem'){
+            if(name==='get_actions')return project;
+            if(name==='add_onActionChange'||name==='remove_onActionChange'){
+                actionChange=S.combine(actionChange,a,name.startsWith('remove_'));return;
+            }
+            if(name==='FindControl'){
+                if(!a||typeof a!=='string')return null;
+                const match=control(a);
+                return match.name&&sources.available(match)?match:null;
+            }
+            if(name==='ListEnabledActions'){
+                const list=actions.filter(x=>x.enabled);
+                if(!args.length)return list;
+                if(!a)throw S.exception('Pass a list of enabled actions');
+                for(const item of list)a.push(item);
+                if(list.length)a.$version=(a.$version||0)+1;
+                return list.length;
+            }
             if(name==='get_settings')return settings;
             if(name==='GetDevice'){
                 const kind=generic?.replace(/^InputSystem\./,'');
@@ -236,20 +309,56 @@ function polyActions(M,S){
             }
             deviceChange=S.combine(deviceChange,a,name.startsWith('remove_'));return;
         }
+        if(type==='InputSystem.InputActionMap'&&name==='.ctor')return setup.map(a);
+        if(type.startsWith('InputSystem.InputControlScheme'))return bindings.scheme(name,x,args);
+        if(type.startsWith('InputSystem.InputActionSetupExtensions')&&setup)return setup.call(type,name,x,args);
+        if(type.startsWith('InputSystem.InputActionRebindingExtensions'))return rebinding.call(type,name,x,args,generic);
+        if(type==='InputSystem.InputBinding')return bindings.call(name,x,args,target);
+        if(type==='InputSystem.Controls.KeyControl'&&name==='get_keyCode'){
+            const key=Object.keys(S.doc.keyNames||{}).find(id=>lower(S.doc.keyNames[id]).replace(/^digit([0-9])$/,'$1')===x.name);
+            return key?Number(key):0;
+        }
+        if(type==='InputSystem.Keyboard'&&name==='get_Item'){
+            const key=S.doc.keyNames?.[a];
+            if(!key||a<=0)throw S.exception('Invalid keyboard key');
+            return control('<Keyboard>/'+key.replace(/^Digit([0-9])$/,'$1').replace(/^[A-Z]$/,v=>v.toLowerCase()));
+        }
+        if(type==='InputSystem.Gamepad'&&name==='get_all')return sources.hasGamepad()?[device('Gamepad')]:[];
+        if(type==='InputSystem.InputControlExtensions'){
+            const size=magnitude(read(a));
+            if(name==='IsPressed')return +(size>=(b>0?b:settings.defaultButtonPressPoint));
+            return +(b>0?size>=b:size>0);
+        }
+        if(type==='InputSystem.Utilities.ReadOnlyArrayExtensions'){
+            const index=a.findIndex(v=>name==='Contains'?(v===b||
+                (v?.$type==='InputSystem.InputBinding'?bindings.equals(v,b):S.collections?.equal(v,b))):v===b);
+            return name==='IndexOfReference'?index:+(index!==-1);
+        }
         if(type==='InputSystem.Utilities.ReadOnlyArray`1'){
+            if(name==='IndexOf')return x.findIndex(v=>!!S.broadcast(a,[copy(v)]));
             if(name==='get_Count')return x.length;
-            if(name==='get_Item')return S.at(x,a);
-            if(name==='ToArray')return x.slice();
+            if(name==='get_Item')return copy(S.at(x,a));
+            if(name==='ToArray')return x.map(copy);
             return {$enumerator:true,values:x,index:-1};
         }
         if(type==='InputSystem.Utilities.ReadOnlyArray`1+Enumerator'){
             if(name==='MoveNext')return +(++x.index<x.values.length);
-            if(name==='get_Current')return S.at(x.values,x.index);
+            if(name==='get_Current')return copy(S.at(x.values,x.index));
             if(name==='Reset')x.index=-1;
             return;
         }
+        if(name==='get_valueType'){
+            const value=type.endsWith('CallbackContext')?x.value:read(x);
+            return typeof value==='number'?'System.Single':value?.w!==undefined?'Quaternion':value?.z!==undefined?'Vector3':'Vector2';
+        }
+        if(name==='get_displayName'||name==='get_shortDisplayName'){
+            const info=sources.describe(x);
+            return name==='get_displayName'?info.display:info.short;
+        }
         if(name==='get_layout'){
             if(x.layout)return x.layout;
+            const layout=sources.describe(x).layout;
+            if(layout)return layout;
             if(x.device==='touchscreen'){
                 const k=x.name.split('/').pop();
                 if(/^(primarytouch|touch[0-9])$/.test(k))return 'Touch';
@@ -279,7 +388,8 @@ function polyActions(M,S){
         if(type==='InputSystem.InputActionReference'||type==='InputSystem.InputActionProperty'){
             if(name==='.ctor')return {type:'property',action:a&&a.type==='reference'?a.action:a,reference:a&&a.type==='reference'?a:null};
             if(name==='op_Implicit')return a&&a.action||null;
-            if(name==='Create')return {type:'reference',action:a};
+            if(name==='Create')return {$type:'InputSystem.InputActionReference',$asset:true,type:'reference',action:a};
+            if(name==='get_asset')return x.action?.map?.asset||null;
             return x[k]||null;
         }
         if(type==='InputSystem.InputAction+CallbackContext'){
@@ -291,10 +401,20 @@ function polyActions(M,S){
             return x[k];
         }
         if(type==='InputSystem.InputActionSetupExtensions'){
+            if(name==='Rename'){
+                if(a.name===b)return;
+                if(!b||a.map?.actions.some(item=>lower(item.name)===lower(b)))
+                    throw S.exception('Use a unique action name.');
+                for(const binding of a.bindings)if(lower(binding.action)===lower(a.name))binding.action=b;
+                a.name=b;profileCache=null;return;
+            }
             if(typeof b!=='string')throw Error('Use a string binding or composite');
             profileCache=null;
             const binding=name==='AddBinding'?{path:b}:{composite:b};
             binding.interaction=c;binding.processors=args[3];
+            binding.action=a.name;
+            if(bindings)binding.id=bindings.id();
+            if(name==='AddBinding'&&args[4])binding.groups=args[4];
             a.bindings.push(binding);a.plan=null;if(a.map)a.map.handChannels=null;
             return {action:a,binding};
         }
@@ -302,7 +422,7 @@ function polyActions(M,S){
             const list=x.action.bindings;
             let index=list.indexOf(x.binding)+1;
             while(list[index]?.part)index++;
-            list.splice(index,0,{part:a,path:b,processors:args[3]});
+            list.splice(index,0,{id:bindings?.id(),action:x.action.name,part:a,path:b,groups:c,processors:args[3]});
             profileCache=null;x.action.plan=null;if(x.action.map)x.action.map.handChannels=null;
             return x;
         }
@@ -312,24 +432,33 @@ function polyActions(M,S){
             x.action.plan=null;
             return x;
         }
+        if(type==='InputSystem.InputValue'){
+            if(!x.context)throw S.exception('Read InputValue during the PlayerInput message.');
+            if(name==='get_isPressed')return +(magnitude(x.context.value)>=settings.defaultButtonPressPoint);
+            if(name==='Get')return typed(x.context.value,generic);
+        }
         if(type==='InputSystem.PlayerInput'){
+            if(players)return players.call(x,name,args,generic);
             if(name==='get_actions')return x.asset;
             if(name==='get_currentActionMap')return x.current;
+            if(name==='get_defaultActionMap'||name==='get_currentControlScheme')return x[k];
+            if(name==='set_defaultActionMap'){x.defaultActionMap=a;return}
+            if(name==='get_inputIsActive')return +!!(x.$enabled&&x.inputIsActive&&S.active(x.$node));
             if(name==='SwitchCurrentActionMap'){
                 const map=findMap(x.asset,a,true);
                 enable(x.current,false);x.current=map;
                 enable(map,true);return;
             }
-            if(name==='ActivateInput'||name==='DeactivateInput'){enable(x.current,name==='ActivateInput');return}
+            if(name==='ActivateInput'||name==='DeactivateInput'){x.inputIsActive=name==='ActivateInput';enable(x.current,x.inputIsActive);return}
         }
         if(name==='.ctor'&&type==='InputSystem.InputAction'){
-            return create({name:a,type:'action',kind:b||0,interaction:c?null:args[3],processors:c?null:args[4],expected:args[5],
-                bindings:c?[{path:c,interaction:args[3],processors:args[4]}]:[]});
+            return create({name:a,type:'action',guid:bindings?.id(),kind:b||0,interaction:c?null:args[3],processors:c?null:args[4],expected:args[5],
+                bindings:c?[{path:c,id:bindings?.id(),action:a,interaction:args[3],processors:args[4]}]:[]});
         }
         if(name==='get_current')return device(type.slice(12));
-        if(name==='get_name')return x.device==='touchscreen'&&!x.layout?x.path.split('/').pop():x.name;
-        if(name==='get_path')return x.path;
-        if(name==='get_device')return device(x.deviceLayout||x.device,x.side);
+        if(name==='get_name')return x.device==='touchscreen'&&!x.layout?x.path.split('/').pop():x.device?sources.describe(x).name:x.name;
+        if(name==='get_path')return sources.describe(x).path;
+        if(name==='get_device')return x.layout?x:device(x.deviceLayout||x.device,x.side);
         if(name==='get_parent'){
             if(x.layout)return null;
             const path=x.path.slice(0,x.path.lastIndexOf('/'));
@@ -340,25 +469,48 @@ function polyActions(M,S){
             if(name==='get_isPressed'){read(x);return +x.pressed}
             if(name==='get_wasPressedThisFrame'){read(x);return +(x.down===frame())}
             if(name==='get_wasReleasedThisFrame'){read(x);return +(x.up===frame())}
-            if(name.startsWith('get_'))return control(x.path+'/'+(k.endsWith('Key')?k.slice(0,-3):k));
+            if(name.startsWith('get_')){
+                let label=k.endsWith('Key')&&k!=='anyKey'?k.slice(0,-3):k;
+                if(x.device==='keyboard')label=label.replace(/^digit([0-9])$/,'$1');
+                if(x.device==='gamepad'){
+                    if(k==='startButton'||k==='selectButton')label=k.slice(0,-6);
+                    if(k==='leftStickButton'||k==='rightStickButton')label=k.slice(0,-6)+'Press';
+                }
+                return control(x.path+'/'+label);
+            }
         }
         if(name==='FindAction'||name==='get_Item')return find(x,a,name==='get_Item'||b);
         if(name==='FindActionMap')return findMap(x,a,b);
         if(name==='Enable'||name==='Disable'){enable(x,name==='Enable');return}
-        if(name==='Dispose'){enable(x,false);const i=actions.indexOf(x);if(i!==-1)actions.splice(i,1);return}
+        if(name==='Dispose')return dispose(x);
         if(name.startsWith('add_')||name.startsWith('remove_')){
             const key=name.split('_')[1];
             x[key]=S.combine(x[key],a,name.startsWith('remove_'));return;
         }
         switch(name){
-            case 'get_enabled':return +!!x.enabled;
+            case 'get_enabled':return +enabled(x);
+            case 'get_asset':return x.asset||null;
+            case 'get_actionMaps':return x.maps.slice();
+            case 'get_bindingMask':return copy(x.mask||null);
+            case 'set_bindingMask':bindings.mask(x,a);return;
+            case 'get_controlSchemes':return bindings.schemes(x);
+            case 'FindControlSchemeIndex':return (x.schemes||[]).findIndex(item=>lower(item.name)===lower(a));
+            case 'FindControlScheme':return bindings.schemes(x).find(item=>lower(item.name)===lower(a))||null;
+            case 'IsUsableWithDevice':return +bindings.entries(x).some(r=>bindings.supports(r.binding.path,a));
+            case 'GetEnumerator':return {$enumerator:true,values:x.maps?x.maps.flatMap(m=>m.actions):x.actions.slice(),index:-1};
+            case 'get_actions':return x.actions.slice();
+            case 'get_bindings':return bindings.entries(x).map(({binding})=>bindings.view(binding));
+            case 'get_id':return S.guids.value(x.guid);
+            case 'get_wantsInitialStateCheck':return +!!x.wantsInitialStateCheck;
+            case 'set_wantsInitialStateCheck':x.wantsInitialStateCheck=x.kind===0||!!a;return;
+            case 'Contains':return +(!!a&&(x.maps?x.maps.includes(a.map):x.actions.includes(a)));
             case 'get_type':return x.kind;
             case 'get_phase':return x.phase;
             case 'get_actionMap':return x.map||null;
             case 'get_processors':return x.processors||null;
             case 'get_interactions':return x.interaction||null;
             case 'get_expectedControlType':return x.expected||null;
-            case 'get_controls':return Array.from(new Set(x.bindings.filter(b=>b.path).flatMap(b=>pipeline.expand(b.path).map(p=>control(p,x))))).filter(sources.available);
+            case 'get_controls':return Array.from(new Set(x.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(x,b))).flatMap(b=>pipeline.expand(b.path).map(p=>control(p,x))))).filter(sources.available);
             case 'GetTimeoutCompletionPercentage':return x.timeout?clamp((clock()-x.timeout.start)/x.timeout.duration):+(x.phase===3);
             case 'get_activeControl':return x.activeControl;
             case 'IsInProgress':return +(x.phase===2||x.phase===3);
@@ -372,12 +524,14 @@ function polyActions(M,S){
         throw Error('Unsupported Input System operation '+type+'.'+name);
     }
     function suspend(){
+        if(rebinding)rebinding.suspend();
         if(motorLow||motorHigh){motorLow=motorHigh=0;motors()}
         padPaused=false;
         sources.suspend();lastPoint=null;
         for(const c of Object.values(controls)){c.stamp=null;c.pressed=false;c.up=c.down=-1}
         for(const a of actions.slice())if(a.enabled)phases.cancel(a);
     }
-    return {tick,at,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
+    if(project)enable(project,true);
+    return {tick,at,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

@@ -58,6 +58,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
     }
     function compile(a){
         const result=[],bindings=a.bindings;
+        const accepts=b=>!S.actions?.bindings||S.actions.bindings.accepts(a,b);
         const actionProcessors=parse(a.processors),actionInteractions=parse(a.interaction);
         for(let i=0;i<bindings.length;i++){
             const b=bindings[i];
@@ -69,10 +70,11 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
                 entry.parts=[];
                 while(i+1<bindings.length&&bindings[i+1].part){
                     const part=bindings[++i];
+                    if(!part.path||!accepts(part))continue;
                     entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:parse(part.processors)});
                 }
                 if(!entry.composite)continue;
-            }else if(b.path){
+            }else if(b.path&&accepts(b)){
                 for(const path of expand(b.path))result.push({...entry,c:control(path,a)});
                 continue;
             }
@@ -82,13 +84,42 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         return result;
     }
     const isButton=c=>c.device==='keyboard'||/(press(ed)?|touched|activated|button|click|touch|firm|tip)$/.test(c.name)||/^button/.test(c.name);
-    function composite(entry,previous){
+    // Buttons ignore unchanged controls that were already down at Enable().
+    // This filter belongs to one action. A second action may opt in to an
+    // initial state check on the same device.
+    function arm(a){
+        a.initial=null;
+        if(a.wantsInitialStateCheck||S.time.frameCount===0)return;
+        if(!a.plan)a.plan=compile(a);
+        function remember(c){
+            if(!available(c))return;
+            const v=read(c);
+            if(!magnitude(v))return;
+            if(!a.initial)a.initial=new Map();
+            a.initial.set(c,v);
+        }
+        for(const entry of a.plan){
+            if(entry.c)remember(entry.c);
+            else for(const part of entry.parts)remember(part.c);
+        }
+    }
+    function idle(a,c,raw){
+        if(!a.initial?.has(c))return false;
+        const v=a.initial.get(c);
+        if(raw===v||raw&&v&&typeof v==='object'&&typeof raw==='object'&&
+            v.x===raw.x&&v.y===raw.y&&v.z===raw.z&&v.w===raw.w&&v.isTracked===raw.isTracked)return true;
+        a.initial.delete(c);if(!a.initial.size)a.initial=null;
+        return false;
+    }
+    function composite(entry,previous,action){
         const spec=entry.composite,kind=spec.name,parts=Object.create(null);
         let used=null,strongest=-1;
         for(const p of entry.parts){
             const c=p.c;
             if(!available(c))continue;
-            const value=process(p.pipe,read(c)),d=magnitude(value),part=parts[p.key];
+            const raw=read(c);
+            if(idle(action,c,raw))continue;
+            const value=process(p.pipe,raw),d=magnitude(value),part=parts[p.key];
             if(!part||d>part.d||d===part.d&&c===previous)parts[p.key]={value,d,c};
             if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
         }
@@ -141,8 +172,9 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
             if(entry.c){
                 if(!available(entry.c))continue;
                 const value=read(entry.c);
+                if(idle(a,entry.c,value))continue;
                 current={value,used:entry.c,strength:magnitude(value)};
-            }else current=composite(entry,a.activeControl);
+            }else current=composite(entry,a.activeControl,a);
             if(!current)continue;
             if(!best||current.strength>best.strength||current.strength===best.strength&&entry===a.driving){
                 best=current;best.entry=entry;
@@ -155,5 +187,5 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         best.value=process(best.entry.pipe,best.value);
         return best;
     }
-    return {sample,zero,expand};
+    return {sample,zero,expand,arm};
 }

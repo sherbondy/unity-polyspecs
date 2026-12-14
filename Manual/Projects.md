@@ -61,6 +61,17 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Change a control during play
+
+Start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](/reports/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
+
+1. Read **Move** from the project asset. Move right and confirm the cube, both Rigidbody2D objects and the directional state change. Tap the next palette key.
+2. Press Space. Start rebinding **Player / Jump** and hold Q. The caption changes. The first press selects Q. Release it and press again to jump.
+3. Save overrides, reset to Space, reload and cancel another change. Check that an empty override disables the slot.
+4. Rebind to a gamepad button and finally to a right-hand pinch. Try both hands. Only the right hand should trigger the remapped action.
+
+The [published receipts](Rebinding.md#test-coverage-and-limits) cover those components and specific paths through an original test scene. The upstream projects, original scripts and generated third-party programs remain outside the public packages.
+
 ## Test a menu with two hands
 
 This private test puts original Unity scripts on a small world-space Canvas. It uses the selection handler, button subclass, selectable element and an attribute from [Chop Chop](https://github.com/UnityTechnologies/open-project-1) alongside the generic UI frame from [FPSSample](https://github.com/Unity-Technologies/FPSSample). The [input adapter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/InputReader.cs) supplies move, aim and held state. The five files listed in the [input manifest](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/menu.lock.json) are unchanged. This exercises shared UI components, without shipping the games or their art.

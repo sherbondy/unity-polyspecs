@@ -1,0 +1,146 @@
+// Value-type InputBinding snapshots are distinct from the live action plan.
+// Only an override or setup call can change an action's bindings.
+function polyActionBindings(M,S,hooks){
+    const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    const lower=str=>String(str||'').toLowerCase();
+    const empty=()=>({$type:'InputSystem.InputBinding',$struct:true,path:null,action:null,name:null,groups:null,
+        processors:null,interactions:null,overridePath:null,overrideProcessors:null,overrideInteractions:null,
+        id:S.guids.value(),isComposite:false,isPartOfComposite:false});
+    // Script-created actions have no asset identifiers. Give each declaration
+    // a distinct ID within this replay, stable for the same creation order.
+    let generated=0;
+    function id(){
+        if(generated>=0xffffffff)throw S.exception('Too many input bindings');
+        return 'b90cc68b-56b4-485d-8a2b-'+(++generated).toString(16).padStart(12,'0');
+    }
+    function view(b){
+        const path=b.composite??b.path??null;
+        return {...empty(),id:S.guids.value(b.id),action:b.action||null,name:b.name||b.part||null,groups:b.groups||null,
+            path:own(b,'originalPath')?b.originalPath:path,overridePath:own(b,'originalPath')?path:null,
+            processors:own(b,'originalProcessors')?b.originalProcessors:b.processors??null,
+            overrideProcessors:own(b,'originalProcessors')?b.processors??'':null,
+            interactions:own(b,'originalInteractions')?b.originalInteractions:b.interaction??null,
+            overrideInteractions:own(b,'originalInteractions')?b.interaction??'':null,
+            isComposite:b.composite!==undefined,isPartOfComposite:b.part!==undefined};
+    }
+    function entries(x){
+        if(x.maps)return x.maps.flatMap(entries);
+        if(x.actions){
+            const rows=x.actions.flatMap(entries);
+            if(!x.order)return rows;
+            const byId=new Map(rows.map(row=>[row.binding.id,row]));
+            const ordered=[];
+            for(const key of x.order){
+                const row=byId.get(key);
+                if(row){ordered.push(row);byId.delete(key)}
+            }
+            return ordered.concat(Array.from(byId.values()));
+        }
+        return x.bindings.map((binding,index)=>({action:x,binding,index}));
+    }
+    function same(a,b){return b!=null&&lower(a).split(';').some(v=>v!==''&&lower(b).split(';').includes(v))}
+    function equals(a,b){
+        if(!a||!b||a.$type!==b.$type)return false;
+        const eq=(x,y)=>x==null||y==null?x===y:lower(x)===lower(y);
+        return eq(a.overridePath??a.path,b.overridePath??b.path)&&
+            eq(a.overrideProcessors??a.processors,b.overrideProcessors??b.processors)&&
+            eq(a.overrideInteractions??a.interactions,b.overrideInteractions??b.interactions)&&
+            eq(a.groups,b.groups)&&eq(a.action,b.action);
+    }
+    function matches(mask,b){
+        if(!mask)return true;
+        return ['name','action','groups','path'].every(k=>mask[k]==null||same(mask[k],b[k]))&&
+            (!mask.id||mask.id.id===S.guids.value().id||mask.id.id===b.id.id);
+    }
+    function accepts(action,b){
+        const map=action.map;
+        if(!action.mask&&!map?.mask&&!map?.asset?.mask)return true;
+        const item=view(b);
+        return matches(action.mask,item)&&matches(map?.mask,item)&&matches(map?.asset?.mask,item);
+    }
+    function mask(x,value){
+        if(value==null&&!x.mask)return;
+        const owner=x.map?.asset||x.map||x.asset||x;
+        const actions=x.maps?x.maps.flatMap(m=>m.actions):x.actions||[x];
+        hooks.notify(owner,7);
+        x.mask=value==null?null:M.copy(value);
+        for(const action of actions)hooks.change(action);
+        hooks.notify(owner,8);
+    }
+    function schemes(x){return (x.schemes||x.asset?.schemes||[]).map(s=>({
+        $type:'InputSystem.InputControlScheme',$struct:true,name:s.name,bindingGroup:s.bindingGroup,
+        requirements:s.requirements.map(r=>({$type:'InputSystem.InputControlScheme+DeviceRequirement',$struct:true,...r}))
+    }))}
+    function supports(path,device){
+        if(!path||!device)return false;
+        const layout=lower(device.layout);
+        const required=lower(path.match(/^<([^>]+)>/)?.[1]);
+        if(required!=='*'&&required!==layout&&!(required==='pointer'&&['mouse','touchscreen','pen'].includes(layout)))return false;
+        if(/\{RightHand\}/i.test(path)&&device.side!==2||/\{LeftHand\}/i.test(path)&&device.side!==1)return false;
+        return true;
+    }
+    function scheme(name,x,args){
+        if(name==='SupportsDevice')return +x.requirements.some(r=>supports(r.controlPath,args[0]));
+        if(name==='get_deviceRequirements')return x.requirements.map(M.copy);
+        if(name==='get_isAND')return +!x.isOR;
+        if(name==='get_isOR'||name==='get_isOptional')return +!!x[name.slice(4)];
+        if(name.startsWith('get_'))return x[name.slice(4)];
+        throw S.exception('Unknown control scheme operation '+name);
+    }
+    function human(path,options=0){
+        const match=/^<([^>]+)>(?:\{[^}]+\})?\/(.+)$/.exec(path||'');
+        if(!match)return [path||'',null,null];
+        const [,device,control]=match;
+        const info=hooks.sources.describe({deviceLayout:device,device:lower(device),name:lower(control).replace(/[{}]/g,'')});
+        const label=(!(options&1)&&info.short)||info.display;
+        return [label+((options&2)?' ['+device+']':''),device,control];
+    }
+    function display(b,options=0,interaction=null){
+        const source=view(b),original=!!(options&8);
+        if(!options&&source.overridePath===null&&source.overrideInteractions===null&&b.display!==undefined)return [b.display,b.layout||null,b.control||null];
+        const info=human(original?source.path:source.overridePath??source.path,options);
+        return title(info,[source.overrideInteractions??source.interactions,interaction].filter(Boolean).join(';'),options);
+    }
+    function title(info,spec,opts){
+        if(!spec||!info[0]||opts&4)return info;
+        const names=new Map([['hold','Hold'],['slowtap','Slow Tap'],['tap','Tap'],['press','Press'],['multitap','Multi Tap']]);
+        const words=[];
+        const re=/([a-z0-9]+)\s*(?:\([^()]*\))?\s*(?:[,;]|$)/ig;
+        let m;
+        while((m=re.exec(spec))){
+            const word=names.get(lower(m[1]));
+            if(word)words.push(word);
+        }
+        if(words.length)info[0]=words.join(' or ')+' '+info[0];
+        return info;
+    }
+    function call(name,x,args,target){
+        const [a,b,c,d,e,f]=args;
+        if(name==='.ctor'){
+            const value={...empty(),path:a,action:b,groups:c,processors:d,interactions:e,name:f};
+            if(target?.$ref)S.write(target,value);
+            return value;
+        }
+        if(name==='MaskByGroup'||name==='MaskByGroups')return {...empty(),groups:Array.isArray(a)?a.filter(Boolean).join(';'):a};
+        if(name==='Matches')return +matches(x,S.get(a));
+        if(name==='Equals')return +equals(x,S.get(a));
+        if(name==='op_Equality'||name==='op_Inequality')return +(equals(a,b)===(name==='op_Equality'));
+        if(name==='GetNameOfComposite')return x.isComposite?x.path?.split('(')[0]?.trim()||null:null;
+        if(name==='ToDisplayString'){
+            const options=args.length>=4?c:a;
+            const info=x.isComposite?['',null,null]:title(human(options&8?x.path:x.overridePath??x.path,options),
+                x.overrideInteractions??x.interactions,options);
+            if(args.length>=4){S.write(a,info[1]);S.write(b,info[2])}
+            return info[0];
+        }
+        if(name==='get_hasOverrides')return +(x.overridePath!=null||x.overrideProcessors!=null||x.overrideInteractions!=null);
+        if(name==='get_effectivePath')return x.overridePath??x.path;
+        if(name==='get_effectiveProcessors')return x.overrideProcessors??x.processors;
+        if(name==='get_effectiveInteractions')return x.overrideInteractions??x.interactions;
+        const key=name.slice(4);
+        if(name.startsWith('set_')){x[key]=key.startsWith('is')?!!a:a;return}
+        if(name.startsWith('get_'))return key.startsWith('is')?+!!x[key]:M.copy(x[key]);
+        throw S.exception('Unsupported input binding operation '+name);
+    }
+    return {view,empty,call,entries,matches,display,human,equals,id,accepts,mask,schemes,scheme,supports};
+}

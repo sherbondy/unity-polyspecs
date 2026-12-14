@@ -42,6 +42,12 @@ namespace PolySpecs.Editor
         internal bool UsesGraphicMeshes {get;private set;}
         internal bool UsesRaycasters {get;private set;}
         internal bool UsesTypography {get;private set;}
+        internal bool UsesProjectActions {get;private set;}
+        internal bool UsesBindingDetails {get;private set;}
+        internal bool UsesRebinding {get;private set;}
+        internal bool UsesGuid {get;private set;}
+        internal bool UsesActionSetup {get;private set;}
+        internal bool UsesKeyIndex {get;private set;}
         internal bool MeasuresText {get;private set;}
         internal bool MeasuresLayout {get;private set;}
         internal bool ResizesText {get;private set;}
@@ -328,6 +334,8 @@ namespace PolySpecs.Editor
                 else UsesBuffers=true;
             }
             if(t==typeof(UIVertex))UsesGraphicMeshes=true;
+            if(t==typeof(Guid))UsesGuid=true;
+            if(t==typeof(UnityEngine.InputSystem.InputBinding))UsesBindingDetails=true;
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
             if(NumericData(t))UsesNumerics=true;
             if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
@@ -528,6 +536,10 @@ namespace PolySpecs.Editor
                             string value="R.numerics.zero("+Quote(field.DeclaringType.Name)+","+(field.Name=="identity"?"true":"false")+")";
                             Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
                         }
+                        if(field.IsStatic&&field.DeclaringType==typeof(Guid)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
+                            UsesGuid=true;
+                            Push(op=="ldsflda"?"R.ref([R.guids.value()],0)":"R.guids.value()");break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(UIVertex)&&(op=="ldsfld"||op=="ldsflda")){
                             UsesGraphicMeshes=true;
                             var member=field.Name switch{
@@ -682,6 +694,23 @@ namespace PolySpecs.Editor
             if(type=="Animator"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            if(type=="InputSystem.Keyboard"&&name=="get_Item"||type=="InputSystem.Controls.KeyControl"&&name=="get_keyCode")UsesKeyIndex=true;
+            if(type=="InputSystem.InputActionMap"&&name==".ctor"||
+                type=="InputSystem.InputActionSetupExtensions"||
+                type.StartsWith("InputSystem.InputActionSetupExtensions+",StringComparison.Ordinal))
+                UsesActionSetup=true;
+            if(type=="InputSystem.InputSystem"&&name=="get_actions")UsesProjectActions=true;
+            if(type.StartsWith("InputSystem.InputActionRebindingExtensions",StringComparison.Ordinal)){
+                UsesRebinding=true;
+                // Remaps can select a hand even on keyboard-only assets.
+                if(name is "PerformInteractiveRebinding" or "ApplyBindingOverride" or "LoadBindingOverridesFromJson" or "Start")UsesHands=true;
+            }
+            if(UsesRebinding||UsesActionSetup||type=="InputSystem.InputBinding"||type.StartsWith("InputSystem.InputControlScheme",StringComparison.Ordinal)||
+                type.StartsWith("InputSystem.",StringComparison.Ordinal)&&
+                (name is "get_bindingMask" or "set_bindingMask" or "get_controlSchemes" or "FindControlScheme" or "FindControlSchemeIndex" or "IsUsableWithDevice")||
+                type.StartsWith("InputSystem.",StringComparison.Ordinal)&&
+                (name=="get_bindings"||name=="get_id"||name=="get_asset"||name=="get_actionMaps"||name=="get_actionReference"))
+                UsesBindingDetails=true;
             if(type=="Touch"||type=="Input"&&name.IndexOf("touch",StringComparison.OrdinalIgnoreCase)>=0||
                 type=="InputSystem.Touchscreen"||type=="InputSystem.Controls.TouchControl"||
                 type.StartsWith("InputSystem.EnhancedTouch.",StringComparison.Ordinal)){
@@ -797,12 +826,15 @@ namespace PolySpecs.Editor
             if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
                 (pars.Length!=2||pars[0].ParameterType!=typeof(Vector3[]).MakeByRefType()))
                 throw new NotSupportedException("Use the GetLinePoints overload with a Vector3 array.");
+            if(t==typeof(Guid)&&(name==".ctor"||name.StartsWith("Parse",StringComparison.Ordinal)||name=="TryParse")&&
+               (pars.Length==0||pars[0].ParameterType!=typeof(string)))
+                throw new NotSupportedException("Read a Guid from a string in D, N, B or P form.");
             if(type=="InputSystem.InputSystem"&&name=="GetDevice"&&(!m.IsGenericMethod||pars.Length!=0))
                 throw new NotSupportedException("Use InputSystem.GetDevice<TDevice>() without a usage filter.");
-            if(type=="InputSystem.InputActionSetupExtensions"&&(pars.Length<2||TypeKey(pars[0].ParameterType)!="InputSystem.InputAction"||pars[1].ParameterType!=typeof(string)))
-                throw new NotSupportedException("Use a string control path or composite on an InputAction.");
-            if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&(pars.Length!=1||pars[0].ParameterType!=typeof(string)))
+            if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&m.IsGenericMethod)
                 throw new NotSupportedException("Describe the interaction or processor by name.");
+            if(type=="InputSystem.InputActionSetupExtensions"&&name=="AddBinding"&&TypeKey(pars[0].ParameterType)!="InputSystem.InputAction")
+                throw new NotSupportedException("Add the binding to an action, so it has an unambiguous owner.");
             if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0)
                 throw new NotSupportedException("Use ReadValue<T>() without an unsafe buffer.");
             if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");

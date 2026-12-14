@@ -1,0 +1,70 @@
+.control-picker{
+    container-type:inline-size;
+    --pad:clamp(.8rem,3.5%,1.28rem);
+    border:1px solid var(--strong);
+    border-radius:.9rem;
+    background:var(--subtle);
+    overflow:hidden;
+    margin:1.2rem 0 1.6rem;
+    color:var(--body);
+    font:500 .86rem/1.4 var(--font)
+}
+.control-picker>header,.picker-path,.picker-options{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+.control-picker>header{justify-content:space-between;color:var(--text);padding:.86rem var(--pad)}
+.control-picker>header i{color:var(--mute);font-style:normal;margin:0 .38em}
+.picker-state{display:flex;align-items:center;gap:.42rem;font:500 .76rem var(--mono);color:var(--mint)}
+.picker-state:before{content:"";background:currentColor;height:.5rem;width:.5rem;border-radius:50%}
+.control-picker[data-waiting=true] .picker-state{color:var(--link)}
+.picker-signal{
+    display:grid;grid-template-columns:minmax(0,1fr) 27% minmax(0,1fr);
+    align-items:center;gap:.38rem;
+    background-color:#101526;
+    background-image:radial-gradient(circle at 50% 115%,#22476680,transparent 58%),radial-gradient(#98b4e338 .6px,transparent 1px);
+    background-size:100%,12px 12px;
+    padding:.99rem var(--pad);
+    min-height:8.4rem;
+    color:#c3ccd9
+}
+.picker-signal>div{display:grid;gap:.26rem}
+.picker-signal>div:last-child{text-align:right}
+.picker-signal strong{color:#f6f9ff;font:620 clamp(1.23rem,4.5cqw,1.8rem)/1.17 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.picker-signal strong[data-launches]{color:#90f5d8}
+.picker-signal svg{display:block;max-width:100%;width:100%;margin:auto;overflow:hidden}
+.picker-path{font:500 .78rem/1.5 var(--mono);padding:.72rem var(--pad);color:var(--dim);border-bottom:1px solid var(--bound)}
+.picker-path samp{color:var(--text);font:inherit;overflow-wrap:anywhere}
+.picker-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:var(--pad)}
+.control-picker button{
+    font:560 .84rem/1.25 var(--font);min-height:2.65rem;
+    border:1px solid var(--strong);border-radius:.52rem;
+    background:var(--lift);color:var(--text);padding:.58rem .78rem;
+    transition:background .13s,border-color .13s;
+    cursor:pointer
+}
+.picker-pad button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.48rem;padding:.87rem .2rem;font-size:.81rem}
+.picker-pad button[data-bound=true]{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 8%,var(--lift));color:var(--mint)}
+.picker-pad button kbd{display:grid;place-items:center;font:560 1rem var(--mono);height:30px;min-width:30px;padding:0 .4rem;background:none;border:1.5px solid;border-bottom-width:3px;border-radius:.42rem;color:inherit}
+.picker-pad button:first-child kbd{min-width:3.1rem;line-height:.7}
+.picker-options{margin:0 var(--pad)}
+.picker-options button:first-child{background:var(--yellow);color:#161718;border-color:var(--yellow)}
+.control-picker button:disabled{opacity:.52;cursor:default}
+.control-picker button:enabled:hover{border-color:var(--dim);background:var(--box)}
+.picker-options button:first-child:hover{background:#ffed72;border-color:#ffed72}
+.control-picker button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.control-picker output{display:block;padding:.88rem var(--pad) 1rem;min-height:3.1rem;color:var(--dim);font-size:.82rem}
+@container (width < 440px){
+    .picker-options,.picker-pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.52rem}
+    .picker-pad button{padding:.4rem .15rem;min-height:2.875rem;flex-direction:row;gap:.4rem}
+    .picker-pad button kbd{height:1.65rem;min-width:1.65rem;padding:0 .24rem}
+    .picker-pad button:first-child kbd{min-width:2rem}
+    .picker-pad button svg{width:1.58rem;height:1.58rem}
+    .picker-signal{grid-template-columns:minmax(0,1fr) 25% 25%;font-size:.72rem;min-height:6.4rem}
+    .picker-path{display:grid;gap:.18rem;font-size:.72rem}
+    .picker-options button{padding:.48rem .28rem}
+    .control-picker output{min-height:4rem}
+}
+@container (width < 300px){
+    .picker-signal{grid-template-columns:minmax(0,1fr) 3.2rem 3.75rem;padding-block:.63rem;min-height:5.5rem}
+    .picker-signal strong{font-size:1.1rem}
+    .control-picker>header{padding-block:.62rem}
+    .picker-options button{font-size:.78rem}
+}

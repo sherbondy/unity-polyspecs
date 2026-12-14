@@ -35,6 +35,7 @@ function polyActionDevices(M,S,settings){
         const next=Object.create(null);
         for(const name of ['buttonSouth','buttonNorth','buttonWest','buttonEast','rightShoulder','leftShoulder',
             'startButton','selectButton','leftStickButton','rightStickButton'])next[name.toLowerCase()]=+!!state[name];
+        next.leftstickpress=next.leftstickbutton;next.rightstickpress=next.rightstickbutton;
         for(const key of ['leftTrigger','rightTrigger'])next[key.toLowerCase()]=Number.isFinite(state[key])?clamp(state[key]):0;
         for(const key of ['leftStick','rightStick','dpad']){
             const a=state[key],x=a?.x??a?.[0]??0,y=a?.y??a?.[1]??0;
@@ -46,7 +47,7 @@ function polyActionDevices(M,S,settings){
     function setKeys(names){
         if(!names){keys=null;return}
         if(!Array.isArray(names)||names.length>256)throw Error('Expected an array of key names');
-        keys=new Set(names.map(k=>String(k).toLowerCase()));
+        keys=new Set(names.map(k=>String(k).toLowerCase().replace(/^digit([0-9])$/,'$1')));
     }
     let touches=null,gesture=Object.create(null),width=1280,height=width/(S.doc.aspect||1.5);
     function setController(side,state){
@@ -152,6 +153,7 @@ function polyActionDevices(M,S,settings){
             return +!!pose;
         }
         if(!slot?.Tracked)return 0;
+        if(slot.screenDirect&&/^(pinchvalue|pinchstrengthindex|pinchtouched|indexpressed)$/.test(k))return 0;
         switch(k){
             case 'aimflags':return 3|(slot.Held?4:0);
             case 'pointeractivatevalue':case 'pinchvalue':case 'aimactivatevalue':case 'trigger':
@@ -183,6 +185,11 @@ function polyActionDevices(M,S,settings){
             if(c.physical&&/^(grip|trigger)(button|pressed)?$/.test(k))return injected[c.side]?.[k]!==undefined;
             if(injected[c.side]?.[k]!==undefined)return true;
             return c.side?present(c.device,c.side,k):present(c.device,1,k)||present(c.device,2,k);
+        }
+        if(c.physical){
+            if(c.device==='gamepad')return !!pad;
+            if(c.device==='keyboard')return !!keys;
+            if(c.device==='mouse'||c.device==='pointer')return !!mouse;
         }
         if(headLayouts.has(c.device))return !!S.map[S.doc.camera];
         if(c.device==='eyegaze')return !!gaze;
@@ -231,7 +238,8 @@ function polyActionDevices(M,S,settings){
         }
         if(headLayouts.has(c.device))return head(k);
         if(c.device==='androidmouseinteraction')return mouse?.[k]??(k==='scroll'?v2():0);
-        if(c.device==='mouse'&&mouse){
+        if(c.physical&&!available(c))return 0;
+        if((c.device==='mouse'||c.device==='pointer'&&c.physical)&&mouse){
             if(k==='leftbutton'||k==='click'||k==='press')return mouse.click;
             if(k==='rightbutton')return mouse.secondaryclick;
             if(k==='middlebutton')return mouse.tertiaryclick;
@@ -240,8 +248,18 @@ function polyActionDevices(M,S,settings){
         if(c.device==='touchscreengestureinputcontroller')
             return gesture[k]??(/position\d?$|^(drag|twofingerdrag)delta$/.test(k)?v2():0);
         if(!conventional.has(c.device))return 0;
-        if(c.device==='gamepad'&&pad)return pad[k]??0;
-        if(c.device==='keyboard'&&keys)return k==='anykey'?+(keys.size>0):+keys.has(k);
+        if(c.device==='gamepad'&&pad){
+            const axis=/^(leftstick|rightstick|dpad)\/(left|right|up|down|x|y)$/.exec(k);
+            if(!axis)return pad[k]??pad[k+'button']??0;
+            const a=pad[axis[1]],p=axis[2];
+            if(p==='x'||p==='y')return a[p];
+            return Math.max(0,p==='left'?-a.x:p==='right'?a.x:p==='down'?-a.y:a.y);
+        }
+        if(c.device==='keyboard'&&keys){
+            if(k==='anykey')return +(keys.size>0);
+            if(k==='shift'||k==='ctrl'||k==='alt'||k==='meta')return +(keys.has(k)||keys.has('left'+k)||keys.has('right'+k));
+            return +keys.has(k);
+        }
         if(c.device==='*'){
             if(k==='submit')return +(S.input.held||pad?.buttonsouth||keys?.has('enter')||keys?.has('space')||false);
             if(k==='cancel')return +(pad?.buttoneast||keys?.has('escape')||S.panel?.absolute('escape')||false);
@@ -264,5 +282,81 @@ function polyActionDevices(M,S,settings){
         if(k==='a'||k==='leftarrow')return +(p.x<.28);
         return 0;
     }
-    return {raw,available,tick,suspend,hasGamepad:()=>!!pad,hasKeys:()=>!!keys,hasMouse:()=>!!mouse,setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    // The binding path identifies a layout. An InputControl path identifies
+    // the concrete device. Keep both, so stored overrides stay portable.
+    const labels=Object.create(null);
+    for(const key of ['leftArrow','rightArrow','upArrow','downArrow','leftShift','rightShift','leftCtrl','rightCtrl',
+        'leftAlt','rightAlt','leftMeta','rightMeta','anyKey','backspace','pageUp','pageDown',
+        'leftStick','rightStick','buttonNorth','buttonSouth','buttonEast','buttonWest','leftShoulder','rightShoulder',
+        'leftTrigger','rightTrigger','leftStickPress','rightStickPress','leftButton','rightButton','middleButton',
+        'pinchTouched','pinchValue','primaryButton','secondaryButton','triggerPressed','gripPressed','primary2DAxis',
+        'primaryTouch','trackingState','devicePosition','deviceRotation','isTracked'])
+        labels[key.toLowerCase()]=key;
+    const titles={dpad:'D-Pad',ctrl:'Control',leftctrl:'Left Control',rightctrl:'Right Control',
+        leftstickpress:'Left Stick Press',rightstickpress:'Right Stick Press'};
+    const compact={buttonsouth:'A',buttoneast:'B',buttonnorth:'Y',buttonwest:'X',leftstick:'LS',rightstick:'RS',
+        leftshoulder:'LB',rightshoulder:'RB',lefttrigger:'LT',righttrigger:'RT',leftstickpress:'LS',rightstickpress:'RS',
+        leftbutton:'LMB',rightbutton:'RMB',middlebutton:'MMB'};
+    const face=k=>labels[k]||k;
+    function describe(c){
+        if(c.layout)return {name:c.name,display:c.name,short:null,path:'/'+c.name,layout:c.layout};
+        const parts=c.name.split('/'),leaf=parts[parts.length-1];
+        const name=face(leaf);
+        let layout=null;
+        if(c.device==='keyboard')layout=leaf==='anykey'?'AnyKey':'Key';
+        else if(c.device==='gamepad'){
+            if(leaf==='dpad')layout='Dpad';
+            else if(leaf==='leftstick'||leaf==='rightstick')layout='Stick';
+            else if(leaf==='x'||leaf==='y')layout='Axis';
+            else layout='Button';
+        }
+        const display=parts.map(k=>Object.prototype.hasOwnProperty.call(titles,k)?titles[k]:
+            face(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,ch=>ch.toUpperCase())).join(' ');
+        const short=parts.length>1?display:Object.prototype.hasOwnProperty.call(compact,leaf)?compact[leaf]:null;
+        const side=c.side===1?'Left':c.side===2?'Right':'';
+        return {layout,name,display,short,path:'/'+c.deviceLayout+side+'/'+parts.map(face).join('/')};
+    }
+    function candidates(){
+        const result=[];
+        const add=(path,kind,value)=>{if(value>0)result.push({path,kind,value})};
+        if(keys)for(const key of keys){
+            if(!/^[a-z0-9]+$/i.test(key))continue;
+            const name=key.replace(/^digit([0-9])$/,'$1').replace(/(left|up|right|down)arrow$/,'$1Arrow')
+                .replace(/^(left|right)(shift|ctrl|alt|meta)$/,(_,a,b)=>a+b[0].toUpperCase()+b.slice(1));
+            add('<Keyboard>/'+name,'Button',1);
+        }
+        if(pad){
+            for(const key of ['buttonSouth','buttonNorth','buttonWest','buttonEast','rightShoulder','leftShoulder',
+                'startButton','selectButton','leftStickButton','rightStickButton','leftTrigger','rightTrigger'])
+                add('<Gamepad>/'+key.replace(/StickButton$/,'StickPress').replace(/^(start|select)Button$/,'$1'),'Button',pad[key.toLowerCase()]);
+            for(const key of ['leftStick','rightStick','dpad']){
+                const a=pad[key.toLowerCase()];
+                add('<Gamepad>/'+key,'Vector2',len(a));
+                if(key==='dpad')for(const [side,n] of [['left',-a.x],['right',a.x],['up',a.y],['down',-a.y]])
+                    add('<Gamepad>/dpad/'+side,'Button',n);
+            }
+        }
+        if(mouse){
+            add('<Mouse>/leftButton','Button',mouse.click);
+            add('<Mouse>/rightButton','Button',mouse.secondaryclick);
+            add('<Mouse>/middleButton','Button',mouse.tertiaryclick);
+        }
+        for(const side of [1,2]){
+            const suffix=side===1?'{LeftHand}':'{RightHand}';
+            // A PolyScreen ray survives the physical-to-panel projection.
+            // Its skeleton stays in stage space. Never turn a direct poke
+            // into a new pinch binding or require a wrist pose on a panel.
+            const slot=S.spatial?.slots[side];
+            if(slot?.Tracked&&!slot.screenDirect&&(slot.Mode===1||S.spatial.tracked(side)))
+                add('<HandInteraction>'+suffix+'/pinchTouched','Button',+!!slot.Held);
+            const d=injected[side];
+            if(d){
+                for(const key of ['triggerPressed','gripPressed','primaryButton','secondaryButton'])
+                    add('<XRController>'+suffix+'/'+key,'Button',+!!d[key.toLowerCase()]);
+                if(d.primary2daxis)add('<XRController>'+suffix+'/primary2DAxis','Vector2',len(d.primary2daxis));
+            }
+        }
+        return result;
+    }
+    return {raw,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad,hasKeys:()=>!!keys,hasMouse:()=>!!mouse,setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

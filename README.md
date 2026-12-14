@@ -19,6 +19,8 @@ Build small spatial games in the Unity Editor, then play them as native Snap SPE
 
 The development SPK is signed with a temporary key. Treat a successful report as a check of those exact bytes and their integrity. Use your own signing process for release, check the final artifact again and meet Snap's review requirements. Orbit Foundry and Lantern Trail have run on physical glasses. See the [device notes](Validation/device.md) for the hand-placement fix and remaining checks.
 
+[Try the control picker](https://polyspecs.dev/rebinding/) to change an action from Space to a hand pinch. The [standalone bindings](https://polyspecs.dev/bindings/) are grouped by namespace and link to the matching Unity reference pages.
+
 Try [Glasswing](Manual/Touch.md) for two-hand play. The sample maps direct index contact and far pinches onto an ordinary Unity touchscreen. The [API usage explorer](https://polyspecs.dev/usage/) shows the Unity calls found in 41 public sources and can inspect a local JSON report.
 
 ### Install in another project

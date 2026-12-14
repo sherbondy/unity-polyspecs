@@ -63,6 +63,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.buffers)S.buffers=polyBuffers(M,S);
     if(doc.tables)S.tables=polyNativeTables(M,S);
     if(doc.graphicMeshes)S.graphicMeshes=polyGraphicMeshes(M,S);
+    if(doc.guids)S.guids=polyGuids(S);
     if(doc.typography)S.typography=polyTypography(M,S);
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
     if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
@@ -189,6 +190,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
         if(type==='UIVertex')return S.graphicMeshes.blank();
+        if(type==='System.Guid')return S.guids.value();
+        if(type==='InputSystem.InputBinding')return S.actions.bindings.empty();
         if(type==='UI.Navigation')return {$type:type,$struct:true,mode:0,wrapAround:false,
             selectOnLeft:null,selectOnUp:null,selectOnRight:null,selectOnDown:null};
         if(type==='EventSystems.RaycastResult')return {$type:type,$struct:true,gameObject:null,module:null,
@@ -366,6 +369,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(item.$dead||item.$dying)return;
         if(seconds>0){delay(null,()=>freeAsset(item),seconds);return}
         item.$dying=true;
+        if(item.$type==='InputSystem.InputActionAsset'&&S.actions)S.actions.dispose(item);
         invoke(item,'OnDisable');invoke(item,'OnDestroy');item.$dead=true;
     }
     Object.assign(S,{createAsset,copyAsset:item=>createAsset(item.$type,item),freeAsset});
@@ -731,6 +735,7 @@ function polyScene(doc,program,adapter={},native=null) {
             else Object.assign(script,decode(script.$record.fields,remap));
             invoke(script,'$after');
         });
+        if(n.player&&S.actions?.players)S.actions.players.hydrate(n,remap);
         if(n.cameraRig)S.cinema.hydrate(n,remap);
         if(n.fx&&!n.fx.graph)S.particles.contacts?.hydrate(n,remap);
         if(n.constraints)S.constraints.hydrate(n,remap);
@@ -930,13 +935,13 @@ function polyScene(doc,program,adapter={},native=null) {
     // Messages are resolved against compiler-emitted indices. Disabled
     // behaviours still receive messages on active GameObjects. Snapshot the
     // receivers because a callback can destroy itself or its entire subtree.
-    function send(n,route,name,arg,required){
+    function send(n,route,name,arg,required,channel='$send'){
         let found=false;
         function visit(node){
             if(!node||node.dead)return;
             if(active(node))for(const s of node.scripts.slice()){
                 if(s.$dead||node.dead)continue;
-                const table=hooks[s.$type]?.$send;
+                const table=hooks[s.$type]?.[channel];
                 if(!table||!own(table,name))continue;
                 const [id,count]=table[name];
                 found=true;run(id,count?[s,arg]:[s]);

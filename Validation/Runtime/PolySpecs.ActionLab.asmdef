@@ -1,0 +1,14 @@
+{
+  "name": "PolySpecs.ActionLab",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "versionDefines": [
+    {
+      "name": "Unity",
+      "expression": "2022.3",
+      "define": "UNITY_INPUT_SYSTEM_PROJECT_WIDE_ACTIONS"
+    }
+  ]
+}

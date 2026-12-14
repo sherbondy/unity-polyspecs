@@ -568,11 +568,14 @@ function polyBindings(M,S) {
         if(type==='ScriptableObject'&&name==='CreateInstance'){
             const aliases=doc.types.$assetNames;
             const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
+            if(key==='InputSystem.InputActionAsset')return S.actions.setup.asset();
             return S.createAsset(key);
         }
         if((type==='GameObject'||type==='Component')&&(name==='SendMessage'||name==='SendMessageUpwards'||name==='BroadcastMessage'))
             return S.send(n,name,a,second?null:b,(second?b:c)!==1);
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
+        if(type==='System.Guid')return S.guids.call(name,target,args);
+        if(name==='ToString'&&x?.$type==='System.Guid')return S.guids.format(x,a);
         if(name==='ToString'&&/^(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
         if(type==='Assertions.Assert'){
@@ -861,7 +864,7 @@ function polyBindings(M,S) {
             type==='UI.InputField'||type==='TMPro.TMP_InputField'||type==='UI.Dropdown'||type==='TMPro.TMP_Dropdown'||type==='UI.Image'||type==='UI.RawImage'||type==='UI.ColorBlock'||type==='UI.SpriteState'||type==='UI.AnimationTriggers'||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
-            return S.actions.call(type,name,x,args,generic);
+            return S.actions.call(type,name,x,args,generic,target);
         if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);
         if(type==='XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1'){

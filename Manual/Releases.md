@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.19.0 · Controls and rebinding
+
+**When upgrading**, update all three packages together. Check any existing `OnMove` or `OnJump` methods on PlayerInput objects. If you also subscribe to an action directly, the same press could reach two handlers.
+
+- [Try the control picker](Rebinding.md#try-the-picker). Rebind a button, test the new control, save, restore and cancel. The guide includes the C# script used by the example.
+- [Use project-wide actions](Input.md), set up selected runtime maps, inspect control schemes, filter bindings and save overrides. A right-hand pinch binding keeps its side even when a generic gamepad click would also have matched.
+- [Route PlayerInput notifications](Rebinding.md#route-playerinput-notifications) with Send Messages, Broadcast Messages, Unity Events or C# events. See [120 comparisons](https://polyspecs.dev/reports/routes.json) from the single-user test.
+- [Check six unmodified components](Projects.md#change-a-control-during-play) from Unity’s Input System and 2D Tech Demos. The [source survey](Usage.md) now lists 2,130 of 3,536 API names and 50,775 of 57,125 uses. A source match does not establish runtime compatibility.
+
 ## 0.18.0 · Interactive menus
 
 **When upgrading**, rebuild all three packages together. Check custom graphics previously omitted from the standalone output, buttons with overridden submit handlers and labels that can wrap after an update.

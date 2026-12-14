@@ -1,40 +1,40 @@
 {
   "unity": "6000.2.6f2",
   "runner": "Lens Studio Preview and Simulator",
-  "scriptSha256": "02b7ef2bf1874c33149aee7977e460b7b86d1d31f48413adf2977c57d61c9a5c",
-  "packageSha256": "8555530cb3d8071cd1e19a7dd3b364fd4e963b465fbfab02c07359264e6bb733",
+  "scriptSha256": "c767b545bca41be754ef2b0d321c53debe4f5a34a10f631927e1bcce41e1febe",
+  "packageSha256": "8a5b9d1e6c07ea8d309e722bd1a0cbbaa2efc62f4b5571380f7aefe7e7cab119",
   "cycles": 6,
   "successfulSwipes": 12,
   "runs": [
     {
       "cycle": 1,
       "backend": "portable",
-      "holdFrames": 21,
-      "refractionFrames": 24
+      "holdFrames": 26,
+      "refractionFrames": 54
     },
     {
       "cycle": 1,
       "backend": "NDK",
-      "holdFrames": 39,
+      "holdFrames": 40,
       "refractionFrames": 99
     },
     {
       "cycle": 2,
       "backend": "portable",
-      "holdFrames": 9,
-      "refractionFrames": 12
+      "holdFrames": 18,
+      "refractionFrames": 18
     },
     {
       "cycle": 2,
       "backend": "NDK",
-      "holdFrames": 39,
+      "holdFrames": 40,
       "refractionFrames": 99
     },
     {
       "cycle": 3,
       "backend": "portable",
-      "holdFrames": 17,
-      "refractionFrames": 45
+      "holdFrames": 23,
+      "refractionFrames": 33
     },
     {
       "cycle": 3,
@@ -44,39 +44,39 @@
     },
     {
       "cycle": 4,
-      "backend": "portable",
-      "holdFrames": 19,
-      "refractionFrames": 27
-    },
-    {
-      "cycle": 4,
-      "backend": "NDK",
-      "holdFrames": 39,
-      "refractionFrames": 99
-    },
-    {
-      "cycle": 5,
       "backend": "portable",
       "holdFrames": 22,
-      "refractionFrames": 27
+      "refractionFrames": 36
+    },
+    {
+      "cycle": 4,
+      "backend": "NDK",
+      "holdFrames": 40,
+      "refractionFrames": 99
+    },
+    {
+      "cycle": 5,
+      "backend": "portable",
+      "holdFrames": 21,
+      "refractionFrames": 36
     },
     {
       "cycle": 5,
       "backend": "NDK",
       "holdFrames": 39,
-      "refractionFrames": 99
+      "refractionFrames": 96
     },
     {
       "cycle": 6,
       "backend": "portable",
-      "holdFrames": 17,
-      "refractionFrames": 27
+      "holdFrames": 21,
+      "refractionFrames": 39
     },
     {
       "cycle": 6,
       "backend": "NDK",
       "holdFrames": 39,
-      "refractionFrames": 99
+      "refractionFrames": 96
     }
   ]
 }

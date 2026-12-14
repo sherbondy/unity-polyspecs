@@ -1,0 +1,26 @@
+{
+  "label": "routes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.routes",
+  "packageSha256": "746df7c470555a72d7c88e8f9097b72b5e52432c5723a79d4bdd956bfc697bf8",
+  "scriptSha256": "7472a4f46b70b417e8337a3c2f5d7bc13569fa15d59a0df472f76716c203b5fa",
+  "packageBytes": 381233,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 8,
+  "methods": 10,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 0 meshes | 10 methods | NDK",
+    "PlayerInput 4 notification modes and 120 comparisons PASS",
+    "60 frames | 9 objects"
+  ]
+}

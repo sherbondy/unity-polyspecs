@@ -1,0 +1,27 @@
+{
+  "label": "actions",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.lab.actions",
+  "packageSha256": "b1222801adfd72ad6704908a4cd5ba578d7a7c881ebc5eb169f2f52719322e62",
+  "scriptSha256": "c4fa3f6cf974586929e4d2f46be48b98b2f577f8f12b2c2b741d778d198525da",
+  "packageBytes": 869127,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 14,
+  "textures": 3,
+  "nativeBytes": 21792,
+  "objects": 15,
+  "scripts": 7,
+  "methods": 46,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 15 objects | 1 meshes | 46 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 15 objects",
+    "Project actions and rebind | 6 components | 5 presses | 5 releases | right pinch PASS"
+  ]
+}

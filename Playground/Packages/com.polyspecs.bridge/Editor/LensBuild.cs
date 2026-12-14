@@ -665,6 +665,11 @@ namespace PolySpecs.Editor
             if(live||scene?.data["clip"]!=null)js.AppendLine(Source("clipping.js"));
             if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("textInput.js")).AppendLine(Source("keyboard.js"));
+            if(scene?.data["guids"]!=null)js.AppendLine(Source("guids.js"));
+            if(scene?.data["bindingDetails"]!=null)js.AppendLine(Source("actionBindings.js"));
+            if(scene?.data["rebind"]!=null)js.AppendLine(Source("rebinding.js"));
+            if(scene?.data["players"]!=null)js.AppendLine(Source("players.js"));
+            if(scene?.data["setupActions"]!=null)js.AppendLine(Source("actionSetup.js"));
             if(scene?.data["input"]!=null)js.AppendLine(Source("touches.js")).AppendLine(Source("touchActions.js")).AppendLine(Source("actionPipeline.js")).AppendLine(Source("actionDevices.js")).AppendLine(Source("actionPhases.js")).AppendLine(Source("input.js"));
             if(options.mode==BuildMode.Standalone&&options.bluetoothGamepad)js.AppendLine(Source("bluetooth.js"));
             bool tracking=live||scene?.data["xr"]!=null;

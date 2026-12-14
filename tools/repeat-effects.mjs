@@ -28,7 +28,9 @@ for(let cycle=1;cycle<=+cycles;cycle++){
             assert.equal(result.previewName,previewName);
             assert.equal(result.status,'success');
             assert(result.untilTextSeen&&!result.truncated&&!result.errorsCapped&&!result.printsCapped);
-            assert(!result.errors.some(line=>!line.startsWith('W ')));
+            const errors=result.errors.filter(line=>!line.startsWith('W '));
+            if(errors.length)throw Error('Cycle '+cycle+' '+previewName+' reported '+errors.length+
+                ' errors. First message '+errors[0].replace(/\/Users\/\S+/g,'<local path>').slice(0,320));
             assert.equal(result.deviceAppsSeen?.length||0,0);
             const lines=result.prints.map(x=>x.split('[PolySpecs] ')[1]).filter(Boolean);
             const backend=previewName==='Simulator'?'NDK':'portable';

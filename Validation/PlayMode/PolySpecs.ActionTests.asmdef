@@ -1,0 +1,13 @@
+{
+  "name": "PolySpecs.ActionTests",
+  "references": [
+    "PolySpecs.ActionLab",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
+    "UnityEngine.UI"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

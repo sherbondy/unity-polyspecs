@@ -197,6 +197,8 @@ export function validation(){
     const results=[
         ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
         ['<a href="/compute/">Unity Collections</a>','184 values','<a href="/reports/buffers.json">Array slices, live aliases, references, generated geometry and line readback</a>.'],
+        ['<a href="/rebinding/">Action settings</a>','45 checks, 28 labels','<a href="/reports/remap.json">Unity overrides</a>, <a href="/reports/kit-picker.json">installed picker</a> and <a href="/reports/routes.json">120 PlayerInput comparisons</a>'],
+        ['<a href="/projects/#change-a-control-during-play">Change a control</a>','Six original files','<a href="/reports/actions.json">Project-wide actions, animation, palette changes, rebinding UI and hand input</a>'],
         ['<a href="/projects/#test-a-menu-with-two-hands">Menu selections</a>','Five original files','<a href="/reports/menu.json">Menu, submit, ray and poke</a> in a private test scene with the original button and custom frame.'],
         ['<a href="/ui/#read-a-screen-pointer">uGUI and physics hits</a>','10 queries','<a href="/reports/deck.json">Camera, mask and collider checks</a> with five mesh stream tests.'],
         ['<a href="/text-input/#size-a-runtime-label">Legacy Text</a>','1,296 labels','<a href="/reports/typepanel.json">Unity metric comparisons</a> in Lens Studio. The offline sweep checked 48,640 rectangle widths.'],

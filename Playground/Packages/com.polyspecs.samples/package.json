@@ -1,10 +1,10 @@
 {
   "name":"com.polyspecs.samples",
-  "version":"0.18.0",
+  "version":"0.19.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.samples"},
   "displayName":"PolySpecs Arcade",
   "description":"Playable example games, scenes and conformance fixtures.",
   "unity":"6000.2",
-  "dependencies":{"com.polyspecs.bridge":"0.18.0","com.polyspecs.xr":"0.18.0"}
+  "dependencies":{"com.polyspecs.bridge":"0.19.0","com.polyspecs.xr":"0.19.0"}
 }

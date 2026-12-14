@@ -1,0 +1,27 @@
+{
+  "label": "remap",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.remap",
+  "packageSha256": "51ef8ddab7b764a0c88e85c4d1cebad96521e59186b10d9d4cd9ad818ea7c2ae",
+  "scriptSha256": "ae91107b164d33744fb39c9530c8d057d5c49bd5d256ce8875de8f6d7830c455",
+  "packageBytes": 475769,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 15,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "45 binding checks, 28 labels and 4 operations PASS",
+    "60 frames | 2 objects"
+  ]
+}

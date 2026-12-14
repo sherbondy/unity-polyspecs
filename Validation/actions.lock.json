@@ -1,0 +1,12 @@
+{
+  "Unity-Technologies/2d-techdemos": {
+    "Assets/Tilemap/Brick/Scripts/Brick.cs": "30acdaf709db585ba6ff0fc1a9c26928e03210475939d06f521087d5109034b7",
+    "Assets/Tilemap/IsometricZAsY/Scripts/IsometricCharacterRenderer.cs": "99547fce1d03a32bc727a917686a4d5a412511f315375a99fb8d10196a3cc82b",
+    "Assets/Tilemap/IsometricZAsY/Scripts/IsometricPlayerMovementController.cs": "6b63a57143dd7309b9c10059873d92389badeefbdb89b2f0c4644f20e2a4c3fb",
+    "Assets/Tilemap/PaletteSwap/Scripts/TilePaletteSwap.cs": "f4213ce6a21b613041bc5d90aa60726ce4b01d02b31e970485f2f15fa2a006e9"
+  },
+  "com.unity.inputsystem@1.14.2": {
+    "Samples~/ProjectWideActions/ProjectWideActionsExample.cs": "4743c3817650ff56aba8f02224a72b2bdb57982e5f334a5e671218df6bf53327",
+    "Samples~/RebindingUI/RebindActionUI.cs": "cce3e789c6a44b25687b292c45eb66651baca3fbd1c06ed9c23b5df48537421e"
+  }
+}

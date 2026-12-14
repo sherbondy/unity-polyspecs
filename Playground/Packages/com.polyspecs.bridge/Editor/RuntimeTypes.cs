@@ -69,6 +69,10 @@ namespace PolySpecs.Editor
 
         void FactoryType(Type t,bool asset=false)
         {
+            if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
+                UsesInput=UsesActionSetup=UsesBindingDetails=true;
+                return;
+            }
             var key=TypeKey(t);
             if(types["$factory"]==null)types["$factory"]=new JObject();
             var table=(JObject)types["$factory"];

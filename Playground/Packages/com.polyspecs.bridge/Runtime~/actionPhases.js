@@ -1,7 +1,7 @@
 // Phase transitions are separate from physical press/release edges. For
 // example, a held thumbstick outside an XRI sector may stay pressed while
 // the associated action is waiting. Keep a single unscaled clock for both.
-function polyActionPhases(M,S,settings,pipeline,frame,clock){
+function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
     const {zero}=pipeline;
     const event=['','','started','performed','canceled'];
     function equal(a,b){
@@ -15,8 +15,15 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock){
         if(a.phase===3&&phase!==3)a.completedFrame=frame();
         a.phase=phase;
         const time=clock(),startTime=a.start??time;
-        if(a[event[phase]])S.broadcast(a[event[phase]],[{action:a,control:a.activeControl,phase,
-            value:a.value,duration:time-startTime,startTime,time}]);
+        if(notify)notify(a,phase+2);
+        if(a[event[phase]]||a.map?.actionTriggered||a.map?.asset?.players?.size){
+            const context={$type:'InputSystem.InputAction+CallbackContext',action:a,control:a.activeControl,phase,
+                interaction:a.handler?.spec||a.driving?.interactions?.[0]||null,
+                value:a.value,duration:time-startTime,startTime,time};
+            if(a[event[phase]])S.broadcast(a[event[phase]],[context]);
+            if(a.map?.actionTriggered)S.broadcast(a.map.actionTriggered,[context]);
+            if(players)players.dispatch(a,context);
+        }
         return a.enabled;
     }
     function reset(a){
@@ -30,7 +37,7 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock){
         reset(a);
     }
     function cancel(a){
-        a.pressed=false;a.driving=null;a.raw=undefined;a.handler=null;a.pending=null;a.plan=null;
+        a.pressed=a.latched=a.blocked=false;a.initial=null;a.driving=null;a.raw=undefined;a.handler=null;a.pending=null;a.plan=null;
         end(a);
     }
     function begin(a,start=clock()){

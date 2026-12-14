@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.mainmenu",
-  "packageSha256": "46758aa920af1ad60f3dc9e8d816efebdd581dad1b5dae5f4790ba2c11de9a6c",
-  "scriptSha256": "35d8b873f17226dde092fd61752f06f0c4c7d0c5df8716ddac6733c0abc4d99f",
-  "packageBytes": 13674242,
+  "packageSha256": "5fe5353a95923e7588bd70d372580e0c45ff289539357add4cecd56c1ec8a28f",
+  "scriptSha256": "6e65877937a80ebbe52ee6d59a8baaa1a1eb4fc4c277aee726ac081a5cf7431a",
+  "packageBytes": 13684771,
   "signatureVerified": true,
   "meshCount": 821,
   "triangles": 7711,
@@ -67,7 +67,7 @@
   "checkpoints": [
     "MainMenu ready | 2509 objects | 3 meshes | 321 methods | NDK | 6 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 632 objects",
+    "60 frames | 218 objects",
     "Menu, house, doorway, farm walk, 436 lights, camera follow PASS",
     "Fence, till, seed and water PASS",
     "Harvested 2 items through dual-hand input PASS"

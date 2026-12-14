@@ -10,7 +10,7 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Install:'/install/',Author:'/author/',Objects:'/objects/',Compute:'/compute/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Panels:'/2d/',Projects:'/projects/',Rig:'/rigs/',Input:'/input/',Touch:'/touch/',Usage:'/usage/',
+    Start:'/start/',Arcade:'/arcade/',Install:'/install/',Author:'/author/',Objects:'/objects/',Compute:'/compute/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Panels:'/2d/',Projects:'/projects/',Rig:'/rigs/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
     Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };

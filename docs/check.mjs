@@ -81,6 +81,7 @@ const panel=get('/2d/index.html');
 assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
 assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
 assert(get('/input/index.html').includes('data-ray-lab'));
+assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
 const gallery=get('/ui/index.html');
 assert(gallery.includes('data-hit-lab')&&gallery.includes('data-hit-physics'));
@@ -246,6 +247,8 @@ for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
 // Match the plotted positions to the signed export and check all channels,
 // including Z and the two curves that can overlap in the projected replay.
 for(const [key,marker] of [
+    ['remap','45 binding checks, 28 labels and 4 operations'],['routes','4 notification modes and 120 comparisons'],
+    ['actions','5 presses | 5 releases | right pinch'],['kit-picker','save, restore, cancel and disable'],
     ['kit-pick','ScreenPick and Signal examples, triangle and two queries'],
     ['deck','Indexed gradient, five stream checks and ten UI and physics queries'],
     ['typepanel','Wayfinding layout, font and shadow checks with 1296 Unity labels'],
@@ -260,6 +263,14 @@ for(const [key,marker] of [
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&!report.diagnostics.length,key);
     assert(report.checkpoints.some(line=>line.includes(marker)&&line.endsWith(' PASS')),key);
     assert(report.checkpoints.some(line=>line.startsWith('60 frames |')),key);
+}
+const rebind=json('/reports/rebinding.json'),actions=json('/reports/actions.json');
+assert.equal(rebind.packageSha256,actions.packageSha256);
+assert.equal(rebind.scriptSha256,actions.scriptSha256);
+assert.equal(rebind.schedules.length,4);
+for(const row of rebind.schedules){
+    assert.equal(row.observations,17);assert.equal(row.fields,10);
+    assert(row.saveMatched&&row.presses===3&&row.releases===3);
 }
 const pathRecording=json('/reports/path-motion.json');
 const pathProof=json('/reports/path.json');
