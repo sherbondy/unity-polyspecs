@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {once} from 'node:events';
-import {randomBytes} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import WebSocket from 'ws';
 import source from '../tools/relay.cjs';
 import bundle from '../Playground/Packages/com.polyspecs.bridge/Tools~/relay.cjs';
@@ -21,7 +21,14 @@ test('Per-connection keys, two directions, UTF-8, ordering and frame authenticat
     const key1=key(),{a,b}=pair(key1);
     const packet='Hello こんにちは 🪐'.repeat(3000);
     const x=a.encrypt(packet),y=b.encrypt(packet);
-    assert.notEqual(x,y);assert.ok(!x.includes('Hello'));
+    assert.notEqual(x,y);
+    // A five-letter substring can occur by chance in a long base64 frame.
+    // Inspect decoded payloads, independent of the transport encoding.
+    for(const frame of [x,y]){
+        const sealed=Buffer.from(frame,'base64');
+        assert.equal(sealed.length,Buffer.byteLength(packet)+16);
+        assert.equal(sealed.includes(Buffer.from('Hello こんにちは 🪐')),false);
+    }
     assert.equal(a.decrypt(y),packet);assert.equal(b.decrypt(x),packet);
     assert.throws(()=>b.decrypt(x));
     assert.throws(()=>pair(key1).b.decrypt(x));
@@ -29,6 +36,16 @@ test('Per-connection keys, two directions, UTF-8, ordering and frame authenticat
     const bytes=io.decode(p.a.encrypt(packet));bytes[17]^=1;
     assert.throws(()=>p.b.decrypt(io.encode(bytes)));
     assert.throws(()=>p.a.accept(p.b.hello));
+});
+test('A fixed test handshake produces the same directional frame bytes on the host and UPM Lens',()=>{
+    // Only this test uses fixed inputs. Keep pair() above on fresh random bytes.
+    const testIO=fill=>({...io,random:n=>new Uint8Array(n).fill(fill)});
+    const a=local.channel('01'.repeat(32),false,testIO(2));
+    const b=lens.channel('01'.repeat(32),true,testIO(3));
+    a.accept(b.hello);b.accept(a.hello);
+    const digest=peer=>createHash('sha256').update(io.decode(peer.encrypt('Hello こんにちは 🪐'.repeat(3000)))).digest('hex');
+    assert.equal(digest(a),'4ff3a480c7f43f5f331675d23f13b1dd03945701e13a955f5c8a23ec65f2e67e');
+    assert.equal(digest(b),'b6e98204c82c4bf7e0a9c4ddf2eb993d135176caf8bb409b1e5e7969c897ee42');
 });
 for(const impl of [source,bundle]){
     const suite=impl===source?'source':'UPM';
