@@ -8,6 +8,7 @@
         "com.unity.nuget.newtonsoft-json": "3.2.1",
         "com.unity.inputsystem": "1.11.2",
         "com.unity.ugui": "2.0.0",
+        "com.unity.modules.ai": "1.0.0",
         "com.unity.modules.physics": "1.0.0",
         "com.unity.modules.tilemap": "1.0.0",
         "com.unity.modules.physics2d": "1.0.0",
@@ -21,8 +22,8 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.polyspecs.bridge": "0.21.0",
-        "com.polyspecs.xr": "0.21.0"
+        "com.polyspecs.bridge": "0.22.0",
+        "com.polyspecs.xr": "0.22.0"
       }
     },
     "com.polyspecs.xr": {
@@ -30,7 +31,7 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.polyspecs.bridge": "0.21.0",
+        "com.polyspecs.bridge": "0.22.0",
         "com.unity.xr.interaction.toolkit": "3.7.0",
         "com.unity.xr.hands": "1.10.0",
         "com.unity.xr.management": "4.5.1",

@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
                 throw new InvalidDataException("SPK signing key, signature or digest mismatch. Use the original Lens Studio output.");
             return result.Result;
         }
-        public static void Verify(string file,BuildOptions options,BuildReport report)
+        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null)
         {
             using var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
             report.packageBytes=input.Length;
@@ -83,15 +83,19 @@ namespace PolySpecs.Editor
             if(!inner.Entries.Any(e=>e.FullName=="pkg.lns"&&e.Length>0))
                 throw new InvalidDataException("Missing Lens payload.");
             var native=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecs.so");
-            if((native!=null)!=options.native||inner.Entries.Count!=(options.native?2:1))
-                throw new InvalidDataException("Unexpected native module layout. Check the Include native module setting.");
-            if(native!=null)
+            var nav=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsnav.so");
+            var count=(options.native?2:1)+(nav!=null?1:0);
+            if((native!=null)!=options.native||inner.Entries.Count!=count||nav!=null&&!options.native||
+                needsNavigation.HasValue&&needsNavigation.Value!=(nav!=null))
+                throw new InvalidDataException("Unexpected native module layout. Check the native and runtime navigation settings.");
+            foreach(var module in new[]{native,nav})
             {
-                var bytes=Read(inner,native.FullName,(int)BuildOptions.MaximumBytes);
+                if(module==null)continue;
+                var bytes=Read(inner,module.FullName,(int)BuildOptions.MaximumBytes);
                 if(bytes.Length<64||bytes[0]!=127||bytes[1]!=69||bytes[2]!=76||bytes[3]!=70||
                    bytes[4]!=2||bytes[5]!=1||bytes[16]!=3||bytes[18]!=183||bytes[19]!=0)
                     throw new InvalidDataException("Expected an ARM64 ELF shared library in the device payload.");
-                report.nativeBytes=bytes.Length;
+                report.nativeBytes+=bytes.Length;
             }
             input.Position=0;
             using var sha=SHA256.Create();

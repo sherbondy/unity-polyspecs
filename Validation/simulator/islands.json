@@ -1,0 +1,27 @@
+{
+  "label": "islands",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.islands",
+  "packageSha256": "8988f5563ee3110dc42dc837deb33b17e3f06d53eaf1ca8bc184e602bb1e4f44",
+  "scriptSha256": "6fab990bbbc5e8c622a2c2a64a44ddc87b449098c8699230ba43dfbc38d2f146",
+  "packageBytes": 521780,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 9,
+  "scripts": 5,
+  "methods": 44,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 0 meshes | 44 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 9 objects",
+    "Islands | click, custom link, Timeline, roaming and surface reactivation PASS"
+  ]
+}

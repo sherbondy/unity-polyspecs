@@ -51,6 +51,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.GlowbrookChecks.FindLightsAndReturnHome",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.GraphicChecks.GraphicRendererAndCanvasGroupOpacity",
       "result": "Passed"
     },

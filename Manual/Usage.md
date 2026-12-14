@@ -21,7 +21,7 @@ The public [survey](/reports/usage.json) contains 4,222 C# files in 41 pinned so
 | Listed | The declaring type and method name appear in the [standalone binding list](/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-In the 0.21.0 inventory, **2,378 of 3,536** distinct names have a standalone entry. Those names account for **52,849 of 57,125** recorded uses. For example, choose [UnityEngine.Playables](/usage/?namespace=UnityEngine.Playables#explore-member-names). All 59 surveyed names have entries. To see which operations ran together, compare the [sequence tests](Projects.md#test-a-sequence) and [known limits](Playables.md#limits-to-plan-for).
+In the 0.22.0 inventory, **2,461 of 3,536** distinct names have a standalone entry. Those names account for **53,306 of 57,125** recorded uses. Choose [UnityEngine.AI](/usage/?namespace=UnityEngine.AI#explore-member-names). All 83 surveyed names in this namespace have entries. Compare the [navigation experiments](Navigation.md#check-the-results) with the [known limits](Navigation.md#limits-and-diagnostics) before deciding which scenes to try.
 
 ## Scan a local project
 

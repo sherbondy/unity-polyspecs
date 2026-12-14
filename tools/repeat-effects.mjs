@@ -48,7 +48,8 @@ for(let cycle=1;cycle<=+cycles;cycle++){
             const matches=lines.map(x=>/^Hold (\d+) and refraction (\d+) effect frames PASS$/.exec(x)).filter(Boolean);
             assert.equal(matches.length,1);
             assert.deepEqual([...new Set(progress.map(p=>p[0]))],[0,1,2,3,4,5,6,7]);
-            assert(progress.every((p,i)=>!i||p[1]>progress[i-1][1]&&p[2]>=progress[i-1][2]));
+            assert(progress.every((p,i)=>!i||p[1]>progress[i-1][1]&&p[2]>=progress[i-1][2]),
+                'Non-monotonic board progress in cycle '+cycle+' '+previewName+' '+JSON.stringify(progress));
             assert(lines.some(x=>/^Level select, 85 cells, ray swipe, move spent, peak \d+ blocks PASS$/.test(x)));
             const holdFrames=Number(matches[0][1]),refractionFrames=Number(matches[0][2]);
             assert(holdFrames>0&&refractionFrames>0);

@@ -18,6 +18,8 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    Glowbrook:'Guide a frog across three baked islands. The game registers one floor and two wide navigation links. Only one link accepts new crossings at a time.',
+    GlowStop:'The bridge between one world-space uGUI Button and a location on the pond. Its index selects the matching landing and hover preview.',
     PocketRail:'Steer a train between two authored clips with a shared normalized time. A Unity UI press changes the blend, so the train keeps moving forward as it switches lines.',
     SkyDial:'Match three pairs of signals. Each custom UI Toolkit dial captures one pointer and paints in local coordinates. The progress bar reads the shared score.',
     Dial:'SkyDial.Dial is a VisualElement subclass with its own capture owner, target, needle and Painter2D drawing callback.',

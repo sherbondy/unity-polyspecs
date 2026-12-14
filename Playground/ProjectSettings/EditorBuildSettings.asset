@@ -44,6 +44,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Pocket Rail/Pocket Rail.unity
     guid: 2e4b88f002e934d319ce895c481a7c7a
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Glowbrook/Glowbrook.unity
+    guid: d22e2bba6bd984b01b0c8a789208aecc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

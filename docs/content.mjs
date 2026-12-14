@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'glowbrook',type:'Glowbrook',name:'Glowbrook',area:'XR',accent:'#86f8cb',
+        summary:'Guide a frog across shifting bridges, catch three fireflies and return home.',
+        focus:'NavMesh agents, wide links and XR UI',unity:'brook-start.png',lens:'brook-preview.jpg',extra:'brook-hover.png',
+        intro:'Three islands, two drawbridges and one way across at a time. Point at a light to preview a path. Once the frog leaves a lily, you can follow its route all the way to the next landing.',
+        steps:['Try the far lily first. The game should ask you to visit the middle island.','Pinch the first light, then touch the second light with your index finger. Check the line preview before committing.','Choose Swap bridges, visit 3, then return to 2. Switch back and choose Home.','Look for a five-move finish. Choose Again to restore the insects and the original bridge positions.'],
+        experiment:'Change the width field on NavMeshLinkData in Glowbrook.Bridge and run the scene again. Compare the entry position on a narrow link with the wide crossing. Choose Show NavMesh in the guide to see why a link is required.',
+        code:'The floor is a baked NavMeshData asset. GlowStop sends pointer events to Preview and Travel. The agent accepts a path only when it reaches the target. Each switch changes which link is active.',
+        api:['Glowbrook','GlowStop','SpecsCanvas','ArcadeBuilder'],related:'/navigation/',caption:'A direct hover in Unity Play Mode reveals the route across the left drawbridge.'
+    },
+    {
         slug:'pocket-rail',type:'PocketRail',name:'Pocket Rail',area:'XR',accent:'#ffd45d',
         summary:'Switch between the Sun and Moon lines to collect five parcels.',
         focus:'PlayableGraph, animation blending and XR UI',unity:'rail-station.png',lens:'rail-preview.jpg',extra:'rail-journey.png',
@@ -135,7 +145,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/navigation/','NavMesh and agents'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Release notes']]]
 ];

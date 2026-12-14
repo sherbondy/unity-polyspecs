@@ -1,12 +1,14 @@
 # Install PolySpecs
 
-This preview includes the bridge, the XR package and thirteen editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
+This preview includes the bridge, the XR package and fourteen editable samples. Use macOS with Unity 6000.2.6f2 and a Universal 3D project. The tested export environment is Lens Studio 5.25.2 for SPECS 27 with Node.js 22.12 or newer.
 
 1. Unzip the kit into a stable location. Keep the three .tgz archives intact. Copy them into a folder such as `LocalPackages` at the root of your Unity project, next to Assets. This keeps the paths portable.
 2. In Unity, open **Window / Package Management / Package Manager**. Use **Install package from tarball** in the add menu. Install **com.polyspecs.bridge** first, then **com.polyspecs.xr**, then **com.polyspecs.samples**. Let Unity finish resolving dependencies and compiling each package before installing the next.
 3. If Unity prompts to enable the Input System, allow the change and restart. In **Project Settings / Player**, check **Active Input Handling**. Choose **Input System Package (New)** or **Both**.
 4. Save your current scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Pick Right, Tracked and Ray. Drag to aim. Hold a pinch, move a planet onto the matching ring, then release.
 5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**. Select **Analyze**. Resolve any errors, use **Build SPK**, then **Open Lens Studio**. The generated `Project/PolySpecs.esproj` is the entry point for the SPECS preview.
+
+For a navigation test, choose **Tools / PolySpecs / Samples / Glowbrook**. Catch the first firefly, visit the middle island, then swap bridges. [The navigation guide](https://polyspecs.dev/navigation/) shows how to use a baked floor or build a new surface at runtime. The built-in AI module is included. Install AI Navigation separately if you use its surface components.
 
 For an animation test, choose **Tools / PolySpecs / Samples / Pocket Rail**. Start on Sun, then switch to Moon when the engine passes the first gold parcel. The [Playables guide](https://polyspecs.dev/playables/) covers both clips and their shared clock.
 

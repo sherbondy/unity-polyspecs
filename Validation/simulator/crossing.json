@@ -1,0 +1,26 @@
+{
+  "label": "crossing",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.crossing",
+  "packageSha256": "53af93424e98964780eabd029a4a09658008871f450f201e9d33de8283f5270d",
+  "scriptSha256": "5f1a0a094d16885c968ee1610ec6e244ccdf8ae501a23381a9cfa8dbce904f19",
+  "packageBytes": 372490,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 7 objects",
+    "Crossing | two agents, moving gate, carved detour and open route PASS"
+  ]
+}

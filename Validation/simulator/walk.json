@@ -1,0 +1,26 @@
+{
+  "label": "walk",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.walk",
+  "packageSha256": "565b8baf0acb30b5278a5ede5867957cc7e2ea16e2e33593977d6e65e7962379",
+  "scriptSha256": "3e8ed421803ea6889d613987640d08bc1566c605eb6aa2fcc5e0563ac0d3bef6",
+  "packageBytes": 368478,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 4 objects",
+    "NavMeshAgent | six metres, acceleration, brake and arrival PASS"
+  ]
+}

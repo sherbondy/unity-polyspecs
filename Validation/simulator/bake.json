@@ -1,0 +1,26 @@
+{
+  "label": "bake",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bake",
+  "packageSha256": "0257981a6e0c20d8503aff58661a2a411a5bed1a4ef767c07e90087ea0ac6eff",
+  "scriptSha256": "962946160e7acad725fb782be2eba82dd2dc1537b97e29b9bb1d76bff748bd88",
+  "packageBytes": 479475,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 94784,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 0 meshes | 8 methods | NDK",
+    "Runtime navigation | 133 values, remove bridge, rebuild and reconnect PASS",
+    "60 frames | 6 objects"
+  ]
+}

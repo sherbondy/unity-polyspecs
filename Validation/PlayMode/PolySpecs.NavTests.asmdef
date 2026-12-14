@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.NavTests",
+  "references": ["PolySpecs.NavigationLab"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

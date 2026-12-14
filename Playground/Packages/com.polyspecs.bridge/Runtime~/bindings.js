@@ -524,7 +524,7 @@ function polyBindings(M,S) {
         const n=x.$node;
         if(n.ui&&S.layout&&x.$enabled!==!!a)S.layout.mark(n);
         if(type==='Renderer')n.visible=!!a;
-        else if(x.shape){
+        else if(x.shape&&typeof x.shape==="object"){
             x.shape.enabled=x.$enabled=!!a;
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
             if(x.shape.merged||x.shape.bodyPaths)S.composites?.changed(x.shape);
@@ -626,6 +626,7 @@ function polyBindings(M,S) {
         }
         if(S.reactive&&(type.startsWith('Unity.XR.CoreUtils.Bindings.')||type.startsWith('XR.Interaction.Toolkit.Utilities.Tweenables.')||
             type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
+        if(S.nav?.handles(type))return S.nav.call(type,name,x,args,target);
         if(S.directors?.handles(type))return S.directors.call(type,name,x,args,generic,target);
         if(S.playables?.handles(type))return S.playables.call(type,name,x,args,generic,param);
         if(type.startsWith('Animations.'))return S.constraints.call(type,name,x,args);
@@ -1463,7 +1464,7 @@ function polyBindings(M,S) {
             if(name.startsWith('get_'))return sound[name.slice(4)];
             sound[name.slice(4)]=name==='set_spatialBlend'||name==='set_volume'?clamp(a):a;return;
         }
-        if(x&&x.shape){
+        if(x&&x.shape&&typeof x.shape==="object"){
             const raw=x.shape;
             if(raw.d2&&S.composites&&(
                 name.includes('composite')||name.endsWith('usedByComposite')||
@@ -1610,6 +1611,7 @@ function polyBindings(M,S) {
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='LineRenderer')return S.lines.add(n);
+                if(generic==='AI.NavMeshAgent'||generic==='AI.NavMeshObstacle')return S.nav.create(n,generic);
                 if(generic==='Animator')return S.animation.addAnimator(n);
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
                 if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);

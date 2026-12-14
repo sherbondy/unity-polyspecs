@@ -4,9 +4,9 @@ This directory separates measured tests from compatibility estimates. Results us
 
 ## Games
 
-[Arcade build reports](arcade.json) record thirteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record fourteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 56 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
+[Unity Play Mode](play-mode.json) ran 59 checks in the main suite and exercised real XRI and uGUI with scripted input. The device owner ran **Orbit Foundry** and **Lantern Trail** on glasses. After a camera-relative attachment correction the tester confirmed that the latest hand interaction was working as expected. This is qualitative feedback for a development build. [Device notes](device.md) describe the repro and limits.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -20,6 +20,12 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
 | [Runtime dependencies](simulator/factory.json) | A body required by a script falls through a gate with one enter and exit and no Update on the disabled receiver | Box2D included without a Rigidbody2D token in the compiled program |
 | [PICO generator](simulator/workshop.json) | 12 surviving renderers, 4,116 matching indices and 8,400 geometry values within 0.0001 | Unmodified MeshGenerator in a private test scene. Excludes the PICO inspector, save function and complete app |
+| [Glowbrook](simulator/kit-brook.json) | Pinch and poke, rejected routes, four wide link crossings, three fireflies, return home and reset | Unity Play Mode, nine portable frame rates and a standalone export from the installed tarballs |
+| [Navigation](simulator/nav.json) | 898 reference values including queries, point and wide links, registration, removal and area filters | Unity Editor and Lens Studio. Baked path geometry lacks the detail height surface |
+| [Walking](simulator/walk.json) | [25 runs](navigation-motion.json), 3,590 frames and 39,490 values. [Twelve link cases](Fixtures/walk/links.json) add 2,273 frames | Play Mode compared with portable replay. The Simulator separately checks the six-metre walk |
+| [Passing and carving](simulator/crossing.json) | Two agents pass. One returns around a moved box. Turning carving off restores the direct route | Functional agreement, different steering paths |
+| [Baking](simulator/bake.json) and [source collection](simulator/sources.json) | 133 and 149 Unity comparisons across bounds, area changes, masks and async rebuilding | Native host replay and macOS Simulator. The ARM64 build needs device testing |
+| [Islands](simulator/islands.json) | Click, custom link, Timeline, roaming and surface reactivation | Eight unchanged scripts in a new scene, [identified by hash](navigation.lock.json) |
 | [Pocket Rail](simulator/rail-play.json) | Pinch, poke, five deliveries, win and restart. [Play Mode pose reference](Fixtures/rail/reference.json) includes 334 sampled positions and weights. Maximum error 0.595 mm or less | Unity, nine portable rates, Lens Studio and [package install](simulator/kit-rail.json) |
 | [Graph](simulator/graph.json) and [clock](simulator/clocks.json) | 1,781 graph comparisons and 210 timing and lifecycle checks | Manual and automatic playback |
 | [Clips](simulator/clips.json), [overrides](simulator/overrides.json), [controller](simulator/machine.json) | Pose and layer mixing, clip replacement, state and transition queries | Unity and exported C# |
@@ -34,9 +40,9 @@ This directory separates measured tests from compatibility estimates. Results us
 | [Upstream input scripts](simulator/touchlab.json) | 18 contacts, legacy and raw device markers, 293 offline assertions, reused controls and idle timeout | Five byte-verified scripts on original test objects. Excludes full upstream projects |
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
-| [Editor policy](edit-mode.json) | 39 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json), [Sky Dial](simulator/kit-sky.json) and [Pocket Rail](simulator/kit-rail.json) from three local tarballs in a separate project. Verified all eight signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
-| [Starter project](starter.json) | Clean extraction, all thirteen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Editor policy](edit-mode.json) | 41 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Rebuilt Orbit Foundry, [Beacon Atlas](simulator/kit-beacon.json), [Hand Lab](simulator/kit-hands.json), [Port Shift](simulator/kit-port.json), [Dusk Rally](simulator/kit-rally.json), [Glasswing](simulator/kit-wing.json), [Sky Dial](simulator/kit-sky.json), [Pocket Rail](simulator/kit-rail.json) and [Glowbrook](simulator/kit-brook.json) from three local tarballs in a separate project. Verified all nine signed SPKs and 60 Lens Studio frames each. Follow the links for sizes and digests | macOS Editor plus Lens Studio Simulator with native helpers |
+| [Starter project](starter.json) | Clean extraction, all fourteen scenes, zero missing scripts, broken component references or analyzer diagnostics. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -83,6 +89,33 @@ The [project inventory](survey.json) records lexical matches in 41 [pinned repos
 Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene with warnings treated as errors. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
+
+## Reproduce navigation checks
+
+Run the first two commands in the checkout for the bundled movement comparisons. The host driver additionally enables the native tests. Use a C++20 compiler, CMake 3.20 or newer and matching Node headers. On machines where the default headers path below is missing, supply the directory containing `node_api.h`.
+
+```sh
+node tools/navigation-motion.mjs
+node --test tests/navmesh.test.mjs tests/glowbrook.test.mjs
+headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+python3 Playground/Packages/com.polyspecs.bridge/Native~/build-navigation.py .work/nav-sdk --targets host --node-include "$headers"
+node --test tests/native-navigation.test.mjs
+```
+
+The straight walks compare eleven values per frame, including exact booleans and path status. The maximum allowed error for continuous values is 0.00003 in the corresponding units. The automatic crossing cases compare eight fields. They require matching link occupancy, landing and path flags at every frame. At a wide tile seam they allow 1.7 mm along the path axis and 0.024 m/s in that component of velocity. See [the tests](../tests/navmesh.test.mjs).
+
+1. Open Playground and run `GlowbrookChecks` in Play Mode. The test loads the real Arcade scene. It records the start, hover, far island and win in `Playground/Builds/Tests`.
+2. For the other comparisons use a separate Unity 6000.2.6f2 project named `.work/SampleLab` with the three matching SDK tarballs, AI Navigation 2.0.9, Timeline 1.8.9 and the Unity Test Framework. Fetch the two pins and stage only the selected components.
+
+```sh
+python3 -B tools/upstream.py Unity-Technologies/NavMeshComponents UnityTechnologies/ATerribleKingdom
+python3 -B tools/nav-lab.py
+python3 -B tools/nav-lab.py --check
+```
+
+3. Save a clean empty scene. Run `NavWalkChecks`, `NavLinkChecks` and `NavCrowdChecks` in Play Mode. These write `Builds/nav-walk.json`, `Builds/nav-link.json` and `Builds/nav-crossing.json`. Keep those measurements separate from the simulated outputs.
+4. Use Unity Pipeline in SampleLab to evaluate `AgentScripts/NavTrials.cs`, `WalkTrials.cs`, `CrossingTrials.cs`, `BakeTrials.cs`, `SourcesTrials.cs` and `IslandsTrials.cs`. Each script needs a saved scene without other navigation data. Inspect the saved scene again after switching tests. The scripts use temporary additive scenes and write `Builds/latest-*.txt`.
+5. Open each generated Lens Studio project and check the PASS marker listed in its Simulator report. Keep the Islands source and build private. The public fixtures contain only the original PolySpecs probes, methods, test scenes and Unity reference values.
 
 ## Reproduce Playables checks
 

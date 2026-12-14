@@ -3004,6 +3004,200 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "GlowStop",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [
+        "IEventSystemHandler",
+        "IPointerEnterHandler",
+        "IPointerExitHandler"
+      ],
+      "members": [
+        {
+          "name": "OnPointerEnter",
+          "kind": "Method",
+          "signature": "void OnPointerEnter(PointerEventData eventData)"
+        },
+        {
+          "name": "OnPointerExit",
+          "kind": "Method",
+          "signature": "void OnPointerExit(PointerEventData eventData)"
+        },
+        {
+          "name": "Visit",
+          "kind": "Method",
+          "signature": "void Visit()"
+        },
+        {
+          "name": "index",
+          "kind": "Field",
+          "signature": "int index"
+        },
+        {
+          "name": "key",
+          "kind": "Field",
+          "signature": "Button key"
+        },
+        {
+          "name": "pond",
+          "kind": "Field",
+          "signature": "Glowbrook pond"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "Glowbrook",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Leave",
+          "kind": "Method",
+          "signature": "void Leave(int index)"
+        },
+        {
+          "name": "Preview",
+          "kind": "Method",
+          "signature": "void Preview(int index)"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "SwitchBridges",
+          "kind": "Method",
+          "signature": "void SwitchBridges()"
+        },
+        {
+          "name": "Travel",
+          "kind": "Method",
+          "signature": "void Travel(int index)"
+        },
+        {
+          "name": "at",
+          "kind": "Field",
+          "signature": "int at"
+        },
+        {
+          "name": "blocked",
+          "kind": "Field",
+          "signature": "int blocked"
+        },
+        {
+          "name": "board",
+          "kind": "Field",
+          "signature": "Transform board"
+        },
+        {
+          "name": "body",
+          "kind": "Field",
+          "signature": "Transform body"
+        },
+        {
+          "name": "bridges",
+          "kind": "Field",
+          "signature": "Transform[] bridges"
+        },
+        {
+          "name": "destination",
+          "kind": "Field",
+          "signature": "int destination"
+        },
+        {
+          "name": "east",
+          "kind": "Field",
+          "signature": "bool east"
+        },
+        {
+          "name": "floor",
+          "kind": "Field",
+          "signature": "NavMeshData floor"
+        },
+        {
+          "name": "frog",
+          "kind": "Field",
+          "signature": "NavMeshAgent frog"
+        },
+        {
+          "name": "gathered",
+          "kind": "Field",
+          "signature": "int gathered"
+        },
+        {
+          "name": "insects",
+          "kind": "Field",
+          "signature": "Transform[] insects"
+        },
+        {
+          "name": "keys",
+          "kind": "Field",
+          "signature": "GlowStop[] keys"
+        },
+        {
+          "name": "moves",
+          "kind": "Field",
+          "signature": "int moves"
+        },
+        {
+          "name": "preview",
+          "kind": "Field",
+          "signature": "int preview"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "Text prompt"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "Button reset"
+        },
+        {
+          "name": "resetLabel",
+          "kind": "Field",
+          "signature": "Text resetLabel"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "Text score"
+        },
+        {
+          "name": "stops",
+          "kind": "Field",
+          "signature": "Transform[] stops"
+        },
+        {
+          "name": "swap",
+          "kind": "Field",
+          "signature": "Button swap"
+        },
+        {
+          "name": "trail",
+          "kind": "Field",
+          "signature": "LineRenderer trail"
+        },
+        {
+          "name": "travelling",
+          "kind": "Field",
+          "signature": "bool travelling"
+        },
+        {
+          "name": "won",
+          "kind": "Field",
+          "signature": "bool won"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "HandLab",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -4358,6 +4552,11 @@
           "name": "Beacon",
           "kind": "Method",
           "signature": "static string Beacon()"
+        },
+        {
+          "name": "Brook",
+          "kind": "Method",
+          "signature": "static string Brook()"
         },
         {
           "name": "Garden",

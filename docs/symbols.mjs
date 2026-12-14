@@ -23,7 +23,7 @@ export function splitCall(call){
     const dot=call.endsWith('..ctor')?call.length-6:call.lastIndexOf('.');
     return dot<1?[call,'']:[call.slice(0,dot),call.slice(dot+1)];
 }
-const vendors={srp:'SRP Core',timeline:'Timeline',burst:'Burst',legacy:'XR Legacy Input Helpers',
+const vendors={srp:'SRP Core',timeline:'Timeline',navigation:'AI Navigation',burst:'Burst',legacy:'XR Legacy Input Helpers',
     xri:'XRI',xri31:'XRI',xri26:'XRI',urp12:'URP',input:'Input System',hands:'XR Hands',ugui:'uGUI',
     urp:'URP',anim:'2D Animation',coreutils:'XR Core Utilities',cine:'Cinemachine',math:'Mathematics',vfx:'Visual Effect Graph',collections:'Collections'};
 export function unityReference(refs,key,name){

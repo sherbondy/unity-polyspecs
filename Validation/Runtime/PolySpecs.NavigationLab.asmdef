@@ -1,0 +1,4 @@
+{
+  "name": "PolySpecs.NavigationLab",
+  "references": ["Unity.AI.Navigation", "Unity.Timeline"]
+}

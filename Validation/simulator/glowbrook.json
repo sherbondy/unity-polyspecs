@@ -1,0 +1,26 @@
+{
+  "label": "glowbrook",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.brook",
+  "packageSha256": "b9198e7dd521279aa57f6f7833ab3f7617dade7dd761373419ac20c17f6b40fb",
+  "scriptSha256": "e48e669838012f56a82b1299df39980c78509d7303429ede5fd83df4bb66a129",
+  "packageBytes": 667662,
+  "signatureVerified": true,
+  "meshCount": 51,
+  "triangles": 16786,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 90,
+  "scripts": 13,
+  "methods": 39,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Glowbrook ready | 90 objects | 35 meshes | 39 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 90 objects"
+  ]
+}

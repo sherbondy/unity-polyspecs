@@ -52,7 +52,7 @@ function polyScene(doc,program,adapter={},native=null) {
         reading=true;stamp++;
         try{return fn()}finally{reading=false}
     }
-    Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical});
+    Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical,activate});
     const physics=polyPhysics(M,S);
     const materials3D=(doc.materials3D||[]).map(physics.surfaceMaterial);
     const materials2D=(doc.materials2D||[]).map(physics.material);
@@ -162,11 +162,14 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function zero(type) {
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
+        if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
         if(type==='InputSystem.EnhancedTouch.Touch')return {$type:type,valid:false};
+        if(type==='RaycastHit')return {$type:type,$struct:true,normal:v(),point:v(),distance:0,collider:null,transform:null,
+            rigidbody:null,triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2()};
         if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
         if(type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
@@ -302,6 +305,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyIMGUI!=='undefined'&&doc.imgui)S.imgui=polyIMGUI(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(doc.clipPlayables)S.clipPlayer=polyClipPlayables(M,S);
+    if(doc.navMesh)S.nav=polyNavMesh(M,S);
     if(doc.playables)S.playables=polyPlayables(M,S);
     if(doc.directors)S.directors=polyDirectors(M,S);
     if(typeof polyCanvasSpace!=='undefined'&&doc.canvasApi)S.canvasSpace=polyCanvasSpace(M,S);
@@ -393,6 +397,8 @@ function polyScene(doc,program,adapter={},native=null) {
     S.listeners=listeners;
     function decode(value,remap) {
         if(value===null||typeof value!=='object')return value;
+        if(value.$runtimeDefault)return zero(value.$runtimeDefault);
+        if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
         if(value.$clip!==undefined&&S.clipPlayer)return S.clipPlayer.asset(value);
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
         if(value.$avatarMask!==undefined&&S.clipPlayer)return S.clipPlayer.maskAsset(value);
@@ -411,6 +417,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$c)return color(...value.$c);
         if(value.$id!==undefined){
             const node=map[remap&&remap[value.$id]||value.$id];
+            if(node?.navParts&&value.$ordinal!==undefined&&S.nav.handles(value.kind))
+                return node.navParts.filter(c=>c.$type===value.kind)[value.$ordinal]||null;
             if(value.$ordinal!==undefined&&node?.scripts){
                 const repeated=(value.kind==='UI.Shadow'||value.kind==='UI.Outline'?node.ui?.effects||[]:node.scripts).filter(s=>s.$type===value.kind);
                 if(repeated.length)return repeated[value.$ordinal]||null;
@@ -561,6 +569,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(c&&!c.$dead&&matches(c,type)&&!list.includes(c))list.push(c);
         };
         for(const key of Object.keys(n.components))if(key!=='GameObject')add(n.components[key]);
+        if(n.navParts)for(const part of n.navParts)add(part);
         for(const script of n.scripts)add(script);
         for(const shape of n.shapes||[])add(shape.component);
         for(const joint of n.joints3D||[])add(joint);
@@ -696,6 +705,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.video)S.video.attach(n,raw.video);
         if(raw.animator&&S.animation)S.animation.attach(n,raw.animator);
         if(raw.director||raw.signals)S.directors.attach(n,raw);
+        if(raw.navSurface||raw.navLinks||raw.navAgent||raw.navObstacle||raw.navModifier)S.nav.attach(n,raw);
         if(raw.triggers)n.triggers=raw.triggers.map((raw,i)=>{
             const type='EventSystems.EventTrigger';
             const c=i?{$type:type,$node:n}:attach(n,type);
@@ -767,6 +777,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     S.createBehaviour=createBehaviour;
     function hydrate(n,remap,transfer) {
+        if(n.navParts)S.nav.hydrate(n,remap);
         if(n.joints3D)physics.joints3D.hydrate(n,remap);
         if(n.joints2D)physics.planar.joints.hydrate(n,remap);
         n.scripts.forEach(script=>{
@@ -937,6 +948,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!s.$dead&&!s.$retiring&&!n.retiring&&(s.$running||contact&&s.$awake))invoke(s,name,args);
     }
     function activateGroup(group){
+        if(S.nav)S.nav.prepare(group);
         if(!ordered){for(const n of group)if(!n.dead)activate(n);return}
         const list=[];
         for(const n of group)if(!n.dead)activate(n,list);
@@ -956,6 +968,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);
         if(on&&n.tilemap?.cellEdits)S.tileCollision.flush(n.tilemap);
         if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
+        if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
         if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
         if(!on)for(const script of n.scripts)stopRoutines(script);
@@ -1031,16 +1044,18 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
         const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
-        if(!item.$asset&&!script&&!animator&&item.$type!=='GameObject')
+        const navigation=n?.navParts?.includes(item);
+        if(!item.$asset&&!script&&!animator&&!navigation&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!animator)disableTree(n);
+            else if(n&&!animator&&!navigation)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(navigation){S.nav.detach(item);return}
         if(animator){S.animation.detach(item);return}
         if(item.$asset)freeAsset(item);
         else if(script)releaseScript(item,true);
@@ -1064,6 +1079,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
         if(n.animator)n.animator.asset?.bound?.delete(n.animator);
+        if(n.navParts)S.nav.dispose(n);
         if(n.director)S.directors.dispose(n.director);
         if(n.light)S.lamps?.delete(n);
         if(n.light2D)S.light2D.release(n);
@@ -1285,6 +1301,7 @@ function polyScene(doc,program,adapter={},native=null) {
         time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
         if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
+        if(S.nav)S.nav.tick(frame);
         phase('Update');
         if(S.comfort)S.comfort.tick();
         resume('update');
@@ -1357,5 +1374,5 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.contacts)S.contacts.sample(0,x,y,held);
             pointer(x,y,held,id);
         };
-    return Object.assign(S,{tick,pointer:screen,pause,activate});
+    return Object.assign(S,{tick,pointer:screen,pause});
 }

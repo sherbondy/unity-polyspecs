@@ -1,6 +1,6 @@
 # Build a Lens under 25 MB
 
-A standalone package contains a Lens scene, translated methods, reachable assets and an optional native module. Unity’s desktop renderer, managed runtime and game assemblies stay on the authoring machine. Size reduction starts with the exported scene and ends with a check of the signed SPK.
+A standalone package contains a Lens scene, translated methods, reachable assets and optional native modules. Unity’s desktop renderer, managed runtime and game assemblies stay on the authoring machine. Size reduction starts with the exported scene and ends with a check of the signed SPK.
 
 ## Choose a budget
 
@@ -26,6 +26,10 @@ The size of source assets differs from the final compressed size. **Export proje
 2. Share meshes and textures. The exporter deduplicates identical data, uses quantized vertex attributes and limits texture dimensions. Reduce triangles at the source if geometry dominates.
 3. Shorten oversized audio assets or choose smaller variants you have rights to use. Check the timing and quality of the exported clips.
 4. Use **Build SPK**. If the final size exceeds the budget, automatic fitting retries with smaller texture limits, down to 64 pixels for normal Editor profiles. The source assets in Unity stay intact. Check the final limit in the report. Strict mode treats warnings as errors and skips retries.
+
+### Navigation size
+
+A scene with a baked surface stores walkable triangles and omits the runtime builder. A project that calls a runtime build method also includes the Recast module. The current ARM64 navigation library is 72,992 bytes before packaging. Reading meshes for source collection can add more than the library itself. Compare the final SPK after replacing dense decorative renderers with simple collider proxies. See [runtime navigation](Navigation.md#build-at-runtime).
 
 ## Verify the exact artifact
 

@@ -3,7 +3,7 @@ import {namespace,namespacePath,typeLabel} from './symbols.mjs';
 
 const xri='UnityEngine.XR.Interaction.Toolkit';
 const families=[
-    ['engine','Unity engine','cube','Scenes, transforms, physics, animation and audio'],
+    ['engine','Unity engine','cube','Scenes, transforms, physics, navigation and animation'],
     ['interface','User interface','sample','uGUI, UI Toolkit, TextMesh Pro and events'],
     ['input','Input System','cross','Devices, actions, touches and haptics'],
     ['hands','XR Hands and tracking','device','Joints, gestures, devices and XR Core Utilities'],

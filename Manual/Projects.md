@@ -61,6 +61,18 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Test a navigation script
+
+Use [Glowbrook](Navigation.md) for a complete playable example. To check an existing component, separate the request, the calculated route and the agent’s response. Project a known hit onto the floor, check the area filter and path status, then measure motion before and after crossing a gap.
+
+The [Islands run](/reports/islands.json) exercises four unchanged scripts from [NavMeshComponents](https://github.com/Unity-Technologies/NavMeshComponents) and four from [A Terrible Kingdom](https://github.com/UnityTechnologies/ATerribleKingdom). The private lab places them in a new scene with its own walkway, agent, Timeline and input. [File hashes](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/navigation.lock.json) identify the exact sources.
+
+- `ClickToMove` receives a camera ray from a scripted pinch. `AgentLinkMover` traverses a gap under script control. `RandomWalk` chooses a reachable point.
+- `NavMeshPrefabInstance` moves a registered surface, releases it on disable and registers it again on enable.
+- The custom Timeline behavior, clip, mixer and track set an agent destination. The test checks that the agent actually moves.
+
+This exercises the eight components in isolation. The source repository includes the new test rig and the file list. Source projects, imported assets and their full game scenes stay outside the package. For runtime geometry, check [renderer and collider collection](/reports/sources.json) and the [rebuild test](/reports/bake.json).
+
 ## Test a sequence
 
 Start with [Pocket Rail](Playables.md) for a complete game that uses two AnimationClips. Then choose a smaller sequence in your own project. Keep its script, bindings and tracks together. Change one input at a time and compare a target transform and one visible state such as a label. Toggle a mask, release a grab, seek past a marker and play through a loop.

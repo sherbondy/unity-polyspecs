@@ -1,0 +1,474 @@
+// Geometry from Unity's baked triangulation. All planar operations use the
+// instance's local XZ plane, so a table can be translated or tilted in XR.
+// Per-instance indexes deliberately never weld unrelated coincident surfaces.
+function polyNavTopology(M,S){
+    const {add,sub,scale,len,dot,unit,rotate,inv,copy,clamp,v}=M;
+    const eps=1e-6,small=1e-10;
+    const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z);
+    const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
+    const flat=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
+    const side=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+    const between=(a,b,t)=>v(a.x+t*(b.x-a.x),a.y+t*(b.y-a.y),a.z+t*(b.z-a.z));
+    const fraction=(a,b,p)=>((b.x-a.x)*(p.x-a.x)+(b.z-a.z)*(p.z-a.z))/flat(a,b);
+    const segment=(a,b,p)=>between(a,b,clamp(fraction(a,b,p)));
+    const toLocal=(m,p)=>rotate(m.inverse,sub(p,m.position));
+    const toWorld=(m,p)=>add(m.position,rotate(m.rotation,p));
+    const writable=(f,t)=>!!(f.areaMask&t.mask);
+    const accepts=(f,m)=>f.agentTypeID==null||f.agentTypeID===m.agentTypeID;
+    const far=()=>v(Infinity,Infinity,Infinity);
+    const miss=()=>({position:far(),normal:v(),distance:Infinity,hit:false,mask:0});
+    const value=(r,normal=v(),hit=true,mask=r.cell.mask)=>({position:copy(r.point),normal,hit,mask,distance:r.distance});
+    const fail=message=>{throw S.exception('NavMesh: '+message)};
+    function closest(t,p){
+        const {a,b,c}=t;
+        const ab=side(a,b,p),bc=side(b,c,p),ca=side(c,a,p);
+        if(ab<=eps&&bc<=eps&&ca<=eps)
+            return v(p.x,(bc*a.y+ca*b.y+ab*c.y)/t.det,p.z);
+        let d=Infinity,answer;
+        for(const e of t.edges){
+            const q=segment(e.a,e.b,p),n=flat(q,p);
+            if(n<d){d=n;answer=q}
+        }
+        return answer;
+    }
+    // The bake emits repeated vertices. At a tile seam the two sides can
+    // even subdivide the same edge differently. Match opposing spans by line
+    // in the local plane and check both endpoint heights before joining.
+    function lineKey(a,b){
+        const length=Math.sqrt(flat(a,b));
+        let x=(b.x-a.x)/length,z=(b.z-a.z)/length;
+        if(x< -eps||Math.abs(x)<=eps&&z<0){x=-x;z=-z}
+        const k=n=>Math.round(n*10000);
+        return k(x)+'/'+k(z)+'/'+k(a.x*z-a.z*x);
+    }
+    function sew(rows,climb){
+        for(const line of rows.values()){
+            if(line.length<2)continue;
+            const first=line[0],axis=Math.abs(first.b.x-first.a.x)>Math.abs(first.b.z-first.a.z)?'x':'z';
+            for(const e of line){e.lo=Math.min(e.a[axis],e.b[axis]);e.hi=Math.max(e.a[axis],e.b[axis])}
+            line.sort((a,b)=>a.lo-b.lo);
+            for(let i=0;i<line.length;i++){
+                const e=line[i];
+                for(let j=i+1;j<line.length&&line[j].lo<e.hi-eps;j++){
+                    const o=line[j];
+                    if((e.b[axis]-e.a[axis])*(o.b[axis]-o.a[axis])>=0)continue;
+                    let start=Math.max(e.lo,o.lo),end=Math.min(e.hi,o.hi);
+                    if(end-start<=eps)continue;
+                    if(e.a[axis]>e.b[axis]){const tmp=start;start=end;end=tmp}
+                    const evalEdge=(edge,s)=>between(edge.a,edge.b,clamp((s-edge.a[axis])/(edge.b[axis]-edge.a[axis])));
+                    const a=evalEdge(e,start),b=evalEdge(e,end),c=evalEdge(o,start),d=evalEdge(o,end);
+                    if(Math.max(Math.abs(a.y-c.y),Math.abs(b.y-d.y))>climb+eps||flat(a,c)>small||flat(b,d)>small)continue;
+                    e.open.push({a,b,to:o.cell});
+                    o.open.push({a:d,b:c,to:e.cell});
+                }
+            }
+        }
+    }
+    // A compact bounding volume hierarchy keeps small-radius queries local.
+    function tree(items){
+        if(!items.length)return null;
+        const b={xmin:Infinity,zmin:Infinity,ymin:Infinity,xmax:-Infinity,zmax:-Infinity,ymax:-Infinity};
+        for(const t of items)for(const p of [t.a,t.b,t.c]){
+            if(p.x<b.xmin)b.xmin=p.x;if(p.x>b.xmax)b.xmax=p.x;
+            if(p.y<b.ymin)b.ymin=p.y;if(p.y>b.ymax)b.ymax=p.y;
+            if(p.z<b.zmin)b.zmin=p.z;if(p.z>b.zmax)b.zmax=p.z;
+        }
+        if(items.length<=12)b.leaves=items;
+        else{
+            const k=b.xmax-b.xmin>b.zmax-b.zmin?'x':'z';
+            items.sort((a,c)=>a.mid[k]-c.mid[k]);
+            const split=items.length>>1;
+            b.left=tree(items.slice(0,split));b.right=tree(items.slice(split));
+        }
+        return b;
+    }
+    function cell(mesh,a,b,c,area,lines,polygon=null){
+        let det=side(a,b,c);
+        if(Math.abs(det)<small)return;
+        if(det>0){const old=b;b=c;c=old;det=-det}
+        const t={mesh,a,b,c,area,polygon,mask:1<<area,det,edges:[],arcs:[],mid:scale(add(add(a,b),c),1/3)};
+        mesh.cells.push(t);
+        function edge(p,q){
+            const entry={cell:t,a:p,b:q,normal:unit(v(q.z-p.z,0,p.x-q.x)),open:[]};
+            const key=lineKey(p,q);
+            if(!lines.has(key))lines.set(key,[]);
+            lines.get(key).push(entry);
+            t.edges.push(entry);
+        }
+        edge(a,b);edge(b,c);edge(c,a);
+    }
+    function build(mesh,raw,cut){
+        const {indices,vertices,areas}=raw;
+        if(!Array.isArray(vertices)||vertices.length%3||indices.length!==areas.length*3||areas.length>131072)
+            fail('invalid bake arrays');
+        mesh.inverse=inv(mesh.rotation);mesh.cells=[];
+        const points=[],lines=new Map();
+        for(let i=0;i<vertices.length;i+=3){
+            const p=v(vertices[i],vertices[i+1],vertices[i+2]);
+            if(!finite(p))fail('invalid vertex');
+            points.push(p);
+        }
+        for(let i=0;i<areas.length;i++){
+            const a=points[indices[3*i]],b=points[indices[3*i+1]],c=points[indices[3*i+2]];
+            if(!a||!b||!c||!(areas[i]>=0&&areas[i]<32))fail('invalid triangle');
+            if(cut)cut(a,b,c,(p,q,r)=>cell(mesh,p,q,r,areas[i],lines));
+            // Unity emits the triangles of each convex polygon as a fan.
+            else cell(mesh,a,b,c,areas[i],lines,indices[3*i]);
+            if(mesh.cells.length>131072)fail('carving triangle budget exceeded');
+        }
+        sew(lines,mesh.settings.agentClimb);
+        mesh.root=tree(mesh.cells.slice());
+    }
+    // With a specified radius SamplePosition uses a sphere. Path queries
+    // use agent extents instead and project vertically onto the nearest cell.
+    function closestPoint(meshes,p,f,radius,only){
+        if(!finite(p)||radius<0||!f.areaMask)return null;
+        let best=null,score=Infinity;
+        for(const m of meshes){
+            if(!m.root||only&&only!==m||!accepts(f,m))continue;
+            const local=toLocal(m,p),extent=radius??m.settings.agentRadius,height=radius??m.settings.agentHeight;
+            const stack=[m.root];
+            while(stack.length){
+                const b=stack.pop();
+                if(local.x<b.xmin-extent-eps||local.x>b.xmax+extent+eps||
+                    local.z<b.zmin-extent-eps||local.z>b.zmax+extent+eps||
+                    local.y<b.ymin-height-eps||local.y>b.ymax+height+eps)continue;
+                if(!b.leaves){stack.push(b.right,b.left);continue}
+                for(const t of b.leaves){
+                    if(!writable(f,t))continue;
+                    const q=closest(t,local);
+                    const dist=sq(local,q);
+                    if(radius!==undefined?dist>radius*radius+small:
+                        Math.abs(local.x-q.x)>extent+eps||Math.abs(local.z-q.z)>extent+eps||Math.abs(local.y-q.y)>height+eps)continue;
+                    if(dist+small<score){
+                        best={cell:t,local:q,point:toWorld(m,q),distance:Math.sqrt(dist)};
+                        score=dist;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+    function wallDistance(start,filter){
+        if(!start)return miss();
+        const p=start.local,mesh=start.cell.mesh,queue=[start.cell],seen=new Set(queue);
+        let best=null,d=Infinity;
+        function wall(e,a,b){
+            if(flat(a,b)<small)return;
+            const q=segment(a,b,p),s=sq(q,p);
+            if(s+small>=d)return;
+            d=s;
+            best={position:toWorld(mesh,q),normal:rotate(mesh.rotation,e.normal),mask:e.cell.mask,
+                distance:Math.sqrt(d),hit:true};
+        }
+        for(let i=0;i<queue.length;i++){
+            for(const e of queue[i].edges){
+                if(flat(segment(e.a,e.b,p),p)>d+eps)continue;
+                if(!e.open.length){wall(e,e.a,e.b);continue}
+                let t=0;
+                const spans=e.open.length>1?e.open.slice().sort((a,b)=>fraction(e.a,e.b,a.a)-fraction(e.a,e.b,b.a)):e.open;
+                for(const span of spans){
+                    if(!writable(filter,span.to))continue;
+                    const lo=fraction(e.a,e.b,span.a),hi=fraction(e.a,e.b,span.b);
+                    if(t<lo-eps)wall(e,between(e.a,e.b,t),span.a);
+                    t=Math.max(t,hi);
+                    if(!seen.has(span.to)){seen.add(span.to);queue.push(span.to)}
+                }
+                if(t<1-eps)wall(e,between(e.a,e.b,t),e.b);
+            }
+        }
+        return best||miss();
+    }
+
+    // Intersect with the connected triangle corridor. A ray through an exact
+    // vertex can cross several edges at the same distance. Explore all the
+    // touching spans instead of stopping at the first closed edge.
+    function cast(start,end,f,origin,arrival=null){
+        if(!start||!finite(end))return miss();
+        const m=start.cell.mesh,a=start.local,b=toLocal(m,end),queue=[start.cell],seen=new Set(queue);
+        let wall=null,travel=-1;
+        for(let k=0;k<queue.length;k++){
+            const t=queue[k];
+            let low=0,high=1,valid=true;
+            for(const e of t.edges){
+                const da=dot(sub(a,e.a),e.normal),db=dot(sub(b,e.a),e.normal);
+                if(da< -eps&&db< -eps){valid=false;break}
+                if(da< -eps)low=Math.max(low,da/(da-db));
+                if(db< -eps)high=Math.min(high,da/(da-db));
+            }
+            if(!valid||high<low-eps)continue;
+            if(high>=1-eps){
+                const local=closest(t,b),point=toWorld(m,local);
+                if(arrival)arrival.sample={cell:t,local,point,distance:0};
+                return {position:point,normal:v(),distance:len(sub(origin,point)),hit:false,mask:t.mask};
+            }
+            const p=between(a,b,high);
+            for(const e of t.edges){
+                if(Math.abs(dot(sub(p,e.a),e.normal))>eps*4)continue;
+                const u=fraction(e.a,e.b,p);
+                if(u< -eps||u>1+eps)continue;
+                let mask=0,open=false;
+                for(const span of e.open){
+                    const pos=fraction(span.a,span.b,p);
+                    if(pos< -eps||pos>1+eps)continue;
+                    if(!writable(f,span.to)){mask=span.to.mask;continue}
+                    open=true;
+                    if(!seen.has(span.to)){seen.add(span.to);queue.push(span.to)}
+                }
+                if(open||high<travel||dot(sub(b,a),e.normal)>=0)continue;
+                const point=toWorld(m,between(e.a,e.b,clamp(u)));
+                travel=high;
+                wall={position:point,normal:rotate(m.rotation,e.normal),distance:len(sub(origin,point)),hit:true,mask};
+            }
+        }
+        return wall||miss();
+    }
+
+    // Keep the agent on the connected face under its feet. The segment
+    // between path corners may pass above or below a ramp at a tile seam.
+    function advance(start,end,f){
+        const t=start.cell,m=t.mesh,p=toLocal(m,end);
+        if(side(t.a,t.b,p)<=eps&&side(t.b,t.c,p)<=eps&&side(t.c,t.a,p)<=eps){
+            const local=closest(t,p);
+            return {cell:t,local,point:toWorld(m,local),distance:0};
+        }
+        const arrival={};
+        cast(start,end,f,start.point,arrival);
+        return arrival.sample;
+    }
+
+    // Min-heap for Dijkstra/A*. Records are immutable once queued. A stale
+    // record costs only a map comparison when a cheaper route supersedes it.
+    function push(heap,node){
+        let i=heap.length;
+        while(i>0){
+            const parent=(i-1)>>1;
+            if(heap[parent].rank<=node.rank)break;
+            heap[i]=heap[parent];i=parent;
+        }
+        heap[i]=node;
+    }
+    function pop(heap){
+        const n=heap[0],last=heap.pop();
+        if(heap.length){
+            let i=0;
+            for(;;){
+                let j=2*i+1;
+                if(j>=heap.length)break;
+                if(j+1<heap.length&&heap[j+1].rank<heap[j].rank)j++;
+                if(last.rank<=heap[j].rank)break;
+                heap[i]=heap[j];i=j;
+            }
+            heap[i]=last;
+        }
+        return n;
+    }
+    // Pull a taut path inside a portal corridor. Left and right are ordered
+    // in XZ. Never pull across an off-mesh link, even for collinear endpoints.
+    function pull(a,b,portals,append){
+        let point=a,left=a,right=a,li=0,ri=0;
+        // A point on a tile edge can be assigned to either adjacent cell.
+        // A portal containing the current apex imposes no angular bounds.
+        let first=0,n=portals.length;
+        const touches=(p,e)=>flat(segment(e.a,e.b,p),p)<small;
+        while(first<n&&touches(a,portals[first]))first++;
+        while(n>first&&touches(b,portals[n-1]))n--;
+        li=ri=first;
+        for(let i=first;i<=n;i++){
+            const l=i===n?b:portals[i].a,r=i===n?b:portals[i].b;
+            if(side(point,right,r)>=-eps){
+                if(flat(point,right)<small||side(point,left,r)<-eps){right=r;ri=i}
+                else{
+                    append(left);point=left;right=point;i=li;ri=li;continue;
+                }
+            }
+            if(side(point,left,l)<=eps){
+                if(flat(point,left)<small||side(point,right,l)>eps){left=l;li=i}
+                else{
+                    append(right);point=right;left=point;i=ri;li=ri;
+                }
+            }
+        }
+        append(b);
+    }
+    function clear(path){
+        path.corners=[];path.links=[];path.status=2;path.areas=[];path.mask=0;
+    }
+    function collect(path,target,end){
+        const list=[];
+        for(let node=end;node.prev;node=node.prev)list.push(node);
+        list.reverse();
+        const root=list.length?list[0].prev:end;
+        let mesh=root.cell.mesh,current=root.p,parts=[],area=root.cell.area;
+        const append=q=>{
+            const p=toWorld(mesh,q);
+            const i=path.corners.length;
+            if(i&&sq(path.corners[i-1],p)<=small)return;
+            // A straight line running along two tile boundaries can touch a
+            // shared vertex. Do not steer or brake at this artificial corner.
+            if(i>1&&!path.links[i-2]&&!path.links[i-1]){
+                const a=path.corners[i-2],b=path.corners[i-1],d=sub(p,a);
+                const u=dot(sub(b,a),d)/dot(d,d);
+                if(u>=0&&u<=1&&sq(b,between(a,p,u))<=small){
+                    path.corners[i-1]=p;return;
+                }
+            }
+            path.corners.push(p);path.areas.push(area);
+        };
+        append(current);
+        for(const step of list){
+            const through=step.through;
+            if(through.link){
+                pull(current,through.a,parts,append);
+                const index=path.corners.length-1;
+                path.links[index]=through;
+                parts=[];mesh=step.cell.mesh;current=through.b;
+                path.areas[index]=through.link.area;
+                area=step.cell.area;append(current);
+            }else{
+                parts.push(through);
+                area=step.cell.area;
+            }
+        }
+        const complete=end.cell===target.cell;
+        const last=complete?target.local:closest(end.cell,toLocal(mesh,target.point));
+        pull(current,last,parts,append);
+        path.status=complete?0:1;
+        return true;
+    }
+    function route(start,goal,f,path){
+        clear(path);
+        if(!start||!goal)return false;
+        path.mask=f.areaMask;
+        const heap=[],best=new Map();
+        const cost=i=>Math.max(1,f.costs?.[i]??1);
+        const heuristic=t=>t.mesh===goal.cell.mesh?goal.local:toLocal(t.mesh,goal.point);
+        function visit(cell,p,g,prev,through){
+            const old=best.get(cell);
+            if(old&&g>=old.g-eps)return;
+            const remaining=Math.sqrt(sq(p,heuristic(cell)));
+            const record={cell,p,g,prev,through,rank:g+.999*remaining};
+            best.set(cell,record);
+            push(heap,record);
+        }
+        visit(start.cell,start.local,0,null,null);
+        let nearest=null,d=Infinity;
+        while(heap.length){
+            const t=pop(heap),cell=t.cell;
+            if(best.get(cell)!==t)continue;
+            if(cell===goal.cell)return collect(path,goal,t);
+            const destination=heuristic(cell);
+            const distance=sq(destination,closest(cell,destination));
+            if(distance<d-eps){d=distance;nearest=t}
+            const rate=cost(cell.area);
+            for(const edge of cell.edges)for(const span of edge.open){
+                const dest=span.to;
+                if(!writable(f,dest)||t.prev?.cell===dest)continue;
+                const p=between(span.a,span.b,.5);
+                let g=t.g+rate*Math.sqrt(sq(t.p,p));
+                if(dest===goal.cell){
+                    g+=cost(dest.area)*Math.sqrt(sq(p,goal.local));
+                    visit(dest,goal.local,g,t,span);
+                }else visit(dest,p,g,t,span);
+            }
+            for(const edge of cell.arcs){
+                const link=edge.link;
+                if(!link.active||!(f.areaMask&(1<<link.area))||!writable(f,edge.to))continue;
+                const arc=edge.entry?crossing(edge,cell.mesh===start.cell.mesh?start.point:toWorld(cell.mesh,t.p),goal.point):edge;
+                const rateLink=link.costModifier>0?link.costModifier:cost(link.area);
+                const g=t.g+rate*Math.sqrt(sq(t.p,arc.a))+arc.distance*rateLink;
+                if(arc.to===goal.cell)visit(arc.to,goal.local,g+cost(arc.to.area)*Math.sqrt(sq(arc.b,goal.local)),t,arc);
+                else visit(arc.to,arc.b,g,t,arc);
+            }
+        }
+        return !!nearest&&collect(path,goal,nearest);
+    }
+    // A wide link connects two line segments. Clip each segment in the
+    // receiving mesh's local plane. Gaps between islands remain gaps even
+    // when the midpoint is over empty space or a disabled area.
+    function spans(meshes,link,center,axis){
+        const parts=[],half=link.width*.5;
+        const low=add(center,scale(axis,-half)),high=add(center,scale(axis,half));
+        for(const m of meshes){
+            if(!m.root||link.agentTypeID!==m.agentTypeID)continue;
+            const a=toLocal(m,low),b=toLocal(m,high),height=m.settings.agentHeight;
+            const xmin=Math.min(a.x,b.x),xmax=Math.max(a.x,b.x),zmin=Math.min(a.z,b.z),zmax=Math.max(a.z,b.z);
+            const ymin=Math.min(a.y,b.y)-height,ymax=Math.max(a.y,b.y)+height;
+            const stack=[m.root];
+            while(stack.length){
+                const node=stack.pop();
+                if(node.xmax<xmin-eps||node.xmin>xmax+eps||node.zmax<zmin-eps||node.zmin>zmax+eps||
+                    node.ymax<ymin||node.ymin>ymax)continue;
+                if(!node.leaves){stack.push(node.left,node.right);continue}
+                for(const t of node.leaves){
+                    let lo=0,hi=1;
+                    for(const e of t.edges){
+                        const d=dot(sub(a,e.a),e.normal),q=dot(sub(b,e.a),e.normal);
+                        if(d< -eps&&q< -eps){lo=1;hi=0;break}
+                        if(d< -eps)lo=Math.max(lo,d/(d-q));
+                        if(q< -eps)hi=Math.min(hi,d/(d-q));
+                    }
+                    if(lo+eps>=hi)continue;
+                    const mid=between(a,b,(lo+hi)*.5);
+                    if(Math.abs(closest(t,mid).y-mid.y)>height+eps)continue;
+                    parts.push({cell:t,center,axis,low:(lo-.5)*link.width,high:(hi-.5)*link.width});
+                }
+            }
+        }
+        // Each convex polygon is exported as a fan. A diagonal introduced
+        // by triangulation must not artificially narrow a crossing.
+        const ranges=new Map();
+        for(const p of parts){
+            const {cell:t}=p;
+            if(t.polygon==null)continue;
+            let rows=ranges.get(t.mesh);
+            if(!rows)ranges.set(t.mesh,rows=new Map());
+            const span=rows.get(t.polygon);
+            if(!span)rows.set(t.polygon,{low:p.low,high:p.high});
+            else{span.low=Math.min(span.low,p.low);span.high=Math.max(span.high,p.high)}
+        }
+        for(const p of parts)if(p.cell.polygon!=null)Object.assign(p,ranges.get(p.cell.mesh).get(p.cell.polygon));
+        return parts;
+    }
+    function crossing(arc,from,goal){
+        const {entry:a,exit:b}=arc;
+        function nearest(s,start,end){
+            const delta=sub(end,start);
+            const along=sub(delta,scale(s.axis,dot(delta,s.axis)));
+            const t=clamp(dot(sub(s.center,start),along)/Math.max(small,dot(along,along)));
+            const u=dot(sub(between(start,end,t),s.center),s.axis);
+            return add(s.center,scale(s.axis,clamp(u,s.low,s.high)));
+        }
+        const p=nearest(a,from,goal),q=nearest(b,p,goal);
+        return {link:arc.link,to:arc.to,startPos:p,endPos:q,distance:len(sub(p,q)),
+            a:toLocal(a.cell.mesh,p),b:toLocal(b.cell.mesh,q)};
+    }
+    function bind(meshes,link){
+        if(!link.active)return;
+        if(link.width>eps){
+            const direction=M.cross(link.normal,sub(link.endPoint,link.startPoint));
+            if(len(direction)>eps){
+                const axis=unit(direction);
+                const start=spans(meshes,link,link.startPoint,axis),end=spans(meshes,link,link.endPoint,axis);
+                if(start.length*end.length>16384)fail('split the navigation link into smaller spans');
+                for(const a of start)for(const b of end){
+                    if(a.cell===b.cell)continue;
+                    a.cell.arcs.push({link,to:b.cell,entry:a,exit:b});
+                    if(link.bidirectional)b.cell.arcs.push({link,to:a.cell,entry:b,exit:a});
+                }
+                return;
+            }
+        }
+        const filter={agentTypeID:link.agentTypeID,areaMask:-1};
+        const a=closestPoint(meshes,link.startPoint,filter),b=closestPoint(meshes,link.endPoint,filter);
+        if(!a||!b||a.cell===b.cell)return;
+        const distance=Math.sqrt(sq(a.point,b.point));
+        function attach(start,end){
+            start.cell.arcs.push({link,distance,a:start.local,b:end.local,to:end.cell,
+                startPos:start.point,endPos:end.point});
+        }
+        attach(a,b);
+        if(link.bidirectional)attach(b,a);
+    }
+    return {build,advance,closestPoint,miss,value,wallDistance,cast,route,clear,bind,finite,sq,flat,side,segment,toLocal,toWorld,between};
+}

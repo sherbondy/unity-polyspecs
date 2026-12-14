@@ -112,7 +112,7 @@ namespace PolySpecs.Editor
                             Directory.CreateDirectory(binary);
                             RunStudio(chosen.lensStudio,work,binary,Path.Combine(output,"build.log"));
                             file=Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
-                            PackageVerifier.Verify(file,chosen,report);
+                            PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null);
                             if(chosen.fitTextures&&!chosen.warningsAsErrors&&report.packageBytes>chosen.Budget&&report.textureLimit>64&&report.textures>0)
                             {
                                 chosen.textureLimit=Math.Max(64,report.textureLimit/2);
@@ -663,6 +663,13 @@ namespace PolySpecs.Editor
             if(scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
+            if(scene?.data["navMesh"]!=null){
+                if(scene.data["navMesh"]?["builder"]!=null||scene.data["navMesh"]?["collector"]!=null)
+                    js.AppendLine(Source("navBuilder.js"));
+                js.AppendLine(Source("navTopology.js"));
+                js.AppendLine(Source("navAgents.js"));
+                js.AppendLine(Source("navmesh.js"));
+            }
             if(scene?.data["playables"]!=null)js.AppendLine(Source("playables.js"));
             if(scene?.data["clipPlayables"]!=null)js.AppendLine(Source("clipPlayables.js"));
             if(scene?.data["directors"]!=null)js.AppendLine(Source("directors.js"));
@@ -701,6 +708,8 @@ namespace PolySpecs.Editor
             {
                 notices.AppendLine().AppendLine(label).AppendLine(File.ReadAllText(Path.Combine(source,"Tools~",name+"-LICENSE.txt")));
             }
+            bool bakeNav=scene?.data["navMesh"]?["builder"]!=null;
+            if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
             if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
             if(live&&options.encryptedLan){
@@ -711,7 +720,7 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
             js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
-            string library="null";
+            string library="null",navigation="null";
             if(options.native)
             {
                 var dir=Path.Combine(assets,"NativeModules");
@@ -723,6 +732,14 @@ namespace PolySpecs.Editor
                     File.Copy(src,Path.Combine(dir,file));
                 }
                 library="requireAsset('./NativeModules/libpolyspecs.so')";
+                if(bakeNav){
+                    foreach(string file in new[]{"libpolyspecsnav.so","libpolyspecsnav.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        if(!File.Exists(src)&&file.EndsWith("dylib",StringComparison.Ordinal)&&Application.platform!=RuntimePlatform.OSXEditor)continue;
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                    navigation="requireAsset('./NativeModules/libpolyspecsnav.so')";
+                }
             }
             js.AppendLine("var polyTracks={};");
             if(scene!=null)foreach(var pair in scene.assets.videos)
@@ -747,7 +764,7 @@ namespace PolySpecs.Editor
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"methods.js"),scene.program);
                 js.Append("var polyConfig={data:").Append(data).Append(",program:").Append(scene.program).AppendLine("};");
             }
-            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+");");
+            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }

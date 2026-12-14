@@ -14,6 +14,7 @@ const packages={
     coreutils:'com.unity.xr.core-utils@2.5',urp:'com.unity.render-pipelines.universal@17.2',
     vfx:'com.unity.visualeffectgraph@17.2',collections:'com.unity.collections@2.5',
     srp:'com.unity.render-pipelines.core@17.2',timeline:'com.unity.timeline@1.8',
+    navigation:'com.unity.ai.navigation@2.0',
     burst:'com.unity.burst@1.8',legacy:'com.unity.xr.legacyinputhelpers@2.1',
     // These older manuals still describe deprecated simulator and target types.
     xri31:'com.unity.xr.interaction.toolkit@3.1',urp12:'com.unity.render-pipelines.universal@12.1',
@@ -78,7 +79,11 @@ const special={'.ctor':'ctor',op_Addition:'operator_add',op_Subtraction:'operato
 const selected={},missing=[];
 function select(key,keys){
     const core=aliases[key]||key.replace(/^UnityEditor\./,'').replaceAll('+','.').replaceAll('\x60','_');
-    const ref=xrefs.get(qualified(key).replaceAll('+','.'));
+    // NavMeshComponents used the engine namespace before AI Navigation.
+    // Link its four components to the documented package counterparts.
+    const legacy=/^AI\.NavMesh(Surface|Link|Modifier|ModifierVolume)$/.test(key);
+    const name=legacy?'Unity.AI.Navigation.'+key.slice(3):qualified(key);
+    const ref=xrefs.get(name.replaceAll('+','.'));
     const targets={};
     if(pages.has(core)){
         for(const name of keys){

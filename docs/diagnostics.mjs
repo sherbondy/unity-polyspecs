@@ -68,6 +68,8 @@ PS170:'Preview the translated Shader Graph. Check vertex motion, gradients, alph
 PS171:'The material uses its fallback. Follow the reported connection or limit and simplify only that part of the graph.',
 PS172:'Use a Shape Editor contour of 3 to 2048 points, a sprite mesh or a supported Collider2D on the same GameObject.',
 PS174:'Check editable mesh attributes, topology and indices. Split meshes above 262,144 vertices, 524,288 triangles or 1,024 submeshes.',
+PS176:'Bake or assign navigation data. Give each additive scene its own surface and keep active triangles at or below 131,072. Check agent type and local bounds.',
+PS177:'Enable native modules for runtime navigation builds. For a fixed level, register data baked in the Unity Editor and omit runtime build calls.',
 PS175:'Check the named Timeline track, marker, clip or update mode. Bake unsupported curves to generic transforms and use the frame clock. Foot IK settings do not run a Humanoid solver.',
 PS173:'Check particle speed, displacement and size in motion. The portable noise field follows the module settings with different individual paths.',
 PS200:'Repair a missing component script or remove the empty component.',

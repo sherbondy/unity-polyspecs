@@ -31,7 +31,8 @@ function polyTouchRouter(dispatch){
 }
 
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
-function polyHost(config,library,tracks,extension,handAssets) {
+function polyHost(config,library,tracks,extension,handAssets,navigation) {
+    let bakeNavigation=null;
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
     const {v,q,vec,ar,add,sub,scale,inv,rotate,unit}=M;
     const xyz=p=>new vec3(p.x,p.y,-p.z);
@@ -970,10 +971,10 @@ function polyHost(config,library,tracks,extension,handAssets) {
             doc,!!display,(id,done)=>decodeAtlas(doc,id,done),id=>!!textures[id]):null;
         const fill=child(stage,'Studio fill').createComponent('Component.LightSource');
         fill.lightType=LightType.Ambient;fill.intensity=.56;fill.color=new vec3(.96,.98,1);
-        world=polyScene(doc,program,{layoutOnly,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
+        world=polyScene(doc,program,{layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio,upload,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
-            log(doc.name+' | Layout only. Choose Run Simulator to load the native 3D physics library.');
+            log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
             failed=false;return world;
         }
         const generated=world.nodes.length-(world.scenes?.initial.length??doc.nodes.length);
@@ -1138,7 +1139,8 @@ function polyHost(config,library,tracks,extension,handAssets) {
         catch(error){failed=true;log('FAULT mounting '+error+' '+error.stack);throw error}
     }
     function startScene(){
-        if(config.data?.world3D?.required&&!native?.openPhysics3D){
+        const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
+        if(missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
             const banner=child(script.getSceneObject(),'PolySpecs physics status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
@@ -1146,15 +1148,15 @@ function polyHost(config,library,tracks,extension,handAssets) {
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text='Native physics unavailable';
-                log('FAULT PhysX module missing. Check the SPECS native libraries.');
+                message.text=missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for physics';
+            message.text='Layout only   /   Run Simulator for '+(missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1162,12 +1164,19 @@ function polyHost(config,library,tracks,extension,handAssets) {
             setMouse:state=>world?.actions?.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
+    function ready(){
+        if(!navigation){start();return}
+        navigation.load().then(module=>{
+            if(module.version===1)bakeNavigation=(from,to)=>module.bake(from,to);
+            start();
+        },start);
+    }
     if(library)library.load().then(module=>{
         if(module.version===1)native=module;
-        start();
+        ready();
     },err=>{
         if(!config.data?.world3D?.required)log('NDK unavailable, using JS. '+err);
-        start();
+        ready();
     });
-    else start();
+    else ready();
 }

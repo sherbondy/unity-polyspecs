@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.22.0 · Navigation and Glowbrook
+
+**When upgrading**, install matching packages and rebuild your Lenses. The bridge now declares the built-in Unity AI module. Keep AI Navigation installed if your own project uses its package components. Check **PS176** for missing surfaces and **PS177** for a runtime build without native modules.
+
+- [Play Glowbrook](Navigation.md#play-glowbrook). Point at a light to see the path, move the frog and switch drawbridges. Inspect the actual triangles in the browser or open the fourteenth scene in [PolySpecs Arcade](Arcade.md).
+- [Use a baked surface](Navigation.md#use-a-baked-surface), run queries, steer agents and change the walkable area with moving obstacles or explicit links. [Build at runtime](Navigation.md#build-at-runtime) with the optional native Recast module. Rebuilds run on the main thread.
+- [Check the evidence](Navigation.md#check-the-results) for 5,863 captured movement frames, two-agent avoidance and eight unchanged upstream components. [Review API usage](Usage.md) across 41 projects. The survey matches 2,461 of 3,536 names and 53,306 of 57,125 use sites.
+- Browse [85 namespaces](/bindings/) with separate sections for [UnityEngine.AI](/bindings/unityengine-ai/) and [Unity.AI.Navigation](/bindings/unity-ai-navigation/). Legacy component links identify the corresponding package APIs.
+- Scripts can enable components from `OnEnable` during standalone startup. Direct and ray input now include the uGUI hit padding in the Unity XRI canvas prepass.
+- These checks cover Unity and Lens Studio Simulator. Physical SPECS testing of this game, the new module and on-device performance is pending.
+
 ## 0.21.0 · Playables and Pocket Rail
 
 **When upgrading**, install matching bridge, XR and samples packages and rebuild. Inspect PS175 on directors and tracks. Check masks, signal timing and transitions when an Animator and a graph can both drive the same transform.

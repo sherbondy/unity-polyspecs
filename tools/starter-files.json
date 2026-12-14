@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     26,
-    "1e2106d54b3937a6156eb40f290b626d525ea5af856e6a357203e89775c043af"
+    "f53c589568186716ea669252d6580854107c28709ae95326fa462e79dfddf19f"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "49b219f75e2789989f67149940f2d4a68ea22314549a0856c883328c8506f5bd"
+    "48d008831ed47ab6b320d2fa75f2dfd33818e3ca209a507ea48a1b42b05cf6d4"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -78,6 +78,10 @@
   "Assets/PolySpecs Arcade/Pocket Rail": [
     61,
     "793836aa9cb43738351b6247b97a8987a7ca7a2370e066d50ae3a5897805dd7e"
+  ],
+  "Assets/PolySpecs Arcade/Glowbrook": [
+    53,
+    "82edd8920e2bd12ff513ea08a620504d772e40f439cafd3fee7cbb2dbf5c4f43"
   ],
   "Assets/PolySpecs Arcade.meta": [
     1,

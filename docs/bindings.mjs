@@ -166,6 +166,8 @@ function typeView({key,label,members},index){
         key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
         ref?.[0]==='GetEnumerator'?'Unity describes this iterator on the collection’s GetEnumerator page.':
         key==='Unity.Collections.NativeSliceExtensions'?'The Unity link explains how the returned NativeSlice shares the original array’s storage.':
+        /^AI\.NavMesh(Surface|Link|Modifier|ModifierVolume)$/.test(key)?
+        'Older NavMeshComponents scripts used this namespace. The links point to the equivalent <a href="/bindings/unity-ai-navigation/">AI Navigation package</a> component.':
         key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
         ['xri26','xri31','urp12'].includes(refs.types[key]?.[0])?'These legacy APIs are documented in '+ref[0]+'.':
         !ref?'This binding has no separate public API page in the current indexes.':'';
@@ -179,6 +181,13 @@ function typeView({key,label,members},index){
 // Give long lists a second level. Keep every type in its real namespace and
 // preserve the same permalink when a topic or category changes.
 const topics={
+    'UnityEngine.AI':[
+        ['Agents and obstacles',/^NavMesh(Agent|Obstacle)$/],
+        ['Find a route',/^NavMesh$|^NavMesh(Path|Hit|QueryFilter|Triangulation)$/],
+        ['Build and register surfaces',/^NavMesh(Build|Data)/],
+        ['Links and crossings',/Link(Data|Instance)$|^OffMeshLink$/],
+        ['Legacy NavMeshComponents',/./]
+    ],
     'UnityEngine.Playables':[
         ['Build a graph',/^(PlayableGraph|PlayableDirector|PlayableAsset|PlayableBinding)$/],
         ['Evaluate behavior',/FrameData|PlayableBehaviour|ScriptPlayable</],
@@ -212,14 +221,15 @@ const topics={
         ['Other types',/./]
     ],
     UnityEngine:[
-        ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
+        ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|ScriptableObject|ExposedReference<.+>|IExposedPropertyTable|PropertyName|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
         ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
         ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
-        ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|TextMesh)/],
+        ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|Font|TextMesh)/],
         ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|AvatarMask|Audio)/],
         ['Particles',/^Particle/],
         ['Joints and effectors',/Joint|Effector|ConstantForce/],
-        ['2D physics',/2D/],
+        ['Sprites and grids',/^(Sprite|Grid)/],
+        ['2D physics',/^(?!Texture).*2D/],
         ['3D physics',/Collider|Collision|Physics|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
         ['Cameras and rendering',/./]
     ],
@@ -280,6 +290,10 @@ export function bindingPages(page,index){
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
             name==='UnityEngine.UIElements'||name==='Unity.Properties'?
             'Try <a href="/toolkit/#play-sky-dial">Sky Dial</a> for pointer capture, <a href="/toolkit/#bind-the-score">data binding</a> and custom drawing.':
+            name==='UnityEngine.AI'?
+            'Try <a href="/samples/glowbrook/">Glowbrook</a> to walk a route and switch bridges. See <a href="/navigation/">navigation limits</a> and <a href="/bindings/unity-ai-navigation/">surface components</a>.':
+            name==='Unity.AI.Navigation'?
+            'The package supplies these scene components. See <a href="/bindings/unityengine-ai/">UnityEngine.AI</a> for agent, path and runtime build calls. <a href="/navigation/">Set up a walkable surface</a>.':
             ['UnityEngine.Animations','UnityEngine.Playables','UnityEngine.Timeline'].includes(name)?
             'Try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
             name==='UnityEngine'?

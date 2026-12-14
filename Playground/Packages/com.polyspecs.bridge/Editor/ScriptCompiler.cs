@@ -333,6 +333,7 @@ namespace PolySpecs.Editor
         }
         void TrackValue(Type t)
         {
+            if(t.Namespace=="UnityEngine.AI")RequireNavMesh();
             if(t.Namespace=="Unity.Collections"){
                 if(FixedFamily(t))UsesFixedValues=true;
                 else UsesBuffers=true;
@@ -575,8 +576,11 @@ namespace PolySpecs.Editor
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&op=="ldsfld"){Push(Quote(""));break;}
                         if(field.IsStatic)
                         {
-                            if(!scripts.Contains(field.DeclaringType.Assembly))throw new NotSupportedException("Static field "+key);
-                            EnsureInitializer(field.DeclaringType);
+                            if(field.DeclaringType==typeof(UnityEngine.AI.NavMesh)&&field.Name=="onPreUpdate")RequireNavMesh();
+                            else{
+                                if(!scripts.Contains(field.DeclaringType.Assembly))throw new NotSupportedException("Static field "+key);
+                                EnsureInitializer(field.DeclaringType);
+                            }
                             if(staticFields[key]==null)staticFields[key]=field.FieldType.IsValueType?new JValue(0):JValue.CreateNull();
                         }
                         bool storing=op.StartsWith("st",StringComparison.Ordinal);
@@ -672,6 +676,7 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(type.StartsWith("AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.",StringComparison.Ordinal))NavMeshMethod(type,name);
             var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
             TrackValue(t);
@@ -757,7 +762,7 @@ namespace PolySpecs.Editor
                 return "R.release("+self+")";
             }
             if(t==typeof(System.Runtime.CompilerServices.RuntimeHelpers)&&name=="InitializeArray")return "R.initializeArray("+string.Join(",",args)+")";
-            if(scripts.Contains(t.Assembly))
+            if(scripts.Contains(t.Assembly)||t==typeof(UnityEngine.AI.NavMesh.OnNavMeshPreUpdate))
             {
                 if(typeof(MulticastDelegate).IsAssignableFrom(t)){
                     if(ctor&&args.Length==2)return "({id:"+args[1]+",receiver:"+args[0]+",args:"+t.GetMethod("Invoke").GetParameters().Length+"})";

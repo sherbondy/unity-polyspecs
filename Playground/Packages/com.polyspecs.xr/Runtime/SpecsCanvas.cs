@@ -54,7 +54,13 @@ namespace PolySpecs.XR
                     hit=ray.GetPoint(distance);
                 }
                 if(distance>best+.00001f||Mathf.Abs(distance-best)<.00001f&&g.depth<depth)continue;
-                if(!transform.rect.Contains((Vector2)transform.InverseTransformPoint(hit)))continue;
+                // Match the XRI graphic raycaster for both expanded and
+                // inset hit regions, including the direct fingertip prepass.
+                var local=transform.InverseTransformPoint(hit);
+                var rect=transform.rect;
+                var padding=g.raycastPadding;
+                if(local.x<rect.xMin+padding.x||local.x>rect.xMax-padding.z||
+                   local.y<rect.yMin+padding.y||local.y>rect.yMax-padding.w)continue;
                 Vector3 screen=camera.WorldToScreenPoint(hit);
                 if(screen.z<=0||!g.Raycast(screen,camera))continue;
                 best=distance;graphic=g.gameObject;depth=g.depth;

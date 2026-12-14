@@ -24,6 +24,12 @@ jobs:
       - run: node tools/bundle-physics.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
       - run: node tools/math-bindings.mjs --check
+      - name: Build the pinned Recast module and run the native navigation checks
+        run: |
+          headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+          test -f "$headers/node_api.h"
+          python3 Playground/Packages/com.polyspecs.bridge/Native~/build-navigation.py .work/nav-sdk --targets host --jobs 3 --node-include "$headers"
+          test -f .work/nav-sdk/host/nav_driver.node
       - run: npm test
       - run: node tools/rally-motion.mjs
       - run: node tools/compare-hands.mjs

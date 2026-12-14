@@ -17,6 +17,11 @@ REQUIRED = {
     "bridge":["Editor/LensBuild.cs", "Editor/RuntimeTypes.cs", "Editor/NativeCollections.cs", "Editor/NativeTables.cs", "Editor/FixedValues.cs", "Runtime~/buffers.js", "Runtime~/nativeTables.js", "Runtime~/graphicMeshes.js", "Runtime~/typography.js", "Editor/TypographyCompiler.cs", "Runtime~/raycasters.js", "Runtime~/fixedValues.js", "Runtime~/nativeSort.js", "Editor/Mathematics.cs", "Editor/NumericHashes.cs", "Runtime~/mathematics.js", "Runtime~/rotations.js", "Runtime~/affine.js", "Runtime~/mathRandom.js", "Runtime~/numericText.js", "Runtime~/numericHashes.js", "Editor/JobCompiler.cs", "Runtime~/jobs.js", "Runtime~/particleJobs.js", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
               "Lens~/PolySpecs.esproj", "Lens~/Assets/Stage.scene", "Lens~/Assets/Stage.scene.meta",
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
+              "Editor/NavMeshCompiler.cs", "Runtime~/navAgents.js", "Runtime~/navmesh.js", "Runtime~/navTopology.js",
+              "Runtime~/navBuilder.js", "Native~/build-navigation.py", "Native~/navigation/bake.cpp",
+              "Native~/navigation/bake.hpp", "Native~/navigation/binding.cpp", "Native~/navigation/node.cpp",
+              "Native~/navigation/CMakeLists.txt", "Native~/navigation/tests.cpp", "Tools~/recast-LICENSE.txt",
+              "Native~/prebuilt/libpolyspecsnav.so", "Native~/prebuilt/libpolyspecsnav.dylib",
               "Native~/prebuilt/physx/libpolyspecs.so", "Native~/prebuilt/physx/libpolyspecs.dylib",
               "Native~/world.cpp", "Native~/world.hpp", "Native~/joint.inl", "Native~/build-physics.py",
               "Native~/physx-sdk/CMakeLists.txt", "Native~/world-tests.cpp", "Native~/node-driver.cpp",
@@ -46,7 +51,8 @@ REQUIRED = {
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
-    "samples":["Runtime/PocketRail.cs", "Editor/PocketRailBuilder.cs", "Editor/RailArt.cs",
+    "samples":["Runtime/Glowbrook.cs", "Runtime/GlowStop.cs", "Editor/GlowbrookBuilder.cs", "Editor/BrookArt.cs",
+               "Runtime/PocketRail.cs", "Editor/PocketRailBuilder.cs", "Editor/RailArt.cs",
                "Runtime/SkyDial.cs","Editor/SkyDialBuilder.cs","Runtime/Glasswing.cs","Editor/GlasswingBuilder.cs","Editor/GlasswingArt.cs",
                "Runtime/OrbitFoundry.cs", "Editor/ArcadeBuilder.cs", "Editor/GardenBuilder.cs","Editor/BeaconBuilder.cs","Runtime/BeaconAtlas.cs","Editor/PortBuilder.cs","Runtime/PortCargo.cs","Runtime/PortShift.cs","Runtime/DuskRally.cs","Editor/RallyBuilder.cs"]
 }

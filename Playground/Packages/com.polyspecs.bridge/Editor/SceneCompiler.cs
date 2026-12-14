@@ -141,6 +141,7 @@ namespace PolySpecs.Editor
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
+                if(scripts.UsesNavMesh)ExportNavigation(scene.name);
                 if(scripts.UsesAnimator)data["animation"]=true;
                 if(scripts.UsesClipPlayables)data["clipPlayables"]=true;
                 if(scripts.UsesLines)Lines();
@@ -604,6 +605,7 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 var type=c.GetType();
+                if(Standalone&&NavigationPart(c,n,path))continue;
                 if(c is UnityEngine.InputSystem.PlayerInput player){
                     if(Standalone)CapturePlayer(player,n,path);
                     continue;
@@ -791,6 +793,7 @@ namespace PolySpecs.Editor
             if(!o)return JValue.CreateNull();
             if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
             if(o is AnimationClip clip)return PlayableClipReference(clip);
+            if(Standalone&&o is UnityEngine.AI.NavMeshData nav)return NavAsset(nav);
             if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);
             if(Standalone&&o is RuntimeAnimatorController controller)return ControllerReference(controller,path);
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
@@ -852,6 +855,16 @@ namespace PolySpecs.Editor
             if(value is PropertyName propertyName)return PropertyId(propertyName);
             if(value.GetType().IsGenericType&&value.GetType().GetGenericTypeDefinition()==typeof(ExposedReference<>))
                 return CaptureExposed(value,path);
+            if(value.GetType().Namespace=="UnityEngine.AI"&&NavStruct(value,path,depth) is JToken navStruct)return navStruct;
+            // Navigation registrations and cached ray hits belong to the
+            // editor's world. Reinitialize them in the standalone scene.
+            if(value is UnityEngine.AI.NavMeshDataInstance||value is UnityEngine.AI.NavMeshLinkInstance||
+                value is UnityEngine.AI.OffMeshLinkData||value is UnityEngine.AI.NavMeshHit||value is UnityEngine.AI.NavMeshTriangulation){
+                scripts.RequireNavMesh();
+                return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
+            }
+            if(value is RaycastHit||value is RaycastHit2D)
+                return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             // Native handles are process-local. Recreate them in Awake or Start.
             if(ScriptCompiler.IsGraphValue(value.GetType()))
                 return new JObject{{"$type",TypeKey(value.GetType())}};

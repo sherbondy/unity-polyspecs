@@ -1,0 +1,14 @@
+{
+  "Unity-Technologies/NavMeshComponents": {
+    "Assets/Examples/Scripts/ClickToMove.cs": "f82aadc9ddb2365138c99e0596d27ce65dad5bfb8ba1cf4d68fff2736a6d4a5b",
+    "Assets/Examples/Scripts/RandomWalk.cs": "e7ad353a8f7428288d4ab3a2d4aced299b29d424e035f2849597a85186f807c5",
+    "Assets/Examples/Scripts/AgentLinkMover.cs": "b1813114f8803fa7abc5f5a0c752b92ea8e817c72f74290108e41857695dec90",
+    "Assets/Examples/Scripts/NavMeshPrefabInstance.cs": "1625d1466c00c3cd1e185d1906d003bb71e7aa43c072e964dfdda83ddc9df062"
+  },
+  "UnityTechnologies/ATerribleKingdom": {
+    "Assets/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlBehaviour.cs": "39261bba4b9a5f3655bb59a04158bf273e9db7fd945cc3f6dc634b29a1d7bfe4",
+    "Assets/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlClip.cs": "5bd03e8ec9730d3ee9a5825225117fadf3120e3ea65f8ff0c87fd8fa3f9940bd",
+    "Assets/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlMixerBehaviour.cs": "33a19ee393b4ae5a43afae44dafb725233c00349f9a49de9e7a5146ec37f7b28",
+    "Assets/DefaultPlayables/NavMeshAgentControl/NavMeshAgentControlTrack.cs": "8b15c0a7cbd698753dbe74ce48d9a558d893ba347ad8405b4bad97fa772f64a3"
+  }
+}

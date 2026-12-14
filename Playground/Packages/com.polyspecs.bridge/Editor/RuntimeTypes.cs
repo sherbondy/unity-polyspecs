@@ -15,7 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
-            "Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider",
+            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "MeshFilter","MeshRenderer","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
@@ -81,6 +81,7 @@ namespace PolySpecs.Editor
                 if(key=="CharacterController")UsesCharacters=true;
                 if(key=="LineRenderer")UsesLines=true;
                 if(key=="Animator")UsesAnimator=true;
+                if(key=="AI.NavMeshAgent"||key=="AI.NavMeshObstacle")RequireNavMesh();
                 if(key=="CustomCollider2D")UsesShapes2D=true;
                 if(key.StartsWith("XR.",StringComparison.Ordinal))UsesHands=true;
                 table[key]="native";

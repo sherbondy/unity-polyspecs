@@ -83,6 +83,10 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/navigation/index.html').includes('data-brook'));
+assert(get('/navigation/index.html').includes('/assets/brook.js'));
+assert(get('/navigation/index.html').includes('id="play-glowbrook"'));
+assert.equal(json('/reports/navigation-motion.json').frames,3590);
 assert(get('/playables/index.html').includes('data-rail'));
 assert(get('/playables/index.html').includes('/assets/rail.js'));
 assert(get('/playables/index.html').includes('id="drive-pocket-rail"'));
@@ -253,6 +257,12 @@ for(const [name,marker] of [
     ['layers','320 masked values, 18 marker and track checks PASS'],['tracks','1968 values, peak'],
     ['mix','1040 mixer values, clip advanced PASS'],['lever','hover, pinch, scrub, signal, release and tracking loss PASS'],
     ['pose','215 type and rotation checks, peak'],['palette','157 colors, 1102 checks, peak'],
+    ['nav','898 queries and route values, peak'],['walk','six metres, acceleration, brake and arrival PASS'],
+    ['bake','133 values, remove bridge, rebuild and reconnect PASS'],
+    ['sources','149 values, mesh, collider and modifier rebuild PASS'],
+    ['crossing','two agents, moving gate, carved detour and open route PASS'],
+    ['islands','custom link, Timeline, roaming and surface reactivation PASS'],
+    ['kit-brook','four crossings, three fireflies, home and reset PASS'],
     ['rail-play','pinch, poke, five parcels, win and reset PASS'],['kit-rail','pinch, poke, five parcels, win and reset PASS'],
     ['sky-trace','three links and restart PASS'],['kit-sky','three links and restart PASS'],
     ['views','630 binding comparisons PASS'],['paint','120 bars, 4 shapes, 6 paints, 150 frames PASS'],
@@ -447,6 +457,12 @@ for(const {nodes,id} of tree){
 }
 assert.equal(published.size,Object.keys(bindings).length);
 const palette=get('bindings/unityengine/index.html');
+const coreGroups=palette.split('class="ns-topic"').slice(1);
+for(const [key,heading] of [['Texture2D','Cameras and rendering'],['Rigidbody2D','2D physics'],
+    ['ScriptableObject','Objects and scripts'],['SpriteRenderer','Sprites and grids'],['Font','Input and UI']]){
+    const group=coreGroups.find(g=>g.includes('data-type="'+key+'"'));
+    assert(group?.includes('>'+heading+'<a class="anchor"'),key+' under '+heading);
+}
 assert.equal([...palette.matchAll(/ data-swatch="/g)].length,157);
 assert.equal([...palette.matchAll(/ data-swatch="(#[A-F0-9]{6}(?:[A-F0-9]{2})?)" [^>]*>.*?data-copy="\1"/g)].length,157);
 assert(get('bindings/unityengine-playables/index.html').includes('Build a graph'));
@@ -485,6 +501,9 @@ for(const [type,name,end] of [
     ['Unity.Jobs.JobHandle','Complete','/Unity.Jobs.JobHandle.Complete.html'],
     ['MonoBehaviour','OnParticleUpdateJobScheduled','/MonoBehaviour.OnParticleUpdateJobScheduled.html'],
     ['Unity.Mathematics.math','mul','/Unity.Mathematics.math.mul.html'],
+    ['AI.NavMeshAgent','SetDestination','/AI.NavMeshAgent.SetDestination.html'],
+    ['Unity.AI.Navigation.NavMeshSurface','BuildNavMesh','#Unity_AI_Navigation_NavMeshSurface_BuildNavMesh'],
+    ['AI.NavMeshSurface','BuildNavMesh','#Unity_AI_Navigation_NavMeshSurface_BuildNavMesh'],
     ['Playables.PlayableGraph',undefined,'/Playables.PlayableGraph.html'],
     ['Playables.PlayableHandle',undefined,'/Playables.Playable.html'],
     ['Playables.PlayableOutputHandle',undefined,'/Playables.PlayableOutput.html'],
@@ -546,7 +565,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','rail','brook','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

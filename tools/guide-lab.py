@@ -6,7 +6,8 @@ import re
 ROOT = Path(__file__).resolve().parent.parent
 ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip",),
             "Generation": ("SeededField",), "UI": ("Signal", "ScreenPick"),
-            "Rebinding": ("ControlPicker",), "Playables": ("RoutePreview", "LampPulse")}
+            "Rebinding": ("ControlPicker",), "Playables": ("RoutePreview", "LampPulse"),
+            "Navigation": ("WalkToMarker",)}
 
 
 def inputs():
@@ -18,7 +19,7 @@ def inputs():
             yield "Assets/GuideSamples/" + name + ".cs", match.encode()
     yield "Assets/GuideSamples/GuidePickProbe.cs", (ROOT / "Validation/Runtime/GuidePickProbe.cs").read_bytes()
     yield "Assets/GuideSamples/GuideRebindProbe.cs", (ROOT / "Validation/Runtime/GuideRebindProbe.cs").read_bytes()
-    for name in ("RailTrace.js", "SkyDialTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
+    for name in ("GlowbrookTrace.js", "RailTrace.js", "SkyDialTrace.js", "PickerTrace.js", "PulseTrace.js", "TriangleTrace.js", "FieldTrace.js", "GuidePickTrace.js"):
         yield "Inputs/" + name, (ROOT / "Validation/Interop" / name).read_bytes()
     yield "Inputs/seed-reference.json", (ROOT / "Validation/Fixtures/seed/reference.json").read_bytes()
 

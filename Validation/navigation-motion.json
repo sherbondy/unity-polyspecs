@@ -1,0 +1,19 @@
+{
+  "unity": "6000.2.6f2",
+  "runs": 25,
+  "frames": 3590,
+  "values": 39490,
+  "peak": {
+    "position": 0.000005932,
+    "speed": 0.000015558,
+    "desired": 0.000024074,
+    "remaining": 0.000005838,
+    "hasPath": 0,
+    "pending": 0,
+    "stopped": 0,
+    "status": 0,
+    "target": 8.11e-7,
+    "next": 0.000005932,
+    "destination": 8.11e-7
+  }
+}

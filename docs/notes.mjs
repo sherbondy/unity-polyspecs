@@ -551,6 +551,44 @@ describe('Glasswing',{
     settleSeconds:'Unscaled time for which both lights must stay in range before the pair counts.'
 });
 
+describe('GlowStop',{
+    OnPointerEnter:'Ask the pond to preview the route to this index. The button accepts ray, fingertip and screen input.',
+    OnPointerExit:'Discard the preview if this stop still owns it. A different hand may already have moved the preview.',
+    Visit:'Send the button click to Glowbrook.Travel. OnEnable attaches the listener and OnDisable removes it.',
+    index:'Zero is Home. One through three select the matching light and landing.',
+    key:'The world-space uGUI Button. Its top raycast padding extends over the floating light.',
+    pond:'The active Glowbrook component for this board.'
+});
+describe('Glowbrook',{
+    Leave:'Clear a route preview only if the supplied index still owns it.',
+    Preview:'Calculate the route to a stop without moving. The line appears for a complete path. A partial path shows a hint.',
+    Restart:'Release the current path, warp to Home and restore both links, the three fireflies and counters.',
+    SwitchBridges:'Change which link is active. Calls during travel or after a win are ignored.',
+    Travel:'Request a stop from zero through three. Only a complete path accepted by the agent starts a move.',
+    at:'Index of the last landing reached by the agent.',
+    blocked:'Number of rejected moves in this round. Hover previews do not count.',
+    board:'World pose used for both the baked data and the local endpoints of each crossing.',
+    body:'Visual child of the agent. Its bounce and squash leave the navigation position unchanged.',
+    bridges:'The two drawbridge pivots in west, east order. The links provide travel independently of the visual meshes.',
+    destination:'Target stop index of the last accepted journey.',
+    east:'True opens the right crossing. False opens the left.',
+    floor:'NavMeshData built in the local coordinates of the pond. Registration follows the component lifetime.',
+    frog:'The agent that owns the path. The sample sets its speed and acceleration in Unity units.',
+    gathered:'Distinct fireflies collected. Returning Home with three completes the round.',
+    insects:'Animated lights above stops one through three. Their active states record which ones remain.',
+    keys:'World-space GlowStop controls in the same order as stops.',
+    moves:'Number of accepted journeys, including revisits. A five-move solution visits the middle lily twice.',
+    preview:'Stop with the current preview, or −1 if no stop owns the line.',
+    prompt:'Text that explains the current goal or why a crossing is blocked.',
+    reset:'Button that restarts the round, including during link traversal.',
+    resetLabel:'Reset becomes Again after the winning return.',
+    score:'Text showing the number of fireflies collected out of three.',
+    stops:'Four landing transforms in index order. Keep them on the baked floor when moving the artwork.',
+    swap:'Button to open one bridge and close the other. It is disabled during travel.',
+    trail:'World-space LineRenderer for the corners of the accepted or previewed path.',
+    travelling:'True from path acceptance until arrival or a sustained loss of the path.',
+    won:'True after collecting all three lights and returning to Home.'
+});
 describe('PocketRail',{
     sunLine:'Upper route. The clip moves the Animator along X and Y and tilts the cab around Z.',
     moonLine:'Lower route. Keep X aligned with the Sun clip at every normalized time.',
