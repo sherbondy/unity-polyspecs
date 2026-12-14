@@ -17,6 +17,8 @@ function followAnchor(){
     const parent=target.closest('.bound-type');
     if(group)group.open=true;
     if(parent)parent.querySelector('details').open=true;
+    const nested=target.closest('.call-group');
+    if(nested)nested.open=true;
     if(group||parent||target.matches('[id^=message-]'))target.scrollIntoView({block:'start'});
 }
 
@@ -127,14 +129,14 @@ function directory(controls,input,report){
 }
 
 function local(controls,input,report){
-    const buckets=all('.ns-topic');
+    const buckets=all('.ns-topic'),subgroups=all('.call-group');
     const items=all('.bound-type').map(el=>{
         const type=el.dataset.type;
-        return {el,details:el.querySelector('details'),name:key(qualified(type)+' '+typeLabel(type)),
+        return {el,details:el.querySelector('details'),sub:all('.call-group',el),name:key(qualified(type)+' '+typeLabel(type)),
             rows:all('.call-row',el).map(row=>({row,text:key(row.dataset.calls+' '+row.querySelector('.call-label').textContent)}))};
     });
     const toggle=controls.querySelector('[data-disclose]'),il=controls.querySelector('[data-il]');
-    const open=()=>buckets.every(g=>g.hidden||g.open)&&items.every(i=>i.el.hidden||i.details.open);
+    const open=()=>buckets.every(g=>g.hidden||g.open)&&items.every(i=>i.el.hidden||i.details.open)&&subgroups.every(g=>g.hidden||g.open);
     const caption=()=>{toggle.textContent=open()?'Collapse all':'Expand all'};
     const mode=()=>document.querySelector('.ns-types').classList.toggle('use-il',il.checked);
     mode();
@@ -144,22 +146,31 @@ function local(controls,input,report){
         const value=!open();
         for(const group of buckets)if(!group.hidden)group.open=value;
         for(const item of items)if(!item.el.hidden)item.details.open=value;
+        for(const group of subgroups)if(!group.hidden)group.open=value;
         caption();
     };
-    let before,previousTopics;
+    let before,previousTopics,previousGroups;
     return ()=>{
         const terms=words(input.value);
         if(terms.length&&!before){
             before=items.map(i=>i.details.open);
             previousTopics=buckets.map(el=>el.open);
+            previousGroups=new Map(subgroups.map(el=>[el,el.open]));
         }
         let count=0;
-        for(const [i,{el,name,rows,details}] of items.entries()){
+        for(const [i,{el,name,rows,details,sub}] of items.entries()){
             const rest=terms.filter(term=>!name.includes(term));
             let visible=0;
             for(const {row,text} of rows){
                 row.hidden=!match(rest,text);
                 if(!row.hidden)visible++;
+            }
+            for(const group of sub){
+                const matches=group.querySelectorAll('.call-row:not([hidden])').length;
+                group.hidden=!matches;
+                group.querySelector('small').textContent=String(matches);
+                if(terms.length)group.open=!!matches&&rest.length>0;
+                else if(previousGroups)group.open=previousGroups.get(group);
             }
             el.hidden=!visible;
             if(visible)count++;
@@ -169,7 +180,7 @@ function local(controls,input,report){
         for(const [i,el] of buckets.entries()){
             if(terms.length)el.open=true;else if(before)el.open=previousTopics[i];
         }
-        if(!terms.length)before=null;
+        if(!terms.length){before=null;previousGroups=null}
         if(count===1&&terms.length)items.find(i=>!i.el.hidden).details.open=true;
         for(const group of all('[data-initial]'))group.hidden=!group.querySelector('.bound-type:not([hidden])');
         for(const link of all('.track a[href^="#"]'))link.hidden=!!document.getElementById(link.hash.slice(1))?.closest('[hidden]');

@@ -69,3 +69,29 @@ with TemporaryDirectory() as folder:
         else:raise AssertionError(rel)
 `]);
 });
+
+test('CLI namespace totals and member lookups agree with the browser, including constructors',async()=>{
+    const {namespace,splitCall}=await import('../docs/symbols.mjs');
+    const bindings=JSON.parse(readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json','utf8'));
+    const list=new Set(Object.entries(bindings).flatMap(([k,v])=>v.split(' ').map(m=>k+'.'+m)));
+    const command=(...args)=>execFileSync('python3',['-B','tools/usage.py','--read','Validation/usage.json',...args],{encoding:'utf8'});
+    const summary=command('--group-by-namespace').trim().split('\n').slice(2);
+    const groups=new Map();
+    for(const [key,,count] of report.members){
+        const [type,name]=splitCall(key);
+        assert.equal(type+'.'+name,key);
+        const ns=namespace(type);
+        const row=groups.get(ns)||[0,0,0,0];
+        row[1]++;row[3]+=count;
+        if(list.has(key)){row[0]++;row[2]+=count}
+        groups.set(ns,row);
+    }
+    assert.equal(summary.length,groups.size);
+    for(const [ns,[listed,total,sites,all]] of groups){
+        assert(summary.includes(ns+' · '+listed+'/'+total+' names listed, '+sites+'/'+all+' static uses'),ns);
+    }
+    assert.deepEqual(splitCall('Vector3..ctor'),['Vector3','.ctor']);
+    assert.deepEqual(splitCall('Unity.Collections.NativeArray\x601..ctor'),['Unity.Collections.NativeArray\x601','.ctor']);
+    assert.match(command('--namespace','UnityEngine','--presence','listed','--match','Vector3..ctor'),/Vector3\.\.ctor/);
+    assert.doesNotMatch(command('--namespace','UnityEngine.UI','--presence','all','--match','Vector3..ctor'),/Vector3\.\.ctor/);
+});

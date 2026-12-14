@@ -604,6 +604,11 @@ namespace PolySpecs.Editor
             if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
             if(scene?.data["toolkit"]!=null)js.AppendLine(Source("toolkit.js"));
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
+            if(scene?.data["buffers"]!=null)js.AppendLine(Source("buffers.js"));
+            if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
+            if(scene?.data["particleJobs"]!=null)js.AppendLine(Source("particleJobs.js"));
+            if(scene?.data["numerics"]!=null)js.AppendLine(Source("mathematics.js"));
+            if(scene?.data["rotations"]!=null)js.AppendLine(Source("rotations.js"));
             if(live||scene?.data["values"]!=null)js.AppendLine(Source("values.js"));
             if(live||scene?.data["curves"]!=null)js.AppendLine(Source("curves.js"));
             if(live||scene?.data["lines"]!=null)js.AppendLine(Source("lines.js"));

@@ -9,7 +9,7 @@ const families=[
     ['hands','XR Hands and tracking','device','Joints, gestures, devices and XR Core Utilities'],
     ['xri','XR Interaction Toolkit','motion','Interactors, interactables, locomotion and feedback'],
     ['graphics','Rendering and 2D','sun','URP, tiles, sprite rigs, cameras and effects'],
-    ['code','C# and .NET','code','Collections, numbers, strings and LINQ'],
+    ['code','C# and .NET','code','Collections, math, jobs, strings and LINQ'],
     ['sdk','PolySpecs','box','The bridge and its XR helpers'],
     ['editor','Unity Editor','key','Scene references available to exported scripts']
 ];
@@ -18,8 +18,8 @@ function family(ns){
     if(ns.startsWith('UnityEngine.InputSystem'))return 'input';
     if(/^(UnityEngine|Unity)\.XR\b/.test(ns))return 'hands';
     if(/^(TMPro|UnityEngine\.(UI|UIElements|Events|EventSystems))\b/.test(ns))return 'interface';
-    if(/^UnityEngine\.(U2D|Rendering|Tilemaps|VFX|Video)\b|^Unity\.(Cinemachine|Mathematics)\b/.test(ns))return 'graphics';
-    if(ns.startsWith('System'))return 'code';
+    if(/^UnityEngine\.(U2D|Rendering|Tilemaps|VFX|Video|ParticleSystemJobs)\b|^Unity\.Cinemachine\b/.test(ns))return 'graphics';
+    if(ns.startsWith('System')||ns==='Unity.Collections'||ns==='Unity.Mathematics'||ns==='Unity.Jobs')return 'code';
     if(ns.startsWith('PolySpecs'))return 'sdk';
     if(ns.startsWith('UnityEditor'))return 'editor';
     return 'engine';

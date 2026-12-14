@@ -15,6 +15,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.BufferChecks.BuffersOwnDataAcrossFramesAndFeedMeshAndLine",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.CanvasSpaceChecks.CameraAndLocalDragBeyondGraphic",
       "result": "Passed"
     },
@@ -67,6 +71,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.JobChecks.ScheduledDataAndParticleDependencies",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.LanternTrailChecks.TraverseAndReplayWithAnimatedCompanion",
       "result": "Passed"
     },
@@ -84,6 +92,10 @@
     },
     {
       "name": "PolySpecs.Checks.NativePokeChecks.UiInteractionGateIsPerHandAndLeaves3DPokesActive",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.NumericChecks.MatrixColumnsSwizzlesAndRotationRing",
       "result": "Passed"
     },
     {

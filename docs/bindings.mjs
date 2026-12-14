@@ -2,13 +2,11 @@ import {readFileSync} from 'node:fs';
 import {apiPath,catalog,bindings,hooks} from './reference.mjs';
 import {esc,icon} from './design.mjs';
 import {format,keySlug,copyText} from './render.mjs';
-import {namespace,namespacePath,memberName,memberLabel,typeLabel} from './symbols.mjs';
+import {namespace,namespacePath,memberName,memberLabel,typeLabel,unityReference,splitCall} from './symbols.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 
 const refs=JSON.parse(readFileSync('docs/unity-links.json','utf8'));
 const core='https://docs.unity3d.com/'+refs.version+'/Documentation/ScriptReference/';
-const vendors={xri:'XRI',xri26:'XRI',input:'Input System',hands:'XR Hands',ugui:'uGUI',
-    urp:'URP',anim:'2D Animation',coreutils:'XR Core Utilities',cine:'Cinemachine',math:'Mathematics',vfx:'Visual Effect Graph'};
 const words=(n,unit)=>format(n)+' '+unit+(n===1?'':'s');
 const api=new Map(catalog.types.map(t=>[t.ns+'.'+t.name,t]));
 export const bindingPath=key=>namespacePath(namespace(key))+'#'+keySlug(key);
@@ -29,15 +27,16 @@ export function reference(key,name){
         if(name)return;
         return ['.NET','https://learn.microsoft.com/en-us/dotnet/api/'+key.toLowerCase().replaceAll('+','.').replaceAll('\x60','-')+'?view=netstandard-2.1'];
     }
-    const info=refs.types[key];
-    if(!info)return;
-    const [id,stem,links]=info;
-    if(name&&!Object.hasOwn(links,name))return;
-    const suffix=name?links[name]:'';
-    if(id==='core')return ['Unity '+refs.version,core+stem+suffix+'.html'];
-    const pkg=refs.packages[id],base='https://docs.unity3d.com/Packages/'+pkg+'/api/'+stem;
-    const url=suffix.startsWith('.')?base+suffix+'.html':base+'.html'+(suffix?'#'+stem.replace(/\W/g,'_')+'_'+suffix:'');
-    return [vendors[id]+' '+pkg.split('@')[1],url];
+    if(!name&&key==='ParticleSystemJobs.IParticleSystemJobExtensions')
+        return ['Job callback',reference('MonoBehaviour','OnParticleUpdateJobScheduled')[1]];
+    if(!name&&key==='Unity.Collections.NativeSliceExtensions')
+        return ['NativeSlice',reference('Unity.Collections.NativeSlice\x601')[1]];
+    if(!name&&key.startsWith('Unity.Collections.')&&key.endsWith('+Enumerator')&&!refs.types[key]){
+        const owner=key.slice(0,-11);
+        const parent=reference(owner,'GetEnumerator');
+        if(parent)return ['GetEnumerator',parent[1]];
+    }
+    return unityReference(refs,key,name);
 }
 
 function browser(all){
@@ -87,7 +86,7 @@ function overview(page,index){
         <h2>Reading the reference</h2>
         <p>A listed name means the standalone compiler recognizes the call. Check overloads with <strong>Analyze</strong> and test behavior in the Simulator. See <a href="/support/">compatibility</a> for limits and the <a href="/usage/">API usage explorer</a> for calls found in real projects.</p>
         <p>Read and write access count separately. Choose <strong>Compiler names</strong> in a namespace to see the exact entries, such as <code>get_position</code> and <code>set_position</code>. Methods in your own translated scripts follow a separate path.</p>
-        <p>Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older XRI references carry the package version that still documents the type.</p></div>`);
+        <p>Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older package references carry the version that still documents the type.</p></div>`);
 }
 
 function memberRow(key,id,name,keys){
@@ -97,6 +96,28 @@ function memberRow(key,id,name,keys){
     const text=`<span class="call-label">${label}</span><span class="il-names">${keys.map(esc).join(' · ')}</span>`;
     const link=target?`<a href="${target[1]}" title="${esc(typeLabel(key)+'.'+memberLabel(key,name))} · ${target[0]}">${text}</a>`:`<span>${text}</span>`;
     return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}">${link}${access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
+}
+function calls(key,id,ordered){
+    const row=([name,keys])=>memberRow(key,id,name,keys);
+    if(!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
+    const panels=new Map();
+    const single=[];
+    for(const item of ordered){
+        const name=item[0];
+        let title;
+        if(key==='Unity.Mathematics.math'){
+            title=/^(uint|int|bool|float|double)[234](x[234])?$/.test(name)?'Create vectors and matrices':
+                /^(Euler|angle|back|conjugate|determinant|down|fastinverse|forward|inverse|left|mul$|nlerp|orthonormalize|quaternion|right|RigidTransform|rotate|slerp|transform|transpose|up)/.test(name)?'Transforms and rotations':
+                /^(as(float|int|uint)|bitmask|countbits|lzcnt|reversebits|ror|rol|tzcnt|ispow2|ceilpow2|ceillog2|floorlog2)/.test(name)?'Binary operations':
+                /^(acosh?|asinh?|atan|cos|degrees|exp|log|pow|radians|sin|tan|sqrt|rsqrt)/.test(name)?'Angles, powers and logarithms':
+                'Scalar and vector operations';
+        }else if(/^[xyzw]{2,4}$/.test(name))title=name.length+'-component swizzles';
+        if(!title){single.push(item);continue}
+        if(!panels.has(title))panels.set(title,[]);
+        panels.get(title).push(item);
+    }
+    return single.map(row).join('')+Array.from(panels).sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,entries])=>
+        `<details class="call-group"><summary><span>${label}</span><small>${entries.length}</small></summary>${entries.map(row).join('')}</details>`).join('');
 }
 function typeView({key,label,members},index){
     const id=keySlug(key),path=bindingPath(key);
@@ -109,19 +130,35 @@ function typeView({key,label,members},index){
     }
     const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
     const ref=reference(key);
-    const hint=key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
-        refs.types[key]?.[0]==='xri26'?'These legacy APIs are documented in XRI 2.6.':
+    const hint=key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
+        ref?.[0]==='GetEnumerator'?'Unity describes this iterator on the collection’s GetEnumerator page.':
+        key==='Unity.Collections.NativeSliceExtensions'?'The Unity link explains how the returned NativeSlice shares the original array’s storage.':
+        key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
+        ['xri26','xri31','urp12'].includes(refs.types[key]?.[0])?'These legacy APIs are documented in '+ref[0]+'.':
         !ref?'This binding has no separate public API page in the current indexes.':'';
     const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
     return `<section class="bound-type" id="${id}" data-type="${esc(key)}">
         <details><summary><span>${esc(label)}</span><small>${words(byName.size,'member')}</small></summary>
         <div class="type-body"><div class="type-handle">${link}<a href="#${id}"># Type link</a>${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
-        ${hint?`<p>${hint}</p>`:''}${ordered.map(([name,keys])=>memberRow(key,id,name,keys)).join('')}</div></details>${link}</section>`;
+        ${hint?`<p>${hint}</p>`:''}${calls(key,id,ordered)}</div></details>${link}</section>`;
 }
 
 // Give long lists a second level. Keep every type in its real namespace and
 // preserve the same permalink when a topic or category changes.
 const topics={
+    'Unity.Mathematics':[
+        ['Math functions and rotations',/^(math|quaternion|RigidTransform|Random)$/],
+        ['Vectors',/^[a-z]+[234]$/],
+        ['Float matrices',/^float/],
+        ['Double matrices',/^double/],
+        ['Integer matrices',/^u?int/],
+        ['Boolean matrices',/^bool/]
+    ],
+    'Unity.Collections':[
+        ['Arrays and slices',/^Native(Array|Slice)/],
+        ['Lists and references',/^Native(List|Reference)/],
+        ['Other types',/./]
+    ],
     UnityEngine:[
         ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|Debug|LayerMask|ISubsystem|SubsystemManager)$/],
         ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution)/],
@@ -162,13 +199,22 @@ function sections(name,types,index){
 }
 export function bindingPages(page,index){
     overview(page,index);
+    const uses=new Map();
+    for(const [call,,,ids] of JSON.parse(readFileSync('Validation/usage.json','utf8')).members){
+        const ns=namespace(splitCall(call)[0]);
+        if(!uses.has(ns))uses.set(ns,new Set());
+        for(const id of ids)uses.get(ns).add(id);
+    }
     for(const {id,title,nodes} of tree)for(const {name,path,types,count} of nodes){
         const prefix=name.slice(0,name.lastIndexOf('.')+1);
         const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
-        const warning=title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
+        const warning=['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
+            'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits.':
+            title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
             'Open a type to inspect its calls. Check overloads with Analyze and review <a href="/support/">runtime limits</a>.';
-        const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}</p>
+        const samples=uses.has(name)?` · <a class="ns-uses" href="/usage/?namespace=${encodeURIComponent(name)}#explore-member-names">Usage in ${words(uses.get(name).size,'source')} ↗</a>`:'';
+        const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}${samples}</p>
         <p class="ns-tip">${warning}</p>${browser(false)}
         <div class="ns-types">${sections(name,types,index)}</div>
         <div class="ns-foot"><a href="/bindings/#group-${id}">Browse ${title}</a><a href="/bindings/#reading-the-reference">Reading the reference</a></div>`;

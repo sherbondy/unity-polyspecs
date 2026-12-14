@@ -91,6 +91,10 @@ function polyLines(M,S){
     }
     function call(n,name,args){
         const l=n.line,[a,b]=args;
+        if(a?.$buffer){
+            if(name==='GetPositions')return S.buffers.exchange(a,arr=>call(n,name,[arr]));
+            if(name==='SetPositions')return call(n,name,[S.buffers.toArray(a)]);
+        }
         const points=l.points,first=name.includes('start'),t=first?0:1;
         switch(name){
             case 'get_useWorldSpace':return +l.world;

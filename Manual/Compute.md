@@ -1,0 +1,98 @@
+# Collections, math and jobs
+
+Use familiar Unity data structures to build a mesh, move objects along a curve or change particles in a standalone Lens. The exporter includes the supporting code when it encounters a call that needs it.
+
+## Replay a path job
+
+Drag the frame control to compare Unity Play Mode with the exported program. A sphere follows the solid path. Three particles start at different heights and converge. An open circle marks a Unity position. The smaller dot inside it marks the exported position.
+
+The graph shows the largest three-dimensional position difference among the four objects on each frame. One scene unit is one meter here. The graph uses micrometers to make small numerical differences visible. These are synthetic coordinates in a test scene. They say nothing about tracking accuracy.
+
+The test uses the original [VfxFollowPath and relay scripts](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925/Assets/VFX/Scripts) from Unity’s Atrio demo. A parallel-for job samples a Catmull–Rom path. The follower reads that table and a particle job uses a separate custom-data stream to remember each launch position.
+
+- [Compare 128 frames](/reports/path-motion.json) at the same time steps. The replay uses the packaged JavaScript on a desktop with our own input points. The saved coordinates round to eight decimal places.
+- [Inspect the Simulator run](/reports/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
+- This case uses one destination and disables path noise. The original Atrio scenes, lighting and performance on SPECS remain unverified.
+
+## Build a triangle from a list
+
+Start in a 3D project with the [bridge installed](Install.md). The checks use Collections 2.5 and Mathematics 1.3. For a custom assembly, reference `Unity.Collections` and `Unity.Mathematics` when using their types.
+
+1. Place an empty GameObject at the origin. Set a perspective camera at `(0, 0, -1.5)` with zero rotation.
+2. Add a **Mesh Filter** and **Mesh Renderer**. On a child named **Outline**, add a **Line Renderer**. Put the child at local position `(0, 0, -0.002)`. Assign a mint unlit material to the mesh and a yellow one to the line. Set the line width to 0.012.
+3. Save the script as `TriangleStrip.cs` and attach it to the parent. Press Play. The first three points define a triangle. The fourth closes its outline.
+4. Open **Tools / PolySpecs / Build and Preview**. Analyze a standalone build and [open its project in Lens Studio](Start.md#3-build-and-inspect).
+
+```csharp
+using Unity.Collections;
+using UnityEngine;
+
+public sealed class TriangleStrip : MonoBehaviour
+{
+    Mesh generated;
+
+    void Start()
+    {
+        using var points = new NativeList<Vector3>(4, Allocator.Temp);
+        points.Add(new Vector3(-0.24f, -0.18f, 0));
+        points.Add(new Vector3(0, 0.22f, 0));
+        points.Add(new Vector3(0.24f, -0.18f, 0));
+        points.Add(points[0]);
+
+        var vertices = points.AsArray();
+        generated = new Mesh();
+        generated.SetVertices(vertices, 0, 3);
+        generated.triangles = new[] { 0, 1, 2 };
+        generated.RecalculateNormals();
+        GetComponent<MeshFilter>().sharedMesh = generated;
+
+        var line = GetComponentInChildren<LineRenderer>();
+        line.useWorldSpace = false;
+        line.positionCount = vertices.Length;
+        line.SetPositions(vertices);
+    }
+
+    void OnDestroy()
+    {
+        if (generated) Destroy(generated);
+    }
+}
+```
+
+![Lens Studio Preview of the collection test. A mint triangle and the yellow outline built from the same four points.](../docs/public/images/buffers-preview.jpg)
+
+[See the guide script run in the Simulator](/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
+
+## Choose an owner
+
+| Type | Owns storage | Use it for |
+| --- | --- | --- |
+| [NativeArray](/bindings/unity-collections/#type-unity-collections-nativearray-1) | Yes when allocated by its constructor | A fixed number of elements. Use `Copy` to populate a range. |
+| [NativeList](/bindings/unity-collections/#type-unity-collections-nativelist-1) | Yes | A variable number of elements. Reserve capacity if you know the size in advance. |
+| [NativeSlice](/bindings/unity-collections/#type-unity-collections-nativeslice-1) | No | A bounded view of a contiguous range. Index zero is the first element in that view. |
+| [NativeReference](/bindings/unity-collections/#type-unity-collections-nativereference-1) | Yes | One shared value, such as a reduction result from a job. |
+
+Assigning a container to a second variable copies the handle. Writes affect the same allocation. `AsArray`, `AsReadOnly` and `GetSubArray` also share data. After resizing a list, take a fresh view. To keep an independent copy, allocate another array and use `CopyFrom`.
+
+Allocate containers in `Awake`, `Start` or a method that owns the work. A running Lens cannot access a pointer captured in the Editor. If you see [PS202](/diagnostics/#PS202), move authored values to a serialized array and initialize the container when the scene runs.
+
+Use `Allocator.Temp` for a single call or frame. The portable runtime expires these allocations after the frame. Dispose `TempJob` storage promptly and dispose persistent containers in their owner’s teardown. A copied handle may still report `IsCreated` after a different copy releases the storage. Track the owner and dispose it once.
+
+The Lens uses bounds-checked storage and copies value-type elements on read. Array lengths are limited to one million. A device can run out of memory much earlier. Only contiguous slices are supported. Unsafe pointers, reinterpretation, custom allocators and native memory layout are outside this path.
+
+## Use the correct math type
+
+- Select lanes in one expression, such as `position.xz = position.zx`. A write requires distinct destination lanes. Browse the [vector and matrix reference](/bindings/unity-mathematics/).
+- Use [`math.mul`](/bindings/unity-mathematics/#type-unity-mathematics-math--mul) for linear products. The `*` operator between two mathematics matrices multiplies components. A matrix subscript selects a column.
+- [`quaternion.Euler`](/bindings/unity-mathematics/#type-unity-mathematics-quaternion--Euler) accepts radians. Convert degrees with `math.radians`. UnityEngine’s `Quaternion.Euler` takes degrees.
+- Use `math.normalizesafe` when a direction can vanish. Check inputs to inverses and projections. Singular matrices, overflow, non-finite values and bit-identical floating-point behavior need separate testing.
+
+The [overload comparison](/reports/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](/reports/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
+
+## Schedule bounded work
+
+Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
+
+For [particle jobs](/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
+
+The Lens does not run Burst binaries, the native Unity worker scheduler, ECS systems or general multithreaded code. Work still counts toward the script budget. Profile a representative scene on the glasses before choosing batch and particle counts. Use [Play to Lens](Player.md) for projects that require the full Unity job system.

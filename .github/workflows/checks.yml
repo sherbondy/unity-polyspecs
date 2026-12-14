@@ -23,6 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node tools/bundle-physics.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
+      - run: node tools/math-bindings.mjs --check
       - run: npm test
       - run: node tools/rally-motion.mjs
       - run: node tools/compare-hands.mjs

@@ -105,6 +105,10 @@ function polyParticleApi(M,S){
     }
     function transfer(f,name,args){
         const [array,size=-1,offset=0]=args;
+        if(array?.$buffer){
+            if(name==='GetParticles')return S.buffers.exchange(array,arr=>transfer(f,name,[arr,size,offset]));
+            return transfer(f,name,[S.buffers.toArray(array),size,offset]);
+        }
         const count=size<0?array.length:Math.min(size,array.length);
         if(offset<0)throw S.exception('Particle offset must be nonnegative');
         if(name==='GetParticles'){
@@ -361,6 +365,7 @@ function polyParticleApi(M,S){
                 if(name.includes('Burst')||k==='burstCount')return schedule(c,name,args);
                 fields=emission;break;
             case 'ParticleSystem+MainModule':
+                if(k==='customSimulationSpace')return S.map[c.customSpace]?.components.Transform||null;
                 if(k==='duration'){
                     if(read)return c.duration;
                     if(f.running&&!f.paused)throw S.exception('Stop the particle system before changing duration');
@@ -501,7 +506,24 @@ function polyParticleApi(M,S){
         if(type===curveType||type===paintType)return range(type,name,target,x,args);
         if(type===paramsType||type===particleType)return particle(type,name,x,args[0]);
         const f=x.$node.fx;
+        if(type==='ParticleSystem+CustomDataModule'){
+            if(name==='get_enabled')return +!!f.cfg.customEnabled;
+            f.cfg.customEnabled=!!args[0];return;
+        }
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
+        if(name==='get_customData')return {$type:'ParticleSystem+CustomDataModule',$node:f.n};
+        if(name==='GetCustomParticleData'||name==='SetCustomParticleData'){
+            const [list,stream]=args;
+            if(!Array.isArray(list)||(stream!==0&&stream!==1))throw S.exception('Expected particle data and a custom stream');
+            const key=stream===0?'customData1':'customData2';
+            if(name==='GetCustomParticleData'){
+                list.length=0;
+                for(const p of f.items)list.push(p[key]?copy(p[key]):M.q(0,0,0,0));
+                return list.length;
+            }
+            for(let i=0;i<Math.min(list.length,f.items.length);i++)f.items[i][key]=copy(list[i]);
+            return;
+        }
         if(name==='GetParticles'||name==='SetParticles')return transfer(f,name,args);
         if(name==='AllocateMeshIndexAttribute')return;
         if(['get_noise','get_limitVelocityOverLifetime','get_inheritVelocity','get_colorOverLifetime',

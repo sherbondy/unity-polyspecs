@@ -1,0 +1,254 @@
+// Main-thread Unity.Collections storage. Value copies share the same allocation,
+// while the handle, offset and IsCreated state belong to each struct value.
+function polyBuffers(M,S){
+    const {copy}=M;
+    const ns='Unity.Collections.',array=ns+'NativeArray`1',list=ns+'NativeList`1',
+        slice=ns+'NativeSlice`1',reference=ns+'NativeReference`1',reader=array+'+ReadOnly';
+    const bad=reason=>{throw S.exception('Unity.Collections: '+reason)};
+    const length=n=>{
+        if(!Number.isInteger(n)||n<0||n>1000000)bad('invalid element count '+n);
+        return n;
+    };
+    const span=(size,start,n)=>{
+        if(!Number.isInteger(start)||start<0||start+length(n)>size)bad('range outside the collection');
+    };
+    function reserve(count,stride){
+        const n=Math.max(count,Math.floor(64/stride),1);
+        return 2**Math.ceil(Math.log2(n));
+    }
+    const temporary=new Set();
+    function drop(b){
+        b.live=false;b.data=null;
+        temporary.delete(b);
+    }
+    function endFrame(){
+        for(const b of temporary)drop(b);
+    }
+    function check(x,write=false){
+        const b=x?.block;
+        if(!b?.live)bad('unallocated or disposed storage');
+        if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
+        if(write&&x.readOnly)bad('cannot modify a read-only view');
+        if(write)b.dirty=true;
+        return b;
+    }
+    function count(x){
+        if(Array.isArray(x))return x.length;
+        if(x?.$type===list)return check(x).data.length;
+        return x?.size||0;
+    }
+    function make(type,capacity,allocator,zero,stride){
+        if(allocator!==2&&allocator!==3&&allocator!==4)bad('expected a built-in allocator');
+        length(capacity);
+        const dynamic=type===list;
+        // The allocation record is a reference. Never deep-copy it when the
+        // compiler copies a value, including values stored inside game structs.
+        const block={$type:'$storage',live:true,zero,stride,version:0,
+            capacity:dynamic?reserve(capacity,stride):capacity,
+            data:dynamic?[]:S.array(capacity,zero)};
+        if(allocator===2)temporary.add(block);
+        return {$type:type,$struct:true,$buffer:true,block,start:0,size:dynamic?0:capacity,owns:true};
+    }
+    function view(type,x,start=0,n=count(x)-start){
+        const block=check(x);
+        span(count(x),start,n);
+        return {$type:type,$struct:true,$buffer:true,block,start:x.start+start,size:n,version:block.version,
+            readOnly:type===reader||type===reference+'+ReadOnly'};
+    }
+    function dispose(x){
+        if(!x?.block)return;
+        const block=check(x);
+        if(x.owns)drop(block);
+        x.block=null;
+    }
+    function data(x,write=false){
+        return Array.isArray(x)?x:check(x,write).data;
+    }
+    function index(x,i){
+        if(!Number.isInteger(i)||i<0||i>=count(x))bad('index '+i+' outside the collection');
+        return (x.start||0)+i;
+    }
+    function get(x,i){return copy(data(x)[index(x,i)])}
+    function put(x,i,value){data(x,true)[index(x,i)]=copy(value)}
+    function transfer(src,from,dst,to,n){
+        const a=data(src),b=data(dst,true);
+        span(count(src),from,n);span(count(dst),to,n);
+        const i=(src.start||0)+from,j=(dst.start||0)+to;
+        if(a===b&&i<j){
+            for(let k=n-1;k>=0;k--)b[j+k]=copy(a[i+k]);
+        }else for(let k=0;k<n;k++)b[j+k]=copy(a[i+k]);
+    }
+    function copyAll(src,dst){
+        if(count(src)!==count(dst))bad('source and destination lengths differ');
+        transfer(src,0,dst,0,count(src));
+    }
+    function toArray(x){
+        const arr=new Array(count(x));
+        copyAll(x,arr);
+        return arr;
+    }
+    // A renderer consumes a snapshot. Reading line or particle positions
+    // writes only the reported prefix back into the original bounded view.
+    function exchange(x,read){
+        check(x,true);
+        const arr=toArray(x),written=read(arr);
+        transfer(arr,0,x,0,written);
+        return written;
+    }
+    function equal(a,b){
+        if(a===b)return true;
+        if(typeof a==='number')return Number.isNaN(a)&&Number.isNaN(b);
+        if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+        const keys=Object.keys(a);
+        return keys.length===Object.keys(b).length&&keys.every(k=>equal(a[k],b[k]));
+    }
+    function same(a,b){
+        if(!a||!b||a.$type!==b.$type)return false;
+        if(a.$type===reference)return equal(get(a,0),get(b,0));
+        return a.block===b.block&&(a.start||0)===(b.start||0)&&count(a)===count(b);
+    }
+    function resize(b,n,noResize=false){
+        if(length(n)>b.capacity){
+            if(noResize)bad('list capacity exceeded');
+            b.capacity=reserve(n,b.stride);
+        }
+        b.version++;
+        const arr=b.data;
+        if(n<arr.length)arr.length=n;
+        else while(arr.length<n)arr.push(copy(b.zero));
+    }
+    function change(name,x,a,b){
+        const block=check(x,true),items=block.data,n=items.length;
+        switch(name){
+            case 'get_Capacity':return block.capacity;
+            case 'set_Capacity':case 'SetCapacity':
+                if(length(a)<n)bad('capacity below length');
+                block.capacity=reserve(a,block.stride);
+                block.version++;return;
+            case 'TrimExcess':block.capacity=n;block.version++;return;
+            case 'set_Length':case 'Resize':case 'ResizeUninitialized':return resize(block,a);
+            case 'Clear':return resize(block,0);
+            case 'ElementAt':return S.ref(items,index(x,a));
+            case 'Add':case 'AddNoResize':case 'AddReplicate':{
+                const take=name==='AddReplicate'?length(b):1;
+                resize(block,n+take,name==='AddNoResize');
+                for(let i=n;i<n+take;i++)items[i]=copy(a);
+                return;
+            }
+            case 'AddRange':case 'AddRangeNoResize':case 'CopyFrom':{
+                const at=name==='CopyFrom'?0:n,tmp=toArray(a);
+                resize(block,at+tmp.length,name==='AddRangeNoResize');
+                transfer(tmp,0,x,at,tmp.length);return;
+            }
+            case 'InsertRangeWithBeginEnd':case 'InsertRange':{
+                span(n,a,0);
+                const take=length(name==='InsertRange'?b:b-a);
+                resize(block,n+take);
+                for(let i=n-1;i>=a;i--)items[i+take]=items[i];
+                for(let i=a;i<a+take;i++)items[i]=copy(block.zero);
+                return;
+            }
+            case 'RemoveAt':case 'RemoveRange':case 'RemoveAtSwapBack':case 'RemoveRangeSwapBack':{
+                const take=name.startsWith('RemoveAt')?1:b;
+                span(n,a,take);
+                const from=name.endsWith('SwapBack')?Math.max(a+take,n-take):a+take;
+                for(let i=from;i<n;i++)items[a+i-from]=items[i];
+                return resize(block,n-take);
+            }
+        }
+        bad('unsupported list operation '+name);
+    }
+
+    function construct(type,args,zero,stride,first){
+        const [a,b,c]=args;
+        if(type===slice)return view(type,a,b,c);
+        if(type===list)return make(type,args.length===2?a:1,args.length===2?b:a,zero,stride);
+        if(type===reference){
+            const empty=first===ns+'AllocatorManager+AllocatorHandle';
+            const value=make(type,1,empty?a:b,zero,stride);
+            if(!empty)put(value,0,a);
+            return value;
+        }
+        const source=typeof a!=='number';
+        if(source&&a==null)bad('missing source array');
+        const out=make(array,source?count(a):a,b,zero,stride);
+        if(source)copyAll(a,out);
+        return out;
+    }
+    function extensions(name,a,b){
+        if(name==='CopyFrom')return copyAll(b,a);
+        const n=count(a);
+        if(name==='ArraysEqual'){
+            if(n!==count(b))return 0;
+            for(let i=0;i<n;i++)if(!equal(get(a,i),get(b,i)))return 0;
+            return 1;
+        }
+        for(let i=0;i<n;i++)if(equal(get(a,i),b))return name==='Contains'?1:i;
+        return name==='Contains'?0:-1;
+    }
+    function call(type,name,target,args,zero,stride,first){
+        const x=S.get(target);
+        const a=S.get(args[0]),b=S.get(args[1]),c=S.get(args[2]);
+        if(type===ns+'AllocatorManager+AllocatorHandle'){
+            if(name==='op_Implicit')return a;
+            if(name==='get_IsCustomAllocator'||name==='get_IsAutoDispose')return 0;
+            return x;
+        }
+        if(name==='.ctor'){
+            const value=construct(type,args.map(S.get),zero,stride,first);
+            if(target?.$ref)S.write(target,value);
+            return value;
+        }
+        if(type.endsWith('Extensions')){
+            if(name==='Slice')return view(slice,a,b,c);
+            return extensions(name,a,b);
+        }
+        if(name==='op_Implicit')return view(type===list?array:type===reference?reference+'+ReadOnly':slice,a);
+        if(name==='op_Equality'||name==='op_Inequality')return +(same(a,b)===(name==='op_Equality'));
+        if(name==='Copy'){
+            if(type===reference)return copyAll(b,a); // NativeReference.Copy takes destination first.
+            if(args.length===2)return copyAll(a,b);
+            if(args.length===3)return transfer(a,0,b,0,c);
+            return transfer(a,b,c,args[3],args[4]);
+        }
+        switch(name){
+            case 'Equals':return +same(x,a);
+            case 'Dispose':if(!x?.$enumerator)dispose(x);return;
+            case 'get_IsCreated':return +!!x?.block;
+            case 'get_IsEmpty':return +(!x?.block||count(x)===0);
+            case 'get_Length':return count(x);
+            case 'get_Stride':return x?.block?.stride||0;
+            case 'get_Item':return get(x,a);
+            case 'set_Item':return put(x,a,b);
+            case 'get_Value':return get(x,0);
+            case 'set_Value':return put(x,0,a);
+            case 'GetSubArray':return view(array,x,a,b);
+            case 'AsReadOnly':return view(type===reference?reference+'+ReadOnly':reader,x);
+            case 'AsArray':return view(array,x);
+            case 'ToArray':{
+                if(type!==list)return toArray(x);
+                const block=check(x);
+                const result=make(array,count(x),a,block.zero,block.stride);
+                copyAll(x,result);return result;
+            }
+            case 'CopyFrom':return type===list?change(name,x,a):copyAll(a,x);
+            case 'CopyTo':return copyAll(x,a);
+            case 'GetEnumerator':{
+                const items=type===list?view(array,x):copy(x);
+                return {$type:items.$type+'+Enumerator',$struct:true,$enumerator:true,items,index:-1};
+            }
+            case 'MoveNext':check(x.items);return +(++x.index<count(x.items));
+            case 'get_Current':return get(x.items,x.index);
+            case 'Reset':x.index=-1;return;
+        }
+        if(type===list)return change(name,x,a,b);
+        bad(type+'.'+name);
+    }
+    // Job views borrow data for one Execute sequence. Invalidate captured
+    // copies on return instead of letting a job escape its storage lifetime.
+    function borrow(data,stride){
+        const block={$type:'$storage',data,live:true,stride,version:0};
+        return {$type:array,$struct:true,$buffer:true,block,start:0,size:data.length,version:0};
+    }
+    return {call,dispose,endFrame,toArray,exchange,borrow};
+}

@@ -1,4 +1,4 @@
-import {namespace,namespacePath,memberName} from '../symbols.mjs';
+import {namespace,namespacePath,memberName,splitCall,qualified,unityReference} from '../symbols.mjs';
 const read=async name=>{
     const r=await fetch('/reports/'+name+'.json');
     if(!r.ok)throw Error('Report unavailable');
@@ -102,21 +102,50 @@ if(usage)usageExplorer(usage).catch(()=>{
 
 async function usageExplorer(root){
     const pick=key=>root.querySelector('[data-'+key+']');
-    const [corpus,groups]=await Promise.all([read('usage'),read('catalog')]);
+    const [corpus,groups,docs]=await Promise.all([read('usage'),read('catalog'),read('unity-links').catch(()=>null)]);
+    const sections=new Set(groups.map(([kind])=>namespace(kind)));
+    const area=pick('namespace'),browse=pick('browse');
     const list=new Map();
     for(const [kind,slug,methods] of groups)for(const key of methods.split(' '))list.set(kind+'.'+key,namespacePath(namespace(kind))+'#'+slug+'--'+memberName(key));
     const source=pick('source'),query=pick('member'),scope=pick('presence'),back=pick('back'),next=pick('next'),file=pick('file');
-    let data,page=0,token=0;
+    let data,page=0,token=0,current=[],names=new Map();
     const size=12;
-    function draw(){
-        const q=query.value.trim().toLowerCase();
+    function chooseSource(){
         const index=source.value===''?-1:Number(source.value);
         const rows=index<0?data.samples:[data.samples[index]];
-        const candidates=index<0?data.members:data.members.filter(row=>row[3].includes(index));
+        current=index<0?data.members:data.members.filter(row=>row[3].includes(index));
         pick('scripts').textContent=number(rows.reduce((a,s)=>a+s.files,0));
         pick('errors').textContent=number(rows.reduce((a,s)=>a+s.errors,0));
+        const counts=new Map();
+        for(const [call] of current){
+            const {ns}=names.get(call);
+            counts.set(ns,(counts.get(ns)||0)+1);
+        }
+        const selected=area.value;
+        area.replaceChildren(new Option('All namespaces',''));
+        for(const ns of [...counts.keys()].sort((a,b)=>a.localeCompare(b,'en')))
+            area.add(new Option(ns+' · '+number(counts.get(ns)),ns));
+        if(counts.has(selected))area.value=selected;
+        reset();
+    }
+    function draw(){
+        const q=query.value.trim().toLowerCase();
+        const section=area.value;
+        const candidates=section?current.filter(([name])=>names.get(name).ns===section):current;
+        const matched=candidates.filter(([name])=>list.has(name));
         pick('members').textContent=number(candidates.length);
-        const results=candidates.filter(([name])=>(scope.value==='any'||list.has(name)===(scope.value==='listed'))&&name.toLowerCase().includes(q));
+        pick('listed').textContent=number(matched.length);
+        const sites=rows=>number(rows.reduce((n,row)=>n+row[2],0));
+        const whole=source.value===''||data.samples.length===1;
+        pick('note').textContent=(whole?'Listed names account for '+sites(matched)+' of '+sites(candidates)+' static uses. ':'')+
+            'Name counts reflect the selected source and namespace. They do not verify overloads or behavior.';
+        browse.hidden=!sections.has(section);
+        if(browse.hidden)browse.removeAttribute('href');
+        else {
+            browse.href=namespacePath(section);
+            browse.textContent='Browse '+section+' ↗';
+        }
+        const results=candidates.filter(([name])=>(scope.value==='any'||list.has(name)===(scope.value==='listed'))&&names.get(name).search.includes(q));
         const start=page*size,stop=Math.min(results.length,start+size);
         pick('range').textContent=results.length===1?'1 matching member':results.length?`Showing ${number(start+1)}–${number(stop)} of ${number(results.length)} matches`:'No matching names. Try part of a type name or select All names.';
         pick('page').textContent=results.length?`${page+1} / ${Math.ceil(results.length/size)}`:'';
@@ -126,6 +155,20 @@ async function usageExplorer(root){
             const card=node('div',null,'usage-item'),matched=list.has(name);
             const title=node('code',name),status=node(matched?'a':'span',matched?'Listed ↗':'Unlisted');
             if(matched)status.href=list.get(name);
+            const links=node('div',null,'usage-links');
+            links.append(status);
+            if(docs){
+                const {type,method}=names.get(name);
+                const direct=unityReference(docs,type,method);
+                const ref=direct||unityReference(docs,type);
+                if(ref){
+                    const older=['xri26','xri31','urp12'].includes(docs.types[type]?.[0]);
+                    const link=node('a',older?ref[0]+' ↗':direct?'Unity docs ↗':'Unity type ↗');
+                    link.title=ref[0]+' · '+qualified(type)+(direct?'.'+method:'');
+                    link.href=ref[1];
+                    links.append(link);
+                }
+            }
             const more=node('details');
             more.append(node('summary',`${number(ids.length)} ${ids.length===1?'source':'sources'} · ${number(files)} ${files===1?'file':'files'} · ${number(sites)} ${sites===1?'site':'sites'}`));
             for(const id of ids){
@@ -134,7 +177,7 @@ async function usageExplorer(root){
                 if(data===corpus)info.href=`https://github.com/${sample.project}/tree/${sample.sha}`;
                 more.append(info);
             }
-            card.append(title,status,more);
+            card.append(title,links,more);
             fragment.append(card);
         }
         pick('results').replaceChildren(fragment);
@@ -146,7 +189,11 @@ async function usageExplorer(root){
         if(data===corpus)source.add(new Option('All pinned sources',''));
         data.samples.forEach((s,i)=>source.add(new Option(s.project==='local'?'Local project':s.project.replace(/^(?:Unity-Technologies|Pico-Developer)\//,''),i)));
         source.value=data===corpus?'':'0';
-        query.value='';scope.value='any';reset();
+        names=new Map(data.members.map(([name])=>{
+            const [type,raw]=splitCall(name),method=memberName(raw),ns=namespace(type);
+            return [name,{type,method,ns,search:(name+' '+qualified(type)+'.'+method).toLowerCase()}];
+        }));
+        query.value='';scope.value='any';area.value='';chooseSource();
     }
     const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
     function valid(d){
@@ -174,7 +221,12 @@ async function usageExplorer(root){
         file.value='';
     };
     pick('default').onclick=()=>{token++;file.value='';set(corpus);pick('file-message').textContent='Public report restored.'};
-    source.onchange=scope.onchange=reset;query.oninput=reset;
+    source.onchange=chooseSource;area.onchange=scope.onchange=reset;query.oninput=reset;
     back.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};
     set(corpus);
+    const requested=new URLSearchParams(location.search).get('namespace');
+    if(requested&&Array.from(area.options).some(o=>o.value===requested)){
+        area.value=requested;
+        reset();
+    }
 }

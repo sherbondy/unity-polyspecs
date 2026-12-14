@@ -70,11 +70,22 @@ namespace PolySpecs.Editor
                     bool list=typeof(IList).IsAssignableFrom(field.FieldType)||CollectionKind(field.FieldType)!=null;
                     bool serialized=field.IsPublic||field.IsDefined(typeof(SerializeField),true)||
                         field.IsDefined(typeof(SerializeReference),true);
+                    if(!serialized&&ScriptCompiler.JobStorage(field.FieldType))continue;
                     if((field.IsInitOnly||!serialized)&&!list&&!field.FieldType.IsValueType&&field.FieldType!=typeof(string))continue;
                     var at=path+"."+field.Name;
                     if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
                     try{
                         var value=field.GetValue(instance);
+                        // Containers in fields are runtime state. Leave default
+                        // handles to the translated initializer or Awake. A live
+                        // Editor allocation cannot be captured as serialized data.
+                        if(ScriptCompiler.NativeStorage(field.FieldType)){
+                            var type=field.FieldType;
+                            if(type.GetProperty("IsCreated")?.GetValue(value) is true||
+                                type.Name.StartsWith("NativeSlice",StringComparison.Ordinal)&&type.GetProperty("Length")?.GetValue(value) is int n&&n>0)
+                                throw new NotSupportedException("Allocate native containers in Awake or Start. Initialize them from serialized data.");
+                            continue;
+                        }
                         fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name);
                     }
                     catch(Exception ex){report.Error("PS202",at,ex.Message);}

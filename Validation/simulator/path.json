@@ -1,0 +1,26 @@
+{
+  "label": "path",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.lab.path",
+  "packageSha256": "1c30ba6b02955e73fcc6c73be1f2c7bc29bc8c12fd7035427645e4d5c7fccb77",
+  "scriptSha256": "266e682db9387ed9fdde69f466c72f64170706dab6de587f350586cacd1f14df",
+  "packageBytes": 530413,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 2,
+  "methods": 45,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 45 methods | NDK",
+    "60 frames | 5 objects",
+    "Atrio path 1024 baked values, 60 follower positions, 3 job-driven particles, max 6.113e-7 destination PASS"
+  ]
+}

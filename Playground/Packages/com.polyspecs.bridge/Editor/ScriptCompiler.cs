@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
-            "OnParticleSystemStopped","OnParticleCollision","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
+            "OnParticleSystemStopped","OnParticleCollision","OnParticleUpdateJobScheduled","OnApplicationPause","OnApplicationFocus","OnLensTap","OnLensMessage"
         };
         static readonly Dictionary<short,OpCode> Ops=typeof(OpCodes).GetFields(BindingFlags.Public|BindingFlags.Static)
             .Where(f=>f.FieldType==typeof(OpCode)).Select(f=>(OpCode)f.GetValue(null)).ToDictionary(o=>o.Value);
@@ -312,6 +312,9 @@ namespace PolySpecs.Editor
         }
         void TrackValue(Type t)
         {
+            if(t.Namespace=="Unity.Collections")UsesBuffers=true;
+            if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
+            if(NumericData(t))UsesNumerics=true;
             if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Vector4)||t==typeof(Rect)||t==typeof(RectInt)||
                 t==typeof(Bounds)||t==typeof(BoundsInt)||t==typeof(Plane)||t==typeof(Matrix4x4)||
                 t==typeof(BoundsInt.PositionEnumerator)||t==typeof(RectInt.PositionEnumerator))UsesValues=true;
@@ -500,9 +503,10 @@ namespace PolySpecs.Editor
                         if(op=="ldsfld"&&field.DeclaringType==typeof(Mathf)&&field.Name=="Epsilon"){
                             Push(Mathf.Epsilon.ToString("R",CultureInfo.InvariantCulture));break;
                         }
-                        if(field.IsStatic&&field.Name=="zero"&&op=="ldsfld"&&field.DeclaringType.Namespace=="Unity.Mathematics"&&
-                           (field.DeclaringType.Name=="float2"||field.DeclaringType.Name=="float3"||field.DeclaringType.Name=="float4")){
-                            Push(Default(field.DeclaringType));break;
+                        if(field.IsStatic&&(op=="ldsfld"||op=="ldsflda")&&NumericData(field.DeclaringType)&&(field.Name=="zero"||field.Name=="identity")){
+                            UsesNumerics=true;
+                            string value="R.numerics.zero("+Quote(field.DeclaringType.Name)+","+(field.Name=="identity"?"true":"false")+")";
+                            Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
                         }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&op=="ldsfld"){Push(Quote(""));break;}
                         if(field.IsStatic)
@@ -608,8 +612,7 @@ namespace PolySpecs.Editor
             if(type.StartsWith("XR.Interaction.Toolkit.Inputs.Readers.",StringComparison.Ordinal)){UsesInput=true;UsesReaders=true;}
             if(type=="XR.Interaction.Toolkit.Inputs.InputActionPropertyExtensions")UsesInput=true;
             if(type.StartsWith("Unity.XR.CoreUtils.Bindings.",StringComparison.Ordinal)||
-               type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)||
-               type.StartsWith("Unity.Mathematics.float",StringComparison.Ordinal))UsesReactive=true;
+               type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal))UsesReactive=true;
             if(type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal))UsesCurves=true;
             if(type=="Unity.XR.CoreUtils.XROrigin"||type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
                 UsesLocomotion=true;UsesHands=true;
@@ -673,6 +676,14 @@ namespace PolySpecs.Editor
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name))
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             var pars=m.GetParameters();
+            if(t.Namespace is "Unity.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
+            if(t.Namespace=="Unity.Collections")return BufferCall(m,self,arguments);
+            if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments);
+            if(pars.Any(p=>IsBuffer(p.ParameterType))){
+                for(int i=0;i<pars.Length;i++)if(IsBuffer(pars[i].ParameterType))
+                    args[i]=BufferParameter(m,pars[i],args[i]);
+                arguments="["+string.Join(",",args)+"]";
+            }
             if(type=="Event"||type.StartsWith("GUI",StringComparison.Ordinal)){
                 UsesIMGUI=true;
                 if((type=="GUI"||type=="GUILayout")&&(name=="TextField"||name=="TextArea"))UsesGUIText=true;
@@ -699,9 +710,9 @@ namespace PolySpecs.Editor
                 pars.Length==2&&pars[0].ParameterType==typeof(ParticleSystem.EmitParams)))
                 throw new NotSupportedException("Use Emit(int count) or Emit(EmitParams, count).");
             if(type=="ParticleSystem"&&(name=="GetParticles"||name=="SetParticles")&&
-               pars[0].ParameterType!=typeof(ParticleSystem.Particle[]))
+               pars[0].ParameterType!=typeof(ParticleSystem.Particle[])&&!IsBuffer(pars[0].ParameterType))
                 throw new NotSupportedException("Use a managed ParticleSystem.Particle array for particle access.");
-            if(type=="LineRenderer"&&(name=="SetPositions"||name=="GetPositions")&&(pars.Length!=1||pars[0].ParameterType!=typeof(Vector3[])))
+            if(type=="LineRenderer"&&(name=="SetPositions"||name=="GetPositions")&&(pars.Length!=1||pars[0].ParameterType!=typeof(Vector3[])&&!IsBuffer(pars[0].ParameterType)))
                 throw new NotSupportedException("Use an array of Vector3 positions for line updates.");
             if(type=="System.Exception"&&name==".ctor"&&pars.Length>1)
                 throw new NotSupportedException("Use Exception() or Exception(message) without an inner exception.");
@@ -736,8 +747,8 @@ namespace PolySpecs.Editor
                 UsesMeshes=true;
                 if(type=="Collider2D")UsesColliderMeshes=true;
                 if(type=="MeshFilter"&&name.StartsWith("get_",StringComparison.Ordinal))ReadsFilters=true;
-                if(pars.Any(p=>p.ParameterType.Name.StartsWith("NativeArray",StringComparison.Ordinal)||p.Name=="meshLod"))
-                    throw new NotSupportedException("Use managed mesh arrays or lists and the default LOD.");
+                if(pars.Any(p=>p.Name=="meshLod"))
+                    throw new NotSupportedException("Use mesh arrays or lists and the default LOD.");
             }
             if(type=="PhysicsShapeGroup2D"||type=="PhysicsShape2D"||type=="CustomCollider2D"||
                type=="Rigidbody2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix")||

@@ -1,0 +1,261 @@
+{
+  "cases": 13069,
+  "memberNames": 4201,
+  "scalars": 87708,
+  "tolerance": 0.00001,
+  "maxScaled": 5.369117737075157e-7,
+  "byType": {
+    "float2": {
+      "cases": 154,
+      "matched": 154
+    },
+    "float2x2": {
+      "cases": 124,
+      "matched": 124
+    },
+    "float2x3": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float2x4": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float3": {
+      "cases": 257,
+      "matched": 257
+    },
+    "float3x2": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float3x3": {
+      "cases": 168,
+      "matched": 168
+    },
+    "float3x4": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float4": {
+      "cases": 532,
+      "matched": 532
+    },
+    "float4x2": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float4x3": {
+      "cases": 116,
+      "matched": 116
+    },
+    "float4x4": {
+      "cases": 182,
+      "matched": 182
+    },
+    "int2": {
+      "cases": 174,
+      "matched": 174
+    },
+    "int2x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int2x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int2x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int3": {
+      "cases": 277,
+      "matched": 277
+    },
+    "int3x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int3x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int3x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int4": {
+      "cases": 552,
+      "matched": 552
+    },
+    "int4x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int4x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "int4x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint2": {
+      "cases": 174,
+      "matched": 174
+    },
+    "uint2x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint2x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint2x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint3": {
+      "cases": 277,
+      "matched": 277
+    },
+    "uint3x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint3x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint3x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint4": {
+      "cases": 552,
+      "matched": 552
+    },
+    "uint4x2": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint4x3": {
+      "cases": 140,
+      "matched": 140
+    },
+    "uint4x4": {
+      "cases": 140,
+      "matched": 140
+    },
+    "bool2": {
+      "cases": 76,
+      "matched": 76
+    },
+    "bool2x2": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool2x3": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool2x4": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool3": {
+      "cases": 179,
+      "matched": 179
+    },
+    "bool3x2": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool3x3": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool3x4": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool4": {
+      "cases": 454,
+      "matched": 454
+    },
+    "bool4x2": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool4x3": {
+      "cases": 42,
+      "matched": 42
+    },
+    "bool4x4": {
+      "cases": 42,
+      "matched": 42
+    },
+    "double2": {
+      "cases": 150,
+      "matched": 150
+    },
+    "double2x2": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double2x3": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double2x4": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double3": {
+      "cases": 253,
+      "matched": 253
+    },
+    "double3x2": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double3x3": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double3x4": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double4": {
+      "cases": 528,
+      "matched": 528
+    },
+    "double4x2": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double4x3": {
+      "cases": 116,
+      "matched": 116
+    },
+    "double4x4": {
+      "cases": 116,
+      "matched": 116
+    },
+    "math": {
+      "cases": 3266,
+      "matched": 3266
+    },
+    "quaternion": {
+      "cases": 56,
+      "matched": 56
+    },
+    "RigidTransform": {
+      "cases": 46,
+      "matched": 46
+    }
+  }
+}

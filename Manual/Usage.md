@@ -6,6 +6,10 @@ Find the Unity methods and accessors a project uses before trying a standalone b
 
 Choose **Unity-Spatial-Samples-ForProjectSwan**, then select **Listed**. All 73 resolved names now have entries. Select a name to inspect the reference, or read about the [mesh generator test](Objects.md#check-a-real-script) for an example of a call verified in the Simulator. You can also search for `Touchscreen`, `Transform` or `XRGrabInteractable` across the full set. Open a result to see the source repositories. Follow **Listed** to inspect the binding group.
 
+To isolate one package, select a **Namespace**. Search for `Transform.position` to see the getter and setter together. **Listed** opens the exact PolySpecs member. **Unity docs** opens the published member reference. **Unity type** points to the owning class or struct when there is no separate member link. Older packages show their version in the link. A Unity reference can also appear on an unlisted result. Open a namespace such as [UnityEngine.UI](/bindings/unityengine-ui/) and choose **Usage** to return here with the namespace already selected.
+
+**Member names** and **Listed names** follow the source and namespace selectors. The text and binding filters narrow the rows below. Static use counts are report-wide, so the explorer hides that summary when you choose just one source from a multi-project report.
+
 The public [survey](/reports/usage.json) contains 4,222 C# files in 41 pinned sources. Roslyn resolved 3,536 distinct Unity member names. In this survey environment, 1,808 files had compiler errors. Missing project-specific packages, symbols and generated code can all reduce the count of resolved operations.
 
 | Term | Meaning |
@@ -35,6 +39,16 @@ Choose **Open a local report** in the explorer and select the JSON file. The vie
 - The JSON contains aggregate counts, member names, a digest of the selection and reference versions. Local reports label the input `local`. They omit your project path, source lines, custom type names and call arguments.
 - To inspect a saved report, `--read` only needs Python and the repository. It compares the names with the bindings from **your checkout**. The website uses its published bindings.
 - The console filters to unlisted names. Use the viewer to search all names and switch between listed and unlisted results.
+
+## Compare namespaces at the command line
+
+```bash
+python3 -B tools/usage.py --read Validation/usage.json --group-by-namespace
+python3 -B tools/usage.py --read Validation/usage.json \
+  --namespace UnityEngine.UI --presence unlisted
+```
+
+Use the exact namespace, including `UnityEngine` for core types. Set `--presence listed` or `--presence all` to include matching names. Grouped totals cover the full namespace. On the same inputs, a large change in static uses can come from a single frequently used property. Always check a real scene.
 
 ## Reproduce a public result
 

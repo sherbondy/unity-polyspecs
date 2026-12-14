@@ -60,6 +60,10 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.queries2D)S.queries2D=polyQueries2D(M,S);
     S.visual=polyVisual(M,S);
     if(typeof polyInt64==='function')S.i64=polyInt64();
+    if(doc.buffers)S.buffers=polyBuffers(M,S);
+    if(doc.jobs)S.jobs=polyJobs(M,S);
+    if(doc.particleJobs)S.particleJobs=polyParticleJobs(M,S);
+    if(doc.numerics)S.numerics=polyNumerics(M,S);
     if(typeof polyCollections==='function')S.collections=polyCollections(M,S);
     if(typeof polyValues==='function')S.values=polyValues(M,S);
     if(typeof polyCurves==='function')S.curves=polyCurves(M,S);
@@ -167,13 +171,16 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='JointAngleLimits2D'||type==='JointTranslationLimits2D')return {$type:type,$struct:true,min:0,max:0};
         if(type==='JointSuspension2D')return {$type:type,$struct:true,frequency:0,dampingRatio:0,angle:0};
         if(type==='Pose')return {position:v(),rotation:q(0,0,0,0)};
+        if(S.numerics&&type.startsWith('Unity.Mathematics.'))return S.numerics.zero(type.slice(18));
         if(type==='Unity.Mathematics.float2')return v2();
         if(type==='Unity.Mathematics.float3')return v();
         if(type==='Unity.Mathematics.float4')return q(0,0,0,0);
         if(type==='Vector2')return v2();
         if(type==='Vector3')return v();
         if(type==='Quaternion')return q(0,0,0,0);
-        if(type==='Color')return color(0,0,0,0);
+        if(type==='Color'||type==='Color32')return color(0,0,0,0);
+        if(type==='Unity.Jobs.JobHandle'&&S.jobs)return S.jobs.done(0);
+        if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
         if(type==='UI.SpriteState')return {$type:type,$struct:true,highlightedSprite:null,pressedSprite:null,selectedSprite:null,disabledSprite:null};
@@ -216,12 +223,13 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[x]);
+        if(x?.$buffer)return S.buffers.dispose(x);
         if(x?.$pool)return S.collections.pool(x.$type,'Dispose',x,[]);
         if(x?.$tween&&S.reactive)return S.reactive.complete(x);
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='System.IDisposable'&&obj.$enumerator||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
+    function matches(obj,type){return type==='System.IDisposable'&&(obj.$enumerator||obj.$buffer&&obj.owns)||obj.$type===type||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const key=get(value),table=hooks.$enums?.[type];
@@ -1227,6 +1235,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
             else adapter.sync(S);
         }
+        if(S.buffers)S.buffers.endFrame();
         S.lastWork=workLimit-budget;
         if(restarting&&adapter.restart)adapter.restart();
     }

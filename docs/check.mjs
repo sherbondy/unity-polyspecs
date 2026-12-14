@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {catalog,apiPath,diagnosticIds,bindings,hooks} from './reference.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
-import {memberName} from './symbols.mjs';
+import {memberName,splitCall,namespace,unityReference} from './symbols.mjs';
 import {samples} from './content.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -242,6 +242,48 @@ for(const [label,count,triangles] of [['kit-pulse',1,12],['primitive',6,1894]]){
     const proof=json('/reports/'+label+'.json');
     assert(!proof.warningCount&&!proof.diagnostics.length&&proof.meshCount===count&&proof.triangles===triangles,label);
 }
+// Match the plotted positions to the signed export and check all channels,
+// including Z and the two curves that can overlap in the projected replay.
+for(const [key,marker] of [
+    ['buffers','184 Unity values PASS'],['numeric','178 Unity values'],
+    ['jobs','182 job observations'],['path','1024 baked values, 60 follower positions, 3 job-driven particles'],
+    ['kit-triangle','three vertices and four outline points PASS']]){
+    const report=json('/reports/'+key+'.json');
+    assert(report.signatureVerified&&!report.errors&&!report.warningCount&&!report.diagnostics.length,key);
+    assert(report.checkpoints.some(line=>line.includes(marker)&&line.endsWith(' PASS')),key);
+    assert(report.checkpoints.some(line=>line.startsWith('60 frames |')),key);
+}
+const pathRecording=json('/reports/path-motion.json');
+const pathProof=json('/reports/path.json');
+for(const key of ['unity','packageSha256','scriptSha256'])assert.equal(pathRecording[key],pathProof[key],key);
+assert.equal(pathRecording.frameCount,128);
+assert.equal(pathRecording.frameCount,pathRecording.frames.length);
+assert.equal(pathRecording.particles,3);
+assert.equal(pathRecording.frameRate,60);
+assert.equal(pathRecording.scale,1e8);
+assert(get('/compute/index.html').includes('data-series="'+JSON.stringify(pathRecording.frames)+'"'));
+let peak=[0,0];
+for(const frame of pathRecording.frames){
+    assert.equal(frame.length,8);
+    for(const p of frame)assert(p.length===3&&p.every(Number.isSafeInteger));
+    for(let i=0;i<8;i+=2){
+        const error=Math.hypot(...frame[i].map((v,k)=>v-frame[i+1][k]))/pathRecording.scale;
+        const group=i===0?0:1;
+        peak[group]=Math.max(peak[group],error);
+    }
+}
+for(const [i,key] of ['maxFollower','maxParticle'].entries()){
+    assert(Math.abs(peak[i]-pathRecording[key])<=Math.sqrt(3)/pathRecording.scale,key);
+    assert(pathRecording[key]<1e-5,key);
+}
+assert(pathRecording.maxVelocity>=0&&pathRecording.maxVelocity<.0002);
+const numbers=json('/reports/numerics.json');
+assert(numbers.cases>=13069&&numbers.memberNames>=4201&&numbers.scalars>=87708);
+assert(numbers.maxScaled>=0&&numbers.maxScaled<=numbers.tolerance&&numbers.tolerance<=1e-5);
+assert.equal(Object.values(numbers.byType).reduce((n,row)=>{
+    assert(row.cases>0&&row.cases===row.matched);
+    return n+row.cases;
+},0),numbers.cases);
 const liveWing=json('/reports/live-wing.json');
 assert(liveWing.signatureVerified&&liveWing.restarted&&!liveWing.errors);
 assert.equal(liveWing.score,5);assert.equal(liveWing.unexpectedSnapshots,0);
@@ -252,6 +294,29 @@ assert.equal(usage.format,1);assert.equal(usage.samples.length,41);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.files,0),4222);
 assert.equal(usage.samples.reduce((sum,s)=>sum+s.errors,0),1808);
 assert.equal(usage.members.length,3536);
+const usageLinks=json('/reports/unity-links.json'),surveyNamespaces=new Set();
+let linked=0;
+for(const [call] of usage.members){
+    const [type,key]=splitCall(call),name=memberName(key);
+    assert.equal(type+'.'+key,call);
+    surveyNamespaces.add(namespace(type));
+    const link=unityReference(usageLinks,type,name)||unityReference(usageLinks,type);
+    if(!link)continue;
+    const target=new URL(link[1]);
+    assert.equal(target.origin,'https://docs.unity3d.com');
+    assert(target.pathname.endsWith('.html'));
+    linked++;
+}
+assert.equal(surveyNamespaces.size,73);
+assert(linked>=3532,linked+' survey members with corresponding reference pages');
+for(const group of namespaces){
+    const html=get(group.path+'index.html');
+    assert.equal(html.includes('/usage/?namespace='+encodeURIComponent(group.name)+'#explore-member-names'),
+        surveyNamespaces.has(group.name),group.name);
+}
+assert.equal(unityReference(usageLinks,'__proto__','toString'),undefined);
+assert(unityReference(usageLinks,'Gizmos','DrawLine')[1].endsWith('Gizmos.DrawLine.html'));
+assert(get('/usage/index.html').includes('data-namespace'));
 // Every compiler key must be reachable by its original bookmark, by namespace,
 // by site search and via the usage explorer's member-level links.
 const listing=json('/reports/catalog.json'),indexPage=get('bindings/index.html');
@@ -297,6 +362,12 @@ for(const [key,slug,methods] of listing){
 }
 for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
 for(const [type,name,end] of [
+    ['Unity.Collections.NativeArray\x601','Item','/Unity.Collections.NativeArray_1.Index_operator.html'],
+    ['Unity.Collections.NativeList\x601','Length','#Unity_Collections_NativeList_1_Length'],
+    ['Unity.Collections.NativeArray\x601+Enumerator',undefined,'/Unity.Collections.NativeArray_1.GetEnumerator.html'],
+    ['Unity.Jobs.JobHandle','Complete','/Unity.Jobs.JobHandle.Complete.html'],
+    ['MonoBehaviour','OnParticleUpdateJobScheduled','/MonoBehaviour.OnParticleUpdateJobScheduled.html'],
+    ['Unity.Mathematics.math','mul','/Unity.Mathematics.math.mul.html'],
     ['Transform','position','/Transform-position.html'],['Object','Instantiate','/Object.Instantiate.html'],
     ['SceneManagement.SceneManager','LoadScene','/SceneManagement.SceneManager.LoadScene.html'],
     ['ParticleSystem+MainModule','duration','/ParticleSystem.MainModule-duration.html'],
@@ -353,7 +424,7 @@ assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).so
 assert(starter.scenes.every(scene=>scene.missingScripts===0&&scene.brokenComponentReferences===0&&!scene.diagnostics));
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','pulse']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

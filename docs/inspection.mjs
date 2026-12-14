@@ -48,13 +48,16 @@ export function usageView(write){
             <option value="missing">Unlisted</option>
             <option value="listed">Listed</option>
           </select></label>
+          <label>Namespace<select data-namespace><option value="">All namespaces</option></select></label>
           <label>Type or member<input type="search" autocomplete="off" placeholder="Try Transform" data-member></label>
         </div>
         <div class="usage-stats">
           <div><span>Script files</span><output data-scripts>—</output></div>
           <div><span>With errors</span><output data-errors>—</output></div>
           <div><span>Member names</span><output data-members>—</output></div>
+          <div><span>Listed names</span><output data-listed>—</output></div>
         </div>
+        <div class="usage-note"><p data-note></p><a data-browse hidden>Browse namespace ↗</a></div>
         <p data-range role="status">Opening the public report…</p>
         <div data-results></div>
         <div class="inspect-step">

@@ -24,7 +24,7 @@
 .ns-family b{display:block;font-size:1.08rem;font-weight:570;line-height:1.5;letter-spacing:-.02em}
 .ns-family summary span small{display:block;color:var(--dim);font-weight:415;line-height:1.5;font-size:.9rem;margin-top:.14rem}
 .ns-family summary:after,.bound-type summary:before{content:"";width:.46rem;height:.46rem;flex:none;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:rotate(-45deg);margin:.22rem}
-.ns-family[open] summary:after,.bound-type details[open] summary:before{transform:rotate(45deg) translate(-1px,-1px);border-color:var(--link)}
+.ns-family[open] summary:after,.bound-type details[open]>summary:before{transform:rotate(45deg) translate(-1px,-1px);border-color:var(--link)}
 .ns-list{margin:0 .25rem 1.08rem .85rem;border-left:1px solid var(--strong);padding-left:1.33rem}
 .ns-list a,[data-binding-hits] a{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:.68rem 0;color:var(--body)}
 .ns-list a span,[data-binding-hits] a span,.bound-type summary span{font:505 .935rem/1.55 var(--mono);letter-spacing:-.037em}
@@ -68,6 +68,11 @@
 .type-handle{padding:.06rem 0 .76rem;font-size:.85rem}
 .type-handle .type-doc{display:none}
 .type-handle .icon{width:.89rem;height:.89rem}
+.bound-type .call-group{border-top:1px solid var(--bound)}
+.bound-type .call-group>summary{display:flex;padding:.75rem .1rem;gap:.72rem;color:var(--dim)}
+.bound-type .call-group>summary>span{font:510 .91rem/1.55 var(--font);letter-spacing:-.012em}
+.bound-type .call-group>summary>small{margin-left:auto;font-variant-numeric:tabular-nums;display:inline}
+.call-group .call-row{margin-left:1.1rem}
 .type-body p{color:var(--dim);font-size:.89rem}
 .call-row{display:flex;gap:.75rem;align-items:center;border-top:1px solid var(--bound);padding-block:.14rem;color:var(--body)}
 .call-row>:first-child{flex:1;min-width:0;font:455 .89rem/1.66 var(--mono);letter-spacing:-.03em;padding:.27rem 0}

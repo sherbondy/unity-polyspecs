@@ -1,0 +1,26 @@
+{
+  "label": "kit-triangle",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "5417a0cac67d814cbadbbc5cfcde3e00f7b9b9776cbfd9307593390a30e16c62",
+  "scriptSha256": "c3623d5c3cedd2ea03c1102d32baa0c55f3b9c43c214768525f1791961b3b477",
+  "packageBytes": 345485,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 2 methods | NDK",
+    "Guide triangle uses three vertices and four outline points PASS",
+    "60 frames | 3 objects"
+  ]
+}

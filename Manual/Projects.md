@@ -61,6 +61,16 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Atrio path effect
+
+Start with the two scripts that move the follower and particles. This isolates job scheduling, native data and transforms from the original demo’s lighting, art and rendering requirements.
+
+1. [Replay the comparison](Compute.md#replay-a-path-job). Advance to the last frame and check that all four positions converge. Try the same comparison halfway through the curve where the particles are apart.
+2. Check the [Simulator log](/reports/path.json) for 1,024 baked components, 60 follower positions and three moving particles. This export uses the original path and relay scripts, one destination and no path noise.
+3. To repeat the experiment with your own points, follow the [recording instructions](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-collections-and-job-tests). Record a new baseline before comparing a changed curve.
+
+This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
+
 ## Gem Hunter Match
 
 Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. The trial used the original scripts, prefabs and scene files. We repaired one Level1 reference in the Unity build list. The importer upgraded some materials and pipeline settings across the two 2D projects.

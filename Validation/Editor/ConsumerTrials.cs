@@ -48,6 +48,30 @@ try{
     }finally{
         SceneManager.SetActiveScene(scene);EditorSceneManager.CloseScene(pulse,true);
     }
+    var triangle=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+    SceneManager.SetActiveScene(triangle);
+    var fill=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+    var border=new Material(fill);
+    try{
+        var cam=new GameObject("Eye").AddComponent<Camera>();
+        cam.tag="MainCamera";cam.transform.position=Vector3.back*1.5f;
+        var mesh=new GameObject("Triangle");
+        mesh.AddComponent<MeshFilter>();
+        fill.color=new Color(.055f,.85f,.62f);
+        mesh.AddComponent<MeshRenderer>().sharedMaterial=fill;
+        var line=new GameObject("Outline").AddComponent<LineRenderer>();
+        line.transform.SetParent(mesh.transform,false);
+        line.transform.localPosition=Vector3.back*.002f;
+        border.color=new Color(1,.75f,.065f);
+        line.sharedMaterial=border;
+        line.widthMultiplier=.012f;
+        mesh.AddComponent<TriangleStrip>();
+        Export("kit-triangle","TriangleTrace");
+    }finally{
+        SceneManager.SetActiveScene(scene);EditorSceneManager.CloseScene(triangle,true);
+        UnityEngine.Object.DestroyImmediate(fill);
+        UnityEngine.Object.DestroyImmediate(border);
+    }
     var builders=new Dictionary<string,Func<string>>{
         {"kit-install",ArcadeBuilder.Orbit},{"kit-hands",ArcadeBuilder.Lab},{"kit-beacon",ArcadeBuilder.Beacon},
         {"kit-port",ArcadeBuilder.Port},{"kit-rally",ArcadeBuilder.Rally},{"kit-wing",ArcadeBuilder.WingGarden}

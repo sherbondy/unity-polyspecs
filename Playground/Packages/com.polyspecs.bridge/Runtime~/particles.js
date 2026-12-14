@@ -394,7 +394,10 @@ function polyParticles(M,S){
         for(const f of active){
             if(f.paused||!f.enabled||f.n.dead)continue;
             const dt=(f.cfg.unscaled?S.time.unscaledDeltaTime:S.time.deltaTime)*f.cfg.speedScale;
-            if(dt>0)simulate(f,dt,false);
+            if(dt>0){
+                simulate(f,dt,false);
+                if(S.particleJobs&&!f.n.dead)S.hook(f.n,'OnParticleUpdateJobScheduled',[]);
+            }
         }
     }
     function live(n,rows){

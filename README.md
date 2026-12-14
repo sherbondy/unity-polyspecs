@@ -54,6 +54,8 @@ For a standalone game, start with a URP scene, one main camera and a **PolyVolum
 
 ## Test an existing project
 
+[Compare a path job](https://polyspecs.dev/compute/) frame by frame or [build a mesh from a native list](Manual/Compute.md). The portable runtime executes selected Unity jobs synchronously.
+
 Find a class in the [standalone binding directory](https://polyspecs.dev/bindings/), open a namespace and follow its links to Unity’s API reference. [Inspect calls in a local project](https://polyspecs.dev/usage/) or [run a small example](https://polyspecs.dev/objects/) that creates, clones and removes scripts at runtime.
 
 [Compare Unity and PolySpecs physics](https://polyspecs.dev/physics/) with an interactive set of 1,080 casts. Start with Adaptive for native PhysX and planar Box2D. In the [3D comparison](Validation/native-physics.json), 40 bodies stayed within 1 mm and 1° of their Unity poses over 120 steps. In the [94-scene study](Validation/mechanisms.json), 50 of 54 script-free scenes with dynamic bodies kept every sampled pose within 1 cm and 1° across five Unity captures. [Replay Dusk Rally](https://polyspecs.dev/physics/#test-the-braking-window) to compare 182 parking decisions. See [deep contacts and solver limits](Manual/Physics.md) before relying on a precise result.

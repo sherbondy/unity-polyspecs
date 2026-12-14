@@ -132,16 +132,36 @@ def report(versions, rows, digest):
             "members": [[k, files[k], sites[k], ids[k]] for k in ordered]}
 
 
-def summary(data, limit, match):
+def namespace(call):
+    kind = call[:-6] if call.endswith("..ctor") else call.rpartition(".")[0]
+    if not kind.startswith(("Unity.", "UnityEngine.", "UnityEditor.", "PolySpecs.", "System.", "TMPro.")):
+        kind = "UnityEngine." + kind
+    return kind.rpartition(".")[0]
+
+
+def summary(data, limit, match, area="", presence="unlisted", grouped=False):
     known = {kind + "." + method for kind, entries in json.loads(BINDINGS.read_text()).items()
              for method in entries.split()}
     inputs = data["samples"]
     print(len(inputs), "sources,", sum(s["files"] for s in inputs), "scripts,",
           sum(s["errors"] for s in inputs), "scripts with diagnostics,", len(data["members"]), "Unity members.")
-    print("Resolved names absent from bindings.json (repositories, files, call sites)")
-    print("A name match cannot verify any specific overload or behavior.")
-    missing = [v for v in data["members"] if v[0] not in known and match.lower() in v[0].lower()]
-    for key, files, sites, indices in missing[:limit]:
+    candidates = [v for v in data["members"] if not area or namespace(v[0]) == area]
+    def totals(rows):
+        listed = [v for v in rows if v[0] in known]
+        return (str(len(listed)) + "/" + str(len(rows)) + " names listed, " +
+                str(sum(v[2] for v in listed)) + "/" + str(sum(v[2] for v in rows)) + " static uses")
+    print((area + " · " if area else "") + totals(candidates) + ". A name match cannot verify an overload or behavior.")
+    if grouped:
+        by_area = defaultdict(list)
+        for row in candidates:
+            by_area[namespace(row[0])].append(row)
+        for name, rows in sorted(by_area.items()):
+            print(name, "·", totals(rows))
+        return
+    print(presence.capitalize(), "names (repositories, files, call sites)")
+    selected = [v for v in candidates if (presence == "all" or (v[0] in known) == (presence == "listed"))
+                and match.lower() in v[0].lower()]
+    for key, files, sites, indices in selected[:limit]:
         print(f"{len(indices):3} {files:4} {sites:5}  {key}")
 
 
@@ -154,7 +174,11 @@ def main():
     group.add_argument("--read", type=Path, help="Reuse a saved report, no .NET or Unity needed")
     parser.add_argument("--save", type=Path, help="Write aggregate member names and counts")
     parser.add_argument("--limit", type=int, default=25)
-    parser.add_argument("--match", default="", help="Filter unlisted names by substring")
+    parser.add_argument("--match", default="", help="Filter member names by substring")
+    parser.add_argument("--namespace", default="", help="Select one exact namespace, including UnityEngine when applicable")
+    parser.add_argument("--presence", choices=("listed", "unlisted", "all"), default="unlisted")
+    parser.add_argument("--group-by-namespace", action="store_true",
+                        help="Summarize each namespace instead of filtering and printing individual calls")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be at least zero")
@@ -174,7 +198,7 @@ def main():
         data = report(*run(args.unity, inputs), digest)
     if args.save:
         args.save.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    summary(data, args.limit, args.match)
+    summary(data, args.limit, args.match, args.namespace, args.presence, args.group_by_namespace)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.16.0 · Collections, mathematics and jobs
+
+**When upgrading**, install matching packages and rebuild your Lens. Keep container allocation inside runtime code. Schedule small workloads and profile the complete frame. The portable scheduler executes jobs synchronously.
+
+- [Build a triangle](Compute.md#build-a-triangle-from-a-list) from a native list. Use a shared view to populate a Mesh and a Line Renderer. The example also runs in the [packaged SDK test](/reports/kit-triangle.json).
+- [Explore Unity.Mathematics](/bindings/unity-mathematics/) by function, vector or matrix type. The reference groups swizzles by result length. The [numerical comparison](/reports/numerics.json) exercises 13,069 fixed cases from the installed Unity package. Fixed inputs cannot establish full overload or numerical parity.
+- Filter the [API usage explorer](Usage.md) by namespace. On the 41-source survey the number of listed names rose from 1,739 to 1,932 of 3,536. Those names cover 49,826 of 57,125 static uses. These are name comparisons only. Unresolved code and exact overloads need a Unity build.
+- [Replay a path job](Compute.md#replay-a-path-job) from the original Atrio demo scripts. Compare 128 frames of follower and particle motion between Unity and the exported program. The [Simulator run](/reports/path.json) also checks the baked path and live trajectory.
+- [Schedule work](Compute.md#schedule-bounded-work) with selected job and particle interfaces. Native pointers, Burst execution and the Unity worker pool remain outside the standalone runtime.
+- These changes were tested with Unity and the desktop Simulator. They have no new hardware measurements.
+
 ## 0.15.0 · Runtime objects and Unity API navigation
 
 **When upgrading**, install matching packages and rebuild your standalone Lens. If a script used to remove an entire object by calling `Destroy(this)`, use `Destroy(gameObject)` for that result. The former now removes only the behaviour.

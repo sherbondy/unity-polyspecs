@@ -14,7 +14,7 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/LensBuild.cs", "Editor/RuntimeTypes.cs", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
+    "bridge":["Editor/LensBuild.cs", "Editor/RuntimeTypes.cs", "Editor/NativeCollections.cs", "Runtime~/buffers.js", "Editor/Mathematics.cs", "Runtime~/mathematics.js", "Runtime~/rotations.js", "Editor/JobCompiler.cs", "Runtime~/jobs.js", "Runtime~/particleJobs.js", "Runtime/PolyVolume.cs", "Runtime~/bindings.json", "Runtime~/lens.js",
               "Lens~/PolySpecs.esproj", "Lens~/Assets/Stage.scene", "Lens~/Assets/Stage.scene.meta",
               "Native~/prebuilt/libpolyspecs.so", "Native~/prebuilt/libpolyspecs.dylib",
               "Native~/prebuilt/physx/libpolyspecs.so", "Native~/prebuilt/physx/libpolyspecs.dylib",

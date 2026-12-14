@@ -1,0 +1,30 @@
+.path-study{border:1px solid var(--bound);border-radius:var(--round);overflow:hidden;margin:1.4rem 0 1.65rem;background:var(--subtle);color:var(--dim);font-size:.89rem}
+.path-key,.path-stats,.path-controls{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;padding:1rem 1.25rem}
+.path-key span{display:flex;gap:.43rem;align-items:center}
+.path-key span:last-child{margin-left:auto}
+.path-key i{font-style:normal;display:block;width:.64rem;height:.64rem;border-radius:50%;border:1.6px solid var(--text)}
+.path-key span:nth-child(2) i{background:var(--mint);border:none}
+.path-plane,.path-errors{width:100%;display:block}
+.path-rails{fill:none;stroke:var(--strong);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.path-rails .path-progress{stroke:var(--mint);stroke-width:3}
+.path-rails .path-tail{stroke:var(--blue);stroke-width:2;stroke-dasharray:4 6}
+.path-plane .unity-point{stroke:var(--text);stroke-width:2;fill:var(--subtle)}
+.path-plane .ps-point{fill:var(--mint)}
+.path-stats{padding-block:1.2rem .25rem}
+.path-stats strong{font-size:.925rem;letter-spacing:-.01em;font-weight:530}
+.path-study output{font:490 .89rem/1.35 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.path-stats output{color:var(--blue)}
+.path-controls{border-top:1px solid var(--bound);gap:1rem;margin-top:.4rem;padding-block:.78rem}
+.path-controls button{display:grid;place-items:center;background:var(--yellow);color:var(--ink);width:2.48rem;height:2.48rem;border-radius:50%;flex:none}
+.path-controls button:hover{background:var(--sun)}
+.path-controls button .icon{width:1.08rem;height:1.08rem}
+.path-controls button:not(.playing) .i-pause,.path-controls button.playing .i-play{display:none}
+.path-controls input[type=range]{margin:0;width:100%;flex:1;min-width:0;cursor:ew-resize;accent-color:var(--link);height:2.5rem;touch-action:pan-y}
+.path-controls output{color:var(--body)}
+@media(max-width:520px){
+    .path-key,.path-stats,.path-controls{gap:.55rem;padding-inline:.75rem}
+    .path-key{font-size:.8rem}
+    .path-key span{gap:.28rem}
+    .path-controls button{width:2.3rem;height:2.3rem}
+    .path-stats strong,.path-controls output,.path-stats output{font-size:.81rem}
+}

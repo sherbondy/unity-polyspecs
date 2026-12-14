@@ -149,6 +149,11 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.Storage!=null)data["storage"]=scripts.Storage;
                 if(scripts.UsesCollections)data["collections"]=true;
+                if(scripts.UsesBuffers)data["buffers"]=true;
+                if(scripts.UsesJobs)data["jobs"]=true;
+                if(scripts.UsesParticleJobs)data["particleJobs"]=true;
+                if(scripts.UsesNumerics)data["numerics"]=true;
+                if(scripts.UsesRotations)data["rotations"]=true;
                 if(scripts.UsesQueries2D)data["queries2D"]=true;
                 if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
                     data["polygons"]=true;
@@ -166,7 +171,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
                 if(program.Contains("SpriteMask")||program.Contains("maskInteraction")){SortingCatalog();data["spriteMasks"]=true;}
-                if(scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
+                if(scripts.UsesParticleJobs||scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
                     program.Contains("ParticlePhysicsExtensions")||program.Contains("ParticleCollisionEvent")){
                     data["particles"]=true;
                     data["curves"]=true;
@@ -811,11 +816,7 @@ namespace PolySpecs.Editor
                 return new JObject{{"$value",TypeKey(value.GetType())},{"data",new JArray(fields)}};
             }
             var numeric=value.GetType();
-            if(numeric.Namespace=="Unity.Mathematics"&&(numeric.Name=="float2"||numeric.Name=="float3"||numeric.Name=="float4")){
-                var coords=new JArray();
-                foreach(char axis in "xyzw".Take(numeric.Name.Last()-'0'))coords.Add((float)numeric.GetField(axis.ToString()).GetValue(value));
-                return new JObject{{"$v",coords}};
-            }
+            if(ScriptCompiler.NumericData(numeric))return NumericValue(value,path,depth);
             if(value is Vector2Int iv2)return new JObject{{"$v",new JArray(iv2.x,iv2.y)}};
             if(value is Vector3Int iv3)return new JObject{{"$v",new JArray(iv3.x,iv3.y,iv3.z)}};
             if(value is Vector4 v4)return new JObject{{"$v",new JArray(v4.x,v4.y,v4.z,v4.w)}};

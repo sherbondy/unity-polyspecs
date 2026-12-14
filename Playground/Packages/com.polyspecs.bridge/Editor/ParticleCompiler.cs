@@ -93,7 +93,11 @@ namespace PolySpecs.Editor
             }
             var gaps=new List<string>();
             if(m.maxParticles>1024)gaps.Add("capacity over 1024");
-            if(m.simulationSpace==ParticleSystemSimulationSpace.Custom)gaps.Add("custom space");
+            if(m.simulationSpace==ParticleSystemSimulationSpace.Custom){
+                gaps.Add("custom space");
+                if(m.customSimulationSpace)em["customSpace"]=Id(m.customSimulationSpace);
+            }
+            if(system.customData.enabled){em["customEnabled"]=true;gaps.Add("custom data curves");}
             if(m.ringBufferMode!=ParticleSystemRingBufferMode.Disabled){
                 em["ringBufferMode"]=(int)m.ringBufferMode;
                 em["ringBufferLoopRange"]=V(m.ringBufferLoopRange);

@@ -196,6 +196,9 @@ export function validation(){
     const edit=data('edit-mode'),board=data('board'),farm=data('farm');
     const results=[
         ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
+        ['<a href="/compute/">Unity Collections</a>','184 values','<a href="/reports/buffers.json">Array slices, live aliases, references, generated geometry and line readback</a>.'],
+        ['Unity Mathematics','178 values','<a href="/reports/numeric.json">Twelve cubes generated in C#</a> and <a href="/reports/numerics.json">a separate fixed-input overload comparison</a>.'],
+        ['<a href="/compute/#replay-a-path-job">Path and particle jobs</a>','128 frames','<a href="/reports/path.json">Two unmodified Atrio scripts</a> in a private test scene. The <a href="/reports/jobs.json">additional job checks</a> include a partial particle batch.'],
         ['<a href="/objects/#inspect-a-clone">Object lifecycle</a>','211 values','<a href="/reports/spawn.json">Four frame boundaries</a> in Unity and Simulator. A second check covers <a href="/reports/factory.json">automatic physics dependencies and disabled scripts</a>.'],
         ['Built-in geometry','6 primitives','<a href="/reports/primitive.json">66 Unity values</a> for the dynamic case. The <a href="/reports/kit-pulse.json">two-cube guide</a> used one mesh and 12 triangles.'],
         ['PICO mesh generator','12 renderers','<a href="/reports/workshop.json">4,116 indices and 8,400 geometry values</a> for the original runtime generator. The full PICO app remains unverified.'],

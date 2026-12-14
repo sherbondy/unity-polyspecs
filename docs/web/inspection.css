@@ -45,16 +45,25 @@
 .inspect [data-raw] p{margin:.7rem 0}
 .action-row{display:block;font:450 .79rem/1.45 var(--mono)}
 .inspect.usage-view .inspect-head{grid-template-columns:minmax(0,1fr) minmax(8.25rem,.55fr)}
-.inspect.usage-view .inspect-head label:last-child{grid-column:1/-1}
+.inspect.usage-view .inspect-head label{min-width:0}
+.usage-note{padding:.7rem var(--inset);border-bottom:1px solid var(--bound)}
+.inspect .usage-note p,.inspect .usage-note a{font-size:.8rem;line-height:1.52;margin:0}
+.inspect .usage-note p{color:var(--dim)}
+.inspect .usage-note a{overflow-wrap:anywhere}
+.usage-note a:not([hidden]){display:inline-block;margin-top:.25rem}
+.usage-links{display:flex;align-items:baseline;justify-content:end;gap:.9rem;flex-wrap:wrap}
+.inspect .usage-links :is(a,span){white-space:nowrap;font-size:.79rem}
+.inspect .usage-links span{color:var(--dim)}
+.inspect .usage-links a,.inspect .usage-note a{color:var(--blue)}
+.inspect .usage-links a:first-child{color:var(--mint)}
+.inspect .usage-links a:hover,.inspect .usage-note a:hover{color:var(--link);text-decoration:underline}
 .inspect input[type=search]{cursor:text}
-.inspect .usage-stats{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-block:1px solid var(--bound)}
+.inspect .usage-stats{grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-block:1px solid var(--bound)}
 .usage-stats output{font-size:1.16rem}
 .inspect [data-range],.inspect .usage-key{padding:.78rem var(--inset);font-size:.82rem;color:var(--dim)}
 .inspect .usage-key{padding-top:0}
 .usage-item{padding:.78rem var(--inset);border-top:1px solid var(--bound);background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.9rem;align-items:start}
 .inspect .usage-item>code{overflow-wrap:anywhere;word-break:normal;white-space:normal;padding:0;font-size:.84rem;color:var(--text);border:none;background:transparent}
-.inspect .usage-item>span,.inspect .usage-item>a{font-size:.8rem;color:var(--blue);text-align:right}
-.inspect .usage-item>span{color:var(--dim)}
 .inspect .usage-item details{grid-column:1/-1;border:none;background:none;padding:0;margin:.25rem 0 0}
 .inspect .usage-item summary{color:var(--dim);cursor:pointer;font:470 .78rem/1.6 var(--font);padding:0}
 .inspect .usage-item details :is(a,span){display:block;overflow-wrap:anywhere;font-size:.78rem;margin:.42rem 0;padding-left:.4rem}
@@ -74,6 +83,9 @@
     .contact-line :last-child{font-size:.77rem}
     .control-row{grid-template-columns:1fr 1fr;row-gap:.1rem}
     .inspect .usage-stats,.inspect .inspect-step{gap:.45rem}
+    .inspect .usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .inspect.usage-view .inspect-head{grid-template-columns:minmax(0,1fr)}
+    .usage-links{grid-column:1/-1;justify-content:start;gap:.88rem;margin-top:.1rem}
     .usage-stats span{font-size:.72rem}
     .usage-stats output{font-size:.98rem}
     .usage-item{column-gap:.6rem}
