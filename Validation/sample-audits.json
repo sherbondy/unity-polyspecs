@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.30.0",
+  "release": "0.31.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -12,19 +12,27 @@
       "objects": 136,
       "methods": 33,
       "errors": 0,
-      "warnings": 0,
-      "diagnostics": {}
+      "warnings": 1,
+      "diagnostics": {
+        "PS329": 1
+      }
     },
     {
       "sample": "XR Hands 1.10.0",
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 67,
+      "methods": 730,
       "errors": 0,
-      "warnings": 64,
+      "warnings": 85,
       "diagnostics": {
-        "PS218": 64
+        "PS153": 1,
+        "PS167": 1,
+        "PS218": 77,
+        "PS226": 1,
+        "PS324": 1,
+        "PS325": 3,
+        "PS329": 1
       }
     },
     {
@@ -32,10 +40,17 @@
       "scene": "Starter Assets",
       "missing": 0,
       "objects": 523,
-      "methods": 86,
+      "methods": 840,
       "errors": 0,
-      "warnings": 3,
+      "warnings": 12,
       "diagnostics": {
+        "PS153": 1,
+        "PS167": 1,
+        "PS226": 1,
+        "PS324": 1,
+        "PS325": 3,
+        "PS329": 1,
+        "PS335": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -45,15 +60,21 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 926,
-      "methods": 245,
+      "methods": 1000,
       "errors": 0,
-      "warnings": 16,
+      "warnings": 24,
       "diagnostics": {
         "PS105": 9,
         "PS152": 1,
+        "PS153": 1,
         "PS167": 1,
         "PS178": 1,
         "PS196": 1,
+        "PS226": 1,
+        "PS324": 1,
+        "PS325": 3,
+        "PS329": 1,
+        "PS335": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -63,11 +84,23 @@
       "scene": "World Space UI",
       "missing": 0,
       "objects": 360,
-      "methods": 192,
+      "methods": 1129,
       "errors": 0,
-      "warnings": 9,
+      "warnings": 24,
       "diagnostics": {
         "PS146": 6,
+        "PS153": 1,
+        "PS167": 1,
+        "PS226": 1,
+        "PS231": 1,
+        "PS324": 2,
+        "PS325": 3,
+        "PS329": 1,
+        "PS333": 1,
+        "PS334": 1,
+        "PS335": 1,
+        "PS336": 1,
+        "PS337": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -77,12 +110,23 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 968,
-      "methods": 372,
+      "methods": 1235,
       "errors": 0,
-      "warnings": 5,
+      "warnings": 19,
       "diagnostics": {
+        "PS153": 1,
+        "PS167": 1,
         "PS196": 1,
         "PS218": 1,
+        "PS226": 1,
+        "PS231": 1,
+        "PS324": 2,
+        "PS325": 3,
+        "PS329": 1,
+        "PS333": 1,
+        "PS334": 1,
+        "PS336": 1,
+        "PS337": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -91,8 +135,8 @@
       "sample": "Gem Hunter Match",
       "scene": "Init",
       "missing": 0,
-      "objects": 121,
-      "methods": 98,
+      "objects": 118,
+      "methods": 96,
       "errors": 0,
       "warnings": 20,
       "diagnostics": {
@@ -111,19 +155,16 @@
       "sample": "Gem Hunter Match",
       "scene": "Main",
       "missing": 0,
-      "objects": 274,
-      "methods": 114,
+      "objects": 157,
+      "methods": 21,
       "errors": 0,
-      "warnings": 25,
+      "warnings": 9,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 2,
-        "PS152": 1,
-        "PS153": 1,
-        "PS155": 14,
-        "PS160": 2,
+        "PS146": 1,
+        "PS155": 3,
+        "PS160": 1,
         "PS170": 2,
-        "PS195": 1,
         "PS228": 1
       }
     },
@@ -131,60 +172,48 @@
       "sample": "Gem Hunter Match",
       "scene": "Level1",
       "missing": 0,
-      "objects": 198,
-      "methods": 258,
-      "errors": 0,
-      "warnings": 34,
+      "objects": 81,
+      "methods": 164,
+      "errors": 1,
+      "warnings": 17,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 1,
-        "PS152": 1,
-        "PS153": 1,
-        "PS155": 23,
-        "PS160": 2,
+        "PS155": 12,
+        "PS160": 1,
         "PS170": 3,
-        "PS195": 1,
-        "PS228": 1
+        "PS229": 1
       }
     },
     {
       "sample": "Gem Hunter Match",
       "scene": "Level2",
       "missing": 0,
-      "objects": 193,
-      "methods": 249,
-      "errors": 0,
-      "warnings": 31,
+      "objects": 76,
+      "methods": 155,
+      "errors": 1,
+      "warnings": 14,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 1,
-        "PS152": 1,
-        "PS153": 1,
-        "PS155": 20,
-        "PS160": 2,
+        "PS155": 9,
+        "PS160": 1,
         "PS170": 3,
-        "PS195": 1,
-        "PS228": 1
+        "PS229": 1
       }
     },
     {
       "sample": "Gem Hunter Match",
       "scene": "Level3",
       "missing": 0,
-      "objects": 189,
-      "methods": 240,
-      "errors": 0,
-      "warnings": 28,
+      "objects": 72,
+      "methods": 144,
+      "errors": 1,
+      "warnings": 11,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 1,
-        "PS152": 1,
-        "PS153": 1,
-        "PS155": 17,
-        "PS160": 2,
+        "PS155": 6,
+        "PS160": 1,
         "PS170": 3,
-        "PS195": 1,
-        "PS228": 1
+        "PS229": 1
       }
     },
     {
@@ -204,8 +233,8 @@
       "sample": "Happy Harvest",
       "scene": "Loader",
       "missing": 0,
-      "objects": 77,
-      "methods": 139,
+      "objects": 74,
+      "methods": 137,
       "errors": 0,
       "warnings": 12,
       "diagnostics": {
@@ -221,13 +250,12 @@
       "sample": "Happy Harvest",
       "scene": "Farm_Outdoor",
       "missing": 0,
-      "objects": 2170,
-      "methods": 314,
+      "objects": 2167,
+      "methods": 227,
       "errors": 0,
-      "warnings": 44,
+      "warnings": 41,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 1,
         "PS152": 1,
         "PS155": 29,
         "PS156": 1,
@@ -235,7 +263,6 @@
         "PS160": 2,
         "PS170": 4,
         "PS173": 1,
-        "PS195": 2,
         "PS228": 1
       }
     },
@@ -243,18 +270,16 @@
       "sample": "Happy Harvest",
       "scene": "House_Interior",
       "missing": 0,
-      "objects": 506,
-      "methods": 272,
+      "objects": 503,
+      "methods": 184,
       "errors": 0,
-      "warnings": 17,
+      "warnings": 14,
       "diagnostics": {
         "PS003": 1,
-        "PS146": 1,
         "PS152": 1,
         "PS155": 8,
         "PS160": 1,
         "PS170": 2,
-        "PS195": 2,
         "PS228": 1
       }
     }

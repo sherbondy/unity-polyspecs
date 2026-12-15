@@ -1,4 +1,4 @@
-// Per-Lens text files and a compiler-generated JsonUtility schema. Data on
+// Per-Lens files and a compiler-generated JsonUtility schema. Data on
 // disk never selects a constructor, component, type, or JavaScript member.
 function polyStorage(M,S){
     const root='/persistent',prefix='PolySpecs.File/',schema=S.doc.storage;
@@ -8,23 +8,26 @@ function polyStorage(M,S){
         has:k=>memory.has(k),getString:k=>memory.get(k),
         putString:(k,v)=>memory.set(k,v),remove:k=>memory.delete(k)
     };
-    const temporary=new Map();
+    // Cache files live only for this Lens session. StreamingAssets are
+    // immutable, deduplicated build data, never host filesystem paths.
+    const temporary=new Map(),files=new Map(S.doc.streamFiles||[]);
     const cache={has:k=>temporary.has(k),getString:k=>temporary.get(k),
-        putString(k,v){
-            if(!temporary.has(k)&&temporary.size>=128)throw Error('Cache file limit exceeded');
-            let size=v.length;
-            for(const [key,s] of temporary)if(k!==key)size+=s.length;
-            if(size>1048576)throw Error('Cache quota exceeded');
-            temporary.set(k,v);
-        },remove:k=>temporary.delete(k)};
-    const volume=k=>k.startsWith('cache/')?cache:store;
+        putString:(k,v)=>temporary.set(k,v),remove:k=>temporary.delete(k)};
+    const stream={
+        has:k=>files.has(k.slice(7)),
+        getString:k=>marker+S.doc.streamBlocks[files.get(k.slice(7))],
+        putString:readonly,remove:readonly
+    };
+    function readonly(){throw S.exception('StreamingAssets is read-only')}
+    const volume=k=>k.startsWith('cache/')?cache:k.startsWith('stream/')?stream:store;
     function fileKey(path){
-        const base=typeof path==='string'&&path.startsWith('/cache/')?'/cache':root;
-        if(typeof path!=='string'||!path.startsWith(base+'/')||path.length>246||
-            /[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))throw S.exception('Use a file under Application.persistentDataPath or Application.temporaryCachePath');
+        if(typeof path!=='string'||/[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))
+            throw S.exception('Invalid game file path');
+        const base=path.startsWith('/cache/')?'/cache':path.startsWith('/data/StreamingAssets/')?'/data/StreamingAssets':root;
+        if(!path.startsWith(base+'/'))throw S.exception('Use persistentDataPath, temporaryCachePath or streamingAssetsPath');
         const parts=path.slice(base.length+1).split('/').filter(x=>x!==''&&x!=='.');
-        if(!parts.length||parts.includes('..')||path.endsWith('/.'))throw S.exception('Invalid save path');
-        return (base===root?prefix:'cache/')+parts.join('/');
+        if(!parts.length||parts.includes('..')||path.endsWith('/.'))throw S.exception('Invalid game file path');
+        return (base===root?prefix:base==='/cache'?'cache/':'stream/')+parts.join('/');
     }
     function read(k){
         const store=volume(k);
@@ -37,7 +40,8 @@ function polyStorage(M,S){
     function write(k,value){
         const store=volume(k);
         value=value??'';
-        if(typeof value!=='string'||value.length>1048576)throw S.exception('Save file exceeds the text limit');
+        if(store===stream)readonly();
+        if(typeof value!=='string')throw S.exception('Invalid save file');
         const previous=store.has(k)?store.getString(k):null;
         let full=false;
         const quota=typeof store.getMaxSizeInBytes==='function'&&typeof store.getSizeInBytes==='function';
@@ -53,15 +57,33 @@ function polyStorage(M,S){
             throw S.exception('Cannot write save file: '+err.message);
         }finally{if(quota)store.onStoreFull=typeof handler==='function'?handler:warn}
     }
+    // PersistentStorageSystem exposes strings. Keep normal UTF-8 saves
+    // readable and preserve arbitrary binary bytes, including embedded NUL.
+    const codec=polyByteText(S),marker='\x1ePolySpecs.Bytes:';
+    const readBytes=value=>value.startsWith(marker)?codec.binary(value.slice(marker.length)):codec.encode(value);
+    const readText=value=>value.startsWith(marker)?codec.decode(readBytes(value),'utf-8',true):value;
+    const storeBytes=value=>marker+codec.base64(value);
+    const storeText=value=>value.startsWith(marker)||value.includes('\x00')?storeBytes(codec.encode(value)):value;
     function file(name,args){
         const [a,b,c]=args;
         if(name==='Exists'){try{const k=fileKey(a);return +volume(k).has(k)}catch(_){return 0}}
         const k=fileKey(a),store=volume(k);
-        if(name==='ReadAllText')return read(k);
+        if(name==='ReadAllText')return readText(read(k));
+        if(name==='ReadAllBytes')return Array.from(readBytes(read(k)));
+        if(store===stream&&name!=='Copy')readonly();
+        if(name==='WriteAllBytes'){
+            if(b==null)throw S.exception('Expected file bytes');
+            return write(k,storeBytes(b));
+        }
         if(name==='Delete'){if(store.has(k))store.remove(k);return}
-        if(name==='WriteAllText')return write(k,b);
-        if(name==='AppendAllText')return write(k,(store.has(k)?read(k):'')+(b??''));
+        if(name==='WriteAllText')return write(k,storeText(b??''));
+        if(name==='AppendAllText'){
+            const old=store.has(k)?read(k):'';
+            if(old.startsWith(marker))return write(k,storeBytes(Array.from(readBytes(old)).concat(codec.encode(b??''))));
+            return write(k,storeText(old+(b??'')));
+        }
         const dest=fileKey(b);
+        if(volume(dest)===stream)readonly();
         if(k===dest||volume(dest).has(dest)&&!c)throw S.exception('Destination already exists');
         write(dest,read(k));
         if(name==='Move')store.remove(k);
@@ -140,12 +162,17 @@ function polyStorage(M,S){
         const writing=name==='ToJson',over=name==='FromJsonOverwrite',key=writing?a?.$type:over?b?.$type:generic||b;
         if(a==null||!writing&&!a)return writing?'':over?undefined:null;
         if(!key||!own(schema,key))throw S.exception('Missing serializable JSON schema for '+(key||'object'));
-        if(writing)return JSON.stringify(transfer(key,a,true),null,b?4:0);
+        // JsonUtility takes object, so a struct is boxed at the call site.
+        // Serialize its payload and overwrite the same boxed value in place.
+        // Unboxing into a fresh copy would discard FromJsonOverwrite edits.
+        const source=writing?a:b;
+        const value=source?.$box?source.value:source;
+        if(writing)return JSON.stringify(transfer(key,value,true),null,b?4:0);
         let input;
         try{input=JSON.parse(a)}catch(_){throw S.exception('Invalid JSON')}
         if(!input||typeof input!=='object'||Array.isArray(input))throw S.exception('Expected a JSON object');
-        const result=transfer(key,input,false,over?b:null);
+        const result=transfer(key,input,false,over?value:null);
         if(!over)return result;
     }
-    return {root,prefix,call};
+    return {root,prefix,call,file,fileKey,bytes:path=>readBytes(read(fileKey(path)))};
 }

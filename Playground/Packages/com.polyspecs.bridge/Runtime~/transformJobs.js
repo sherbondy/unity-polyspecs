@@ -105,7 +105,7 @@ function polyTransformJobs(M,S){
         try{
             for(const i of indices){
                 const view={live:true,readOnly,value:items[i]};
-                try{S.run(id,[job,i,{$type:accessType,$struct:true,view}])}
+                try{S.jobs.execute(id,[job,i,{$type:accessType,$struct:true,view}])}
                 finally{view.live=false}
             }
         }finally{data.locked=false}

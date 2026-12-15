@@ -23,6 +23,7 @@ var selection=File.ReadAllText("Inputs/filters.txt").Trim().Split(' ');
 var id=selection[0];
 if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-z]+$"))throw new Exception("Invalid label");
 var dir=Path.GetFullPath("Builds/Filters-"+Guid.NewGuid().ToString("N"));
+var trace=Path.GetFullPath("Temp/PolySpecsFilter-"+Guid.NewGuid().ToString("N")+".js");
 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
 SceneManager.SetActiveScene(scene);
 var prior=RenderTexture.active;
@@ -57,9 +58,18 @@ try{
     // when the first render initializes pipeline assets after a domain reload.
     camera.Render();
     var renderer=camera.GetUniversalAdditionalCameraData().scriptableRenderer;
+    for(int attempt=0;attempt<3;attempt++){
+        camera.Render();
+        var next=camera.GetUniversalAdditionalCameraData().scriptableRenderer;
+        if(object.ReferenceEquals(renderer,next))break;
+        if(attempt==2)throw new InvalidOperationException("The URP renderer did not stabilize before sampling.");
+        renderer=next;
+    }
     const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
     list=(List<ScriptableRendererFeature>)typeof(ScriptableRenderer).GetProperty("rendererFeatures",flags).GetValue(renderer);
-    bool grid=id.StartsWith("palette",StringComparison.Ordinal)||id=="classicgrade"||id=="classicdial";
+    var experiment=id.StartsWith("palette",StringComparison.Ordinal)||classic?id.Substring(7):"";
+    bool edges=experiment=="input"||experiment=="edge"||experiment=="curve"||experiment=="kernel"||experiment=="combined";
+    bool grid=edges||id.StartsWith("palette",StringComparison.Ordinal)||id=="classicgrade"||id=="classicdial";
     // Rows run from the bottom up, like Texture2D.GetPixel. Use margins so
     // the check measures channel math independently of silhouette coverage.
     var chips=new[]{
@@ -70,6 +80,14 @@ try{
     };
     var samples=grid?Enumerable.Range(0,chips.Length).Select(i=>new Vector2Int(i%6*16+8,i/6*16+8)):
         new[]{12,24,48,72,84}.Select(x=>new Vector2Int(x,32));
+    // A second group samples all four edges, corners and clamped borders.
+    // A 14 pixel swatch leaves a one pixel gutter on each side.
+    if(edges){
+        var offsets=new[]{new Vector2Int(1,8),new Vector2Int(14,8),new Vector2Int(8,1),new Vector2Int(8,14),
+            new Vector2Int(1,1),new Vector2Int(14,14),new Vector2Int(0,8),new Vector2Int(8,15)};
+        samples=samples.Concat(Enumerable.Range(0,chips.Length).Select(i=>
+            new Vector2Int(i%6*16,i/6*16)+offsets[i%offsets.Length]));
+    }
     for(int i=0;i<(grid?chips.Length:2);i++){
         var box=GameObject.CreatePrimitive(PrimitiveType.Cube);
         box.layer=21+i%2;
@@ -79,7 +97,8 @@ try{
             swatch=new Color32((byte)(rgb24>>16),(byte)(rgb24>>8),(byte)rgb24,255);
             box.name="Chip "+i;
             box.transform.position=new Vector3(i%6*.5f-1.25f,i/6*.5f-.75f,0);
-            box.transform.localScale=new Vector3(.45f,.45f,.15f);
+            float span=edges ? .4375f : .45f;
+            box.transform.localScale=new Vector3(span,span,.15f);
         }else{
             box.name=i==0?"Scarlet":"Lemon";
             swatch=i==0?Color.red:Color.yellow;
@@ -90,11 +109,19 @@ try{
         resources.Add(mat);box.GetComponent<MeshRenderer>().sharedMaterial=mat;
     }
     Material TestMaterial(){
-        if(!grid&&id!="green"&&id!="spectrum"&&id!="nonlinear"&&id!="repeat")return Blitter.GetBlitMaterial(TextureDimension.Tex2D);
+        int rejected=Array.IndexOf(new[]{"cubic","hdr","distant","ramp","minimum"},id);
+        if(rejected>=0){
+            var bad=new Material(Shader.Find("PolySpecs Checks/RejectColor"));
+            bad.SetFloat("_Case",rejected);
+            resources.Add(bad);
+            return bad;
+        }
+        if(!grid&&id!="green"&&id!="spectrum"&&id!="repeat")return Blitter.GetBlitMaterial(TextureDimension.Tex2D);
         var shader=Shader.Find((id=="green"||id=="palettegreen")?"BlitWithMaterial":"PolySpecs Checks/HarborGrade");
         if(!shader)throw new InvalidOperationException("Install the Universal Blit with Material sample shader.");
         var material=new Material(shader);
-        if(id=="nonlinear")material.SetFloat("_Curve",1);
+        if(experiment=="curve"||experiment=="combined")material.SetFloat("_Curve",.8f);
+        if(experiment=="kernel"||experiment=="combined")material.SetFloat("_Spread",.66f);
         resources.Add(material);
         return material;
     }
@@ -121,10 +148,37 @@ try{
         }
         feature.Create();injected.Add(feature);list.Add(feature);
     }
+    // Only the artificial 96 × 64 test chart is captured. Keep the row
+    // order of GetPixels32 and reuse identical rows to keep reports small.
+    var images=new List<string>();
+    string Pack(Color32[] pixels){
+        var rows=new List<string>();
+        var order=new System.Text.StringBuilder();
+        for(int y=0;y<64;y++){
+            var line=new System.Text.StringBuilder();
+            for(int x=0;x<96;){
+                int start=x;
+                var c=pixels[96*y+x++];
+                while(x<96){
+                    var next=pixels[96*y+x];
+                    if(next.r!=c.r||next.g!=c.g||next.b!=c.b)break;
+                    x++;
+                }
+                line.Append((x-start).ToString("x2"));
+                line.Append(c.r.ToString("x2")).Append(c.g.ToString("x2")).Append(c.b.ToString("x2"));
+            }
+            var key=line.ToString();
+            int index=rows.IndexOf(key);
+            if(index<0){index=rows.Count;rows.Add(key);}
+            order.Append(index.ToString("x2"));
+        }
+        return order.ToString()+"|"+string.Join("|",rows);
+    }
     var rgb=new List<int[]>();
     string Sample(RenderTexture src){
         RenderTexture.active=src;
         tex.ReadPixels(new Rect(0,0,96,64),0,0);tex.Apply();
+        if(edges)images.Add(Pack(tex.GetPixels32()));
         var row=new List<int>();
         string line="";
         foreach(var p in samples){
@@ -138,7 +192,7 @@ try{
     var callbacks=new List<int[]>();
     var survey=injected.OfType<SurveyFeature>().FirstOrDefault();
     GradeDial dial=null;
-    if(id=="palettedial"||id=="classicdial"){
+    if((edges&&experiment!="input")||id=="palettedial"||id=="classicdial"){
         dial=camera.gameObject.AddComponent<GradeDial>();
         dial.grade=injected.OfType<HarborGradeFeature>().Single().material;
     }
@@ -165,13 +219,12 @@ try{
     if(faults.Count!=0)throw new InvalidOperationException("Unity render failed "+faults[0]);
     if(!object.ReferenceEquals(renderer,camera.GetUniversalAdditionalCameraData().scriptableRenderer))
         throw new InvalidOperationException("The renderer was recreated during this comparison.");
-    var json=JsonConvert.SerializeObject(new{result,callbacks,rgb,id,grid,copyColor});
+    var json=JsonConvert.SerializeObject(new{result,callbacks,rgb,id,grid,copyColor,images,points=samples.Select(p=>new[]{p.x,p.y})});
     if(survey)survey.log.Clear();
     var options=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests."+id,includeAudio=false};
     if(File.Exists("Inputs/FilterTrace.js")&&id!="compile"){
-        var file=Path.GetFullPath("Builds/"+id+"-trace.js");
-        File.WriteAllText(file,"const filterReference="+json+";\n"+File.ReadAllText("Inputs/FilterTrace.js"));
-        options.extension=file;
+        File.WriteAllText(trace,"const filterReference="+json+";\n"+File.ReadAllText("Inputs/FilterTrace.js"));
+        options.extension=trace;
     }
     var report=LensBuild.Build(dir,options);
     if(!report.accepted||!report.signatureVerified)return new{dir,result,features=report.rendererFeatures,report.Failed,report.issues};
@@ -188,4 +241,5 @@ try{
     SceneManager.SetActiveScene(previous);EditorSceneManager.CloseScene(scene,true);
     foreach(var o in resources)Object.DestroyImmediate(o);
     Object.DestroyImmediate(tex);Object.DestroyImmediate(screen);
+    if(File.Exists(trace))File.Delete(trace);
 }

@@ -173,6 +173,7 @@ function polyRenderTargets(M,S){
             }
             S.hook(camera,'OnPreRender');
             if(S.features)S.features.before();
+            if(S.doc.aoSamples)S.cameras.obscurance(camera);
             if(S.commands)S.commands.runEvent(camera,false);
             if(draw)draw();
             if(S.features)S.features.after();
@@ -227,6 +228,7 @@ function polyRenderTargets(M,S){
     function render(n){
         if(S.doc.pipelineHooks)return S.commands.frame([n],()=>callbacks(n,()=>submit(n)),true);
         if(S.doc.renderHooks)return callbacks(n,()=>submit(n));
+        if(S.doc.aoSamples)S.cameras.obscurance(n);
         submit(n);
     }
     function submit(n){

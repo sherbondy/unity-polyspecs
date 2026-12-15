@@ -45,6 +45,21 @@ for field, value in [('packageBytes', 25_000_001), ('packageBytes', 0), ('signat
     changed[field] = value
     assert 'forms' not in p.evaluate({**original, 'simulator/kit-desk': changed})
 assert 'forms' in p.evaluate(original)
+# An input milestone can be observed while another callback is failing.
+# Neither an exception in one schedule nor a failed Simulator run can pass.
+trial = copy.deepcopy(original['farm'])
+trial['errors']=0
+for sample in trial['rows']:
+    sample.update(errors=0, exceptions=[])
+assert p.harvest(trial)
+trial['rows'][0]['errors']=1
+assert not p.harvest(trial)
+trial['rows'][0].update(errors=0, exceptions=[{'count':1}])
+assert not p.harvest(trial)
+trial['rows'][0].update(exceptions=[])
+trial['errors']=1
+assert not p.harvest(trial)
+assert 'forms' not in p.evaluate({**original,'simulator/kit-desk':dict(original['simulator/kit-desk'],status='failed')})
 for key, name in [('jobs', 'transform-jobs'), ('audio', 'cues'), ('audio', 'muted'),
                   ('requests', 'requests')]:
     assert key in p.evaluate(original)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -8,6 +9,51 @@ using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
 {
+    internal sealed partial class SceneCompiler
+    {
+        // These are raw player data. File names are relative to the Unity
+        // streaming root. Never resolve a linked directory outside the project.
+        void CaptureStreamingAssets()
+        {
+            var names=new JArray();
+            var blocks=new JArray();
+            data["streamFiles"]=names;
+            data["streamBlocks"]=blocks;
+            var root=Path.Combine(Application.dataPath,"StreamingAssets");
+            if(!Directory.Exists(root))return;
+            var unique=new Dictionary<string,int>(StringComparer.Ordinal);
+            using var sha=System.Security.Cryptography.SHA256.Create();
+            void VisitTree(string folder,string prefix)
+            {
+                if((File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0){
+                    report.Error("PS330","StreamingAssets/"+prefix,"Replace the directory link with game data inside StreamingAssets.");
+                    return;
+                }
+                foreach(var entry in Directory.EnumerateFileSystemEntries(folder).OrderBy(s=>s,StringComparer.Ordinal)){
+                    var name=Path.GetFileName(entry);
+                    if(name.StartsWith(".",StringComparison.Ordinal)||name.EndsWith("~",StringComparison.Ordinal)||
+                        name.EndsWith(".meta",StringComparison.OrdinalIgnoreCase)||name.Equals("Thumbs.db",StringComparison.OrdinalIgnoreCase))continue;
+                    var key=prefix+name;
+                    var attr=File.GetAttributes(entry);
+                    if((attr&FileAttributes.ReparsePoint)!=0||name.Any(c=>c<' '||c==':'||c=='\\')){
+                        report.Error("PS330","StreamingAssets/"+key,"Use a regular file or directory with a portable name.");
+                        continue;
+                    }
+                    if((attr&FileAttributes.Directory)!=0){VisitTree(entry,key+"/");continue;}
+                    var bytes=File.ReadAllBytes(entry);
+                    string hash=Convert.ToBase64String(sha.ComputeHash(bytes));
+                    if(!unique.TryGetValue(hash,out int index)){
+                        index=blocks.Count;unique[hash]=index;
+                        blocks.Add(Convert.ToBase64String(bytes));
+                        report.assets["StreamingAssets/"+key]=bytes.Length;
+                    }
+                    names.Add(new JArray(key,index));
+                }
+            }
+            VisitTree(root,"");
+        }
+    }
+
     internal sealed partial class ScriptCompiler
     {
         // Build a small field table for reachable DTOs. The Lens never resolves
@@ -28,8 +74,10 @@ namespace PolySpecs.Editor
                     JsonConstructors(t,new HashSet<Type>());
                 }
             }
-            if(m.DeclaringType==typeof(System.IO.File)&&m.GetParameters().Any(p=>p.ParameterType!=typeof(string)))
-                throw new NotSupportedException("Only UTF-8 text files in persistentDataPath are supported.");
+            if(m.DeclaringType==typeof(System.IO.File)&&m.GetParameters().Any(p=>p.ParameterType!=typeof(string)&&
+                !(m.Name=="WriteAllBytes"&&p.ParameterType==typeof(byte[]))&&
+                !((m.Name=="Copy"||m.Name=="Move")&&p.ParameterType==typeof(bool))))
+                throw new NotSupportedException("Use UTF-8 text or byte arrays under persistentDataPath or temporaryCachePath.");
         }
         void JsonConstructors(Type t,HashSet<Type> visited)
         {

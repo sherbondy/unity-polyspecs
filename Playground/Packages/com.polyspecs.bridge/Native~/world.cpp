@@ -127,6 +127,7 @@ struct Surface {
     size_t words=0;
     Handle<PxTriangleMesh> mesh;
     Handle<PxConvexMesh> hull;
+    Handle<PxHeightField> field;
 };
 struct Shape {
     PxGeometryHolder geometry;
@@ -134,6 +135,12 @@ struct Shape {
 };
 constexpr PxU32 maxMeshes=2048;
 constexpr size_t maxMeshWords=8*1024*1024;
+constexpr size_t maxSide=4097;
+constexpr size_t maxHeightWords=maxSide*maxSide+1024*1024;
+constexpr size_t maxHeightPacket=12+2*(maxSide*maxSide+1);
+bool concave(PxGeometryType::Enum g) {
+    return g==PxGeometryType::eTRIANGLEMESH || g==PxGeometryType::eHEIGHTFIELD;
+}
 
 // Stable numeric IDs map callback pairs back to JS components. The JS side
 // owns their lifetime. PhysX gets no addresses into the managed heap.
@@ -286,7 +293,42 @@ constexpr size_t maxActors=4096,maxShapes=1024,maxJoints=2048;
 struct World::State {
     Lease service;
     std::unordered_map<PxU32,Surface> surfaces;
-    size_t meshWords=0;
+    size_t meshWords=0,heightWords=0;
+
+    // One sample per source vertex, row-major in Unity's [z,x] order.
+    // Bits 0..14 hold the unscaled elevation. Bit 15 removes both faces
+    // of the cell starting here. PhysX stores rows along X instead.
+    void uploadHeightField(Reader& r) {
+        const auto id=r.id(),side=r.index(maxSide,33);
+        const size_t count=size_t(side)*side;
+        require(!((side-1)&(side-2)) && !surfaces.count(id));
+        require(r.data.size()==2*(count+1));
+        require(r.data[2*count]==0 && r.data[2*count+1]==0);
+        require(surfaces.size()<maxMeshes && count<=maxHeightWords-heightWords,Limit);
+        std::vector<PxHeightFieldSample> samples(count);
+        for(PxU32 z=0;z<side;z++)for(PxU32 x=0;x<side;x++){
+            const size_t k=2*(z*side+x);
+            const PxU16 raw=r.data[k]|(PxU16(r.data[k+1])<<8);
+            const bool hole=raw&0x8000;
+            require((raw&0x7fff)<=32766 && (!hole||(x+1<side && z+1<side)),BadShape);
+            auto& sample=samples[x*side+z];
+            sample.height=PxI16(raw&0x7fff);
+            sample.materialIndex0=sample.materialIndex1=PxU8(hole?PxHeightFieldMaterial::eHOLE:0);
+            sample.setTessFlag();
+        }
+        PxHeightFieldDesc d;
+        d.nbRows=d.nbColumns=side;
+        d.samples.data=samples.data();d.samples.stride=sizeof(PxHeightFieldSample);
+        d.flags=PxHeightFieldFlag::eNO_BOUNDARY_EDGES;
+        require(d.isValid(),BadShape);
+        Surface result;
+        std::lock_guard guard(service->cooker);
+        auto& insert=service->physics->getPhysicsInsertionCallback();
+        result.field.reset(service->cooking->createHeightField(d,insert));
+        require(result.field!=nullptr,BadShape);
+        result.words=count;
+        surfaces.emplace(id,std::move(result));heightWords+=count;
+    }
 
     void upload(Reader& r) {
         const PxU32 id=r.id(),kind=r.index(5,4),nv=r.index(131072,3),nt=r.index(131072);
@@ -329,16 +371,18 @@ struct World::State {
         auto it=surfaces.find(id);
         require(it!=surfaces.end(),Missing);
         const auto& surface=it->second;
-        const auto count=surface.mesh?surface.mesh->getReferenceCount():surface.hull->getReferenceCount();
+        const auto count=surface.field?surface.field->getReferenceCount():
+            surface.mesh?surface.mesh->getReferenceCount():surface.hull->getReferenceCount();
         if(count!=1){w.number(0);return;}
         w.number(1);
-        meshWords-=surface.words;
+        if(surface.field)heightWords-=surface.words;
+        else meshWords-=surface.words;
         surfaces.erase(it);
     }
     // [type, position.xyz, rotation.xyzw, dimensions.xyz, mesh ID].
     // Capsules use PhysX's X axis and half the length between cap centres.
     Shape geometry(Reader& r) {
-        const auto kind=r.index(5,1);
+        const auto kind=r.index(6,1);
         Shape item;
         item.pose=r.pose();
         const auto size=r.vector(-1e6f,1e6f);
@@ -355,11 +399,20 @@ struct World::State {
         } else {
             const auto it=surfaces.find(id);
             require(it!=surfaces.end(),Missing);
-            if(kind==4) {
+            if(kind==6) {
+                auto* field=it->second.field.get();
+                require(field!=nullptr,BadShape);
+                const auto n=PxReal(field->getNbRows()-1);
+                PxHeightFieldGeometry g(field,{},size.y/32766.f,size.x/n,size.z/n);
+                require(g.isValid(),BadShape);
+                item.geometry.storeAny(g);
+            } else if(kind==4) {
+                require(it->second.mesh!=nullptr,BadShape);
                 PxTriangleMeshGeometry g(it->second.mesh.get(),PxMeshScale(size));
                 require(g.isValid(),BadShape);
                 item.geometry.storeAny(g);
             } else {
+                require(it->second.hull!=nullptr,BadShape);
                 PxConvexMeshGeometry g(it->second.hull.get(),PxMeshScale(size.abs()));
                 require(g.isValid(),BadShape);
                 item.geometry.storeAny(g);
@@ -370,8 +423,8 @@ struct World::State {
     void penetration(Reader& r,Writer& w) {
         const auto a=geometry(r),b=geometry(r);
         r.end();w.room(5);
-        require(a.geometry.getType()!=PxGeometryType::eTRIANGLEMESH ||
-                b.geometry.getType()!=PxGeometryType::eTRIANGLEMESH,Unsupported);
+        require(!concave(a.geometry.getType()) ||
+                !concave(b.geometry.getType()),Unsupported);
         PxVec3 normal(0.f);
         float depth=0.f;
         const bool hit=PxGeometryQuery::computePenetration(normal,depth,a.geometry.any(),a.pose,b.geometry.any(),b.pose);
@@ -385,7 +438,7 @@ struct World::State {
         const auto distance=r.number(0,1e8f);
         const auto flags=r.index(3);
         r.end();w.room(9);
-        require(a.geometry.getType()!=PxGeometryType::eTRIANGLEMESH,Unsupported);
+        require(!concave(a.geometry.getType()),Unsupported);
         require(direction.isNormalized());
         PxHitFlags query=PxHitFlag::eDEFAULT;
         if(flags&1)query|=PxHitFlag::eMESH_BOTH_SIDES;
@@ -409,15 +462,15 @@ struct World::State {
     void overlap(Reader& r,Writer& w) {
         const auto a=geometry(r),b=geometry(r);
         r.end();w.room(1);
-        require(a.geometry.getType()!=PxGeometryType::eTRIANGLEMESH ||
-                b.geometry.getType()!=PxGeometryType::eTRIANGLEMESH,Unsupported);
+        require(!concave(a.geometry.getType()) ||
+                !concave(b.geometry.getType()),Unsupported);
         w.number(PxGeometryQuery::overlap(a.geometry.any(),a.pose,b.geometry.any(),b.pose)?1.f:0.f);
     }
     void closest(Reader& r,Writer& w) {
         const auto a=geometry(r);
         const auto p=r.vector();
         r.end();w.room(3);
-        require(a.geometry.getType()!=PxGeometryType::eTRIANGLEMESH,Unsupported);
+        require(!concave(a.geometry.getType()),Unsupported);
         PxVec3 result;
         const float d=PxGeometryQuery::pointDistance(p,a.geometry.any(),a.pose,&result);
         require(d>=0,BadShape);
@@ -498,7 +551,7 @@ struct World::State {
             const bool kinematic=kind==2;
             if(!kinematic&&a.kinematic){
                 for(auto& [_,c]:colliders)
-                    if(c.parent==id)require(c.sample->getGeometryType()!=PxGeometryType::eTRIANGLEMESH,BadShape);
+                    if(c.parent==id)require(!concave(c.sample->getGeometryType()),BadShape);
             }
             PxRigidBodyFlags flags;
             if(kinematic)flags|=PxRigidBodyFlag::eKINEMATIC;
@@ -555,7 +608,7 @@ struct World::State {
         r.end();
         auto& a=get(parent);
         require(colliders.count(id)||colliders.size()<maxShapes,Limit);
-        const bool surface=g.geometry.getType()==PxGeometryType::eTRIANGLEMESH;
+        const bool surface=concave(g.geometry.getType());
         require(!surface||(!trigger&&(!a.body||a.kinematic)),BadShape);
         Handle<PxMaterial> mat(checked(service->physics->createMaterial(stat,friction,bounce)));
         constexpr PxCombineMode::Enum mix[]={PxCombineMode::eAVERAGE,PxCombineMode::eMULTIPLY,PxCombineMode::eMIN,PxCombineMode::eMAX};
@@ -728,6 +781,7 @@ struct World::State {
             case 4:sweep(r,w);break;
             case 5:overlap(r,w);break;
             case 6:retireMesh(r,w);break;
+            case 7:uploadHeightField(r);break;
             case 10:initialize(r);break;
             case 11:setActor(r);break;
             case 12:setShape(r);break;
@@ -753,9 +807,10 @@ struct World::State {
 World::World()=default;
 World::~World()=default;
 int World::execute(std::span<const std::uint8_t> input,std::span<std::uint8_t> output) noexcept {
-    if(input.size()%4 || output.size()%4 || input.empty() || input.size()>16*1024*1024) return BadMessage;
+    if(input.size()%4 || output.size()%4 || input.empty() || input.size()>maxHeightPacket) return BadMessage;
     try {
         Reader r{input};Writer w{output};
+        if(input.size()>16*1024*1024 && r.index()!=7)return BadMessage;
         if(input.size()==4 && r.index()==99){state.reset();return 0;}
         r.data=input;
         if(!state)state=std::make_unique<State>();

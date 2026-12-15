@@ -1,0 +1,338 @@
+// A Lens has one script thread. Run player-loop delegates, posted work,
+// cancellation registrations and deadlines in the same scene, including
+// when Time.timeScale is zero. Never share a queue across game instances.
+function polyScheduling(S){
+    const threading='System.Threading.',tokenType=threading+'CancellationToken';
+    const sourceType=tokenType+'Source',regType=tokenType+'Registration';
+    const loopType='LowLevel.PlayerLoopSystem',spanType='System.TimeSpan';
+    const fail=(msg,type='InvalidOperationException')=>{throw S.exception(msg,'System.'+type)};
+    const locks=new Map(),timers=new Set(),disposal=new WeakMap();
+    const main={$type:threading+'Thread',name:'Main Thread',id:1};
+    const context=()=>({$type:threading+'SynchronizationContext',operations:0});
+    let current=context(),suppressed=false,serial=0,work=[],closed=false;
+    const now=()=>S.time.realtimeSinceStartup;
+    const timestamp=()=>Math.round(now()*10000000);
+    const source=()=>({$type:sourceType,serial:++serial,canceled:false,disposed:false,callbacks:new Map(),links:[]});
+    const exit=source(),always=source();
+    always.canceled=true;
+    const token=owner=>({$type:tokenType,$struct:true,owner});
+    const slot=(owner,id=0)=>({$type:regType,$struct:true,owner,id});
+    function ownerToken(target){
+        let value=disposal.get(target);
+        if(!value){value=source();disposal.set(target,value)}
+        return token(value);
+    }
+    function deadline(o,n){
+        if(o.disposed)fail('Cancellation source disposed','ObjectDisposedException');
+        const ms=n?.$type===spanType?Math.trunc(S.i64.value(n.ticks)/10000):n;
+        if(!Number.isFinite(ms)||ms< -1||ms>2147483647)fail('Invalid cancellation delay','ArgumentOutOfRangeException');
+        timers.delete(o);
+        if(!o.canceled&&ms>=0){o.due=now()+ms*.001;timers.add(o)}
+    }
+    function register(o,fn){
+        if(!o||o.disposed)return slot(null);
+        if(o.canceled){fn();return slot(null)}
+        const id=++serial;
+        o.callbacks.set(id,fn);return slot(o,id);
+    }
+    function cancel(o,first=false){
+        if(o.disposed)fail('Cancellation source disposed','ObjectDisposedException');
+        if(o.canceled)return;
+        o.canceled=true;timers.delete(o);
+        let failure;
+        for(const [id,fn] of Array.from(o.callbacks.entries()).reverse()){
+            if(!o.callbacks.delete(id))continue;
+            try{fn()}catch(error){
+                if(first||!S.catchable(error))throw error;
+                failure??=error;
+            }
+        }
+        if(failure)throw failure;
+    }
+    const unreg=x=>+(x?.owner?.callbacks.delete(x.id)||false);
+    function dispose(x){
+        if(x?.$type===regType){unreg(x);return}
+        if(x?.$type===threading+'AsyncFlowControl')return restore(x);
+        if(x?.$type!==sourceType||x.disposed)return;
+        x.disposed=true;timers.delete(x);
+        for(const link of x.links)unreg(link);
+        x.links.length=0;x.callbacks.clear();
+    }
+    function release(obj){
+        const o=disposal.get(obj);
+        if(!o)return;
+        disposal.delete(obj);
+        try{cancel(o)}finally{dispose(o)}
+    }
+    function close(){
+        if(closed)return;
+        closed=true;
+        try{cancel(exit)}finally{work.length=0;timers.clear();locks.clear()}
+    }
+    function restore(x){
+        if(!suppressed||x?.done)fail('Execution context flow is already enabled');
+        suppressed=false;if(x)x.done=true;
+    }
+    function cancellation(type,name,target,x,args,sig){
+        const [a,b,c]=args;
+        if(type===sourceType){
+            switch(name){
+                case '.ctor':{
+                    const o=source();if(args.length)deadline(o,a);return o;
+                }
+                case 'CreateLinkedTokenSource':{
+                    const list=Array.isArray(a)?a:args;
+                    if(!list.length)fail('Expected at least one token','ArgumentException');
+                    const o=source();
+                    for(const entry of list)o.links.push(register(entry?.owner,()=>cancel(o)));
+                    return o;
+                }
+                case 'get_Token':if(x.disposed)fail('Cancellation source disposed','ObjectDisposedException');return token(x);
+                case 'get_IsCancellationRequested':return +x.canceled;
+                case 'Cancel':return cancel(x,a);
+                case 'CancelAfter':return deadline(x,a);
+                case 'Dispose':return dispose(x);
+            }
+        }
+        if(type===tokenType){
+            switch(name){
+                case '.ctor':{const t=token(a?always:null);if(target?.$ref)S.write(target,t);return t}
+                case 'get_None':return token(null);
+                case 'get_CanBeCanceled':return +!!x?.owner;
+                case 'get_IsCancellationRequested':return +!!x?.owner?.canceled;
+                case 'ThrowIfCancellationRequested':
+                    if(x?.owner?.canceled){
+                        const e=S.exception('The operation was canceled','System.OperationCanceledException');e.token=x;throw e;
+                    }
+                    return;
+                case 'GetHashCode':return x?.owner?.serial??0;
+                case 'Register':{
+                    if(!a)fail('Expected a cancellation callback','ArgumentNullException');
+                    const state=sig?.includes('System.Object')||args.length>2;
+                    return register(x?.owner,()=>S.broadcast(a,state?[b]:[]));
+                }
+            }
+        }
+        if(name==='Unregister')return unreg(x);
+        if(name==='Dispose')return dispose(x);
+        const l=name==='Equals'?x:a,r=name==='Equals'?a:b;
+        const equal=(l?.owner??null)===(r?.owner??null)&&(l?.id??0)===(r?.id??0);
+        return +(name==='op_Inequality'?!equal:equal);
+    }
+    function lock(name,x,args,spin,target){
+        const [a,b,c]=args;
+        if(name==='.ctor'){
+            const state={$type:threading+'SpinLock',$struct:true,tracking:+!!a,held:0};
+            if(target?.$ref)S.write(target,state);
+            return state;
+        }
+        const object=spin?x:a;
+        if(object==null)fail('Cannot lock null','ArgumentNullException');
+        const count=spin?x.held||0:locks.get(object)||0;
+        if(name==='get_IsHeld'||name==='IsEntered')return +(count>0);
+        if(name==='get_IsThreadOwnerTrackingEnabled')return x.tracking;
+        if(name==='get_IsHeldByCurrentThread'){
+            if(!x.tracking)fail('Thread tracking disabled');return +(count>0);
+        }
+        if(name==='Exit'){
+            if(!count)fail('Lock is not held','Threading.SynchronizationLockException');
+            if(spin)x.held=0;
+            else if(count===1)locks.delete(object);
+            else locks.set(object,count-1);
+            return;
+        }
+        const reference=args.find(arg=>arg?.$ref);
+        if(reference&&S.get(reference))fail('Lock state must be false on entry','ArgumentException');
+        const acquired=!spin||!count;
+        if(!acquired&&name==='Enter')fail('Recursive SpinLock acquisition','Threading.LockRecursionException');
+        if(acquired){
+            if(spin)x.held=1;else locks.set(object,count+1);
+        }
+        if(reference)S.write(reference,+acquired);
+        return +acquired;
+    }
+    const span=ticks=>({$type:spanType,$struct:true,ticks:ticks??0});
+    const units={Milliseconds:10000,Seconds:10000000,Minutes:600000000,Hours:36000000000,Days:864000000000};
+    function duration(name,target,x,args){
+        const [a,b]=args,math=S.i64,num=n=>math.value(n?.ticks??0);
+        if(name==='.ctor'){
+            const parts=args.length===3?[0,...args]:args;
+            const t=args.length===1?span(a):span(math.from(parts.reduce((v,n,i)=>v+n*[units.Days,units.Hours,units.Minutes,units.Seconds,units.Milliseconds][i],0)));
+            if(target?.$ref)S.write(target,t);
+            return t;
+        }
+        if(name==='FromTicks')return span(a);
+        if(name.startsWith('From')){
+            const ms=a*units[name.slice(4)]/10000;
+            if(!Number.isFinite(ms)||Math.abs(ms)>922337203685477)fail('TimeSpan overflow','OverflowException');
+            return span(math.from(Math.trunc(ms+(ms>=0?.5:-.5))*10000));
+        }
+        const ticks=x?.ticks??0;
+        if(name==='get_Ticks')return ticks;
+        if(name.startsWith('get_Total'))return num(x)/units[name.slice(9)];
+        if(name.startsWith('get_')){
+            const key=name.slice(4);
+            return Math.trunc(num(x)/units[key])%({Milliseconds:1000,Seconds:60,Minutes:60,Hours:24}[key]||Infinity);
+        }
+        if(name==='Add'||name==='Subtract')return span(math.op(name==='Add'?'add.ovf':'sub.ovf',ticks,a.ticks));
+        if(name==='Negate'||name==='op_UnaryNegation')return span(math.op('sub.ovf',0,(x||a).ticks));
+        if(name==='op_UnaryPlus')return span(a.ticks);
+        if(name==='Duration')return span(math.compare(ticks,0)<0?math.op('sub.ovf',0,ticks):ticks);
+        if(name==='op_Addition'||name==='op_Subtraction')return span(math.op(name==='op_Addition'?'add.ovf':'sub.ovf',a.ticks,b.ticks));
+        if(name==='op_Multiply'||name==='op_Division'){
+            if(a?.$type===spanType&&b?.$type===spanType)return num(a)/num(b);
+            const value=a?.$type===spanType?(name==='op_Multiply'?num(a)*b:num(a)/b):num(b)*a;
+            return span(math.from(Math.round(value)));
+        }
+        if(name==='GetHashCode')return ticks?.$i64?ticks.lo^ticks.hi:(ticks|0)^Math.floor(ticks/4294967296);
+        if(name==='ToString'){
+            const v=Math.abs(num(x)),p=n=>String(n).padStart(2,'0'),part=Math.trunc(v%units.Seconds);
+            const days=Math.trunc(v/units.Days);
+            return (num(x)<0?'-':'')+(days?days+'.':'')+p(Math.trunc(v/units.Hours)%24)+':'+p(Math.trunc(v/units.Minutes)%60)+
+                ':'+p(Math.trunc(v/units.Seconds)%60)+(part?'.'+String(part).padStart(7,'0'):'');
+        }
+        const compare=math.compare((x||a).ticks??0,(x?a:b)?.ticks??0);
+        if(name==='Compare'||name==='CompareTo')return compare;
+        if(name==='Equals')return +(a?.$type===spanType&&compare===0);
+        return +({op_Equality:compare===0,op_Inequality:compare!==0,op_GreaterThan:compare>0,
+            op_LessThan:compare<0,op_GreaterThanOrEqual:compare>=0,op_LessThanOrEqual:compare<=0}[name]);
+    }
+    function watch(name,x){
+        if(name==='.ctor'||name==='StartNew')return {$type:'System.Diagnostics.Stopwatch',start:name==='StartNew'?timestamp():null,elapsed:0};
+        if(name==='GetTimestamp')return timestamp();
+        const elapsed=x.elapsed+(x.start==null?0:timestamp()-x.start);
+        switch(name){
+            case 'Start':x.start??=timestamp();return;
+            case 'Reset':x.elapsed=0;x.start=null;return;
+            case 'Restart':x.elapsed=0;x.start=timestamp();return;
+            case 'Stop':x.elapsed=elapsed;x.start=null;return;
+            case 'get_Elapsed':return span(elapsed);
+            case 'get_ElapsedTicks':return elapsed;
+            case 'get_ElapsedMilliseconds':return Math.trunc(elapsed/10000);
+            case 'get_IsRunning':return +(x.start!=null);
+        }
+    }
+
+    // Capture Unity's actual default player-loop tree in Editor. Copy it on
+    // get and set. A subscriber can add, remove and reorder its own delegates
+    // on either side of a built-in callback without modifying other projects.
+    const blank=()=>({$type:loopType,$struct:true,type:null,updateDelegate:null,subSystemList:null,updateFunction:0,loopConditionFunction:0});
+    function create(node){
+        const item=blank();
+        item.type=node[0]||null;
+        if(node.length>1)item.subSystemList=node.slice(1).map(create);
+        return item;
+    }
+    function clone(item,active=new Set()){
+        if(!item||active.has(item))fail('Invalid player loop','ArgumentException');
+        active.add(item);
+        const copy={...item,subSystemList:item.subSystemList?.map(node=>clone(node,active))??null};
+        active.delete(item);
+        return copy;
+    }
+    const defaults=S.doc.playerLoop?create(S.doc.playerLoop):blank();
+    let loop=defaults;
+    function install(tree){loop=clone(tree)}
+    function walk(item){
+        if(item.updateDelegate)S.broadcast(item.updateDelegate,[]);
+        for(const child of item.subSystemList||[])walk(child);
+    }
+    let phaseStart=0;
+    function phase(name,body,marker){
+        const stages=loop.subSystemList||[],type='PlayerLoop.'+name;
+        if(name==='TimeUpdate'){
+            phaseStart=0;
+            for(const o of Array.from(timers))if(now()>=o.due)cancel(o);
+        }
+        const index=stages.findIndex(stage=>stage.type===type);
+        if(index<0){body?.();if(name==='Update')drain();return}
+        while(phaseStart<index){
+            const entry=stages[phaseStart++];
+            if(!entry.type?.startsWith('PlayerLoop.'))walk(entry);
+        }
+        phaseStart=index+1;
+        const stage=stages[index];
+        if(stage.updateDelegate)S.broadcast(stage.updateDelegate,[]);
+        let called=false;
+        for(const child of stage.subSystemList||[]){
+            if(marker&&child.type===type+'+'+marker&&!called){body?.();called=true}
+            walk(child);
+            if(name==='Update'&&child.type===type+'+ScriptRunDelayedTasks')drain();
+        }
+        if(!called)body?.();
+        if(name==='PostLateUpdate')for(let i=phaseStart;i<stages.length;i++)walk(stages[i]);
+    }
+    function drain(){
+        const queue=work;work=[];
+        for(const [callback,state] of queue)S.broadcast(callback,[state]);
+    }
+    function call(type,name,target,args,param,sig){
+        const x=S.get(target),[a,b,c]=args;
+        if(type===tokenType||type===sourceType||type===regType)return cancellation(type,name,target,x,args,sig);
+        if(type==='MonoBehaviour'&&name==='get_destroyCancellationToken')return ownerToken(x);
+        if(type==='Application'&&name==='get_exitCancellationToken')return token(exit);
+        if(type===spanType)return duration(name,target,x,args);
+        if(type==='System.Diagnostics.Stopwatch')return watch(name,x);
+        if(type==='System.Runtime.ExceptionServices.ExceptionDispatchInfo'){
+            if(name==='Capture'){
+                if(!a)fail('Cannot capture a null exception','ArgumentNullException');
+                return {$type:type,error:a};
+            }
+            if(name==='get_SourceException')return x.error;
+            throw x?x.error:a;
+        }
+        if(type==='System.Environment'){
+            if(name==='get_CurrentManagedThreadId'||name==='get_ProcessorCount')return 1;
+            if(name==='get_TickCount')return now()*1000|0;
+            if(name==='GetEnvironmentVariable')return null;
+        }
+        // No CLR finalizer queue exists in this single-threaded runtime.
+        if(type==='System.GC')return;
+        if(type===threading+'Thread'){
+            if(name==='get_CurrentThread')return main;
+            if(name==='get_ManagedThreadId')return x.id;
+            if(name==='get_Name')return x.name;
+            if(name==='get_IsThreadPoolThread'||name==='get_IsBackground')return 0;
+        }
+        if(type===threading+'Volatile'||name==='VolatileRead'||name==='VolatileWrite'){
+            if(name==='Read'||name==='VolatileRead')return S.get(a);
+            S.write(a,b);return;
+        }
+        if(type===threading+'Monitor'||type===threading+'SpinLock')return lock(name,x,args,type===threading+'SpinLock',target);
+        if(type===threading+'SynchronizationContext'){
+            switch(name){
+                case '.ctor':case 'CreateCopy':return context();
+                case 'get_Current':return current;
+                case 'SetSynchronizationContext':current=a;return;
+                case 'OperationStarted':x.operations++;return;
+                case 'OperationCompleted':x.operations--;return;
+                case 'Send':return S.broadcast(a,[b]);
+                case 'Post':work.push([a,b]);return;
+            }
+        }
+        if(type===threading+'ExecutionContext'||type===threading+'AsyncFlowControl'){
+            switch(name){
+                case 'IsFlowSuppressed':return +suppressed;
+                case 'SuppressFlow':
+                    if(suppressed)fail('Context flow is already suppressed');
+                    suppressed=true;return {$type:threading+'AsyncFlowControl',$struct:true,done:false};
+                case 'Capture':case 'CreateCopy':return suppressed?null:{$type:type,current};
+                case 'RestoreFlow':case 'Undo':case 'Dispose':if(x?.$type!==threading+'ExecutionContext')restore(x);return;
+                case 'Equals':return +(a?.done===x.done);
+                case 'Run':{
+                    const previous=current;
+                    try{current=a.current;return S.broadcast(b,[c])}finally{current=previous}
+                }
+            }
+        }
+        if(type==='LowLevel.PlayerLoop'){
+            if(name==='GetDefaultPlayerLoop')return clone(defaults);
+            if(name==='GetCurrentPlayerLoop')return clone(loop);
+            if(name==='SetPlayerLoop')return install(a);
+        }
+        if(type===loopType&&name==='ToString')return x.type?.split(/[.+]/).pop()||'null';
+        fail('Unavailable scheduling call '+type+'.'+name,'NotSupportedException');
+    }
+    function owns(type){return type===sourceType||type===regType||type===threading+'AsyncFlowControl'||type===threading+'ExecutionContext'}
+    return {call,phase,close,release,dispose,owns,span,blank,drain};
+}

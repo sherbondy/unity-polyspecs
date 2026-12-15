@@ -1,0 +1,128 @@
+{
+  "label": "source-baker",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcebaker",
+  "packageSha256": "5e335ea0d8081db93b69d2ba0c1e47e16043381ae116773213f28a6259065719",
+  "scriptSha256": "6516b6837e3f42b48707a4f3c220a956733594d7ae658bcbbb8444138eee5fa6",
+  "packageBytes": 976164,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 8889,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 63,
+  "scripts": 4,
+  "methods": 12,
+  "diagnostics": [
+    "PS331",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Humanoid Baker ready | 63 objects | 1 meshes | 12 methods | NDK",
+    "60 frames | 63 objects",
+    "Project 63 active, 4 scripts, 1 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Humanoid Baker",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "2cfce5149b73b78ff742edcb6681fcd73de83f5fe2769453fc055c5bec9b18f1",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002369760559609074,
+        "maxDegrees": 0.0017893930610293524,
+        "maxScale": 0.0000020018643884356814
+      },
+      {
+        "frame": 15,
+        "sha256": "eb2aefcd10e691d7d586289a4f677e8635df8c1a0fd38d2a5d608971da40980c",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002094017720246638,
+        "maxDegrees": 0.0038280822553177366,
+        "maxScale": 0.000002746991782618263
+      },
+      {
+        "frame": 30,
+        "sha256": "9153b15ae095d5c0cbf383a3ea60d538bdbbb1aadfd18ca49d76fbc2f8666eef",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000004821464074678593,
+        "maxDegrees": 0.00007411620775888677,
+        "maxScale": 0.000002390138823481014
+      },
+      {
+        "frame": 45,
+        "sha256": "7bb751e88f61c26f945184d1a8a7be7550755deddf74a0f28bcce650a1bb5ed6",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002599065067628547,
+        "maxDegrees": 0.00195566651979063,
+        "maxScale": 0.0000028285528463613203
+      },
+      {
+        "frame": 60,
+        "sha256": "8ff77d80fe5a21a37bea5d685cf0009b19d57ba96754ef91238fec9d3c532c69",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000027664839494484656,
+        "maxDegrees": 0.00011967458217239054,
+        "maxScale": 0.000001723388707018013
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "5d47ac495aa92b765654c86bcc544f310bd8855f5cbba3fc0e124b50204591eb",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 45.24624070207861,
+      "rendered": 60,
+      "active": 63,
+      "scripts": 5,
+      "renderers": 1,
+      "sha256": "c6ac60454811132ceb3b7f7c69208dc331096c7d085910fa5b69e20381da695a"
+    },
+    "lens": {
+      "active": 63,
+      "scripts": 4,
+      "renderers": 1,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "8ff77d80fe5a21a37bea5d685cf0009b19d57ba96754ef91238fec9d3c532c69"
+    },
+    "compared": 63,
+    "withinTolerance": 63,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000027664839494484656,
+    "maxDegrees": 0.00011967458217239054,
+    "maxScale": 0.000001723388707018013,
+    "geometry": false,
+    "traceSha256": "886b9ed56303e54c765b9bfb3164bbba21e2f224164d7e40b99d26bdf24ce405"
+  }
+}

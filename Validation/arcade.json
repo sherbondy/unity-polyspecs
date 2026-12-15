@@ -1,13 +1,13 @@
 [
   {
     "slug": "orbit-foundry",
-    "scriptSha256": "8e7a318bc1ca9b683d29d11f70e194bc38a5348f4bdba733dfeee17615e582b1",
+    "scriptSha256": "283d8e417d5fd161f775ddc4e56643c997599768cd34e018c6509f6453d806ea",
     "frames": 60,
     "scene": "Orbit Foundry",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.orbit",
-    "sha256": "5f29f1843fd0cc855c419b078f3568475fff0918ada7f82add5bd0260ab0fec2",
-    "packageBytes": 585049,
+    "sha256": "061fb1286d7cb636999d7975d97a2e8df6baa67073d4289b09ea625849e109b9",
+    "packageBytes": 713176,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 174,
@@ -16,17 +16,24 @@
     "textures": 0,
     "scripts": 5,
     "methods": 26,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Orbit Foundry",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "lantern-trail",
-    "scriptSha256": "43ef7a4382c34d6a9d8ad55674ece1210a3aa5b75005a7d374e10d098cc0f338",
+    "scriptSha256": "5e2615986b7c39d42238fc39a42d3ad597863b5f958d46b71e0892510e534c37",
     "frames": 60,
     "scene": "Lantern Trail",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.trail",
-    "sha256": "14e41abe88000d29dabdc4da0f0e7e99eca0f40b27b47fffec4a52e2e8315a0f",
-    "packageBytes": 597542,
+    "sha256": "1cff218e6cacc1e642f444830f5007bc4ddbb1ca056d07c2f08a94a5efb82121",
+    "packageBytes": 730251,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 408,
@@ -35,17 +42,24 @@
     "textures": 0,
     "scripts": 5,
     "methods": 32,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Lantern Trail",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "cloud-post",
-    "scriptSha256": "3ff9eae30eb7f3e54f0c54c1b1055b44c5788b5ee04353039c5e241f6635e003",
+    "scriptSha256": "0aec01bab2869acacd441507a48221b66640a3e326d783c89a10c05a5694c6de",
     "frames": 60,
     "scene": "Cloud Post",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.post",
-    "sha256": "afd2ebf3debed1b59909416c400ef266942a77776ae19be264c77aaec86cbb85",
-    "packageBytes": 671248,
+    "sha256": "a18f20b6089e5dda829cca86ea06ddfdaec7412c866f3e974e83f9fca16f4a02",
+    "packageBytes": 812195,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 138,
@@ -54,17 +68,24 @@
     "textures": 1,
     "scripts": 8,
     "methods": 33,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Cloud Post",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "signal-garden",
-    "scriptSha256": "c113028da8f84e9db707760330fd968e8966bb78e1c6a3ee5525f24da6e442e9",
+    "scriptSha256": "ef741bdfbf56f453fd6c2d11143f4c819df864d54a8117199e4a1018e54eaa67",
     "frames": 60,
     "scene": "Signal Garden",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.garden",
-    "sha256": "6d7e8f2e4eb6fd79efe73cdf1e2cfd9ab25907cf7cbb52e88f429163d286b4b3",
-    "packageBytes": 552257,
+    "sha256": "9fa3d25d155c05d9b17111221b5c24d724966806dabd6feee4cc469986af6519",
+    "packageBytes": 683167,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 241,
@@ -73,17 +94,24 @@
     "textures": 0,
     "scripts": 7,
     "methods": 41,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Signal Garden",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "tidepool",
-    "scriptSha256": "b2303c05f879928a3f15c2eccac94bef496ef12551de2ea9a864a0b3c7467e09",
+    "scriptSha256": "080b1222db37657b4dde33ad7b16914a218758a7d524a1a6f6e532c55a80f5da",
     "frames": 60,
     "scene": "Tidepool",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.tidepool",
-    "sha256": "d2e6c75f5b2fd51620a1f9aae5f26a32366106791b6b29a1ea9428d9d128d71a",
-    "packageBytes": 918435,
+    "sha256": "5d0bdb5052a7bcbf68420a31071338325fe2a808b2cf20a4054bcb62039e42ae",
+    "packageBytes": 1039580,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 89,
@@ -92,17 +120,24 @@
     "textures": 2,
     "scripts": 5,
     "methods": 34,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Tidepool",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "prism-relay",
-    "scriptSha256": "389c0307cdaa0e978fd5c1d5e6028b09ab8bb8b47179eb6510374fa953b2c64e",
+    "scriptSha256": "a6e4d29985ad1d5cce2cb4911cf063406ae0459567d4f1a933a3e65d204f399d",
     "frames": 60,
     "scene": "Prism Relay",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.prism",
-    "sha256": "5257adfed0d321e11aaf25630a6a58cff55aba05789bb0daf6d56cdca5eb34b2",
-    "packageBytes": 432973,
+    "sha256": "029392945f8c10ccec60ea1c63836307f6b16cfd90387475ae69caa083166ab8",
+    "packageBytes": 555202,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 113,
@@ -111,17 +146,24 @@
     "textures": 0,
     "scripts": 1,
     "methods": 7,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Prism Relay",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "hand-lab",
-    "scriptSha256": "bf38a06ba45c29490dc6bca919c0f79ce3efc3fbc57db7287bb8fb7b919429c0",
+    "scriptSha256": "6dfb89192d3638c49071def73520bab8d2a38abb153de700c5f375ef609f96af",
     "frames": 60,
     "scene": "Hand Lab",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.handlab",
-    "sha256": "70fb83db444366f840633d2cd7080c53c69a3a3b6565802952a05a941e3d40b6",
-    "packageBytes": 812447,
+    "sha256": "747e7d2d0ce6d1790b335bcc2d350f9d7926dfb9e088008a3334f461ca81d95a",
+    "packageBytes": 941691,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 247,
@@ -130,17 +172,24 @@
     "textures": 1,
     "scripts": 10,
     "methods": 33,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Hand Lab",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "beacon-atlas",
-    "scriptSha256": "fcece6ba3008f66fc9189fa6f34376c9155fee800922902d49d004b5a2c4fe3a",
+    "scriptSha256": "62bf26133f3bc1d961c65ee1864415974452fc923ebfa279df97402c536a81d8",
     "frames": 60,
     "scene": "Beacon Atlas",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.beacon",
-    "sha256": "649954834df6a4f072a08aa612129e6ca3f087a5806e0b564601d0693beb7070",
-    "packageBytes": 615060,
+    "sha256": "05a0fd0c5a715a39ebf8e26a2197274bbed5481a6e17a2c035006874026b9d10",
+    "packageBytes": 755649,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 170,
@@ -149,36 +198,50 @@
     "textures": 1,
     "scripts": 14,
     "methods": 30,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Beacon Atlas",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "port-shift",
-    "scriptSha256": "df3831d72e4f394a9d0e50edcbb32946fa911a009e2bf6153378f49420fe3e25",
+    "scriptSha256": "64d85f474a552e4831c6b68a0825a702722bbea19d114a5755735d8cca61d4dd",
     "frames": 60,
     "scene": "Port Shift",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.port",
-    "sha256": "8a79738e21ebb1d56572e429364eee1dbf91a8971b9990946d171a13a7c968b6",
-    "packageBytes": 1590976,
+    "sha256": "77152293b8974e264292f79ed00a999f7aa571137207aef8827c19b86ae0082f",
+    "packageBytes": 1717737,
     "signatureVerified": true,
-    "nativeBytes": 2348736,
+    "nativeBytes": 2350960,
     "objects": 105,
     "meshes": 11,
     "triangles": 2128,
     "textures": 1,
     "scripts": 6,
     "methods": 32,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Port Shift",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "dusk-rally",
-    "scriptSha256": "4da8e182a92759318bc854109c2f3027e79eafd0a3f548f85c5fdb77c9533395",
+    "scriptSha256": "8cd0ba39226a86528d7e18b646b0789ccb91005b6c108a9721fa05d647eb02c2",
     "frames": 60,
     "scene": "Dusk Rally",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.rally",
-    "sha256": "a226a677719b8e765a9c948adb8fbd2cd3291a64968762067b3926f29d7dfc08",
-    "packageBytes": 817547,
+    "sha256": "dd16414029856fc8dedad2c1109c8a8ebe60497cfca51d6cde0d85fab818d407",
+    "packageBytes": 937192,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 121,
@@ -187,17 +250,24 @@
     "textures": 2,
     "scripts": 7,
     "methods": 35,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Dusk Rally",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "glasswing",
-    "scriptSha256": "6544d6e1939b5af4dfb254161c058e4e33c34bce07ae8b874691a3a080af4f84",
+    "scriptSha256": "c8d75dde1cfeadeff2b1d3a61af5dc08dc6c3e6190ad4eb2168d138c01b4ae27",
     "frames": 60,
     "scene": "Glasswing",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.wing",
-    "sha256": "202293c61f2f5bf3a14f12515965e69e445aaf4117867b716ad498f9a82032a6",
-    "packageBytes": 844094,
+    "sha256": "429944264bd912eb9e81a2d1d0e9251de8422548674adf5fb311e746492e92bd",
+    "packageBytes": 896387,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 66,
@@ -206,17 +276,24 @@
     "textures": 2,
     "scripts": 1,
     "methods": 19,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Glasswing",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "sky-dial",
-    "scriptSha256": "754bf9d136111237d03ff6cc3b97d956eca46c0950ea6414d4b5338e3a78d0a3",
+    "scriptSha256": "444126a688bb326f2a68dd0e61294eafcc971992aa97b690ead69899b9efcccc",
     "frames": 60,
     "scene": "Sky Dial",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.sky",
-    "sha256": "644996be1499d71aef357ccf2768032d9f388db945247e915e8502e4831b0744",
-    "packageBytes": 647607,
+    "sha256": "fa6dd7ab50c5226dcf83d6e088db1ec86286703dbbbe0937de4bb40317605c3c",
+    "packageBytes": 784700,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 4,
@@ -225,17 +302,24 @@
     "textures": 0,
     "scripts": 1,
     "methods": 43,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Sky Dial",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "ferry-desk",
-    "scriptSha256": "44767bfba9956eee118d1afa83dc1285e4b837f88fcc243f80292d81c7738044",
+    "scriptSha256": "8103ef641cfdc74911a0c39fe032921e83d12250758624cb5fb7affaba9e4e91",
     "frames": 60,
     "scene": "Ferry Desk",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.desk",
-    "sha256": "b5d77e1334fae89db1a3feace406da7dc97add3357d19babf8af07319e3f079c",
-    "packageBytes": 692905,
+    "sha256": "28965947204c56eaefbf2ee6f0fe6376f93241505b3a6aa87f29d88d7d53d9ec",
+    "packageBytes": 841035,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 4,
@@ -250,18 +334,24 @@
         "code": "PS146",
         "path": "Ferry Desk",
         "message": "UI Toolkit uses a measured UXML layout. Check font metrics, flex changes, class styles, scrolling and panel placement."
+      },
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Ferry Desk",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
       }
     ]
   },
   {
     "slug": "pocket-rail",
-    "scriptSha256": "469620905ce53c240905e518e52dd8c8151834328028c26bad0d005d878cd29d",
+    "scriptSha256": "d9971236cecbbf8cdfc2c8b1fac4fc2d2beadfbf7dba258b2603268ed06c35fd",
     "frames": 60,
     "scene": "Pocket Rail",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.rail",
-    "sha256": "ce9f3345b3d799ea07f902a883a13290846d98f68fab8f4c95172e410691ede2",
-    "packageBytes": 629480,
+    "sha256": "4246e07ab2b607fb3fe7957efcc072269a8697e21b95a04af99221679589d4d7",
+    "packageBytes": 764751,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 74,
@@ -270,17 +360,24 @@
     "textures": 1,
     "scripts": 6,
     "methods": 31,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Pocket Rail",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "glowbrook",
-    "scriptSha256": "8111450781d0afdb80c07c908a1174a6b757469cd96bc7a68673bfd24252eb4c",
+    "scriptSha256": "f4313a63e4d4915a1c7bf765c8028ac2cccd9e86a612b1a772707a281c579986",
     "frames": 60,
     "scene": "Glowbrook",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.brook",
-    "sha256": "abf8ae62f1a0794c99284207d2d00216879907bfe151648012bd40acdb672dd6",
-    "packageBytes": 715133,
+    "sha256": "23d34e8c462fd626c4ab43d2c5f8f50becdefaaacbcf183a89ce97eeb1714aea",
+    "packageBytes": 847440,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 90,
@@ -289,17 +386,24 @@
     "textures": 1,
     "scripts": 13,
     "methods": 39,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Glowbrook",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "field-notes",
-    "scriptSha256": "d5286d3ff68ce612de5d857d079873b5b523ff17c327d71161469c07d1626d14",
+    "scriptSha256": "575c012da0db63c41f7a2e199e661cd63c88991169fa43db693e53d52d051c01",
     "frames": 60,
     "scene": "Field Notes",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.field",
-    "sha256": "f12309f791ea1b386fc812ec77b5abad804a2627951f9f15a5172ca601e099a4",
-    "packageBytes": 720241,
+    "sha256": "3081e09ea7fae134b9dcbb4cb00a08154230a1312f73c8c844ed1d96ff117989",
+    "packageBytes": 862184,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 125,
@@ -308,17 +412,24 @@
     "textures": 1,
     "scripts": 12,
     "methods": 36,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Field Notes",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "updraft",
-    "scriptSha256": "55d832657f56c9ec4ff42a6e83e41f45b3d93a06f201822e350ad1bffdd82767",
+    "scriptSha256": "737593a695ce9364fe851f81917aac2c6691ef3870ce9faadaa08c449ebad7bb",
     "frames": 60,
     "scene": "Updraft",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.updraft",
-    "sha256": "bb167ecfb64afc27295b0136d221ff1eab5594015f887ccf6c805fd70263ca33",
-    "packageBytes": 579633,
+    "sha256": "84fbcbadfade509ab6d9355b4622a121e53fee449f7c86ca49b0a30771461a12",
+    "packageBytes": 708178,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 94,
@@ -327,17 +438,24 @@
     "textures": 0,
     "scripts": 7,
     "methods": 31,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Updraft",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "breakwater",
-    "scriptSha256": "b80080be64f60327f4c56bafe6d0116499f6745eb5137456da6ecca2729a6e98",
+    "scriptSha256": "8730f4d76a43ce8b9162d67204283c9d3efbd61d69d439dd2c837c72f2fffa67",
     "frames": 60,
     "scene": "Breakwater",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.breakwater",
-    "sha256": "bca3cd05f292f1ccbc92dd3b5ee4b97adb74e719228dc1a9bec729a14e15762f",
-    "packageBytes": 760204,
+    "sha256": "80ae640b17d70447df204d5f9ffc45b9d311247c66ecdb40708b0bcdae1d4e1c",
+    "packageBytes": 894374,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 105,
@@ -346,17 +464,24 @@
     "textures": 2,
     "scripts": 9,
     "methods": 32,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Breakwater",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   },
   {
     "slug": "stride-sync",
-    "scriptSha256": "ae86a842b4ddf8b35ca443275bf1fe506f4e92f1f9ed33abcc2ce4a242d4c4f4",
+    "scriptSha256": "ffbd43fec086ca768fa9c2cff914afc3acf48464749accfa7ff658b4f113d3c8",
     "frames": 60,
     "scene": "Stride Sync",
     "unity": "6000.2.6f2",
     "packageId": "dev.polyspecs.stride",
-    "sha256": "79f193a377d9620850b1ecec400c70700639a15b240d981590371cc30d8d4e47",
-    "packageBytes": 687506,
+    "sha256": "aa0cd10f08d055dbd0b69144ce5e5029bfd78b7869ccc9bac290c057b7c9b07a",
+    "packageBytes": 815953,
     "signatureVerified": true,
     "nativeBytes": 21792,
     "objects": 112,
@@ -365,6 +490,13 @@
     "textures": 0,
     "scripts": 7,
     "methods": 23,
-    "issues": []
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "PS329",
+        "path": "Stride Sync",
+        "message": "URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview."
+      }
+    ]
   }
 ]

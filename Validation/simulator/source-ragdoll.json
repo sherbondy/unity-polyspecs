@@ -1,0 +1,128 @@
+{
+  "label": "source-ragdoll",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceragdoll",
+  "packageSha256": "dfc68180fd53dd95b1ef78928d7b2e4c52590805fac91a285ecc74a9ff60a128",
+  "scriptSha256": "8cf2df99d7708f655c6dfd207d8fdf926b0f1f180a90a91f5cc9644cb4c99e5b",
+  "packageBytes": 2161855,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 8903,
+  "textures": 2,
+  "nativeBytes": 2350960,
+  "objects": 66,
+  "scripts": 4,
+  "methods": 191,
+  "diagnostics": [
+    "PS231",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Ragdoll Utility ready | 66 objects | 2 meshes | 191 methods | NDK | PhysX 4.1.2",
+    "60 frames | 68 objects",
+    "Project 66 active, 4 scripts, 2 renderers, 0 duplicate paths, 2 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Ragdoll Utility",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "19059be1b2a352f74018fc84ccbd3553ead658922e1286368d34896799c51f97",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000023561892932122062,
+        "maxDegrees": 0.0017893930610293524,
+        "maxScale": 0.0000020018643884356814
+      },
+      {
+        "frame": 15,
+        "sha256": "5dc4bccde870b4c7fd1c71807e749e6bb97074a75588483dc7f6d213b38a85a2",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000020964742308435973,
+        "maxDegrees": 0.003789402555418673,
+        "maxScale": 0.000003771613125695318
+      },
+      {
+        "frame": 30,
+        "sha256": "c4c1cca087b9b25272b31b22245bc44c4189e6381b8422dec6b78d5ad2ad35ff",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000019201694364769333,
+        "maxDegrees": 0.00012668113722953586,
+        "maxScale": 0.000004306409804389106
+      },
+      {
+        "frame": 45,
+        "sha256": "7667cecb3c7683e0ffa5725f20469888cf5e5189d6b06be103e573be1e7e0e8c",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00003092066440034113,
+        "maxDegrees": 0.002274251719787225,
+        "maxScale": 0.0000027676073947534323
+      },
+      {
+        "frame": 60,
+        "sha256": "869bb9d7478a4e6ad132954786e000a19d51a2153cbda3c6d5eddc14f4b7466b",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000022379857810124793,
+        "maxDegrees": 0.00013589759478136856,
+        "maxScale": 0.00000307412075000468
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "6d79ad33c5bddb12043d384e304974ce61913c31f2539e07ba1023d8c5af0e2d",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 49.44624070207861,
+      "rendered": 60,
+      "active": 66,
+      "scripts": 9,
+      "renderers": 2,
+      "sha256": "cc34de75939ac8b1689b4651ead403f73df4350d7a2eebf16969effae9bf02e3"
+    },
+    "lens": {
+      "active": 66,
+      "scripts": 4,
+      "renderers": 2,
+      "duplicates": 0,
+      "presentation": 2,
+      "sha256": "869bb9d7478a4e6ad132954786e000a19d51a2153cbda3c6d5eddc14f4b7466b"
+    },
+    "compared": 66,
+    "withinTolerance": 66,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000022379857810124793,
+    "maxDegrees": 0.00013589759478136856,
+    "maxScale": 0.00000307412075000468,
+    "geometry": false,
+    "traceSha256": "7ecbb1c64b0845426343e807d87f95d80e357167dfc65df65f35c27011feca23"
+  }
+}

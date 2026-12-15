@@ -1,0 +1,30 @@
+{
+  "label": "assembly",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.assembly",
+  "packageSha256": "598e4b41b8924d5cb32fd2af8d0a400e96d7f3ade10dce6fdeec43ec582e6a37",
+  "scriptSha256": "eb7309b0bdc266b48cb93ec9ae4f0562e77e0367683d5c78c7f9ae6a73c984d8",
+  "packageBytes": 687644,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 24,
+  "diagnostics": [
+    "PS335",
+    "PS231",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 24 methods | NDK",
+    "60 frames | 2 objects",
+    "Assembly contracts | 32 checks, virtual slots, events, boxed JSON and anchored rects PASS"
+  ]
+}

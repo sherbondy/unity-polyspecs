@@ -5,7 +5,7 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
         const controls=s.nodes.filter(n=>live(n)&&n.control);
         q.panels=[false,true].map(toolkit=>{
             // Target the authored controls. ScrollView also owns two internal sliders.
-            const control=kind=>controls.find(n=>!!n.element===toolkit&&!n.element?.ownerBar&&n.control.$type.endsWith(kind));
+            const control=kind=>controls.find(n=>!!n.element===toolkit&&!n.element?.ownerBar&&(n.control.derived||n.control).$type.endsWith(kind));
             return {toggle:control('Toggle'),slider:control('Slider'),menu:control('Dropdown')};
         });
         q.tick=0;
@@ -48,10 +48,13 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
     check(Math.abs((c.value-c.min)/(c.max-c.min)-.72)<.015,'slider '+panel+' got '+c.value);
     if(step<32){point(center(menu),step>=25&&step<28);return}
     if(step===32){
-        const row=s.nodes.find(n=>live(n)&&n.control?.owner===menu.control&&n.control.index===1);
+        // Managed Selectables construct their own option rows. The observer
+        // still points at the live second row and waits for a real release.
+        const item=menu.control.derived?.m_Items?.[1]?.$node;
+        const row=item&&live(item)?item:s.nodes.find(n=>live(n)&&n.control?.owner===menu.control&&n.control.index===1);
         check(row,'expanded menu '+panel);q.choice=center(row);
     }
     if(step<41){point(q.choice,step>=35&&step<38);return}
-    check(menu.control.value===1,'choice '+panel);
+    check((menu.control.derived?.m_Value??menu.control.value)===1,'choice '+panel);
     cancel(2);
 });

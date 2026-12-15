@@ -1,0 +1,26 @@
+{
+  "label": "localfiles",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.localfiles",
+  "packageSha256": "0c1b13c619fd85e7114ba73d7da04f2ee05637b6178a4012ac85704643e9314f",
+  "scriptSha256": "be6e6c9dcc99b53abac88779d0f0c2b42b48624978aaceff596390a9a6c99952",
+  "packageBytes": 497547,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 11 methods | NDK",
+    "60 frames | 2 objects",
+    "Local files | 5 transfers, 12 checks, no InternetModule PASS"
+  ]
+}

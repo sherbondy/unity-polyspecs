@@ -79,6 +79,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.PreservePairMetricsAndOnlyUseDefinedAssetOverrides",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,False,True,False)",
       "result": "Passed"
     },

@@ -27,7 +27,7 @@ try{
     probe.results=null;probe.phase=0;
     var trace=Path.GetFullPath("Builds/profile-proof.js");
     File.WriteAllText(trace,"const profileReference="+json+";\n"+File.ReadAllText("Inputs/ProfileTrace.js"));
-    var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.profile",includeAudio=false,profileFrames=true,extension=trace};
+    var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.profile",includeAudio=false,profileFrames=true,playerProfile=PolySpecs.Editor.PlayerProfile.Embedded,extension=trace};
     var report=LensBuild.Build(dir,opts);
     if(!report.accepted||!report.signatureVerified)return new{dir,report.Failed,report.issues};
     File.WriteAllText(dir+"/reference.json",json);

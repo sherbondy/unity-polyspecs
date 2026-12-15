@@ -47,6 +47,74 @@ namespace PolySpecs.Editor
                 {"specular",V(layer.specular)}});
             return number;
         }
+        // The stored values are the same 15-bit heights queried by Unity.
+        // Prefix nonzero zigzag deltas with their value, zeros with a run
+        // length. Keep raw little-endian data when it compresses better.
+        static byte[] EncodeHeights(byte[] grid,JObject record)
+        {
+            var encoded=new List<byte>(Math.Min(grid.Length,262144));
+            void Number(int n){
+                while(n>=128){encoded.Add((byte)((n&127)|128));n>>=7;}
+                encoded.Add((byte)n);
+            }
+            int prev=0,repeat=0;
+            for(int k=0;k<grid.Length;k+=2){
+                int value=grid[k]|(grid[k+1]<<8),delta=value-prev;
+                if(delta==0){repeat++;continue;}
+                if(repeat>0){Number(0);Number(repeat);repeat=0;}
+                Number((delta<<1)^(delta>>31));prev=value;
+                if(encoded.Count>=grid.Length)return grid;
+            }
+            if(repeat>0){Number(0);Number(repeat);}
+            if(encoded.Count>=grid.Length)return grid;
+            record["heightDeltas"]=true;
+            return encoded.ToArray();
+        }
+
+        // Alpha queries must read the authored resolution even when the
+        // final material is baked into a much smaller texture. Only scripts
+        // which read layer weights need these lossless 32x32 pages.
+        void CaptureAlphaPages()
+        {
+            foreach(var pair in heightIds){
+                var tile=pair.Key;
+                int n=tile.alphamapResolution,channels=tile.alphamapLayers;
+                if(channels==0)continue;
+                var record=(JObject)heights[pair.Value];
+                if(channels!=(record["layers"] as JArray).Count)
+                    throw new InvalidOperationException("Terrain layer count changed during export.");
+                if(n<=32){
+                    record["weights"]=Convert.ToBase64String(AlphaBytes(tile,0,0,n,channels));continue;
+                }
+                var pages=new JArray();
+                var lookup=new Dictionary<string,int>(StringComparer.Ordinal);
+                var ids=new JArray();
+                int bytes=0;
+                for(int y=0;y<n;y+=32)for(int x=0;x<n;x+=32){
+                    var page=AlphaBytes(tile,x,y,32,channels);
+                    var str=Convert.ToBase64String(page);
+                    if(!lookup.TryGetValue(str,out var id)){
+                        bytes+=page.Length;
+                        id=pages.Count;lookup.Add(str,id);pages.Add(str);
+                    }
+                    ids.Add(id);
+                }
+                record["pages"]=pages;record["weightMap"]=ids;
+                report.assets["terrainAlpha/"+tile.name+"/"+pair.Value]=bytes;
+            }
+        }
+        static byte[] AlphaBytes(TerrainData tile,int left,int top,int edge,int channels)
+        {
+            var output=new byte[edge*edge*channels];
+            int i=0;
+            for(int y=0;y<edge;y+=32){
+                int rows=Math.Min(32,edge-y);
+                var input=tile.GetAlphamaps(left,top+y,edge,rows);
+                for(int j=0;j<rows;j++)for(int x=0;x<edge;x++)for(int k=0;k<channels;k++)
+                    output[i++]=(byte)Mathf.Clamp(Mathf.RoundToInt(input[j,x,k]*255),0,255);
+            }
+            return output;
+        }
         int TerrainId(TerrainData tile,string path)
         {
             if(!tile)return -1;
@@ -55,14 +123,14 @@ namespace PolySpecs.Editor
             int id=heights.Count;
             heightIds.Add(tile,id);
             var n=tile.heightmapResolution;
-            int resolution=Math.Min(513,n),side=resolution-1,step=(n-1)/side;
+            int resolution=n,side=n-1;
             int density=Math.Min(128,side);
             var record=new JObject{{"name",tile.name},{"size",V(tile.size)},{"n",resolution},
                 {"density",density},{"trees",tile.treeInstanceCount},{"details",tile.detailResolution},
                 {"patch",tile.detailResolutionPerPatch},{"baseMap",tile.baseMapResolution}};
             heights.Add(record);
             if(n>density+1)report.Warn("PS187",path,
-                $"Terrain grid {n}×{n} exports {resolution}×{resolution} height samples. Rendering and collision use {density}×{density} cells. Split the terrain into tiles to retain smaller features.");
+                $"Terrain queries and collision use all {n}×{n} height samples. The display mesh and navigation bake use {density}×{density} cells. Split tiles if visible slopes or holes must follow finer features.");
             if(tile.treeInstanceCount>0||tile.detailPrototypes.Length>0)
                 report.Warn("PS188",path,"Terrain trees, detail layers and vegetation colliders are excluded. Bake required objects into the scene.");
             var size=tile.size;
@@ -72,44 +140,45 @@ namespace PolySpecs.Editor
             var holes=new byte[(side*side+7)/8];
             int at=0;
             for(int y=0;y<resolution;y++){
-                var values=tile.GetHeights(0,y*step,n,1);
+                var values=tile.GetHeights(0,y,n,1);
                 for(int x=0;x<resolution;x++){
-                    int height=Mathf.Clamp(Mathf.RoundToInt(values[0,x*step]*32766),0,32766);
+                    int height=Mathf.Clamp(Mathf.RoundToInt(values[0,x]*32766),0,32766);
                     grid[at++]=(byte)(height&255);grid[at++]=(byte)(height>>8);
                 }
                 if(y==side)continue;
-                var area=tile.GetHoles(0,y*step+step/2,n-1,1);
-                for(int x=0;x<side;x++)if(!area[0,x*step+step/2]){
+                var area=tile.GetHoles(0,y,n-1,1);
+                for(int x=0;x<side;x++)if(!area[0,x]){
                     int bit=y*side+x;
                     holes[bit>>3]|=(byte)(1<<(bit&7));
                 }
             }
+            grid=EncodeHeights(grid,record);
             record["heights"]=Convert.ToBase64String(grid);
             if(holes.Any(b=>b!=0))record["holes"]=Convert.ToBase64String(holes);
             var layers=tile.terrainLayers;
-            int channels=Math.Min(layers.Length,8);
-            if(channels!=layers.Length)
-                report.Warn("PS190",path,"The albedo bake supports the first eight terrain layers. Combine additional layers before export.");
-            record["layers"]=new JArray(layers.Take(channels).Select(TerrainLayerId));
-            int alpha=channels==0?tile.alphamapResolution:Math.Min(256,tile.alphamapResolution);
+            int channels=layers.Length;
+            record["layers"]=new JArray(layers.Select(TerrainLayerId));
+            int alpha=tile.alphamapResolution;
             record["alpha"]=alpha;
             if(channels>0){
-                if(tile.alphamapResolution>alpha)report.Warn("PS190",path,"Terrain layer weights are sampled at 256×256. Use smaller tiles to preserve fine paths.");
-                var maps=new byte[alpha*alpha*channels];
-                int stride=tile.alphamapResolution/alpha;
-                for(int y=0;y<alpha;y++){
-                    var values=tile.GetAlphamaps(0,y*stride+stride/2,tile.alphamapResolution,1);
-                    for(int x=0;x<alpha;x++)for(int i=0;i<channels;i++){
-                        float v=values[0,x*stride+stride/2,i];
-                        maps[(y*alpha+x)*channels+i]=(byte)Mathf.Clamp(Mathf.RoundToInt(v*255),0,255);
+                int edge=Math.Min(alpha,Mathf.Clamp(assets.Limit,16,1024));
+                byte[] maps;
+                if(alpha==edge)maps=AlphaBytes(tile,0,0,edge,channels);
+                else{
+                    maps=new byte[edge*edge*channels];
+                    for(int y=0;y<edge;y++){
+                        var values=tile.GetAlphamaps(0,(2*y+1)*alpha/(2*edge),alpha,1);
+                        for(int x=0;x<edge;x++)for(int i=0;i<channels;i++){
+                            float v=values[0,(2*x+1)*alpha/(2*edge),i];
+                            maps[(y*edge+x)*channels+i]=(byte)Mathf.Clamp(Mathf.RoundToInt(v*255),0,255);
+                        }
                     }
                 }
-                record["weights"]=Convert.ToBase64String(maps);
-                record["texture"]=assets.TerrainAlbedo(tile,layers,alpha,channels,maps);
+                record["texture"]=assets.TerrainAlbedo(tile,layers,edge,channels,maps);
                 if(layers.Any(t=>t&&(t.normalMapTexture||t.maskMapTexture||t.metallic!=0)))
                     report.Warn("PS190",path,"Terrain layers are combined into one lit albedo. Normal, mask and metallic maps need material adaptation.");
             }
-            report.assets["terrain/"+tile.name+"/"+id]=grid.Length+(record["holes"]==null?0:holes.Length)+alpha*alpha*channels;
+            report.assets["terrain/"+tile.name+"/"+id]=grid.Length+(record["holes"]==null?0:holes.Length);
             return id;
         }
 

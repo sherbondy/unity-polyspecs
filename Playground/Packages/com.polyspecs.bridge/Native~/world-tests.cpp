@@ -71,6 +71,39 @@ void editedSurfaces(){
     CHECK(d.run({14,1})==0);
     CHECK(d.run({6,12})==1&&d.out[0]==1);
 }
+void terrain() {
+    Driver d;
+    constexpr int n=33;
+    Vec tile(3+(n*n+1)/2,0);
+    tile[0]=7;tile[1]=10;tile[2]=n;
+    auto set=[&](int x,int z,int h) {
+        auto* bytes=reinterpret_cast<unsigned char*>(tile.data()+3);
+        bytes[(z*n+x)*2]=h&255;bytes[(z*n+x)*2+1]=(h>>8)&255;
+    };
+    CHECK(d.run({7,10,4097})<0 && d.run({7,10,47})<0);
+    set(32,2,0x8000);CHECK(d.run(tile)<0);set(32,2,0);
+    set(8,8,32767);CHECK(d.run(tile)<0);set(8,8,0);
+    set(32,32,10);
+    set(4,9,1000);set(5,9,2000);set(4,10,2500);set(5,10,3000);
+    set(10,5,0x8000);
+    CHECK(d.run(tile)==0 && d.run(tile)<0);
+    Vec cast={4,2, 4.25f,5,9.75f,0,0,0,1,.01f,0,0,0, 6,0,0,0,0,0,0,1,32,32.766f,32,10, 0,-1,0,10,0};
+    CHECK(d.run(cast)==9 && d.out[0]==1);
+    // Diagonal [4,9] to [5,10]. y = 1 + .75*1.5 + .25*.5.
+    CHECK(std::abs(d.out[1]-(5-2.25f-.01f*std::sqrt(3.5f)))<.0001f);
+    CHECK(d.out[5]<-.26f && d.out[6]>.53f && d.out[7]<-.80f);
+    cast[2]=10.25f;cast[4]=5.5f;
+    CHECK(d.run(cast)==1 && d.out[0]==0);
+    cast[4]=6.5f;CHECK(d.run(cast)==9 && d.out[0]==1);
+    cast[13]=4;CHECK(d.run(cast)<0);
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    CHECK(d.run(actor(1,0,0))==0);
+    CHECK(d.run({12,2,1,0, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+        6,0,0,0,0,0,0,1,32,32.766f,32,10})==0);
+    CHECK(d.run({6,10})==1 && d.out[0]==0);
+    CHECK(d.run({13,2})==0);
+    CHECK(d.run({6,10})==1 && d.out[0]==1);
+}
 void dynamics() {
     Driver d;
     Vec tick={20,.02f,0,-9.81f,0,0};
@@ -146,7 +179,7 @@ void sweeps(){
 }
 }
 int main() {
-    editedSurfaces();
+    editedSurfaces();terrain();
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

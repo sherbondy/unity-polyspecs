@@ -3,6 +3,8 @@ import argparse
 from hashlib import sha256
 import json
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +19,16 @@ def verify(root):
     names = {}
     for name, digest in LOCK["files"].items():
         source = root / name
+        # The Area prefab and the UI use different materials named White.
+        # Keep each asset and its metadata together in the same directory.
+        folder = LOCK["folders"].get(name.removesuffix(".meta"), "")
+        if folder and (not folder.isalnum() or not folder.isascii()):
+            raise ValueError("Unexpected test folder")
+        dest = Path(folder) / source.name
         if (not name.startswith("Assets/") or not source.is_file() or source.resolve() != source or
-                source.name in names or sha256(source.read_bytes()).hexdigest() != digest):
+                dest in names or sha256(source.read_bytes()).hexdigest() != digest):
             raise ValueError("Use the pinned checkout. Unexpected file " + name)
-        names[source.name] = source
+        names[dest] = source
     return names
 
 
@@ -38,22 +46,43 @@ def stage(root, check):
         ("Interop",LAB / "Inputs",["SpatialTrace.js"])
     ]:
         copies.extend((folder / name, ROOT / "Validation" / group / name) for name in items)
+    if not check and (LAB / "Temp/UnityLockfile").exists():
+        raise ValueError("Close the test project before linking source assets.")
+
+    def matches(path, source):
+        # A Unity import may add platform texture defaults. Never write
+        # these to the checkout. Only accept a reviewed local import.
+        if path.read_bytes() == source.read_bytes():
+            return True
+        if path.suffix != ".meta" or not source.is_relative_to(root):
+            return False
+        reviewed = LOCK["imports"].get(source.relative_to(root).as_posix())
+        return reviewed and sha256(path.read_bytes()).hexdigest() == reviewed
+
     for path, source in links + copies:
         if path.parent.resolve()!=path.parent or not source.is_file():
             raise ValueError("Unexpected project path")
         if path.is_symlink():
-            if (path,source) not in links or path.resolve()!=source:
+            if (path,source) not in links or path.resolve()!=source or (check and path.suffix==".meta"):
                 raise ValueError("Unexpected symlink in test project")
-        elif path.exists() and (not path.is_file() or path.read_bytes()!=source.read_bytes()):
+        elif path.exists() and (not path.is_file() or not matches(path,source)):
             raise ValueError("Conflicting file in lab " + path.name)
     for path, source in links + copies:
-        if not check and not path.exists():
+        if not check and path.suffix == ".meta" and (path.is_symlink() or not path.exists()):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # Migrate a previous verified link atomically. Preserve the
+            # complete upstream metadata and let Unity upgrade its own copy.
+            with tempfile.TemporaryDirectory(dir=LAB) as scratch:
+                local = Path(scratch) / path.name
+                shutil.copyfile(source, local)
+                os.replace(local, path)
+        elif not check and not path.exists():
             path.parent.mkdir(parents=True,exist_ok=True)
             if (path,source) in links:
                 path.symlink_to(os.path.relpath(source,path.parent))
             else:
                 path.write_bytes(source.read_bytes())
-        if not path.exists() or path.read_bytes()!=source.read_bytes():
+        if not path.exists() or not matches(path,source):
             raise ValueError("Unexpected lab file "+path.name)
     print("Verified",len(links),"pinned inputs and",len(copies),"test files.")
 

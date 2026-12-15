@@ -81,6 +81,8 @@ test('One asset follows different transforms, including a moved and rotated nega
     const before=P.raycast(ray,4,mask);
     assert(before);
     s.move(n,v(0,2,0));s.turn(n,euler(0,90,0));n.s=v(-1,1,1);
+    assert.equal(P.shape(n,c),old,'the physics pose changes only after synchronization');
+    s.call('Physics','SyncTransforms',null,[]);
     const moved=P.shape(n,c);
     assert.notEqual(old,moved);assert.equal(old.surface.model,moved.surface.model);
     const after=P.raycast({origin:v(.63,4,.56),direction:v(0,-1,0)},4,mask);
@@ -96,4 +98,32 @@ test('Reject invalid collision buffers before reading or traversing a model',()=
         e.doc.collisionMeshes[0]=b.toString('base64');
         assert.throws(()=>play(null,new Map(),{},e).tick(),/Invalid mesh collider data/);
     }
+});
+
+test('3D hit values copy independently, use Unity setters and retain their collider identity',()=>{
+    const {state:s}=play(path);
+    const source=rows.find(r=>r.yes&&!r.reverse);
+    const original=s.physics.raycast({origin:vec(source.o),direction:vec(source.d)},5,mask);
+    assert(original);
+    const slot={};
+    s.write(s.ref(slot,'hit'),original);
+    const call=(name,...args)=>s.call('RaycastHit',name,s.ref(slot,'hit'),args);
+    const before=original.distance;
+    call('set_point',v(7,6,5));call('set_normal',v(0,3,0));call('set_distance',-2.125);
+    assert.equal(original.distance,before);
+    assert.equal(call('get_distance'),-2.125);
+    close(call('get_normal'),v(0,3,0));
+    close(call('get_point'),v(7,6,5));
+    call('set_barycentricCoordinate',v(2,3,4));
+    close(call('get_barycentricCoordinate'),v(-4,2,3));
+    assert.equal(call('get_colliderInstanceID'),s.call('Object','GetInstanceID',original.collider,[]));
+    const uv=call('get_textureCoord2');
+    const n=slot.hit.transform.$node;
+    n.lightmapST=[.5,.25,.2,.4];
+    const light=call('get_lightmapCoord');
+    assert(Math.abs(light.x-uv.x*.5-.2)<1e-5&&Math.abs(light.y-uv.y*.25-.4)<1e-5);
+    slot.hit=s.zero('RaycastHit');
+    assert.equal(call('get_colliderInstanceID'),0);
+    assert.equal(call('get_triangleIndex'),0);
+    assert.throws(()=>call('get_lightmapCoord'),e=>e.$type==='System.NullReferenceException');
 });

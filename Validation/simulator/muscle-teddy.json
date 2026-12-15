@@ -1,0 +1,62 @@
+{
+  "label": "muscle-teddy",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgmuscleteddy",
+  "packageSha256": "96ed5478b6619a2f621c6fbeab6f2bea9a7bd9541b3ca02191fdc4406c046c9d",
+  "scriptSha256": "cbf000fe15226d12db10caa3a4d86e1ca5d73dabe14f54f1343cd5408c60c096",
+  "packageBytes": 496845,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 50,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS331",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MuscleTeddy ready | 50 objects | 1 meshes | 8 methods | NDK",
+    "60 frames | 50 objects",
+    "Package MuscleTrial | 233 checks, 3274 measurements sampled"
+  ],
+  "muscles": {
+    "client": "27fdce26f7f58c3eecd0abdee1c2af8e9c06890533718d9102b8118b3871085b",
+    "frames": 12,
+    "checks": 233,
+    "reference": "618731124ab360a893e043501c2d2721120104f01240f951afd5609d237a9274",
+    "observed": "2b97cca7a2699d4452a258f4cba276a4b31a650927e6f56a11058732025aaa89",
+    "measurements": 3274,
+    "metrics": {
+      "bones": {
+        "tested": 216,
+        "within": 216,
+        "position": 0.0000023300934506325296,
+        "degrees": 0.0001980460432716022
+      },
+      "body": {
+        "tested": 12,
+        "within": 12,
+        "position": 0.00003214241261807068,
+        "degrees": 0.000041826195783037686
+      },
+      "goals": {
+        "tested": 48,
+        "within": 48,
+        "position": 0.00003190604121012062,
+        "degrees": 0.0002048700981099341
+      },
+      "channels": {
+        "tested": 1140,
+        "within": 1110,
+        "max": 0.0028426647186279297
+      }
+    }
+  }
+}

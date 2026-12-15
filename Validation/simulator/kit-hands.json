@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "906189455c1259b2113d15341749079dacc63e053129dd57d9004b4d6b14331f",
-  "scriptSha256": "5367ee491463cc0f7796b88261bc910f1535928035b0fe37e11c04b5883a50f0",
-  "packageBytes": 812410,
+  "packageSha256": "9f6baf3c2cb05d13588acf8d1e0d49fe249a96971aa8746f4883f9efbe1683d3",
+  "scriptSha256": "8a81ffbe99e21fbbb1e5de2c6c03b928aa6393211d835d67bd9fa3c5b9e9d2e2",
+  "packageBytes": 938356,
   "signatureVerified": true,
   "meshCount": 29,
   "triangles": 21044,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Hand Lab ready | 247 objects | 13 meshes | 33 methods | NDK",
+    "Hand Lab ready | 247 objects | 8 meshes | 33 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 247 objects"
   ]

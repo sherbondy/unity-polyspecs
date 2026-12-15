@@ -321,11 +321,11 @@ function polyProcedural(M,S){
         }
         return result;
     }
-    function interleaved(draw,tangent=false){
+    function interleaved(draw,tangent=false,extended=false){
         const {mesh:m,part,data}=draw,uv=part.uv||[1,1,0,0],tint=m.colors.length!==0;
         const authored=tangent&&m.tangents.length===m.vertexCount;
         const count=data.source?data.source.length:m.vertexCount;
-        const out=Array(count*(8+(tint?4:0)+(tangent?4:0)));
+        const out=Array(count*(8+(tint?4:0)+(tangent?4:0)+(extended?2:0)));
         // Derive on untransformed UVs. A negative texture scale changes
         // the sampled texel, not the authored tangent frame.
         let derived=null;
@@ -350,6 +350,7 @@ function polyProcedural(M,S){
                 const c=m.colors[i];
                 out[k++]=c.r;out[k++]=c.g;out[k++]=c.b;out[k++]=c.a;
             }
+            if(extended){out[k++]=t?.z||0;out[k++]=t?.w||0}
             if(authored){
                 const u=m.tangents[i];
                 out[k++]=u.x;out[k++]=u.y;out[k++]=-u.z;out[k++]=-u.w;

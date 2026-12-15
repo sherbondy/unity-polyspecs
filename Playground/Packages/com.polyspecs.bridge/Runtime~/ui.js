@@ -25,7 +25,7 @@ function polyUI(M,S){
     const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
     const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
     const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local):null;
-    const masks=S.doc.canvasMasks&&typeof polyCanvasMasks==='function'?polyCanvasMasks(S):null;
+    const masks=(S.doc.canvasMasks||S.doc.canvasOrder)&&typeof polyCanvasMasks==='function'?polyCanvasMasks(S):null;
     const pictures=S.doc.pictures&&typeof polyPictures==='function'?polyPictures(M,S):null;
     const choices=S.doc.choices&&typeof polyChoices==='function'?polyChoices(M,S,controls,fade,pictures):null;
     function image(n,initial=false){
@@ -123,7 +123,7 @@ function polyUI(M,S){
         }
         if((u.ray!==undefined||u.renderer)&&!n.components.CanvasRenderer)S.attach(n,'CanvasRenderer');
         if(S.typography)S.typography.attach(n,u);
-        if(u.customGraphic){u.dirty=true;u.ink=color(...u.ink)}
+        if(u.customGraphic||u.meshGraphic){u.dirty=true;u.ink=color(...u.ink)}
         if(u.ray!==undefined){
             if(n.components[n.kind])n.components[n.kind].$enabled=n.visible;
         }
@@ -150,13 +150,13 @@ function polyUI(M,S){
             size:M.ar(u.size),pivot:M.ar(u.pivot)};
         raw.visible=n.visible;raw.rect=n.rect.slice();
         if(S.typography)S.typography.snapshot(u,d);
-        if(u.customGraphic)d.ink=M.ar(u.ink);
+        if(u.customGraphic||u.meshGraphic)d.ink=M.ar(u.ink);
         const fields=(out,source,keys)=>{
             for(const key of keys)if(source[key]!==undefined)out[key]=source[key];
         };
         fields(d,u,['ray','hitPadding','maskable','plain','alignment','sprite','shape','fill','fillMethod',
             'fillOrigin','clockwise','fillCenter','aspect','spriteMesh','multiplier','intrinsic','allowOff',
-            'sorting','overrideSorting','pixelPerfect','pixelOverride','referencePixels','distance','scaleFactor','eventCamera']);
+            'sorting','layerID','layerValue','overrideSorting','pixelPerfect','pixelOverride','referencePixels','distance','scaleFactor','eventCamera']);
         if(n.label){
             const {displayColor,...label}=n.label;
             raw.label={...label,color:M.ar(label.color)};
@@ -417,11 +417,51 @@ function polyUI(M,S){
         for(let t=n;t;t=at(t.parent)){
             if(t.ui&&t.ui.canvas){
                 if(t.ui.screen)return false;
+                if(t.raycaster)return t.raycaster.$enabled&&t.components.Canvas?.$enabled!==false&&!t.raycaster.$dead;
                 if(t.raw.trackedRaycaster!==undefined)return t.raw.trackedRaycaster;
                 if(t.raw.spatialCanvas)return true;
             }
         }
         return false;
+    }
+    // A tracked-device graphic raycaster belongs to its canvas. It can be
+    // added to a nested popup at runtime and must keep its own filters.
+    function trackedOwner(n){
+        for(let t=n;t;t=at(t.parent)){
+            if(t.raycaster)return t.raycaster;
+            if(t.ui?.screen||t.ui?.canvas&&t.ui.overrideSorting)return null;
+        }
+        return null;
+    }
+    function blockedByCaster(c,ray,distance,boxes){
+        if(distance<=0||!c.blockingMask)return false;
+        if(c.checkFor3DOcclusion&&S.physics.raycast(ray,distance,c.blockingMask,c.raycastTriggerInteraction,boxes))return true;
+        return !!(c.checkFor2DOcclusion&&S.queries2D?.call('Physics2D','GetRayIntersectionAll',null,[ray,distance,c.blockingMask],0).length);
+    }
+    function trackedResults(c,data,out){
+        const points=data?.rayPoints;
+        if(!points||points.length<2||!c.$enabled||!S.active(c.$node))return;
+        const mask=data.layerMask??-1,cam=raycasters.camera(c);
+        let travel=0;
+        S.readSpace(()=>{
+            for(let i=1;i<points.length;i++){
+                const origin=points[i-1],line=sub(points[i],origin),distance=M.len(line);
+                if(!(distance>1e-7))continue;
+                const segment={origin,direction:scale(line,1/distance)},rows=[];
+                intersect(segment,null,distance,mask,true,c,rows);
+                rows.sort((a,b)=>b.n.ui.order-a.n.ui.order||a.depth-b.depth);
+                for(const h of rows){
+                    const xy=S.canvasSpace.pointer(h.n,h.point,cam);
+                    out.push({...S.zero('EventSystems.RaycastResult'),module:c,gameObject:h.n.components.GameObject,
+                        distance:travel+h.depth,index:out.length,depth:raycasters.depth(h.n),
+                        screenPosition:xy?v2(xy.x,xy.y):v2(),worldPosition:h.point,worldNormal:scale(h.normal,-1),
+                        sortingLayer:c.$node.ui.layerID||0,sortingOrder:c.$node.ui.sort||0});
+                }
+                if(rows.length){out.$version=(out.$version||0)+1;data.rayHitIndex=i;return}
+                if(blockedByCaster(c,segment,distance))return;
+                travel+=distance;
+            }
+        });
     }
     function picturesForRay(t,x,y){
         return !pictures||!S.doc.alphaHits||!(t.ui?.alphaThreshold>0)||!t.visible||pictures.hit(t,x,y);
@@ -429,7 +469,7 @@ function polyUI(M,S){
     function hit(ray,tip,range,mask,trackedOnly=false){
         return S.readSpace(()=>intersect(ray,tip,range,mask,trackedOnly));
     }
-    function intersect(ray,tip,range,mask,trackedOnly){
+    function intersect(ray,tip,range,mask,trackedOnly,only=null,rows=null){
         let best=null;
         const origin=tip||ray.origin,direction=ray?.direction;
         for(const n of rayTargets){
@@ -438,12 +478,12 @@ function polyUI(M,S){
             if(plane.empty)continue;
             const k=plane.normal;
             const denominator=tip?1:direction.x*k.x+direction.y*k.y+direction.z*k.z;
-            if(denominator<=.00001)continue;
+            if(Math.abs(denominator)<=.00001)continue;
             const ox=origin.x-w.p.x,oy=origin.y-w.p.y,oz=origin.z-w.p.z;
             const d=-(ox*k.x+oy*k.y+oz*k.z)/denominator;
             if(!tip&&d<0)continue;
             const depth=tip?Math.abs(d):d;
-            if(!Number.isFinite(depth)||depth>range+.00001||best&&depth>best.depth+.00001)continue;
+            if(!Number.isFinite(depth)||depth>range+.00001||!rows&&best&&depth>best.depth+.00001)continue;
             const axis=tip?k:direction;
             const px=ox+d*axis.x,py=oy+d*axis.y,pz=oz+d*axis.z;
             const r=n.rect,pad=n.ui.hitPadding;
@@ -455,6 +495,11 @@ function polyUI(M,S){
             // Most graphics miss. Canvas groups, event ownership and nested
             // mask checks only affect a point inside the padded rectangle.
             if(!allowed(n,'blocks')||trackedOnly&&!trackedCanvas(n))continue;
+            const caster=trackedOwner(n);
+            if(only&&caster!==only)continue;
+            if(caster&&(!caster.$enabled||caster.$dead||caster.$node.components.Canvas?.$enabled===false))continue;
+            if(denominator<0&&(!caster||caster.ignoreReversedGraphics))continue;
+            if(caster&&!tip&&blockedByCaster(caster,ray,depth-.0001))continue;
             const filter=panelOf(n)?.space&&S.doc.panelInput;
             if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||depth>filter.range))continue;
             const point=v(w.p.x+px,w.p.y+py,w.p.z+pz);
@@ -472,8 +517,9 @@ function polyUI(M,S){
             }
             if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner&&
                 !(menu.root&&choices.contains(menu,n)))continue;
+            if(rows)rows.push({n,depth,point,normal:k});
             if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
-                best={n,depth,point,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
+                best={n,depth,point,caster,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
         }
         return best;
     }
@@ -544,8 +590,12 @@ function polyUI(M,S){
             v2(input.Viewport.x*S.call('Screen','get_width',null,[]),input.Viewport.y*S.call('Screen','get_height',null,[])):data.position||v2();
         data.delta=data.position?v2(xy.x-data.position.x,xy.y-data.position.y):v2();
         data.position=xy;data.used=0;
+        if(index&&ray){
+            data.rayPoints=[ray.origin,add(ray.origin,scale(ray.direction,ray.length||p.owner?.config.distance||12))];
+            data.layerMask=p.owner?.config.mask??-5;
+        }else data.rayPoints=null;
         data.pointerCurrentRaycast={$type:'EventSystems.RaycastResult',$struct:true,
-            module:hit?{$type:'EventSystems.BaseRaycaster',eventCamera:data.enterEventCamera}:null,
+            module:hit?hit.caster||{$type:'EventSystems.BaseRaycaster',eventCamera:data.enterEventCamera}:null,
             gameObject:gameObject(hit?.n),worldPosition:hit?.point||v(),
             worldNormal:hit?rotate(S.world(hit.n).q,v(0,0,-1)):v(),distance:hit?.depth||0,screenPosition:xy};
         const scroll=p.owner?.uiScrollInput&&S.readers?S.readers.read(p.owner.uiScrollInput,'ReadValue'):null;
@@ -657,7 +707,7 @@ function polyUI(M,S){
                 const doc=candidate&&panelOf(candidate.n);
                 const owner=doc?.space&&S.doc.xr?.toolkit!==false&&doc.$node.target?doc.$node:null;
                 const span=candidate?candidate.depth-.0001:chord.length;
-                const blocked=span>0&&(owner?S.physics.cast(chord,span,mask,2,false,-Infinity,Infinity,boxes).some(h=>h.collider.$node!==owner):
+                const blocked=span>0&&!candidate?.caster&&(owner?S.physics.cast(chord,span,mask,2,false,-Infinity,Infinity,boxes).some(h=>h.collider.$node!==owner):
                     S.physics.raycast(chord,span,mask,2,boxes));
                 if(blocked){candidate=null;break}
                 if(candidate){
@@ -782,7 +832,7 @@ function polyUI(M,S){
         if(u.legacy)S.typography.style(n);
         const opacity=hierarchy(n);
         let alpha=u.checked===false||u.cull?0:tint[3]*Math.max(0,opacity);
-        if(u.customGraphic||u.painted||n.parts&&pictures&&pictures.render(n)){
+        if(u.customGraphic||u.canvasGeometry||u.painted||n.parts&&pictures&&pictures.render(n)){
             const d=u.draw||(u.draw=[]);
             d[0]=d[1]=1;d[2]=d[3]=0;d[4]=alpha;
         }else if(n.parts){
@@ -801,9 +851,10 @@ function polyUI(M,S){
         if(n.parts)for(const part of n.parts)tintGraphic(part,tint,alpha);
         if(n.parts&&u.effects)S.typography.paint(n,tint,alpha);
     }
-    function refresh(){
+    function refresh(initial=false){
         if(choices)choices.refresh();
-        if(S.layout)S.layout.flush();
+        if(S.canvasUpdates&&!initial)S.canvasUpdates.flush();
+        else if(S.layout)S.layout.flush();
         if(navigation)navigation.check();
         if(text)text.check();
         if(scrolling)scrolling.layout();
@@ -818,6 +869,7 @@ function polyUI(M,S){
         for(const n of graphics)if(n.visible)display(n);
     }
     function dispose(n){
+        if(S.canvasUpdates)S.canvasUpdates.dispose(n);
         if(choices)choices.dispose(n);
         if(masks)masks.dispose(n);
         if(navigation)navigation.dispose(n);
@@ -854,12 +906,16 @@ function polyUI(M,S){
             const tint=u.tint||white;
             switch(name){
                 case 'get_cull':return +!!u.cull;
-                case 'set_cull':u.cull=!!a;return;
+                case 'set_cull':if(u.cull!==!!a){
+                    u.cull=!!a;
+                    if(S.canvasUpdates)S.canvasUpdates.cull(n,u.cull);
+                }return;
                 case 'GetColor':return color(tint[0],tint[1],tint[2],tint[3]);
                 case 'SetColor':u.tint=args.length===4?args.slice():M.ar(a);return;
                 case 'GetAlpha':return tint[3];
                 case 'SetAlpha':u.tint=[tint[0],tint[1],tint[2],a];return;
                 case 'GetInheritedAlpha':return inherited(n);
+                default:return S.canvasUpdates.renderer(name,x,args);
             }
         }
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
@@ -923,8 +979,17 @@ function polyUI(M,S){
             c.config.colors=c.config.unscaled.map(t=>t.map(v=>v*a.colorMultiplier));
             transition(c,false,true);return;
         }
+        if(type==='EventSystems.IScrollHandler'&&name==='OnScroll'){
+            if(!x)throw S.exception('Scroll handler is null','System.NullReferenceException');
+            if(n.scroll===x&&scrolling?.ready(x))scrolling.wheel(x,a.scrollDelta);
+            return;
+        }
         if(type==='UI.Selectable'&&name.startsWith('On')){
             if(!c)return;
+            if(name==='OnEnable'||name==='OnDisable'){
+                c.$enabled=name==='OnEnable';
+                return transition(c,true,true);
+            }
             if(name==='OnMove')return navigation?.call(type,name,x,args);
             if(name==='OnSelect'||name==='OnDeselect')c.selectionEvent=name==='OnSelect';
             if(name==='OnPointerEnter'||name==='OnPointerExit')c.pointerOver=name==='OnPointerEnter';
@@ -955,6 +1020,8 @@ function polyUI(M,S){
             u.mask.padding=[a.x,a.y,a.z,a.w];return;
         }
         if(type==='UI.Mask'){
+            if(name==='get_graphic')return S.component(n,'UI.Graphic');
+            if(name==='MaskEnabled')return +(x.$enabled&&S.active(n)&&!!S.component(n,'UI.Graphic'));
             if(name==='get_showMaskGraphic')return +u.mask.show;
             u.mask.show=!!a;return;
         }
@@ -1024,5 +1091,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {text,attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset()},close:()=>{if(text)text.reset(true)},ray:data=>{lastRay=data}};
+    return {text,attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

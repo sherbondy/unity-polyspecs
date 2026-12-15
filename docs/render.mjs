@@ -11,7 +11,7 @@ const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
     Start:'/start/',Arcade:'/arcade/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',Compute:'/compute/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Panels:'/2d/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
-    Audio:'/audio/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
+    Audio:'/audio/',Packages:'/packages/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};

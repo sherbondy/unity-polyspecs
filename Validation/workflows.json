@@ -7,12 +7,12 @@
     "PolySpecs.Measurements.ResourceChecks.FilesAndRequests"
   ],
   "room": "e4699563f3b39da61488295f482395e4e5329403",
-  "inputs": 62,
+  "inputs": 68,
   "scene": "0b9676585c495c5203bae44657dc172ab099d437809c6ea5f39cb3d6aff86364",
   "demos": {
     "delivery": {
-      "scriptSha256": "5bb37ddee856e32cd78b3f74116affede66aaafe71f4c9c82ea8abf972971210",
-      "packageSha256": "0e9e3738145703275fc301ce4b6bc04d680877131e0a6d0288c4287cf0674960",
+      "scriptSha256": "00c66a1df3dbd8274cd4e5ec58339def5f4cd51d51d802e1326329840acb5b3d",
+      "packageSha256": "42c06620b34a261d350da909101fa7accb2c7127ee952b0636201ab0236cebb8",
       "traceSha256": "c0757ad0c0fedac6da1d5cbb37172f46ef259664c4278bfa75daa30c4f68d595",
       "replays": [
         {
@@ -66,8 +66,8 @@
       "files": 1
     },
     "quay": {
-      "scriptSha256": "a9c17b8cc1d2bd72643383729eac7d1f4fff48cc7a26cdb42d39a237b033b6eb",
-      "packageSha256": "05bd63d85a437c1296d010e01d1dadaa5a4996c0b9ff1f3aea9499bcf4e42ace",
+      "scriptSha256": "521c7e7f30a1b457b0991f5646c2d713c6cf22e67fbfe2b6bbee10086f1b60ca",
+      "packageSha256": "11e30c27520ca99720684acc5fe97dde871c23a73b1cbe8611c2907262ac672a",
       "traceSha256": "f42e57382b118e477e504b42c238cbda0e0abb8f064205ac3e1b7d152c4b236c",
       "replays": [
         {
@@ -121,8 +121,8 @@
       "binary": 2
     },
     "address": {
-      "scriptSha256": "f2a98275dbd89201ba08fa0a58383a1025a25779996a21e52235010347409363",
-      "packageSha256": "c66eed4567a6b70b6c69c20ac474ea10d640bb69b7567a5bf08dc6be680fac1c",
+      "scriptSha256": "9ebaa97792839fc781dfd6181eb932eb7edb61832e613b00763d6d93ad431e9a",
+      "packageSha256": "ac01292230e7c05ffcc6a856b81d4cd42ee6441ee2d2fa61b965185cfa927240",
       "traceSha256": "3e0df727cf7953459c3de09893f0500146b6d49ca3e979f4dc39b8d4838472f5",
       "replays": [
         {
@@ -178,8 +178,8 @@
       "textures": 1
     },
     "lookup": {
-      "scriptSha256": "6c4ad14fbc3e48f3d14f6d530c6d9ca5b6c96f62b98e3829fe1ea5fc46bcca57",
-      "packageSha256": "10e4eff644f69a2502c4c275c1a80d4c54e104bfba367db2566925689f9eef73",
+      "scriptSha256": "99f7ad7af7e316b0db32f7421adeec0b8bda40924ae1745387af61999742b728",
+      "packageSha256": "2e4cc37e38b81bd90d4e28599fa5bb24476a403f58f4e801a8602e4326d80eda",
       "traceSha256": "65271a705c3f081cac276a075582bd0df49813b551b24bc828b3f99a751e5b61",
       "replays": [
         {
@@ -235,8 +235,8 @@
       "textures": 1
     },
     "spatial": {
-      "scriptSha256": "9fa6c2d50a812be15be0171c85611509d8b097f259f7512e49443edd2140a3a7",
-      "packageSha256": "449b4c7f3919ae67e033d093b3cf5c338bb621ae2c829caa1999b0d660da2935",
+      "scriptSha256": "efc7426c2e31a96c12c1573d592521cfd620cb4a0595daaed00b669db51101df",
+      "packageSha256": "5e348a013c5928a8dfa46321335ef729199983d3961faa26f02dc300c8b54c05",
       "traceSha256": "ff453b0491c072bc7414e60daf5a631cd8dcbdcc8cecb8d3e594a5dd079be3da",
       "replays": [
         {
@@ -295,6 +295,11 @@
         "InputManager",
         "ButtonVisual",
         "LoadSceneButton"
+      ],
+      "corners": 8,
+      "homeIcon": [
+        66,
+        71
       ]
     }
   }

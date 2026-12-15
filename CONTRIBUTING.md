@@ -40,6 +40,10 @@ For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through
 2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
 3. Update the one-line [release note](Manual/Releases.md) with the score, change and next priority. Review [the current gaps](Manual/Benchmark.md). Run the [release checks](#bound-temporary-storage).
 
+### Check real dependencies
+
+Use the [third-party comparison procedure](Validation/README.md#library-and-http-comparisons). Keep package namespaces and assets in the private lab or the tests that call their public APIs. Implement the missing language, Unity or platform behavior once in the bridge. Reproduce the failure without that dependency where possible. Add the focused regression and rerun the original scene. A clean compile, launch or method count alone cannot establish compatibility.
+
 ### Bound temporary storage
 
 Finish exports and close older previews before checking a release. `npm run release:space` reports the number, file count and size of superseded validation runs. Add `-- --minutes 0` to include just-completed runs, or `-- --verbose` to inspect paths.

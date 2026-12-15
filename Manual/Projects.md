@@ -2,7 +2,7 @@
 
 Use one reproducible route through a game to find the first point where the Lens and Unity differ. Start with a fresh copy, keep the original gameplay scripts and record every adaptation you make.
 
-For a large project, [scan Unity API usage](Usage.md) before you choose the first scene. The explorer also shows common calls in the public PICO spatial samples and Unity projects. The scanner cannot see which paths actually run.
+For a project with third-party dependencies, compare the [library and scene results](Packages.md). For a large project, [scan Unity API usage](Usage.md) before you choose the first scene. The explorer also shows common calls in the public PICO spatial samples and Unity projects. The scanner cannot see which paths actually run.
 
 ## Prepare a baseline
 
@@ -134,7 +134,7 @@ The [PICO Spatial Samples](https://github.com/Pico-Developer/Unity-Spatial-Sampl
 2. Drag the slider with one hand while changing the selected shape with the other. The pointer that started the drag should keep it.
 3. Spawn three cylinders, then three cubes. Press **Home** and check that the six shapes disappear and the original control values return.
 
-The test adapts camera scale, placement and pointer input for SPECS. A [touch adapter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SpatialTouchAdapter.cs) connects [Enhanced Touch](Touch.md#identify-the-sending-hand) to the room. The lab omits platform and editor components, uses the built-in physics on copies of the shape prefabs and reloads this scene for Home. It excludes the PICO lobby and decorative assets.
+The test adapts camera scale, placement and pointer input for SPECS. A [touch adapter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SpatialTouchAdapter.cs) connects [Enhanced Touch](Touch.md#identify-the-sending-hand) to the room. The lab omits platform and editor components, uses the built-in physics on copies of the shape prefabs and reloads this scene for Home. Check the eight corner markers and the Home icon before interacting. The PICO lobby is outside this test.
 
 [Unity Play Mode and offline replays](https://polyspecs.dev/reports/workflows.json) and [Lens Studio Simulator](https://polyspecs.dev/reports/spatial.json) exercise this sequence with scripted hands and a supplied surface. The result covers the room interaction. PICO runtime compatibility, visual equivalence and on-device placement are unmeasured. The upstream project stays separate from the SDK.
 
@@ -168,6 +168,7 @@ This validates a small effect in a separate scene. The complete Atrio demo has n
 
 Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. Keep the original scripts, prefabs and scenes. In Build Profiles, verify that the Level1 entry points to the imported scene. The test project needed that reference restored. Review Unity’s material and pipeline conversions for both 2D samples.
 
+- Start from the game’s entry point. Opening a level on its own in Play Mode runs an Editor-only fallback. The player requires the manager created during startup. The three isolated levels report PS229.
 - Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
 - The [simulator](https://polyspecs.dev/reports/gem-swipe.json) opened the first board, found 85 cells and spent a move by ray swipe. Compare the hold effect and lettering, especially any custom USS rules flagged by PS195.
@@ -176,10 +177,10 @@ The [offline gameplay test](https://polyspecs.dev/reports/board.json) used ray i
 
 | Swipe choice | Trials | Wins | Out of moves |
 | --- | --- | --- | --- |
-| Follow the game’s hints on all three levels | 15 | 9 | Level 2 at each rate, plus level 3 at 30 Hz |
-| Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 15 Hz |
+| Follow the game’s hints on all three levels | 15 | 8 | Level 2 at each rate, plus level 1 at 90 and 120 Hz |
+| Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 90 Hz |
 
-The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 272 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 264 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
 **First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. Both appeared in [12 recorded swipes](https://polyspecs.dev/reports/gem-effects.json) across Preview and Simulator. The counts below show visible frames during each scripted move.
 
@@ -189,9 +190,10 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
-- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. Measure frame rate separately on the device.
+- **The comparison failed.** The original house scene has three unassigned lights. Its player code writes to them without the Editor’s null guards. Unity reports empty references for `AmbientLight`, `SunRimLight` and `MoonRimLight` on the day cycle component. Check these assignments in the scene before shipping.
+- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) recorded 61 exceptions and still reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. Measure frame rate separately on the device.
 
-The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 31 baked effect entries with 30 distinct PS155 notices. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
+The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 318 translated methods, five translated shader programs and 31 baked effect entries with 30 distinct PS155 notices. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
 
 ## Record the evidence
 

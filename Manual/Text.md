@@ -58,6 +58,14 @@ For dynamic measurements the exporter includes integer sizes through 64 px, sele
 
 The [Simulator check](https://polyspecs.dev/reports/typepanel.json) repeats 1,296 width and height comparisons across four styles and three spacing choices. The offline test also checks 19 strings at eight sizes and each integer width from 1 to 320 against Unity’s measured wrap transitions. The [source of the test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/TypePanelTrials.cs) shows exactly which strings were measured.
 
+## Verify a dynamic font
+
+For a label that builds its own glyph mesh, include the font source in Unity and enable native modules in the standalone build. Check the font license before distributing that source. Try a short line with close pairs such as **AV**, a combining accent and a word that nearly reaches the line break. Inspect the wrap, spacing and material on the Lens alongside the Unity player.
+
+PolySpecs reads both [glyph adjustments](https://docs.unity3d.com/ScriptReference/TextCore.LowLevel.GlyphPairAdjustmentRecord.html) from the face. A font asset can override ligature or character spacing behavior. The exporter keeps defined overrides saved in the asset. Raw face records use the default spacing rules. If **PS327** identifies invalid override flags, inspect the pair in Unity. The Lens uses the default for that record and keeps the two glyph offsets.
+
+See the [package comparisons](Packages.md#compare-the-scenes) for measured text meshes, including missing or different vertices.
+
 ## Connect the field
 
 Create an **Input Field** under the Canvas. Assign the value label to **Text Component** and a separate graphic to **Placeholder**. Set line type to **Single Line**, content type to **Alphanumeric** and character limit to **3**. Disable rich text on the value label. Keep the Send button reachable when a keyboard covers the field.

@@ -129,8 +129,22 @@ test('Dormant Start callbacks wake on late activation, sibling enable and repare
   assert.deepEqual(events,[]);
   s.call('Behaviour','set_enabled',s.map[2].scripts[0],[true]);
   s.detach(s.map[4],null,false);
-  s.tick(.01);assert.deepEqual(events,[2,4,5]);
-  s.tick(.01);assert.deepEqual(events,[2,4,5,1]);
+  // At the next script boundary, both awakened siblings start in the
+  // order they were enabled. See the Play Mode trace in StartupChecks.
+  s.tick(.01);assert.deepEqual(events,[2,4,1,5]);
+  s.tick(.01);assert.deepEqual(events,[2,4,1,5]);
   for(const n of s.nodes){s.enable(n,false);s.enable(n,true)}
-  s.tick(.01);assert.deepEqual(events,[2,4,5,1]);
+  s.tick(.01);assert.deepEqual(events,[2,4,1,5]);
+});
+
+test('Mathf.Clamp preserves the order of comparisons for crossing limits, NaN and repeated endpoints',()=>{
+  const s=scene([]);
+  // Unity 6000.2, both overloads. A steering controller can move its
+  // lower limit through the upper limit as it crosses a turn threshold.
+  for(const [x,lo,hi,value] of [[-15.75,-15.75,-55,-55],[-18,-15.75,-55,-15.75],
+    [0,-15,-55,-55],[-15,-15,-55,-55],[0,NaN,1,0],[-60,-15,NaN,-15],[NaN,1,2,NaN]]){
+    assert.equal(M.clamp(x,lo,hi),value);
+    assert.equal(s.call('Mathf','Clamp',null,[x,lo,hi]),value);
+  }
+  assert.throws(()=>s.call('System.Math','Clamp',null,[0,3,2]),e=>e.$type==='System.ArgumentException');
 });

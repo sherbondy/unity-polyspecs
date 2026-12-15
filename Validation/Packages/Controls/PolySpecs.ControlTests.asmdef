@@ -1,0 +1,6 @@
+{
+    "name": "PolySpecs.ControlTests",
+    "references": ["UnityEngine.UI", "Unity.TextMeshPro"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

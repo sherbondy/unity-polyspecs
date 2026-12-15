@@ -1,0 +1,127 @@
+{
+  "label": "source-vrmove",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcevrmove",
+  "packageSha256": "2671d9cbd23dab0e28cd133829b327cb6e7840f637e93414fedcd0b0a8d0afa1",
+  "scriptSha256": "e03417a125b9f92fcfb84af2fdbff580074e5428f88e97adcb7d122c5b861476",
+  "packageBytes": 4466776,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 15930,
+  "textures": 3,
+  "nativeBytes": 2350960,
+  "objects": 78,
+  "scripts": 4,
+  "methods": 222,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "VRIK (Moving Platform) ready | 78 objects | 4 meshes | 222 methods | NDK | PhysX 4.1.2",
+    "60 frames | 78 objects",
+    "Project 78 active, 3 scripts, 3 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "VRIK (Moving Platform)",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "4834cc288514ae587996526cb9829b7eb03a0512c4dd3de86b727aaa6b45576d",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 5.136039239053156e-7,
+        "maxDegrees": 0.00006113877790212294,
+        "maxScale": 0.000002125806152835728
+      },
+      {
+        "frame": 15,
+        "sha256": "8231c892132427aa4c9f7eb7072e6e764e2a724cf1a232f30b9e01c3cdf6e9c1",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 3.796142102139293e-7,
+        "maxDegrees": 0.00005998329526685435,
+        "maxScale": 0.0000020819007392612675
+      },
+      {
+        "frame": 30,
+        "sha256": "63abb9ef896565882c7c78e49ab709ff80e7791d2055f2090511c1262ef7ba84",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 5.405651672845201e-7,
+        "maxDegrees": 0.00005870586331663649,
+        "maxScale": 0.0000017109751813897282
+      },
+      {
+        "frame": 45,
+        "sha256": "049106f9f183551b528cdca5cd7776e8ad7430180156d7b83000853874d5da44",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 7.356481586693006e-7,
+        "maxDegrees": 0.00007212239927335303,
+        "maxScale": 0.000002351174703039648
+      },
+      {
+        "frame": 60,
+        "sha256": "9f82c3ab327269ba5d045402bc8876d4aab095c74d7761101c8341c8a4dbbff6",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 7.717017755641967e-7,
+        "maxDegrees": 0.00004787226917874395,
+        "maxScale": 0.000002402000627471195
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "656f9c63f240ca7b4b1605f5e734992da9d33f67b862477a126f9265a7e86493",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 41.04624070207861,
+      "rendered": 60,
+      "active": 78,
+      "scripts": 4,
+      "renderers": 3,
+      "sha256": "02a503daf0376cb78ec3c85f2342821215101f34c13d4ef4b082931a6e4a2de4"
+    },
+    "lens": {
+      "active": 78,
+      "scripts": 3,
+      "renderers": 3,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "9f82c3ab327269ba5d045402bc8876d4aab095c74d7761101c8341c8a4dbbff6"
+    },
+    "compared": 78,
+    "withinTolerance": 78,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 7.717017755641967e-7,
+    "maxDegrees": 0.00004787226917874395,
+    "maxScale": 0.000002402000627471195,
+    "geometry": false,
+    "traceSha256": "deedbe1eab583288e631c9d8550110336bb7904343c868e8b3491988cc00ca20"
+  }
+}

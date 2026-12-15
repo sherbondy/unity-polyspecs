@@ -106,6 +106,10 @@ The [overload comparison](https://polyspecs.dev/reports/numerics.json) runs sele
 
 Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](https://polyspecs.dev/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
 
+Use `IJobParallelForBatch` to process contiguous ranges. A final range may be shorter than the batch size. `IJobFilter` appends passing indices or filters an existing `NativeList<int>` in place. For `IJobParallelForDefer`, create a view with `AsDeferredJobArray()` and pass the list to `Schedule` with the producer’s handle. Read the view inside `Execute`. Pointer-based length arguments are unsupported.
+
+The [collection job test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Jobs/Runtime/ProducersTrial.cs) covers these operations and generated startup registration. A job can be registered during export even if the game never schedules it. Only scheduled or directly invoked job bodies need executable code in the Lens.
+
 For [particle jobs](https://polyspecs.dev/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](https://polyspecs.dev/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](https://polyspecs.dev/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
 
 The Lens does not run Burst binaries, the native Unity worker scheduler, ECS systems or general multithreaded code. Work still counts toward the script budget. Profile a representative scene on the glasses before choosing batch and particle counts. Use [Play to Lens](Player.md) for projects that require the full Unity job system.

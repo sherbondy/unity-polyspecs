@@ -3,7 +3,7 @@
 function polyEnvironment(M,S){
     const p=S.doc.host||{},q=p.quality,time=S.time;
     const events=Object.create(null),stack=p.stack?.slice()||[1,1,1,1,1];
-    const current={platform:39,runInBackground:!!p.runInBackground,backgroundLoadingPriority:1,isBatchMode:false,
+    const current={platform:p.platform??39,runInBackground:!!p.runInBackground,backgroundLoadingPriority:1,isBatchMode:false,
         absoluteURL:'',dataPath:'/data',streamingAssetsPath:'/data/StreamingAssets',temporaryCachePath:'/cache',
         companyName:p.companyName||'',productName:p.productName||'',version:p.version||'',unityVersion:p.unityVersion||'',
         identifier:p.identifier||'',cloudProjectId:'',buildGUID:''};
@@ -39,6 +39,13 @@ function polyEnvironment(M,S){
     }
     function application(name,a,b){
         if(name==='Quit')return close(true,a||0);
+        if(name==='OpenURL'){
+            if(typeof a!=='string'||!/^https?:\/\/[^\s/?#@\\]+(?:[/?#]|$)/i.test(a)||/[\x00-\x1F\x7F]/.test(a))
+                return log('Application.OpenURL needs an absolute web URL without embedded credentials.',2);
+            if(!S.adapter.links)return log('Application.OpenURL has no SnapOS destination on this host.',2);
+            S.adapter.links.open(a);
+            return;
+        }
         if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
         if(name==='get_internetReachability')return S.adapter.online?.()?2:0;
         if(name==='GetStackTraceLogType')return stack[a]??1;
@@ -191,6 +198,10 @@ function polyEnvironment(M,S){
     }
     function begin(dt){
         if(timing){start=stamp();elapsed=dt}
+        if(S.adapter.links)for(const uri of S.adapter.links.take()){
+            current.absoluteURL=uri;
+            if(events.deepLinkActivated)S.broadcast(events.deepLinkActivated,[uri]);
+        }
         return time.captureDeltaTime||dt;
     }
     function finish(){

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.breakwater",
-  "packageSha256": "bca3cd05f292f1ccbc92dd3b5ee4b97adb74e719228dc1a9bec729a14e15762f",
-  "scriptSha256": "b80080be64f60327f4c56bafe6d0116499f6745eb5137456da6ecca2729a6e98",
-  "packageBytes": 760204,
+  "packageSha256": "80ae640b17d70447df204d5f9ffc45b9d311247c66ecdb40708b0bcdae1d4e1c",
+  "scriptSha256": "8730f4d76a43ce8b9162d67204283c9d3efbd61d69d439dd2c837c72f2fffa67",
+  "packageBytes": 894374,
   "signatureVerified": true,
   "meshCount": 38,
   "triangles": 9974,
@@ -15,7 +15,9 @@
   "objects": 105,
   "scripts": 9,
   "methods": 32,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [

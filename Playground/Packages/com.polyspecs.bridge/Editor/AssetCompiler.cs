@@ -25,7 +25,7 @@ namespace PolySpecs.Editor
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
         readonly Dictionary<Material,int> materialIds=new Dictionary<Material,int>();
-        internal bool highlights,fingers,legacyLines,transparentLit;
+        internal bool highlights,fingers,legacyLines,transparentLit,distanceFields;
         readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
         readonly Dictionary<AudioClip,string> audioCache=new Dictionary<AudioClip,string>();
@@ -42,6 +42,33 @@ namespace PolySpecs.Editor
         }
         static ushort Q(float value,float min,float range)=>range<1e-12f?(ushort)0:
             (ushort)Mathf.Clamp(Mathf.RoundToInt((value-min)/range*65535f),0,65535);
+        // An axis split into an even number of cells cannot represent
+        // its midpoint on a 65535-step lattice. Test a few slightly wider
+        // encoding ranges so common grid spacing and atlas tiles can land
+        // on integer codes. Keep the original if the peak error increases.
+        // These ranges describe the codec only. Scene bounds are separate.
+        static float EncodingRange(float lo,float original,int count,Func<int,float> value)
+        {
+            if(original<1e-12f||count<=2)return original;
+            double best=double.PositiveInfinity;
+            float chosen=original;
+            foreach(int steps in new[]{65535,65534,65532,65520,65280,65000,64512}){
+                float range=steps==65535?original:(float)((double)original*65535/steps);
+                if(range>1e8)continue;
+                double max=0;
+                for(int j=0;j<count;j++){
+                    float p=value(j);
+                    ushort sample=Q(p,lo,range);
+                    var decoded=(float)(lo+range*(sample/65535.0));
+                    var native=lo+range*(sample/65535f);
+                    max=Math.Max(max,Math.Max(Math.Abs(p-decoded),Math.Abs(p-native)));
+                    if(max>=best)break;
+                }
+                if(max<best){chosen=range;best=max;}
+                if(best==0)break;
+            }
+            return chosen;
+        }
         internal static byte[] Pack(Vector3[] positions,Vector3[] normals,Vector2[] uvs)
         {
             if(positions.Length==0||positions.Length>65535||normals.Length!=positions.Length||uvs.Length!=positions.Length)
@@ -55,6 +82,11 @@ namespace PolySpecs.Editor
                 uvLo=Vector2.Min(uvLo,uv);uvHi=Vector2.Max(uvHi,uv);
             }
             var size=hi-lo;var uvSize=uvHi-uvLo;
+            size.x=EncodingRange(lo.x,size.x,positions.Length,i=>positions[i].x);
+            size.y=EncodingRange(lo.y,size.y,positions.Length,i=>positions[i].y);
+            size.z=EncodingRange(lo.z,size.z,positions.Length,i=>positions[i].z);
+            uvSize.x=EncodingRange(uvLo.x,uvSize.x,uvs.Length,i=>uvs[i].x);
+            uvSize.y=EncodingRange(uvLo.y,uvSize.y,uvs.Length,i=>uvs[i].y);
             using var ms=new MemoryStream(40+14*positions.Length);
             using var w=new BinaryWriter(ms);
             foreach(float f in new[]{lo.x,lo.y,lo.z,uvLo.x,uvLo.y,size.x,size.y,size.z,uvSize.x,uvSize.y}){Check(f);w.Write(f);}
@@ -151,6 +183,16 @@ namespace PolySpecs.Editor
                 var p=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var ix=new List<ushort>();
                 void Flush()
                 {
+                    // A fully referenced mesh that fits a single draw needs
+                    // no index remapping. Keep the vertex number stable for
+                    // procedural consumers, tangents, skin and blend shapes.
+                    if(m.subMeshCount==1&&p.Count==m.vertexCount&&ix.Count==indices.Length){
+                        for(int j=0;j<p.Count;j++){
+                            p[j]=positions[j];n[j]=normals[j];uv[j]=uvs[j];
+                            if(source.Count>0)source[j]=j;
+                        }
+                        for(int j=0;j<ix.Count;j++)ix[j]=checked((ushort)indices[j]);
+                    }
                     byte[] tangent=withTangent?TangentFrame(p,n,uv,ix,source,tangents):null;
                     string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent);
                     chunks.Add((sub,id));
@@ -180,6 +222,10 @@ namespace PolySpecs.Editor
             foreach(var r in reduced)if(!panelMaterials.Contains(r.mat))
                 report.Warn("PS103",r.path,"Shader "+r.shader+" reduced to unlit base color and texture.");
         }
+        // Match the material's distance-field contract, independent of its
+        // author, shader path or the component supplying the vertex stream.
+        internal static bool DistanceField(Material mat)=>mat&&mat.shader&&mat.HasProperty("_MainTex")&&
+            mat.HasProperty("_GradientScale")&&mat.HasProperty("_FaceColor")&&mat.HasProperty("_FaceDilate");
         public JObject Surface(Material mat,string path,bool line=false)
         {
             Color color=Color.white;
@@ -195,7 +241,7 @@ namespace PolySpecs.Editor
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
                 if(line&&shader=="Legacy Shaders/Particles/Alpha Blended Premultiply")legacy=legacyLines=true;
-                if(!lit&&!hand&&!rim&&!legacy&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
+                if(!lit&&!hand&&!rim&&!legacy&&!DistanceField(mat)&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     reduced.Add((mat,path,shader));
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
@@ -211,6 +257,10 @@ namespace PolySpecs.Editor
                 if(!materialIds.TryGetValue(mat,out int index))materialIds.Add(mat,index=materialIds.Count);
                 r["materialId"]=index;
                 r["name"]=mat.name;
+                if(DistanceField(mat)){
+                    r["distanceField"]=distanceFields=true;r["transparent"]=true;
+                    r["values"]=DistanceInputs(mat);
+                }
                 if(legacy)r["legacyLine"]=true;
                 if(lit)CaptureMaps(mat,r,path);
                 if(mat.shader&&mat.shader.name=="PolySpecs/Unlit Pointer")r["overlay"]=true;
@@ -310,6 +360,14 @@ namespace PolySpecs.Editor
             {
                 Graphics.Blit(t,target);RenderTexture.active=target;
                 copy.ReadPixels(new Rect(0,0,w,h),0,0);copy.Apply();
+                // Alpha-only maps carry coverage. GPU readback can leave
+                // their unused RGB channels black. Restore white so these
+                // masks also sample correctly with ordinary vertex tint.
+                if(t is Texture2D alpha&&alpha.format==TextureFormat.Alpha8){
+                    var pixels=copy.GetRawTextureData<Color32>();
+                    for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(255,255,255,pixels[i].a);
+                    copy.Apply(false);
+                }
                 byte[] bytes=copy.EncodeToPNG();
                 key=Hash(bytes).Substring(0,24);
                 if(textures[key]==null)
@@ -317,6 +375,7 @@ namespace PolySpecs.Editor
                     textures[key]=Convert.ToBase64String(bytes);
                     textureInfo[key]=new JObject{{"name",t.name},{"width",w},{"height",h},
                         {"sourceWidth",t.width},{"sourceHeight",t.height},{"wrap",(int)t.wrapMode},{"filter",linearMask?0:(int)t.filterMode}};
+                    if(t is Texture2D image)textureInfo[key]["format"]=(int)image.format;
                     report.assets["texture/"+t.name+"/"+key.Substring(0,8)]=bytes.Length;
                     report.textures++;
                 }
@@ -460,7 +519,7 @@ namespace PolySpecs.Editor
         {
             var uv=sprite ? UnityEngine.Sprites.DataUtility.GetOuterUV(sprite):new Vector4(0,0,1,1);
             var p=new[]{new Vector3(r.xMin,r.yMin),new Vector3(r.xMin,r.yMax),new Vector3(r.xMax,r.yMax),new Vector3(r.xMax,r.yMin)};
-            var id=Store("Quad",p,Enumerable.Repeat(Vector3.back,4).ToArray(),new[]{new Vector2(uv.x,uv.y),new Vector2(uv.x,uv.w),new Vector2(uv.z,uv.w),new Vector2(uv.z,uv.y)},new ushort[]{0,1,2,0,2,3});
+            var id=Store("Quad",p,Enumerable.Repeat(Vector3.back,4).ToArray(),new[]{new Vector2(uv.x,uv.y),new Vector2(uv.x,uv.w),new Vector2(uv.z,uv.w),new Vector2(uv.z,uv.y)},new ushort[]{0,1,2,2,3,0});
             var part=new JObject{{"mesh",id},{"color",V(c)}};
             if(sprite)part["texture"]=TextureId(sprite.texture);
             return new JArray(part);

@@ -1,0 +1,178 @@
+// HTTP(S) game services and the Lens-local file namespaces. Resolve in
+// the bridge so the Lens and the deterministic runner agree on every hop.
+function polyWebValues(S,codec){
+    const fail=msg=>{throw S.exception(msg)};
+    const string=v=>typeof v==='string'?v:(v?.AbsoluteUri??v?.OriginalString);
+    const uriType='System.Uri',encodingType='System.Text.Encoding';
+    function escape(s,enc,spaces='+'){
+        if(s==null||s==='')return s;
+        if(enc===null)return null;
+        const bytes=typeof s==='string'?codec.encode(s,enc):s;
+        let out='';
+        for(const b of bytes){
+            const c=String.fromCharCode(b);
+            out+=/[a-zA-Z0-9*()~_.-]/.test(c)?c:b===32?spaces:'%'+('0'+b.toString(16)).slice(-2);
+        }
+        return enc&&enc.webName?.startsWith('utf-')&&enc.webName!=='utf-8'?codec.decode(polyUtf8(out),enc):out;
+    }
+    function unescape(s,enc){
+        if(s==null||!/[+%]/.test(s))return s;
+        const bytes=codec.encode(s,enc),out=[];
+        for(let i=0;i<bytes.length;i++){
+            const b=bytes[i];
+            if(b===37&&i+2<bytes.length){
+                const c=String.fromCharCode(bytes[++i],bytes[++i]);
+                out.push(/^[a-f\d]{2}$/i.test(c)?parseInt(c,16):63);
+            }else out.push(b===43?32:b);
+        }
+        return codec.decode(out,enc);
+    }
+    const rawEscape=x=>encodeURIComponent(x).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+    const pathEscape=x=>x.replace(/%(?![0-9A-Fa-f]{2})|[^\x21-\x7e]|["<>^{}|]/gu,rawEscape)
+        .replace(/%([\da-fA-F]{2})/g,(z,h)=>{const c=String.fromCharCode(parseInt(h,16));return /[a-zA-Z0-9.~_-]/.test(c)?c:z});
+    function normalize(path){
+        const out=[];
+        for(const part of path.split('/').slice(1)){
+            if(part==='..')out.pop();
+            else if(part!=='.')out.push(part);
+        }
+        if(/\/\.{1,2}$/.test(path))out.push('');
+        return '/'+out.join('/');
+    }
+    function parse(value,base){
+        let raw=string(value);
+        if(typeof raw!=='string'||/[\x00-\x1f\x7f\\]/.test(raw))return null;
+        if(!/^[a-z][a-z0-9+.-]*:/i.test(raw)&&base){
+            if(raw.startsWith('//'))raw=base.Scheme+':'+raw;
+            else if(raw.startsWith('/'))raw=base.origin+raw;
+            else if(raw.startsWith('?'))raw=base.origin+base.AbsolutePath+raw;
+            else if(!raw||raw.startsWith('#'))raw=base.origin+base.PathAndQuery+raw;
+            else raw=base.origin+base.AbsolutePath.slice(0,base.AbsolutePath.lastIndexOf('/')+1)+raw;
+        }
+        if(/^file:/i.test(raw)){
+            // A file URI has no remote authority. Never translate a host
+            // name or a share to a local path.
+            const match=/^file:(?:\/\/(?:localhost)?)?(\/[^?#]*)(\?[^#]*)?(#.*)?$/i.exec(raw);
+            if(!match||match[1].startsWith('//'))return null;
+            try{
+                const AbsolutePath=normalize(pathEscape(match[1]));
+                const Query=pathEscape(match[2]||''),Fragment=pathEscape(match[3]||'');
+                const PathAndQuery=AbsolutePath+Query;
+                return {$type:uriType,OriginalString:raw,AbsoluteUri:'file://'+PathAndQuery+Fragment,
+                    AbsolutePath,PathAndQuery,Query,Fragment,Scheme:'file',Host:'',Port:-1,Authority:'',
+                    origin:'file://',IsAbsoluteUri:1,IsDefaultPort:1,UserInfo:'',DnsSafeHost:'',IdnHost:'',IsLoopback:1,IsFile:1};
+            }catch{return null}
+        }
+        const m=/^(https?):\/\/(\[[\da-f:]+\]|[a-z\d.-]+)(?::(\d{1,5}))?(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i.exec(raw);
+        if(!m)return null;
+        const Scheme=m[1].toLowerCase(),Host=m[2].toLowerCase(),std=Scheme==='https'?443:80,Port=m[3]?Number(m[3]):std;
+        if(Port<1||Port>65535||Host.includes('..')||Host.startsWith('.')||Host.endsWith('.'))return null;
+        const Authority=Host+(Port===std?'':':'+Port),origin=Scheme+'://'+Authority;
+        let AbsolutePath,Query,Fragment;
+        try{
+            AbsolutePath=normalize(pathEscape(m[4]||'/'));
+            Query=pathEscape(m[5]||'');Fragment=pathEscape(m[6]||'');
+        }catch{return null}
+        const PathAndQuery=AbsolutePath+Query,AbsoluteUri=origin+PathAndQuery+Fragment;
+        const DnsSafeHost=Host.startsWith('[')?Host.slice(1,-1):Host;
+        return {$type:uriType,OriginalString:raw,AbsoluteUri,AbsolutePath,Query,Fragment,Scheme,Host,Port,Authority,origin,
+            PathAndQuery,IsAbsoluteUri:1,IsDefaultPort:+(Port===std),UserInfo:'',DnsSafeHost,IdnHost:DnsSafeHost,
+            IsLoopback:+(Host==='localhost'||Host==='[::1]'||Host.startsWith('127.')),IsFile:0};
+    }
+    function canonical(value){
+        if(value==null||value==='')return '';
+        let url=string(value);
+        if(typeof url!=='string')fail('Expected an HTTP or HTTPS URL');
+        if(/^\/(?:data\/StreamingAssets|persistent|cache)\//.test(url))url='file://'+url;
+        else if(url.startsWith('/'))url='https://localhost'+url;
+        else if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(url))url='https://'+url;
+        return parse(url)?.AbsoluteUri??url;
+    }
+    function makeUri(a,b){
+        if(a?.$type===uriType)return parse(b,a);
+        if(typeof a!=='string'||/[\x00-\x1f\x7f\\]/.test(a))return null;
+        if(a.startsWith('/')&&!a.startsWith('//')&&b!==2){
+            const u=parse('file://'+a.replace(/[%?#]/g,rawEscape));
+            if(u)u.OriginalString=a;
+            return u;
+        }
+        const absolute=/^[a-z][a-z0-9+.-]*:/i.test(a);
+        if(absolute&&b!==2)return parse(a);
+        if(!absolute&&(b===2||b===0))return {$type:uriType,OriginalString:a,IsAbsoluteUri:0};
+        return null;
+    }
+    function uri(name,x,args){
+        const [a,b,c]=args;
+        switch(name){
+            case '.ctor':return makeUri(a,b)??fail('Invalid HTTP(S) or file URI');
+            case 'TryCreate':{
+                const found=makeUri(a,b);
+                S.write(c,found);return +!!found;
+            }
+            case 'IsWellFormedUriString':return +(!!makeUri(a,b)&&!/[\x00-\x20]|%(?![a-f\d]{2})/i.test(a));
+            case 'EscapeDataString':return rawEscape(a);
+            case 'EscapeUriString':return pathEscape(a.replace(/%/g,'%25'));
+            case 'UnescapeDataString':return a.replace(/(?:%[\da-f]{2})+/ig,t=>codec.decode(t.match(/[\da-f]{2}/ig).map(h=>parseInt(h,16))));
+            case 'op_Equality':case 'op_Inequality':case 'Equals':{
+                const l=name==='Equals'?x:a,r=name==='Equals'?a:b;
+                const eq=l===r||l!=null&&r!=null&&string(l)?.split('#')[0]===string(r)?.split('#')[0];
+                return +(name==='op_Inequality'?!eq:eq);
+            }
+            case 'ToString':return x.IsAbsoluteUri?string(x).replace(/(?:%[\da-f]{2})+/ig,t=>{
+                try{return decodeURI(t)}catch{return t}
+            }):x.OriginalString;
+            case 'GetLeftPart':return [x.Scheme+'://',x.origin,x.origin+x.AbsolutePath,x.origin+x.PathAndQuery][a]??fail('Invalid URI part');
+            case 'get_LocalPath':return uri('UnescapeDataString',null,[x.AbsolutePath]);
+            case 'get_Segments':return x.AbsolutePath.match(/[^/]*\/|[^/]+$/g);
+        }
+        const key=name.slice(4);
+        if(name.startsWith('get_')&&Object.prototype.hasOwnProperty.call(x,key))return x[key];
+        fail('URI operation requires an absolute HTTP(S) URL');
+    }
+    const codes={'utf-8':65001,'us-ascii':20127,'iso-8859-1':28591,'utf-16':1200,'utf-16BE':1201,'utf-32':12000,'utf-32BE':12001};
+    const preambles={'utf-8':[239,187,191],'utf-16':[255,254],'utf-16BE':[254,255],'utf-32':[255,254,0,0],'utf-32BE':[0,0,254,255]};
+    const encodings=new Map();
+    function encoding(value){
+        const webName=codec.charset(value);
+        if(!encodings.has(webName))encodings.set(webName,{$type:encodingType,webName});
+        return encodings.get(webName);
+    }
+    function range(a,start,n){
+        if(a==null||!Number.isInteger(start)||!Number.isInteger(n)||start<0||n<0||start+n>a.length)
+            fail('Buffer range outside array');
+        return a.slice(start,start+n);
+    }
+    function convert(name,x,args,signature=''){
+        const [a,b,c,d,e]=args;
+        switch(name){
+            case 'get_ASCII':case 'get_UTF8':case 'get_Unicode':case 'get_BigEndianUnicode':case 'get_UTF32':return encoding(name.slice(4));
+            case 'get_Default':return encoding('utf-8');
+            case 'GetEncoding':return encoding(a);
+            case 'get_WebName':case 'get_BodyName':case 'get_HeaderName':return x.webName.toLowerCase();
+            case 'get_CodePage':return codes[x.webName];
+            case 'get_IsSingleByte':return +(x.webName==='us-ascii'||x.webName==='iso-8859-1');
+            case 'GetPreamble':return (preambles[x.webName]||[]).slice();
+            case 'ToBase64String':return codec.base64(args.length>2?range(a,b,c):a,args.length===2?b:d);
+            case 'FromBase64String':return Array.from(codec.binary(a));
+        }
+        const source=args.length>2?range(a,b,c):a;
+        const text=typeof source==='string'?source:null;
+        const output=name==='GetBytes'||name==='GetByteCount'?
+            codec.encode(text??source.map(v=>String.fromCharCode(v)).join(''),x):
+            codec.decode(source,x);
+        if(name==='GetString')return output;
+        if(name.endsWith('Count'))return output.length;
+        let result=output;
+        if(typeof output==='string'){
+            result=[];
+            for(let i=0;i<output.length;i++)result.push(output.charCodeAt(i));
+        }
+        if(args.length===5){
+            if(d==null||e<0||e+result.length>d.length)fail('Destination buffer is too small');
+            for(let i=0;i<result.length;i++)d[e+i]=result[i];
+            return result.length;
+        }
+        return result;
+    }
+    return {parse,string,canonical,uri,convert,escape,unescape};
+}

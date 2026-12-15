@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "910825b4172f122f079ad2e8d2fada39af98dd7c2e0e065eaead191c1b391ca1",
-  "scriptSha256": "a79580fb67670d2f9224d44a46d2162adbde6a246f9e7d531c0c89e307a65780",
-  "packageBytes": 465241,
+  "packageSha256": "91049a0f919208ddb3c919e6e21055768fbb553ac6d2f2f1306cd96688f49876",
+  "scriptSha256": "c8161626c46ba94e942317ef6eee8914522739b846c00f8f15707de24684af56",
+  "packageBytes": 535899,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 4,
   "scripts": 3,
-  "methods": 5,
+  "methods": 7,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 4 objects | 0 meshes | 5 methods | NDK",
+    "ready | 4 objects | 0 meshes | 7 methods | NDK",
     "ScreenPick and Signal examples, triangle and two queries PASS",
     "60 frames | 4 objects"
   ]

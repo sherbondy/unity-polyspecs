@@ -74,7 +74,33 @@ function polyInt64(){
         if(fmt&&/^d\d+$/i.test(fmt))output=output.padStart(Math.min(128,Number(fmt.slice(1))),'0');
         return (minus?'-':'')+output;
     }
+    function convert(type,x,source){
+        const fromU=type.endsWith('.un'),toU=type.startsWith('u'),bits=8*(Number(type[1])||4);
+        if(source==='I8'&&bits===64){
+            if(fromU!==toU&&hi(x)<0)throw Error('Integer overflow');
+            return x;
+        }
+        const n=source==='I4'?(fromU?x>>>0:x|0):source==='I8'?value(x,fromU):Math.trunc(x);
+        const bound=2**(bits-(toU?0:1));
+        if(!Number.isFinite(n)||n>=bound||n<(toU?0:-bound))throw Error('Integer overflow');
+        return bits===64?from(n):n;
+    }
+    function checked(op,a,b,u){
+        const negA=hi(a)<0,negB=hi(b)<0;
+        if(op==='mul'){
+            if(!a||!b)return 0;
+            const max=u?-1:negA!==negB?make(0,-2147483648):make(-1,2147483647);
+            if(compare(!u&&negA?neg(a):a,divide(max,!u&&negB?neg(b):b,true,false),true)>0)
+                throw Error('Integer overflow');
+            return mul(a,b);
+        }
+        const sum=op==='add',result=add(a,sum?b:neg(b));
+        if(u?(sum?compare(result,a,true)<0:compare(a,b,true)<0):
+            (negA===negB)===sum&&negA!==(hi(result)<0))throw Error('Integer overflow');
+        return result;
+    }
     function op(token,a,b){
+        if(token.includes('.ovf'))return checked(token.slice(0,3),a,b,token.endsWith('.un'));
         switch(token){
             case 'add':return add(a,b);
             case 'sub':return add(a,neg(b));
@@ -96,5 +122,5 @@ function polyInt64(){
         }
         throw Error('Unsupported 64-bit operation '+token);
     }
-    return {op,string,make,from,neg,value,compare};
+    return {op,string,make,from,neg,value,compare,convert};
 }

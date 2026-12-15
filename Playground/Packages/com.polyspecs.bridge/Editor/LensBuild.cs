@@ -30,6 +30,7 @@ namespace PolySpecs.Editor
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
+            if(!Enum.IsDefined(typeof(PlayerProfile),options.playerProfile))report.Error("PS306","Build","Unknown runtime player profile.");
             if(!Enum.IsDefined(typeof(PhysicsBackend3D),options.physics3D))report.Error("PS306","Build","Unknown 3D physics backend.");
             if(options.physics3D==PhysicsBackend3D.PhysX&&!options.native&&options.mode==BuildMode.Standalone)
                 report.Error("PS315","Build","PhysX requires the native module. Enable it or select Compact for simple 3D contacts.");
@@ -67,8 +68,17 @@ namespace PolySpecs.Editor
             }
             if(options.bluetoothGamepad&&options.mode==BuildMode.Standalone)
                 report.Warn("PS313","Bluetooth gamepad","This build requests experimental Lens APIs. Use it for private testing and disable Bluetooth gamepad for distribution.");
+            if(options.allowInsecureWeb&&options.mode==BuildMode.Standalone)
+                report.Warn("PS319","Experimental HTTP","Unencrypted HTTP is for private development only. Switch to HTTPS and disable Experimental HTTP before distribution.");
             var compiler=new SceneCompiler(options,report);
-            compiler.Capture();
+            if(options.mode==BuildMode.Standalone){
+                try { compiler.scripts.PreparePlayerCode(); }
+                catch(Exception e) {
+                    report.Error("PS323","Player scripts","Unity could not compile scripts for this player target. "+e.Message);
+                    return compiler;
+                }
+            }
+            compiler.scripts.CaptureTypes(()=>compiler.Capture());
             if(options.warningsAsErrors&&report.issues.Any(x=>x.severity=="warning"))
                 report.Error("PS304",report.scene,"Resolve warnings or turn off Treat Warnings as Errors.");
             return compiler;
@@ -112,7 +122,8 @@ namespace PolySpecs.Editor
                             Directory.CreateDirectory(binary);
                             RunStudio(chosen.lensStudio,work,binary,Path.Combine(output,"build.log"));
                             file=Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
-                            PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null);
+                            PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
+                                compiler?.data["fontEngine"]?["native"]!=null);
                             if(chosen.fitTextures&&!chosen.warningsAsErrors&&report.packageBytes>chosen.Budget&&report.textureLimit>64&&report.textures>0)
                             {
                                 chosen.textureLimit=Math.Max(64,report.textureLimit/2);
@@ -468,7 +479,7 @@ namespace PolySpecs.Editor
             var text=File.ReadAllText(template).Replace("lensName: PolySpecs","lensName: "+Quote(label))
                 .Replace("dev.polyspecs.arcade",options.packageId).Replace("packageVersion: \"0.1.0\"","packageVersion: "+Quote(options.version));
             if((options.mode==BuildMode.Live&&options.endpoint.StartsWith("ws://",StringComparison.OrdinalIgnoreCase))||
-                (options.mode==BuildMode.Standalone&&options.bluetoothGamepad))
+                (options.mode==BuildMode.Standalone&&(options.bluetoothGamepad||options.allowInsecureWeb)))
                 text=text.Replace("  lensName:", "  lensDescriptors: [EXPERIMENTAL_API]\n  lensName:");
             File.WriteAllText(template,text);
             // Use the graph presets shipped with the developer's own installation.
@@ -478,8 +489,9 @@ namespace PolySpecs.Editor
             var js=new StringBuilder("// @input Asset.Material flat\n// @input Asset.Material surface\n// @input Asset.Material decal\n");
             bool live=options.mode==BuildMode.Live;
             bool litPanel=scene?.data["light2D"]!=null&&scene.data["hasDisplay"]!=null;
-            if(scene?.data["colorPasses"]!=null){
-                PassColorSurface(assets,presets);
+            int ao=scene?.data["hasDisplay"]!=null?(int?)scene.data["aoSamples"]??0:0;
+            if(scene?.data["colorPasses"]!=null||ao>0){
+                PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao);
                 js.AppendLine("// @input Asset.Material resolveColor");
             }
             if(live||scene?.data["spriteMasks"]!=null||scene?.data["canvasMasks"]!=null){
@@ -493,7 +505,7 @@ namespace PolySpecs.Editor
                     js.AppendLine("// @input Asset.Material maskedText");
                 }else if(!live)scene.Report.Warn("PS222","Canvas","Install the Text2D material preset to clip partial glyphs.");
                 js.AppendLine(Source("canvasMasks.js")).AppendLine(Source("canvasStencil.js"));
-            }
+            }else if(scene?.data["canvasOrder"]!=null)js.AppendLine(Source("canvasMasks.js"));
             bool graphics=scene?.data["nodes"] is JArray list&&list.Any(n=>
                 (string)n["kind"]=="UI.Image"||(string)n["kind"]=="UI.RawImage");
             bool layers=!live&&options.linearTransparency&&QualitySettings.activeColorSpace==ColorSpace.Linear&&
@@ -504,6 +516,10 @@ namespace PolySpecs.Editor
                 string stage=Path.Combine(assets,"Stage.scene");
                 File.WriteAllText(stage,File.ReadAllText(stage).Replace("  ScriptTypes:",
                     "      sceneColor: !<reference.Texture> 9df4989e-fc47-41ac-a23e-768db40487d4\n  ScriptTypes:"));
+            }
+            if(scene?.assets.distanceFields==true){
+                DistanceSurface(assets,presets);
+                js.AppendLine("// @input Asset.Material distanceField");
             }
             if(layers&&graphics){
                 GraphicSurface(assets,presets);
@@ -623,14 +639,36 @@ namespace PolySpecs.Editor
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("graphicMeshes.js"));
             if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
-            if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null)js.AppendLine(Source("utf8.js"));
+            if(scene?.data["fixedValues"]!=null||scene?.data["textAssets"]!=null||scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null)js.AppendLine(Source("utf8.js"));
+            if(scene?.data["webOrigins"]!=null||scene?.data["storage"]!=null)js.AppendLine(Source("byteText.js"));
             if(scene?.data["fixedValues"]!=null)js.AppendLine(Source("fixedValues.js"));
             if(scene?.data["textAssets"]!=null)js.AppendLine(Source("resourceFiles.js"));
             if(scene?.data["nativeSort"]!=null)js.AppendLine(Source("nativeSort.js"));
             if(scene?.data["addresses"]!=null)js.AppendLine(Source("addressables.js"));
+            if(scene?.data["scheduling"]!=null)js.AppendLine(Source("scheduling.js"));
+            if(scene?.data["managedText"]!=null)js.AppendLine(Source("textOps.js"));
+            if(scene?.data["regex"]!=null)js.AppendLine(Source("regularExpressions.js"));
+            if(scene?.data["numbers"]!=null)js.AppendLine(Source("numbers.js"));
+            if(scene?.data["keyboard"]!=null)js.AppendLine(Source("softInput.js"));
+            if(scene?.data["civilTime"]!=null)js.AppendLine(Source("civilTime.js"));
+            if(scene?.data["avatars"]!=null)js.AppendLine(Source("muscles.js"));
+            if(scene?.data["comparisons"]!=null)js.AppendLine(Source("comparisons.js"));
+            if(scene?.data["valueContracts"]!=null)js.AppendLine(Source("valueContracts.js"));
+            if(scene?.data["sceneRandom"]!=null)js.AppendLine(Source("sceneRandom.js"));
+            if(scene?.data["gaze"]!=null)js.AppendLine(Source("gaze.js"));
+            if(scene?.data["humanoidIK"]!=null)js.AppendLine(Source("humanoidIK.js"));
+            if(scene?.data["deepLinks"]!=null)js.AppendLine(Source("deepLinks.js"));
+            if(scene?.data["fontEngine"]!=null)js.AppendLine(Source("fontEngine.js"));
+            if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("canvasUpdates.js"));
+            if(scene?.data["decimal"]!=null)js.AppendLine(Source("decimal.js"));
+            if(scene?.data["types"]?["$reflection"]!=null)js.AppendLine(Source("typeInfo.js"));
             if(scene?.data["webOrigins"] is JArray origins){
+                js.AppendLine(Source("webValues.js"));
+                js.AppendLine(Source("webForms.js"));
+                js.AppendLine(Source("webHandlers.js"));
                 js.AppendLine(Source("requests.js"));
                 if(origins.Count>0)js.AppendLine(Source("lensRead.js"));
+                if(scene.data["webDecoders"]!=null)js.AppendLine(Source("webAssets.js"));
             }
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
             if(scene?.data["transformJobs"]!=null)js.AppendLine(Source("transformJobs.js"));
@@ -674,7 +712,7 @@ namespace PolySpecs.Editor
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             if(scene?.data["voices"]!=null)js.AppendLine(Source("sounds.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
-            if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null)
+            if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
             if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));
@@ -740,6 +778,8 @@ namespace PolySpecs.Editor
                 notices.AppendLine().AppendLine(label).AppendLine(File.ReadAllText(Path.Combine(source,"Tools~",name+"-LICENSE.txt")));
             }
             bool bakeNav=scene?.data["navMesh"]?["builder"]!=null;
+            bool faces=scene?.data["fontEngine"]?["native"]!=null;
+            if(faces)IncludeNotice("freetype","FreeType");
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
             if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
@@ -751,7 +791,7 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
             js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
-            string library="null",navigation="null";
+            string library="null",navigation="null",fontLibrary="null";
             if(options.native)
             {
                 var dir=Path.Combine(assets,"NativeModules");
@@ -763,6 +803,14 @@ namespace PolySpecs.Editor
                     File.Copy(src,Path.Combine(dir,file));
                 }
                 library="requireAsset('./NativeModules/libpolyspecs.so')";
+                if(faces){
+                    foreach(string file in new[]{"libpolyspecstext.so","libpolyspecstext.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        if(!File.Exists(src)&&file.EndsWith("dylib",StringComparison.Ordinal)&&Application.platform!=RuntimePlatform.OSXEditor)continue;
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                    fontLibrary="requireAsset('./NativeModules/libpolyspecstext.so')";
+                }
                 if(bakeNav){
                     foreach(string file in new[]{"libpolyspecsnav.so","libpolyspecsnav.dylib"}){
                         var src=Path.Combine(source,"Native~","prebuilt",file);
@@ -789,13 +837,18 @@ namespace PolySpecs.Editor
             }
             else
             {
+                // Validate numeric tokens before JSON turns them into strings.
+                // "NaN" and "Infinity" are also valid localized UI labels.
+                foreach(var item in scene.data.DescendantsAndSelf().OfType<JValue>())
+                    if(item.Type==JTokenType.Float&&(item.Value is float f&&!float.IsFinite(f)||
+                        item.Value is double d&&!double.IsFinite(d)))
+                        throw new InvalidDataException("Non-finite scene value at "+item.Path);
                 var data=scene.data.ToString(Formatting.None);
-                if(data.Contains("\"NaN\"")||data.Contains("\"Infinity\"")||data.Contains("\"-Infinity\""))throw new InvalidDataException("Found non-finite scene values.");
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"scene.json"),data);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"methods.js"),scene.program);
                 js.Append("var polyConfig={data:").Append(data).Append(",program:").Append(scene.program).AppendLine("};");
             }
-            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+");");
+            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
@@ -828,9 +881,13 @@ namespace PolySpecs.Editor
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.webOrigins=Option("-polyWebOrigins","");
+            opts.webAdapterOrigins=Option("-polyWebAdapterOrigins","");
+            opts.allowInsecureWeb=args.Contains("-polyAllowInsecureWeb");
+            opts.webResponseBytes=Math.Max(0,int.Parse(Option("-polyWebResponseBytes","0"),System.Globalization.CultureInfo.InvariantCulture));
             opts.addressableKeys=Option("-polyAddressableKeys","");
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);
             opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);
             opts.screenDistance=float.Parse(Option("-polyScreenDistance","0"),System.Globalization.CultureInfo.InvariantCulture);

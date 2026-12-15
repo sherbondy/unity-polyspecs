@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.harbor",
-  "packageSha256": "45328d4472b1115fe8a685444f6a421df808f0b609f4a9747759f5ff71b0e879",
-  "scriptSha256": "7233cb84bd566bb0d746a50342c84edfc647cb9cdf0a8fd9156888dcc2e6caa1",
-  "packageBytes": 801693,
+  "packageSha256": "a6c549d9026e97a0ffe526a8860731320c6f75fab3e154a40181eba2259035f7",
+  "scriptSha256": "3c31e836bbcb00182ab3461ad7e0f75d33fc0fdcfacc69a17c90695b8bb14e03",
+  "packageBytes": 806970,
   "signatureVerified": true,
   "meshCount": 66,
   "triangles": 21248,
@@ -16,8 +16,7 @@
   "scripts": 13,
   "methods": 45,
   "diagnostics": [
-    "PS193",
-    "PS178"
+    "PS193"
   ],
   "warningCount": 0,
   "errors": 0,
@@ -25,6 +24,7 @@
     "Field Notes ready | 126 objects | 52 meshes | 45 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 126 objects",
+    "Harbor Grade | animated quadratic color and eight neighbor weights PASS",
     "Harbor Grade | 60 frames on the viewfinder and game screen PASS",
     "Field Notes | ray, poke, zoom out, three distinct captures and reset PASS"
   ]

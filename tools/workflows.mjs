@@ -17,7 +17,10 @@ const source=JSON.parse(read('Validation/room.lock.json'));
 const lab=resolve(base,'../Assets/ControlsRoom');
 for(const [path,expected] of Object.entries(source.files)){
     const name=path.split('/').at(-1);
-    assert.equal(digest(resolve(lab,name)),expected,name);
+    const folder=source.folders[path.replace(/\.meta$/,'')]??'';
+    assert.match(folder,/^[a-zA-Z0-9]*$/);
+    const sum=digest(resolve(lab,folder,name));
+    assert(sum===expected||(name.endsWith('.meta')&&sum===source.imports[path]),name);
 }
 const xml=`import sys,json
 from xml.etree import ElementTree as xt
@@ -75,6 +78,19 @@ for(const [key,[scene,marker]] of Object.entries(scenarios)){
             const required=['Select','SelectOption','Slider','AddButton','UIManager','InputManager','ButtonVisual','LoadSceneButton'];
             for(const type of required)assert(doc.symbols.some(s=>s.startsWith('PICO.SpatialDemo.'+type+'.')),type);
             run.classes=required;
+            const corners=state.nodes.filter(n=>/^anchor[NP]{3}$/.test(n.name));
+            assert.equal(corners.length,8);
+            assert.equal(new Set(corners.map(n=>n.name)).size,8);
+            assert(corners.every(n=>n.parts?.length===1&&n.parts[0].name==='White'&&
+                n.parts[0].lit&&doc.meshes[n.parts[0].mesh]));
+            assert.equal(new Set(corners.map(n=>n.parts[0].mesh)).size,1);
+            const icons=Object.entries(doc.textureInfo).filter(([,t])=>t.name==='Home'&&t.width===66&&t.height===71);
+            assert.equal(icons.length,1);
+            assert(state.nodes.some(n=>n.name==='Image'&&n.parts?.some(p=>p.texture===icons[0][0])));
+            run.corners=corners.length;
+            run.homeIcon=[icons[0][1].width,icons[0][1].height];
+            assert.equal(proof.textures,1);
+            assert.deepEqual(proof.diagnostics,[]);
         }else if(key==='delivery'){
             assert.equal(doc.textAssets.length,1);
             assert.equal(doc.addresses.length,1);

@@ -59,8 +59,18 @@ The exporter creates a temporary copy of the skeleton and asks Unity to evaluate
 | Humanoid controller | Referenced, valid Avatars with accessible bone hierarchies. Rebuild after changing a rig or adding a clip. |
 | Mirroring and Foot IK | Unity evaluates the requested variants during export. A baked foot plant cannot adjust to new terrain. |
 | Blends and masks | Test the actual layer weights, masked body parts and root channel. [Playables](Playables.md) and Timeline have separate limits. |
-| Runtime changes | New Avatar mappings, a live muscle solver, arbitrary IK targets and custom state machine behaviours need another implementation. |
+| Runtime changes | Use an exported Avatar for runtime muscle poses, IK targets and gaze. Rebuild after changing the mapping or hierarchy. Test custom state machine behaviors separately. |
 | Generic animation | Use transform tracks. **PS135** means you need to animate the root explicitly or move it in code. |
+
+## Move a character at runtime
+
+Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/MonoBehaviour.OnAnimatorIK.html). Use an Animator and a Humanoid Avatar with accessible bones. Inspect elbows and knees when a target is near full extension. **PS328** marks the geometric solver. Head and eye direction, roll and joint limits can differ from Unity.
+
+For [HumanPoseHandler](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
+
+The [rig measurements](https://polyspecs.dev/reports/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
+
+In the separate muscle test, 1,464 of 1,464 bone samples matched after applying a pose. Reading the pose back matched 3,350 of 3,420 muscle values within 0.001. Keep the original channels for an exact round trip.
 
 ## Check the measurements
 

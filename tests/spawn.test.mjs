@@ -149,3 +149,37 @@ test('RequireComponent alone selects Box2D and a disabled script still receives 
         assert.equal(t.body.$node.body.d2,true);
     }
 });
+
+test('Start waves and additions respect Play Mode boundaries at FixedUpdate, Update and LateUpdate',()=>{
+    // Validation/PlayMode/StartupChecks.cs, including reversed script order
+    // and an AddComponent in a nested Start.
+    for(const expected of ['F 0.2 u 0.1 0.5 0.3 l 0.4','U u 0.2 l 0.1 0.5 0.3 1.4','L l 0.2 1.1 1.5 1.3 1.4']){
+        const trace=[];
+        let frame=0,first=-1;
+        function tick(r,phase){
+            if(first===-1&&expected[0]===phase){
+                first=frame;
+                trace.push(phase);
+                r.call('Behaviour','set_enabled',r.map[1].scripts[1],[true]);
+            }
+            if(frame===first&&phase!=='F')trace.push(phase.toLowerCase());
+        }
+        const start=id=>trace.push((frame-first)+'.'+id);
+        const types={Clock:{FixedUpdate:0,Update:1,LateUpdate:2},Starter:{Start:3},
+            Early:{Start:4},Late:{Start:5},Chain:{Start:6},Second:{Start:7},
+            $factory:{Chain:{kind:'script',order:15},Second:{kind:'script',order:16}}};
+        const script=(type,order,enabled=true)=>({type,order,enabled,fields:{}});
+        const add=(r,type)=>r.call('GameObject','AddComponent',r.map[1].components.GameObject,[],type);
+        const s=polyScene({v:1,types,nodes:[
+            {id:1,scripts:[script('Clock',-20),script('Starter',10,false)]},
+            {id:2,parent:1,active:false,scripts:[script('Early',-10)]},
+            {id:3,parent:1,active:false,scripts:[script('Late',20)]}
+        ]},[
+            r=>tick(r,'F'),r=>tick(r,'U'),r=>tick(r,'L'),
+            r=>{start(2);r.enable(r.map[2],true);r.enable(r.map[3],true);add(r,'Chain')},
+            ()=>start(1),()=>start(5),r=>{start(3);add(r,'Second')},()=>start(4)
+        ]);
+        for(;frame<5;frame++)s.tick(1/60);
+        assert.equal(trace.join(' '),expected);
+    }
+});

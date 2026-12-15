@@ -2,9 +2,9 @@
   "sample": "Happy Harvest",
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
-  "methods": 321,
-  "packageBytes": 13835047,
-  "sha256": "abb3ac25da5aadb62407da1f855f0c6c65b9e74c805fb5adf4d419a330b26b47",
+  "methods": 318,
+  "packageBytes": 13978891,
+  "sha256": "6bd0769dded2ad7733ac6cb8fff78ffc5e9c13ac3d4368391e0bf42a97e858e7",
   "textureLimit": 2048,
   "audio": false,
   "signatureVerified": true,
@@ -31,18 +31,19 @@
     ],
     "maxVertexToEdge": 0.000128000000000128
   },
+  "errors": 283,
   "rows": [
     {
       "hz": 60,
-      "frames": 2060,
+      "frames": 2058,
       "phases": [
         "MainMenu",
         "Loader",
         "House_Interior",
         "Farm_Outdoor"
       ],
-      "peakNodes": 2859,
-      "peakBlocks": 9079,
+      "peakNodes": 2856,
+      "peakBlocks": 5646,
       "peakSprites": 997,
       "peakLights": 436,
       "milestones": [
@@ -55,26 +56,36 @@
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 1898,
+          "frame": 1897,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
-          "frame": 2059,
+          "frame": 2057,
           "event": "Reload and inventory PASS"
+        }
+      ],
+      "errors": 136,
+      "exceptions": [
+        {
+          "phase": "Update",
+          "kind": "System.NullReferenceException",
+          "firstFrame": 118,
+          "count": 136,
+          "lastFrame": 253
         }
       ]
     },
     {
       "hz": 30,
-      "frames": 1047,
+      "frames": 1046,
       "phases": [
         "MainMenu",
         "Loader",
         "House_Interior",
         "Farm_Outdoor"
       ],
-      "peakNodes": 2859,
-      "peakBlocks": 9087,
+      "peakNodes": 2856,
+      "peakBlocks": 5651,
       "peakSprites": 997,
       "peakLights": 436,
       "milestones": [
@@ -87,26 +98,36 @@
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 964,
+          "frame": 963,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
-          "frame": 1046,
+          "frame": 1045,
           "event": "Reload and inventory PASS"
+        }
+      ],
+      "errors": 69,
+      "exceptions": [
+        {
+          "phase": "Update",
+          "kind": "System.NullReferenceException",
+          "firstFrame": 61,
+          "count": 69,
+          "lastFrame": 129
         }
       ]
     },
     {
       "hz": 10,
-      "frames": 358,
+      "frames": 357,
       "phases": [
         "MainMenu",
         "Loader",
         "House_Interior",
         "Farm_Outdoor"
       ],
-      "peakNodes": 2859,
-      "peakBlocks": 9111,
+      "peakNodes": 2856,
+      "peakBlocks": 5666,
       "peakSprites": 992,
       "peakLights": 436,
       "milestones": [
@@ -119,12 +140,22 @@
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 327,
+          "frame": 326,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
-          "frame": 357,
+          "frame": 356,
           "event": "Reload and inventory PASS"
+        }
+      ],
+      "errors": 24,
+      "exceptions": [
+        {
+          "phase": "Update",
+          "kind": "System.NullReferenceException",
+          "firstFrame": 23,
+          "count": 24,
+          "lastFrame": 46
         }
       ]
     },
@@ -137,8 +168,8 @@
         "House_Interior",
         "Farm_Outdoor"
       ],
-      "peakNodes": 2859,
-      "peakBlocks": 9095,
+      "peakNodes": 2856,
+      "peakBlocks": 5656,
       "peakSprites": 997,
       "peakLights": 436,
       "milestones": [
@@ -151,12 +182,22 @@
           "event": "Fence, till, seed and water PASS"
         },
         {
-          "frame": 764,
+          "frame": 762,
           "event": "Harvested 2 items through dual-hand input PASS"
         },
         {
           "frame": 830,
           "event": "Reload and inventory PASS"
+        }
+      ],
+      "errors": 54,
+      "exceptions": [
+        {
+          "phase": "Update",
+          "kind": "System.NullReferenceException",
+          "firstFrame": 49,
+          "count": 54,
+          "lastFrame": 102
         }
       ]
     }

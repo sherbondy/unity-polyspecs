@@ -222,6 +222,110 @@ function polyIMGUI(M,S){
         }
         throw Error(type+'.'+name);
     }
+    // The event queue belongs to one player loop. A text keyboard edits
+    // its full buffer via TouchScreenKeyboard. Only hardware/button events
+    // are queued here so a software edit cannot be inserted a second time.
+    const pending=[],events=[],modifier={shift:1,control:2,alt:4,command:8,numeric:16,capsLock:32,functionKey:64};
+    let activeEvent=null,clipboard='';
+    const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    function createEvent(source){
+        const e={$type:'Event',type:1003,rawType:1003,mousePosition:v2(),delta:v2(),button:0,
+            displayIndex:0,modifiers:0,clickCount:0,character:0,keyCode:0,commandName:'',
+            pressure:1,pointerType:0,penStatus:0,tilt:v2(),twist:0};
+        if(typeof source==='number')e.displayIndex=source;
+        else if(source){
+            Object.assign(e,source);
+            e.mousePosition=copy(source.mousePosition||v2());
+            e.delta=copy(source.delta||v2());e.tilt=copy(source.tilt||v2());
+            e.rawType=source.rawType??e.type;
+        }
+        return e;
+    }
+    function keyEvent(value){
+        const e=createEvent();
+        e.type=e.rawType=4;
+        let name=String(value??'').toLowerCase();
+        for(;name.length;name=name.slice(1)){
+            const bit={'#':1,'^':2,'&':4,'%':8}[name[0]];
+            if(!bit)break;
+            e.modifiers|=bit;
+        }
+        if(name.length===1){
+            e.keyCode=name.charCodeAt(0);
+            if(!e.modifiers)e.character=e.keyCode;
+        }else{
+            const set=S.doc.eventKeys||{};
+            if(own(set,name)){
+                const [key,unit,bits]=set[name];
+                e.keyCode=key;e.character=unit;e.modifiers|=bits;
+            }
+        }
+        return e;
+    }
+    function post(e){
+        if(pending.length>=8192)throw S.exception('Too many input events in a single frame','System.InvalidOperationException');
+        pending.push(createEvent(e));
+    }
+    function beginFrame(){
+        activeEvent=null;
+        events.length=0;
+        if(!S.doc.eventKeys&&!pending.length)return;
+        for(const e of pending)events.push(e);
+        pending.length=0;
+        S.panel?.keyEvents?.((name,down,flags)=>{
+            const e=keyEvent(name);
+            e.modifiers|=flags;
+            if(!down){e.type=e.rawType=5;e.character=0}
+            else if(flags&14)e.character=0;
+            else if((flags&1)&&e.character>=97&&e.character<=122)e.character-=32;
+            events.push(e);
+        });
+        const input=S.input,mouse=S.screen.mouse,w=S.screen.width;
+        const point=v2(input.point.x*w,(1-input.point.y)*Math.round(w/(S.doc.aspect||1.5)));
+        if(input.down||input.up||input.held||mouse?.scroll?.x||mouse?.scroll?.y){
+            const type=input.down?0:input.up?1:input.held?3:6;
+            events.push(createEvent({type,mousePosition:point,delta:type===6?copy(mouse.scroll):v2(point.x-prev.x,point.y-prev.y),
+                clickCount:input.down?1:0,pressure:input.held?1:0}));
+        }
+    }
+    function unityEvent(name,x,a,k){
+        if(name==='.ctor')return createEvent(a);
+        if(name==='get_current')return activeEvent??(current?event:null);
+        if(name==='set_current'){activeEvent=a;return}
+        if(name==='KeyboardEvent')return keyEvent(a);
+        if(name==='GetEventCount')return events.length;
+        if(name==='PopEvent'){
+            if(!a)throw S.exception('A destination event is required','System.ArgumentNullException');
+            if(!events.length)return 0;
+            Object.assign(a,events.shift());
+            return 1;
+        }
+        if(!x)throw S.exception('Null event','System.NullReferenceException');
+        const key=x.type===4||x.type===5,mouse=x.type>=0&&x.type<=3||x.type===20||x.type===21;
+        if(name==='Use'){x.rawType=x.type=12;return}
+        if(name==='get_isMouse')return +mouse;
+        if(name==='get_isKey')return +key;
+        if(name==='get_isScrollWheel')return +(x.type===6);
+        if(name==='GetTypeForControl')return x.type;
+        if(name==='GetHashCode'){
+            const code=key?x.keyCode:mouse?M.floatHash(x.mousePosition.x)^(M.floatHash(x.mousePosition.y)<<2):1;
+            return Math.imul(code,37)|(key||mouse?x.modifiers:0);
+        }
+        if(name==='Equals'){
+            if(x===a)return 1;
+            if(!a||a.$type!=='Event'||x.type!==a.type||(x.modifiers&~32)!==(a.modifiers&~32))return 0;
+            if(key)return +(x.keyCode===a.keyCode);
+            return +(mouse&&x.mousePosition.x===a.mousePosition.x&&x.mousePosition.y===a.mousePosition.y);
+        }
+        if(own(modifier,k)){
+            if(name.startsWith('get_'))return +!!(x.modifiers&modifier[k]);
+            x.modifiers=a?x.modifiers|modifier[k]:x.modifiers&~modifier[k];return;
+        }
+        if(name==='set_type'){x.rawType=x.type=a;return}
+        if(name.startsWith('get_'))return copy(x[k]??0);
+        if(name.startsWith('set_')){x[k]=copy(a);return}
+        throw Error('Unsupported Event.'+name);
+    }
     function call(type,name,x,args){
         const [a,b]=args,k=name.slice(4);
         if(type==='GUIStyle'&&name==='.ctor')return style(a?.name||'',a);
@@ -249,13 +353,10 @@ function polyIMGUI(M,S){
             if(name==='FindStyle'||name==='GetStyle')return x[a]||find(a);
             if(name.startsWith('get_'))return x[k]||find(k);
         }
-        if(type==='Event'){
-            if(name==='get_current')return current?event:null;
-            if(name==='Use'){x.type=12;return}
-            if(name==='get_isMouse')return +(x.type<=3);
-            if(name==='get_isKey')return +(x.type===4||x.type===5);
-            if(name==='get_isScrollWheel')return +(x.type===6);
-            if(name==='GetTypeForControl')return x.type;
+        if(type==='Event')return unityEvent(name,x,a,k);
+        if(type==='GUIUtility'&&k==='systemCopyBuffer'){
+            if(name.startsWith('get_'))return clipboard;
+            clipboard=String(a??'');return;
         }
         if(type==='GUILayoutUtility')return copy(last||rect());
         if(type==='GUILayout'&&['Width','MinWidth','MaxWidth','Height','MinHeight','MaxHeight','ExpandWidth','ExpandHeight'].includes(name))
@@ -278,8 +379,7 @@ function polyIMGUI(M,S){
         width=S.screen.width;height=Math.round(width/(S.doc.aspect||1.5));
         const point=v2(input.point.x*width,(1-input.point.y)*height);
         const type=input.down?0:input.up?1:input.held?3:7;
-        event={$type:'Event',type,rawType:type,mousePosition:point,delta:v2(point.x-prev.x,point.y-prev.y),
-            button:0,clickCount:input.down?1:0,modifiers:0};
+        event=createEvent({type,mousePosition:point,delta:v2(point.x-prev.x,point.y-prev.y),clickCount:input.down?1:0});
         prev=point;ordinal=0;focus='';
         let started=false;
         for(const s of scripts)if(s.$enabled&&S.active(s.$node)){
@@ -299,5 +399,5 @@ function polyIMGUI(M,S){
         }
         if(!started&&root){if(!root.dead)S.dispose(root);root=null}
     }
-    return {frame,signal:controlSignal,call};
+    return {frame,beginFrame,post,signal:controlSignal,call};
 }

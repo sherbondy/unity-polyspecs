@@ -37,7 +37,7 @@ namespace PolySpecs.Editor
                     var assembly=type.Assembly.GetName().Name;
                     var source=UnityEditor.MonoScript.FromScriptableObject(asset);
                     var project=source&&UnityEditor.AssetDatabase.GetAssetPath(source).StartsWith("Assets/",StringComparison.Ordinal);
-                    if(!project&&assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
+                    if(!project&&!scripts.Compiles(type)&&assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
                        assembly.StartsWith("UnityEditor.",StringComparison.Ordinal)||asset is UnityEngine.Rendering.RenderPipelineAsset)
                         throw new NotSupportedException("No standalone asset adapter for "+type.FullName+".");
                     scripts.Register(type);
@@ -60,42 +60,49 @@ namespace PolySpecs.Editor
             return null;
         }
 
+        // Reflection on the derived type alone excludes private fields
+        // inherited from a base. Unity serializes those fields even inside a
+        // list of records nested in a ScriptableObject or scene component.
+        static IEnumerable<FieldInfo> SerializedInstanceFields(Type type,Type boundary=null)
+        {
+            for(var owner=type;owner!=null&&owner!=boundary&&owner!=typeof(object)&&owner!=typeof(ValueType);owner=owner.BaseType)
+                foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly)){
+                    if(field.IsLiteral||field.IsNotSerialized||field.IsInitOnly||ScriptCompiler.DelegateField(field.FieldType))continue;
+                    if(field.IsPublic||field.IsDefined(typeof(SerializeField),false)||field.IsDefined(typeof(SerializeReference),false))
+                        yield return field;
+                }
+        }
+
         JObject CaptureFields(object instance,Type boundary,string path)
         {
             var fields=new JObject();
-            for(var owner=instance.GetType();owner!=boundary&&owner!=null;owner=owner.BaseType)
-                foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly))
-                {
-                    if(field.IsLiteral||field.IsNotSerialized||ScriptCompiler.DelegateField(field.FieldType))continue;
-                    // Preserve value initializers and scratch lists for Awake.
-                    bool list=typeof(IList).IsAssignableFrom(field.FieldType)||CollectionKind(field.FieldType)!=null;
-                    bool serialized=field.IsPublic||field.IsDefined(typeof(SerializeField),true)||
-                        field.IsDefined(typeof(SerializeReference),true);
-                    if(!serialized&&ScriptCompiler.JobStorage(field.FieldType))continue;
-                    // A non-serializable helper struct (for example a knob's
-                    // tracked angles) is runtime state. The emitted constructor
-                    // and typed field default initialize it, including ref use.
-                    if(!serialized&&field.FieldType.IsValueType&&!field.FieldType.IsSerializable&&
-                        scripts.Observe(field.FieldType))continue;
-                    if((field.IsInitOnly||!serialized)&&!list&&!field.FieldType.IsValueType&&field.FieldType!=typeof(string))continue;
-                    var at=path+"."+field.Name;
-                    if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
-                    try{
-                        var value=field.GetValue(instance);
-                        // Containers in fields are runtime state. Leave default
-                        // handles to the translated initializer or Awake. A live
-                        // Editor allocation cannot be captured as serialized data.
-                        if(ScriptCompiler.NativeStorage(field.FieldType)){
-                            var type=field.FieldType;
-                            if(type.GetProperty("IsCreated")?.GetValue(value) is true||
-                                type.Name.StartsWith("NativeSlice",StringComparison.Ordinal)&&type.GetProperty("Length")?.GetValue(value) is int n&&n>0)
-                                throw new NotSupportedException("Allocate native containers in Awake or Start. Initialize them from serialized data.");
-                            continue;
-                        }
-                        fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name);
+            using var serialized=instance is UnityEngine.Object obj&&obj?new UnityEditor.SerializedObject(obj):null;
+            foreach(var field in SerializedInstanceFields(instance.GetType(),boundary))
+            {
+                var at=path+"."+field.Name;
+                if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
+                try{
+                    var value=field.GetValue(instance);
+                    // Containers in fields are runtime state. Leave default
+                    // handles to the translated initializer or Awake. A live
+                    // Editor allocation cannot be captured as serialized data.
+                    if(ScriptCompiler.NativeStorage(field.FieldType)){
+                        var type=field.FieldType;
+                        if(type.GetProperty("IsCreated")?.GetValue(value) is true||
+                            type.Name.StartsWith("NativeSlice",StringComparison.Ordinal)&&type.GetProperty("Length")?.GetValue(value) is int n&&n>0)
+                            throw new NotSupportedException("Allocate native containers in Awake or Start. Initialize them from serialized data.");
+                        continue;
                     }
-                    catch(Exception ex){report.Error("PS202",at,ex.Message);}
+                    // Non-serializable public structs and objects are
+                    // ordinary runtime fields. Check Unity's serialized
+                    // schema so custom engine records still round trip.
+                    if(serialized!=null&&!field.FieldType.IsSerializable&&
+                        !typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType)&&
+                        !field.IsDefined(typeof(SerializeReference),true)&&serialized.FindProperty(field.Name)==null)continue;
+                    fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name);
                 }
+                catch(Exception ex){report.Error("PS202",at,ex.Message);}
+            }
             return fields;
         }
     }

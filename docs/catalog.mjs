@@ -105,7 +105,7 @@ export function catalogPages(page,index,kit){
         let body=heading(t.declaringType?t.declaringType+'.'+t.name:t.name,t.description)+`<dl class="attributes">${details.map(([k,v])=>`<div><dt>${k}</dt><dd><code>${esc(v)}</code></dd></div>`).join('')}<div><dt>Source</dt><dd><a class="type-source" href="${esc(t.github)}">${esc(t.github.split('/').at(-1).split('#')[0])} ↗</a></dd></div></dl>`;
         if(t.declaringType)body+='<p>Nested inside <a href="'+apiPath(t.declaringType)+'">'+esc(t.declaringType)+'</a>.</p>';
         if(t.name==='SpatialInput')body+='<p><a href="/touch/#identify-the-sending-hand">Resolve a contact to a hand</a> or see the <a href="/projects/#pico-spatial-ui">two-hand PICO Spatial UI test</a>.</p>';
-        if(t.name==='BuildOptions')body+='<p>Review <a href="/local-assets/#choose-what-ships">which assets ship</a>, <a href="/requests/">HTTPS permissions</a> and the <a href="/build/">signed package budget</a>.</p>';
+        if(t.name==='BuildOptions')body+='<p>Review <a href="/local-assets/#choose-what-ships">which assets ship</a>, <a href="/requests/">web permissions</a> and the <a href="/build/">signed package budget</a>.</p>';
         if(t.name.startsWith('Stride'))body+='<p><a href="/humanoid/#race-the-walkers">Play Stride Sync</a> or <a href="/humanoid/#bring-your-own-character">set up a Humanoid Avatar</a>. Generate the scene with <a href="/api/arcadebuilder/#FinishLine">ArcadeBuilder.FinishLine</a>.</p>';
         if(t.name==='FerryDesk')body+='<p>Use <a href="/api/arcadebuilder/#TicketOffice">ArcadeBuilder.TicketOffice</a> to create the sample in the Editor. <a href="/forms/">Try the ticket desk</a>.</p>';
         if(t.name==='SkyDial')body+='<p>The nested types <a href="/api/dial/">Dial</a> and <a href="/api/flight/">Flight</a> handle interaction and state. <a href="/toolkit/">Try the live sample</a>.</p>';
@@ -194,9 +194,14 @@ function trialResults(){
         const item=data('simulator/'+key);
         assert.equal(item.errors,0);
         assert.ok(item.signatureVerified&&item.packageBytes<=25000000&&item.checkpoints.some(line=>line.includes('60 frames')),key);
+        let detail='';
         if(play){
             const trace=data('simulator/'+play);
-            assert.ok(trace.signatureVerified&&trace.errors===0&&trace.checkpoints.some(last=>last.endsWith(' PASS')),play);
+            assert.ok(trace.signatureVerified&&trace.packageBytes<=25000000&&trace.checkpoints.some(last=>last.endsWith(' PASS')),play);
+            if(trace.status==='failed'){
+                assert(trace.errors>0&&trace.exceptionTypes.length&&offline&&data(offline).errors>0);
+                detail=' · Failed with '+format(trace.errors)+' exceptions';
+            }else assert.equal(trace.errors,0,play);
         }
         if(offline){
             const report=data(offline);
@@ -205,7 +210,7 @@ function trialResults(){
             assert.equal(report.packageBytes,item.packageBytes);
         }
         return ['<a href="/reports/'+key+'.json">'+esc(title)+'</a>',bytes(item.packageBytes),item.methods,
-            play?'<a href="/reports/'+play+'.json">'+esc(label)+'</a>':esc(label)];
+            play?'<a href="/reports/'+play+'.json">'+esc(label)+'</a>'+detail:esc(label)];
     }));
 }
 export function validation(){
@@ -263,7 +268,7 @@ export function validation(){
             ['Float precision','560 loops','<a href="/reports/precision.json">Seven scalar storage paths</a> and <a href="/reports/box-boundaries.json">1,920 Unity face contact cases</a> for axis-aligned static and dynamic boxes.'],
             ['<a href="/compute/#move-a-group-of-transforms">Transform jobs</a>','245 values','<a href="/reports/transform-jobs.json">Unity and Lens Studio</a> with missing transforms, shared arrays, world and local poses.'],
             ['<a href="/audio/">Audio sources</a>','25 values and 20 playback checks','Compare <a href="/reports/cues.json">two silent buffers</a> with <a href="/reports/muted.json">metadata only</a>. Four original scripts. Audible quality needs a device test.'],
-            ['<a href="/requests/">HTTPS reads</a>','22 checks','<a href="/reports/requests.json">Public HTTPS GET</a>, event order, 404 response, abort, buffer ownership and iterator cleanup.'],
+            ['<a href="/requests/">Web requests</a>','1,113 checks','<a href="/reports/http-evidence.json">Five Unity and Simulator runs</a> cover uploads, headers, redirects, local files, handlers and a <a href="/reports/requests.json">public HTTPS read</a>.'],
             ['<a href="/generation/">Seeded placement</a>','64 objects','<a href="/reports/seed.json">Transforms, copied sequences, text and hashes</a>. The <a href="/reports/kit-field.json">guide script</a> recreates the poses. A separate <a href="/reports/random.json">7,296 draws</a> compare stream state and values.'],
             ['<a href="/generation/#check-a-string-before-storing-it">Fixed storage</a>','132 integers · 18 strings','<a href="/reports/fixed.json">Inline values, sorting, overflow and UTF-8</a>. <a href="/reports/table.json">126 more integers</a> check sets, maps and queues.'],
             ['Unity Mathematics','178 values','<a href="/reports/numeric.json">Twelve cubes generated in C#</a> and <a href="/reports/numerics.json">a separate fixed-input overload comparison</a>.'],
@@ -320,7 +325,7 @@ export function validation(){
         `<p><a href="/reports/arcade.json">Download the recorded sizes and SHA-256 hashes</a>.</p>
         <h2>Original Unity projects</h2><p>Each title opens the signed package record for a 60-frame Lens Studio run without injected input. Linked actions use a separate build with a simulator driver. All eight trials excluded audio. Sizes include the native library and packaged assets.</p>`+
         trialResults()+
-        `<p>Offline replays ran the JavaScript from the original signed builds without rendering. <a href="/reports/board.json">Gem Hunter Match</a> replayed ${board.rows.filter(r=>r.replay).length} runs at ${board.rates.length} input rates. The hint strategy won ${board.rows.filter(r=>r.result==='won').length} runs and ran out of moves in ${board.rows.filter(r=>r.result==='out of moves').length}. The checks covered ${format(board.rows.reduce((n,r)=>n+r.frames,0))} frames. A second strategy used the same ray controls and won level 2 in ${board.objective.filter(r=>r.result==='won').length} of ${board.objective.length} trials. <a href="/reports/farm.json">Happy Harvest</a> exercised four timing schedules over ${format(farm.rows.reduce((n,r)=>n+r.frames,0))} frames, including inventory reload. A separate terrain edit restored four paths across ${format(farm.terrain.collidingCells)} colliding cells. Neither game has a physical playthrough here.</p>
+        `<p>Offline replays ran the JavaScript from the original signed builds without rendering. <a href="/reports/board.json">Gem Hunter Match</a> replayed ${board.rows.filter(r=>r.replay).length} runs at ${board.rates.length} input rates. The hint strategy won ${board.rows.filter(r=>r.result==='won').length} runs and ran out of moves in ${board.rows.filter(r=>r.result==='out of moves').length}. The checks covered ${format(board.rows.reduce((n,r)=>n+r.frames,0))} frames. A second strategy used the same ray controls and won level 2 in ${board.objective.filter(r=>r.result==='won').length} of ${board.objective.length} trials. <a href="/reports/farm.json">Happy Harvest</a> exercised four timing schedules over ${format(farm.rows.reduce((n,r)=>n+r.frames,0))} frames, including inventory reload. The game continued after ${format(farm.errors)} null-reference exceptions in the house. These failures keep the benchmark case open. A separate terrain edit restored four paths across ${format(farm.terrain.collidingCells)} colliding cells. Neither game has a physical playthrough here.</p>
         <p>Follow <a href="/projects/">the project guide</a> for exact settings or try the <a href="/rigs/">XRI interaction checks</a>. Check cold starts separately, along with input bindings, effects, materials, lighting, audio and device performance.</p>
         <h2>Rendering and motion checks</h2><p>Open a report to inspect a single behavior.</p>`+
         inlineList([['native-physics','Native 3D comparison'],['rigid','Rigidbodies'],['hinges','3D joints'],['volume','Randomized casts'],['depth','Randomized contacts'],['port-trace','Port Shift input'],['rally-trace','Dusk Rally input'],['rally-motion','Brake timings'],['road','Wheels and seams'],['impact','Contact impulses'],['planes','Depth planes'],['substep','Manual steps'],['physics','Portable physics comparison'],['surfaces','3D mesh contacts'],['sweeps','Rigidbody sweeps'],['slides','Planar motion'],['joints','2D joints'],['effectors','2D effectors'],['meshes','Editable meshes'],['tiling','Collider tiling'],['immediate','OnGUI and poke'],['inputs','Action values and phases'],['rays','XRI curves'],['follow','Menus and stabilization'],['manipulation','Grab manipulation'],['terrain','1,120 terrain queries'],['stencil','70 stencil samples'],['layout','uGUI layout'],['morphs','Blend shapes'],
@@ -329,7 +334,7 @@ export function validation(){
             ['constraints','Transform constraints'],['highlights','Hand shading'],['panels','World-space controls'],['graphics','Renderer fades'],['canvas-space','Off-board drag'],['hand-frames','Hand frame timings']].map(([name,title])=>['/reports/'+name+'.json',title]))+
         `<h2>Standalone scene analysis</h2><p>PolySpecs ${esc(audits.release)} inspected ${audits.rows.length} scenes in Unity ${esc(audits.unity)}. An error blocks export. Repeated diagnostics count separately, so one missing API can account for many errors. A zero still needs a playthrough. <a href="/reports/sample-audits.json">Inspect counts by diagnostic code</a>.</p>`+
         table(['Sample','Scene','Errors','Warnings'],audits.rows.map(r=>[esc(r.sample),esc(r.scene),format(r.errors),format(r.warnings)]))+
-        `<p>The 2D projects used URP ${esc(audits.urp)}. Their scenes, prefabs and scripts matched the downloaded packages. Unity upgraded some material and pipeline settings. The Gem Hunter Match test copy uses the correct Level1 reference in its build list. The 2D projects started from their original entry scenes with all enabled build scenes bundled.</p>
+        `<p>The 2D projects used URP ${esc(audits.urp)}. Their scenes, prefabs and scripts matched the downloaded packages. Unity upgraded some material and pipeline settings. The Gem Hunter Match test copy uses the correct Level1 reference in its build list. The 2D projects started from their original entry scenes with all enabled build scenes bundled. Use Init for Gem Hunter Match. Its three levels depend on game state provided at startup and fail standalone analysis in isolation. <a href="/projects/#gem-hunter-match">Check the scene order</a> before building.</p>
         <h2>PhysicsExamples2D</h2><p>This test covers 94 OldPhysics2D scenes with 48 Unity sample scripts. The local runner checked 120 frames per scene, then the Simulator checked 60 frames per scene across 12 signed batches. A separate comparison disabled scripts to isolate physics. Of 54 scenes with active dynamic bodies, ${data('mechanisms').reference.within1cmAnd1deg} kept every sampled pose within 1 cm and 1°. Five repeated Unity captures also test whether the baseline itself changes. <a href="/physics/">Compare the motion and the outliers</a> or <a href="/reports/mechanisms.json">read the report</a>.</p>`+
         inlineList(data('mechanisms').simulator.labels.map((label,i)=>['/reports/'+label+'.json','Batch '+(i+1)]))+
         `<h2>Upstream comparisons</h2><p>The survey covers ${survey.length} pinned repositories and ${format(scenes.length)} serialized scenes. These comparisons check selected components in isolation.</p>`+

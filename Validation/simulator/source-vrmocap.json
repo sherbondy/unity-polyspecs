@@ -1,0 +1,130 @@
+{
+  "label": "source-vrmocap",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcevrmocap",
+  "packageSha256": "ff08f522b30d488cda215611ab785f4235e1f84343c02388ffaddc163f9927b1",
+  "scriptSha256": "c70a6dbfd16152f3076d1c2d83dbc4ac3329a56ddf2e106c40407ea5953b1afc",
+  "packageBytes": 5600640,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 24821,
+  "textures": 3,
+  "nativeBytes": 2350960,
+  "objects": 146,
+  "scripts": 5,
+  "methods": 231,
+  "diagnostics": [
+    "PS118",
+    "PS105",
+    "PS231",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "VRIK Calibration (Mocap With Elbow Targets) ready | 146 objects | 4 meshes | 231 methods | NDK | PhysX 4.1.2",
+    "60 frames | 148 objects",
+    "Project 146 active, 5 scripts, 10 renderers, 0 duplicate paths, 2 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "VRIK Calibration (Mocap With Elbow Targets)",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "eeb288dfbd8ff1a00d8d2dcaa494fcf3eab153e8056fbf51b2af6105e80a2a12",
+        "unity": 146,
+        "lens": 146,
+        "compared": 146,
+        "withinTolerance": 146,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000016429218240120106,
+        "maxDegrees": 0.0026985109524545674,
+        "maxScale": 0.0000027547407170036654
+      },
+      {
+        "frame": 15,
+        "sha256": "7243f4f39573d1afffab2843081b4ecff7e40061a2dd622b870406a23307f74d",
+        "unity": 146,
+        "lens": 146,
+        "compared": 146,
+        "withinTolerance": 146,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00003341024106732707,
+        "maxDegrees": 0.0031884380003829016,
+        "maxScale": 0.000002875885506108956
+      },
+      {
+        "frame": 30,
+        "sha256": "87978a97a00acdd4ba366142eaa8e608ba9f8e385bf01f83b9ebac24f90262cf",
+        "unity": 146,
+        "lens": 146,
+        "compared": 146,
+        "withinTolerance": 146,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000010699192631567334,
+        "maxDegrees": 0.004794711919598534,
+        "maxScale": 0.0000021258061528357275
+      },
+      {
+        "frame": 45,
+        "sha256": "f7527f9d45fbe92c868afcd80f16f2f432a33f44a5553c9118fa6b1e21f9f9b6",
+        "unity": 146,
+        "lens": 146,
+        "compared": 146,
+        "withinTolerance": 146,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000023716731834507902,
+        "maxDegrees": 0.002979415594985326,
+        "maxScale": 0.0000024372396827055068
+      },
+      {
+        "frame": 60,
+        "sha256": "143679ddb9be7c65f17db397441d3bea8729378b5a4b74defb7c70e09de4fbba",
+        "unity": 146,
+        "lens": 146,
+        "compared": 146,
+        "withinTolerance": 146,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002707583742543981,
+        "maxDegrees": 0.007851096526542936,
+        "maxScale": 0.0000036645951626156325
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "f1e589e1c9722b3b582c048692a5690d07b9341e7fb3fd19082c242cd5fd8ea8",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 44.19624070207861,
+      "rendered": 60,
+      "active": 146,
+      "scripts": 6,
+      "renderers": 10,
+      "sha256": "6af3d09b8eb28a5d536e93b88bbdce1750af38cfcd47cf445000a1d8b4bb3d24"
+    },
+    "lens": {
+      "active": 146,
+      "scripts": 5,
+      "renderers": 10,
+      "duplicates": 0,
+      "presentation": 2,
+      "sha256": "143679ddb9be7c65f17db397441d3bea8729378b5a4b74defb7c70e09de4fbba"
+    },
+    "compared": 146,
+    "withinTolerance": 146,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.00002707583742543981,
+    "maxDegrees": 0.007851096526542936,
+    "maxScale": 0.0000036645951626156325,
+    "geometry": false,
+    "traceSha256": "551c2d467fbad0c6403c6291b350e6dda4b0a93bbb2f229d46671fa3450b86a6"
+  }
+}

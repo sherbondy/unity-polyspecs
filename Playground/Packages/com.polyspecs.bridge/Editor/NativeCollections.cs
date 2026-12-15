@@ -111,7 +111,8 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
-            if(owner==typeof(LineRenderer)&&(name=="SetPositions"||name=="GetPositions")&&element==typeof(Vector3)||
+            if(TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
+               owner==typeof(LineRenderer)&&(name=="SetPositions"||name=="GetPositions")&&element==typeof(Vector3)||
                owner==typeof(ParticleSystem)&&(name=="SetParticles"||name=="GetParticles")&&element==typeof(ParticleSystem.Particle)){
                 UsesBuffers=true;
                 return "R.get("+value+")";

@@ -1,0 +1,127 @@
+{
+  "label": "source-offset2",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceoffset2",
+  "packageSha256": "71931b78b7fd21259f91db73f48f7b3cfce85ed052736f8d22a1a5eaef38c843",
+  "scriptSha256": "498ae9709039e6bf205cdb5972a99f24d985b900bfed9560d9caec77622c2613",
+  "packageBytes": 2801684,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 9657,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 66,
+  "scripts": 4,
+  "methods": 174,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Offset Effector ready | 66 objects | 2 meshes | 174 methods | NDK",
+    "60 frames | 66 objects",
+    "Project 66 active, 4 scripts, 4 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Offset Effector",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "12685f1702a4f9d9cf78a56ffbf118ac66edb13fd48d5423d3c95f02b1243051",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000018450851394110176,
+        "maxDegrees": 0.002749683504817852,
+        "maxScale": 0.00000224607511537275
+      },
+      {
+        "frame": 15,
+        "sha256": "3a7557f67b81c913667dea8d5e54cc2121064d41500f2103e89a4c75774d2627",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000027210471027234373,
+        "maxDegrees": 0.0026872188819584823,
+        "maxScale": 0.0000021786292651292165
+      },
+      {
+        "frame": 30,
+        "sha256": "26cec9f6a2cbbb6dd1497bbb431f2a1b6fe1ef717378289183cb02e3e61fb77f",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000010290220172408798,
+        "maxDegrees": 0.0044815111385033395,
+        "maxScale": 0.00000381842073870825
+      },
+      {
+        "frame": 45,
+        "sha256": "3cfe6df3fd8c0682d0b0f0818bc5fa704cfa28288979d419667a58ec15bfe452",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00001660249337821608,
+        "maxDegrees": 0.003369054851463097,
+        "maxScale": 0.000001233110479448867
+      },
+      {
+        "frame": 60,
+        "sha256": "ab4059a7465e325ed67a208dddfe47372a7e0ce03992434d05529a235968d895",
+        "unity": 66,
+        "lens": 66,
+        "compared": 66,
+        "withinTolerance": 66,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000022992610325097155,
+        "maxDegrees": 0.00883839724087294,
+        "maxScale": 0.0000031108828427076075
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "f847d19b8ac5a236988411b90667155fcfa2b375a0252b9b4a6d893748d594ca",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 25.29624070207861,
+      "rendered": 60,
+      "active": 66,
+      "scripts": 5,
+      "renderers": 4,
+      "sha256": "dae2781685d30b4d6e144aa87a3d9a78583dc2312f220bf7f9f71f2f978ff73c"
+    },
+    "lens": {
+      "active": 66,
+      "scripts": 4,
+      "renderers": 4,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "ab4059a7465e325ed67a208dddfe47372a7e0ce03992434d05529a235968d895"
+    },
+    "compared": 66,
+    "withinTolerance": 66,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.000022992610325097155,
+    "maxDegrees": 0.00883839724087294,
+    "maxScale": 0.0000031108828427076075,
+    "geometry": false,
+    "traceSha256": "d81cb036ff6fad0b7190aa7a996475247a0675cd89a818d6f2674822499c60d6"
+  }
+}

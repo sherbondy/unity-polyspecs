@@ -72,11 +72,11 @@ function polyMeshSurfaces(M,S,linePair){
     const world=(s,p)=>add(s.w.p,rotate(s.w.q,mul(p,s.w.s)));
     function vertex(s,i){
         if(!s.positions)s.positions=new Map();
-        if(!s.positions.has(i))s.positions.set(i,world(s,s.model.points[i]));
+        if(!s.positions.has(i))s.positions.set(i,world(s,s.model.grid?s.model.point(i):s.model.points[i]));
         return s.positions.get(i);
     }
     function face(s,index){
-        const k=s.model.indices,i=index*4;
+        const k=s.model.grid?s.model.indicesFor(index):s.model.indices,i=s.model.grid?0:index*4;
         const a=vertex(s,k[i]),b=vertex(s,k[i+1]),c=vertex(s,k[i+2]);
         const n=cross(sub(b,a),sub(c,a)),d=len(n);
         return {a,b,c,normal:d>1e-16?scale(n,s.parity/d):v(),index};
@@ -128,7 +128,15 @@ function polyMeshSurfaces(M,S,linePair){
                 max=hit.distance;best=hit;first=n;
             }
         }
-        if(slab(cells[0],pos,dir,max)<Infinity)visit(0);
+        if(m.grid){
+            m.walk(cell=>slab(cell,pos,dir,max),()=>max+eps,index=>{
+                const [a,b,c]=m.indicesFor(index);
+                const hit=intersect(pos,dir,m.point(a),m.point(b),m.point(c),back,max);
+                if(!hit||hit.distance<=1e-9)return;
+                if(best&&hit.distance>=max-1e-10&&(hit.distance>max+1e-10||index>=first))return;
+                max=hit.distance;best=hit;first=index;
+            });
+        }else if(slab(cells[0],pos,dir,max)<Infinity)visit(0);
         if(!best)return null;
         const n=rotate(s.w.q,div(best.normal,s.w.s));
         best.normal=scale(n,1/len(n));
@@ -138,15 +146,16 @@ function polyMeshSurfaces(M,S,linePair){
             const p=add(pos,scale(dir,best.distance)),hi=m.extent;
             best.textureCoord=v2(p.x/hi.x,p.z/hi.z);
             best.textureCoord2=v2(best.textureCoord.x,best.textureCoord.y);
-            best.barycentricCoordinate=(k[first+3]&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
+            best.barycentricCoordinate=((m.grid?first:k[first+3])&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
             return best;
         }
-        function texture(uv){
+        function texture(uv,bary){
             if(!uv)return v2();
-            const get=i=>uv[k[first]*2+i]*b.x+uv[k[first+1]*2+i]*b.y+uv[k[first+2]*2+i]*b.z;
+            const get=i=>uv[k[first]*2+i]*bary.x+uv[k[first+1]*2+i]*bary.y+uv[k[first+2]*2+i]*bary.z;
             return v2(get(0),get(1));
         }
-        best.textureCoord=texture(m.uv);best.textureCoord2=texture(m.uv2||m.uv);
+        best.textureCoord=texture(m.uv,b);best.textureCoord2=texture(m.uv2||m.uv,b);
+        if(!m.convex)best.uvAt=(weights,second)=>texture(second?m.uv2||m.uv:m.uv,weights);
         // Unity preserves authored normals on a back-face hit. Its cooked
         // mirrored triangle reverses vertices 1 and 2 after UV lookup.
         if(m.convex)best.barycentricCoordinate=v(1);
@@ -201,21 +210,24 @@ function polyMeshSurfaces(M,S,linePair){
                 else{if(r<distance)visit(node.start);if(l<distance)visit(i+1)}
                 return;
             }
-            for(let n=node.start;n<node.start+node.n&&distance>0;n++){
-                const f=triangle||face(s,n);
-                consider(f,a,closestTriangle(a,f));
-                if(!segment)continue;
-                consider(f,b,closestTriangle(b,f));
-                const hit=intersect(a,sub(b,a),f.a,f.b,f.c,true,1);
-                if(hit){
-                    const p=at(a,sub(b,a),hit.distance);
-                    consider(f,p,p);break;
-                }
-                const line={a,b};
-                for(const pair of [{a:f.a,b:f.b},{a:f.b,b:f.c},{a:f.c,b:f.a}])consider(f,...linePair(line,pair));
-            }
+            for(let n=node.start;n<node.start+node.n&&distance>0;n++)check(n);
         }
-        visit(0);
+        function check(n){
+            if(distance<=0)return;
+            const f=triangle||face(s,n);
+            consider(f,a,closestTriangle(a,f));
+            if(!segment)return;
+            consider(f,b,closestTriangle(b,f));
+            const hit=intersect(a,sub(b,a),f.a,f.b,f.c,true,1);
+            if(hit){
+                const p=at(a,sub(b,a),hit.distance);
+                consider(f,p,p);return;
+            }
+            const line={a,b};
+            for(const pair of [{a:f.a,b:f.b},{a:f.b,b:f.c},{a:f.c,b:f.a}])consider(f,...linePair(line,pair));
+        }
+        if(s.model.grid&&!triangle)s.model.walk(cell=>distanceToCell(bounds,cell),()=>distance,check);
+        else visit(0);
         if(!result)return null;
         const {f,x,y}=result;
         result.distance=Math.sqrt(distance);
@@ -333,7 +345,10 @@ function polyMeshSurfaces(M,S,linePair){
             if(!c.n){scan(i+1);scan(c.start);return}
             for(let j=c.start;j<c.start+c.n;j++)visit(face(s,j));
         }
-        scan(0);
+        if(s.model.grid){
+            s.model.walk(c=>lo.x>c.hi.x||hi.x<c.lo.x||lo.y>c.hi.y||hi.y<c.lo.y||lo.z>c.hi.z||hi.z<c.lo.z?Infinity:0,
+                ()=>0,j=>visit(face(s,j)));
+        }else scan(0);
     }
     function contact(a,b,padding,oneSided=false){
         if(a.empty||b.empty)return null;
@@ -480,7 +495,7 @@ function polyMeshSurfaces(M,S,linePair){
         const surfaceIds=s.model.indices,contacts=[],owners=new Set(),poly=other.round?null:polyhedron(other);
         function remember(f,axis,depth,onPlane){
             const i=4*f.index;
-            const ids=[surfaceIds[i],surfaceIds[i+1],surfaceIds[i+2]];
+            const ids=s.model.grid?s.model.indicesFor(f.index):[surfaceIds[i],surfaceIds[i+1],surfaceIds[i+2]];
             const xyz=s.parity<0?[f.a,f.c,f.b]:[f.a,f.b,f.c];
             const point=closestTriangle(other.center,f);
             let feature=null;
@@ -494,13 +509,13 @@ function polyMeshSurfaces(M,S,linePair){
             }
             contacts.push({ids,axis,depth,feature,onPlane});
         }
-        function edge(a,b){return 131072+Math.min(a,b)*131072+Math.max(a,b)}
+        function edge(a,b){return 33554432+Math.min(a,b)*33554432+Math.max(a,b)}
         visitNear(mesh,other,eps,f=>{
             if(dot(f.normal,sub(other.center,f.a))< -eps)return;
             if(poly){
                 const body=triangleBody(f);
                 if(!separate(poly,body,0,other.center))return;
-                const active=s.model.active[f.index];
+                const active=s.model.grid?s.model.mask(f.index):s.model.active[f.index];
                 const mask=s.parity<0?((active&1)<<2)|(active&2)|(active>>2):active;
                 const hit=incident(other,f,mask);
                 const depth=clipDepth(other,f,hit.direction);

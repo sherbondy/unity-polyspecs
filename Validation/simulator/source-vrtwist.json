@@ -1,0 +1,128 @@
+{
+  "label": "source-vrtwist",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcevrtwist",
+  "packageSha256": "ae277bc538bca3c731c1ce7d9f6f743f869d02c3384c4b1fb5d2b3f00cdc4995",
+  "scriptSha256": "d6155288de5a7816181a55d422681725d76942b7bbb67276058d555a6dfd1a6a",
+  "packageBytes": 5283394,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 15930,
+  "textures": 3,
+  "nativeBytes": 2350960,
+  "objects": 78,
+  "scripts": 4,
+  "methods": 214,
+  "diagnostics": [
+    "PS137",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "VRIK (Twist Relaxers) ready | 78 objects | 3 meshes | 214 methods | NDK | PhysX 4.1.2",
+    "60 frames | 78 objects",
+    "Project 78 active, 4 scripts, 2 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "VRIK (Twist Relaxers)",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "c91a8f0268d821e5f05752f78cb6904906ace314ae4a1787c59f076a4e03f0cc",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000016522453291463754,
+        "maxDegrees": 0.0026985109524545674,
+        "maxScale": 0.0000027547407170036654
+      },
+      {
+        "frame": 15,
+        "sha256": "7fc413d20d2c34ad7a24cd9b814cb75729861d04e4161d46acda8f8afcbd8bb4",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002721979355096886,
+        "maxDegrees": 0.002691792196709279,
+        "maxScale": 0.0000020098346829518516
+      },
+      {
+        "frame": 30,
+        "sha256": "977e43904f03b76ea4e97d53b4082fc6fe32a88765e9280350da249fb8d348da",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000010431542567927837,
+        "maxDegrees": 0.004233599314273497,
+        "maxScale": 0.0000021391342216642334
+      },
+      {
+        "frame": 45,
+        "sha256": "f882312280f365f8abcdc005e586cdb585c895df3e55196e7861c8897da2e1e4",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000023588995884284918,
+        "maxDegrees": 0.0034747316159805842,
+        "maxScale": 0.0000016431866588700082
+      },
+      {
+        "frame": 60,
+        "sha256": "4ac57ef549e6a91859cd32fef2d76fc4495686688df3a56823b508d451989756",
+        "unity": 78,
+        "lens": 78,
+        "compared": 78,
+        "withinTolerance": 78,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000009614471239163922,
+        "maxDegrees": 0.003587302874347537,
+        "maxScale": 0.0000018078983888749005
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "23a070cc68db14830d923446e23cb33627dca7d1d2c4134690f98a00f2a7cf7c",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 43.14624070207861,
+      "rendered": 60,
+      "active": 78,
+      "scripts": 5,
+      "renderers": 2,
+      "sha256": "b8d864f1ba3ebbfd67511a541d4ce5ba53e9880572e676fedba302ec33339924"
+    },
+    "lens": {
+      "active": 78,
+      "scripts": 4,
+      "renderers": 2,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "4ac57ef549e6a91859cd32fef2d76fc4495686688df3a56823b508d451989756"
+    },
+    "compared": 78,
+    "withinTolerance": 78,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.000009614471239163922,
+    "maxDegrees": 0.003587302874347537,
+    "maxScale": 0.0000018078983888749005,
+    "geometry": false,
+    "traceSha256": "ac6c2b1ed7b1a1dfb50590113d83e0ed6f0a3a42d7e7ea61ead0dc40f9ff234b"
+  }
+}

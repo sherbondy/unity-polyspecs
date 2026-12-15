@@ -367,7 +367,14 @@ namespace PolySpecs.XR.Editor
             if(component is TrackedDeviceGraphicRaycaster caster)
             {
                 Xr(scene);node["trackedRaycaster"]=caster.enabled;
-                node["checkOcclusion"]=caster.checkFor3DOcclusion;
+                node["trackedSettings"]=new JObject{
+                    {"ignoreReversedGraphics",caster.ignoreReversedGraphics},
+                    {"checkFor2DOcclusion",caster.checkFor2DOcclusion},
+                    {"checkFor3DOcclusion",caster.checkFor3DOcclusion},
+                    {"blockingMask",caster.blockingMask.value},
+                    {"raycastTriggerInteraction",(int)caster.raycastTriggerInteraction}
+                };
+                if(caster.checkFor2DOcclusion)scene.data["queries2D"]=true;
                 return true;
             }
             if(component is XRUIInputModule module){

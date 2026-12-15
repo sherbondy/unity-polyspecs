@@ -1,0 +1,31 @@
+{
+  "label": "http-direct",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.httpdirect",
+  "packageSha256": "5b7594a5b9f4fb3aaa11bca9f2c60c060638e538b39a69d84ac7c43c311ffded",
+  "scriptSha256": "6e62db1d3bc9e5046e09fc423ca2495e4336450e500560aa1cd094e341c3e708",
+  "packageBytes": 629124,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 58,
+  "diagnostics": [
+    "PS319",
+    "PS153",
+    "PS320",
+    "PS322"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 58 methods | NDK",
+    "60 frames | 2 objects",
+    "HTTP direct | 21 transfers, 21 callbacks, 202 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
+  ]
+}

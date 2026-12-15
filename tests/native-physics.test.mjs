@@ -132,3 +132,37 @@ test('Parent and child rigidbodies consume a world-space step in hierarchy order
         }finally{s.physics.world3D.close()}
     }
 });
+
+test('Unity additive clock and interpolation agree at Update for Transform and Rigidbody separately',withDriver,()=>{
+    const rows=JSON.parse(readFileSync('Validation/physics-clock.json','utf8')).data;
+    assert.equal(rows.length,14);
+    const nodes=[0,1,2].map((interpolation,i)=>({
+        ...moving(i+1,{interpolation,initialAngular:[0,1,0],angularDrag:.05}),p:[0,0,i*2]
+    }));
+    const s=polyScene({v:1,dt:.02,world3D:{},nodes},[],{},openDriver());
+    try{
+        const c=s.time;
+        c.loadedAt=c.time=c.unscaledTime=rows[0].seconds-1/60;
+        c.fixedTime=c.fixedUnscaledTime=rows[0].fixedSeconds;
+        for(const r of rows){
+            s.tick(1/60);
+            assert(Math.abs(c.fixedTime-r.fixedSeconds)<1e-6);
+            assert.equal(r.values.length,12);
+            const actual=[];
+            for(let i=1;i<=3;i++){
+                for(const [name,axis] of [['position','x'],['rotation','y']]){
+                    for(const type of ['Rigidbody','Transform']){
+                        const comp=s.component(s.map[i],type);
+                        actual.push(s.call(type,'get_'+name,comp,[])[axis]);
+                    }
+                }
+            }
+            for(const [i,a] of actual.entries())
+                assert(Math.abs(a-r.values[i])<2e-6,`${r.frame}/${i}  ${a} vs ${r.values[i]}`);
+        }
+        const n=s.map[2];
+        s.call('Transform','set_localPosition',s.component(n,'Transform'),[polyMath().v(5,6,7)]);
+        assert.equal(s.world(n).p.y,6);
+        assert.equal(s.unityWorld(n).p.y,6);
+    }finally{s.physics.world3D.close()}
+});

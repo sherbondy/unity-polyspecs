@@ -1,0 +1,10 @@
+{
+    "name": "PolySpecs.Producers.Tests",
+    "references": [
+        "PolySpecs.Producers"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

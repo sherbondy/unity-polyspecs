@@ -5,6 +5,7 @@ import {readFileSync,mkdirSync,realpathSync,statSync} from 'node:fs';
 import {join,sep} from 'node:path';
 import {chromium} from 'playwright-core';
 import {bindings} from '../docs/reference.mjs';
+import {unpackRGB} from './rgb-rows.mjs';
 import {namespace,splitCall} from '../docs/symbols.mjs';
 
 const origin='https://polyspecs.test';
@@ -52,6 +53,42 @@ async function render(browser,width,height){
         if(screenshot)await (region??page).screenshot({path:'.work/qa/'+name+width+'.png'});
     };
     const one=selector=>page.locator(selector);
+    {
+        const catalog=JSON.parse(readFileSync('Validation/package-survey.json','utf8'));
+        await go('/packages/');
+        const panel=one('[data-trials]');
+        const visible=panel.locator('details:not([hidden])');
+        const search=panel.locator('input[name=q]');
+        const status=panel.locator('select[name=result]');
+        const library=panel.locator('select[name=library]');
+        assert.equal(await visible.count(),catalog.totals.total);
+        for(const state of ['blocked','matched','different']){
+            await status.selectOption(state);
+            const expected=catalog.rows.filter(r=>(r.blocked?'blocked':r.matched?'matched':'different')===state);
+            assert.equal(await visible.count(),expected.length);
+            if(expected.length){
+                await visible.first().locator('summary').click();
+                assert(await visible.first().locator('.trial-detail').isVisible());
+                await snap('trial-'+state,panel);
+            }
+        }
+        await status.selectOption('');
+        await library.selectOption('TextMesh Pro');
+        await search.fill('dropdown');
+        assert.equal(await visible.count(),1);
+        assert.equal(await visible.first().getAttribute('id'),'sample-tmp26');
+        assert.equal(new URL(page.url()).searchParams.get('library'),'TextMesh Pro');
+        await page.reload();
+        assert.equal(await visible.count(),1);
+        await search.fill('missing scene name');
+        assert(await panel.locator('[data-empty]').isVisible());
+        await panel.locator('[data-clear]').click();
+        assert.equal(await visible.count(),84);
+        assert.equal(new URL(page.url()).search,'');
+        await go('/packages/#sample-tmp20');
+        assert(await one('#sample-tmp20 .trial-detail').isVisible());
+        await snap('packages',panel);
+    }
     {
         const benchmark=JSON.parse(readFileSync('Validation/parity.json','utf8'));
         const versions=Object.keys(benchmark.releases);
@@ -378,6 +415,42 @@ async function render(browser,width,height){
     await go('/renderer-features/');
     {
         const lab=one('[data-color-grid]'),chips=lab.getByRole('radio');
+        const chart=lab.locator('canvas'),sample=lab.locator('[data-swatch]');
+        await lab.getByText('Strength 0.82',{exact:true}).waitFor();
+        await chart.scrollIntoViewIfNeeded();
+        await snap('color-image',lab);
+        const reference=JSON.parse(readFileSync('Validation/simulator/urp-palettecombined.json')).colors;
+        const raw=JSON.parse(readFileSync('Validation/simulator/urp-paletteinput.json')).colors;
+        const checkReadout=async(x,y)=>{
+            const expected=[raw.images.unity[1],reference.images.unity[1],reference.images.simulator[1]].map(body=>{
+                const rgb=unpackRGB(body),i=(x+y*96)*3;
+                return [...rgb.slice(i,i+3)].join(' ');
+            });
+            assert.deepEqual(await lab.locator('.color-comparison output').allTextContents(),expected);
+            const rendered=await chart.evaluate((el,[x,y])=>[...el.getContext('2d').getImageData(x,63-y,1,1).data].slice(0,3).join(' '),[x,y]);
+            assert.equal(rendered,expected[2]);
+            assert.ok((await sample.textContent()).includes('('+x+', '+y+')'));
+        };
+        await checkReadout(33,40);
+        await chart.press('ArrowLeft');
+        await checkReadout(32,40);
+        const rect=await chart.boundingBox();
+        await chart.click({position:{x:rect.width*.5/96,y:rect.height*63.5/64}});
+        await checkReadout(0,0);
+        await chart.press('ArrowDown');
+        await checkReadout(0,0);
+        await action(lab,'Edges');
+        assert.ok(await chart.isHidden());
+        assert.equal(await chips.count(),24);
+        await chips.nth(6).click();
+        const border=await chips.nth(6).evaluate(el=>el.style.backgroundColor);
+        await action(lab,'Centers');
+        assert.notEqual(await chips.nth(6).evaluate(el=>el.style.backgroundColor),border);
+        await action(lab,'Image');
+        await checkReadout(8,40);
+        await lab.locator('[data-grade]').selectOption('classiccombined');
+        assert.match(await lab.locator('[data-proof]').getAttribute('href'),/urp-classiccombined\.json/);
+        await action(lab,'Centers');
         await chips.first().waitFor();
         assert.equal(await chips.count(),24);
         await lab.scrollIntoViewIfNeeded();
@@ -390,6 +463,7 @@ async function render(browser,width,height){
         await lab.locator('[data-plane="2"]').click();
         assert.notEqual(await chips.nth(6).evaluate(el=>el.style.backgroundColor),original);
         await lab.locator('[data-grade]').selectOption('palettebypass');
+        assert(await lab.locator('[data-areas]').isHidden());
         assert.equal(await lab.locator('[data-setting]').textContent(),'Effect off');
         assert.equal(await chips.nth(6).evaluate(el=>el.style.backgroundColor),original);
         await lab.locator('[data-frame]').selectOption('2');

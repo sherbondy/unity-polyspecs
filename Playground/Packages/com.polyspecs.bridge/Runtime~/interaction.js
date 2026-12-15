@@ -45,6 +45,14 @@ function polyInteraction(M,S){
         const c=S.attach(n,raw.type);
         c.config=raw;c.$enabled=raw.enabled!==false;c.events=Object.create(null);return c;
     }
+    function tracked(n,enabled=true,settings={}){
+        if(n.raycaster&&!n.raycaster.$dead)return null;
+        const caster=n.raycaster=init(n,{type:base+'UI.TrackedDeviceGraphicRaycaster',enabled});
+        caster.$tracked=true;
+        Object.assign(caster,{ignoreReversedGraphics:false,checkFor2DOcclusion:false,checkFor3DOcclusion:false,
+            blockingMask:-1,raycastTriggerInteraction:1},settings);
+        return caster;
+    }
     function attach(n,raw){
         if(haptics)haptics.attach(n,raw,init);
         if(raw.manager)manager=n.manager=S.attach(n,base+'XRInteractionManager');
@@ -54,7 +62,7 @@ function polyInteraction(M,S){
             S.spatial.managers.add(n.handManager);
         }
         if(raw.pokeProvider)n.pokeProvider=init(n,raw.pokeProvider);
-        if(raw.trackedRaycaster!==undefined)n.raycaster=init(n,{type:base+'UI.TrackedDeviceGraphicRaycaster',enabled:raw.trackedRaycaster});
+        if(raw.trackedRaycaster!==undefined)tracked(n,raw.trackedRaycaster,raw.trackedSettings||{checkFor3DOcclusion:!!raw.checkOcclusion});
         if(raw.attachController)n.attachController=init(n,raw.attachController);
         if(raw.xrSpace)S.attach(n,'Unity.XR.CoreUtils.XROrigin');
         if(raw.skeleton){
@@ -1123,5 +1131,5 @@ function polyInteraction(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)];
         throw Error('Unsupported XRI operation '+type+'.'+name);
     }
-    return {dispatch:virtual,component,attach,hydrate,climbAssist,inputs,buttons,tick,fixed,late:()=>{S.rig?.follow?.late(pointers);process(2)},before:()=>process(3),handEvents,addHandComponent,syncHandMesh,deactivate,detach,dispose,call};
+    return {dispatch:virtual,component,attach,tracked,hydrate,climbAssist,inputs,buttons,tick,fixed,late:()=>{S.rig?.follow?.late(pointers);process(2)},before:()=>process(3),handEvents,addHandComponent,syncHandMesh,deactivate,detach,dispose,call};
 }

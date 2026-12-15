@@ -1,0 +1,47 @@
+{
+  "unity": "6000.2.6f2",
+  "signature": "188355ea51ae1a6d96f90d07cd1e1026cad7959e32f18b292a6048d0edd5228f",
+  "grid": 1089,
+  "random": {
+    "count": 5000,
+    "withinQuarterDegree": 4817,
+    "median": 0.002670919011189987,
+    "p95": 0.1033317171112742,
+    "max": 178.504013
+  },
+  "perpendicularUnitySweep": {
+    "count": 5000,
+    "withinQuarterDegree": 4864,
+    "median": 0.000060000000004833964,
+    "p95": 0.051856999999998266,
+    "max": 179.81109836087978
+  },
+  "perpendicularBelow179": {
+    "count": 4234,
+    "withinQuarterDegree": 4234,
+    "median": 0.00004880799999998353,
+    "p95": 0.0015590000000003101,
+    "max": 0.02969299999998043
+  },
+  "below179": {
+    "count": 4234,
+    "withinQuarterDegree": 4234,
+    "median": 0.0023720066038279697,
+    "p95": 0.011056233390704051,
+    "max": 0.12510993923956448
+  },
+  "below170": {
+    "count": 3146,
+    "withinQuarterDegree": 3146,
+    "median": 0.0023736359749477742,
+    "p95": 0.009843532575708025,
+    "max": 0.10628931740433195
+  },
+  "rearSector": {
+    "count": 1854,
+    "withinQuarterDegree": 1671,
+    "median": 0.0036016144675441453,
+    "p95": 2.8824326310858295,
+    "max": 178.504013
+  }
+}

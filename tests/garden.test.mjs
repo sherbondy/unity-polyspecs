@@ -76,7 +76,7 @@ test('Surface placement requires a current level hit and a V sign restores home'
     surface([0,0,0,1,0,0]);press(g.place);
     assert.equal(g.prompt.$node.label.text,'Choose a level surface');
     surface([.15,-.65,.35,0,1,0]);press(g.place);
-    assert.ok(g.grounded);assert.equal(g.stage.$node.p.x,.15);
+    assert.ok(g.grounded);assert.equal(g.stage.$node.p.x,Math.fround(.15));
     assert.ok(Math.abs(g.stage.$node.p.y+.085)<.001);
     sample(hand(2,1,.3,.2,false,{curl:24}),20);
     assert.equal(g.grounded,0);assert.equal(g.stage.$node.p.z,0);

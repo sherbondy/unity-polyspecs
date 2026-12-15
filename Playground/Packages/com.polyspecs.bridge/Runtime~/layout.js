@@ -48,14 +48,22 @@ function polyLayout(M,S){
     }
     // Changes flow down stretch anchors immediately. Child positions are
     // relative to the parent's lower-left plus the pivot-weighted anchor.
+    const changedRects=new Set();
+    function notifyRects(){
+        if(!changedRects.size)return;
+        const records=Array.from(changedRects);
+        changedRects.clear();
+        for(const node of records)if(!node.dead)S.canvasUpdates.dimensions(node);
+    }
     function sync(n,a,pos){
         const r=n.rect,u=n.ui,k=key[a],p=parent(n);
         if(pos===undefined)pos=anchored(n,k);
         const extent=span(n,a),length=u.size[k]+extent,lo=-u.pivot[k]*length;
-        if(p?.rect)u.offset[k]=p.rect[a]+size(p,a)*u.anchorMin[k]+u.pivot[k]*extent;
+        u.offset[k]=p?.rect?p.rect[a]+size(p,a)*u.anchorMin[k]+u.pivot[k]*extent:0;
         n.p[k]=u.offset[k]+pos;
         if(r[a]===lo&&r[a+2]===length)return;
         r[a]=lo;r[a+2]=length;
+        if(S.canvasUpdates&&(u.customGraphic||u.meshGraphic))changedRects.add(n);
         for(const child of S.childNodes(n))if(child.ui){
             sync(child,a);
             if(child.layout&&!refreshing)mark(child);
@@ -65,6 +73,7 @@ function polyLayout(M,S){
         if(!n.ui)return;
         for(let a=0;a<2;a++){
             const k=key[a],p=n.p[k];
+            if(keep)n.ui.size[k]=n.rect[a+2]-span(n,a);
             sync(n,a);
             if(keep)n.p[k]=p;
         }
@@ -218,9 +227,10 @@ function polyLayout(M,S){
         pending.delete(root);
     }
     function flush(){
-        if(!pending.size||refreshing)return;
+        if(refreshing)return;
         for(const root of pending)rebuild(root);
         pending.clear();
+        notifyRects();
     }
     function rect(n,name,args){
         const [a,b,c]=args,u=n.ui,r=n.rect;
@@ -230,7 +240,7 @@ function polyLayout(M,S){
             const world=name==='GetWorldCorners';
             for(let i=0;i<4;i++){
                 const p=v(r[0]+(i>=2?r[2]:0),r[1]+(i===1||i===2?r[3]:0),0);
-                a[i]=world?S.project(n,p):p;
+                a[i]=world?S.unityProject(n,p):p;
             }
             return;
         }
@@ -270,7 +280,11 @@ function polyLayout(M,S){
     }
     function call(type,name,x,args){
         const [a,b]=args,k=name.slice(4);
-        if(type==='RectTransform')return rect(x.$node,name,args);
+        if(type==='RectTransform'){
+            const result=rect(x.$node,name,args);
+            if(!refreshing)notifyRects();
+            return result;
+        }
         if(type==='RectOffset'){
             if(name==='.ctor')return offsets(...args);
             if(name==='get_horizontal')return x.left+x.right;

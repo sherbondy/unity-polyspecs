@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "d5c80d7a20000d51f556a61ea0831fc2d6a1d21c4300e0ae41439a43a3a1bf54",
-  "scriptSha256": "63ebad29a0d21ab223733a7eb6bd6226d0126c7455856863cbbfb83783046253",
-  "packageBytes": 416638,
+  "packageSha256": "f0f4ce557fa119fd82d87cba1e952fc0f9869e8c0f8381b30fad22ae9c7a8beb",
+  "scriptSha256": "f5f4040fbced63bb080a3279a2ef676cb0da0267faf8fc22fc13f41d9637c576",
+  "packageBytes": 466010,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 2,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "ready | 2 objects | 0 meshes | 5 methods | NDK",
     "SeededField guide | 64 poses and scales PASS",
     "60 frames | 66 objects"
   ]

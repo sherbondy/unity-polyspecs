@@ -50,7 +50,7 @@ function polyActionDevices(M,S,settings){
         if(!Array.isArray(names)||names.length>256)throw Error('Expected an array of key names');
         keys=new Set(names.map(k=>String(k).toLowerCase().replace(/^digit([0-9])$/,'$1')));
     }
-    let touches=null,gesture=Object.create(null),width=1280,height=width/(S.doc.aspect||1.5);
+    let touches=null,gesture=Object.create(null),width=S.doc.viewportWidth||1280,height=width/(S.doc.aspect||1.5);
     function setController(side,state){
         if(side!==1&&side!==2)throw Error('Use 1 (left) or 2 (right) for controller channels');
         if(!state){injected[side]=null;return}

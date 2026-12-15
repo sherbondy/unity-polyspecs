@@ -8,6 +8,13 @@ The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.
 
 The bridge writes `Licenses.txt` alongside the Lens and includes the notice text in generated scripts as `polyNotices`. Include the notices in the materials that accompany a distributed build.
 
+## Font rendering
+
+The optional native text module uses [FreeType](https://github.com/freetype/freetype/tree/0a0221a1347e2f1e07c395263540026e9a0aa7c7). The [FreeType Project License](Playground/Packages/com.polyspecs.bridge/Tools~/freetype-LICENSE.txt) accompanies both binaries. Builds using this module include the notice. Check the embedding and distribution terms for your font files separately.
+
+This software is based in part on the work of the FreeType Team.
+Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
+
 ## Runtime navigation
 
 The optional native navigation module builds against unmodified sources from [Recast Navigation v1.6.0](https://github.com/recastnavigation/recastnavigation/tree/6dc1667f580357e8a2154c28b7867bea7e8ad3a7). The [zlib license notice](Playground/Packages/com.polyspecs.bridge/Tools~/recast-LICENSE.txt) accompanies both binaries. Runtime bake builds include it in `Licenses.txt` and `polyNotices`. Projects that only use baked data omit the module.

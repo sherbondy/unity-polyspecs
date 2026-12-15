@@ -293,6 +293,21 @@ function polyCameras(M,S){
         }
         return views;
     }
+    // URP's Blue Noise SSAO takes two samples from the same random
+    // stream as gameplay on every camera render. Keep the offsets tied
+    // to the virtual camera, including explicit calls to Camera.Render.
+    function obscurance(n){
+        const ao=n.raw.obscurance;
+        if(!ao)return;
+        n.ao={...ao,x:ao.blue?S.call('Random','get_value',null,[]):0,
+            y:ao.blue?S.call('Random','get_value',null,[]):0};
+    }
+    function prepareViews(){
+        for(const n of enabled())if(n.universal?.renderType!==1){
+            obscurance(n);
+            for(const layer of overlays(n)||[])obscurance(layer.n);
+        }
+    }
     function init(n,l){
         if(n.raw?.universal)additional(n);
         n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
@@ -427,5 +442,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {call,init,enabled,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {call,init,enabled,obscurance,prepareViews,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

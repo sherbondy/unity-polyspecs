@@ -149,6 +149,8 @@ Button, Toggle, Label, Box, Toolbar, text entry, horizontal and vertical sliders
 3. Add a **Button**. Keep its target graphic raycastable. Disable **Raycast Target** on decorative graphics that overlap the control.
 4. Add `SpecsUIFeedback` to the target. Link the Selectable and the child graphics used for focus. Hover, contact, release and exit should change only the artwork.
 
+A dropdown can also create a Canvas at runtime. Keep its [Tracked Device Graphic Raycaster](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/tracked-device-graphic-raycaster.html) enabled on the open list. A cloned raycaster uses its new Canvas and keeps the blocking mask, trigger policy and occlusion options. Test the expanded list with a pointer on either side of a blocker. A disabled raycaster should stop contributing hits immediately.
+
 ## Drive stock XRI poke
 
 Create a separate `XRPokeInteractor` for each hand. Set **Handedness** to **Left** or **Right**. Select each object and run **Tools / PolySpecs / XR / Drive selected XR Poke Interactor**. Check **UI Interaction** on each interactor intended to press UI. A second interactor submitting the same hand can cause duplicate clicks.

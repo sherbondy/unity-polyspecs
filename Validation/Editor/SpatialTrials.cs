@@ -27,6 +27,11 @@ try
     if(nodes.Length!=64||ui.geometryList.Length!=3||ui.selectElement.optionList.Length!=3 ||
         nodes.Count(n=>n.GetComponent<ISpatialPointer>()!=null)!=8)
         throw new Exception("Unexpected spatial UI hierarchy");
+    var corners=nodes.Where(n=>n.name.StartsWith("anchor",StringComparison.Ordinal)).ToArray();
+    if(corners.Length!=8 || nodes.Any(n=>PrefabUtility.GetPrefabInstanceStatus(n)==PrefabInstanceStatus.MissingAsset) ||
+        corners.Any(n=>!n.TryGetComponent<MeshFilter>(out var filter)||!filter.sharedMesh||
+            filter.sharedMesh.vertexCount!=57||AssetDatabase.GetAssetPath(filter.sharedMesh)!="Assets/ControlsRoom/anchor.fbx"))
+        throw new Exception("Stage the pinned area model and its metadata before importing Spatial UI.");
     var missing=nodes.Sum(n=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(n));
     if(missing!=18)throw new Exception("Unexpected component count "+missing);
     foreach(var node in nodes)
@@ -81,7 +86,8 @@ try
         extension=Path.GetFullPath("Inputs/SpatialTrace.js")
     };
     var report=LensBuild.Build(dir,opts);
-    if(!report.accepted||!report.signatureVerified)return new {dir,report.Failed,issues=report.issues.Take(16).ToArray()};
+    if(!report.accepted||!report.signatureVerified||report.issues.Count>0||report.textures!=1)
+        return new {dir,report.Failed,report.textures,issues=report.issues.Take(16).ToArray()};
     File.WriteAllText("Builds/latest-spatial.txt",dir);
     return new {dir,report.accepted,report.packageBytes,report.methods,report.objects,report.issues,removed};
 }

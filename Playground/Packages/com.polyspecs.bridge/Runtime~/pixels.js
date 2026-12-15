@@ -50,9 +50,26 @@ function polyPixels(M,S){
             d[i+3]=t.format===3?255:Math.round(clamp(c.a*k,0,255));
         }
     }
+    function resize(t,args){
+        const [w,h,format=t.format??4]=args;
+        if(t.$dead||t.target||t.builtin||!(w>0&&h>0)||t.bytes&&!t.data)return 0;
+        const prior=t.bytes||0;
+        used-=prior;
+        let next;
+        try{next=make([w,h,format])}
+        catch(e){used+=prior;if(e.managed)return 0;throw e}
+        delete pool[next.id];
+        if(S.adapter.upload&&prior)S.adapter.upload(t,null);
+        const revision=(t.revision||0)+1;
+        const old={id:t.id,name:t.name,filter:t.filter,wrap:t.wrap};
+        Object.assign(t,next,old,{revision,sourceWidth:w,sourceHeight:h,snapshot:null,encoded:null});
+        pool[t.id]=t;
+        return 1;
+    }
     function call(name,t,args){
         if(name==='.ctor')return make(args);
         if(name==='get_format')return t.format??4;
+        if(name==='Reinitialize')return resize(t,args);
         if(!t.data)throw S.exception('Pixel access requires a readable runtime-created Texture2D');
         const [a,b,c,d,e,f]=args;
         if(name==='ReadPixels')return S.targets.read(t,a,b,c);

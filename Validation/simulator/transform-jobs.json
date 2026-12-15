@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.transformjobs",
-  "packageSha256": "07739bda8c091ccaa3f5ba31bc9bb3b4d26a85c81fef1d54d6515b18021ca342",
-  "scriptSha256": "ea5ffce0374bd0e3ef6acf8bb2fc34516c24e6a3839aee8070f51431170b1fa7",
-  "packageBytes": 391407,
+  "packageSha256": "5d599c11e5e24da0d82a721101cc66113c8b155ff8d41edfa333356520190aeb",
+  "scriptSha256": "2423ed3ca9a0814c1ab36a57c6fec984d96943ad555deab91df501d72072efc8",
+  "packageBytes": 436673,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 5,
   "scripts": 1,
-  "methods": 8,
+  "methods": 10,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 5 objects | 0 meshes | 8 methods | NDK",
+    "ready | 5 objects | 0 meshes | 10 methods | NDK",
     "Jobs | 245 Unity values, peak 0.0000014300000001910007, invalid transforms and dependencies PASS",
     "60 frames | 5 objects"
   ]

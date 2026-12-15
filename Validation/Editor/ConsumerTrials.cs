@@ -75,7 +75,14 @@ void Export(string label,string extension=null){
     }
     results.Add(new{label,result.packageBytes,result.methods});
 }
+// The embedded starter and published Arcade use the stock PC renderer.
+// Exercise the local tarballs in a second, stock Mobile configuration and
+// continue to treat every unexpected diagnostic as a release failure.
+var initialQuality=QualitySettings.GetQualityLevel();
+var mobile=Array.IndexOf(QualitySettings.names,"Mobile");
+if(mobile<0)throw new InvalidOperationException("Use a SampleLab with both URP quality profiles.");
 try{
+    QualitySettings.SetQualityLevel(mobile,true);
     var pulse=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
     SceneManager.SetActiveScene(pulse);
     try{
@@ -171,8 +178,9 @@ try{
         if(row.Key=="kit-rally")TrackCourse(path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);
-    return new{root,version=packages[0].version,results};
+    return new{root,version=packages[0].version,profile=QualitySettings.names[QualitySettings.GetQualityLevel()],results};
 }finally{
+    QualitySettings.SetQualityLevel(initialQuality,true);
     if(!SceneManager.GetActiveScene().isDirty){
         EditorSceneManager.OpenScene(initial);
         var pinned=new HashSet<string>(EditorBuildSettings.scenes.Select(s=>s.path)){initial};

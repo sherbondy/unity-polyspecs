@@ -39,7 +39,7 @@ namespace PolySpecs.Editor
             {
                 if(op.EndsWith(".ref"))return NumberKind.Other;
                 if(op.Contains(".r"))return NumberKind.Float;
-                if(op.EndsWith(".i8")||op.EndsWith(".u8"))return NumberKind.I8;
+                if(op.EndsWith(".i8")||op.EndsWith(".u8")||op.EndsWith(".i8.un")||op.EndsWith(".u8.un"))return NumberKind.I8;
                 return NumberKind.I4;
             }
             if(op=="neg"||op=="not"||Binary.ContainsKey(op))return input;
@@ -127,6 +127,7 @@ namespace PolySpecs.Editor
         {
             string op=ins.code;
             if(ins.input==NumberKind.I4){
+                if(op.Contains(".ovf"))return "R.checked32("+Format.Quote(op.Substring(0,3))+",x,y,"+(op.EndsWith(".un")?"true":"false")+")";
                 if(op=="mul")return "Math.imul(x,y)";
                 if(op=="add"||op=="sub")return "(x"+token+"y)|0";
                 if(op=="div"||op=="div.un"||op=="rem"||op=="rem.un")

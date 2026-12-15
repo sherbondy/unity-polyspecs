@@ -24,11 +24,18 @@ namespace PolySpecs.Editor
             using var serialized=owner&&field!=null?new SerializedObject(owner):null;
             var calls=serialized?.FindProperty(field)?.FindPropertyRelative("m_PersistentCalls.m_Calls");
             var eventType=signal.GetType();
-            while(eventType!=null&&(!eventType.IsGenericType||eventType.GetGenericTypeDefinition()!=typeof(UnityEvent<>)))eventType=eventType.BaseType;
-            Type eventArgument=eventType?.GetGenericArguments()[0];
+            while(eventType!=null){
+                if(eventType.IsGenericType){
+                    var definition=eventType.GetGenericTypeDefinition();
+                    if(definition==typeof(UnityEvent<>)||definition==typeof(UnityEvent<,>)||
+                       definition==typeof(UnityEvent<,,>)||definition==typeof(UnityEvent<,,,>))break;
+                }
+                eventType=eventType.BaseType;
+            }
+            var dynamicTypes=eventType?.GetGenericArguments()??Type.EmptyTypes;
             for(int i=0;i<signal.GetPersistentEventCount();i++)
             {
-                if(signal.GetPersistentListenerState(i)==UnityEventCallState.Off)continue;
+                var state=signal.GetPersistentListenerState(i);
                 var name=signal.GetPersistentMethodName(i);
                 var target=signal.GetPersistentTarget(i);
                 var call=calls!=null&&i<calls.arraySize?calls.GetArrayElementAtIndex(i):null;
@@ -36,10 +43,14 @@ namespace PolySpecs.Editor
                 // diagnostics for dangling object IDs, types or method names.
                 if(!target&&string.IsNullOrEmpty(name)&&
                     call?.FindPropertyRelative("m_Target")?.objectReferenceInstanceIDValue==0&&
-                    string.IsNullOrEmpty(call.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue))continue;
+                    string.IsNullOrEmpty(call.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue)){
+                    output.Add(new JObject{{"missing",true},{"name",name??""},{"state",(int)state}});
+                    continue;
+                }
                 var receiverName=call?.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue;
                 void Missing()
                 {
+                    output.Add(new JObject{{"missing",true},{"name",name??""},{"state",(int)state}});
                     var label=string.IsNullOrEmpty(receiverName)?"unknown":receiverName.Split(',')[0];
                     report.Warn("PS218",path,$"Missing UnityEvent receiver at listener {i+1} ({label}.{name}).");
                 }
@@ -51,9 +62,8 @@ namespace PolySpecs.Editor
                 if(type==null||string.IsNullOrEmpty(name)){Missing();continue;}
                 var mode=call?.FindPropertyRelative("m_Mode")?.intValue??-1;
                 var args=call?.FindPropertyRelative("m_Arguments");
-                Type argument=eventArgument;
+                Type argument=null;
                 JToken constant=null;
-                if(mode==1)argument=null;
                 if(mode==2){
                     var obj=args.FindPropertyRelative("m_ObjectArgument").objectReferenceValue;
                     argument=Type.GetType(args.FindPropertyRelative("m_ObjectArgumentAssemblyTypeName").stringValue,false)??typeof(UnityEngine.Object);
@@ -65,16 +75,18 @@ namespace PolySpecs.Editor
                 if(mode==6){argument=typeof(bool);constant=args.FindPropertyRelative("m_BoolArgument").boolValue?1:0;}
                 var flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|
                     (target?BindingFlags.Instance:BindingFlags.Default);
-                var action=argument==null?null:type.GetMethod(name,flags,null,new[]{argument},null);
-                if(action==null&&(mode<0||argument==null))action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
+                var signature=mode<=0?dynamicTypes:argument==null?Type.EmptyTypes:new[]{argument};
+                var action=type.GetMethod(name,flags,null,signature,null);
+                if(action==null&&mode<0)action=type.GetMethod(name,flags,null,Type.EmptyTypes,null);
                 // Unity skips serialized listeners whose method has since
                 // been removed. Keep signature mismatches as export errors.
                 if(action==null&&(!target||!type.GetMethods(flags).Any(method=>method.Name==name))){Missing();continue;}
                 if(action==null||action.ReturnType!=typeof(void))
                 {report.Error(eventCode,path,"Use a parameterless game method or a matching event argument for "+name+".");continue;}
-                var record=new JObject{{"target",action.IsStatic?null:Reference(target,path)},{"args",action.GetParameters().Length}};
+                var record=new JObject{{"target",action.IsStatic?null:Reference(target,path)},{"args",action.GetParameters().Length},
+                    {"name",name},{"state",(int)state}};
                 if(constant!=null)record["constant"]=constant;
-                if(action.IsStatic&&scripts.IsGameMethod(action))
+                if(scripts.IsGameMethod(action))
                     record["method"]=scripts.RegisterCallback(action);
                 else if(scripts.SupportsListener(action))
                     record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
@@ -111,15 +123,13 @@ namespace PolySpecs.Editor
                 report.Error("PS223",path,"Clear the starting value on a masked input field before export.");
             if(validation=="Regex"||validation=="CustomValidator")
                 report.Error("PS224",path,"Custom TMP input validation cannot run in the portable keyboard.");
-            if(line!="SingleLine")
-                report.Warn("PS224",path,"SPECS uses Return to submit the field. Multiline editing is unavailable.");
             if(validation=="Name"||validation=="EmailAddress")
                 report.Warn("PS224",path,"The standalone character filter approximates Unity's "+validation+" checks. Validate the submitted value in your game.");
             string layout=KeyboardLayout(secret,validation,keyboard);
             data["keyboard"]=true;
             control["edit"]=new JObject{
                 {"label",label?Id(label.transform):0},{"placeholder",placeholder?Id(placeholder.transform):0},
-                {"text",secret?"":value??""},{"limit",limit},{"readOnly",readOnly},{"validation",validation},
+                {"text",secret?"":value??""},{"limit",limit},{"readOnly",readOnly},{"validation",validation},{"line",line},
                 {"layout",layout},{"mask",secret?mask.ToString():""},{"selectAll",selectAll}};
             events["onValueChanged"]=Callbacks(path,changed,field,"m_OnValueChanged");
             events["onSubmit"]=Callbacks(path,submitted,field,"m_OnSubmit");
@@ -182,8 +192,20 @@ namespace PolySpecs.Editor
             }
         }
 
-        static bool CustomGeometry(Graphic graphic)
+        // A package can implement a complete control directly above
+        // Selectable. Keep its C# implementation, registered events and
+        // serialized fields, just as for a custom Graphic.
+        bool ManagedSelectable(Selectable value)
         {
+            if(!Standalone||!value||!scripts.Compiles(value.GetType()))return false;
+            var parent=value.GetType();
+            while(parent!=null&&scripts.Compiles(parent))parent=parent.BaseType;
+            return parent==typeof(Selectable);
+        }
+
+        bool CustomGeometry(Graphic graphic)
+        {
+            if(Standalone && scripts.Compiles(graphic.GetType()))return true;
             if(graphic is Image or RawImage or Text or TMP_Text)return false;
             var assembly=graphic.GetType().Assembly;
             return assembly!=typeof(Graphic).Assembly&&assembly!=typeof(TMP_Text).Assembly;
@@ -214,7 +236,8 @@ namespace PolySpecs.Editor
             if(Standalone&&go.TryGetComponent<UnityEngine.EventSystems.EventSystem>(out var system))
             {
                 data["ui"]=true;
-                node["events"]=new JObject{{"enabled",system.enabled},
+                var activeModule=system.GetComponents<BaseInputModule>().FirstOrDefault(m=>m&&m.enabled);
+                node["events"]=new JObject{{"enabled",system.enabled},{"module",activeModule?TypeKey(activeModule.GetType()):null},
                     {"first",system.firstSelectedGameObject?Id(system.firstSelectedGameObject.transform):0},
                     {"threshold",system.pixelDragThreshold},{"navigate",system.sendNavigationEvents}};
             }
@@ -226,6 +249,10 @@ namespace PolySpecs.Editor
             {
                 ui["canvas"]=true;ui["enabled"]=canvas.enabled;ui["screen"]=canvas.renderMode!=RenderMode.WorldSpace;
                 ui["sorting"]=canvas.sortingOrder;
+                if(canvas.sortingLayerID!=0){
+                    ui["layerID"]=canvas.sortingLayerID;
+                    ui["layerValue"]=SortingLayer.GetLayerValueFromID(canvas.sortingLayerID);
+                }
                 if(canvas.renderMode==RenderMode.ScreenSpaceCamera)ui["screenCamera"]=true;
                 if(canvas.worldCamera)ui["eventCamera"]=Key(canvas.worldCamera);
                 if(canvas.scaleFactor!=1)ui["scaleFactor"]=canvas.scaleFactor;
@@ -241,7 +268,13 @@ namespace PolySpecs.Editor
                 ui["group"]=new JObject{{"enabled",group.enabled},{"alpha",group.alpha},{"blocks",group.blocksRaycasts},
                     {"interact",group.interactable},{"ignore",group.ignoreParentGroups}};
             }
-            if(go.TryGetComponent<Graphic>(out var graphic)&&!(graphic is TextMeshPro))
+            if(go.TryGetComponent<Graphic>(out var graphic)&&Standalone&&CustomGeometry(graphic)&&
+                go.TryGetComponent<Renderer>(out _)&&!go.TryGetComponent<CanvasRenderer>(out _)){
+                ui["meshGraphic"]=true;
+                ui["ink"]=V(graphic.color);
+                data["graphicMeshes"]=data["layout"]=data["canvasApi"]=true;
+            }
+            else if(graphic&&(!(graphic is TextMeshPro)||CustomGeometry(graphic)))
             {
                 ui["ray"]=graphic.raycastTarget;
                 var hitPadding=graphic.raycastPadding;
@@ -323,7 +356,14 @@ namespace PolySpecs.Editor
                         {"links",new JArray(Key(nav.selectOnLeft),Key(nav.selectOnUp),Key(nav.selectOnRight),Key(nav.selectOnDown))}};
                 CaptureTransition(control,selectable);
                 var events=new JObject();
-                switch(selectable){
+                if(ManagedSelectable(selectable)){
+                    if(selectable is TMP_InputField secure&&secure.inputType==TMP_InputField.InputType.Password&&
+                        !string.IsNullOrEmpty(secure.text))
+                        report.Error("PS223",path,"Clear the starting value on a masked input field before export.");
+                    control["type"]=TypeKey(typeof(Selectable));
+                    control["derived"]=TypeKey(selectable.GetType());
+                }
+                else switch(selectable){
                     case Button button:
                         if(button.GetType()!=typeof(Button))control["derived"]=TypeKey(button.GetType());
                         events["onClick"]=Callbacks(path,button.onClick,button,"m_OnClick");
@@ -432,13 +472,13 @@ namespace PolySpecs.Editor
                     data["scroll"]=true;
                 }
             }
-            if(Standalone&&!(go.GetComponent<TextMeshPro>()))
+            if(Standalone&&(!(go.GetComponent<TextMeshPro>())||ui["meshGraphic"]!=null))
                 CaptureLayout(ui,rect,path);
             if(ui.HasValues||rect.GetComponentInParent<Canvas>(true))
             {
                 ui["anchor"]=V(rect.anchoredPosition);ui["size"]=V(rect.sizeDelta);ui["pivot"]=V(rect.pivot);
                 node["ui"]=ui;
-                if(!string.IsNullOrEmpty((string)node["kind"]))node["order"]=1000+((JArray)data["nodes"]).Count;
+                if(ui["meshGraphic"]==null&&!string.IsNullOrEmpty((string)node["kind"]))node["order"]=1000+((JArray)data["nodes"]).Count;
                 if(Standalone||live)data["ui"]=true;
             }
         }

@@ -1,0 +1,28 @@
+{
+  "label": "calendar",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.calendar",
+  "packageSha256": "c7dda549a845d3286a47c1406eb6c3e38a283d84aade36b150c6bb56c197a018",
+  "scriptSha256": "b088054e3a7603d50e790adb59b767777c5ee5607db4fb04b3a8a42593c5e752",
+  "packageBytes": 488155,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 2 methods | NDK",
+    "60 frames | 2 objects",
+    "Calendar contracts | 49 checks, ticks, calendars, timestamps, culture and offsets PASS"
+  ]
+}

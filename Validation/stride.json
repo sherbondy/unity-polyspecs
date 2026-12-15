@@ -2,17 +2,17 @@
   "unity": "6000.2.6f2",
   "referenceSha256": "ff2c8f9d57e04040cdfa5c0a5f0b0a2befa4cad1b43a48ae62322d3ba62fd1a0",
   "traceSha256": "204207d2449c91c4503879b9de5c611f657340213b40298c02ee00f84cd06996",
-  "sceneSha256": "5317ab499bec962b100554010aec7ccda0068db9d0af9001056797cb26cc69ba",
-  "methodsSha256": "7ef21b819752df0967c56325ed43e623bc32398f867337e15432d9477cded944",
+  "sceneSha256": "68d708f8dad7b324b0b9f5ee68dc83d50a90822fdb2ec18740600c75e6a4ee40",
+  "methodsSha256": "38c2678e9f05ee8a1bab92360f252609f63f3c91bdf8fcfd859d8f5d2145661d",
   "sample": {
-    "scriptSha256": "ae86a842b4ddf8b35ca443275bf1fe506f4e92f1f9ed33abcc2ce4a242d4c4f4",
-    "packageSha256": "79f193a377d9620850b1ecec400c70700639a15b240d981590371cc30d8d4e47"
+    "scriptSha256": "ffbd43fec086ca768fa9c2cff914afc3acf48464749accfa7ff658b4f113d3c8",
+    "packageSha256": "aa0cd10f08d055dbd0b69144ce5e5029bfd78b7869ccc9bac290c057b7c9b07a"
   },
   "simulator": {
-    "scriptSha256": "4202113eb4ff58f76be4f0dbd08af1856762182e88ece5e324f87ca5947e2d7e",
-    "packageSha256": "c4f31aecb5cd7348937cfae8effca465f007b29b54f9067e1445bd21430133f6",
-    "positions": 1980,
-    "errorMm": 0.115421
+    "scriptSha256": "25398c98f17dfec785adf2304c8b882b1eaf3599a489aa04afb66d8ee9758cbb",
+    "packageSha256": "369f2e0da8eeeacbdeb94bf9795eea2b4828a9e5ecafcb30e0e2e8317f13e8b7",
+    "positions": 1900,
+    "errorMm": 0.124809
   },
   "rate": 60,
   "bones": [
@@ -33,14 +33,14 @@
       "avatar": "Mint rig",
       "humanScale": 0.977311909198761,
       "frames": 121,
-      "travelMm": 384.669774,
+      "travelMm": 384.671509,
       "peak": {
-        "rootMm": 0.000908,
+        "rootMm": 0.001013,
         "rootDeg": 0.000008,
         "deltaMm": 0.000058,
         "deltaDeg": 0,
         "velocityMmPerS": 0.003445,
-        "jointMm": 0.00225,
+        "jointMm": 0.001073,
         "jointDeg": 0.002206
       },
       "unityPlantMm": [
@@ -50,10 +50,10 @@
         0.176353
       ],
       "bridgePlantMm": [
-        0.106266,
-        0.176275,
-        0.106285,
-        0.176319
+        0.106271,
+        0.176281,
+        0.106287,
+        0.176324
       ]
     },
     {
@@ -91,7 +91,7 @@
       ],
       "frames": 156,
       "positions": 988,
-      "errorMm": 0.004332
+      "errorMm": 0.004118
     },
     {
       "hz": [
@@ -99,7 +99,7 @@
       ],
       "frames": 290,
       "positions": 1980,
-      "errorMm": 0.004339
+      "errorMm": 0.004479
     },
     {
       "hz": [
@@ -107,7 +107,7 @@
       ],
       "frames": 559,
       "positions": 3968,
-      "errorMm": 0.004417
+      "errorMm": 0.004683
     },
     {
       "hz": [

@@ -35,7 +35,7 @@ def preview(label, *markers):
         trace = row.get('checkpoints', [])
         return (package(row) and row.get('runner') == 'Lens Studio Simulator' and
                 row.get('label') == label and row.get('mode') == 'Standalone' and
-                row.get('warningCount') == 0 and row.get('errors') == 0 and
+                row.get('warningCount') == 0 and row.get('errors') == 0 and row.get('status') != 'failed' and
                 re.fullmatch('[a-f0-9]{64}', row.get('packageSha256', '')) and
                 re.fullmatch('[a-f0-9]{64}', row.get('scriptSha256', '')) and
                 any('ready |' in line for line in trace) and
@@ -129,6 +129,116 @@ def humanoid(reports):
             and all(r['frames'] >= 140 and r['positions'] >= 800 and 0 <= r['errorMm'] < 1 for r in runs))
 
 
+POST_CASES = ('edge', 'curve', 'kernel', 'combined')
+POST_PATHS = ('palette', 'classic')
+
+
+def pixels(data):
+    if not isinstance(data, str) or len(data) > 50_000 or not re.fullmatch('[0-9a-f|]+', data):
+        raise ValueError('Invalid recording')
+    order, *rows = data.split('|')
+    if len(order) != 128 or not 1 <= len(rows) <= 64:
+        raise ValueError('Invalid row table')
+    indices = bytes.fromhex(order)
+    if set(indices) != set(range(len(rows))):
+        raise ValueError('Missing or unexpected scanline')
+    expanded = []
+    for encoded in rows:
+        if len(encoded) % 8 or not 8 <= len(encoded) <= 96 * 8:
+            raise ValueError('Invalid scanline')
+        line = bytearray()
+        runs = bytes.fromhex(encoded)
+        for i in range(0, len(runs), 4):
+            count = runs[i]
+            if not count or len(line) + 3 * count > 288:
+                raise ValueError('Invalid pixel count')
+            line.extend(runs[i+1:i+4] * count)
+        if len(line) != 288:
+            raise ValueError('Incomplete row')
+        expanded.append(line)
+    return b''.join(expanded[i] for i in indices)
+
+
+def verify_images(sample, points):
+    if sample['frames'] != [14, 48, 84] or sample['points'] != points:
+        return False
+    images = {}
+    for source in ('unity', 'simulator'):
+        images[source] = [pixels(frame) for frame in sample['images'][source]]
+        if len(images[source]) != 3 or len(sample[source]) != 3:
+            return False
+        for frame, reads in zip(images[source], sample[source]):
+            if any(type(x) is not int for x in reads):
+                return False
+            if reads != [frame[(96*y+x)*3+c] for x, y in points for c in range(3)]:
+                return False
+    actual = [max(abs(a-b) for a, b in zip(ref, seen))
+              for ref, seen in zip(images['unity'], images['simulator'])]
+    return (actual == sample['imagePeak'] and max(actual) <= 2
+            and all(type(d) is int for d in sample['imagePeak']))
+
+
+def post(reports):
+    # First 24 points sample flat regions. The rest include corners,
+    # one-pixel gutters and coordinates on the boundary of the target.
+    offsets = [(1, 8), (14, 8), (8, 1), (8, 14), (1, 1), (14, 14), (0, 8), (8, 15)]
+    points = []
+    for i in range(48):
+        x, y = (8, 8) if i < 24 else offsets[i % 8]
+        points.append([16 * (i % 6) + x, 16 * (i % 24 // 6) + y])
+
+    def peak(a, b):
+        return max(abs(x - y) for x, y in zip(a, b))
+
+    source = reports['simulator/urp-paletteinput']
+    if (source['packageId'] != 'dev.polyspecs.tests.paletteinput'
+            or not verify_images(source['colors'], points)
+            or len(set(source['colors']['images']['unity'])) != 1):
+        return False
+    packages, scripts = {source['packageSha256']}, {source['scriptSha256']}
+    versions, runs = {source['unity']}, {}
+    for path in POST_PATHS:
+        for effect in POST_CASES:
+            label = path + effect
+            run = reports['simulator/urp-' + label]
+            samples = run['colors']
+            if (run['packageId'] != 'dev.polyspecs.tests.' + label or samples['points'] != points
+                    or not verify_images(samples, points) or not run['unity']
+                    or 'PS193' not in run['diagnostics'] or 'PS194' in run['diagnostics']
+                    or run['packageSha256'] in packages or run['scriptSha256'] in scripts):
+                return False
+            packages.add(run['packageSha256'])
+            scripts.add(run['scriptSha256'])
+            versions.add(run['unity'])
+            for source in ('unity', 'simulator'):
+                rows = samples[source]
+                if (len(rows) != 3 or any(len(row) != 144 or
+                        not all(type(v) is int and 0 <= v <= 255 for v in row) for row in rows)):
+                    return False
+                if any(peak(rows[i], rows[j]) <= 5 for i, j in [(0, 1), (0, 2), (1, 2)]):
+                    return False
+            error = max(peak(a, b) for a, b in zip(samples['unity'], samples['simulator']))
+            if error > 2 or type(samples['peak']) is not int or samples['peak'] != error:
+                return False
+            runs[path, effect] = samples
+
+    for i in range(3):
+        for effect in POST_CASES:
+            if peak(*(runs[path, effect]['unity'][i] for path in POST_PATHS)) > 2:
+                return False
+        for path in POST_PATHS:
+            for source in ('unity', 'simulator'):
+                edge, curve, kernel, both = (runs[path, e][source][i] for e in POST_CASES)
+                if peak(edge[:72], curve[:72]) <= 30:
+                    return False
+                # Filtering should preserve flats and measurably alter the
+                # edges, with and without the nonlinear response.
+                for plain, spread in ((edge, kernel), (curve, both)):
+                    if peak(plain[:72], spread[:72]) > 2 or peak(plain[72:], spread[72:]) <= 24:
+                        return False
+    return len(versions) == 1
+
+
 def stride_play(report):
     passed = {x['name'] for x in report['checks'] if x['result'] == 'Passed'}
     return all('PolySpecs.Checks.StrideChecks.' + name in passed for name in ('LaunchWithHands', 'RetargetMotion'))
@@ -140,8 +250,17 @@ def asset_tests(data):
 
 
 def spatial_tests(data):
+    spatial = data['demos']['spatial']
+    # Preserve the originally measured interaction result for the signed
+    # first run. Current recordings also check the room's visual assets.
+    original = spatial['scriptSha256'] == '9fa6c2d50a812be15be0171c85611509d8b097f259f7512e49443edd2140a3a7'
+    if original:
+        if data['inputs'] != 62:
+            return False
+    elif data['inputs'] != 68 or spatial['corners'] != 8 or spatial['homeIcon'] != [66, 71]:
+        return False
     return ('PolySpecs.Measurements.SpatialRoomChecks.PlaceSelectDragHome' in data['play'] and
-            data['room'] == 'e4699563f3b39da61488295f482395e4e5329403' and data['inputs'] == 62 and
+            data['room'] == 'e4699563f3b39da61488295f482395e4e5329403' and
             data['scene'] == '0b9676585c495c5203bae44657dc172ab099d437809c6ea5f39cb3d6aff86364' and
             set(data['demos']['spatial']['classes']) == {
                 'Select', 'SelectOption', 'Slider', 'AddButton', 'UIManager',
@@ -175,7 +294,9 @@ def board(data):
 
 
 def harvest(data):
-    return (package(data) and len({r['hz'] for r in data['rows']}) >= 4 and
+    return (package(data) and data.get('errors', 0) == 0 and
+            all(r.get('errors', 0) == 0 and not r.get('exceptions') for r in data['rows']) and
+            len({r['hz'] for r in data['rows']}) >= 4 and
             all(any(m['event'] == 'Reload and inventory PASS' for m in r['milestones']) for r in data['rows']))
 
 
@@ -224,7 +345,12 @@ case('urp', 'Run URP passes in compatibility mode and Render Graph and check ani
      preview('urp-classic', 'callback and camera values', '15 color samples'),
      preview('urp-survey', 'callback and camera values', '15 color samples'),
      preview('urp-palettedial', '72 color samples'))
-case('post', 'Match nonlinear color and neighboring pixel effects against Unity across three frames.')
+case('post', 'Match nonlinear color and neighboring pixel effects against Unity across three frames.',
+     preview('urp-paletteinput', '144 color samples, camera and pass targets'),
+     preview('harbor', 'animated quadratic color and eight neighbor weights',
+             '60 frames on the viewfinder and game screen', 'three distinct captures and reset'),
+     *(preview('urp-' + path + effect, '144 color samples, camera and pass targets')
+       for path in POST_PATHS for effect in POST_CASES))
 
 area = 'Physics and worlds'
 GROUPS[area] = []
@@ -347,6 +473,8 @@ def evaluate(reports):
             continue
         try:
             if key in ('assets', 'spatial') and not workflow(reports, key):
+                continue
+            if key == 'post' and not post(reports):
                 continue
             if key == 'humanoid' and not humanoid(reports):
                 continue

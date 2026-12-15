@@ -34,7 +34,7 @@ function polyGraphicMeshes(M,S){
         }
         h.vertices.push(point);
     }
-    function fromMesh(m){
+    function fromMesh(m,slice=0){
         const h=make(),read=name=>S.meshes.call('Mesh',name,m,[]);
         const points=read('get_vertices'),normals=read('get_normals'),tangents=read('get_tangents'),colors=read('get_colors32');
         room(h,points.length);
@@ -47,7 +47,7 @@ function polyGraphicMeshes(M,S){
             for(let j=0;j<4;j++)vertex['uv'+j]=vec4(m[j?'uv'+(j+1):'uv'][i]);
             h.vertices.push(vertex);
         }
-        h.indices=S.meshes.call('Mesh','GetIndices',m,[0]);
+        h.indices=S.meshes.call('Mesh','GetIndices',m,[slice]);
         room(h,0);return h;
     }
     function fill(h,mesh){
@@ -116,17 +116,18 @@ function polyGraphicMeshes(M,S){
             append(h,[v(p+x*w,qy+y*t,0),tint,M.v2(x,y)]);
         h.indices.push(0,1,2,2,3,0);
     }
-    function pack(h){
+    function pack(h,extended=false){
         check(h);
         const vertices=[];
         for(const value of h.vertices){
             const {position:p,normal:n,uv0:uv,color:c}=value;
             vertices.push(p.x,p.y,-p.z,n.x,n.y,-n.z,uv.x,uv.y,c.r/255,c.g/255,c.b/255,c.a/255);
+            if(extended)vertices.push(uv.z||0,uv.w||0);
         }
         if(!vertices.every(Number.isFinite))fail('non-finite vertex');
-        return {stride:12,vertices,indices:h.indices.slice()};
+        return {stride:extended?14:12,vertices,indices:h.indices.slice()};
     }
-    function render(n){
+    function render(n,force=false){
         const u=n.ui,r=n.rect,script=n.components[n.kind];
         if(!script||script.$dead||!script.$enabled){n.visible=false;return}
         const resized=!u.lastRect||r.some((v,i)=>v!==u.lastRect[i]);
@@ -137,6 +138,13 @@ function polyGraphicMeshes(M,S){
             if(resized&&u.lastRect&&hooks?.$OnRectTransformDimensionsChange!=null)
                 S.run(hooks.$OnRectTransformDimensionsChange,[script]);
             u.lastRect=r.slice();u.dirty=false;
+            if(!force&&u.canvasGeometry)return;
+            if(!force&&(hooks?.$Rebuild!=null||hooks?.$UpdateGeometry!=null)){
+                // A managed override can intentionally submit nothing. Its
+                // material slot must never draw the exporter's unit quad.
+                if(!n.parts[0].picture)n.parts[0].picture=pack(helper);
+                return;
+            }
             if(hooks?.$OnPopulateMesh!=null)S.run(hooks.$OnPopulateMesh,[script,helper]);
             else populate(n,helper);
             n.parts[0].picture=pack(helper);
@@ -144,5 +152,5 @@ function polyGraphicMeshes(M,S){
             call('Dispose',helper,[]);u.building=false;
         }
     }
-    return {blank,simple,call,populate,render};
+    return {blank,simple,call,populate,render,pack,fromMesh};
 }

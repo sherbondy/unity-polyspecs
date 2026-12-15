@@ -1,0 +1,128 @@
+{
+  "label": "source-bakerfull",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcebakerfull",
+  "packageSha256": "a293b587ed3a3fe2993295467e00c3330159b0cf0f9a26bfa99914ceeb300858",
+  "scriptSha256": "e3c0545305bb6674969414b2db863515e610316c654d562b05f73acfc0c7e603",
+  "packageBytes": 1043757,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 8889,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 63,
+  "scripts": 4,
+  "methods": 185,
+  "diagnostics": [
+    "PS331",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Humanoid Baker (FBBIK) ready | 63 objects | 1 meshes | 185 methods | NDK",
+    "60 frames | 63 objects",
+    "Project 63 active, 4 scripts, 1 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Humanoid Baker (FBBIK)",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "190262284fe4c345309bd8f1d877a0562c3021b63d84ae6f00481f63314ecbc6",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000023472032387292885,
+        "maxDegrees": 0.0017926815184508538,
+        "maxScale": 0.000001885806562847659
+      },
+      {
+        "frame": 15,
+        "sha256": "6f057b6e46b3a005f9614609cea0d76148286a32f445de117157f06a50236312",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000020389863861708638,
+        "maxDegrees": 0.004372655220305902,
+        "maxScale": 0.0000020895657709787017
+      },
+      {
+        "frame": 30,
+        "sha256": "5e41a808d873c894bbca114aca7dd852b6c51e707e87044a0ec759b9cc3746b4",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000021622606691380803,
+        "maxDegrees": 0.00028975019770518704,
+        "maxScale": 0.00000307412075000468
+      },
+      {
+        "frame": 45,
+        "sha256": "97058a02b29ce5aa035b32f0e30f74b6de385fc8571cba04bd8b087845595f6c",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000309066966850037,
+        "maxDegrees": 0.004179765709811113,
+        "maxScale": 0.000002434322578509109
+      },
+      {
+        "frame": 60,
+        "sha256": "477ac3f39fae336f0f5e3bc1e88faf452fd286c37de3bc58dd987e7ad3544e88",
+        "unity": 63,
+        "lens": 63,
+        "compared": 63,
+        "withinTolerance": 63,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000027773781836645126,
+        "maxDegrees": 0.00037401912585316763,
+        "maxScale": 0.000002040534349515878
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "0935870af12d0d4a1a07c97a8624f76b3b9205cb377830ac792172dd11da07c7",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 46.29624070207861,
+      "rendered": 60,
+      "active": 63,
+      "scripts": 5,
+      "renderers": 1,
+      "sha256": "aa104a4f284daa24f08cd9ea5fa5d96536d4ffe060456c58d81fad04cac1cb17"
+    },
+    "lens": {
+      "active": 63,
+      "scripts": 4,
+      "renderers": 1,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "477ac3f39fae336f0f5e3bc1e88faf452fd286c37de3bc58dd987e7ad3544e88"
+    },
+    "compared": 63,
+    "withinTolerance": 63,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000027773781836645126,
+    "maxDegrees": 0.00037401912585316763,
+    "maxScale": 0.000002040534349515878,
+    "geometry": false,
+    "traceSha256": "1401fb4ed5105f80b305852f4f09180ee2f4bc3be372a5c1b7b8ce45fd35283e"
+  }
+}

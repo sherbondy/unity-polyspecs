@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.palettedial",
-  "packageSha256": "5cc7edacfbf3432df839d8834f47a5ee90f44f55b534a17b6ef92c43a9f9c444",
-  "scriptSha256": "0a2154269e0cc2b36a4be5f83888d3098dc15b282af5ff89ff7b84051acc911b",
-  "packageBytes": 480714,
+  "packageSha256": "bb3f5a6200c359029895bb82609beef78b8903159eae3b8881b41af6bb42bb2e",
+  "scriptSha256": "f9a2677461a40e71ba5099bf5d205b8a1a18d7274a1166a5216b544f7ec1a5a4",
+  "packageBytes": 487835,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -17,8 +17,7 @@
   "methods": 10,
   "diagnostics": [
     "PS003",
-    "PS193",
-    "PS178"
+    "PS193"
   ],
   "warningCount": 0,
   "errors": 0,

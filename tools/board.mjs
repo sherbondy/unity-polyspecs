@@ -6,7 +6,8 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {fromProject,polyMath,polyScreenMapping} from './runtime.mjs';
 const base=process.argv[2];
-if(!base)throw Error('Usage: node tools/board.mjs <private project> [--write]');
+if(!base||process.argv.includes('--verify')&&process.argv.includes('--write'))
+    throw Error('Usage: node tools/board.mjs <private project> [--verify | --write]');
 const read=name=>readFileSync(join(base,'Builds',name),'utf8').trim();
 const folder=read('latest-full.txt');
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
@@ -136,4 +137,9 @@ for(const hz of rates)for(const choice of [1,2,3,'target']){
 const summary={sample:'Gem Hunter Match',runner:'Generated Bridge.js, offline ray input and replay. Rows follow hints. Objective trials prefer legal matches near remaining level-two objectives.',rates,unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,
     audio:false,signatureVerified:report.signatureVerified,rows,objective};
+if(process.argv.includes('--verify')){
+    assert.deepEqual(summary,JSON.parse(readFileSync('Validation/board.json','utf8')),
+        'A fresh replay differs from the recorded signed game. Inspect individual runs before updating the receipts.');
+    console.log('All 20 replay records matched the signed game.');
+}
 if(process.argv.includes('--write'))writeFileSync('Validation/board.json',JSON.stringify(summary,null,2)+'\n');

@@ -437,6 +437,7 @@ function polyWorld2D(M,S,api){
             }
         }finally{world.ClearForces()}
         for(const [n,r] of bodies)read(r,planar(n));
+        api.remember(true);
         events(dt);joints.finish(dt);
         return kinematicShapes;
     }

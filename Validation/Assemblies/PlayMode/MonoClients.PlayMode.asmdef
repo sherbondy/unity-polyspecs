@@ -1,0 +1,12 @@
+{
+    "name": "MonoClients.PlayMode",
+    "references": [
+        "MonoClients.Game",
+        "MonoClients.Core",
+        "UnityEngine.UI"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

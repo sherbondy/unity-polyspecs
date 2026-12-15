@@ -34,7 +34,7 @@ function polyBuffers(M,S){
     }
     function count(x){
         if(Array.isArray(x))return x.length;
-        if(x?.$type===list)return check(x).data.length;
+        if(x?.$type===list||x?.deferred&&S.executingJob)return check(x).data.length;
         return x?.size||0;
     }
     function make(type,capacity,allocator,zero,stride){
@@ -224,6 +224,10 @@ function polyBuffers(M,S){
             case 'set_Value':return put(x,0,a);
             case 'GetSubArray':return view(array,x,a,b);
             case 'AsReadOnly':return view(type===reference?reference+'+ReadOnly':reader,x);
+            case 'AsDeferredJobArray':
+                // Defer the storage and length lookup until the job runs.
+                // A producer may reallocate the list before its dependency completes.
+                return {$type:array,$struct:true,$buffer:true,block:check(x),start:0,size:0,deferred:true};
             case 'AsArray':return view(array,x);
             case 'ToArray':{
                 if(type!==list)return toArray(x);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {play} from '../tools/runtime.mjs';
+import {play,polyScene} from '../tools/runtime.mjs';
 
 const path='../Validation/Fixtures/storage',save='/persistent/profiles/one.save';
 const json='PolySpecs.Checks.StorageProbe+Progress';
@@ -56,4 +56,22 @@ test('A JSON string cannot choose its own type, metadata, constructor or unknown
     assert.throws(()=>read('[]'),/Expected a JSON object/);
     assert.throws(()=>read('{"levels":1}'),/array/);
     assert.equal(read(''),null);
+});
+
+test('JsonUtility reads and edits a boxed save struct without losing nested records or changing the unboxed source',()=>{
+    const s=polyScene({v:1,nodes:[],valueContracts:true,storage:{
+        State:{value:true,fields:[['pilot','Pilot'],['level','Int32']]},
+        Pilot:{value:true,fields:[['position','Vector3'],['items','[Int32']]}
+    }},[]);
+    const input={$struct:true,$type:'State',pilot:{$struct:true,$type:'Pilot',
+        position:{x:10,y:-3,z:4},items:[6,2]},level:7};
+    const boxed=s.boxes.wrap('State',input);
+    const write=()=>JSON.parse(s.call('JsonUtility','ToJson',null,[boxed]));
+    assert.deepEqual(write(),{pilot:{position:{x:10,y:-3,z:4},items:[6,2]},level:7});
+    const identity=boxed.value;
+    s.call('JsonUtility','FromJsonOverwrite',null,['{"pilot":{"items":[3,8]},"level":9}',boxed]);
+    assert.equal(boxed.value,identity);
+    assert.deepEqual(write(),{pilot:{position:{x:10,y:-3,z:4},items:[3,8]},level:9});
+    assert.equal(input.level,7);
+    assert.deepEqual(input.pilot.items,[6,2]);
 });

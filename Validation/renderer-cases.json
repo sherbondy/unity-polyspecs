@@ -20,5 +20,14 @@
   "targetsweep": "BlitToRTHandleRendererFeature",
   "classicsweep": "BlitToRTHandleRendererFeature",
   "palettedial": "HarborGradeFeature",
-  "classicdial": "HarborGradeFeature"
+  "classicdial": "HarborGradeFeature",
+  "paletteinput": "CopyRenderFeature",
+  "paletteedge": "HarborGradeFeature",
+  "palettecurve": "HarborGradeFeature",
+  "palettekernel": "HarborGradeFeature",
+  "palettecombined": "HarborGradeFeature",
+  "classicedge": "HarborGradeFeature",
+  "classiccurve": "HarborGradeFeature",
+  "classickernel": "HarborGradeFeature",
+  "classiccombined": "HarborGradeFeature"
 }

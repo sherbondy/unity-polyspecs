@@ -34,7 +34,7 @@ function polyTextInput(S,usable){
         let value=String(raw??'').replace(/\0/g,'');
         // TMP's programmatic setter bypasses the interactive validators.
         if(!typed&&c.$type==='TMPro.TMP_InputField')return value;
-        value=value.replace(/[\r\n\t]/g,'');
+        value=e.line==='MultiLineNewline'||e.line==='MultiLineSubmit'?value.replace(/\r\n?/g,'\n'):value.replace(/[\r\n\t]/g,'');
         if(!typed&&e.limit>0)value=value.slice(0,boundary(value,e.limit));
         if(e.validation==='Integer'||e.validation==='Decimal'||e.validation==='Digit'){
             let valid='',decimal=false;
@@ -115,7 +115,9 @@ function polyTextInput(S,usable){
             q.push({kind,value,start,end});
         };
         try{
-            entry.driver=S.adapter.keyboard({
+            const request=S.softInput?S.softInput.requestField:opts=>S.adapter.keyboard(opts);
+            entry.driver=request({
+                multiline:c.edit.line==='MultiLineNewline',
                 layout:c.edit.layout,text:c.value,secure:!!c.edit.mask,anchor:c.anchor,focus:c.focus,
                 change:(value,start,end)=>enqueue('change',String(value),start,end),
                 selection:(start,end)=>enqueue('range',null,start,end),
@@ -133,6 +135,11 @@ function polyTextInput(S,usable){
             if(c.edit.panel&&(msg.kind==='range'||msg.kind==='change'))S.toolkit.fields.typed(c,msg);
             else if(msg.kind==='change')set(c,msg.value,true,true,msg.start??msg.value.length,msg.end??msg.value.length);
             else if(msg.kind==='range'){c.anchor=boundary(c.value,msg.start);c.focus=boundary(c.value,msg.end)}
+            else if(msg.kind==='submit'&&c.edit.line==='MultiLineNewline'){
+                const i=Math.min(c.anchor,c.focus),j=Math.max(c.anchor,c.focus);
+                set(c,c.value.slice(0,i)+'\n'+c.value.slice(j),true,true,i+1,i+1);
+                push(c);
+            }
             else{
                 if(msg.kind==='error'&&S.adapter.log)S.adapter.log('Text input unavailable. Check the Input Framework (Text) permission.');
                 close(c,msg.kind==='submit',msg.kind!=='dismiss');

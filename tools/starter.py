@@ -23,7 +23,13 @@ RESTRICTED = (b"-----BEGIN PRIVATE KEY", b".trycloudflare.com", b"/Users/", b'"p
               b"POLYSPECS_LAN_KEY=", b"file:/", b"Bearer ", b"Authorization: Basic ")
 
 def allow(name, data):
-    if any(marker in data for marker in RESTRICTED):
+    # The URI parser recognizes the file scheme and constructs local game
+    # URLs. These two tokens contain no host or path. Continue to reject
+    # literal machine locations in this file as well as every other entry.
+    checked = data
+    if name == "Packages/com.polyspecs.bridge/Runtime~/webValues.js":
+        checked = checked.replace(b"if(/^file:/i.test(raw)){", b"").replace(b"'file://'", b"")
+    if any(marker in checked for marker in RESTRICTED) or b"file:/" in checked.lower():
         raise ValueError("Unexpected local data in " + name)
     if any(part.startswith(".") for part in PurePosixPath(name).parts) or name.startswith("/") or "\\" in name:
         raise ValueError("Unexpected name " + name)

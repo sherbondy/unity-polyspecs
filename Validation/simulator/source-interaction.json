@@ -1,0 +1,132 @@
+{
+  "label": "source-interaction",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceinteraction",
+  "packageSha256": "e6fa6c7cf7f6a48a0f349a6eb4f755cb88bacd47a3de9b60fd02a9c4e8ddc37e",
+  "scriptSha256": "fb34fbd12fcf91d5a90ea532a15e3eb4664183ff91c447c4f5c10be4ba1e0eae",
+  "packageBytes": 4181363,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 9751,
+  "textures": 1,
+  "nativeBytes": 2350960,
+  "objects": 218,
+  "scripts": 27,
+  "methods": 475,
+  "diagnostics": [
+    "PS114",
+    "PS135",
+    "PS135",
+    "PS231",
+    "PS103",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Interaction ready | 218 objects | 4 meshes | 475 methods | NDK | PhysX 4.1.2",
+    "60 frames | 226 objects",
+    "Project 218 active, 26 scripts, 11 renderers, 2 duplicate paths, 8 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Interaction",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "62a5f03b594a0e7579d4d0d882ff0799545cfd68fe14034676a95e283336db91",
+        "unity": 218,
+        "lens": 218,
+        "compared": 218,
+        "withinTolerance": 218,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000018450851394110176,
+        "maxDegrees": 0.002749683504817852,
+        "maxScale": 0.000003467843105265822
+      },
+      {
+        "frame": 15,
+        "sha256": "bd7d0c9845344d1b70e0e03a5ddbd9bc45d56082ebfe9b974330d438aaddc745",
+        "unity": 218,
+        "lens": 218,
+        "compared": 218,
+        "withinTolerance": 218,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002733698739519465,
+        "maxDegrees": 0.003327831817195901,
+        "maxScale": 0.000003467843105265822
+      },
+      {
+        "frame": 30,
+        "sha256": "fb3b5bc5e48c9826503aef6fc6432922682251ad3ef724a2811c05ab6042a5e1",
+        "unity": 218,
+        "lens": 218,
+        "compared": 218,
+        "withinTolerance": 218,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000011088607390246256,
+        "maxDegrees": 0.003665592214435909,
+        "maxScale": 0.000003467843105265822
+      },
+      {
+        "frame": 45,
+        "sha256": "96bc2f452b8d907604e0209f4ff6bbe07d00e72f7015da646d01aaf53ff02e78",
+        "unity": 218,
+        "lens": 218,
+        "compared": 218,
+        "withinTolerance": 218,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000016410697008276475,
+        "maxDegrees": 0.0033158919744552683,
+        "maxScale": 0.000003467843105265822
+      },
+      {
+        "frame": 60,
+        "sha256": "a233ec10f121d71d3dbf986394fc5fa85b15dae2f8da667f494efc687dd4dbc6",
+        "unity": 218,
+        "lens": 218,
+        "compared": 218,
+        "withinTolerance": 218,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000021934249190283426,
+        "maxDegrees": 0.00815298294933605,
+        "maxScale": 0.000004119194160263775
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "a63b55c0db677de5a1d356302a27114862c74a7120ba18e3a7838a1b25aa6c2e",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 21.09624070207861,
+      "rendered": 60,
+      "active": 218,
+      "scripts": 27,
+      "renderers": 11,
+      "sha256": "b4149829b7f6042a6d6c1e79b54cd52cfbf294a360fd9884d326022b02ef9897"
+    },
+    "lens": {
+      "active": 218,
+      "scripts": 26,
+      "renderers": 11,
+      "duplicates": 2,
+      "presentation": 8,
+      "sha256": "a233ec10f121d71d3dbf986394fc5fa85b15dae2f8da667f494efc687dd4dbc6"
+    },
+    "compared": 218,
+    "withinTolerance": 218,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.000021934249190283426,
+    "maxDegrees": 0.00815298294933605,
+    "maxScale": 0.000004119194160263775,
+    "geometry": false,
+    "traceSha256": "6f48b3611eae15b5280959257f395cb299c24f494b0edd3ea782e4e2995c5476"
+  }
+}

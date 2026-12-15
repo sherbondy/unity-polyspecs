@@ -15,6 +15,32 @@ namespace PolySpecs.Editor
     internal sealed partial class SceneCompiler
     {
         readonly Dictionary<object,int> rendererIds=new Dictionary<object,int>();
+        readonly Dictionary<object,JObject> occlusionProfiles=new Dictionary<object,JObject>();
+        bool CaptureOcclusion(ScriptableObject effect,object renderer,JObject node,string path)
+        {
+            var source=new UnityEditor.SerializedObject(effect).FindProperty("m_Settings");
+            if(source==null)return false;
+            float Scalar(string key,float fallback)=>source.FindPropertyRelative(key)?.floatValue??fallback;
+            string Selection(string key){
+                var field=source.FindPropertyRelative(key);
+                int index=field?.enumValueIndex??-1;
+                return index>=0&&index<field.enumNames.Length?field.enumNames[index]:"";
+            }
+            float intensity=Scalar("Intensity",0),radius=Scalar("Radius",0),falloff=Scalar("Falloff",100);
+            if(!(intensity>0&&radius>0&&falloff>0))return false;
+            bool blue=Selection("AOMethod")=="BlueNoise";
+            var samples=Selection("Samples");
+            int taps=samples=="High"?12:samples=="Low"?4:8;
+            var profile=new JObject{{"blue",blue},{"intensity",intensity},{"radius",radius},{"falloff",falloff},
+                {"direct",Scalar("DirectLightingStrength",.25f)},{"taps",taps},
+                {"after",source.FindPropertyRelative("AfterOpaque")?.boolValue??false}};
+            node["obscurance"]=profile;
+            occlusionProfiles.Add(renderer,profile);
+            data["aoSamples"]=Math.Max((int?)data["aoSamples"]??0,taps);
+            if(blue)data["sceneRandom"]=true;
+            data["linearPasses"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
+            return true;
+        }
         void CaptureRenderer(Camera camera,Behaviour extra,JObject node,string path)
         {
             var pipeline=GraphicsSettings.currentRenderPipeline;
@@ -24,6 +50,7 @@ namespace PolySpecs.Editor
             if(renderer==null)return;
             if(rendererIds.TryGetValue(renderer,out int id)){
                 if(id>=0)node["featureSet"]=id;
+                if(occlusionProfiles.TryGetValue(renderer,out var ao))node["obscurance"]=ao.DeepClone();
                 return;
             }
             // Read the live list that URP actually instantiated. This also
@@ -43,9 +70,12 @@ namespace PolySpecs.Editor
                 var status=type.FullName;
                 if(!enabled)status+=" (disabled)";
                 else if(assembly=="Unity.RenderPipelines.Universal.Runtime"||assembly=="Unity.RenderPipelines.Core.Runtime"){
-                    status+=" (pipeline effect omitted)";
-                    if(type.Name!="ScreenSpaceAmbientOcclusion")
+                    if(type.Name=="ScreenSpaceAmbientOcclusion"&&!occlusionProfiles.ContainsKey(renderer)&&
+                        CaptureOcclusion(feature,renderer,node,path))status+=" (depth approximation)";
+                    else{
+                        status+=" (pipeline effect omitted)";
                         report.Warn("PS191",path,"The Lens does not run the built-in URP feature "+type.Name+". Check the renderer report.");
+                    }
                 }else{
                     try{
                         JToken reference;

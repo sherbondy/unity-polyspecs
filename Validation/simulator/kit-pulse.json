@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "ed47033b5edbf0ecc92d232dc3e2964ea5a9efc14be7aa606450a2a9b9fc7b49",
-  "scriptSha256": "4b6dac5d41ab028e714251e32d39078991ee78b15ea6b7d42ca16be6a2695e39",
-  "packageBytes": 357549,
+  "packageSha256": "192252af0783053348354ddaa00e8353b3c92c791c100681a2e6df215138b7c2",
+  "scriptSha256": "b8881d16edd6fd5b26f6efb7ca25c2804f949a612d5807271962b0b976ce0497",
+  "packageBytes": 401164,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 2,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "ready | 2 objects | 0 meshes | 5 methods | NDK",
     "60 frames | 4 objects",
     "Guide code, two finished cubes, both scripts removed PASS"
   ]

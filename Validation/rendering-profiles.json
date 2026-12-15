@@ -1,0 +1,504 @@
+{
+  "unity": "6000.2.6f2",
+  "rows": [
+    {
+      "scene": "Beacon Atlas",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 30,
+      "objects": 170
+    },
+    {
+      "scene": "Breakwater",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 32,
+      "objects": 105
+    },
+    {
+      "scene": "Cloud Post",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 33,
+      "objects": 138
+    },
+    {
+      "scene": "Dusk Rally",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 35,
+      "objects": 121
+    },
+    {
+      "scene": "Ferry Desk",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [
+        "PS146"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 24,
+      "objects": 4
+    },
+    {
+      "scene": "Field Notes",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 36,
+      "objects": 125
+    },
+    {
+      "scene": "Glasswing",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 19,
+      "objects": 66
+    },
+    {
+      "scene": "Glowbrook",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 39,
+      "objects": 90
+    },
+    {
+      "scene": "Hand Lab",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 33,
+      "objects": 247
+    },
+    {
+      "scene": "Lantern Trail",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 32,
+      "objects": 408
+    },
+    {
+      "scene": "Orbit Foundry",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 26,
+      "objects": 174
+    },
+    {
+      "scene": "Pocket Rail",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 31,
+      "objects": 74
+    },
+    {
+      "scene": "Port Shift",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 32,
+      "objects": 105
+    },
+    {
+      "scene": "Prism Relay",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 7,
+      "objects": 113
+    },
+    {
+      "scene": "Signal Garden",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 41,
+      "objects": 241
+    },
+    {
+      "scene": "Sky Dial",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 43,
+      "objects": 4
+    },
+    {
+      "scene": "Stride Sync",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 23,
+      "objects": 112
+    },
+    {
+      "scene": "Tidepool",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 34,
+      "objects": 89
+    },
+    {
+      "scene": "Updraft",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 31,
+      "objects": 94
+    },
+    {
+      "scene": "Beacon Atlas",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 30,
+      "objects": 170
+    },
+    {
+      "scene": "Breakwater",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 32,
+      "objects": 105
+    },
+    {
+      "scene": "Cloud Post",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 33,
+      "objects": 138
+    },
+    {
+      "scene": "Dusk Rally",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 35,
+      "objects": 121
+    },
+    {
+      "scene": "Ferry Desk",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS146",
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 24,
+      "objects": 4
+    },
+    {
+      "scene": "Field Notes",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 36,
+      "objects": 125
+    },
+    {
+      "scene": "Glasswing",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 19,
+      "objects": 66
+    },
+    {
+      "scene": "Glowbrook",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 39,
+      "objects": 90
+    },
+    {
+      "scene": "Hand Lab",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 33,
+      "objects": 247
+    },
+    {
+      "scene": "Lantern Trail",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 32,
+      "objects": 408
+    },
+    {
+      "scene": "Orbit Foundry",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 26,
+      "objects": 174
+    },
+    {
+      "scene": "Pocket Rail",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 31,
+      "objects": 74
+    },
+    {
+      "scene": "Port Shift",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 32,
+      "objects": 105
+    },
+    {
+      "scene": "Prism Relay",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 7,
+      "objects": 113
+    },
+    {
+      "scene": "Signal Garden",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 41,
+      "objects": 241
+    },
+    {
+      "scene": "Sky Dial",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 43,
+      "objects": 4
+    },
+    {
+      "scene": "Stride Sync",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 23,
+      "objects": 112
+    },
+    {
+      "scene": "Tidepool",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 34,
+      "objects": 89
+    },
+    {
+      "scene": "Updraft",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 31,
+      "objects": 94
+    }
+  ]
+}

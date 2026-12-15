@@ -755,6 +755,11 @@
           "signature": "string addressableKeys"
         },
         {
+          "name": "allowInsecureWeb",
+          "kind": "Field",
+          "signature": "bool allowInsecureWeb"
+        },
+        {
           "name": "bluetoothGamepad",
           "kind": "Field",
           "signature": "bool bluetoothGamepad"
@@ -845,6 +850,11 @@
           "signature": "PhysicsBackend3D physics3D"
         },
         {
+          "name": "playerProfile",
+          "kind": "Field",
+          "signature": "PlayerProfile playerProfile"
+        },
+        {
           "name": "profileFrames",
           "kind": "Field",
           "signature": "bool profileFrames"
@@ -890,9 +900,19 @@
           "signature": "bool warningsAsErrors"
         },
         {
+          "name": "webAdapterOrigins",
+          "kind": "Field",
+          "signature": "string webAdapterOrigins"
+        },
+        {
           "name": "webOrigins",
           "kind": "Field",
           "signature": "string webOrigins"
+        },
+        {
+          "name": "webResponseBytes",
+          "kind": "Field",
+          "signature": "int webResponseBytes"
         }
       ]
     },
@@ -919,6 +939,11 @@
           "signature": "bool accepted"
         },
         {
+          "name": "apiReferences",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, string> apiReferences"
+        },
+        {
           "name": "assets",
           "kind": "Field",
           "signature": "readonly SortedDictionary<string, long> assets"
@@ -934,6 +959,11 @@
           "signature": "long budgetBytes"
         },
         {
+          "name": "callSites",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, string> callSites"
+        },
+        {
           "name": "debug",
           "kind": "Field",
           "signature": "bool debug"
@@ -942,6 +972,11 @@
           "name": "issues",
           "kind": "Field",
           "signature": "readonly List<Issue> issues"
+        },
+        {
+          "name": "managedMethods",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, int> managedMethods"
         },
         {
           "name": "meshes",
@@ -987,6 +1022,11 @@
           "name": "physX",
           "kind": "Field",
           "signature": "bool physX"
+        },
+        {
+          "name": "playerTarget",
+          "kind": "Field",
+          "signature": "string playerTarget"
         },
         {
           "name": "rendererFeatures",
@@ -1277,6 +1317,25 @@
           "name": "WiFi",
           "kind": "Property",
           "signature": "static bool WiFi { get; }"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "PlayerProfile",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Embedded",
+          "kind": "Value",
+          "signature": "Embedded = 1"
+        },
+        {
+          "name": "Mobile",
+          "kind": "Value",
+          "signature": "Mobile = 0"
         }
       ]
     },

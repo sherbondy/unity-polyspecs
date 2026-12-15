@@ -4,9 +4,11 @@ PolySpecs is an experimental local developer tool. Treat a Unity project, Editor
 
 ## Standalone web requests
 
-Network reads through [UnityWebRequest](https://polyspecs.dev/requests/) require an explicit list of HTTPS origins. All scripts in a build share that list. Treat URLs, paths, query strings and request headers as visible to the receiving service. Use public read-only data, keep credentials out of the package and avoid sending device or tracking data.
+Every script in a standalone Lens shares the [web origins](https://polyspecs.dev/requests/) set at build time. Enabling an origin lets the whole game read and write there. Use HTTPS. Keep secrets out of the Lens and personal data out of URLs and logs. Avoid transmitting hand poses or camera data. Leave Experimental HTTP off outside private local tests.
 
-The list controls PolySpecs web requests. Custom Lens scripts and third-party integrations can call platform APIs independently. Review them and the final Lens permissions before sharing the project.
+Direct Fetch can follow redirects inside the platform before PolySpecs sees the final URL. A final URL rejection cannot undo a forwarded request. For authenticated calls, use a service you control, keep the endpoint free of redirects and use the [same-origin route](https://polyspecs.dev/requests/#handle-additional-methods) on every hop. Treat the decoded headers, body and route as untrusted. Apply authentication, authorization, method and size limits inside the route handler. A 307 can replay the body. Keep sensitive uploads on one origin.
+
+The list covers translated web requests. Review direct platform calls in custom scripts, third-party dependencies and the final Lens permissions separately.
 
 ## Pairing data
 

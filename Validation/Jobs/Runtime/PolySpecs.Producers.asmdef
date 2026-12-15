@@ -1,0 +1,6 @@
+{
+    "name": "PolySpecs.Producers",
+    "references": [
+        "Unity.Collections"
+    ]
+}

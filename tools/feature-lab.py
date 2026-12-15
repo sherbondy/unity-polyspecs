@@ -8,7 +8,7 @@ def main():
     cases = json.loads((ROOT/"Validation/renderer-cases.json").read_text())
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("case", nargs="?", choices=sorted([*cases,"nonlinear"]))
+    parser.add_argument("case", nargs="?", choices=sorted([*cases,"cubic","hdr","distant","ramp","minimum"]))
     args = parser.parse_args()
     lab = ROOT/".work/SampleLab"
     if lab.resolve() != lab or not (lab/"ProjectSettings/ProjectVersion.txt").is_file():
@@ -30,7 +30,7 @@ def main():
         if sha256(data).hexdigest()!=digest:
             raise ValueError("Review the digest of "+source.name)
         contents[source.name]=data
-    own = ["SurveyFeature.cs","GradeDial.cs","HarborGrade.shader","HarborGradeFeature.cs","PolySpecs.PassLab.asmdef"]
+    own = ["SurveyFeature.cs","GradeDial.cs","HarborGrade.shader","RejectColor.shader","HarborGradeFeature.cs","PolySpecs.PassLab.asmdef"]
     for name in own:
         if name in contents:
             raise ValueError("Name collision")

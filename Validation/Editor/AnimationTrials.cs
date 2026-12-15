@@ -17,7 +17,7 @@ var original=SceneManager.GetActiveScene();
 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
 SceneManager.SetActiveScene(scene);
 string suffix=Guid.NewGuid().ToString("N");
-var folder=Path.GetFullPath("Builds/Animation-"+suffix);
+var folder=Path.GetFullPath("Builds/Tests/Animation-"+suffix);
 var temp="Assets/AnimationTrial-"+suffix;
 AssetDatabase.CreateFolder("Assets","AnimationTrial-"+suffix);
 var mat=new Material(Shader.Find("Universal Render Pipeline/Unlit")){color=new Color(1,.65f,.26f)};

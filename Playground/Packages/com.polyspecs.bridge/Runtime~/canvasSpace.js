@@ -13,6 +13,61 @@ function polyCanvasSpace(M,S){
         }
         return found;
     }
+    // A ScreenSpaceOverlay has a logical, pixel-sized world transform
+    // independent of its physical XR display. Only script-facing queries
+    // cross this boundary. Physics, ray hits and drawing use the panel.
+    if(S.doc.viewportWidth){
+        function rootOf(n){
+            for(let t=n;t;t=parent(t))if(t.raw.overlay&&t.ui?.screen&&t.components.Canvas?.$enabled)return t;
+            return null;
+        }
+        function grid(root){
+            const view=size(),r=root.rect;
+            const x=view.x/(r[2]||1),y=view.y/(r[3]||1),z=root.ui.scaleFactor||x;
+            return {p:v(-r[0]*x,-r[1]*y,0),q:M.q(),s:v(x,y,z)};
+        }
+        function pose(n){
+            const root=rootOf(n);
+            if(!root)return S.viewWorld(n);
+            const axes=grid(root);
+            if(n===root)return axes;
+            const w=S.world(n),panel=S.world(root);
+            return {p:toScreen(root,w.p),q:M.qnorm(M.product(M.inv(panel.q),w.q)),
+                s:M.mul(axes.s,M.div(w.s,panel.s))};
+        }
+        function project(n,p,inverse=false,vector=false){
+            const root=rootOf(n);
+            if(!root)return S.viewProject(n,p,inverse,vector);
+            const axes=grid(root);
+            if(inverse){
+                const local=M.div(vector?p:sub(p,axes.p),axes.s);
+                return S.project(n,S.project(root,local,false,vector),true,vector);
+            }
+            const local=S.project(root,S.project(n,p,false,vector),true,vector);
+            const value=M.mul(local,axes.s);
+            return vector?value:add(axes.p,value);
+        }
+        function local(n){
+            if(!n.raw.overlay||!rootOf(n))return S.viewLocal(n);
+            const a=grid(n),p=parent(n);
+            if(!p)return a;
+            const w=pose(p);
+            return {p:project(p,a.p,true),q:S.relativeRotation(w.s,M.inv(w.q)),s:M.div(a.s,w.s)};
+        }
+        function move(n,p){
+            const root=rootOf(n);
+            if(!root)return S.viewMove(n,p);
+            if(n!==root)n.p=project(parent(n),p,true);
+        }
+        function turn(n,q){
+            const root=rootOf(n);
+            if(!root)return S.viewTurn(n,q);
+            if(n===root)return;
+            const w=pose(parent(n));
+            n.q=M.qnorm(S.relativeRotation(w.s,M.product(M.inv(w.q),q)));
+        }
+        Object.assign(S,{unityWorld:pose,unityLocal:local,unityProject:project,unityMove:move,unityTurn:turn});
+    }
     function eventCamera(n){
         const root=nearest(n,true);
         if(root?.ui.screen&&(!root.ui.screenCamera||!root.ui.eventCamera))return null;
@@ -22,12 +77,19 @@ function polyCanvasSpace(M,S){
     function canvas(n,name,value){
         const root=nearest(n,true)||n,u=root.ui;
         const local=n.ui;
+        function resort(){
+            for(const c of n.casters||[])if(c.$type==='UI.GraphicRaycaster'){
+                c.layer=local.layerID||0;
+                c.priority=local.layerValue||0;
+            }
+            S.ui?.masks?.mark();
+        }
         switch(name){
             case 'get_rootCanvas':return root.components.Canvas;
             case 'get_isRootCanvas':return +(root===n);
             case 'get_renderMode':return u.screen?u.screenCamera?1:0:2;
             case 'get_worldCamera':return cam(S.map[local.eventCamera]);
-            case 'set_worldCamera':local.eventCamera=value?.$node?.id||0;return;
+            case 'set_worldCamera':local.eventCamera=value?.$node?.id||0;S.alignScreens();return;
             case 'get_targetDisplay':return u.targetDisplay||0;
             case 'get_pixelRect':{
                 const view=size();
@@ -37,10 +99,21 @@ function polyCanvasSpace(M,S){
             case 'get_scaleFactor':return u.scaleFactor??1;
             case 'get_referencePixelsPerUnit':return u.referencePixels??100;
             case 'get_planeDistance':return u.distance??100;
+            case 'set_planeDistance':u.distance=value;S.alignScreens();return;
             case 'get_pixelPerfect':return +(local.pixelOverride?!!local.pixelPerfect:!!u.pixelPerfect);
             case 'get_overridePixelPerfect':return +!!local.pixelOverride;
             case 'get_overrideSorting':return +!!local.overrideSorting;
             case 'get_sortingOrder':return local.sorting||0;
+            case 'set_sortingOrder':local.sorting=(value<<16)>>16;return resort();
+            case 'set_overrideSorting':local.overrideSorting=!!value;return resort();
+            case 'get_sortingLayerID':return local.layerID||0;
+            case 'get_sortingLayerName':return S.sorting?.lookup('IDToName',null,local.layerID||0)||'Default';
+            case 'set_sortingLayerName':case 'set_sortingLayerID':{
+                const id=name.endsWith('ID')?value:S.sorting.lookup('NameToID',null,value);
+                local.layerID=S.sorting?.lookup('IsValid',null,id)?id:0;
+                local.layerValue=S.sorting?.lookup('GetLayerValueFromID',null,local.layerID)||0;
+                return resort();
+            }
         }
         throw Error('Unsupported Canvas API '+name);
     }
@@ -64,7 +137,9 @@ function polyCanvasSpace(M,S){
     }
     function pointer(n,point,c){
         const root=c?null:nearest(n,true);
-        return root?.ui.screen?toScreen(root,point):screen(c,point);
+        if(!root?.ui.screen)return screen(c,point);
+        const p=toScreen(root,point);
+        return v2(p.x,p.y);
     }
     function intersect(n,p,c){
         const root=c?null:nearest(n,true);

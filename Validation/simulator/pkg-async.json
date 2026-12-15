@@ -1,0 +1,44 @@
+{
+  "label": "pkg-async",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgasync",
+  "packageSha256": "61a292968ea878a8d3acdbea3e55ea235848521e6a6b192c46d8f34b0042c81f",
+  "scriptSha256": "837ccca7b5b47442d571205e1c7df215d80ac790533cc8409c9959e8dce1f374",
+  "packageBytes": 684111,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 596,
+  "diagnostics": [
+    "PS320"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Async ready | 2 objects | 0 meshes | 596 methods | NDK",
+    "60 frames | 2 objects",
+    "Package AsyncTrial | 18 checks, 10 measurements sampled"
+  ],
+  "comparison": {
+    "clientSha256": "b3ab53cdb4fa8f7951cf84478e3c8f2e706dd05a8a20b73a2a414ee643bb8256",
+    "harnessSha256": "56fe4d1781d2e072c6d419b9bfca4c4f306a25a951cff87027e017457bc057d6",
+    "sceneSourceSha256": "b227be268703da251224bf6748edc8f61e45c4c89b9308f468ecef3fad6e8382",
+    "observerSha256": "ba258578570386825393b23bf595c1575651830b663f525636cea96ca723f5b7",
+    "owner": "UniTask",
+    "dependencyMethods": 579,
+    "checks": 18,
+    "count": 10,
+    "epoch": 0,
+    "playMode": "AADgQAAAgEAAAKBAAAAAQQAAgD8AALhBAAAAAAAASEMAAIA/AADKQw==",
+    "simulator": "AADgQAAAgEAAAKBAAAAAQQAAgD8AALhBAAAAAAAASEMAAIA/AADKQw==",
+    "metrics": {
+      "max": 0
+    }
+  }
+}

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "aba03b3e0df2eb107096e85011e737ef44f1358d99d6b078f8b56da72bdbb7b9",
-  "scriptSha256": "ec2453e6187892d1de67e64df01472cf9396ccc53fc606e0f32bed8acfe54228",
-  "packageBytes": 401421,
+  "packageSha256": "7f18affa64d736f4fc00d02aad774213084d57ca575fe8b08c3891cd270d8c27",
+  "scriptSha256": "a900dcf6317734e9aeb65636941f723ae9b0b01e4e040f5e472f6e243146346b",
+  "packageBytes": 448745,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,12 +14,12 @@
   "nativeBytes": 21792,
   "objects": 3,
   "scripts": 1,
-  "methods": 2,
+  "methods": 4,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 3 objects | 0 meshes | 2 methods | NDK",
+    "ready | 3 objects | 0 meshes | 4 methods | NDK",
     "Guide triangle uses three vertices and four outline points PASS",
     "60 frames | 3 objects"
   ]

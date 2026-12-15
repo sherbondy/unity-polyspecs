@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.orbit",
-  "packageSha256": "5f29f1843fd0cc855c419b078f3568475fff0918ada7f82add5bd0260ab0fec2",
-  "scriptSha256": "8e7a318bc1ca9b683d29d11f70e194bc38a5348f4bdba733dfeee17615e582b1",
-  "packageBytes": 585049,
+  "packageSha256": "061fb1286d7cb636999d7975d97a2e8df6baa67073d4289b09ea625849e109b9",
+  "scriptSha256": "283d8e417d5fd161f775ddc4e56643c997599768cd34e018c6509f6453d806ea",
+  "packageBytes": 713176,
   "signatureVerified": true,
   "meshCount": 27,
   "triangles": 5384,
@@ -15,7 +15,9 @@
   "objects": 174,
   "scripts": 5,
   "methods": 26,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [

@@ -6,7 +6,7 @@ function polyRectArrays(M,S){
     function note(items,zero,kind,shape=null){
         layout.set(items,{zero,kind,shape});
     }
-    function inherit(src,dst){if(layout.has(src))layout.set(dst,layout.get(src))}
+    function inherit(src,dst){if(layout.has(src))layout.set(dst,layout.get(src));S.boxes?.inherit(src,dst)}
     function allocate(shape,zero,kind){
         if(!Array.isArray(shape)||shape.length<2||shape.length>8)fail('Array rank out of range');
         let count=1;
@@ -71,8 +71,11 @@ function polyRectArrays(M,S){
                 if(name==='GetLowerBound')return 0;
                 return shape[a]-(name==='GetUpperBound'?1:0);
             }
-            case 'GetValue':return S.at(x,offset(x,Array.isArray(a)?a:args));
-            case 'SetValue':return S.put(x,offset(x,Array.isArray(b)?b:args.slice(1)),a);
+            case 'GetValue':{
+                const v=S.at(x,offset(x,Array.isArray(a)?a:args));
+                return S.boxes?S.boxes.load(x,v):v;
+            }
+            case 'SetValue':return S.put(x,offset(x,Array.isArray(b)?b:args.slice(1)),S.boxes?S.boxes.store(x,a,empty(x)):a);
             case 'Clone':{
                 const result=S.array(x.length,empty(x),layout.get(x)?.kind);
                 for(let i=0;i<x.length;i++){S.step();S.put(result,i,x[i])}
@@ -93,12 +96,26 @@ function polyRectArrays(M,S){
                 for(let j=0;j<count;j++){
                     S.step();
                     const i=a===dest&&to>from?count-j-1:j;
-                    S.put(dest,to+i,a[from+i]);
+                    const v=a[from+i];
+                    if(S.boxes&&a!==dest&&S.boxes.name(a)!==S.boxes.name(dest))
+                        S.put(dest,to+i,S.boxes.store(dest,S.boxes.load(a,v),empty(dest)));
+                    else S.put(dest,to+i,v);
                 }
                 return;
             }
         }
         fail('Unsupported Array method '+name);
     }
-    return {call,access,note,inherit,decode};
+    function resize(reference,length,zero,kind){
+        const original=S.get(reference);
+        if(original?.length===length)return;
+        const target=S.array(length,zero,kind);
+        if(original){
+            if(!Array.isArray(original)||dims(original).length!==1)fail('Resize requires a one-dimensional array');
+            for(let i=0;i<Math.min(length,original.length);i++)S.put(target,i,original[i]);
+        }
+        if(original)S.boxes?.inherit(original,target);
+        S.write(reference,target);
+    }
+    return {call,access,note,inherit,decode,resize};
 }

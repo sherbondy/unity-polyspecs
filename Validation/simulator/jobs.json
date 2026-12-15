@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.jobs",
-  "packageSha256": "9cabc0784a14649df32eaec4063331b83a18bf896d341aef6794a44c3b624ecc",
-  "scriptSha256": "8da3c0f001e9ac9f8bf14e340236b268d3cb70babf701c5edfcc210bed45b97a",
-  "packageBytes": 432634,
+  "packageSha256": "3172b56ac488fc0734f3c7810fa2920f88acdc23f1b7c4bfda6871ced8ac592e",
+  "scriptSha256": "5f6bae6fe28396653bc15ad79f524d47a2091b7522d3bf095f222c91c50e72b8",
+  "packageBytes": 534513,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,12 +14,14 @@
   "nativeBytes": 21792,
   "objects": 2,
   "scripts": 2,
-  "methods": 15,
-  "diagnostics": [],
+  "methods": 17,
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "ready | 2 objects | 0 meshes | 17 methods | NDK",
     "182 job observations (5 time-adjusted), dependency and particle batches PASS",
     "60 frames | 2 objects"
   ]

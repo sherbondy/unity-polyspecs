@@ -88,3 +88,32 @@ test('Rays hit the closest enabled surface and respect distance, 2D separation a
     assert.equal(s.physics.raycast(ray).distance,3.5);
     assert.equal(s.physics.raycast({origin:v(1,0,0),direction:ray.direction}),null);
 });
+
+test('Unity timed coroutine deadlines and resume order at rational capture rates and a scaled clock',()=>{
+    const fixture=JSON.parse(readFileSync('Validation/yield-clock.json'));
+    assert.deepEqual(fixture.cases.map(x=>x.hz),[60,30,90,24]);
+    for(const c of fixture.cases){
+        const order=[];
+        const resume=(r,[it])=>{
+            if(it.count>0)order.push(r.time.frameCount*100+it.id);
+            if(it.count===(it.wait.seconds>0&&it.wait.seconds<.11?64:3))return 0;
+            it.count++;
+            it['<>2__current']=it.wait;
+            return 1;
+        };
+        const s=polyScene({v:1,nodes:[{id:1,scripts:[{type:'Clock',fields:{}}]}],types:{Clock:{}}},[resume]);
+        s.call('Time','set_captureDeltaTime',null,[Math.fround(1/c.hz)]);
+        s.time.timeScale=c.scale;
+        const owner=s.map[1].scripts[0];
+        c.samples.forEach((row,id)=>s.coroutine(owner,{$next:0,count:0,id,wait:s.call('WaitForSeconds','.ctor',null,[row.seconds])}));
+        // The measuring coroutine cancels its owner on the next null
+        // yield, before the final frame's timed continuations.
+        for(let i=1;i<4*c.hz/c.scale;i++)s.tick(1/120);
+        for(const [id,row] of c.samples.entries()){
+            assert.deepEqual(order.filter(v=>v%100===id).map(k=>Math.floor(k/100)),row.resumed,c.hz+' Hz, '+row.seconds+' seconds');
+        }
+        const i=order.findIndex((x,i)=>c.order[i]!==x);
+        assert.equal(i,-1,c.hz+' Hz at '+i+', got '+order.slice(i,i+8)+' expected '+c.order.slice(i,i+8));
+        assert.equal(order.length,c.order.length);
+    }
+});

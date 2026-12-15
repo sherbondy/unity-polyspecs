@@ -1,7 +1,9 @@
 // Plain data here deliberately keeps the simulation executable without Lens globals.
 function polyMath() {
     const rad=Math.PI/180, deg=1/rad, axes=['x','y','z','w'];
-    const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(x,hi));
+    // Mathf compares against the lower bound first, even for dynamic
+    // intervals whose endpoints have crossed or include an unordered value.
+    const clamp=(x,lo=0,hi=1)=>x<lo?lo:x>hi?hi:x;
     const mix=(a,b,t)=>a+(b-a)*t;
     const repeat=(t,l)=>clamp(t-Math.floor(t/l)*l,0,l);
     const angle=(a,b)=>{const d=repeat(b-a,360);return d>180?d-360:d};
@@ -78,15 +80,29 @@ function polyMath() {
         if((Math.abs(r.w)>.5?r.w:major)<0)return q(-r.x,-r.y,-r.z,-r.w);
         return r;
     }
+    const f32=Math.fround,aligned=f32(.999999);
+    function nativeUnit(a){
+        const x=f32(a.x),y=f32(a.y),z=f32(a.z||0);
+        const r=f32(Math.sqrt(f32(f32(f32(x*x)+f32(y*y))+f32(z*z))));
+        return r>1e-12?v(f32(x/r),f32(y/r),f32(z/r)):v();
+    }
     function fromTo(from,to){
-        const start=unit(from),end=unit(to),d=dot(start,end);
-        if(d<-.999999){
-            const axis=Math.abs(start.x)>Math.abs(start.y)?v(0,1):v(1);
+        const start=nativeUnit(from),end=nativeUnit(to);
+        const d=f32(f32(f32(start.x*end.x)+f32(start.y*end.y))+f32(start.z*end.z));
+        // Unity returns identity once the normalized dot product is within
+        // one part per million of aligned. Tiny residual corrections bias
+        // iterative chains if they continue to rotate below that threshold.
+        if(d>aligned)return q();
+        if(d< -aligned){
+            const axis=Math.abs(start.x)>aligned?v(0,1):v(1);
             const p=unit(sub(axis,scale(start,dot(start,axis))));
             return canonicalRotation(q(p.x,p.y,p.z,0));
         }
-        const c=cross(start,end);
-        return canonicalRotation(qnorm(q(c.x,c.y,c.z,1+d)));
+        const twice=(x,y,z,w)=>f32(f32(x*y)-f32(z*w));
+        const c=v(twice(start.y,end.z,start.z,end.y),twice(start.z,end.x,start.x,end.z),
+            twice(start.x,end.y,start.y,end.x));
+        const w=d<-.99?dot(c,c)/(1-d):1+d;
+        return canonicalRotation(qnorm(q(c.x,c.y,c.z,w)));
     }
     function euler(a,y,z) {
         const p=typeof a==='number'?v(a,y,z):a;
@@ -118,20 +134,34 @@ function polyMath() {
     }
     const qBits=new Float32Array(1),qInt=new Int32Array(qBits.buffer);
     function floatHash(f){
+        if(Number.isNaN(f))return 0x7f800000;
         if(!f)return 0;
         qBits[0]=f;return qInt[0];
     }
-    function quat(name,x,args) {
+    // Managed operators take and return single-precision structs. Keep
+    // the renderer's intermediate calculations at their native precision.
+    function single(a){
+        return a.w!==undefined?q(f32(a.x),f32(a.y),f32(a.z),f32(a.w)):
+            a.z!==undefined?v(f32(a.x),f32(a.y),f32(a.z)):v2(f32(a.x),f32(a.y));
+    }
+    function scalarOrVector(a,name){
+        return typeof a==='object'?single(a):name==='GetHashCode'?a:f32(a);
+    }
+    function quat(name,x,args){
+        return scalarOrVector(rotationOp(name,x,args),name);
+    }
+    function rotationOp(name,x,args) {
         const [a,b,t]=args;
+        const cosine=()=>f32(f32(a.x)*f32(b.x)+f32(a.y)*f32(b.y)+f32(a.z)*f32(b.z)+f32(a.w)*f32(b.w));
         const dist=()=>{
-            const cos=Math.abs(dot(a,b)+a.w*b.w);
-            return cos>.999999?0:2*deg*Math.acos(clamp(cos));
+            const cos=Math.abs(cosine());
+            return cos>aligned?0:f32(2*deg*Math.acos(clamp(cos)));
         };
         switch(name) {
             case 'get_identity':return q();
             case 'get_eulerAngles':return angles(x);
             case 'get_normalized':return qnorm(x);
-            case 'Dot':return dot(a,b)+a.w*b.w;
+            case 'Dot':return cosine();
             case 'Set':return q(...args);
             case 'set_eulerAngles':return euler(a);
             case 'SetFromToRotation':return fromTo(a,b);
@@ -148,7 +178,7 @@ function polyMath() {
             }
             case 'LookRotation':return look(...args);
             case 'FromToRotation':return fromTo(a,b);
-            case 'AngleAxis':return axisAngle(Math.fround(Math.fround(rad)*Math.fround(a))*deg,b);
+            case 'AngleAxis':return len(b)>1e-12?axisAngle(Math.fround(Math.fround(rad)*Math.fround(a))*deg,b):q();
             case 'Inverse':return inv(a);
             case 'Normalize':return qnorm(a||x);
             case 'Lerp':case 'Slerp':return slerp(a,b,t,name==='Lerp');
@@ -158,27 +188,62 @@ function polyMath() {
                 return angle===0?copy(b):slerp(a,b,Math.min(1,t/angle),false,true);
             }
             case 'op_Multiply':return b.w===undefined?rotate(a,b):product(a,b);
-            case 'op_Equality':return +(dot(a,b)+a.w*b.w>0.999999);
-            case 'op_Inequality':return +(dot(a,b)+a.w*b.w<=0.999999);
+            case 'op_Equality':return +(cosine()>aligned);
+            case 'op_Inequality':return +(cosine()<=aligned);
             default:throw Error('Quaternion.'+name);
         }
     }
-    function vector(type,name,x,args) {
+    // Vector slerp interpolates length independently of direction. In the
+    // antipodal case Unity chooses the same stable perpendicular as
+    // OrthoNormalize. No quaternion hemisphere flip is involved.
+    function turnVector(a,b,step,distance){
+        const moving=distance!==undefined;
+        const l=len(a),r=len(b),ab=sub(b,a);
+        const near=()=>{
+            if(!moving)return add(a,scale(ab,step));
+            const d=len(ab);
+            return d<=Math.abs(distance)?copy(b):add(a,scale(ab,distance/d));
+        };
+        if(l<1e-5||r<1e-5)return near();
+        const start=scale(a,1/l),end=scale(b,1/r);
+        const c=clamp(dot(start,end),-1,1);
+        if(c>1-1e-6)return near();
+        const opposite=c< -1+1e-6;
+        const axis=opposite?unit(Math.abs(start.z)>.70710678?v(0,-start.z,start.y):v(-start.y,start.x,0)):
+            unit(cross(start,end));
+        const angle=opposite?Math.PI:Math.acos(c);
+        const theta=moving?(opposite?step:Math.min(step,angle)):angle*step;
+        const length=moving?(l<r?Math.min(l+distance,r):Math.max(l-distance,r)):mix(l,r,step);
+        return scale(add(scale(start,Math.cos(theta)),scale(cross(axis,start),Math.sin(theta))),length);
+    }
+    function vector(type,name,x,args){
+        return scalarOrVector(vectorOp(type,name,x,args),name);
+    }
+    function vectorOp(type,name,x,args) {
         const [a,b,t]=args;
         const cast=A=>type==='Vector2'?v2(A.x,A.y):v3(A);
         switch(name) {
+            case 'Magnitude':return len(a);
+            case 'Slerp':case 'SlerpUnclamped':return turnVector(a,b,name==='Slerp'?clamp(t):t);
+            case 'RotateTowards':return turnVector(a,b,t,args[3]);
             case 'get_magnitude':return len(x);
             case 'get_sqrMagnitude':return dot(x,x);
             case 'SqrMagnitude':return dot(a,a);
-            case 'get_normalized':return cast(unit(x));
-            case 'Normalize':return cast(unit(a||x));
+            case 'get_normalized':case 'Normalize':{
+                const input=single(a||x),magnitude=f32(len(input));
+                return cast(magnitude>1e-5?scale(input,1/magnitude):v());
+            }
+            case 'Equals':return +(a!=null&&a.w===undefined&&a.width===undefined&&a.x===x.x&&a.y===x.y&&a.z===x.z);
+            case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(type==='Vector3'?floatHash(x.z)>>2:0);
+            case 'get_positiveInfinity':return cast(v(Infinity,Infinity,Infinity));
+            case 'get_negativeInfinity':return cast(v(-Infinity,-Infinity,-Infinity));
             case 'get_zero':return cast(v());
             case 'get_one':return cast(v(1,1,1));
             case 'get_up':return cast(v(0,1));
             case 'get_down':return cast(v(0,-1));
             case 'get_right':return cast(v(1));
             case 'get_left':return cast(v(-1));
-            case 'get_forward':return v(0,0,1);
+            case 'get_fwd':case 'get_forward':return v(0,0,1);
             case 'get_back':return v(0,0,-1);
             case 'op_Addition':return cast(add(a,b));
             case 'op_Subtraction':return cast(sub(a,b));
@@ -201,7 +266,13 @@ function polyMath() {
                 const orientation=type==='Vector2'?a.x*b.y-a.y*b.x:dot(t,cross(a,b));
                 return vector(type,'Angle',null,[a,b])*(orientation<0?-1:1);
             }
-            case 'Angle':return len(a)*len(b)<1e-15?0:Math.acos(clamp(dot(unit(a),unit(b)),-1,1))*deg;
+            case 'AngleBetween':return Math.acos(clamp(dot(unit(a),unit(b)),-1,1));
+            case 'Exclude':return vector(type,'ProjectOnPlane',null,[b,a]);
+            case 'Angle':{
+                const exact=t=>v(f32(t.x),f32(t.y),f32(t.z||0)),x=exact(a),y=exact(b);
+                const d=f32(Math.sqrt(f32(dot(x,x))*f32(dot(y,y))));
+                return d<1e-15?0:f32(Math.acos(clamp(f32(f32(dot(x,y))/d),-1,1))*deg);
+            }
             case 'Project':return scale(b,dot(a,b)/Math.max(dot(b,b),1e-10));
             case 'ProjectOnPlane':return sub(a,scale(b,dot(a,b)/Math.max(dot(b,b),1e-10)));
             case 'Reflect':return cast(sub(a,scale(b,2*dot(a,b))));
@@ -288,5 +359,5 @@ function polyMath() {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {rad,deg,axes,round,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
+    return {rad,deg,axes,round,single,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
 }

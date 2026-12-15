@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {play,polyMath} from '../tools/runtime.mjs';
+import {play,polyMath,polyScene} from '../tools/runtime.mjs';
 
 const m=polyMath(),{v,v2,q}=m;
 const ref=JSON.parse(readFileSync('Validation/Fixtures/canvas-space/reference.json','utf8'));
@@ -106,4 +106,38 @@ test('Overlay API uses a virtual pixel grid, pixel snapping can be disabled and 
     assert.equal(util('ScreenPointToWorldPointInRectangle',t,far,null,s.ref(out,'w')),1);
     close(out.w,[10,30,0]);
     assert.equal(s.canvasSpace.eventCamera(n),null);
+});
+
+test('An overlay exposes Unity pixels to scripts while tracked hands intersect the physical XR panel',()=>{
+    const panel={id:1,name:'HUD',p:[1,2,3],q:m.ar(m.euler(v(12,30,5))),s:[.00125,.00125,.00125],
+        overlay:true,screenCanvas:[800,600],rect:[-400,-300,800,600],
+        ui:{canvas:true,enabled:true,screen:true,scaleFactor:.8,pivot:[.5,.5],size:[800,600]}};
+    const button={id:2,parent:1,name:'Button',p:[50,-25,0],rect:[-50,-20,100,40],
+        ui:{pivot:[.5,.5],size:[100,40],anchor:[50,-25],anchorMin:[.5,.5],anchorMax:[.5,.5]}};
+    const s=polyScene({v:1,aspect:4/3,viewportWidth:640,screenWidth:30,ui:true,canvasApi:true,layout:true,nodes:[panel,button]},[]);
+    const t=s.map[2].components.Transform,r=s.map[1].components.Transform;
+    const call=(name,...args)=>s.call('Transform',name,t,args);
+    assert.equal(s.call('Screen','get_width',null,[]),640);
+    assert.equal(s.call('Screen','get_height',null,[]),480);
+    close(s.call('Transform','get_position',r,[]),[320,240,0]);
+    close(call('get_position'),[360,220,0]);
+    close(call('get_rotation'),[0,0,0,1]);
+    close(call('get_lossyScale'),[.8,.8,.8]);
+    close(s.canvasSpace.pointer(s.map[2],s.world(s.map[2]).p,null),[360,220]);
+    close(call('TransformPoint',v(30,10,0)),[384,228,0]);
+    close(call('InverseTransformVector',v(8,40,0)),[10,50,0]);
+    call('set_position',v(400,256,0));
+    close(call('get_localPosition'),[100,20,0]);
+    const corners=new Array(4);
+    s.call('RectTransform','GetWorldCorners',t,[corners]);
+    close(corners[0],[360,240,0]);close(corners[2],[440,272,0]);
+    const rotation=m.axisAngle(90,v(0,0,1));
+    call('set_rotation',rotation);
+    close(call('TransformVector',v(1,0,0)),[0,.8,0]);
+    close(s.world(s.map[1]).p,[1,2,3]);
+    call('SetParent',null,1);
+    close(call('get_position'),[400,256,0]);
+    call('SetParent',r,1);
+    close(call('get_localPosition'),[100,20,0]);
+    close(s.world(s.map[1]).p,[1,2,3]);
 });

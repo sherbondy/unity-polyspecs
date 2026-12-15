@@ -66,8 +66,11 @@ test('Native contact drives a UI slider drag, click timing and animated focus, t
 });
 test('Unregistered and screen-space canvases never receive stock XRI poke input',()=>{
     const {g,poke,s}=lab(),panel=s.find('Instrument');
-    panel.raw.trackedRaycaster=false;poke(g.pad);
-    panel.raw.trackedRaycaster=true;panel.ui.screen=true;poke(g.pad);
+    const caster=s.component(panel,'XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster');
+    assert.ok(caster?.$enabled);
+    s.call('Behaviour','set_enabled',caster,[false]);poke(g.pad);
+    assert.equal(g.taps,0);
+    s.call('Behaviour','set_enabled',caster,[true]);panel.ui.screen=true;poke(g.pad);
     assert.equal(g.taps,0);assert.equal(g.entered,0);
     panel.ui.screen=false;poke(g.pad);assert.equal(g.taps,1);
 });

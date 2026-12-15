@@ -37,12 +37,16 @@ try
                         broken.Add(tr.name+"."+c.GetType().Name+"."+prop.propertyPath);
         }
         bool desk=scene.name=="Ferry Desk";
-        var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter",warningsAsErrors=!desk});
-        if(desk&&!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning PS146"}))
-            throw new System.Exception("Expected one UXML measurement warning. "+report.ToJson());
+        var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter"});
+        var expected=new List<string>();
+        if(desk)expected.Add("warning PS146");
+        if(report.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",System.StringComparison.Ordinal)))
+            expected.Add("warning PS329");
+        if(!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))
+            throw new System.Exception("Unexpected starter diagnostic. "+report.ToJson());
         if(report.Failed||scene.isDirty||missing!=0||broken.Count!=0)
             throw new System.Exception(report.scene+" "+missing+" missing scripts. "+string.Join(", ",broken.Take(15))+" "+string.Join(", ",report.issues.Select(i=>i.code)));
-        scenes.Add(new{report.scene,report.objects,report.methods,missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count,codes=report.issues.Select(i=>i.code).ToArray()});
+        scenes.Add(new{report.scene,report.objects,report.methods,profile=QualitySettings.names[QualitySettings.GetQualityLevel()],missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count,codes=report.issues.Select(i=>i.code).ToArray()});
     }
     return new {unity=Application.unityVersion,packages,scenes};
 }

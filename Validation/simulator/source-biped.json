@@ -1,0 +1,128 @@
+{
+  "label": "source-biped",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcebiped",
+  "packageSha256": "4b6ccd89eb31f6df71632064e5976e9b74187b944eadec7559b29251377225e7",
+  "scriptSha256": "4cc6f0a449492459cc978cdd1d1cd483e25615df392af91a5239d500ff550cc2",
+  "packageBytes": 3345343,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 9657,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 133,
+  "scripts": 3,
+  "methods": 219,
+  "diagnostics": [
+    "PS328",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Biped IK ready | 133 objects | 2 meshes | 219 methods | NDK",
+    "60 frames | 133 objects",
+    "Project 133 active, 3 scripts, 11 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Biped IK",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "bf01d60b14b75a5835f07e069fb0c1129149d6611b4c46ef3a62e73d966a60e0",
+        "unity": 133,
+        "lens": 133,
+        "compared": 133,
+        "withinTolerance": 133,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000018450851394110176,
+        "maxDegrees": 0.002749683504817852,
+        "maxScale": 0.0000027676073947534323
+      },
+      {
+        "frame": 15,
+        "sha256": "2153b2cd867afa0f5c6c32d63f7496f422a4afe28c0bbd415c7355121f95ce8e",
+        "unity": 133,
+        "lens": 133,
+        "compared": 133,
+        "withinTolerance": 133,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000026042493870034433,
+        "maxDegrees": 0.0031314373622139697,
+        "maxScale": 0.0000031942751424251228
+      },
+      {
+        "frame": 30,
+        "sha256": "4cc56f27db73d45296833666628b608f0ba893aee7bda635eb6f9721261ddbe8",
+        "unity": 133,
+        "lens": 133,
+        "compared": 133,
+        "withinTolerance": 133,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000010393688113950101,
+        "maxDegrees": 0.0037481332082396324,
+        "maxScale": 0.0000045456113731712385
+      },
+      {
+        "frame": 45,
+        "sha256": "97c61316fb2bc24fdce99f96e62ee4a180a7b031208a5c1faf0c3a9809e042b2",
+        "unity": 133,
+        "lens": 133,
+        "compared": 133,
+        "withinTolerance": 133,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00001665718099297537,
+        "maxDegrees": 0.0032867979003256475,
+        "maxScale": 0.000003183133583740875
+      },
+      {
+        "frame": 60,
+        "sha256": "64e43fe470e48a889c8a106eca00d9901a19851a76d75fafe18f15fc850b38c2",
+        "unity": 133,
+        "lens": 133,
+        "compared": 133,
+        "withinTolerance": 133,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002165134343368216,
+        "maxDegrees": 0.008039505492033515,
+        "maxScale": 0.0000039698662293783934
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "fcbeb87d053ed140e3b048d08886cb33e37c0fb1e2a50c97c417ab44e809bb2e",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 7.429574035411944,
+      "rendered": 60,
+      "active": 133,
+      "scripts": 4,
+      "renderers": 11,
+      "sha256": "1552d440655b226d8f33127e109ff2c3a0911fd48f8d97ac239b6b4906719017"
+    },
+    "lens": {
+      "active": 133,
+      "scripts": 3,
+      "renderers": 11,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "64e43fe470e48a889c8a106eca00d9901a19851a76d75fafe18f15fc850b38c2"
+    },
+    "compared": 133,
+    "withinTolerance": 133,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.00002165134343368216,
+    "maxDegrees": 0.008039505492033515,
+    "maxScale": 0.0000039698662293783934,
+    "geometry": false,
+    "traceSha256": "155913dcd957da71cfe6c9b6404d63aaa5935f2317498b3f26667114c475b028"
+  }
+}

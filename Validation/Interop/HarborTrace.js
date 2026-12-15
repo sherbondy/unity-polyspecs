@@ -11,12 +11,18 @@ polyExtension.beforeTick=(function(){
             const b=s.features.output(monitor,monitor.projection).grade;
             const fade=s.find('Harbor fade').scripts[0];
             const strength=s.call('Material','GetFloat',fade.grade,['_Strength']);
-            if(!a||!b||Math.abs(a[0]-(1-strength))>1e-4||Math.abs(a[1]-.81*strength)>1e-4||
+            const u=1-strength,v=.81*strength,bias=.06*strength;
+            const linear=.2+1.6*bias;
+            if(a?.length!==92||b?.length!==92||Math.abs(a[0]-u*linear)>1e-4||
+                Math.abs(a[1]-v*linear)>1e-4||Math.abs(a[4]-bias*(.2+.8*bias))>1e-4||
+                Math.abs(a[20]-.8*u*u)>1e-4||Math.abs(a[24]-1.6*u*v)>1e-4||
+                Math.abs(a[76]-.231)>1e-4||Math.abs(a[84]-.1452)>1e-4||
                 a.some((value,i)=>Math.abs(value-b[i])>1e-5))
                 throw Error('Harbor Grade camera transform at frame '+count);
             low=Math.min(low,strength);high=Math.max(high,strength);
             if(count===63){
                 if(high-low<.02)throw Error('Harbor Grade did not animate');
+                print('[PolySpecs] Harbor Grade | animated quadratic color and eight neighbor weights PASS');
                 print('[PolySpecs] Harbor Grade | 60 frames on the viewfinder and game screen PASS');
             }
         }

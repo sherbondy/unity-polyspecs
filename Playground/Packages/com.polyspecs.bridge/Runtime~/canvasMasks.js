@@ -54,7 +54,7 @@ function polyCanvasMasks(S){
             if(!n.ui.overrideSorting)for(let p=S.map[n.parent];p;p=S.map[p.parent])if(p.ui?.canvas){outer=true;break}
             if(!outer)roots.push(n);
         }
-        roots.sort((a,b)=>(a.ui.sorting||0)-(b.ui.sorting||0)||a.instance-b.instance);
+        roots.sort((a,b)=>(a.ui.layerValue||0)-(b.ui.layerValue||0)||(a.ui.sorting||0)-(b.ui.sorting||0)||a.instance-b.instance);
         order=1001000;
         for(const root of roots)visit(root,0,128,1<<count,root);
     }

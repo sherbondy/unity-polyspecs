@@ -18,8 +18,9 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
     cancel(2);
     if(tick>42){
         check(player.isPaused&&player.frameCount===294&&player.frame>=195&&player.frame<264,'pause after scrub '+player.frame);
-        const text=s.nodes.find(n=>live(n)&&n.label?.text.includes(' / 00:09'));
-        check(text&&/^00:0[678]/.test(text.label.text),'video clock');
+        const text=s.nodes.find(n=>live(n)&&n.visible&&n.ui?.renderMesh?.vertexCount&&
+            n.scripts.some(c=>/^00:0[678] \/ 00:09$/.test(c.m_text)));
+        check(text,'video clock');
         if(player.control)check(Math.abs(player.control.currentTime-player.time)<.18,'native time');
         pass('Original video controls, seek 70%, time label, hands demo');
     }

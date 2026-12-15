@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.visualizer",
-  "packageSha256": "c1d72e23ad1622728739168a2915fe07420fb0635f0329e067588784bfc427bd",
-  "scriptSha256": "99f42ff247172ed80d0bc1183e928dea3a8c0e253c423feb68cc1c5ddcd57e7a",
-  "packageBytes": 945478,
+  "packageSha256": "9b4750e5914eedaf06ebee0f0e335ed6c043454c5cb6497e7974672767f87aff",
+  "scriptSha256": "7631d828bfb3583d3da02257a397a800e2c8d6ce96116a5129813f025b0785af",
+  "packageBytes": 1020521,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 22692,
@@ -15,7 +15,9 @@
   "objects": 136,
   "scripts": 3,
   "methods": 33,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [

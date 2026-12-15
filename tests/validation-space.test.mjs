@@ -262,3 +262,22 @@ with TemporaryDirectory() as temp:
     rejected()
 `]);
 });
+
+test('starter checks accept the URI parser and still reject literal local paths and credentials',()=>{
+    execFileSync('python3',['-B','-c',`
+import runpy
+from pathlib import Path
+check=runpy.run_path('tools/starter.py')['allow']
+name='Packages/com.polyspecs.bridge/Runtime~/webValues.js'
+source=(Path('Playground')/name).read_bytes()
+check(name,source)
+for other in (name,'Packages/other.js','Assets/Example.asset'):
+    for payload in [b"'file:///tmp/test'",b"'file://other/path'",b'FiLe:/tmp/data',b'/Users/hidden',
+                    b'-----BEGIN PRIVATE KEY',b'"pairingKey":"pair"',b'Bearer abc',b'Authorization: Basic abc']:
+        try:
+            check(other,source+payload if other==name else payload)
+        except ValueError:
+            continue
+        raise AssertionError(other)
+`]);
+});

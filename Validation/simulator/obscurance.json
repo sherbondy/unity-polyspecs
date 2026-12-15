@@ -1,0 +1,28 @@
+{
+  "label": "obscurance",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.obscurance",
+  "packageSha256": "c7c49ac1f0567b1c2f41cf2b8eacffdfb581cd1aabee46c8334a145f553d0373",
+  "scriptSha256": "cd6b6bb65e30b0e13faf0efef6aefc9e793d564bd3a0003f0dbea089e450216c",
+  "packageBytes": 430087,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 5,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 0 methods | NDK",
+    "60 frames | 5 objects",
+    "Contact 3.45 0.00 3.47 0.00 PASS"
+  ]
+}

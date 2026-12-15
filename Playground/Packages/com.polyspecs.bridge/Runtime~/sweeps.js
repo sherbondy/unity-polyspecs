@@ -157,7 +157,7 @@ function polySweeps(M,S,G,all,matches){
                 const local=M.div(M.rotate(inv,sub(hit.point,w.p)),w.s);
                 uv=v2(local.x/model.extent.x,local.z/model.extent.z);
             }
-            hits.push({distance:hit.distance,normal:hit.initial?scale(d,-1):copy(hit.normal),point:hit.initial?v():copy(hit.point),
+            hits.push({$type:'RaycastHit',$struct:true,distance:hit.distance,normal:hit.initial?scale(d,-1):copy(hit.normal),point:hit.initial?v():copy(hit.point),
                 triangleIndex:hit.triangleIndex??-1,barycentricCoordinate:v(1),textureCoord:uv,textureCoord2:copy(uv),
                 collider:b.source.component,transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')});
         }

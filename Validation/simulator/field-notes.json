@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.field",
-  "packageSha256": "f12309f791ea1b386fc812ec77b5abad804a2627951f9f15a5172ca601e099a4",
-  "scriptSha256": "d5286d3ff68ce612de5d857d079873b5b523ff17c327d71161469c07d1626d14",
-  "packageBytes": 720241,
+  "packageSha256": "3081e09ea7fae134b9dcbb4cb00a08154230a1312f73c8c844ed1d96ff117989",
+  "scriptSha256": "575c012da0db63c41f7a2e199e661cd63c88991169fa43db693e53d52d051c01",
+  "packageBytes": 862184,
   "signatureVerified": true,
   "meshCount": 66,
   "triangles": 21248,
@@ -15,11 +15,13 @@
   "objects": 125,
   "scripts": 12,
   "methods": 36,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Field Notes ready | 125 objects | 52 meshes | 36 methods | NDK",
+    "Field Notes ready | 125 objects | 49 meshes | 36 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 125 objects"
   ]

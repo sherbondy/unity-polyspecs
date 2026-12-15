@@ -128,6 +128,7 @@ polyExtension.beforeTick=(function(){
                 case 22:
                     check(pack[6].Item&&pack[6].StackSize>0,'harvest');
                     submit({slot:1,cancel:true});submit({slot:2,cancel:true});
+                    if(!polyExtension.testStore)print('[PolySpecs] Callback exceptions '+s.exceptionCount);
                     print('[PolySpecs] Harvested '+pack[6].StackSize+' items through dual-hand input PASS');
                     step=polyExtension.testStore?23:99;
                     break;
@@ -144,6 +145,7 @@ polyExtension.beforeTick=(function(){
                 case 25:if(!down)check(Math.abs(saved.y-p.y)>1,'move after save');press('f9');if(!down)next=time+1.9;break;
                 case 26:
                     check(Math.hypot(p.x-saved.x,p.y-saved.y)<.001&&saved.items===pack.map(e=>e.StackSize).join('/'),'restore');
+                    print('[PolySpecs] Callback exceptions '+s.exceptionCount);
                     print('[PolySpecs] Reload and inventory PASS');step=99;break;
             }
         }

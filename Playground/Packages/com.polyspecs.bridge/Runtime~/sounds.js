@@ -30,7 +30,7 @@ function polySounds(M,S,mixers){
         return n.speakers.map(c=>{
             const z=c.sound,raw={enabled:c.$enabled};
             for(const k of Object.keys(defaults))raw[k]=z[k];
-            if(z.clip)raw.clip={$sound:z.clip.id};
+            if(z.clip)raw.clip=z.clip.$downloaded?z.clip:{$sound:z.clip.id};
             if(z.outputAudioMixerGroup)raw.outputAudioMixerGroup={$group:z.outputAudioMixerGroup.id};
             return raw;
         });
@@ -100,7 +100,7 @@ function polySounds(M,S,mixers){
         if(S.adapter.audio&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,true,v.gain);
     }
     function play(c,clip,shot=false,gain=1,delay=0){
-        if(!clip||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)||!c.$enabled||!S.active(c.$node))return false;
+        if(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)||!c.$enabled||!S.active(c.$node))return false;
         const z=c.sound;
         if(!shot&&z.main)end(c,z.main);
         if(!admit(c))return false;
@@ -211,7 +211,14 @@ function polySounds(M,S,mixers){
         if(name.startsWith('set_')){z[k]=typeof z[k]==='boolean'?!!a:a;return}
         throw S.exception('Unsupported AudioSource call '+name);
     }
-    return {clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick};
+    function releaseClip(clip){
+        for(const c of Array.from(active)){
+            for(const voice of c.sound.voices.slice())if(voice.clip===clip)end(c,voice);
+            if(c.sound.clip===clip)c.sound.clip=null;
+        }
+        clip.asset=null;clip.$dead=true;
+    }
+    return {clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Native components follow the lifetime of each voice. Keep this separate
@@ -231,7 +238,7 @@ function polyLensSounds(entry,node,state,tracks,visible){
         if(!sound.voices.length)continue;
         const level=manager.level(sound);
         for(const voice of sound.voices){
-            const track=tracks[voice.clip.track];
+            const track=voice.clip.$downloaded?voice.clip.asset:tracks[voice.clip.track];
             if(!voice.started||!track)continue;
             const paused=voice.paused||manager.pause(sound);
             let slot=channels.get(voice);

@@ -12,6 +12,15 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
+    /// <summary>Compatibility value for Application.platform. Affects player logic, never the target ABI.</summary>
+    public enum PlayerProfile
+    {
+        /// <summary>Android branches, including the touch keyboard and mobile UI.</summary>
+        Mobile,
+        /// <summary>EmbeddedLinuxArm64 branches for projects that expect desktop-style input.</summary>
+        Embedded
+    }
+
     /// <summary>Standalone three-dimensional physics solver policy.</summary>
     public enum PhysicsBackend3D
     {
@@ -52,14 +61,22 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Platform identity used by runtime Application.platform checks.</summary>
+        public PlayerProfile playerProfile = PlayerProfile.Mobile;
         /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
         public PhysicsBackend2D physics2D;
         /// <summary>Select native PhysX or compact 3D simulation.</summary>
         public PhysicsBackend3D physics3D;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
-        /// <summary>Exact HTTPS origins permitted for standalone UnityWebRequest GET. Separate entries with spaces. Empty disables requests.</summary>
+        /// <summary>Space-separated origins for UnityWebRequest. HTTPS is the default. Empty disables network access in the bridge.</summary>
         public string webOrigins = "";
+        /// <summary>Subset of webOrigins running the optional same-origin HTTP endpoint. Enables explicit redirect and verb handling.</summary>
+        public string webAdapterOrigins = "";
+        /// <summary>Request experimental networking for explicit HTTP origins in private previews.</summary>
+        public bool allowInsecureWeb;
+        /// <summary>Optional response byte limit per web request. Zero uses the platform limit.</summary>
+        public int webResponseBytes;
         /// <summary>Additional local Addressables keys for dynamic lookups. Separate keys with semicolons.</summary>
         public string addressableKeys = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
@@ -117,6 +134,8 @@ namespace PolySpecs.Editor
     public sealed class BuildReport
     {
         public string scene, mode, unity, packageId, sha256, signingKeySha256;
+        /// <summary>Unity target used for player script compilation. The SPECS export never includes the Unity player.</summary>
+        public string playerTarget;
         /// <summary>Whether the generated project includes the native PhysX solver.</summary>
         public bool physX;
         public bool debug, signatureVerified;
@@ -127,6 +146,12 @@ namespace PolySpecs.Editor
         public bool accepted;
         /// <summary>URP features observed on active renderers and their standalone mapping.</summary>
         public readonly List<string> rendererFeatures = new List<string>();
+        /// <summary>Managed method bodies reached by the standalone compiler, grouped by assembly. Includes game code.</summary>
+        public readonly SortedDictionary<string,int> managedMethods = new SortedDictionary<string,int>(StringComparer.Ordinal);
+        /// <summary>Distinct call signatures encountered in reachable IL, including overloads. Translation does not imply execution.</summary>
+        public readonly SortedDictionary<string,string> callSites = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        /// <summary>Public declarations referenced by this player, with generic instances folded to their definitions. Excludes literals. A reference is not proof of runtime behavior.</summary>
+        public readonly SortedDictionary<string,string> apiReferences = new SortedDictionary<string,string>(StringComparer.Ordinal);
         public readonly List<Issue> issues = new List<Issue>();
         public readonly SortedDictionary<string,long> assets = new SortedDictionary<string,long>();
         [JsonIgnore] public bool Failed => issues.Any(x=>x.severity=="error");
@@ -155,10 +180,24 @@ namespace PolySpecs.Editor
         }
         public static string Quote(string s)=>JsonConvert.ToString(s);
         public static string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
+        // A compiled assembly needs separate vtables and static storage for
+        // each closed generic. Bound engine APIs still share a family key.
+        [ThreadStatic] internal static ISet<System.Reflection.Assembly> compiled;
+        static string TypeArgument(Type t)
+        {
+            if(t.IsByRef)return TypeArgument(t.GetElementType())+"&";
+            if(t.IsArray)return TypeArgument(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
+            if(!t.IsGenericType||t.IsGenericTypeDefinition)return t.FullName??t.Name;
+            return t.GetGenericTypeDefinition().FullName+"<"+string.Join(",",t.GetGenericArguments().Select(TypeArgument))+">";
+        }
         public static string TypeKey(Type t)
         {
             if(t.IsByRef)return TypeKey(t.GetElementType());
             if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
+            if(t.IsGenericType&&!t.ContainsGenericParameters&&compiled!=null&&
+                (compiled.Contains(t.Assembly)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
+                 t.GetGenericTypeDefinition()==typeof(LinkedListNode<>)||t.GetGenericTypeDefinition()==typeof(LinkedList<>.Enumerator)))
+                return TypeArgument(t);
             if(t.IsGenericType)t=t.GetGenericTypeDefinition();
             var name=t.FullName??t.Name;
             return name.StartsWith("UnityEngine.",StringComparison.Ordinal) ? name.Substring(12) : name;

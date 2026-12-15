@@ -12,24 +12,46 @@ function polyScene(doc,program,adapter={},native=null) {
         v,v2,q,color,clamp:M.clamp,setLocalScale,qnorm,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
         statics:Object.assign(Object.create(null),doc.statics),inbox:Object.create(null),
+        unityWorld:viewWorld,unityLocal:viewLocal,unityProject:viewProject,unityMove:viewMove,unityTurn:viewTurn,
+        localWrite:n=>physics.smooth.has(n)?n:S.unityLocal(n),
         decode,makeNode,loadNodes,prune,duplicate,dispose,enable,detach,childNodes,reorder,find,delay,coroutine,stopTasks,reset,receive};
     // Keep infrequent hierarchy changes off the fixed/render update path.
     // Sets retain creation order and tolerate additions during callbacks.
     const phases={OnGUI:new Set(),FixedUpdate:new Set(),Update:new Set(),LateUpdate:new Set()};
-    const scripted=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
-    let orderSerial=0,ordered=0,startsPending=false;
-    const byOrder=(a,b)=>a.$order-b.$order||a.$serial-b.$serial;
+    const awaitingStart=new Set(),clips=new Set(),animated=new Set(),physical=new Set();
+    let orderSerial=0,ordered=0,activation=0;
+    const byOrder=(a,b)=>a.$order-b.$order||a.$sequence-b.$sequence||a.$serial-b.$serial;
     if(doc.gizmos){phases.OnDrawGizmos=new Set();phases.OnDrawGizmosSelected=new Set()}
     function addScript(set,s){set.add(s);set.sorted=null}
     function sequence(set){
         if(!ordered)return set;
         return set.sorted||(set.sorted=Array.from(set).sort(byOrder));
     }
+    function startOne(s){
+        if(!awaitingStart.delete(s)||!s.$running||!active(s.$node))return;
+        s.$started=true;
+        invoke(s,'Start');
+    }
+    // Unity drains one wave of newly enabled behaviours after a script
+    // phase. Work added by those Start callbacks stays queued for the next
+    // boundary, unless its first update requires Start sooner.
+    function startScripts(){
+        if(!awaitingStart.size)return;
+        const limit=activation;
+        for(const s of awaitingStart){
+            if(s.$activation>limit)break;
+            startOne(s);
+        }
+    }
     function phase(name){
-        // Appending to a live Set during Update must not run a new script in
-        // that Update. It can still receive LateUpdate later in this frame.
-        const limit=orderSerial;
-        for(const s of sequence(phases[name]))if(s.$serial<limit&&s.$running&&active(s.$node))invoke(s,name);
+        // An enabled sibling must not enter the phase that enabled it.
+        // This applies to existing scripts as well as AddComponent.
+        const limit=activation;
+        for(const s of sequence(phases[name]))if(s.$running&&s.$activation<=limit&&active(s.$node)){
+            if(!s.$started&&awaitingStart.size)startOne(s);
+            if(s.$running&&s.$activation<=limit)invoke(s,name);
+        }
+        startScripts();
     }
     const visible=new Set(),hidden=new Set(),screens=new Set();
     let tree=0,removed=false,loading=true,stamp=0,reading=false;
@@ -53,7 +75,7 @@ function polyScene(doc,program,adapter={},native=null) {
         reading=true;stamp++;
         try{return fn()}finally{reading=false}
     }
-    Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical,activate});
+    Object.assign(S,{rawActive,readSpace,visible,hidden,animated,physical,activate,alignScreens});
     const physics=polyPhysics(M,S);
     const materials3D=(doc.materials3D||[]).map(physics.surfaceMaterial);
     const materials2D=(doc.materials2D||[]).map(physics.material);
@@ -61,9 +83,14 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.queries2D)S.queries2D=polyQueries2D(M,S);
     S.visual=polyVisual(M,S);
     if(typeof polyInt64==='function')S.i64=polyInt64();
+    if(doc.decimal)S.decimal=polyDecimal(S);
+    if(doc.civilTime)S.civil=polyCivilTime(S);
+    if(doc.numbers)S.numbers=polyNumbers(S);
+    if(doc.regex)S.regex=polyRegularExpressions(S);
+    if(doc.fontEngine)S.fontEngine=polyFontEngine(S);
     if(doc.buffers)S.buffers=polyBuffers(M,S);
     if(doc.tables)S.tables=polyNativeTables(M,S);
-    if(doc.graphicMeshes)S.graphicMeshes=polyGraphicMeshes(M,S);
+    if(doc.graphicMeshes){S.graphicMeshes=polyGraphicMeshes(M,S);S.canvasUpdates=polyCanvasUpdates(M,S)}
     if(doc.guids)S.guids=polyGuids(S);
     if(doc.typography)S.typography=polyTypography(M,S);
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
@@ -88,15 +115,66 @@ function polyScene(doc,program,adapter={},native=null) {
     const routines=new Set();
     function reset(){restarting=true}
     // Never swallow platform limitations or the recursion / work budgets.
-    function exception(value){
+    function exception(value,type='System.Exception',inner=null){
         if(value instanceof Error)return value;
-        const e=Error(value==null?'Null exception':String(value));e.managed=true;return e;
+        const e=Error(value==null?'Null exception':String(value));
+        e.managed=true;e.$type=type;e.inner=inner;
+        return e;
+    }
+    S.nullCall=()=>{throw exception('Null reference in virtual call','System.NullReferenceException')};
+    S.exceptionCount=0;
+    // Only the engine's callback boundary can report and continue. A direct
+    // method call, a constructor and a nested delegate still unwind into
+    // their caller. Hosts with no exception sink fail fast (including tests).
+    function reportCallback(error,phase){
+        if(!adapter.unhandled||!error?.managed||typeof phase!=='string'||phase.startsWith('$'))throw error;
+        S.exceptionCount++;
+        adapter.unhandled({type:error.$type,method:error.polyMethod,phase,frame:time.frameCount,count:S.exceptionCount},error);
+    }
+    const parentError={
+        'System.ArgumentNullException':'System.ArgumentException','System.ArgumentOutOfRangeException':'System.ArgumentException',
+        'System.ObjectDisposedException':'System.InvalidOperationException',
+        'System.Text.RegularExpressions.RegexMatchTimeoutException':'System.TimeoutException',
+        'System.Threading.Tasks.TaskCanceledException':'System.OperationCanceledException',
+        'System.DivideByZeroException':'System.ArithmeticException','System.OverflowException':'System.ArithmeticException',
+        'System.IO.FileNotFoundException':'System.IO.IOException','System.IO.DirectoryNotFoundException':'System.IO.IOException'
+    };
+    function catches(e,type){
+        if(!catchable(e))return false;
+        if(type==='System.Object'||type==='System.Exception')return true;
+        const msg=e.message||'';
+        let key=e.$type||(/^Array bounds/.test(msg)?'System.IndexOutOfRangeException':
+            /^Division by zero/.test(msg)?'System.DivideByZeroException':
+            /^Integer overflow/.test(msg)?'System.OverflowException':'System.NullReferenceException');
+        if(type==='System.SystemException'&&key!=='System.Exception'&&key.startsWith('System.'))return true;
+        if(hooks.$bases?.[key]?.includes(type))return true;
+        while(key){if(key===type)return true;key=parentError[key]}
+        return false;
     }
     function catchable(e){
         return !!e&&(e.managed===true||e instanceof TypeError||
             /^(Null reference at |Array bounds |Array length out of range|Division by zero|Integer overflow|LineRenderer point outside range)/.test(e.managedMessage||e.message||''));
     }
     function step(){if(--budget<0)throw Error('C# instruction budget exceeded')}
+    // Resolve static construction on first use. Running an initializer may
+    // reach another type, or read its own still-default fields through a cycle.
+    const initialized=new Map();
+    function initialize(type){
+        if(initialized.has(type)){
+            const thrown=initialized.get(type);
+            if(thrown)throw thrown;
+            return;
+        }
+        const id=doc.init?.[type];
+        if(!Number.isInteger(id))return;
+        initialized.set(type,null);
+        try{run(id,[])}
+        catch(error){initialized.set(type,error);throw error}
+    }
+    S.initialize=initialize;
+    // Calling an interface implementation on a box mutates that box.
+    // A normal unbox.any reads a separate copy.
+    S.receiver=x=>get(x)?.$box?ref(get(x),'value'):x;
     function run(id,args) {
         if(adapter.layoutOnly)return;
         if(id==null||!program[id])throw Error('Unknown C# method '+id);
@@ -129,8 +207,8 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const entry of methods(fn)){
             if(entry.$panelNotice){entry.$panelNotice(args[1]);continue}
             const owner=entry.receiver;
-            if(entry.missing||owner?.$dead||owner?.$node?.dead)continue;
-            const list=owner?[owner]:[];
+            if(entry.missing||entry.persistent&&entry.state===0||owner?.$dead||owner?.$node?.dead)continue;
+            const list=owner?[S.receiver(owner)]:[];
             const values=entry.constant!==undefined?[entry.constant]:entry.args!==0?args:[];
             if(entry.builtin)result=S.call(entry.builtin[0],entry.builtin[1],owner,values);
             else result=run(entry.id,list.concat(values));
@@ -145,25 +223,43 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function listen(event,name,args){
         const list=event.signals[event.key]||(event.signals[event.key]=[]);
+        if(name.includes('Persistent')){
+            const saved=list.filter(e=>e.persistent);
+            if(name==='GetPersistentEventCount')return saved.length;
+            const entry=saved[args[0]];
+            if(!entry)throw exception('Persistent call index out of range','System.ArgumentOutOfRangeException');
+            if(name==='GetPersistentTarget')return entry.receiver??null;
+            if(name==='GetPersistentMethodName')return entry.name??'';
+            if(name==='GetPersistentListenerState')return entry.state??2;
+            if(name==='SetPersistentListenerState'){entry.state=args[1];return}
+        }
         if(name==='AddListener')list.push(args[0]);
         else if(name==='Invoke')signal({events:event.signals},event.key,args);
-        else for(let i=list.length-1;i>=0;i--)
-            if(!list[i].persistent&&(name==='RemoveAllListeners'||same(list[i],args[0])))list.splice(i,1);
+        else if(name==='RemoveListener'||name==='RemoveAllListeners'){
+            for(let i=list.length-1;i>=0;i--)
+                if(!list[i].persistent&&(name==='RemoveAllListeners'||same(list[i],args[0])))list.splice(i,1);
+        }else throw exception('Unsupported UnityEvent operation '+name,'System.NotSupportedException');
     }
     Object.assign(S,{combine,broadcast,signal,listen});
+    S.overridden=(slot,receiver)=>Number.isInteger(hooks.$dispatch?.[slot]?.[get(receiver)?.$type]);
     function method(slot,receiver){
         const obj=get(receiver);
-        if(obj==null)throw exception("Null reference in virtual call");
+        if(obj==null)S.nullCall();
         const id=hooks.$dispatch?.[slot]?.[obj.$type];
         if(!Number.isInteger(id))throw Error('Unresolved dispatch slot '+slot+' for '+obj.$type);
         return id;
     }
     function make(type,id,args,next) {
-        const obj=Object.create(null);obj.$type=type;obj.$next=next;
+        const obj=hooks.$bases?.[type]?.includes('System.Exception')?exception('',type):Object.create(null);
+        obj.$type=type;obj.$next=next;
         if(hooks.$structs?.[type])obj.$struct=true;
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(S.muscles&&(type.startsWith('Human')||type==='SkeletonBone')){
+            const empty=S.muscles.zero(type);
+            if(empty)return empty;
+        }
         if(S.addresses&&S.addresses.handles(type))return S.addresses.empty(type);
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(S.nav?.handles(type))return S.nav.zero(type);
@@ -174,12 +270,21 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='LOD'||type==='FrameTiming'||type==='Camera+GateFitParameters'||type==='FrustumPlanes'||type==='RenderTextureDescriptor')return {$type:type,$struct:true};
         if(S.values?.has(type))return S.values.zero(type);
         if(S.particleApi&&type.startsWith('ParticleSystem+'))return S.particleApi.zero(type);
+        if(type==='LowLevel.PlayerLoopSystem'&&S.scheduling)return S.scheduling.blank();
+        if(type==='System.Decimal'&&S.decimal)return S.decimal.constant('Zero');
+        if(type==='RangeInt')return {$type:'RangeInt',$struct:true,start:0,length:0};
+        if(type==='System.TimeSpan'&&S.scheduling)return S.scheduling.span(0);
+        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'))return S.civil.constant(type,'MinValue');
+        if(type==='System.Threading.CancellationToken'||type==='System.Threading.CancellationTokenRegistration'||type==='System.Threading.SpinLock')
+            return {$type:type,$struct:true,owner:null,held:0};
+        if(type==='Networking.DownloadedTextureParams')return {$type:type,$struct:true,flags:0,mipmapCount:0};
         if(type==='RefreshRate')return {$type:type,$struct:true,numerator:0,denominator:0};
         if(type==='Resolution')return {$type:type,$struct:true,width:0,height:0,refreshRateRatio:zero('RefreshRate')};
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
         if(type==='InputSystem.EnhancedTouch.Touch')return {$type:type,valid:false};
+        if(type==='Random+State')return {$type:type,$struct:true,s0:0,s1:0,s2:0,s3:0};
         if(type==='RaycastHit')return {$type:type,$struct:true,normal:v(),point:v(),distance:0,collider:null,transform:null,
-            rigidbody:null,triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2()};
+            rigidbody:null,triangleIndex:0,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2()};
         if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
         if(type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
@@ -230,23 +335,30 @@ function polyScene(doc,program,adapter={},native=null) {
         const tag=integerArrays.get(owner);
         return tag===1?value|0:tag===2?value>>>0:value;
     }
-    function set(owner,key,value){if(!owner)throw Error('Null reference at '+key);owner[key]=stored(owner,value)}
+    function set(owner,key,value){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');owner[key]=stored(owner,value)}
     function ref(owner,key,fallback){
-        if(owner==null)throw exception('Null reference at '+key);
+        if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
         if(fallback!==undefined&&!own(owner,key))owner[key]=fallback;
         return {$ref:true,owner,key};
     }
     function write(r,value){if(!r||!r.$ref)throw Error('Expected reference');set(r.owner,r.key,value)}
-    function field(owner,key,fallback){if(!owner)throw Error('Null reference at '+key);return own(owner,key)?copy(owner[key]):fallback}
+    function field(owner,key,fallback){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');return own(owner,key)?copy(owner[key]):fallback}
     // Typed references and primitive fields require no value-type clone.
     // Keep null and own-property behavior identical to the generic path.
-    function member(owner,key,fallback){if(!owner)throw Error('Null reference at '+key);return own(owner,key)?owner[key]:fallback}
+    function member(owner,key,fallback){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');return own(owner,key)?owner[key]:fallback}
     function own(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
     function truth(x){return x!==null&&x!==undefined&&x!==0&&x!==false}
+    function checked32(op,x,y,unsigned){
+        x=unsigned?x>>>0:x|0;y=unsigned?y>>>0:y|0;
+        const result=op==='mul'?x*y:op==='sub'?x-y:x+y;
+        if(unsigned?result<0||result>4294967295:result< -2147483648||result>2147483647)
+            throw exception('Integer overflow','System.OverflowException');
+        return result;
+    }
     function divide(x,y,unsigned,remainder){
         x=unsigned?x>>>0:x|0;y=unsigned?y>>>0:y|0;
-        if(y===0)throw Error('Division by zero');
-        if(!remainder&&x===-2147483648&&y===-1)throw Error('Integer overflow');
+        if(y===0)throw exception('Division by zero','System.DivideByZeroException');
+        if(!remainder&&x===-2147483648&&y===-1)throw exception('Integer overflow','System.OverflowException');
         return remainder?(x%y)|0:unsigned?(x/y)>>>0:(x/y)|0;
     }
     function initializeArray(dst,values){
@@ -260,13 +372,20 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.rectArrays)S.rectArrays.note(output,def,kind);
         return output;
     }
-    function element(arr,k){if(!arr||k<0||k>=arr.length)throw Error('Array bounds '+k);return arr[k]}
+    function element(arr,k){if(arr==null)S.nullCall();if(k<0||k>=arr.length)throw exception('Array bounds '+k,'System.IndexOutOfRangeException');return arr[k]}
     function at(arr,k){return copy(element(arr,k))}
     function put(arr,k,value){element(arr,k);arr[k]=stored(arr,value)}
+    S.storeReference=(arr,k,value)=>{
+        element(arr,k);
+        if(value!=null)S.boxes?.checkStore(arr,value);
+        arr[k]=value;
+    };
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
-        if(Number.isInteger(id))return run(id,[x]);
+        if(Number.isInteger(id))return run(id,[S.receiver(x)]);
+        if(x?.$type==='HumanPoseHandler')return S.muscles.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
+        if(S.scheduling?.owns(x?.$type))return S.scheduling.dispose(x);
         if(S.requests&&x&&S.requests.matches(x,'System.IDisposable'))return S.requests.dispose(x);
         if(x?.$type==='Jobs.TransformAccessArray')return S.transformJobs.array('Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
@@ -279,13 +398,37 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x&&(x.$enumerator||x.$type==='BoundsInt+PositionEnumerator'||x.$type==='RectInt+PositionEnumerator'))return;
         throw Error('No compiled Dispose method for '+(x?.$type||'null'));
     };
-    function matches(obj,type){return type==='AsyncOperation'&&obj.$type==='ResourceRequest'||S.requests?.matches(obj,type)||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
-    function as(obj,type){return !obj?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
+    function matches(obj,type){
+        if(obj==null)return false;
+        if(type==='System.Object'||S.boxes?.matches(obj,type))return true;
+        if(typeof obj==='string')return type==='System.String'||type==='System.IComparable'||type==='System.IEnumerable';
+        if(typeof obj==='boolean')return type==='System.Boolean'||type==='System.ValueType';
+        if(typeof obj==='number')return type==='System.ValueType'||type===(Number.isInteger(obj)?'System.Int32':'System.Double');
+        if(obj instanceof Error&&catches(obj,type))return true;
+        if(type==='System.IDisposable'&&(obj.$type==='HumanPoseHandler'||S.scheduling?.owns(obj.$type)))return true;
+        return type==='AsyncOperation'&&obj.$type==='ResourceRequest'||S.requests?.matches(obj,type)||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+    function as(obj,type){return obj==null?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
-        const key=get(value),table=hooks.$enums?.[type];
-        return table&&own(table,key)?table[key]:String(key);
+        const raw=get(value),table=hooks.$enums?.[type];
+        const key=raw?.$i64?S.i64.string(raw,!!hooks.$unsigned?.[type]):String(raw);
+        if(table&&own(table,key))return table[key];
+        if(table&&hooks.$flags?.[type]&&key!=='0'){
+            // Match FlagsAttribute's largest-first reduction, including
+            // composite names. Store the 64-bit masks in the build.
+            let lo=raw?.$i64?raw.lo:raw>>>0,hi=raw?.$i64?raw.hi:Math.floor(raw/4294967296);
+            const names=[];
+            for(const [a,b,name] of hooks.$flags[type]){
+                if((lo&a)===(a|0)&&(hi&b)===(b|0)){
+                    lo^=a;hi^=b;names.push(name);
+                    if(!lo&&!hi)return names.reverse().join(', ');
+                }
+            }
+        }
+        return key;
     }
-    Object.assign(S,{exception,catchable,enumName,step,run,method,matches,make,zero,truth,divide,initializeArray,get,set,ref,write,field,member,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    if(doc.valueContracts)S.boxes=polyValueContracts(M,S);
+    if(doc.comparisons)S.comparisons=polyComparisons(M,S);
     if(doc.host)S.host=polyEnvironment(M,S);
     if(doc.lodGroups)S.levels=polyLevels(M,S);
     if(doc.spans)S.spans=polySpans(M,S);
@@ -315,7 +458,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyMorphs!=='undefined'&&doc.morphs)S.morphs=polyMorphs(M,S);
     if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
     if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
-    if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay))S.targets=polyRenderTargets(M,S);
+    if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay||doc.animationCull))S.targets=polyRenderTargets(M,S);
     if(doc.features)S.features=polyRendererFeatures(M,S);
     if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
     if(typeof polyVideo!=='undefined'&&doc.video)S.video=polyVideo(M,S);
@@ -332,12 +475,14 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.cooking)S.cooking=polyMeshCooking(M,S);
     if(doc.terrainData)S.terrain=polyTerrain(M,S);
     if(typeof polyIMGUI!=='undefined'&&doc.imgui)S.imgui=polyIMGUI(M,S);
+    if(doc.avatars)S.muscles=polyMuscles(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(doc.clipPlayables)S.clipPlayer=polyClipPlayables(M,S);
     if(doc.navMesh)S.nav=polyNavMesh(M,S);
     if(doc.playables)S.playables=polyPlayables(M,S);
     if(doc.directors)S.directors=polyDirectors(M,S);
     if(typeof polyCanvasSpace!=='undefined'&&doc.canvasApi)S.canvasSpace=polyCanvasSpace(M,S);
+    if(doc.keyboard&&typeof polySoftInput==='function')S.softInput=polySoftInput(M,S);
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
     if(doc.panelData)S.panelData=polyPanelData(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
@@ -356,6 +501,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.textAssets)S.files=polyResourceFiles(S);
     if(doc.addresses)S.addresses=polyAddressables(S);
     if(doc.webOrigins)S.requests=polyRequests(S);
+    if(doc.scheduling)S.scheduling=polyScheduling(S);
     if(doc.voices)S.sounds=polySounds(M,S,mixers);
     S.assets=assets;
     // Every source-to-clone association exists before copying fields. This
@@ -370,7 +516,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(visited.has(item))return visited.get(item);
             if(depth>64)throw exception('Serialized clone depth exceeded');
             const schema=item.$type&&hooks.$data?.[item.$type];
-            if(item.$type&&!schema&&!item.$struct)return item;
+            if(item.$type&&!schema&&!item.$struct&&!item.signals)return item;
             if(Array.isArray(item)){
                 const list=[];visited.set(item,list);
                 for(const entry of item)list.push(value(entry,depth+1));
@@ -382,7 +528,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 const list=(item.signals.Invoke||[]).filter(e=>e.persistent).map(e=>({
                     ...e,receiver:value(e.receiver,depth+1),constant:value(e.constant,depth+1)
                 }));
-                return {signals:{Invoke:list},key:'Invoke'};
+                return {$type:item.$type,signals:{Invoke:list},key:'Invoke'};
             }
             const result=Object.create(null);visited.set(item,result);
             if(schema){
@@ -426,7 +572,8 @@ function polyScene(doc,program,adapter={},native=null) {
     Object.assign(S,{createAsset,copyAsset:item=>createAsset(item.$type,item),freeAsset});
     function listeners(list,remap){
         return list.map(e=>{
-            const entry={receiver:decode(e.target,remap),id:e.method,persistent:true,args:e.args,builtin:e.builtin};
+            const entry={receiver:decode(e.target,remap),id:e.method,persistent:true,args:e.args,builtin:e.builtin,
+                state:e.state??2,name:e.name??e.builtin?.[1],missing:!!e.missing};
             if(e.target&&!entry.receiver)entry.missing=true;
             if(own(e,'constant'))entry.constant=decode(e.constant,remap);
             return entry;
@@ -442,6 +589,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
         if(value.$clip!==undefined&&S.clipPlayer)return S.clipPlayer.asset(value);
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
+        if(value.$avatar!==undefined)return S.muscles.avatars[value.$avatar];
         if(value.$avatarMask!==undefined&&S.clipPlayer)return S.clipPlayer.maskAsset(value);
         if(value.$mesh!==undefined)return S.meshes.load(value.$mesh);
         if(value.$terrainData!==undefined)return S.terrain.data(value.$terrainData);
@@ -452,7 +600,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
         if(value.$particle||value.$burst||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
-        if(value.$event)return {signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
+        if(value.$event)return {$type:value.$type,signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
         if(value.$action!==undefined)return S.actions.at(value.$action);
         if(value.$i64)return S.i64.make(value.$i64[0],value.$i64[1]);
         if(value.$collection)return S.collections.create(value.$collection,decode(value.items,remap),true);
@@ -481,6 +629,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
+        if(value.$downloaded&&value.$type==='AudioClip')return value;
         if(value.$sound!==undefined)return S.sounds?S.sounds.clips[value.$sound]||null:value.$sound;
         if(Array.isArray(value))return value.map(x=>decode(x,remap));
         const result=Object.create(null);
@@ -495,16 +644,31 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     // Repeated rotation and nonuniform scale can shear the world basis.
     // Compose local transforms directly for points, vectors and matrices.
-    function project(n,p,inverse=false,vector=false,depth=0){
+    let interpolating=false;
+    function viewLocal(n){return interpolating?physics.local(n):n}
+    function viewWorld(n){return world(n,0,interpolating)}
+    function viewProject(n,p,inverse=false,vector=false){return project(n,p,inverse,vector,0,interpolating)}
+    function viewMove(n,p){
+        if(!interpolating)return move(n,p);
+        n.p=map[n.parent]?viewProject(map[n.parent],p,true):copy(p);
+    }
+    function viewTurn(n,q){
+        if(!interpolating)return turn(n,q);
+        const w=map[n.parent]&&viewWorld(map[n.parent]);
+        n.q=qnorm(w?relativeRotation(w.s,product(inv(w.q),q)):q);
+    }
+    Object.assign(S,{viewLocal,viewWorld,viewProject,viewMove,viewTurn});
+    function project(n,p,inverse=false,vector=false,depth=0,view=false){
         if(depth>128)throw Error('Scene hierarchy depth or cycle');
         const parent=map[n.parent];
+        if(view)n=viewLocal(n);
         if(inverse){
-            if(parent)p=project(parent,p,true,vector,depth+1);
+            if(parent)p=project(parent,p,true,vector,depth+1,view);
             return div(rotate(inv(n.q),vector?p:sub(p,n.p)),n.s);
         }
         p=rotate(n.q,mul(n.s,p));
         if(!vector)p=add(n.p,p);
-        return parent?project(parent,p,false,vector,depth+1):p;
+        return parent?project(parent,p,false,vector,depth+1,view):p;
     }
     S.project=project;
     // A reflection in an ancestor reverses rotations about the other axes.
@@ -515,22 +679,22 @@ function polyScene(doc,program,adapter={},native=null) {
         return q(r.x*y*z,r.y*x*z,r.z*x*y,r.w);
     }
     S.relativeRotation=relativeRotation;
-    function world(n,level=0) {
+    function world(n,level=0,view=false) {
         if(level>128)throw Error('Scene hierarchy depth or cycle');
-        if(reading&&n.stamp===stamp)return n.worldCache.value;
+        if(!view&&reading&&n.stamp===stamp)return n.worldCache.value;
         // Animation tracks can write individual axes in place. Compare the
         // numbers as well as the parent snapshot so a late pose change or
         // a same-frame reparent can never reuse a stale world transform.
-        const parent=map[n.parent],w=parent?world(parent,level+1):null;
-        const p=n.p,q=n.q,s=n.s,c=n.worldCache;
-        if(reading)n.stamp=stamp;
+        const parent=map[n.parent],w=parent?world(parent,level+1,view):null;
+        const local=view?viewLocal(n):n,p=local.p,q=local.q,s=local.s,c=view?n.viewCache:n.worldCache;
+        if(!view&&reading)n.stamp=stamp;
         if(c&&c.parent===w&&c.px===p.x&&c.py===p.y&&c.pz===p.z&&
             c.qx===q.x&&c.qy===q.y&&c.qz===q.z&&c.qw===q.w&&
             c.sx===s.x&&c.sy===s.y&&c.sz===s.z)return c.value;
-        const value=w?{p:w.nonuniform?project(parent,p):add(w.p,rotate(w.q,mul(w.s,p))),q:product(w.q,relativeRotation(w.s,q)),s:mul(w.s,s)}:
+        const value=w?{p:w.nonuniform?project(parent,p,false,false,0,view):add(w.p,rotate(w.q,mul(w.s,p))),q:product(w.q,relativeRotation(w.s,q)),s:mul(w.s,s)}:
             {p:copy(p),q:copy(q),s:copy(s)};
         if(w?.nonuniform||s.x!==s.y||s.x!==s.z)value.nonuniform=true;
-        n.worldCache={parent:w,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z,value};
+        n[view?'viewCache':'worldCache']={parent:w,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z,value};
         return value;
     }
     // Scale writes are common in feedback, debug bars and selectors.
@@ -645,7 +809,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!n.raw.rect&&!n.rect)return null;
             type='Transform';
         }
-        if(type==='EventSystems.BaseRaycaster')return n.casters?.[0]||null;
+        if(type==='EventSystems.BaseRaycaster')return n.casters?.[0]||n.raycaster||null;
         if(type==='EventSystems.PhysicsRaycaster')return n.casters?.find(c=>c.eventMask!==undefined)||null;
         if(type==='UI.Shadow')return n.ui?.effects?.[0]||null;
         if(type==='UI.LayoutGroup')return n.layout?.group||null;
@@ -657,6 +821,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UI.Selectable'||type==='UI.Button'&&n.control?.$type==='UI.Button')
             return n.components[n.control?.config.derived]||n.control||null;
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
+            if(n.ui?.meshGraphic)return n.scripts.find(s=>matches(s,type))||null;
             if(n.ui?.customGraphic)return n.components[type==='UI.Graphic'?n.kind:type]||null;
             if(!['UI.Image','UI.RawImage','UI.Text','TMPro.TMP_Text'].includes(n.kind))return null;
             type=n.kind;
@@ -805,10 +970,10 @@ function polyScene(doc,program,adapter={},native=null) {
         s.$record=record;
         s.$enabled=record.enabled!==false;
         s.$order=record.order||0;s.$serial=orderSerial++;
-        if(s.$order)ordered++;
+        s.$sequence=record.sequence||0x7fffffff;
+        if(s.$order||record.sequence)ordered++;
         n.scripts.push(s);
         const table=hooks[type];
-        if(Number.isInteger(table?.Start)){addScript(scripted,s);startsPending=true}
         if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],s);
         return s;
     }
@@ -821,7 +986,8 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!component(n,dep))throw exception('Missing required component '+dep);
         }
         if(n.scripts.length>=1024)throw exception('Component limit reached');
-        const s=addBehaviour(n,{type,enabled:true,order:entry.order,fields:{}});
+        const s=addBehaviour(n,{type,enabled:true,order:entry.order,fields:{},extension:entry.graphic});
+        if(entry.graphic)S.canvasUpdates.prepare(s);
         invoke(s,'$init');
         activateScript(s,active(n));
         return s;
@@ -873,7 +1039,7 @@ function polyScene(doc,program,adapter={},native=null) {
             for(const source of n.scripts)if(hooks[source.$type]?.$before!=null)invoke(source,'$before');
             const raw=Object.assign({},n.raw,{id:serial++,parent,prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
             if(n.isStatic!==undefined)raw.isStatic=n.isStatic;
-            if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled}));
+            if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
             if(n.parts){
                 delete raw.block;delete raw.indexed;
                 if(n.block)raw.block=n.block;
@@ -895,7 +1061,13 @@ function polyScene(doc,program,adapter={},native=null) {
             }
             else if(raw.animator)delete raw.animator;
             if(n.ui)S.ui.snapshot(n,raw);
+            if(n.renderFlags)raw.renderFlags=n.renderFlags.slice();
             if(n.casters)raw.casters=S.ui.raycasters.snapshot(n);
+            if(n.raycaster){
+                raw.trackedRaycaster=n.raycaster.$enabled;
+                const {ignoreReversedGraphics,checkFor2DOcclusion,checkFor3DOcclusion,blockingMask,raycastTriggerInteraction}=n.raycaster;
+                raw.trackedSettings={ignoreReversedGraphics,checkFor2DOcclusion,checkFor3DOcclusion,blockingMask,raycastTriggerInteraction};
+            }
             if(n.speakers)raw.speakers=S.sounds.snapshot(n);
             if(n.light)raw.light={...n.light,color:ar(n.light.color)};
             if(S.libraries)S.libraries.clone(n,raw);
@@ -972,8 +1144,18 @@ function polyScene(doc,program,adapter={},native=null) {
             else if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
             hydrate(n,remap,transfer);
         }
-        if(args[0]&&args[0].x!==undefined){move(root,args[0]);turn(root,args[1])}
-        else if(!parent||args[1]){const w=world(original);move(root,w.p);turn(root,w.q)}
+        // RectTransform.Instantiate without a parent preserves the anchored
+        // position and sizeDelta. Using the physical XR world pose here
+        // injects the metres of the display panel into a pixel hierarchy.
+        const explicitPose=args[0]?.x!==undefined;
+        const keep=!!parent&&!explicitPose&&!!args[1];
+        if(root.ui&&S.layout)S.layout.reparent(root,keep);
+        if(explicitPose){S.unityMove(root,args[0]);S.unityTurn(root,args[1])}
+        else if(keep||!parent&&!root.ui){
+            const w=S.unityWorld(original);
+            S.unityMove(root,w.p);S.unityTurn(root,w.q);
+            if(keep)root.s=div(w.s,S.unityWorld(parent.$node).s);
+        }
         if(configure)configure(root,remap);
         if(physics.joints3D)for(const n of created)if(n.joints3D)for(const c of n.joints3D)physics.joints3D.calibrate(c);
         activateGroup(created);
@@ -981,7 +1163,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function detach(n,parent,keep) {
         for(let p=parent;p;p=map[p.parent])if(p===n)throw Error('Cannot parent an ancestor to a descendant');
-        const w=world(n);
+        const w=S.unityWorld(n);
         const next=parent?parent.id:0;
         if(n.parent===next)return;
         const wasActive=active(n);
@@ -990,14 +1172,16 @@ function polyScene(doc,program,adapter={},native=null) {
         unlink(n);n.parent=next;link(n);tree++;
         S.ui?.masks?.mark();
         if(S.layout)S.layout.reparent(n,keep);
-        if(keep){move(n,w.p);turn(n,w.q);n.s=parent?div(w.s,world(parent).s):w.s}
+        if(keep){S.unityMove(n,w.p);S.unityTurn(n,w.q);n.s=parent?div(w.s,S.unityWorld(parent).s):w.s}
         if(S.libraries&&!n.library)S.libraries.refresh(n);
         if(wasActive!==active(n))refreshTree(n);
     }
     function invoke(script,name,args=[]) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
         if(!Number.isInteger(method))return;
-        const result=run(method,[script].concat(args));
+        let result;
+        try{result=run(method,[script].concat(args))}
+        catch(error){reportCallback(error,name);return}
         if(name==='Start'&&result&&result.$next>=0)coroutine(script,result);
         return result;
     }
@@ -1012,6 +1196,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!s.$dead&&!s.$retiring&&!n.retiring&&(s.$running||contact&&s.$awake))invoke(s,name,args);
     }
     function activateGroup(group){
+        physics.prime(group);
         if(S.nav)S.nav.prepare(group);
         if(!ordered){for(const n of group)if(!n.dead)activate(n);return}
         const list=[];
@@ -1023,8 +1208,17 @@ function polyScene(doc,program,adapter={},native=null) {
         if(s.$dead||s.$dying||s.$retiring||s.$node.retiring||s.$node.dying)return;
         if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
         const should=on&&s.$enabled&&!s.$dead&&!s.$retiring&&!s.$node.retiring&&active(s.$node);
-        if(should&&!s.$started&&scripted.has(s))startsPending=true;
-        if(should!==!!s.$running){s.$running=should;invoke(s,should?'OnEnable':'OnDisable')}
+        if(should!==!!s.$running){
+            s.$running=should;
+            if(should){
+                s.$activation=++activation;
+                if(!s.$started&&Number.isInteger(hooks[s.$type]?.Start))awaitingStart.add(s);
+            }else awaitingStart.delete(s);
+            const name=should?'OnEnable':'OnDisable',node=s.$node;
+            if(node.ui?.customGraphic&&node.kind===s.$type&&hooks[s.$type]?.[name]==null)
+                S.canvasUpdates?.dirty(s,name);
+            invoke(s,name);
+        }
     }
     function activate(n,defer) {
         const on=active(n);
@@ -1066,8 +1260,16 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(s.$dead||node.dead)continue;
                 const table=hooks[s.$type]?.[channel];
                 if(!table||!own(table,name))continue;
-                const [id,count]=table[name];
-                found=true;run(id,count?[s,arg]:[s]);
+                let target=table[name];
+                if(Array.isArray(target[0])){
+                    const concrete=(arg?.$box?S.boxes.name(arg):arg?.$type)||(typeof arg==='string'?'System.String':typeof arg==='number'?
+                        (Number.isInteger(arg)?'System.Int32':'System.Single'):null);
+                    target=(arg==null&&target.find(t=>t[1]===0))||
+                        target.find(t=>t[2]===concrete)||target.find(t=>t[1]===1&&arg!=null&&matches(arg,t[2]))||
+                        target.find(t=>t[2]==='System.Object')||target.find(t=>t[1]===0)||target[0];
+                }
+                const [id,count]=target;
+                found=true;run(id,count?[s,copy(S.boxes?S.boxes.argument(arg,target[2]):arg)]:[s]);
             }
             if(route==='SendMessageUpwards')visit(map[node.parent]);
             else if(route==='BroadcastMessage')for(const child of childNodes(node))visit(child);
@@ -1091,11 +1293,12 @@ function polyScene(doc,program,adapter={},native=null) {
         s.$dying=true;
         disableScript(s);
         if(detach&&(s.$node.target===s||s.$node.pointer===s))S.interaction.detach(s);
+        if(S.scheduling)S.scheduling.release(s);
         if(s.$awake)invoke(s,'OnDestroy');
         s.$dead=true;
         stopTasks(s);stopRoutines(s);
-        if(s.$order)ordered--;
-        scripted.delete(s);scripted.sorted=null;
+        if(s.$order||s.$record.sequence)ordered--;
+        awaitingStart.delete(s);
         for(const set of Object.values(phases))if(set.delete(s))set.sorted=null;
         if(detach){
             const node=s.$node,i=node.scripts.indexOf(s);
@@ -1216,7 +1419,15 @@ function polyScene(doc,program,adapter={},native=null) {
         routines.add(routine);advance(routine);
         return routine.done?null:routine;
     }
+    let yieldSerial=0;
     function advance(r){
+        try{moveNext(r)}
+        catch(error){
+            routines.delete(r);r.done=true;
+            reportCallback(error,'MoveNext');
+        }
+    }
+    function moveNext(r){
         while(r.stack.length&&!r.done){
             const it=r.stack[r.stack.length-1];
             if(!(it.$nativeSequence?S.reactive.advance(it):run(it.$next,[it]))){r.stack.pop();continue}
@@ -1226,7 +1437,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(r.stack.length>=96||r.stack.includes(wait))throw Error('Nested coroutine limit');
                 r.stack.push(wait);continue;
             }
-            r.wait=wait;
+            r.wait=wait;r.yielded=++yieldSerial;
             r.frame=time.frameCount+1;
             r.phase=wait?.phase||'update';
             r.at=time.time+Math.max(0,wait?.seconds||0);
@@ -1237,14 +1448,35 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function resume(phase){
         if(!routines.size)return;
-        for(const r of Array.from(routines)){
+        // Waiting for a frame and waiting for scaled seconds use separate
+        // queues. For timed resumptions Unity compares the due times, then
+        // insertion order. Two delays can expire on the same frame in the
+        // reverse of coroutine creation order.
+        const ready=[];
+        for(const r of routines){
             if(r.done||r.phase!==phase||phase==='update'&&time.frameCount<r.frame)continue;
             if(!active(r.owner.$node)){r.done=true;routines.delete(r);continue}
             const w=r.wait;
-            if(w?.seconds&&time.time+1e-9<r.at||w?.waitTime&&time.unscaledTime+1e-9<r.wall||
+            // Float waits such as 0.05f end just beyond the third 60 Hz
+            // frame. Only allow for roundoff in the double clock.
+            if(w?.seconds&&time.time+1e-12<r.at||w?.waitTime&&time.unscaledTime+1e-12<r.wall||
                w?.$addressOp&&S.addresses.waiting(w)||
                (w?.$type==='AsyncOperation'||w?.$type==='ResourceRequest'||w?.$type==='Networking.UnityWebRequestAsyncOperation')&&!w.isDone||w?.$type==='Coroutine'&&!w.done)continue;
-            if(w?.predicate&&truth(broadcast(w.predicate,[]))===w.whileTrue)continue;
+            ready.push(r);
+        }
+        if(phase==='update'&&ready.length>1)ready.sort((a,b)=>{
+            const x=a.wait?.seconds!=null,y=b.wait?.seconds!=null;
+            if(x!==y)return x?1:-1;
+            if(x&&Math.abs(a.at-b.at)>1e-12)return a.at-b.at;
+            return a.yielded-b.yielded;
+        });
+        for(const r of ready){
+            if(r.done||!active(r.owner.$node))continue;
+            const w=r.wait;
+            if(w?.predicate){
+                try{if(truth(broadcast(w.predicate,[]))===w.whileTrue)continue}
+                catch(error){routines.delete(r);r.done=true;reportCallback(error,'keepWaiting');continue}
+            }
             advance(r);
         }
     }
@@ -1303,18 +1535,30 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!node||node.dead)return;
         const c=node.projection,w=world(node);
         doc.origin=ar(w.p);doc.rotation=ar(w.q);doc.ortho=c.size;doc.aspect=c.aspect;
-        const depth=Math.max(.1,c.near+.4);
         for(const n of screens){
             const [width,height]=n.raw.screenCanvas;
-            const unit=Math.min(c.size*2/height,c.aspect*c.size*2/width);
-            move(n,add(w.p,rotate(w.q,v(0,0,depth))));
-            turn(n,w.q);n.s=v(unit,unit,unit);
+            const camera=n.ui?.screenCamera&&map[n.ui.eventCamera];
+            const view=camera?.projection||c,origin=camera?.projection?world(camera):w;
+            // Screen Space - Camera has a real transform on the camera
+            // plane. The physical position of the game panel is independent.
+            const depth=camera?(n.ui.distance??100):Math.max(.1,c.near+.4);
+            const size=camera&&!view.ortho?depth*Math.tan((view.fov||60)*Math.PI/360):view.size;
+            const unit=Math.min(size*2/height,view.aspect*size*2/width);
+            move(n,add(origin.p,rotate(origin.q,v(0,0,depth))));
+            turn(n,origin.q);n.s=v(unit,unit,unit);
         }
     }
     function tick(dt) {
         if(adapter.layoutOnly||paused||S.host?.quit||!Number.isFinite(dt)||dt<0)return;
+        // Attaching to an already running clock (for instance, an additive
+        // scene in a replay) must carry its fractional fixed-step remainder.
+        // A fresh player alone needs the fixed phase at time zero.
+        if(!time.frameCount&&time.time>0&&time.fixedTime>0){
+            initialFixed=false;
+            accumulator=Math.max(0,time.time-time.fixedTime);
+        }
         const realDelta=dt;
-        if(S.host)dt=S.host.begin(dt);
+        dt=S.host?S.host.begin(dt):time.captureDeltaTime||dt;
         if(S.commands)S.commands.begin();
         if(S.features)S.features.begin();
         budget=workLimit;
@@ -1326,27 +1570,27 @@ function polyScene(doc,program,adapter={},native=null) {
         time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
         if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
             time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
+        if(S.scheduling){
+            S.scheduling.phase('TimeUpdate');
+            S.scheduling.phase('Initialization');
+        }
         if(S.screen.mouse)S.screen.beginFrame();
         if(S.contacts)S.contacts.tick();
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
         if(S.requests)S.requests.tick();
+        if(S.softInput)S.softInput.tick();
         if(S.files)S.files.tick();
         if(S.addresses)S.addresses.tick();
         if(S.sounds)S.sounds.tick(realDelta);
-        // An inactive prefab may contain thousands of dormant behaviours.
-        // Revisit Start in execution order only on creation or activation.
-        // Start callbacks can enable another script, including an earlier one.
-        if(startsPending){
-            startsPending=false;
-            for(const s of sequence(scripted))if(!s.$started&&s.$running&&active(s.$node)){
-                s.$started=true;invoke(s,'Start');
-            }
-        }
+        interpolating=false;
+        if(S.scheduling)S.scheduling.phase('EarlyUpdate',startScripts,'ScriptRunDelayedStartupFrame');
+        else startScripts();
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
         alignScreens();
         if(S.panel)S.panel.tick();
+        if(S.imgui)S.imgui.beginFrame();
         if(S.movement)S.movement.inputs();
         if(S.interaction)S.interaction.inputs();
         if(S.actions)S.actions.tick();
@@ -1387,21 +1631,35 @@ function polyScene(doc,program,adapter={},native=null) {
             }
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
-            if(physics.planar?.fields)physics.planar.fields.fixed();
-            phase('FixedUpdate');
-            if(S.animation)S.animation.tick(true);
-            if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
-            physics.step(time.fixedDeltaTime);
-            resume('fixed');
+            const fixed=()=>{
+                if(physics.planar?.fields)physics.planar.fields.fixed();
+                phase('FixedUpdate');
+                if(S.animation)S.animation.tick(true);
+                if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
+                physics.step(time.fixedDeltaTime);
+                resume('fixed');
+            };
+            if(S.scheduling)S.scheduling.phase('FixedUpdate',fixed,'ScriptRunBehaviourFixedUpdate');
+            else fixed();
         }
         time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
         if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
         if(S.nav)S.nav.tick(frame);
-        phase('Update');
-        if(S.comfort)S.comfort.tick();
-        resume('update');
-        if(S.requests)S.requests.notify();
+        const update=()=>{
+            if(physics.smooth.size){
+                interpolating=true;
+                physics.prepare(accumulator);
+            }
+            phase('Update');
+            if(S.comfort)S.comfort.tick();
+            resume('update');
+            if(S.requests)S.requests.notify();
+        };
+        if(S.scheduling){
+            S.scheduling.phase('PreUpdate');
+            S.scheduling.phase('Update',update,'ScriptRunBehaviourUpdate');
+        }else update();
         flushDestroyed();
         if(S.animation)S.animation.tick(false);
         if(S.directors)S.directors.tick();
@@ -1413,7 +1671,8 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const n of clips)if(active(n))animate(n);
         if(S.constraints)S.constraints.tick();
         if(S.ik)S.ik.tick();
-        phase('LateUpdate');
+        if(S.scheduling)S.scheduling.phase('PreLateUpdate',()=>phase('LateUpdate'),'ScriptRunBehaviourLateUpdate');
+        else phase('LateUpdate');
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
@@ -1428,7 +1687,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.doc.xr?.custom)S.interaction.before();
         if(S.host)S.host.before();
         if(S.doc.renderHooks)S.targets.finishFrame();
-        resume('end');
+        else if(S.doc.aoSamples)S.cameras.prepareViews();
+        if(S.doc.animationCull&&S.animation)S.animation.visibility();
+        if(S.scheduling)S.scheduling.phase('PostLateUpdate',()=>resume('end'),'ScriptRunDelayedDynamicFrameRate');
+        else resume('end');
         flushDestroyed();
         input.down=input.up=false;
         if(S.locomotion)S.locomotion.rebase();
@@ -1464,7 +1726,9 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     for(const raw of S.scenes?S.scenes.initial:doc.nodes)makeNode(raw);
     loading=false;
-    for(const type of Object.keys(doc.init||{}))run(doc.init[type],[]);
+    if(!hooks.$lazyStatics)for(const type of Object.keys(doc.init||{}))initialize(type);
+    const startup=phase=>{for(const id of hooks.$startup?.[phase]||[])run(id,[])};
+    startup('SubsystemRegistration');startup('AfterAssembliesLoaded');startup('BeforeSplashScreen');startup('BeforeSceneLoad');
     records.forEach((a,i)=>{
         invoke(assets[i],'$init');
         Object.assign(assets[i],decode(a.fields));
@@ -1476,10 +1740,13 @@ function polyScene(doc,program,adapter={},native=null) {
     if(S.features)S.features.initialize();
     if(S.rig)S.rig.modalitiesChanged(true);
     activateGroup(nodes);
+    startup('AfterSceneLoad');
     if(S.scenes)S.scenes.start();
     alignScreens();
     if(S.toolkit)S.toolkit.refresh();
-    if(S.ui)S.ui.refresh();
+    // Initial presentation may lay out controls, but it is not a rendered
+    // frame. Run registered canvas callbacks after the first LateUpdate.
+    if(S.ui)S.ui.refresh(true);
     if(adapter.sync)adapter.sync(S);
     const screen=S.spatial?(x,y,held,id)=>S.spatial.update({slot:0,x,y,held,id}):(x,y,held,id)=>{
             if(S.contacts)S.contacts.sample(0,x,y,held);

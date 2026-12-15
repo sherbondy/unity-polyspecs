@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "151e695628102cb41e45cdf374ff71395ca18bb5a420635128d5f8a341d16bc1",
-  "scriptSha256": "d82975e51ea73c834ccfbea2f8b5b72c305afba683700363dd4d38331db4b2c5",
-  "packageBytes": 631797,
+  "packageSha256": "40aaba213dfa3a45764bee9eceba718a5f171810d34f8645ee2cfd403e833113",
+  "scriptSha256": "525f191e2bca9a31edc7338615e8c4dc7cfb0061b68ddef77c916a1728f9900a",
+  "packageBytes": 763616,
   "signatureVerified": true,
   "meshCount": 45,
   "triangles": 4226,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Pocket Rail ready | 74 objects | 31 meshes | 31 methods | NDK",
+    "Pocket Rail ready | 74 objects | 28 meshes | 31 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 74 objects",
     "Pocket Rail | pinch, poke, five parcels, win and reset PASS"

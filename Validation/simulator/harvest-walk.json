@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.mainmenu",
-  "packageSha256": "18570e9b43f230f8e230d06ca7cac43b0abd4d9f76e10479e0f8689e4fdff566",
-  "scriptSha256": "4270ce20df72c9c1778e416fc410afc68f711b8f7c5489efa03837d84369f050",
-  "packageBytes": 13838494,
+  "packageSha256": "8d953a0b214b2ed8efafd1ead5fcc657bf24ca044a05258415fe9c9461b587f4",
+  "scriptSha256": "6f07c240bbe866ecdb931f4932be6ca9dbccddab6d5deaf4fd0734a5f6323dab",
+  "packageBytes": 13984813,
   "signatureVerified": true,
   "meshCount": 821,
   "triangles": 7711,
   "textures": 243,
   "nativeBytes": 21792,
-  "objects": 2509,
-  "scripts": 526,
-  "methods": 321,
+  "objects": 2506,
+  "scripts": 524,
+  "methods": 318,
   "diagnostics": [
     "PS146",
     "PS146",
@@ -65,13 +65,17 @@
     "PS003"
   ],
   "warningCount": 0,
-  "errors": 0,
+  "errors": 61,
   "checkpoints": [
-    "MainMenu ready | 2509 objects | 3 meshes | 321 methods | NDK | 6 runtime objects",
+    "MainMenu ready | 2506 objects | 3 meshes | 318 methods | NDK | 6 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 632 objects",
+    "60 frames | 629 objects",
     "Menu, house, doorway, farm walk, 436 lights, camera follow PASS",
     "Fence, till, seed and water PASS",
     "Harvested 2 items through dual-hand input PASS"
+  ],
+  "status": "failed",
+  "exceptionTypes": [
+    "System.NullReferenceException"
   ]
 }

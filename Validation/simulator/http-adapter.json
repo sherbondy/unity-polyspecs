@@ -1,0 +1,30 @@
+{
+  "label": "http-adapter",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.httpadapter",
+  "packageSha256": "f2aca26234f19b8c1b4119a3ff0a7f1424ae921dbd5ed2471368990fa971bb34",
+  "scriptSha256": "1b8bd95669a59821ceb88f0c59cbf9cd3b4be554ca48cd0853291bd9b451f40a",
+  "packageBytes": 629283,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 58,
+  "diagnostics": [
+    "PS319",
+    "PS153",
+    "PS322"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 58 methods | NDK",
+    "60 frames | 2 objects",
+    "HTTP adapter | 65 transfers, 65 callbacks, 662 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
+  ]
+}

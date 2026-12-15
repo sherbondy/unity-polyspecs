@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.TextCore.LowLevel;
 using BuildOptions=PolySpecs.Editor.BuildOptions;
 
 namespace PolySpecs.Checks.Editor
@@ -33,6 +34,20 @@ namespace PolySpecs.Checks.Editor
             }
             Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script,stage,roots.Concat(roots)));
             Assert.Throws<System.IO.InvalidDataException>(()=>LensBuild.ValidateSurfaceInputs(script+script,stage,roots));
+        }
+
+        [Test]
+        public void PreservePairMetricsAndOnlyUseDefinedAssetOverrides()
+        {
+            var pair=new GlyphPairAdjustmentRecord(
+                new GlyphAdjustmentRecord(17,new GlyphValueRecord(2,-1,-2.25f,0)),
+                new GlyphAdjustmentRecord(19,new GlyphValueRecord(1.5f,-3,4,0)));
+            var expected=new double[]{17,2,-1,-2.25,0,19,1.5,-3,4,0,0};
+            foreach(var value in new[]{0,4,256,260,-1,3,24832,66743}){
+                pair.featureLookupFlags=(FontFeatureLookupFlags)value;
+                CollectionAssert.AreEqual(expected,SceneCompiler.PairMetrics(pair).Select(x=>(double)x).ToArray());
+                Assert.AreEqual(value==0||value==4||value==256||value==260,SceneCompiler.ValidPairFlags(pair.featureLookupFlags));
+            }
         }
 
         [Test]

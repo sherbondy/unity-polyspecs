@@ -16,6 +16,12 @@ function polyNavigation(M,S,controls,slots,usable,text){
         c.pixelDragThreshold=source.threshold??10;
         c.sendNavigationEvents=source.navigate!==false;
         c.currentSelectedGameObject=null;
+        if(source.module){
+            const module=S.attach(n,source.module);
+            n.components['EventSystems.BaseInputModule']=module;
+            c.currentInputModule=module;
+            module.eventSystem=c;
+        }
         systems.push(c);
     }
     function hydrate(n,map){
@@ -124,6 +130,24 @@ function polyNavigation(M,S,controls,slots,usable,text){
     }
     function call(type,name,x,args){
         const [a,b]=args,key=name.slice(4);
+        if(type==='EventSystems.BaseInputModule'){
+            const pointer=args[0];
+            switch(name){
+                case 'get_input':
+                    if(x.inputOverride)return x.inputOverride;
+                    return x.$node.components['EventSystems.BaseInput']||S.attach(x.$node,'EventSystems.BaseInput');
+                case 'get_inputOverride':return x.inputOverride||null;
+                case 'set_inputOverride':x.inputOverride=a;return;
+                case 'IsPointerOverGameObject':return +!!slots[pointer===-1?0:pointer]?.hit;
+                case 'IsModuleSupported':return 1;
+                case 'ShouldActivateModule':return +(x.$enabled&&S.active(x.$node));
+                case 'ActivateModule':x.eventSystem.currentInputModule=x;return;
+                case 'DeactivateModule':
+                    if(x.eventSystem.currentInputModule===x)x.eventSystem.currentInputModule=null;
+                    return;
+                case 'ConvertPointerEventScrollDeltaToTicks':return M.copy(a);
+            }
+        }
         if(type==='EventSystems.EventSystem'){
             if(name==='get_current')return current();
             if(name==='SetSelectedGameObject')return choose(x,a,b,true);

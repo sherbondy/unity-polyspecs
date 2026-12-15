@@ -1,0 +1,129 @@
+{
+  "label": "source-prop",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceprop",
+  "packageSha256": "98be14d749567d6605cd0fb652176456a1b6beac2f0f7c9b7699efe0a21736f7",
+  "scriptSha256": "662271df8f6aa0646cbadd8808d78e860f97513c7adefe19984c3388e58d725b",
+  "packageBytes": 1064023,
+  "signatureVerified": true,
+  "meshCount": 4,
+  "triangles": 13605,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 85,
+  "scripts": 4,
+  "methods": 182,
+  "diagnostics": [
+    "PS103",
+    "PS103",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Two Handed Prop ready | 85 objects | 4 meshes | 182 methods | NDK",
+    "60 frames | 85 objects",
+    "Project 85 active, 4 scripts, 5 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Two Handed Prop",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "fb75de2229196588f946aa2ff27b15d22906b0c9a0d0f8f3fe60380ef067994e",
+        "unity": 85,
+        "lens": 85,
+        "compared": 85,
+        "withinTolerance": 85,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00017582202323016496,
+        "maxDegrees": 0.0017987322955438985,
+        "maxScale": 0.000003401122717305924
+      },
+      {
+        "frame": 15,
+        "sha256": "f17b5cf0930124e5195c7951104dad2e6155cda1e8dd3f58b5bdabbf94a05e2a",
+        "unity": 85,
+        "lens": 85,
+        "compared": 85,
+        "withinTolerance": 85,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0001414909816894444,
+        "maxDegrees": 0.0028100729719626105,
+        "maxScale": 0.0000037017315757809254
+      },
+      {
+        "frame": 30,
+        "sha256": "c5027d20beb762a698db9fed77356ca99e3330f7b0c38676c45bebdbd4f16dba",
+        "unity": 85,
+        "lens": 85,
+        "compared": 85,
+        "withinTolerance": 85,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00000327771355745018,
+        "maxDegrees": 0.0005648653162391968,
+        "maxScale": 0.0000035388297101968283
+      },
+      {
+        "frame": 45,
+        "sha256": "76fc89b76676ec6ad2a66cf01514c2e5ec9d6d6cbeb5763ba0828946f19684dc",
+        "unity": 85,
+        "lens": 85,
+        "compared": 85,
+        "withinTolerance": 85,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00003087010397402685,
+        "maxDegrees": 0.002261009272561783,
+        "maxScale": 0.000004254953455346763
+      },
+      {
+        "frame": 60,
+        "sha256": "93a63422b8f6a1e7cbb1abd378bfe633af663662341a761ce18cde979c358655",
+        "unity": 85,
+        "lens": 85,
+        "compared": 85,
+        "withinTolerance": 85,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000018810908601354958,
+        "maxDegrees": 0.00023374070957896053,
+        "maxScale": 0.000004124796456526746
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "182b3969fb3f05c7ca5f22b83df402e71296eea3e2a2e72488ee552480b1badc",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 37.89624070207861,
+      "rendered": 60,
+      "active": 85,
+      "scripts": 5,
+      "renderers": 5,
+      "sha256": "73fa0f0d6530123d5158364200f7be4ac0fc28324cd4553ae85b6016ed73e166"
+    },
+    "lens": {
+      "active": 85,
+      "scripts": 4,
+      "renderers": 5,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "93a63422b8f6a1e7cbb1abd378bfe633af663662341a761ce18cde979c358655"
+    },
+    "compared": 85,
+    "withinTolerance": 85,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000018810908601354958,
+    "maxDegrees": 0.00023374070957896053,
+    "maxScale": 0.000004124796456526746,
+    "geometry": false,
+    "traceSha256": "ba2b16230b6cfc9bbf2b6eeaf39fe1afd4e5eff21b8b2fffe447b57894908c96"
+  }
+}

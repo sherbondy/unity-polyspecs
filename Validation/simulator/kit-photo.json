@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "682bb6864e206d63321a26bf4ce4c999d9fd9901c29099f9637ebd649caabdbb",
-  "scriptSha256": "e77546c70e1ac0d31942d67e66ba8275c019f917c4fc8d36c1564f531964b6ff",
-  "packageBytes": 722906,
+  "packageSha256": "209250fa7577a18b29d97ad2da434cd84a59cb2073992db1b6ac257c2c953c83",
+  "scriptSha256": "84a139add4d7a79d0b684e334f66b37d31a3348002b1febaa561d00c01148cf0",
+  "packageBytes": 858596,
   "signatureVerified": true,
   "meshCount": 66,
   "triangles": 21248,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Field Notes ready | 125 objects | 52 meshes | 36 methods | NDK",
+    "Field Notes ready | 125 objects | 49 meshes | 36 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 125 objects",
     "Field Notes | ray, poke, zoom out, three distinct captures and reset PASS"

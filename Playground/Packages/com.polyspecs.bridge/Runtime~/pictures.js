@@ -15,7 +15,7 @@ function polyPicture(u,r,sprite,reference=100,source=null){
         const j=vertices.length/8;
         vertex(xa,ya,ua,va);vertex(xa,yb,ua,vb);
         vertex(xb,yb,ub,vb);vertex(xb,ya,ub,va);
-        indices.push(j,j+1,j+2,j,j+2,j+3);
+        indices.push(j,j+1,j+2,j+2,j+3,j);
     }
     if(style===1||style===2){
         const border=sprite.border||[0,0,0,0];
@@ -57,7 +57,18 @@ function polyPicture(u,r,sprite,reference=100,source=null){
                 return out;
             }
             const horizontal=tiles(a,nx),vertical=tiles(b,ny);
-            for(let j=0;j<vertical.length;j++){
+            // Unity submits the cells of a sliced sprite one column at
+            // a time. Preserve vertex order for GetMesh and mesh effects.
+            if(style===1){
+                for(let i=0;i<horizontal.length;i++){
+                    const [xa,xb,ua,ub]=horizontal[i];
+                    for(let j=0;j<vertical.length;j++){
+                        if(!center&&i===1&&j===1)continue;
+                        const [ya,yb,va,vb]=vertical[j];
+                        quad(x+xa,y+ya,x+xb,y+yb,ua,va,ub,vb);
+                    }
+                }
+            }else for(let j=0;j<vertical.length;j++){
                 const [ya,yb,va,vb]=vertical[j];
                 const middle=!center&&j>0&&j<=ny;
                 for(let i=0;i<horizontal.length;i++){
@@ -174,7 +185,7 @@ function polyPictures(M,S){
         const p=n.parts[0],q=(u.shape===1||u.shape===2)?reference(n):100;
         if(!u.rebuild&&old&&old[0]===r[0]&&old[1]===r[1]&&old[2]===r[2]&&old[3]===r[3]&&
             old[4]===u.fill&&old[5]===q)return !!p.picture;
-        if(!u.rebuild&&!old&&u.shape!==3){
+        if(!u.rebuild&&!old&&u.shape!==3&&u.shape!==1){
             const b=u.base;
             if(b&&b[0]===r[0]&&b[1]===r[1]&&b[2]===r[2]&&b[3]===r[3]){
                 // An unmodified Unity mesh shares native buffers.

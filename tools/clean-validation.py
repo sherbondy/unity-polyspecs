@@ -15,7 +15,7 @@ import shutil
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-LABS = ('.work/SampleLab', '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
+LABS = ('.work/SampleLab', '.work/CompatLab', '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing',

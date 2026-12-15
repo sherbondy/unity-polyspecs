@@ -84,7 +84,10 @@ function polyCharacters(M,S){
                 const cap=build(position);
                 if(!near(cap,b,v()))continue;
                 const d=S.physics.clearance(cap,b);
-                if(d.distance>=-cfg.skinWidth-skin)continue;
+                // The lateral step pass can recover the ground skin even
+                // when the geometric capsule itself is clear of the floor.
+                const step=len(side)>eps&&vertical<=eps&&height>=-d.distance&&dot(d.normal,axis)>=slope;
+                if(d.distance>=(step?-skin:-cfg.skinWidth-skin))continue;
                 position=add(position,scale(d.normal,skin-d.distance));
                 note({...d,b});adjusted=true;
             }
@@ -129,14 +132,27 @@ function polyCharacters(M,S){
         }
         return flags;
     }
+    // Root motion supplies the translation directly, even in the air.
+    // Unity shares the vertical accumulator with SimpleMove and weights
+    // gravity by the contribution of clips whose Y motion is baked.
+    function applyRoot(c,delta,dt,weight){
+        c.fall=weight>0?Math.fround(c.fall+Math.fround(S.gravity.y*dt)):0;
+        const displacement=add(delta,v(0,c.fall*dt*weight,0));
+        const flags=move(c,displacement);
+        if(flags&6)c.fall=0;
+    }
     function call(c,name,a){
         const cfg=c.shape,key=name.slice(4);
         switch(name){
             case 'Move':return move(c,a);
             case 'SimpleMove':{
                 const dt=S.time.deltaTime;
-                c.fall+=S.gravity.y*dt;
-                const flags=move(c,scale(v(a.x,c.fall,a.z),dt));
+                // SimpleMove takes a new horizontal speed on the ground.
+                // A falling controller retains its launch speed, including
+                // zero on the first call. Move accepts a direct displacement.
+                if(c.collisionFlags&4)c.steering=v(a.x,0,a.z);
+                c.fall=Math.fround(c.fall+Math.fround(S.gravity.y*dt));
+                const flags=move(c,scale(v(c.steering?.x||0,c.fall,c.steering?.z||0),dt));
                 if(flags&6)c.fall=0;
                 return +(!!(flags&4));
             }
@@ -154,5 +170,5 @@ function polyCharacters(M,S){
         if(name.startsWith('get_'))return typeof cfg[key]==='boolean'?+cfg[key]:copy(cfg[key]);
         cfg[key]=Math.max(0,a);
     }
-    return {call,move,supported};
+    return {call,move,supported,applyRoot};
 }

@@ -1,0 +1,168 @@
+// Object references must keep their exact CLR type. For example, boxed
+// false is a non-null reference and (object)1f cannot be unboxed as int.
+// One wrapper per box preserves identity and owns an independent value copy.
+function polyValueContracts(M,S){
+    const types=S.doc.types||{},targets=types.$assign||{},aliases=types.$aliases||{};
+    const tags=new WeakMap(),identities=new WeakMap();
+    let serial=0;
+    const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    const native=key=>own(aliases,key)?aliases[key]:key;
+    const invalid=(value,type)=>{throw S.exception('Cannot cast '+name(value)+' to '+type,'System.InvalidCastException')};
+    const isEnum=key=>!!types.$enums&&own(types.$enums,key);
+    function tag(value,type){
+        if(value&&typeof value==='object')tags.set(value,type);
+        return value;
+    }
+    function override(obj,method){
+        return types.$dispatch?.[types.$objectSlots?.[method]]?.[obj?.$type];
+    }
+    function name(value){
+        return value==null?'null':tags.get(value)||value.$type||
+            (typeof value==='string'?'System.String':typeof value==='boolean'?'System.Boolean':
+            typeof value==='number'?Number.isInteger(value)?'System.Int32':'System.Double':
+            value.$i64?'System.Int64':Array.isArray(value)?'System.Array':'System.Object');
+    }
+    function wrap(type,value){
+        if(value==null)return null; // Nullable<T>.HasValue == false
+        if(type==='System.Boolean')value=+!!value;
+        if(type==='System.Single')value=Math.fround(value);
+        return tag({$box:true,$type:native(type),value:M.copy(value)},type);
+    }
+    function read(type,obj,nullable=false,address=false){
+        if(obj==null){
+            if(nullable&&!address)return null;
+            throw S.exception('Cannot unbox null','System.NullReferenceException');
+        }
+        if(obj.$box){
+            if(name(obj)!==type)invalid(obj,type);
+            return address?S.ref(obj,'value'):M.copy(obj.value);
+        }
+        // Native APIs can supply values through object slots (events,
+        // reflection, non-generic iterators). Validate their representation.
+        const kind=native(type);
+        if(address)invalid(obj,type);
+        if(obj.$type===kind||typeof obj==='number'&&
+            (/^System\.(?:S?Byte|U?Int(?:16|32|64)|Char|Boolean|Single|Double)$/.test(kind)||isEnum(kind))||
+            obj.$i64&&/^(?:System\.)?U?Int64$/.test(kind)||
+            typeof obj==='boolean'&&kind==='System.Boolean'||
+            obj.x!==undefined&&obj.y!==undefined&&/^(?:Vector[234](?:Int)?|Quaternion|Rect(?:Int)?)$/.test(kind)||
+            obj.r!==undefined&&obj.a!==undefined&&/^Color(?:32)?$/.test(kind))return M.copy(obj);
+        invalid(obj,type);
+    }
+    function matches(obj,type){
+        if(obj==null)return false;
+        const key=name(obj);
+        if(type==='System.Object'||key===type||targets[key]?.includes(type))return true;
+        if(obj.$box&&(type==='System.ValueType'||type==='System.Enum'&&isEnum(key)))return true;
+        if(type==='System.Array'&&Array.isArray(obj)&&(!tags.has(obj)||key.endsWith(']')))return true;
+        return false;
+    }
+    function test(obj,type,required=false){
+        if(obj==null)return null;
+        if(matches(obj,type))return obj;
+        // A known, closed generic instance must not match a different
+        // specialization by falling through to its shared implementation.
+        if(!obj.$box&&(!tags.has(obj)||type.indexOf('<')===-1)){
+            const key=native(type);
+            if(S.as(obj,key)!=null)return obj;
+            if(!tags.has(obj)){
+                if(Array.isArray(obj)&&(type.endsWith(']')||/^System\.Collections\.(?:Generic\.)?(?:I?List|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection)(?:\x60|$)/.test(type)))return obj;
+                if((obj.id!=null&&own(obj,'receiver')||obj.chain)&&types.$delegates?.includes(type))return obj;
+                if(typeof obj==='string'&&type==='System.Type'&&required)return obj;
+            }
+        }
+        if(required)invalid(obj,type);
+        return null;
+    }
+    function checkStore(arr,value){
+        const shape=types.$elements?.[tags.get(arr)];
+        if(shape&&shape[1]===0&&shape[0]!=='System.Object'&&
+            !(shape[0]==='System.Type'&&typeof value==='string')&&test(value,shape[0])==null)
+            throw S.exception('Array element must be assignable to '+shape[0],'System.ArrayTypeMismatchException');
+    }
+    function fromObject(obj,shape,zero){
+        const [target,kind]=shape;
+        if(!kind)return test(obj,target,true);
+        if(obj==null)return kind===2?null:(zero!==undefined?M.copy(zero):S.zero(native(target)));
+        return read(target,obj,kind===2);
+    }
+    function toObject(value,shape){
+        return shape?.[1]?wrap(shape[0],value):value;
+    }
+    function inherit(src,dst){
+        if(tags.has(src))tags.set(dst,tags.get(src));
+    }
+    function load(arr,value){return toObject(value,types.$elements?.[tags.get(arr)])}
+    function store(arr,obj,zero){
+        const shape=types.$elements?.[tags.get(arr)];
+        return shape?fromObject(obj,shape,zero):obj?.$box?M.copy(obj.value):obj;
+    }
+    function identity(obj){
+        if(!identities.has(obj))identities.set(obj,++serial);
+        return identities.get(obj);
+    }
+    function valueKey(value,level=0){
+        if(value==null)return 'n';
+        if(typeof value!=='object')return typeof value+':'+String(value);
+        if(value.$i64)return 'l:'+value.hi+':'+value.lo;
+        if(value.$box)return key(value);
+        if(S.civil&&(value.$type==='System.DateTime'||value.$type==='System.DateTimeOffset'))
+            return value.$type+':'+S.i64.string(S.civil.key(value));
+        if(level&&(!value.$struct&&(value.$type||Array.isArray(value)||value.$node)||level>32))return 'ref:'+identity(value);
+        const fields=Object.keys(value).filter(k=>k[0]!=='$').sort();
+        return JSON.stringify(fields.map(k=>[k,valueKey(value[k],level+1)]));
+    }
+    function key(a){return 'box:'+name(a)+':'+valueKey(a.value)}
+    function equal(a,b,direct=false){
+        if(a===b)return true;
+        const id=direct?null:override(a,'Equals');
+        if(Number.isInteger(id))return !!S.run(id,[S.receiver(a),b]);
+        if(!a?.$box||!b?.$box||name(a)!==name(b))return false;
+        return key(a)===key(b);
+    }
+    function hash(obj,direct=false){
+        if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        const id=direct?null:override(obj,'GetHashCode');
+        if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
+        if(typeof obj==='number')return Number.isInteger(obj)?obj|0:M.floatHash(obj);
+        if(typeof obj==='boolean')return +obj;
+        if(typeof obj==='object'&&!obj.$box&&!obj.$struct)return identity(obj);
+        if(obj.$box){
+            const v=obj.value;
+            if(v?.$i64)return v.hi^v.lo;
+            if(typeof v==='number'){
+                if(obj.$type==='System.Double'){
+                    if(Number.isNaN(v))return 0x7ff00000;
+                    if(!v)return 0;
+                    const bytes=new DataView(new ArrayBuffer(8));bytes.setFloat64(0,v,true);
+                    return bytes.getInt32(0,true)^bytes.getInt32(4,true);
+                }
+                if(obj.$type==='System.Single')return M.floatHash(v);
+                if(obj.$type==='System.Int16')return (v&65535)|(v<<16);
+                if(obj.$type==='System.SByte')return v^(v<<8);
+                if(obj.$type==='System.UInt64'||obj.$type==='System.Int64')return Math.floor(v/4294967296)^v;
+                return v|0;
+            }
+        }
+        const text=typeof obj==='string'?obj:obj.$box?key(obj):valueKey(obj);
+        let h=5381;
+        for(let i=0;i<text.length;i++)h=(Math.imul(h,33)^text.charCodeAt(i))|0;
+        return h;
+    }
+    function label(obj,style,format,direct=false){
+        const type=obj.$type,value=obj.value;
+        const id=direct?null:override(obj,'ToString');
+        if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
+        if(isEnum(type))return S.enumName(type,value);
+        if(type==='System.Char')return String.fromCharCode(value);
+        if(type==='System.Boolean')return value?'True':'False';
+        if(type==='System.UInt64'||type==='System.Int64')return S.i64.string(value,type==='System.UInt64',style);
+        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'))return S.civil.format(value,style);
+        if(value?.$struct&&type===value.$type&&value.x===undefined&&value.r===undefined&&type!=='System.Decimal')return type;
+        return format(value,style);
+    }
+    function argument(value,expected){
+        return value?.$box&&value.$type===expected?M.copy(value.value):value;
+    }
+    return {wrap,read,name,tag,matches,test,label,key,equal,hash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
+}

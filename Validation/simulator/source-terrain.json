@@ -1,0 +1,127 @@
+{
+  "label": "source-terrain",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceterrain",
+  "packageSha256": "d52f52162624cc3e4f4b3a459173688560e797d5fe35ff6253a85f76701afdd0",
+  "scriptSha256": "c5b540f81581202f40d50e2c77a736ba76ec456efc76e99818f5505e59440306",
+  "packageBytes": 1212187,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 41669,
+  "textures": 3,
+  "nativeBytes": 21792,
+  "objects": 68,
+  "scripts": 3,
+  "methods": 86,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Terrain Offset ready | 68 objects | 2 meshes | 86 methods | NDK",
+    "60 frames | 68 objects",
+    "Project 68 active, 3 scripts, 4 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Terrain Offset",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "80738d1b84925ecb4957968eb629fe6895d5453e910836a687211287c7ea9635",
+        "unity": 68,
+        "lens": 68,
+        "compared": 68,
+        "withinTolerance": 68,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000016392286497173653,
+        "maxDegrees": 0.0032870511575611456,
+        "maxScale": 0.0000022270133128487355
+      },
+      {
+        "frame": 15,
+        "sha256": "825efdf67981a64819c74b4be61e47a6bc360d6e99edcc9fce6518b974a53ee6",
+        "unity": 68,
+        "lens": 68,
+        "compared": 68,
+        "withinTolerance": 68,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000012466814087203884,
+        "maxDegrees": 0.0008589658771996756,
+        "maxScale": 0.000004254953455346762
+      },
+      {
+        "frame": 30,
+        "sha256": "f5fcd169ed220458e410dafe5954f575857dce16bc5487b6f3d43aff7bb73bbd",
+        "unity": 68,
+        "lens": 68,
+        "compared": 68,
+        "withinTolerance": 68,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000011214566791398927,
+        "maxDegrees": 0.00018137014011330963,
+        "maxScale": 0.0000035101012860144274
+      },
+      {
+        "frame": 45,
+        "sha256": "8424fa6f6c2066982e0840fd8cc285ef27b5c111622cccbb1d721bfd8411b34a",
+        "unity": 68,
+        "lens": 68,
+        "compared": 68,
+        "withinTolerance": 68,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000013921658561334729,
+        "maxDegrees": 0.000979257157944507,
+        "maxScale": 0.000004454425428279253
+      },
+      {
+        "frame": 60,
+        "sha256": "8049892ab72cecaa3b6046436439898fc57e3e3ca9a78aa0be11bb57d669b6ad",
+        "unity": 68,
+        "lens": 68,
+        "compared": 68,
+        "withinTolerance": 68,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000014851115423278996,
+        "maxDegrees": 0.0005516249962305415,
+        "maxScale": 0.000004170621796735741
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "e61ac238934ad76ad7917b84fcbaeb22dbf32ab74727c18131d2bbb5a9c6f025",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 36.84624070207861,
+      "rendered": 60,
+      "active": 68,
+      "scripts": 4,
+      "renderers": 4,
+      "sha256": "47ea3679e57372baecf9a5a7ccb06063bc4e91894930aac5b2e5adaf154316d6"
+    },
+    "lens": {
+      "active": 68,
+      "scripts": 3,
+      "renderers": 4,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "8049892ab72cecaa3b6046436439898fc57e3e3ca9a78aa0be11bb57d669b6ad"
+    },
+    "compared": 68,
+    "withinTolerance": 68,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.000014851115423278996,
+    "maxDegrees": 0.0005516249962305415,
+    "maxScale": 0.000004170621796735741,
+    "geometry": false,
+    "traceSha256": "43c2e889f280d7a0c6ec4cf782d46039e4cae01827aab508672361d5bd49a7ec"
+  }
+}

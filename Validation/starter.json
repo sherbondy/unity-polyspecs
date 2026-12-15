@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.30.0.zip",
-  "sha256": "d109f2b6b7c6702c8d8d2bed8247cfc39440e0c7183cea7206e247b4474d991e",
-  "bytes": 7444501,
+  "file": "polyspecs-arcade-0.31.0.zip",
+  "sha256": "c85147f5d8906a7a8f4de22a2ec10490ad161abf098e3a5090b1d7a45e291ac0",
+  "bytes": 8101379,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.30.0",
+      "version": "0.31.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.30.0",
+      "version": "0.31.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.30.0",
+      "version": "0.31.0",
       "source": "Embedded"
     }
   ],
@@ -25,178 +25,234 @@
       "scene": "Orbit Foundry",
       "objects": 174,
       "methods": 26,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Lantern Trail",
       "objects": 408,
       "methods": 32,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Cloud Post",
       "objects": 138,
       "methods": 33,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Signal Garden",
       "objects": 241,
       "methods": 41,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Tidepool",
       "objects": 89,
       "methods": 34,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Prism Relay",
       "objects": 113,
       "methods": 7,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Hand Lab",
       "objects": 247,
       "methods": 33,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Beacon Atlas",
       "objects": 170,
       "methods": 30,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Port Shift",
       "objects": 105,
       "methods": 32,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Dusk Rally",
       "objects": 121,
       "methods": 35,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Glasswing",
       "objects": 66,
       "methods": 19,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Sky Dial",
       "objects": 4,
       "methods": 43,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Pocket Rail",
       "objects": 74,
       "methods": 31,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Glowbrook",
       "objects": 90,
       "methods": 39,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Field Notes",
       "objects": 125,
       "methods": 36,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Updraft",
       "objects": 94,
       "methods": 31,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Breakwater",
       "objects": 105,
       "methods": 32,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     },
     {
       "scene": "Ferry Desk",
       "objects": 4,
       "methods": 24,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 1,
+      "diagnostics": 2,
       "codes": [
-        "PS146"
+        "PS146",
+        "PS329"
       ]
     },
     {
       "scene": "Stride Sync",
       "objects": 112,
       "methods": 23,
+      "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 0,
-      "codes": []
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     }
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 585040,
-  "packageSha256": "b33db3805e8d80687252e7873b0844033f5067b91e89074b0e2fbf98b5f45fda"
+  "packageBytes": 713195,
+  "packageSha256": "37c02beb7212287626d1d53a7f7741c58a48b901c4b27773e455482a6404c32d"
 }

@@ -18,7 +18,8 @@ if(refresh&&offline)throw Error('Choose --refresh or --offline');
 function add(link){
     if(!link||link[1].startsWith('/'))return;
     const url=new URL(link[1]);
-    if(url.protocol!=='https:'||!['docs.unity3d.com','learn.microsoft.com'].includes(url.host))
+    const canvasSource=url.href==='https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs';
+    if(url.protocol!=='https:'||(!canvasSource&&!['docs.unity3d.com','learn.microsoft.com'].includes(url.host)))
         throw Error('Unexpected reference '+url.href);
     const id=decodeURIComponent(url.hash.slice(1));
     url.hash='';

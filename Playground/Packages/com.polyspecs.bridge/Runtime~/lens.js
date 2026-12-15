@@ -31,8 +31,8 @@ function polyTouchRouter(dispatch){
 }
 
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
-function polyHost(config,library,tracks,extension,handAssets,navigation) {
-    let bakeNavigation=null;
+function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary) {
+    let bakeNavigation=null,openFace=null;
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
     const {v,q,vec,ar,add,sub,scale,inv,rotate,unit}=M;
     const xyz=p=>new vec3(p.x,p.y,-p.z);
@@ -126,21 +126,22 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
     }
     function editableSurface(state,item,draw){
         const {mesh,part,data}=draw,colors=!!mesh.colors.length;
-        const tangent=item.variant==='mappedNormal';
-        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&item.tangent===tangent)return;
+        const tangent=item.variant==='mappedNormal',extended=item.variant==='distanceField';
+        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&item.tangent===tangent&&item.extended===extended)return;
         let builder=item.editable;
-        if(!builder||item.colors!==colors||item.tangent!==tangent){
+        if(!builder||item.colors!==colors||item.tangent!==tangent||item.extended!==extended){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
             if(colors)layout.push({name:'color',components:4});
+            if(extended)layout.push({name:'texture1',components:2});
             if(tangent)layout.push({name:'tangent',components:4});
             builder=item.editable=new MeshBuilder(layout);
             builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
-            item.colors=colors;item.tangent=tangent;item.batch=null;
+            item.colors=colors;item.tangent=tangent;item.extended=extended;item.batch=null;
         }
         const topology=item.batch!==data;
         if(topology&&builder.getIndicesCount())builder.eraseIndices(0,builder.getIndicesCount());
         if(builder.getVerticesCount())builder.eraseVertices(0,builder.getVerticesCount());
-        builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent));
+        builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent,extended));
         if(topology){
             builder.appendIndices(data.indices);
             if(!builder.isValid())throw Error('Invalid procedural mesh '+mesh.name);
@@ -193,10 +194,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
     }
     function upload(t,bytes){
         if(!bytes){delete textures[t.id];return}
-        const asset=textures[t.id]?.asset||ProceduralTextureProvider.createWithFormat(t.width,t.height,TextureFormat.RGBA8Unorm);
+        const asset=(textures[t.id]?.procedural&&textures[t.id].asset)||ProceduralTextureProvider.createWithFormat(t.width,t.height,TextureFormat.RGBA8Unorm);
         asset.control.setPixels(0,0,t.width,t.height,bytes);
         const entry=textures[t.id]||(textures[t.id]={waiting:new Set()});
-        entry.asset=asset;
+        entry.asset=asset;entry.procedural=true;
         for(const item of entry.waiting)
             assignTexture(item,t.id,asset);
         entry.waiting.clear();
@@ -261,7 +262,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         pass[key]=white;
         if(!id)return;
         if(id.startsWith('movie')&&tracks[id]){pass[key]=tracks[id];return}
-        const dynamic=id.startsWith(':pixels:'),meta=doc.textureInfo?.[id];
+        const dynamic=id.startsWith(':pixels:')||!!world?.pixels?.pool[id],meta=doc.textureInfo?.[id];
         const info=dynamic?world?.pixels?.pool[id]:meta?.target?world?.visual.texture(id)||meta:meta;
         if(info&&pass.samplers&&pass.samplers[key]){
             const sampler=pass.samplers[key];
@@ -397,6 +398,35 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         pass.blendInfo=new vec4(+(!!part.transparent),+(part.blend===1),+(part.blend===2),+(part.blend===3));
         item.cutout=opacity>=0;
     }
+    function fieldUniforms(state,item,part,pass,swap){
+        const m=part.material,values=m?.values||part.values||{};
+        const read=(key,d=0)=>part.overrides?.['@'+key]??values['@'+key]??d;
+        const texture=state.visual.texture(part.texture);
+        const w=read('_TextureWidth')||texture?.sourceWidth||texture?.width||1;
+        const h=read('_TextureHeight')||texture?.sourceHeight||texture?.height||1;
+        const gradient=read('_GradientScale',1),ratio=read('_ScaleRatioA',1),shade=read('_ScaleRatioC',1);
+        const bias=read('_FaceDilate')*.5*ratio;
+        const cache=item.fieldValues||(item.fieldValues=Object.create(null));
+        function uniform(name,x,y,z,w){
+            const old=cache[name];
+            if(!swap&&old&&old[0]===x&&old[1]===y&&old[2]===z&&old[3]===w)return;
+            cache[name]=[x,y,z,w];pass[name]=new vec4(x,y,z,w);
+        }
+        function color(name,key,show=true){
+            const a=read(key);
+            if(!show||!a)uniform(name,1,1,1,show?1:0);
+            else if(Array.isArray(a))uniform(name,a[0],a[1],a[2],a[3]);
+            else uniform(name,a.r??a.x,a.g??a.y,a.b??a.z,a.a??a.w);
+        }
+        uniform('fieldInfo',w,h,gradient,read('_Sharpness'));
+        uniform('fieldStyle',bias+read('_WeightNormal')*.125*ratio,bias+read('_WeightBold')*.125*ratio,
+            read('_OutlineWidth')*.5*ratio,read('_OutlineSoftness')*.5*ratio);
+        color('fieldFace','_FaceColor');
+        color('fieldOutline','_OutlineColor');
+        color('fieldShade','_UnderlayColor',!!m?.keywords?.has('UNDERLAY_ON'));
+        uniform('fieldOffset',-read('_UnderlayOffsetX')*gradient*shade/w,-read('_UnderlayOffsetY')*gradient*shade/h,
+            read('_UnderlayDilate')*.5*shade,read('_UnderlaySoftness')*.5*shade);
+    }
     function applySurface(state,item,part,line=false,plain=false,buffer=null,mask=null,writer=false,n=null){
         const doc=state.doc,movie=state.video?.outputs.get(part.texture);
         if(movie)part={...part,texture:movie,lit:false};
@@ -408,7 +438,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
         const graphic=!line&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
-        const variant=writer?'stencil':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
+        const distance=part.distanceField&&script.distanceField;
+        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
@@ -429,11 +460,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const pass=item.pass||(item.pass=item.mat.mainPass);
         if(custom)panelShader(state,item,n,n.sprite,buffer?.maps,display?.backdrop(),swap);
         else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
-        const revision=part.texture&&doc.textureInfo?.[part.texture]?.target?state.visual.texture(part.texture)?.revision||0:0;
+        const revision=part.texture?(state.pixels?.pool[part.texture]?.revision||
+            (doc.textureInfo?.[part.texture]?.target?state.visual.texture(part.texture)?.revision||0:0)):0;
         if(swap||item.tex!==part.texture||revision!==(item.textureRevision||0)){
             item.tex=part.texture;item.textureRevision=revision;
             if(variant!=='flat')texture(doc,part.texture,item);
         }
+        if(variant==='distanceField')fieldUniforms(state,item,part,pass,swap);
         if(variant==='highlight'||variant==='fingers')highlights(item,part,pass,swap);
         if(detailed&&(swap||item.detailPart!==part||item.detailVersion!==part.mapVersion)){
             maps(doc,item,part,pass,swap);
@@ -559,7 +592,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(!info.visible)return false;
         if(!info.builder){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
-            if(source.stride===12)layout.push({name:volume?'tangent':'color',components:4});
+            if(source.stride>=12)layout.push({name:volume?'tangent':'color',components:4});
+            if(source.stride===14)layout.push({name:'texture1',components:2});
             info.builder=new MeshBuilder(layout);
         }
         const b=info.builder;
@@ -790,13 +824,19 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             item.visual.setRenderOrder(drawOrder(n));
         }
         const draws=n.drawMesh?state.meshes.draws(n):null;
-        const required=draws?draws.length:n.line?1:0;
+        const required=draws?draws.length:n.line?1:n.ui?.canvasGeometry?n.parts.length:0;
         while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:i===0&&n.ui?.art?n.ui.art:n.parts[i];
-            if(!part||!draw&&!part.mesh&&!part.slice&&!n.line){item.visual.enabled=false;continue}
-            applySurface(state,item,part,part.picture?.stride===12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            if(!part||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
+            applySurface(state,item,part,part.picture?.stride>=12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            const flags=n.renderFlags||n.raw.renderFlags;
+            if(flags&&typeof MeshShadowMode!=='undefined'){
+                const mode=flags[0]?(flags[1]?MeshShadowMode.Both:MeshShadowMode.Caster):
+                    (flags[1]?MeshShadowMode.Receiver:MeshShadowMode.None);
+                if(item.shadowMode!==mode){item.visual.meshShadowMode=mode;item.shadowMode=mode}
+            }
             if(draw){
                 if(visible)editableSurface(state,item,draw);
                 item.visual.enabled=visible&&!part.passDisabled;
@@ -1018,6 +1058,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const previous=preserve&&stage.getTransform();
         const oldPosition=previous&&previous.getWorldPosition(),oldRotation=previous&&previous.getWorldRotation();
         if(world&&world.ui)world.ui.close();
+        if(world?.scheduling)world.scheduling.close();
+        world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
         if(world?.video)world.video.close();
         if(world?.physics?.world3D)world.physics.world3D.close();
@@ -1055,12 +1097,29 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         const measurements=doc.host?.measure;
         const report=measurements?polyFrameMeter(child,log,view=>{meters=view}):null;
         const gizmos=doc.gizmos?polyGizmoVisual(M,root,child,white,display,camera):null;
-        world=polyScene(doc,program,{report,gizmos,
+        // Keep diagnostic traffic bounded on glasses while preserving an
+        // exact count in the scene. Do not print payloads or request URLs.
+        const reported=new Map();
+        function unhandled({type,method,phase,frame,count}){
+            const key=type+' '+phase+' '+method;
+            if(reported.size>=64&&!reported.has(key)){
+                if(reported.size===64){reported.set('',1);log('ManagedException additional locations suppressed')}
+                return;
+            }
+            const hits=(reported.get(key)||0)+1;
+            reported.set(key,hits);
+            if(hits===1||hits%300===0)
+                log('ManagedException '+key+' | frame '+frame+' | occurrences '+hits+' | total '+count);
+        }
+        world=polyScene(doc,program,{report,gizmos,unhandled,
+            randomSeed:()=>Math.floor(Math.random()*4294967296),
+            links:doc.deepLinks&&!layoutOnly?polyDeepLinks(log):null,
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
-            webRead:doc.webOrigins?.length?polyLensRead:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
+            webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,openFace,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1183,6 +1242,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
         if(meters&&!isNull(meters))meters.destroy();
         if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();
+        if(world?.scheduling)world.scheduling.close();
+        world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
         if(world?.video)world.video.close();
         if(world?.physics?.world3D)world.physics.world3D.close();
@@ -1233,23 +1294,24 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
     }
     function startScene(){
         const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
-        if(missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
+        const missingText=!!config.data?.fontEngine?.native&&!openFace;
+        if(missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
-            const banner=child(script.getSceneObject(),'PolySpecs physics status');
+            const banner=child(script.getSceneObject(),'PolySpecs native status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
             const message=banner.createComponent('Component.Text');
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text=missingNav?'Runtime navigation unavailable':'Native physics unavailable';
-                log('FAULT '+(missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
+                message.text=missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for '+(missingNav?'navigation':'physics');
+            message.text='Layout only   /   Run Simulator for '+(missingText?'fonts':missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1258,6 +1320,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation) {
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     function ready(){
+        if(!fontLibrary){loadNavigation();return}
+        fontLibrary.load().then(module=>{
+            if(module.version===1)openFace=()=>module.openFace();
+            loadNavigation();
+        },loadNavigation);
+    }
+    function loadNavigation(){
         if(!navigation){start();return}
         navigation.load().then(module=>{
             if(module.version===1)bakeNavigation=(from,to)=>module.bake(from,to);

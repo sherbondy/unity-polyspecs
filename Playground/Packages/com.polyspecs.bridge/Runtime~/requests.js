@@ -1,144 +1,263 @@
-// Unity callbacks always run on the frame thread. A promise can only enqueue a
-// bounded result. No network capability exists unless a host supplies it.
+// Unity callbacks and state changes run on the frame thread. Each transport
+// hop owns a cancellable ticket. Retiring it also detaches stale callbacks
+// after redirects, cancellation, a timeout or unloading the scene.
 function polyRequests(S){
-    const requestType='Networking.UnityWebRequest',bufferType='Networking.DownloadHandlerBuffer';
-    const maxBytes=1000000,maxActive=8;
-    const completed=[],pending=new Set(),origins=new Set(S.doc.webOrigins);
+    const requestType='Networking.UnityWebRequest',operationType=requestType+'AsyncOperation';
+    const codec=polyByteText(S),urls=polyWebValues(S,codec),forms=polyWebForms(S,codec,urls),handlers=polyWebHandlers(S,codec);
+    const completed=[],pending=new Set(),origins=new Set(S.doc.webOrigins),adapters=new Set(S.doc.webAdapterOrigins);
+    const maxBytes=Math.max(0,S.doc.webResponseBytes||0);
     const fail=msg=>{throw S.exception(msg)};
-    const bad='Request must use an enabled HTTPS origin';
-    const utf8=bytes=>{
-        if(typeof TextDecoder==='function')return new TextDecoder().decode(bytes);
-        // The headless runner does not provide Lens Studio's TextDecoder.
-        let out='';
-        for(let i=0;i<bytes.length;){
-            const b=bytes[i++];
-            if(b<128){out+=String.fromCharCode(b);continue}
-            const count=b>=194&&b<224?1:b>=224&&b<240?2:b>=240&&b<245?3:0;
-            let n=b&(63>>count),valid=count>0;
-            for(let j=0;j<count;j++){
-                const t=bytes[i];
-                if((t&192)!==128||!j&&(b===224&&t<160||b===237&&t>=160||b===240&&t<144||b===244&&t>=144)){
-                    valid=false;break;
+    const bad='Request must use an enabled HTTPS origin or an explicit private HTTP origin';
+    const token=/^[!#$%&'*+.^_|\x60~0-9a-zA-Z-]+$/;
+    const controlled=/^(?:host|connection|content-length|transfer-encoding|keep-alive|upgrade|trailer|te|expect|proxy-.*|sec-.*)$/i;
+    const safeAcross=/^(?:accept|accept-language|accept-encoding|cache-control|content-language|content-type|if-modified-since|range)$/;
+    const redirects=[301,302,303,307,308];
+    const allowed=u=>u&&origins.has(u.origin)&&(u.Scheme==='https'||S.doc.allowInsecureWeb);
+    const cookies=new Map();
+    function remember(u,value){
+        // Scope game cookies to the authorized origin, even for Domain
+        // cookies. Never mix them with the user's browser or other Lenses.
+        const [entry,...params]=value.split(';'),eq=entry.indexOf('=');
+        if(eq<1||!token.test(entry.slice(0,eq).trim())||/[\r\n\0]/.test(value))return;
+        const item={name:entry.slice(0,eq).trim(),value:entry.slice(eq+1).trim(),expires:Infinity,
+            path:u.AbsolutePath.slice(0,u.AbsolutePath.lastIndexOf('/'))||'/',secure:false};
+        let maxAge;
+        for(const raw of params){
+            const [key,...parts]=raw.trim().split('='),arg=parts.join('=');
+            switch(key.toLowerCase()){
+                case 'secure':item.secure=true;break;
+                case 'domain':{
+                    const domain=arg.toLowerCase().replace(/^\./,'');
+                    if(domain!==u.Host&&!u.Host.endsWith('.'+domain))return;
+                    break;
                 }
-                i++;n=n*64+(t&63);
+                case 'path':if(arg.startsWith('/'))item.path=arg;break;
+                case 'max-age':if(/^-?\d+$/.test(arg))maxAge=+arg;break;
+                case 'expires':if(Number.isFinite(Date.parse(arg)))item.expires=Date.parse(arg);break;
             }
-            if(valid&&n===0xfeff&&i===3)continue;
-            out+=String.fromCodePoint(valid?n:0xfffd);
         }
-        return out;
-    };
-    function escape(value){
-        if(value==null)return null;
-        return encodeURIComponent(value).replace(/[!']/g,c=>'%'+c.charCodeAt(0).toString(16))
-            .replace(/%20/g,'+').replace(/%[0-9A-F]{2}/g,c=>c.toLowerCase());
+        if(item.secure&&u.Scheme!=='https')return;
+        if(maxAge!=null)item.expires=Date.now()+1000*maxAge;
+        if(!cookies.has(u.origin))cookies.set(u.origin,new Map());
+        const jar=cookies.get(u.origin),key=item.name+'\n'+item.path;
+        if(item.expires<=Date.now())jar.delete(key);else jar.set(key,item);
     }
-    function unescape(value){
-        if(value==null)return null;
-        return value.replace(/\+/g,' ').replace(/(?:%[0-9a-fA-F]{2})+/g,
-            run=>utf8(Uint8Array.from(run.match(/[a-f0-9]{2}/ig),v=>parseInt(v,16))));
+    function cookieHeader(u){
+        const list=[];
+        for(const [key,c] of cookies.get(u.origin)||[]){
+            if(c.expires<=Date.now()){cookies.get(u.origin).delete(key);continue}
+            if(c.secure&&u.Scheme!=='https')continue;
+            if(u.AbsolutePath===c.path||u.AbsolutePath.startsWith(c.path.endsWith('/')?c.path:c.path+'/'))list.push(c);
+        }
+        return list.sort((a,b)=>b.path.length-a.path.length).map(c=>c.name+'='+c.value).join('; ');
     }
-    function buffer(){
-        return {$type:bufferType,isDone:0,bytes:null,text:null,error:null,disposed:false};
-    }
-    function create(url='',method='GET',download=null,upload=null){
-        if(upload)fail('Upload handlers require a separate Lens adapter');
-        return {$type:requestType,url,method:method.toUpperCase(),downloadHandler:download,disposeDownloadHandlerOnDispose:1,
-            timeout:0,headers:new Map(),response:null,downloadProgress:-1,responseCode:0,downloadedBytes:0,error:null,
-            result:0,isDone:0,isModifiable:1,disposed:false};
-    }
-    function allowed(url){
-        if(typeof url!=='string'||url.length>8192||/[\x00-\x20\x7f\\]/.test(url))return false;
-        const match=/^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#]|$)/i.exec(url);
-        return !!match&&origins.has('https://'+match[1].toLowerCase());
+    function verb(name){
+        if(typeof name!=='string'||!token.test(name))fail('Expected a nonempty HTTP method token');
+        return name.toUpperCase();
     }
     function header(r,key,value){
-        if(!/^[\w.-]{1,100}$/.test(key)||typeof value!=='string'||/[\r\n\0]/.test(value)||value.length>4096)
+        if(typeof key!=='string'||!token.test(key)||typeof value!=='string'||/[\0-\x08\x0a-\x1f\x7f]/.test(value))
             fail('Invalid request header');
-        key=key.toLowerCase();
-        if(/^(?:connection|content-length|host|cookie|origin|referer|transfer-encoding|upgrade|via|user-agent|x-http-method-override|authorization|proxy-.*|sec-.*)$/.test(key))
-            fail('This header is unavailable to a standalone Lens');
-        if(r.headers.size>=32&&!r.headers.has(key))fail('Too many request headers');
-        r.headers.set(key,value);
+        if(controlled.test(key))fail('The transport owns this HTTP header');
+        r.headers.set(key.toLowerCase(),value);
+    }
+    function create(url='',method='GET',download=null,upload=null){
+        if(download&&(!download.$download||download.disposed)||upload&&(!upload.$upload||upload.disposed))
+            fail('Expected live web request handlers');
+        return {$type:requestType,url:urls.canonical(url),method:verb(method),downloadHandler:download,uploadHandler:upload,
+            certificateHandler:null,disposeDownloadHandlerOnDispose:1,disposeUploadHandlerOnDispose:1,disposeCertificateHandlerOnDispose:1,
+            timeout:0,redirectLimit:32,chunkedTransfer:0,useHttpContinue:1,headers:new Map(),response:null,
+            downloadProgress:-1,uploadProgress:-1,responseCode:0,downloadedBytes:0,uploadedBytes:0,error:null,
+            result:0,isDone:0,isModifiable:1,disposed:false};
+    }
+    function retire(r){
+        if(!r.ticket)return;
+        r.ticket.finish=null;r.ticket.packet=null;r.ticket.report=null;
+    }
+    function ticket(r){
+        retire(r);
+        const t=r.ticket={packet:null,reported:false,report:n=>{t.reported=true;t.length=n},
+            finish:packet=>{if(!t.packet)t.packet=packet||{error:'Empty transport response'}}};
+        return t;
     }
     function settle(r,result,error){
         if(r.isDone)return;
-        r.result=result;r.isDone=1;r.downloadProgress=1;r.error=error;
+        r.result=result;r.isDone=1;r.downloadProgress=r.uploadProgress=1;r.error=error;
         if(r.downloadHandler&&!r.downloadHandler.disposed){
             r.downloadHandler.isDone=1;
             if(result===4)r.downloadHandler.error=error;
         }
         r.operation.progress=1;r.operation.isDone=1;
-        r.ticket.finish=null;r.ticket.packet=null;
+        r.hop=r.chunk=null;
+        retire(r);
     }
     function cancel(r,why){
         if(!r.operation||r.isDone)return;
-        // Detach first so even a synchronous cancellation callback is ignored.
         settle(r,2,why);
         if(r.cancel){const stop=r.cancel;r.cancel=null;try{stop()}catch{}}
+        handlers.abort(r.downloadHandler);
     }
     function dispose(x){
-        if(x.disposed)return;
-        if(x.$type===requestType){
-            cancel(x,'Request aborted');
-            if(x.disposeDownloadHandlerOnDispose&&x.downloadHandler)dispose(x.downloadHandler);
-            x.headers.clear();x.response=null;
-        }else x.bytes=x.text=null;
-        x.disposed=true;
+        if(!x||x.disposed)return;
+        if(x.$type!==requestType)return handlers.dispose(x);
+        cancel(x,'Request aborted');
+        if(x.disposeDownloadHandlerOnDispose)dispose(x.downloadHandler);
+        if(x.disposeUploadHandlerOnDispose)dispose(x.uploadHandler);
+        x.headers.clear();x.response=null;x.disposed=true;
+    }
+    function dispatch(r){
+        const t=ticket(r),{uri,method,body,headers}=r.hop;
+        if(uri?.IsFile){
+            if(!S.storage||r.redirects)return t.finish({error:bad});
+            if(method!=='GET')return t.finish({error:'Invalid HTTP Method'});
+            let path;
+            try{
+                path=decodeURIComponent(uri.AbsolutePath);
+                S.storage.fileKey(path);
+            }catch{return t.finish({error:'Invalid game file URL'})}
+            handlers.begin(r.downloadHandler);
+            if(!S.storage.file('Exists',[path]))return t.finish({url:uri.AbsoluteUri,status:404});
+            const bytes=S.storage.bytes(path);
+            return t.finish({url:uri.AbsoluteUri,status:200,bytes});
+        }
+        if(!allowed(uri))return t.finish({error:bad});
+        if(!S.adapter.webRead)return t.finish({error:'No InternetModule in this host'});
+        const adapter=adapters.has(uri.origin);
+        const values=Object.create(null);
+        for(const [k,v] of headers)values[k]=v;
+        if(values.cookie==null){
+            const cookie=cookieHeader(uri);
+            if(cookie)values.cookie=cookie;
+        }
+        if(adapter&&Object.keys(values).some(k=>/^(?:forwarded|x-forwarded-.*|x-real-ip|origin|referer|via)$/i.test(k)))
+            return t.finish({error:'The server owns proxy metadata on adapter requests'});
+        if(body!=null&&(method==='HEAD'||method==='GET'))
+            return t.finish({error:method+' with a body is unavailable through Fetch'});
+        if(adapter&&uri.AbsolutePath==='/.well-known/polyspecs/http')
+            return t.finish({error:'The HTTP adapter endpoint is reserved'});
+        if(r.redirects===0)handlers.begin(r.downloadHandler);
+        try{
+            r.cancel=S.adapter.webRead(uri.origin+uri.PathAndQuery,method,values,maxBytes,t,body,
+                {adapter,origin:uri.origin,path:uri.PathAndQuery,decode:codec.decode,limit:r.redirectLimit,
+                    useHttpContinue:r.useHttpContinue,chunkedTransfer:r.chunkedTransfer});
+        }catch{t.finish({error:'Unable to start HTTP request'})}
     }
     function send(r){
         if(!r.isModifiable)fail('Request already sent');
-        const op={$type:requestType+'AsyncOperation',webRequest:r,isDone:0,progress:0,priority:0,allowSceneActivation:1};
-        if(pending.size>=maxActive)fail('At most eight web operations can be pending');
-        const ticket=r.ticket={packet:null,finish:packet=>{if(!ticket.packet)ticket.packet=packet}};
-        r.isModifiable=0;r.operation=op;r.downloadProgress=0;r.started=S.time.realtimeSinceStartup;
-        pending.add(r);
-        if(r.method!=='GET')ticket.finish({error:'Only GET is supported'});
-        else if(!allowed(r.url))ticket.finish({error:bad});
-        else if(!S.adapter.webRead)ticket.finish({error:'No InternetModule in this host'});
-        else try{
-            const headers=Object.create(null);
-            for(const [k,v] of r.headers)headers[k]=v;
-            r.cancel=S.adapter.webRead(r.url.split('#')[0],r.method,headers,maxBytes,ticket);
-        }catch{ticket.finish({error:'Unable to start HTTPS request'})}
+        const op={$type:operationType,webRequest:r,isDone:0,progress:0,priority:0,allowSceneActivation:1};
+        r.isModifiable=0;r.operation=op;r.downloadProgress=r.uploadProgress=0;r.started=S.time.realtimeSinceStartup;
+        r.redirects=0;r.phase='http';pending.add(r);
+        try{
+            const uri=urls.parse(r.url),headers=new Map(r.headers),body=handlers.payload(r.uploadHandler);
+            if(r.uploadHandler&&!headers.has('content-type'))headers.set('content-type',r.uploadHandler.contentType||'application/octet-stream');
+            r.hop={uri,method:r.method,body,headers};
+            dispatch(r);
+        }catch(err){
+            if(!S.catchable(err))throw err;
+            ticket(r).finish({error:err.message});
+        }
         return op;
     }
-    function resolve(r,p){
-        const code=p.status;
-        if(p.url&&!allowed(p.url))return settle(r,2,bad);
-        if(p.error)return settle(r,2,p.error);
-        if(!Number.isInteger(code)||code<100||code>599)return settle(r,2,'Invalid HTTP response');
-        if(code>=300&&code<400&&code!==304)return settle(r,2,'Redirects are disabled');
-        r.responseCode=code;
-        r.response=new Map();
-        for(const [k,v] of p.headers||[])if(!/^set-cookie2?$/i.test(k))
-            r.response.set(k.toLowerCase(),String(v));
-        const size=p.bytes?.length||0;
-        r.downloadedBytes=size;
-        if(p.excess||size>maxBytes)return settle(r,4,'Response exceeds 1 MB');
-        if(r.downloadHandler){
-            if(r.downloadHandler.disposed)return settle(r,4,'Download handler disposed');
-            r.downloadHandler.text=null;
-            r.downloadHandler.bytes=size?new Uint8Array(p.bytes):null;
-        }
-        if(code>=400)return settle(r,3,'HTTP/1.1 '+code+(p.statusText?' '+p.statusText:''));
+    function redirect(r,code,location){
+        const hop=r.hop,next=urls.parse(location,hop.uri);
+        if(!allowed(next)||hop.uri.Scheme==='https'&&next.Scheme!=='https')return settle(r,2,bad);
+        if(r.redirectLimit>=0&&r.redirects>=r.redirectLimit)return settle(r,2,'Redirect limit exceeded');
+        if(next.origin!==hop.uri.origin)
+            for(const k of Array.from(hop.headers.keys()))if(!safeAcross.test(k))hop.headers.delete(k);
+        // Unity 6000.2 editor reference. A 307 replays the upload. 301
+        // and 308 retain the verb, but the next hop has no upload bytes.
+        if((code===302||code===303)&&(hop.method==='POST'||hop.method==='PUT'))hop.method='GET';
+        if(code!==307)hop.body=null;
+        r.redirects++;hop.uri=next;r.url=next.AbsoluteUri;
+        r.response=null;r.responseCode=0;
+        dispatch(r);
+    }
+    const reasons={400:'Bad Request',401:'Unauthorized',402:'Payment Required',403:'Forbidden',404:'Not Found',
+        405:'Method Not Allowed',406:'Not Acceptable',407:'Proxy Authentication Required',408:'Request Timeout',
+        409:'Conflict',410:'Gone',411:'Length Required',412:'Precondition Failed',413:'Payload Too Large',
+        414:'URI Too Long',415:'Unsupported Media Type',416:'Range Not Satisfiable',417:'Expectation Failed',
+        421:'Misdirected Request',422:'Unprocessable Entity',423:'Locked',424:'Failed Dependency',425:'Too Early',
+        426:'Upgrade Required',428:'Precondition Required',429:'Too Many Requests',431:'Request Header Fields Too Large',
+        451:'Unavailable For Legal Reasons',500:'Internal Server Error',501:'Not Implemented',502:'Bad Gateway',
+        503:'Service Unavailable',504:'Gateway Timeout',505:'HTTP Version Not Supported',507:'Insufficient Storage',
+        508:'Loop Detected',511:'Network Authentication Required'};
+    function done(r){
+        if(r.responseCode>=400)return settle(r,3,'HTTP/1.1 '+r.responseCode+(r.statusText?' '+r.statusText:''));
         settle(r,1,null);
+    }
+    function resolve(r,p){
+        r.cancel=null;
+        retire(r);
+        if(p.error)return settle(r,2,p.error);
+        if(p.processing)return settle(r,4,p.processing);
+        const h=r.downloadHandler;
+        if(r.phase==='texture'){handlers.image(h,p);return done(r)}
+        if(r.phase==='audio'){
+            if(h.disposed||!p.clip)return settle(r,4,'Audio data could not be decoded');
+            h.audioClip=p.clip;
+            if(S.doc.webMute)h.audioClip.asset=null;
+            return done(r);
+        }
+        const code=p.status;
+        if(!Number.isInteger(code)||code<100||code>599)return settle(r,2,'Invalid HTTP response');
+        const final=p.url?urls.parse(p.url):r.hop.uri;
+        if(r.hop.uri.IsFile){
+            if(!final?.IsFile||final.AbsoluteUri!==r.hop.uri.AbsoluteUri)return settle(r,2,bad);
+        }else if(!allowed(final)||r.hop.uri.Scheme==='https'&&final.Scheme!=='https')return settle(r,2,bad);
+        if(final.origin+final.PathAndQuery!==r.hop.uri.origin+r.hop.uri.PathAndQuery){
+            if(r.redirectLimit===0)return settle(r,2,'Redirect limit exceeded');
+            r.url=final.AbsoluteUri;r.hop.uri=final;
+        }
+        r.uploadedBytes=r.hop.body?.length||0;
+        r.uploadProgress=1;
+        if(r.uploadHandler)r.uploadHandler.progress=1;
+        r.responseCode=code;r.statusText=p.statusText||reasons[code]||'';
+        r.response=new Map();
+        for(const [name,value] of p.headers||[]){
+            const key=String(name).toLowerCase();
+            if(key==='set-cookie')remember(final,String(value));
+            const old=r.response.get(key);
+            r.response.set(key,old==null?String(value):old+', '+value);
+        }
+        if(redirects.includes(code)&&r.response.has('location'))return redirect(r,code,r.response.get('location'));
+        const bytes=r.hop.method==='HEAD'||code===204||code===304||!p.bytes?new Uint8Array(0):new Uint8Array(p.bytes);
+        r.downloadedBytes=bytes.length;
+        if(p.excess||maxBytes&&bytes.length>maxBytes)return settle(r,4,'Response exceeds the configured byte limit');
+        handlers.receive(h,bytes,r.response);
+        if(h?.scripted){
+            r.phase='script';
+            if(!handlers.scriptChunk(r))return;
+        }
+        if(code<400&&h&&(h.kind===handlers.textureType||h.kind===handlers.clipType)){
+            const image=h.kind===handlers.textureType,decode=image?S.adapter.webImage:S.adapter.webAudio;
+            if(!decode)return settle(r,4,image?'Image decoder unavailable':'Audio decoder unavailable');
+            r.phase=image?'texture':'audio';
+            r.cancel=decode(bytes,ticket(r),h.audioType,r.response.get('content-type'),r.url);return;
+        }
+        done(r);
     }
     function tick(){
         if(!pending.size)return;
         for(const r of Array.from(pending)){
-            if(!r.isDone){
-                if(r.ticket.packet)resolve(r,r.ticket.packet);
-                else if(r.timeout&&S.time.realtimeSinceStartup-r.started>=r.timeout)cancel(r,'Request timeout');
+            if(!r.isDone)try{
+                if(r.timeout&&S.time.realtimeSinceStartup-r.started>=r.timeout)cancel(r,'Request timeout');
+                else if(r.phase==='script'){if(handlers.scriptChunk(r))done(r)}
+                else if(r.ticket.packet)resolve(r,r.ticket.packet);
+                else if(r.ticket.reported){
+                    r.uploadProgress=1;
+                    r.uploadedBytes=r.hop.body?.length||0;
+                }
+            }catch(e){
+                if(!S.catchable(e))throw e;
+                settle(r,4,e.message);
             }
             if(!r.isDone)continue;
             pending.delete(r);
-            r.cancel=null;
-            completed.push(r.operation);
+            r.cancel=null;completed.push(r.operation);
         }
     }
-    // In Unity 6.2 a waiting coroutine resumes before the registered
-    // completion delegate on the same frame.
     function notify(){
+        // Unity resumes waiting coroutines before completion delegates.
         while(completed.length){
             const op=completed.shift(),fn=op.completed;
             op.completed=null;
@@ -148,62 +267,80 @@ function polyRequests(S){
     function close(){
         completed.length=0;
         for(const r of pending){r.operation.completed=null;dispose(r)}
-        pending.clear();
+        pending.clear();cookies.clear();
     }
-    function readText(x){
-        return x.text??(x.text=x.bytes?utf8(x.bytes):'');
-    }
-    function call(type,name,x,args){
+    function call(type,name,x,args,param,signature){
         const [a,b,c,d]=args,k=name.slice(4);
+        if(type==='System.Uri'||x?.$type==='System.Uri'&&type==='System.Object')return urls.uri(name,x,args);
+        if(type==='System.Text.Encoding'||type==='System.Convert')return urls.convert(name,x,args,signature);
+        if(type==='WWWForm'||type.includes('MultipartForm'))return forms.call(type,name,x,args,signature);
         if(name==='Dispose')return dispose(x);
-        if(x?.disposed)fail('Web request or download handler is disposed');
-        if(type===requestType+'AsyncOperation')return x.webRequest;
-        if(type==='Networking.DownloadHandler'||type===bufferType){
-            if(name==='.ctor')return buffer();
-            if(name==='GetContent'){
-                if(!a?.isDone||!a.downloadHandler||a.downloadHandler.disposed||a.result===3)
-                    fail('A completed request with a live buffer is required');
-                return readText(a.downloadHandler);
-            }
-            if(name==='get_data')return x.bytes?Array.from(x.bytes):null;
-            if(name==='get_text')return readText(x);
-            return x[k];
+        if(x?.disposed)fail('Web request or transfer handler is disposed');
+        if(type===operationType){
+            if(name==='.ctor')return {$type:operationType,webRequest:null,isDone:0,progress:0,priority:0,allowSceneActivation:1};
+            return x.webRequest;
         }
-        if(x&&!x.isModifiable&&(name.startsWith('set_')||name==='SetRequestHeader'))fail('Request already sent');
+        if(type==='Networking.UnityWebRequestTexture'){
+            const option=typeof b==='object'?b:!b;
+            return create(a,'GET',handlers.download(handlers.textureType,[option]));
+        }
+        if(type==='Networking.UnityWebRequestMultimedia')return create(a,'GET',handlers.download(handlers.clipType,args));
+        if(type!==requestType)return handlers.call(type,name,x,args,param);
+        if(x&&!x.isModifiable&&(name.startsWith('set_')&&!name.startsWith('set_dispose')||name==='SetRequestHeader'))
+            fail('Request already sent');
         switch(name){
             case '.ctor':return create(a,b,c,d);
-            case 'Get':return create(a,'GET',buffer());
-            case 'EscapeURL':return escape(a);
-            case 'UnEscapeURL':return unescape(a);
-            case 'SendWebRequest':return send(x);
+            case 'Get':return create(a,'GET',handlers.download());
+            case 'Head':return create(a,'HEAD');
+            case 'Delete':return create(a,'DELETE');
+            case 'Put':return create(a,'PUT',handlers.download(),handlers.upload(typeof b==='string'?polyUtf8(b):b));
+            case 'Post':case 'PostWwwForm':{
+                const fields=forms.post(args,signature);
+                const r=create(a,'POST',handlers.download(),fields.data?.length?handlers.upload(fields.data,fields.contentType):null);
+                if(fields.header!=null)header(r,'Content-Type',fields.header);
+                return r;
+            }
+            case 'GenerateBoundary':return forms.boundary();
+            case 'SerializeSimpleForm':return forms.simple(a);
+            case 'SerializeFormSections':return forms.multipart(a,b);
+            case 'EscapeURL':return urls.escape(a,b);
+            case 'UnEscapeURL':return urls.unescape(a,b);
+            case 'ClearCookieCache':if(!a)cookies.clear();else cookies.delete(urls.parse(a)?.origin);return;
+            case 'Send':case 'SendWebRequest':return send(x);
             case 'Abort':return cancel(x,'Request aborted');
             case 'SetRequestHeader':return header(x,a,b);
             case 'GetRequestHeader':return x.headers.get(a.toLowerCase())??null;
             case 'GetResponseHeader':return x.response?.get(a.toLowerCase())??null;
-            case 'GetResponseHeaders':{
-                if(!x.response?.size)return null;
-                const type='System.Collections.Generic.Dictionary'+String.fromCharCode(96)+'2';
-                const result=S.collections.call(type,'.ctor',null,[]);
-                for(const [key,value] of x.response)S.collections.call(type,'Add',result,[key,value]);
-                return result;
-            }
+            case 'GetResponseHeaders':return x.response?.size?forms.dict(x.response,true):null;
             case 'get_isNetworkError':return +(x.result===2);
             case 'get_isHttpError':return +(x.result===3);
-            case 'set_method':x.method=a.toUpperCase();return;
+            case 'get_isError':return +(x.result>=2);
+            case 'set_certificateHandler':
+                if(a!=null)throw S.exception('Lens does not expose peer certificates or custom trust callbacks','System.NotSupportedException');
+                x.certificateHandler=null;return;
+            case 'set_method':x.method=verb(a);return;
             case 'set_timeout':x.timeout=Math.max(0,a|0);return;
-            case 'set_downloadHandler':
-                if(a&&(a.$type!==bufferType||a.disposed))fail('Expected a live DownloadHandlerBuffer');
-                x.downloadHandler=a;return;
-            case 'set_url':x.url=a;return;
-            case 'set_disposeDownloadHandlerOnDispose':x[k]=+!!a;return;
+            case 'set_redirectLimit':x.redirectLimit=Math.max(-1,a|0);return;
+            case 'set_downloadHandler':case 'set_uploadHandler':
+                if(a&&(a.disposed||!(k==='downloadHandler'?a.$download:a.$upload)))fail('Expected a live '+k);
+                x[k]=a;return;
+            case 'set_url':x.url=urls.canonical(a);return;
+            case 'get_uri':return urls.parse(x.url)??fail('Expected an absolute URL');
+            case 'set_uri':
+                if(!a?.IsAbsoluteUri)fail('Expected an absolute URI');
+                x.url=a.AbsoluteUri;return;
+            case 'set_disposeDownloadHandlerOnDispose':case 'set_disposeUploadHandlerOnDispose':case 'set_disposeCertificateHandlerOnDispose':
+            case 'set_chunkedTransfer':case 'set_useHttpContinue':x[k]=+!!a;return;
         }
-        if(name.startsWith('get_'))return x[k];
-        fail('Unsupported web operation');
+        if(name.startsWith('get_')&&Object.prototype.hasOwnProperty.call(x,k))return x[k];
+        fail('Unsupported web operation '+name);
     }
     function matches(obj,type){
-        return obj.$type===bufferType&&(type==='Networking.DownloadHandler'||type==='System.IDisposable')||
+        return obj.$download&&(type==='Networking.DownloadHandler'||type==='System.IDisposable')||
+            obj.$upload&&(type==='Networking.UploadHandler'||type==='System.IDisposable')||
             obj.$type===requestType&&type==='System.IDisposable'||
-            obj.$type===requestType+'AsyncOperation'&&type==='AsyncOperation';
+            obj.$type===operationType&&type==='AsyncOperation'||
+            (obj.$type==='Networking.MultipartFormDataSection'||obj.$type==='Networking.MultipartFormFileSection')&&type==='Networking.IMultipartFormSection';
     }
     return {call,tick,notify,close,dispose,matches};
 }

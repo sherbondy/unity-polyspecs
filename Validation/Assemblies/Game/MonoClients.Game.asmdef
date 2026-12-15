@@ -1,0 +1,7 @@
+{
+    "name": "MonoClients.Game",
+    "references": [
+        "MonoClients.Core",
+        "UnityEngine.UI"
+    ]
+}

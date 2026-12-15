@@ -71,6 +71,22 @@ for(const type of catalog.types){
     for(const m of type.members)assert(ids.has(m.id),type.name+'.'+m.id);
 }
 for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
+const projectEvidence=json('/reports/package-survey.json');
+assert.deepEqual(projectEvidence,JSON.parse(readFileSync('Validation/package-survey.json','utf8')));
+assert.equal(projectEvidence.rows.length,84);
+const dependencyPage=get('/packages/index.html');
+assert.equal((dependencyPage.match(/<details class="trial"/g)||[]).length,84);
+for(const row of projectEvidence.rows){
+    assert(routes.get('/packages/').has('sample-'+row.id));
+    if(row.blocked)continue;
+    assert.deepEqual(row.frames.map(x=>x.frame),[1,15,30,45,60]);
+    assert(row.frames.every(x=>x.differences===0&&!x.surfaces)===row.matched);
+}
+assert(get('/benchmark/index.html').includes(projectEvidence.totals.matched+' of 84 scenes'));
+for(const key of ['webOrigins','webAdapterOrigins','allowInsecureWeb','webResponseBytes','playerProfile'])
+    assert(routes.get('/api/buildoptions/').has(key),key);
+for(const key of ['apiReferences','managedMethods','playerTarget','callSites'])
+    assert(routes.get('/api/buildreport/').has(key),key);
 const arcade=json('/reports/arcade.json');
 assert.equal(arcade.length,samples.length);
 for(const sample of samples){
@@ -101,15 +117,17 @@ assert(get('/renderer-features/index.html').includes('/assets/filters.js'));
 assert(get('/bindings/unityengine-rendering-rendergraphmodule/index.html').includes('/renderer-features/'));
 {
     const comparisons=recordedFilters(),grid=json('/reports/renderer-colors.json');
-    assert.equal(Object.keys(comparisons).length,22);
-    assert.equal(Object.keys(grid).length,8);
+    assert.equal(Object.keys(comparisons).length,31);
+    assert.equal(Object.keys(grid).length,17);
     for(const [key,item] of Object.entries(comparisons)){
         const report=json('/reports/urp-'+key+'.json');
         assert.deepEqual(report.colors.unity,item.unity);
         assert.deepEqual(report.colors.simulator,item.simulator);
         if(grid[key]){
-            assert.deepEqual(grid[key],{unity:item.unity,simulator:item.simulator});
-            assert.equal(item.colors,72);
+            const {unity,simulator,images,points,peaks}=item;
+            assert.deepEqual(grid[key],images?{unity,simulator,images,points,peaks}:{unity,simulator});
+            assert.equal(item.colors,images?144:72);
+            assert.equal(item.pixels,images?18432:0);
         }
     }
 }
@@ -435,7 +453,9 @@ for(const [key,marker] of [
     ['table','126 Unity integers PASS'],['fixed','132 integers and 18 Unity strings PASS'],
     ['kit-triangle','three vertices and four outline points PASS']]){
     const report=json('/reports/'+key+'.json');
-    assert(report.signatureVerified&&!report.errors&&!report.warningCount&&!report.diagnostics.length,key);
+    assert(report.signatureVerified&&!report.errors&&!report.warningCount,key);
+    // The job probe runs in Playground with the stock PC renderer.
+    assert.deepEqual(report.diagnostics,key==='jobs'?['PS329']:[],key);
     assert(report.checkpoints.some(line=>line.includes(marker)&&line.endsWith(' PASS')),key);
     assert(report.checkpoints.some(line=>line.startsWith('60 frames |')),key);
 }
@@ -672,15 +692,30 @@ for(const name of ['OnDestroy','OnSelectEntering','OnHoverExited'])
         reference('XR.Interaction.Toolkit.Interactors.XRBaseInteractor',name));
 assert.equal(delta.unnecessaryRestarts,0);
 const board=json('/reports/board.json');
-assert.equal(board.rates.length,5);
-assert.equal(board.rows.length,15);
-assert.equal(board.objective.length,5);
-for(const trial of [...board.rows,...board.objective]){
-    assert(trial.replay&&trial.consumed>0&&trial.maxLayoutError<=.51);
-    assert.equal(trial.goalsLeft===0,trial.result==='won');
+const originalBoard=json('/reports/gem-scenes.json');
+assert.equal(board.sha256,originalBoard.packageSha256);
+assert.equal(board.packageBytes,originalBoard.packageBytes);
+assert.equal(board.methods,originalBoard.methods);
+assert(board.signatureVerified&&!board.audio);
+assert.deepEqual(board.rates,[60,30,15,90,120]);
+// Check each terminating game in its own right. An unchanged total can
+// otherwise hide two runs switching outcome at different frame rates.
+for(const [runs,levels,ending] of [
+    [board.rows,[1,2,3],['WLW','WLW','WLW','LLW','LLW']],
+    [board.objective,[2],['W','W','W','L','W']]
+]){
+    assert.equal(runs.length,board.rates.length*levels.length);
+    for(const [i,hz] of board.rates.entries())for(const [j,level] of levels.entries()){
+        const trial=runs[i*levels.length+j];
+        assert.deepEqual([trial.hz,trial.level,trial.cells,trial.goalCount,trial.checkedRects],
+            [hz,level,[85,60,96][level-1],[4,1,4][level-1],[6,3,6][level-1]]);
+        assert(trial.replay&&trial.consumed>0&&trial.consumed<=trial.gestures&&trial.maxLayoutError<=.51);
+        assert.equal(trial.consumed+trial.remaining,20);
+        assert.equal(trial.result,ending[i][j]==='W'?'won':'out of moves');
+        assert.equal(trial.goalsLeft===0,trial.result==='won');
+        if(trial.result==='out of moves')assert.equal(trial.remaining,0);
+    }
 }
-assert.equal(board.rows.filter(t=>t.result==='won').length,9);
-assert.equal(board.objective.filter(t=>t.result==='won').length,4);
 const study=json('/reports/mechanisms.json');
 assert.equal(study.behaviours.compiled,study.scenes);
 assert.equal(study.behaviours.ran,study.scenes);
@@ -712,10 +747,26 @@ const kit=json('/downloads/packages.json');
 const starter=json('/reports/starter.json');
 for(const key of ['file','bytes','sha256'])assert.equal(starter[key],kit.starter[key],'Tested starter '+key);
 assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).sort());
+const qualityProfiles=json('/reports/rendering-profiles.json').rows;
+assert.equal(qualityProfiles.length,samples.length*2);
+for(const quality of ['Mobile','PC']){
+    const rows=qualityProfiles.filter(r=>r.quality===quality);
+    assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
+    for(const row of rows){
+        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(quality==='PC'?['PS329']:[])];
+        assert.deepEqual(row.warnings,expected);
+        assert.deepEqual(row.errors,expected.length?['PS304']:[]);
+        assert(row.methods>0&&row.objects>0);
+    }
+}
 for(const scene of starter.scenes){
     assert.equal(scene.missingScripts,0);
     assert.equal(scene.brokenComponentReferences,0);
-    assert.deepEqual(scene.codes,scene.scene==='Ferry Desk'?['PS146']:[]);
+    const profile=qualityProfiles.find(p=>p.scene===scene.scene&&p.quality===scene.profile);
+    assert(profile,'Missing quality comparison for '+scene.scene);
+    assert.deepEqual(scene.codes,profile.warnings);
+    assert.equal(scene.methods,profile.methods);
+    assert.equal(scene.objects,profile.objects);
     assert.equal(scene.diagnostics,scene.codes.length);
 }
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
@@ -758,8 +809,13 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
     assert.equal((html.match(/<option value="/g)||[]).length,releases.length);
     assert(html.includes('data-score>'+now.score+'%</strong>'));
     const note=get('/releases/index.html');
-    assert(note.includes('href="/benchmark/">Parity benchmark v1</a> <strong>'+now.score+'%</strong>'));
-    assert(note.includes(now.passed.length+' of '+report.total+' checks met'));
+    assert(note.includes('<strong>'+now.score+'% of the <a href="/benchmark/">fixed benchmark '+report.benchmark+'</a></strong>'));
+    assert(note.includes(now.passed.length+' of '+report.total+' scenarios met'));
+    const {matched,total,percent,ran,blocked,observations}=projectEvidence.totals;
+    assert(note.includes('<strong>'+percent+'% of the <a href="/packages/#compare-the-scenes">original package scenes</a></strong>'));
+    assert(note.includes(matched+' of '+total+' matched their measured Unity behavior'));
+    assert(note.includes((ran-matched)+' ran with differences and '+blocked+' stopped at export'));
+    assert(note.includes(observations.toLocaleString('en-US')+' measurements'));
     assert.deepEqual(releases.slice().reverse(),history.map(r=>r.version));
     const known=new Set(Object.values(report.groups).flat().map(row=>row.id));
     assert.equal(known.size,report.total);
@@ -838,6 +894,11 @@ sys.path.insert(0,'tools')
 sys.dont_write_bytecode=True
 from starter import scan, allow
 files, groups=scan()
+uri_source='Packages/com.polyspecs.bridge/Runtime~/webValues.js'
+for marker in [b"file:///home/person/data",b"FILE:/volume/input",b"file://host/asset"]:
+    try: allow(uri_source,b"const url='"+marker+b"';")
+    except ValueError: pass
+    else: raise AssertionError('Literal machine path in URI helper was allowed')
 assert groups==json.loads(Path('tools/starter-files.json').read_text())
 with zipfile.ZipFile(folder / meta['starter']['file']) as starter, zipfile.ZipFile(folder / meta['bundle']) as z:
     assert starter.testzip() is None
@@ -865,7 +926,8 @@ with zipfile.ZipFile(folder / meta['starter']['file']) as starter, zipfile.ZipFi
                 public=base+'Packages/'+item['name']+'/'+str(path.relative_to('package'))
                 expected.add(public)
                 assert starter.read(public)==data,public
-                allow(public,data)
+                # Use the same project-relative path as starter.bundle.
+                allow(public[len(base):],data)
                 assert not any(marker in data for marker in (b'-----BEGIN PRIVATE KEY',b'.trycloudflare.com',b'/Users/',b'"pairingKey":"')),f.name
     assert expected==set(names),set(names)^expected
 `,join(base,'downloads')]);

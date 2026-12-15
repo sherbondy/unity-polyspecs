@@ -17,6 +17,40 @@ namespace PolySpecs.Editor
             emit(alpha+"+=behind.a*(1.0-"+alpha+");");
         }
 
+        // Signed distance in the alpha channel, normalized around 0.5.
+        // Screen derivatives keep the transition width stable through
+        // scaling, perspective and the different resolutions of both eyes.
+        static void DistanceSurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"distanceField",9450,(Texture,Emit)=>{
+                Emit("vec2 uv = system.getSurfaceUVCoord0();");
+                Emit("vec4 vertex = system.getSurfaceColor();");
+                Emit("float field = baseTexture.sample(uv).a;");
+                Emit("vec2 dx = dFdx(uv)*fieldInfoInput.xy;");
+                Emit("vec2 dy = dFdy(uv)*fieldInfoInput.xy;");
+                Emit("float span = max(0.0001,sqrt(dot(dx,dx)+dot(dy,dy)));");
+                Emit("float scale = max(0.0001,2.0*fieldInfoInput.z*(1.0+fieldInfoInput.w)/span);");
+                Emit("float bold = 1.0-step(0.0,system.getSurfaceUVCoord1().y);");
+                Emit("float weight = mix(fieldStyleInput.x,fieldStyleInput.y,bold);");
+                Emit("float sd = field - 0.5 + weight;");
+                Emit("float edge = fieldStyleInput.z;");
+                Emit("float k = scale/(1.0+fieldStyleInput.w*scale);");
+                Emit("float a = clamp((sd+edge)*k+0.5,0.0,1.0);");
+                Emit("float b = clamp((sd-edge)*k+0.5,0.0,1.0);");
+                Emit("vec4 face = vertex*colorInput1*fieldFaceInput;");
+                Emit("vec4 stroke = vec4(fieldOutlineInput.rgb,fieldOutlineInput.a*vertex.a*colorInput1.a);");
+                Emit("float alpha = b*face.a + (a-b)*stroke.a;");
+                Emit("vec3 rgb = b*face.a*face.rgb + (a-b)*stroke.a*stroke.rgb;");
+                Emit("if(fieldShadeInput.a>0.0){");
+                Emit("float behind = baseTexture.sample(uv+fieldOffsetInput.xy).a-0.5+fieldOffsetInput.z;");
+                Emit("float softness = scale/(1.0+scale*fieldOffsetInput.w);");
+                Emit("float shadow = clamp(behind*softness+0.5,0.0,1.0)*fieldShadeInput.a*vertex.a*(1.0-alpha);");
+                Emit("rgb+=fieldShadeInput.rgb*shadow;alpha+=shadow;");
+                Emit("}");
+                Emit("result=vec4(rgb/max(0.00001,alpha),alpha);");
+            },parameters:new[]{"fieldInfo","fieldStyle","fieldFace","fieldOutline","fieldShade","fieldOffset"});
+        }
+
         // uGUI stores a gamma-space vertex tint and a separate alpha.
         // Apply the tint to the sampled sprite in the linear framebuffer.
         static void GraphicSurface(string assets,string presets)

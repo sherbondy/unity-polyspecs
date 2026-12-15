@@ -17,7 +17,9 @@ namespace PolySpecs.Editor
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
-            "MeshFilter","MeshRenderer","Camera","AudioSource","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "UI.LayoutElement","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.GraphicRaycaster",
+            "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
+            "EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","Camera","AudioSource","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer",
@@ -75,6 +77,7 @@ namespace PolySpecs.Editor
         readonly HashSet<Type> registering=new HashSet<Type>();
         readonly HashSet<Type> copyTypes=new HashSet<Type>();
         readonly HashSet<string> sent=new HashSet<string>(StringComparer.Ordinal);
+        bool dynamicMessages;
         Dictionary<Type,int> orders;
 
         int ExecutionOrder(Type type)
@@ -91,6 +94,10 @@ namespace PolySpecs.Editor
             return orders.TryGetValue(type,out var rank)?rank:type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
         }
 
+        internal static readonly string[] GraphicOverrides={
+            "OnPopulateMesh","OnRectTransformDimensionsChange","Rebuild","LayoutComplete","GraphicUpdateComplete",
+            "OnCullingChanged","UpdateMaterial","UpdateGeometry","SetMaterialDirty","SetVerticesDirty","SetLayoutDirty","SetAllDirty"
+        };
         void FactoryType(Type t,bool asset=false)
         {
             if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
@@ -101,7 +108,18 @@ namespace PolySpecs.Editor
             if(types["$factory"]==null)types["$factory"]=new JObject();
             var table=(JObject)types["$factory"];
             if(!asset&&CreatableComponents.Contains(key)){
-                if(key=="MeshFilter"||key=="MeshRenderer")UsesMeshes=true;
+                if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
+                if(key is "UI.LayoutElement" or "RectTransform" or "CanvasRenderer" or "Canvas" or "CanvasGroup" or "UI.Image" or "UI.RawImage" or "UI.Button")
+                    UsesGraphicMeshes=UsesMeshes=true;
+                if(typeof(UnityEngine.EventSystems.BaseRaycaster).IsAssignableFrom(t)){
+                    UsesRaycasters=true;
+                    if(key=="UI.GraphicRaycaster"||key=="XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster"){
+                        UsesGraphicMeshes=UsesMeshes=true;
+                        if(!Creates("Canvas"))FactoryType(typeof(Canvas));
+                    }
+                    else UsesTargets=true;
+                }
+                sceneTypes.Add(t);
                 if(key=="MeshCollider")UsesMeshCooking=UsesMeshes=true;
                 if(key=="Terrain"||key=="TerrainCollider")UsesTerrain=UsesMeshCooking=UsesMeshes=true;
                 if(key=="CharacterController")UsesCharacters=true;
@@ -127,6 +145,15 @@ namespace PolySpecs.Editor
                 EnsureInitializer(t);
                 var entry=new JObject{{"kind",asset?"asset":"script"}};
                 if(!asset){
+                    if(typeof(UnityEngine.UI.Graphic).IsAssignableFrom(t)){
+                        // AddComponent must register the same native-to-managed
+                        // callbacks as a Graphic serialized in the scene.
+                        var graphic=typeof(UnityEngine.UI.MaskableGraphic).IsAssignableFrom(t)
+                            ?typeof(UnityEngine.UI.MaskableGraphic):typeof(UnityEngine.UI.Graphic);
+                        RegisterOverrides(t,graphic,GraphicOverrides);
+                        entry["graphic"]=TypeKey(graphic);
+                        UsesMeshes=UsesGraphicMeshes=true;
+                    }
                     int rank=ExecutionOrder(t);
                     if(rank!=0)entry["order"]=rank;
                     for(var root=t;root!=null&&root!=boundary;root=root.BaseType)
@@ -149,14 +176,114 @@ namespace PolySpecs.Editor
             throw new NotSupportedException("Use a generic type or an inline typeof(T) for runtime creation.");
         }
 
-        void FactoryCall(List<Instruction> il,int index,MethodBase call)
+        // Component.GetType() carries a stronger bound than System.Type. Track
+        // it back through calls, fields, arguments, arrays and local copies.
+        // Never pick one side of a branch. Unknown values keep the open set
+        // of scene and player component types. No game code is evaluated here.
+        static Type ComponentBound(List<Instruction> il,int site,MethodBase owner,MethodBody body,HashSet<int> targets)
+        {
+            int budget=2048;
+            var visiting=new HashSet<(int,bool)>();
+            int Source(int end,int below=0)
+            {
+                int slot=il[end].height-1-below;
+                if(slot<0)return -1;
+                for(int j=end-1;j>=0&&--budget>0;j--){
+                    var i=il[j];
+                    if(i.height<0||targets.Contains(il[j+1].offset)||i.opcode.FlowControl==System.Reflection.Emit.FlowControl.Branch)
+                        return -1;
+                    if(il[j+1].height!=slot+1)continue;
+                    if(i.code=="dup")return Source(j);
+                    if(i.operand is MethodBase call&&(i.code=="call"||i.code=="callvirt")){
+                        if(call is MethodInfo m&&m.ReturnType!=typeof(void))return j;
+                    }else if(i.opcode.StackBehaviourPush!=System.Reflection.Emit.StackBehaviour.Push0)return j;
+                }
+                return -1;
+            }
+            // A local can have multiple definitions. A single unknown store
+            // (including through a managed pointer) loses the refinement.
+            Type Value(int at,bool token)
+            {
+                if(at<0||--budget<0||visiting.Count>=48||!visiting.Add((at,token)))return null;
+                try{
+                    var ins=il[at];string op=ins.code;
+                    if(op.StartsWith("ldloc",StringComparison.Ordinal)&&op!="ldloca"){
+                        int slot=Slot(ins);
+                        Type declared=token?null:body.LocalVariables[slot].LocalType;
+                        Type bound=null;
+                        for(int j=0;j<il.Count;j++){
+                            var item=il[j];
+                            if(item.height<0)continue;
+                            if(item.code=="ldloca"&&Slot(item)==slot)return declared;
+                            if(!item.code.StartsWith("stloc",StringComparison.Ordinal)||Slot(item)!=slot)continue;
+                            var candidate=Value(Source(j),token);
+                            if(candidate==null||bound!=null&&candidate!=bound)return declared;
+                            bound=candidate;
+                        }
+                        return bound??declared;
+                    }
+                    if(ins.operand is MethodInfo method&&(op=="call"||op=="callvirt")){
+                        if(!token)return method.ReturnType;
+                        if(method.DeclaringType==typeof(object)&&method.Name=="GetType")return Value(Source(at),false);
+                        if(method.DeclaringType==typeof(Type)&&method.Name=="GetTypeFromHandle"){
+                            int def=Source(at);
+                            if(def>=0&&il[def].code=="ldtoken")return il[def].operand as Type;
+                        }
+                    }
+                    if(token)return null;
+                    if(op.StartsWith("ldarg",StringComparison.Ordinal)&&op!="ldarga"){
+                        int arg=Slot(ins)-(owner.IsStatic?0:1);
+                        return arg<0?owner.DeclaringType:owner.GetParameters()[arg].ParameterType;
+                    }
+                    if(op=="ldfld"||op=="ldsfld")return ((FieldInfo)ins.operand).FieldType;
+                    if(op=="castclass"||op=="isinst"||op=="ldelem"||op=="ldobj")return ins.operand as Type;
+                    if(op=="ldelem.ref"){
+                        var array=Value(Source(at,1),false);
+                        return array!=null&&array.IsArray?array.GetElementType():null;
+                    }
+                    return null;
+                }finally{visiting.Remove((at,token));}
+            }
+            var type=Value(Source(site),true);
+            return type!=null&&typeof(Component).IsAssignableFrom(type)&&!type.ContainsGenericParameters?type:typeof(Component);
+        }
+
+        readonly HashSet<Type> factoryBounds=new HashSet<Type>();
+        readonly HashSet<Type> componentFactories=new HashSet<Type>();
+        // AddComponent(source.GetType()) has no ldtoken at the call site.
+        // Preserve concrete reachable component types through the linker
+        // work list, just as for a direct AddComponent<T>. Do not scan
+        // unrelated plugins or run project code in the exporter.
+        void LinkComponentFactories()
+        {
+            if(factoryBounds.Count==0)return;
+            foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers)
+                .Where(t=>typeof(Component).IsAssignableFrom(t)&&!t.IsAbstract&&!t.ContainsGenericParameters&&
+                    factoryBounds.Any(b=>b.IsAssignableFrom(t)||EditorType(b).IsAssignableFrom(EditorType(t))))
+                .Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                if(!componentFactories.Add(t)||Creates(TypeKey(t)))continue;
+                if(CreatableComponents.Contains(TypeKey(t))||scripts.Contains(t.Assembly)&&typeof(MonoBehaviour).IsAssignableFrom(t)){
+                    try{FactoryType(PlayerType(t));}
+                    catch(NotSupportedException ex){report.Error("PS210",TypeKey(t),ex.Message);}
+                }
+            }
+        }
+
+        void FactoryCall(List<Instruction> il,int index,MethodBase call,MethodBase ownerMethod,MethodBody body,HashSet<int> targets)
         {
             var owner=call.DeclaringType;
             if(owner!=typeof(GameObject)&&owner!=typeof(Component)&&owner!=typeof(ScriptableObject))return;
             bool asset=owner==typeof(ScriptableObject);
             if((asset&&call.Name=="CreateInstance")||(owner==typeof(GameObject)&&call.Name=="AddComponent")){
                 if(call.IsGenericMethod)return; // TranslateCall also handles forwarded generic calls.
-                else if(call.GetParameters()[0].ParameterType==typeof(Type))FactoryType(LiteralType(il,index),asset);
+                else if(call.GetParameters()[0].ParameterType==typeof(Type)){
+                    if(!asset&&(index<2||targets.Contains(il[index].offset)||targets.Contains(il[index-1].offset)||il[index-2].code!="ldtoken"||il[index-2].operand is not Type||
+                       il[index-1].operand is not MethodInfo token||token.DeclaringType!=typeof(Type)||token.Name!="GetTypeFromHandle")){
+                        if(factoryBounds.Count==0)report.Warn("PS335","AddComponent(Type)",
+                            "Runtime component creation retains supported native and player components reachable through scenes, component types and typeof expressions. External type names cannot load new code.");
+                        factoryBounds.Add(ComponentBound(il,index,ownerMethod,body,targets));
+                    }else FactoryType(LiteralType(il,index),asset);
+                }
                 else if(asset&&index>0&&il[index-1].code=="ldstr"&&il[index-1].operand is string text){
                     var hits=TypeCache.GetTypesDerivedFrom<ScriptableObject>().Where(t=>scripts.Contains(t.Assembly)&&
                         (t.Name==text||t.FullName==text)).Take(2).ToArray();
@@ -180,24 +307,58 @@ namespace PolySpecs.Editor
             if(call.Name=="SendMessage"||call.Name=="SendMessageUpwards"||call.Name=="BroadcastMessage"){
                 var count=call.GetParameters().Length;
                 var literal=il.Take(index).LastOrDefault(prior=>prior.height==il[index].height-count);
-                if(literal?.code!="ldstr"||literal.operand is not string name||string.IsNullOrEmpty(name))
-                    throw new NotSupportedException("Use a literal message name or nameof with "+call.Name+".");
-                if(sent.Add(name))foreach(var t in receivers.ToArray())RegisterReceiver(t,name);
+                if(literal?.code=="ldstr"&&literal.operand is string name&&!string.IsNullOrEmpty(name)){
+                    if(sent.Add(name))foreach(var t in receivers.ToArray())RegisterReceiver(t,name);
+                }
+                else if(!dynamicMessages){
+                    // Names can come from a serialized event, localization
+                    // table or a runtime expression. Keep a closed table for
+                    // every reachable behaviour, including late Resources.
+                    dynamicMessages=true;
+                    foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())RegisterDynamicReceivers(t);
+                }
             }
+        }
+
+        static bool CanReceive(MethodInfo method)
+        {
+            if(method.IsGenericMethod||method.IsAbstract||method.IsStatic||method.ReturnType.IsByRef||
+                method.ReturnType.IsByRefLike||method.ReturnType.IsPointer)return false;
+            var args=method.GetParameters();
+            return args.Length==0||args.Length==1&&!args[0].ParameterType.IsByRef&&
+                !args[0].ParameterType.IsPointer&&!args[0].ParameterType.IsByRefLike;
+        }
+        void RegisterDynamicReceivers(Type type)
+        {
+            if(!typeof(MonoBehaviour).IsAssignableFrom(type)||types[TypeKey(type)] is not JObject)return;
+            var names=new SortedSet<string>(StringComparer.Ordinal);
+            for(var t=type;t!=null&&t!=typeof(MonoBehaviour)&&scripts.Contains(t.Assembly);t=t.BaseType)
+                foreach(var method in t.GetMethods(Instance|BindingFlags.DeclaredOnly))
+                    if(CanReceive(method)&&!method.IsSpecialName&&!method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
+                        names.Add(method.Name);
+            foreach(var key in names)RegisterReceiver(type,key);
         }
 
         void RegisterReceiver(Type type,string name)
         {
             if(!typeof(MonoBehaviour).IsAssignableFrom(type)||types[TypeKey(type)] is not JObject entry)return;
             for(var t=type;t!=null&&scripts.Contains(t.Assembly);t=t.BaseType){
-                var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&
-                    !m.IsGenericMethod&&!m.IsAbstract&&m.GetParameters().Length<=1).ToArray();
+                var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&CanReceive(m))
+                    .OrderBy(m=>m.MetadataToken).ToArray();
                 if(candidates.Length==0)continue;
-                if(candidates.Length!=1||candidates[0].GetParameters().Any(p=>p.ParameterType.IsByRef))
-                    throw new NotSupportedException("Use a single zero or one argument receiver for "+type.FullName+"."+name+".");
-                var target=candidates[0];
                 if(entry["$send"]==null)entry["$send"]=new JObject();
-                entry["$send"][name]=new JArray(Id(target),target.GetParameters().Length);
+                if(candidates.Length==1){
+                    var target=candidates[0];
+                    var parameters=target.GetParameters();
+                    entry["$send"][name]=new JArray(Id(target),parameters.Length,parameters.Length==0?"":RuntimeKey(parameters[0].ParameterType));
+                }else{
+                    var choices=new JArray();
+                    foreach(var target in candidates){
+                        var args=target.GetParameters();
+                        choices.Add(new JArray(Id(target),args.Length,args.Length==0?"":RuntimeKey(args[0].ParameterType)));
+                    }
+                    entry["$send"][name]=choices;
+                }
                 return;
             }
         }

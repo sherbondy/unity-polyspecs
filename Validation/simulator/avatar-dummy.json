@@ -1,0 +1,101 @@
+{
+  "label": "avatar-dummy",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgavatardummy",
+  "packageSha256": "ce914d7d331036a919dcf85f92c14c5771d69a6ef01638e212b0ce5cb2198ca1",
+  "scriptSha256": "755a7d4fde633f564058c6f63a28693fc931487c8d8f09af5853e3006885f7e3",
+  "packageBytes": 2977815,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 70,
+  "scripts": 1,
+  "methods": 12,
+  "diagnostics": [
+    "PS328",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "AvatarDummy ready | 70 objects | 1 meshes | 12 methods | NDK",
+    "60 frames | 70 objects",
+    "Package AvatarTrial | 578 checks, 4672 measurements sampled"
+  ],
+  "avatar": {
+    "client": "91d4dbd787f9979b593eb64f94343924555cda5f682648de1f59a81f6149f283",
+    "reference": "1d0ab95b2c361e54a427bc24f4d4703d48e4a76d854267adc020a5f6e58b6446",
+    "observed": "8d193eba64daad1cc01ec872c14f6473dabbb744ae1990dbe4fa793f2bc824c1",
+    "frames": 32,
+    "checks": 578,
+    "measurements": 4672,
+    "stats": {
+      "input": {
+        "tested": 320,
+        "within": 320,
+        "metres": 0.000024144061375649478,
+        "degrees": 0.00381729978719828
+      },
+      "baseline": {
+        "tested": 48,
+        "within": 48,
+        "metres": 0.000028458892892072797,
+        "degrees": 0.00375404883914458
+      },
+      "endpoints": {
+        "tested": 40,
+        "within": 40,
+        "metres": 0.000025044964598478518,
+        "degrees": 0
+      },
+      "oriented": {
+        "tested": 16,
+        "within": 16,
+        "metres": 0.000028458892892072797,
+        "degrees": 0.0038106128245872467
+      },
+      "hints": {
+        "tested": 40,
+        "within": 40,
+        "metres": 0.00006564584936491735,
+        "degrees": 0.06929678031173545
+      },
+      "partial": {
+        "tested": 32,
+        "within": 32,
+        "metres": 0.00007698713093772803,
+        "degrees": 0
+      },
+      "gaze": {
+        "tested": 4,
+        "within": 4,
+        "metres": 0.000012385726953302211,
+        "degrees": 0.001492351397526752
+      },
+      "upper": {
+        "tested": 128,
+        "within": 82,
+        "metres": 0.00001263422524862967,
+        "degrees": 1.8270454276418573
+      },
+      "lower": {
+        "tested": 128,
+        "within": 128,
+        "metres": 0.00006564584936491735,
+        "degrees": 0.2225455153436387
+      },
+      "allBones": {
+        "tested": 416,
+        "within": 370,
+        "metres": 0.00007698713093772803,
+        "degrees": 1.8270454276418573
+      }
+    },
+    "pivotWeight": 0,
+    "reachDelta": 0.0000026166612769884523
+  }
+}

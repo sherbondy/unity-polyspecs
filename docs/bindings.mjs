@@ -51,6 +51,10 @@ export function reference(key,name){
         const owner=key.slice(0,-6);
         return [typeLabel(owner),reference(owner)[1]];
     }
+    if(!name&&key==='LowLevel.PlayerLoopSystem+UpdateFunction')
+        return ['updateDelegate',reference('LowLevel.PlayerLoopSystem','updateDelegate')[1]];
+    if(key==='UISystemProfilerApi'&&(!name||name==='AddMarker'))
+        return ['Unity C# reference','https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs'];
     if(!name&&key==='UnityException')return ['Exception base',reference('System.Exception')[1]];
     if(!name&&key==='ParticleSystemJobs.IParticleSystemJobExtensions')
         return ['Job callback',reference('MonoBehaviour','OnParticleUpdateJobScheduled')[1]];
@@ -252,6 +256,8 @@ function typeView({key,label,members},index){
         key==='Unity.Profiling.ProfilerMarker'||key==='Profiling.Profiler'||key==='FrameTimingManager'?'Check <a href="/performance/#read-the-frame-meter">what the frame meter measures</a> before comparing platforms.':
         key==='UnityException'?'Catch a standalone throw with <code>catch (System.Exception)</code>. Typed catch filters are unavailable.':
         key==='Playables.PlayableHandle'||key==='Playables.PlayableOutputHandle'?'Unity documents the owning struct. Use its methods to check validity before reading this handle.':
+        key==='UISystemProfilerApi'?'Unity publishes AddMarker in its Canvas bindings. Recording markers requires a profiler on the host.':
+        key==='LowLevel.PlayerLoopSystem+UpdateFunction'?'Assign a managed callback to updateDelegate to run it in the selected phase.':
         key==='ParticleSystemJobs.IParticleSystemJobExtensions'?'Unity describes particle scheduling under OnParticleUpdateJobScheduled.':
         ref?.[0]==='GetEnumerator'?'Unity describes this iterator on the collection’s GetEnumerator page.':
         key==='Unity.Collections.NativeSliceExtensions'?'The Unity link explains how the returned NativeSlice shares the original array’s storage.':
@@ -402,7 +408,7 @@ export function bindingPages(page,index){
         const warning=name==='UnityEngine.AddressableAssets'||name==='UnityEngine.ResourceManagement.AsyncOperations'?
             'Learn how to <a href="/local-assets/">load and release a local prefab</a>. Check group settings and register computed keys before export.':
             name==='UnityEngine.Networking'?
-            'Follow the <a href="/requests/">HTTPS reads guide</a> for approved origins, response limits and a coroutine that handles a failed request.':
+            'Follow the <a href="/requests/">web requests guide</a> for approved origins, response limits and a coroutine that handles a failed request.':
             name==='UnityEngine.Jobs'?
             'Use the <a href="/compute/#move-a-group-of-transforms">transform job example</a> and check the <a href="/reports/transform-jobs.json">reference poses</a>.':
             name==='UnityEngine.Audio'?

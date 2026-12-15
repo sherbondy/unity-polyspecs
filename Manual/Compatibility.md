@@ -2,7 +2,7 @@
 
 PolySpecs works best with compact URP games, interactive 3D scenes and 2D games on a spatial panel. Standalone builds translate supported C# methods and assets into a Lens. The Unity player and CLR stay out of the package.
 
-For a release comparison, see the [parity benchmark](Benchmark.md). It separates working examples from API names.
+For a release comparison, see the [parity benchmark](Benchmark.md). It separates behavior tests from API name counts. See [third-party packages](Packages.md) for comparisons against installed assemblies and example scenes.
 
 ## Will my project work?
 
@@ -20,7 +20,7 @@ For a project that depends on unsupported Unity libraries, try [Play to Lens](Pl
 | Geometry only | Scripts omitted | Same portable visuals | Locate scene, material, geometry and size failures |
 | Play to Lens | Your Unity Editor with project dependencies | Lens replica driven by scene data | Iterate and test real Unity logic with tracked input |
 
-**Implemented** means the listed behavior has a mapping and a test or sample. **Partial** marks a feature with specific limits. Each row describes standalone export.
+**Tested scope** identifies a specific operation with a test or sample. **Partial** flags known limits in that area. No row certifies every overload or project configuration. These entries describe standalone export.
 
 The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and SPECS 27.
 
@@ -28,18 +28,20 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 
 | Feature | Standalone | Scope and limits |
 | --- | --- | --- |
-| GameObjects, Transform, tags, active states | Implemented | Entry scene and selected build scenes, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
-| C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, 64-bit integers, selected collections, delegates, virtual and interface calls, iterators, pooling and static initialization. Single-precision storage for scalar float slots. Intermediate arithmetic and some library calls can still differ. No arbitrary CLR, threading, runtime IL, reflection, arbitrary generics or library compatibility. |
+| GameObjects, Transform, tags, active states | Tested scope | Entry scene and selected build scenes, including inactive children. EditorOnly and PolyIgnore roots are excluded. |
+| C# MonoBehaviours | Partial | Reachable lifecycle, collision and event methods. Numerical operations, 64-bit integers, selected collections, delegates, virtual and interface calls, iterators, pooling and static initialization. Single-precision storage for scalar float slots. Intermediate arithmetic and some library calls can still differ. Closed generics and selected reflection queries require retained types and methods. Dynamic IL, general threads and arbitrary native plugins remain outside standalone execution. |
+| [Managed dependencies](Packages.md) | Partial | Player code from scripts, assembly definitions and referenced managed plugins. Includes startup methods, delegates, interface dispatch, selected async continuations and PlayerLoop callbacks. Inspect the exact dependencies your game reaches. |
+| Formatting, dates and patterns | Partial | Selected number providers, parsing, conversions and Gregorian formats. The regular expression interpreter has a work limit. Keep dynamic culture names reachable and handle timeouts. |
 | [Collections](Compute.md#choose-an-owner) | Partial | Checked element storage and shared views for selected NativeArray, NativeSlice, NativeList and NativeReference calls. Selected [hash tables, queues, fixed lists, UTF-8 strings and sorting](Generation.md#choose-storage-by-lifetime). No unsafe memory access, byte reinterpretation or custom allocators. |
 | [Mathematics](Compute.md#use-the-correct-math-type) | Partial | Selected math functions, vectors, swizzles, matrices, quaternions, rigid and affine transforms, [seeded streams and hashes](Generation.md). Precision and overflow can differ. |
-| [Jobs](Compute.md#schedule-bounded-work) | Partial | Supported single, indexed, particle and [transform jobs](Compute.md#move-a-group-of-transforms) finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
+| [Jobs](Compute.md#schedule-bounded-work) | Partial | Single, indexed, batch, filter, list-dependent, particle and [transform jobs](Compute.md#move-a-group-of-transforms) finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
 | [Rectangular arrays and spans](Compute.md#share-a-buffer) | Partial | Rank 2 through 8, row-major access, bounded copies, array-backed spans, slices and selected string views. Native pointer and stack allocation paths require adaptation. |
 | [Object lifetimes](Objects.md) | Partial | Add concrete project behaviours, follow supported dependencies, send literal messages, clone live serialized fields and remove individual scripts. Repeated components keep distinct references. Native component teardown varies. |
 | Prefab instantiation | Partial | Captured hierarchies, internal references and selected parent-dependent layout. |
 | [Addressables](LocalAssets.md#choose-what-ships) | Partial | Local main assets, Inspector references, explicit computed keys, shared dependencies, selected callbacks, instantiation and release. No remote catalog or AssetBundle loading. |
 | [Resources and TextAsset](LocalAssets.md#read-text-and-binary-data) | Partial | Literal Load, LoadAll and LoadAsync paths. Imported text, original bytes and selected file operations. |
 | [ScriptableObject](Objects.md#create-a-runtime-asset) | Partial | Shared asset references, selected CreateInstance calls, live clones, initializers and serialization callbacks. Managed reference graphs and third-party asset types require separate tests. |
-| [HTTPS reads](Requests.md) | Partial | Explicit HTTPS origins. GET with a string URL, buffer, selected headers, callbacks, timeout and cancellation. Maximum 1 MB per body. No uploads or redirects. |
+| [UnityWebRequest](Requests.md) | Partial | GET, POST, PUT, PATCH and DELETE, headers, cookies, forms, file and native buffers, texture and audio handlers. HEAD, OPTIONS and per-hop redirects need a same-origin endpoint. The host buffers transfers and controls TLS. |
 | Persistence | Partial | Selected PlayerPrefs operations map to local Lens storage. No OS file access. |
 | App lifecycle | Partial | Pause, focus, restart, bundled single and additive loads, active scene changes, selected asynchronous operations, unload and persistent roots. No runtime download of new scenes. |
 
@@ -47,7 +49,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 
 | Feature | Standalone | Scope and limits |
 | --- | --- | --- |
-| MeshRenderer | Implemented | Triangle submeshes. Quantized attributes and winding changes. Check split and size diagnostics for large meshes. |
+| MeshRenderer | Tested scope | Triangle submeshes. Quantized attributes and winding changes. Check split and size diagnostics for large meshes. |
 | [Terrain and heightmaps](Terrain.md) | Partial | Height and hole edits, layer reads, shared colliders, queries and runtime navigation sources. Use 129 samples per side for matching surface and collision detail. Larger grids are reduced. Diffuse layers bake together. Author foliage separately. |
 | [Runtime meshes](Rendering.md#change-a-mesh-at-runtime) | Partial | MeshFilter copies, shared data, selected Mesh getters and setters, CPU triangle and vertex updates, Collider2D.CreateMesh and MeshCollider.sharedMesh reassignment. Check topology, recalculated attributes and upload cost. |
 | [Materials](Rendering.md#compare-lit-materials) | Partial | Selected Lit, Simple Lit, Standard and unlit surfaces. Metallic, smoothness, normal, occlusion and emission maps, cutout, transparent blending, material instances, indexed property blocks and selected keywords. Selected [URP Shader Graph targets and nodes](Panels.md) translate to Lens materials. Review PS170 and PS171. General HLSL, deferred rendering, local reflection probes, lightmaps and built-in post effects need separate work. |
@@ -57,7 +59,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | [Game cameras and URP overlays](Cameras.md) | Partial | Orthographic or perspective texture views, physical gate fit, selected matrices, off-center windows and ordered base and overlay layers. Up to eight active views. Check oblique clip edges, custom projections and transparent surfaces. |
 | [RenderTexture and image copies](Cameras.md#budget-a-render-target) | Partial | Explicit 2D color targets, RawImage, material feeds, whole-texture copies, GL clear, selected descriptors and completed-frame ReadPixels. One sampled mip, RGBA8, maximum 1,024 pixels per edge and 4,194,304 reserved color pixels. No physical camera readback. |
 | [Draw commands](Cameras.md#draw-meshes-from-c) | Partial | Managed transform arrays and lists, property blocks, camera events, command buffer pooling and selected scriptable render callbacks. Shared geometry with up to 1,023 submissions per frame. Indirect and procedural draws, deferred attachments and arbitrary shader passes need adaptation. |
-| [URP renderer features](RendererFeatures.md) | Partial | Custom camera passes in Render Graph and compatibility mode. Layer and frustum culling, selected renderer lists, color clears, copies and affine color effects on game targets. No physical viewer readback, general post-processing, compute or deferred attachments. |
+| [URP renderer features](RendererFeatures.md) | Partial | Custom camera passes in Render Graph and compatibility mode. Layer and frustum culling, selected renderer lists, color clears, copies, quadratic color curves and fixed 3 × 3 filters on game targets. No physical viewer readback, general post-processing, compute or deferred attachments. |
 | [Quality and detail](Performance.md#change-detail-with-distance) | Partial | Per-view LODGroup selection, thresholds, quality levels, URP settings and game-screen scale. Direct level switches. No shader cross-fades, automatic billboards or device refresh changes. |
 | [Host and frame timing](Performance.md) | Partial | Application events, capability queries, session cache, CPU timing, named scopes, selected gizmos and timed lines. No Unity Profiler connection, hardware counters, GPU timestamps or device identifiers. |
 
@@ -75,7 +77,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 
 | Feature | Standalone | Scope and limits |
 | --- | --- | --- |
-| Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. [Humanoid clips](Humanoid.md) are fitted per exported Avatar. Custom Animator IK targets and arbitrary StateMachineBehaviours require adaptation. |
+| Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. [Humanoid clips](Humanoid.md) are fitted per exported Avatar. [Interactive IK and muscle edits](Humanoid.md#move-a-character-at-runtime) use a calibrated rig. Bend hints and recovered muscle values can differ. Check custom state behaviors separately. |
 | [PlayableGraph](Playables.md#blend-two-clips) | Partial | Manual and frame clocks, script behaviors and outputs, clips, controller playback, animation mixers, additive layers and Generic transform masks. Use the [graph member list](https://polyspecs.dev/bindings/unityengine-playables/). Test blends and scrubbing at track boundaries. |
 | [Timeline](Playables.md#bind-a-timeline) | Partial | Director playback, generic and exposed bindings, animation, activation, groups, selected signals and translated script tracks. Control and Audio tracks, DSP timing, custom notifications and parameter curves have gaps. Check PS175. |
 | Skinning | Partial | Four largest normalized influences with Unity bind poses. Sparse blend shapes, weight curves and selected 2D IK solvers. Cloth needs baking. |
@@ -140,6 +142,8 @@ The portable locomotion path covers selected teleportation, continuous movement,
 - For scene controls use a world-space Canvas, assign the event camera and select **Tools / PolySpecs / XR / Enable spatial UI on Canvas**. Verify both near and ray input. Unity UI interaction uses XRUIInputModule and TrackedDeviceGraphicRaycaster.
 
 ## Original sample projects
+
+Check [original package scenes](Packages.md#compare-the-scenes) for exact motion and mesh comparisons. The results list export errors alongside successful runs and observed differences.
 
 The [scene audit](https://polyspecs.dev/validation/#standalone-scene-analysis) covers six XR sample scenes and nine scenes from two Unity games. All 15 passed analysis. Fourteen had warnings, including [missing debug listeners](Rig.md#read-missing-listener-warnings).
 

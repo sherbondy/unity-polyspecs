@@ -8,10 +8,15 @@ Each check is worth 2.5 percentage points. **Met** requires evidence for the ent
 
 **Top priorities** highlights up to three open checks for the selected SDK. They reflect an editorial assessment of impact across engine support, complete games and hardware. The same priority order applies to every release and has no effect on the score.
 
+## Package comparisons
+
+Use the [third-party scene results](Packages.md#compare-the-scenes) to check the original project cases for this release. They retain build blockers, first-frame differences and unmatched objects. The [API inventory](Packages.md#check-dependency-coverage) counts exact method and field references. Both measurements stay separate from the 40 historical scenarios.
+
 ## Highest impact work
 
-- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
-- **Keep gameplay intact.** [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. Cloth, nonlinear color and effects that sample nearby pixels still need comparisons with Unity. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
+- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. Happy Harvest still reports unhandled player exceptions in the house. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
+- **Close library gaps.** Compare contact, full-body motion and [muscle channels](Humanoid.md#move-a-character-at-runtime). Verify generated text meshes, runtime component creation and shaders. Check async cancellation and tween timelines in complete games.
+- **Keep gameplay intact.** [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. [Camera effects](RendererFeatures.md#compare-the-colors) cover one color curve and a fixed neighborhood. Cloth motion around moving colliders still needs a Unity comparison. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
 - **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
 
 ## What the score measures

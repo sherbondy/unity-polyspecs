@@ -68,7 +68,8 @@ namespace PolySpecs.Editor
 
         internal bool Observe(Type t)
         {
-            if(!scripts.Contains(t.Assembly)||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
+            t=PlayerType(t);
+            if(!Compiles(t)||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
                 typeof(Delegate).IsAssignableFrom(t)||t.ContainsGenericParameters)return false;
             if(!receivers.Add(t))return true;
             var key=TypeKey(t);
@@ -96,6 +97,7 @@ namespace PolySpecs.Editor
                     types["$vignette"][key]=Id(map.TargetMethods[i]);
                 }
             }
+            RegisterWebCallbacks(t,key);
             if(types["$dispose"]!=null)RegisterDisposer(t);
             foreach(var slot in slots)Bind(t,slot.Key,(JObject)types["$dispatch"][slot.Value]);
             return true;
@@ -108,16 +110,34 @@ namespace PolySpecs.Editor
             if(scripts.Contains(dispose.DeclaringType.Assembly))types["$dispose"][TypeKey(t)]=Id(dispose);
         }
 
+        // Cross-assembly references in a player image can resolve to the
+        // Editor's copy of a different assembly in the same AppDomain.
+        // Resolve only known image pairs. Metadata tokens may differ when
+        // UNITY_EDITOR changes the declaration order. PlayerMethod compares
+        // the complete signature and always returns the player body.
+        bool SameSlot(MethodInfo left,MethodInfo right)
+        {
+            if(left.Module==right.Module)return left.MetadataToken==right.MetadataToken;
+            if(left.Name!=right.Name||Player(left.Module.Assembly)!=Player(right.Module.Assembly))return false;
+            var a=PlayerMethod(left);
+            var b=PlayerMethod(right);
+            return a.Module==b.Module&&a.MetadataToken==b.MetadataToken;
+        }
+
         void Bind(Type t,MethodInfo method,JObject table)
         {
             var contract=method.DeclaringType;
-            if(!contract.IsAssignableFrom(t))return;
+            if(!contract.IsAssignableFrom(t)){
+                if(!loadedImages.Contains(contract.Assembly))return;
+                contract=EditorType(contract);
+                if(!contract.IsAssignableFrom(t))return;
+            }
             MethodInfo target=null;
             if(contract.IsInterface){
                 var map=t.GetInterfaceMap(contract);
                 for(int i=0;i<map.InterfaceMethods.Length;i++){
                     var m=map.InterfaceMethods[i];
-                    if(m.Module!=method.Module||m.MetadataToken!=method.MetadataToken)continue;
+                    if(!SameSlot(m,method))continue;
                     target=map.TargetMethods[i];break;
                 }
             }else{
@@ -126,32 +146,57 @@ namespace PolySpecs.Editor
                     foreach(var m in current.GetMethods(Instance|BindingFlags.DeclaredOnly)){
                         if(!m.IsVirtual)continue;
                         var candidate=m.GetBaseDefinition();
-                        if(candidate.Module==root.Module&&candidate.MetadataToken==root.MetadataToken){target=m;break;}
+                        if(SameSlot(candidate,root)){target=m;break;}
                     }
             }
             if(target==null||target.IsAbstract)return;
             if(target.IsGenericMethodDefinition&&method.IsGenericMethod)target=target.MakeGenericMethod(method.GetGenericArguments());
-            if(!scripts.Contains(target.DeclaringType.Assembly))
+            if(!Compiles(target.DeclaringType)&&!Compiles(contract))return;
+            if(!Compiles(target.DeclaringType))
                 throw new NotSupportedException("External implementation of "+contract.Name+"."+method.Name+" requires a binding.");
-            var id=Id(target);
+            var id=Id(PlayerMethod(target));
             var key=TypeKey(t);
             if(table[key]!=null&&(int)table[key]!=id)
                 throw new NotSupportedException("Ambiguous closed generic receiver for "+contract.Name+"."+method.Name+".");
             table[key]=id;
         }
 
+        // Calls through a bound Unity base must still dispatch to overrides
+        // in managed components. A non-virtual base call always stays native.
+        // Emit a table even if a prefab is discovered later in the work list.
+        string NativeVirtual(MethodInfo method,string receiver,string[] args,string fallback)
+        {
+            if(!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed||Compiles(method.DeclaringType)||
+                method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
+                !(method.DeclaringType.IsInterface&&method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly))return fallback;
+            var id=VirtualSlot(method);
+            var self=method.DeclaringType==typeof(object)?"R.receiver("+receiver+")":receiver;
+            var input="["+self+(args.Length>0?","+string.Join(",",args):"")+"]";
+            return "(R.overridden("+id+","+receiver+")?R.run(R.method("+id+","+receiver+"),"+input+"):("+fallback+"))";
+        }
+
         string Target(MethodInfo method,string receiver,bool dispatch)
         {
-            if(!scripts.Contains(method.DeclaringType.Assembly)){
+            method=(MethodInfo)PlayerMethod(method);
+            if(!Compiles(method.DeclaringType)){
                 // A method group can refer to a public, allow-listed Unity
-                // binding. Emit a normal checked call stub for its delegate.
+                // binding. A ref/out argument is already a managed reference
+                // slot, so the forwarder must pass it straight through. Avoid
+                // representing native pointers and byref-like values as slots.
                 if(!bindings.TryGetValue(TypeKey(method.DeclaringType),out var members)||!members.Split(' ').Contains(method.Name)||
-                   method.GetParameters().Any(p=>p.ParameterType.IsByRef))
+                   method.ReturnType.IsByRef||method.ReturnType.IsByRefLike||method.ReturnType.IsPointer||
+                   method.GetParameters().Select(p=>p.ParameterType.IsByRef?p.ParameterType.GetElementType():p.ParameterType)
+                       .Any(t=>t.IsPointer||t.IsByRefLike))
                     throw new NotSupportedException("No standalone method group for "+TypeKey(method.DeclaringType)+"."+method.Name);
                 forwarded.Add(method);
                 return Id(method).ToString();
             }
             if(!dispatch||!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed)return Id(method).ToString();
+            return "R.method("+VirtualSlot(method)+","+receiver+")";
+        }
+        int VirtualSlot(MethodInfo method)
+        {
             if(!slots.TryGetValue(method,out int slot)){
                 if(types["$dispatch"]==null)types["$dispatch"]=new JArray();
                 var table=new JObject();
@@ -159,7 +204,7 @@ namespace PolySpecs.Editor
                 slot=slots.Count;slots.Add(method,slot);
                 foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal))Bind(t,method,table);
             }
-            return "R.method("+slot+","+receiver+")";
+            return slot;
         }
 
         string Forward(MethodInfo method)
@@ -202,7 +247,7 @@ namespace PolySpecs.Editor
                 try{
                     if(!contract.IsAbstract)Observe(contract);
                     if(table.Count>0)continue;
-                    foreach(var candidate in UnityEditor.TypeCache.GetTypesDerivedFrom(contract)
+                    foreach(var candidate in UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract))
                         .Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&scripts.Contains(t.Assembly))
                         .OrderBy(TypeKey,StringComparer.Ordinal)){
                         Observe(candidate);
@@ -211,13 +256,23 @@ namespace PolySpecs.Editor
             }
         }
 
+        readonly HashSet<MethodInfo> managedInterfaces=new HashSet<MethodInfo>();
         void ValidateDispatch()
         {
             foreach(var pair in slots){
                 var table=(JObject)types["$dispatch"][pair.Value];
-                if(table.Count==0){
+                if(table.Count==0&&(Compiles(pair.Key.DeclaringType)||managedInterfaces.Contains(pair.Key))){
                     var m=pair.Key;
-                    report.Error("PS229",TypeKey(m.DeclaringType)+"."+m.Name,"No reachable implementation of the requested virtual or interface method.");
+                    var contract=m.DeclaringType;
+                    // An optional abstract receiver can be read through a null guard
+                    // when the entire project provides zero implementations.
+                    // Keep null dispatch checking at run time. If an actual
+                    // implementation was missed, fail the build as usual.
+                    if(contract.IsAbstract&&!contract.IsGenericType&&scripts.Contains(contract.Assembly)&&
+                        !UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract)).Any(t=>!t.IsAbstract)&&
+                        !scripts.Where(a=>!playerCopies.ContainsKey(a)).Any(a=>a.GetTypes().Any(t=>!t.IsAbstract&&contract.IsAssignableFrom(t))))
+                        report.Warn("PS324",TypeKey(contract)+"."+m.Name,"The player has no concrete implementation of this type. A call on a null value will throw.");
+                    else report.Error("PS229",TypeKey(contract)+"."+m.Name,"No reachable implementation of the requested virtual or interface method.");
                 }
             }
             foreach(var name in messages)

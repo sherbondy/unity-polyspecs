@@ -44,4 +44,4 @@ Open **Hands Simulator** in Play Mode and select Ray. Aim at the cube, hold a pi
 
 Exit Play Mode, save the scene and use **Build and Preview / Analyze**. Check **Diagnostics** for unsupported components. Build an SPK into a fresh folder. In Lens Studio verify the material, apparent scale, movement and grab release before adding new features.
 
-If a script fails analysis, choose **Geometry only** to inspect the scene without gameplay. For a package that depends on a runtime assembly, try **Play to Lens**. Track each missing standalone member before planning an independent release.
+If a script fails analysis, choose **Geometry only** to inspect the scene without gameplay. For an assembly dependency, inspect the player build and the reported [package calls](Packages.md#inspect-a-build). Use **Play to Lens** while testing any paths that still require the Editor.

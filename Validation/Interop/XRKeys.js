@@ -2,9 +2,16 @@
 // travels through a native XRI poke interactor, with no UI event injection.
 polyExtension.beforeTick=xrInput((s,q,input)=>{
     const {live,point,touch,cancel,scripts,check,pass}=input;
+    // Check the field model and the actual submitted text. The editable
+    // label ends in the zero-width insertion point supplied by the player.
+    function displayed(n,expected){
+        const field=n.control?.derived,label=field?.m_TextComponent;
+        return field?.$type==='TMPro.TMP_InputField'&&field.m_Text===expected&&
+            label?.m_text?.replace(/\u200b$/,'')===expected&&live(label.$node)&&
+            label.$node.visible&&label.$node.ui?.renderMesh?.vertexCount>0;
+    }
     if(!q.field){
-        q.field=s.nodes.find(n=>live(n)&&n.control?.$type==='TMPro.TMP_InputField'&&
-            s.childNodes(n).some(c=>s.childNodes(c).some(t=>t.label?.text==='Pre-populated Text')));
+        q.field=s.nodes.find(n=>live(n)&&displayed(n,'Pre-populated Text'));
         check(q.field,'expected populated input');
         q.tick=0;
     }
@@ -35,7 +42,6 @@ polyExtension.beforeTick=xrInput((s,q,input)=>{
     check(q.keyboard.m_Text==='Specs 13','editing');
     if(index===commands.length){cancel(1);point(q.keys.Enter,i>=3&&i<6);return}
     check(!q.keyboard.m_IsOpen,'submit closes keyboard');
-    const text=s.childNodes(q.field).flatMap(c=>s.childNodes(c)).find(t=>t.label?.text==='Specs 13');
-    check(text,'submitted text on original field');
+    check(displayed(q.field,'Specs 13'),'submitted text on original field');
     pass('Far focus, 11 alternating pokes, keyboard editing');
 });

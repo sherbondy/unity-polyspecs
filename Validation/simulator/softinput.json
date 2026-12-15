@@ -1,0 +1,28 @@
+{
+  "label": "softinput",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.softinput",
+  "packageSha256": "b3b1c59594409082c524311884438517122c72f5effc0a961d1adab47ab43f07",
+  "scriptSha256": "1cf6efd8017a2ef551908c34ba5a7aa6322d7e473fd0628dd1f80078708fd232",
+  "packageBytes": 467682,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS334"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 3 objects",
+    "Software keyboard | 12 checks, session, character limit, selection and input module PASS"
+  ]
+}

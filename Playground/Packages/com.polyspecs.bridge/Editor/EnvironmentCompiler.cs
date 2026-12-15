@@ -11,6 +11,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesHost {get;private set;}
+        internal bool UsesDeepLinks {get;private set;}
         internal bool UsesQuality {get;private set;}
         internal bool UsesSampling {get;private set;}
         internal bool IncludeGizmos;
@@ -22,6 +23,7 @@ namespace PolySpecs.Editor
         {
             switch(type){
                 case "Application":
+                    if(name=="OpenURL"||name=="get_absoluteURL"||name.EndsWith("_deepLinkActivated",StringComparison.Ordinal))UsesDeepLinks=true;
                     if(name=="get_persistentDataPath"||name=="get_isPlaying"||name=="IsPlaying"||
                         name=="get_isMobilePlatform"||name=="get_isEditor"||name=="get_isFocused"||
                         name=="get_targetFrameRate"||name=="set_targetFrameRate")return;
@@ -117,6 +119,9 @@ namespace PolySpecs.Editor
             if(!scripts.UsesHost&&!options.profileFrames&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
             var p=new JObject();
             data["host"]=p;
+            if(scripts.ApplicationProperties.Contains("platform"))
+                p["platform"]=(int)(options.playerProfile==PlayerProfile.Mobile?RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64);
+            if(scripts.UsesDeepLinks)data["deepLinks"]=true;
             if(scripts.UsesLOD||data["lodGroups"]!=null){
                 data["lodGroups"]=true;
                 data["hasDisplay"]=true;

@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
                 throw new InvalidDataException("SPK signing key, signature or digest mismatch. Use the original Lens Studio output.");
             return result.Result;
         }
-        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null)
+        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null,bool? needsFont=null)
         {
             using var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
             report.packageBytes=input.Length;
@@ -84,11 +84,13 @@ namespace PolySpecs.Editor
                 throw new InvalidDataException("Missing Lens payload.");
             var native=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecs.so");
             var nav=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsnav.so");
-            var count=(options.native?2:1)+(nav!=null?1:0);
-            if((native!=null)!=options.native||inner.Entries.Count!=count||nav!=null&&!options.native||
+            var face=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecstext.so");
+            var count=(options.native?2:1)+(nav!=null?1:0)+(face!=null?1:0);
+            if((native!=null)!=options.native||inner.Entries.Count!=count||(nav!=null||face!=null)&&!options.native||
+                needsFont.HasValue&&needsFont.Value!=(face!=null)||
                 needsNavigation.HasValue&&needsNavigation.Value!=(nav!=null))
-                throw new InvalidDataException("Unexpected native module layout. Check the native and runtime navigation settings.");
-            foreach(var module in new[]{native,nav})
+                throw new InvalidDataException("Unexpected native module layout. Check the native, font and navigation settings.");
+            foreach(var module in new[]{native,nav,face})
             {
                 if(module==null)continue;
                 var bytes=Read(inner,module.FullName,(int)BuildOptions.MaximumBytes);

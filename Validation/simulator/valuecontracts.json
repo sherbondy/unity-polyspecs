@@ -1,0 +1,26 @@
+{
+  "label": "valuecontracts",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.valuecontracts",
+  "packageSha256": "e67db04e18e3ac8cf666ddc95fb20b0c3813dd0391723bb1991891b88ae1bf11",
+  "scriptSha256": "72beaaaaf72920b88d153e5f16d38e8ba08050df6ed35268c63627657f3305b5",
+  "packageBytes": 454189,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 42,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 42 methods | NDK",
+    "60 frames | 2 objects",
+    "Object boundaries | 50 checks, boxed values, casts, variance, collections, inheritance and reflection PASS"
+  ]
+}

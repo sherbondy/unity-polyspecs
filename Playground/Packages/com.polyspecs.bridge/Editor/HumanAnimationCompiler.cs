@@ -30,6 +30,9 @@ namespace PolySpecs.Editor
         void BindAvatar(Animator animator,JObject config,string path)
         {
             var avatar=animator.avatar;
+            if(avatar)config["avatarRef"]=AvatarId(avatar);
+            if(!animator.hasTransformHierarchy)config["optimized"]=true;
+            if(animator.hasRootMotion)config["hasRootMotion"]=true;
             if(!avatar||!avatar.isHuman)return;
             if(!avatar.isValid||!animator.hasTransformHierarchy){
                 report.Warn("PS134",path,"Humanoid animation needs a valid Avatar with accessible transforms. Disable Optimize Game Objects on this model.");
@@ -40,6 +43,7 @@ namespace PolySpecs.Editor
             humanTargets[animator.gameObject]=index;
             config["humanRig"]=index;
             config["rootMotion"]=animator.applyRootMotion;
+            config["feet"]=new JArray(animator.leftFeetBottomHeight,animator.rightFeetBottomHeight);
         }
 
         int RequestHumanClip(AnimationClip clip,GameObject target,int flags)
@@ -68,11 +72,18 @@ namespace PolySpecs.Editor
             data["humanoid"]=new JObject{{"rigs",rigs},{"clips",clips}};
             if(humanRigs.Count==0&&humanMotions.Count>0)
                 report.Warn("PS134",humanMotions[0].clip.name,"Humanoid clip references need a destination Avatar in the exported hierarchy.");
+            if(scripts.UsesHumanoidIK){
+                data["humanoidIK"]=true;
+                if(scripts.UsesGaze)data["gaze"]=true;
+                if(humanRigs.Count>0)report.Warn("PS328",report.scene,"Interactive Humanoid IK uses geometric limb and gaze solvers. Check joint limits and contact poses against your Avatar.");
+            }
             for(int i=0;i<humanRigs.Count;i++){
                 var src=humanRigs[i];
                 try{
                     using var copy=new PreviewHuman(src);
-                    rigs.Add(copy.Describe());
+                    var description=copy.Describe(scripts.UsesHumanoidIK);
+                    if(scripts.UsesPoseHandler)description["muscles"]=copy.Calibrate();
+                    rigs.Add(description);
                     for(int j=0;j<humanMotions.Count;j++){
                         var job=humanMotions[j];
                         var modes=new SortedSet<int>();
@@ -88,7 +99,7 @@ namespace PolySpecs.Editor
                         if(modes.Count==0)continue;
                         var tracks=new JObject();
                         foreach(int flags in modes)
-                            tracks[flags.ToString()]=copy.Bake(job.clip,flags);
+                            tracks[flags.ToString()]=copy.Bake(job.clip,flags,scripts.UsesFootPivot,scripts.SetsLimbTargets);
                         clips[j][i.ToString()]=tracks;
                     }
                 }catch(Exception ex){
@@ -113,7 +124,7 @@ namespace PolySpecs.Editor
             }
         }
 
-        sealed class PreviewHuman:IDisposable
+        sealed partial class PreviewHuman:IDisposable
         {
             readonly Scene preview;
             readonly Animator input;
@@ -184,22 +195,95 @@ namespace PolySpecs.Editor
                     return (int)AvatarMaskBodyPart.LeftArm+offset;
                 return (int)AvatarMaskBodyPart.LeftFingers+offset;
             }
-            public JObject Describe()
+            static readonly HumanBodyBones[] Ends={HumanBodyBones.LeftFoot,HumanBodyBones.RightFoot,
+                HumanBodyBones.LeftHand,HumanBodyBones.RightHand};
+            public JObject Describe(bool ik)
             {
                 var byBone=links.ToObject<int[]>();
                 var regions=new JArray();
                 for(int i=0;i<paths.Count;i++)regions.Add(Region(Array.IndexOf(byBone,i)));
-                return new JObject{{"name",input.avatar.name},{"scale",player.humanScale},
+                var result=new JObject{{"name",input.avatar.name},{"scale",player.humanScale},
                     {"paths",paths},{"links",links},{"regions",regions}};
+                target.readGoals=ik;
+                if(ik){
+                    JArray Group(params HumanBodyBones[] ids)=>new JArray(ids.Select(id=>byBone[(int)id]));
+                    var human=input.avatar.humanDescription;
+                    result["twist"]=new JArray(human.upperLegTwist,human.lowerLegTwist,human.upperArmTwist,human.lowerArmTwist);
+                    result["stretch"]=new JArray(human.legStretch,human.armStretch);
+                    result["limbs"]=new JArray(
+                        Group(HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,HumanBodyBones.LeftFoot),
+                        Group(HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg,HumanBodyBones.RightFoot),
+                        Group(HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand),
+                        Group(HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand));
+                    var gaze=Group(HumanBodyBones.Spine,HumanBodyBones.Chest,HumanBodyBones.UpperChest,
+                        HumanBodyBones.Neck,HumanBodyBones.Head,HumanBodyBones.LeftEye,HumanBodyBones.RightEye);
+                    result["gaze"]=gaze;
+                    result["forward"]=new JArray(gaze.ToObject<int[]>().Select(i=>
+                        V(i<0?Vector3.forward:bones[i].InverseTransformDirection(root.transform.forward))));
+                }
+                return result;
             }
 
-            public JObject Bake(AnimationClip clip,int flags)
+            // Measure the limb's own flexion axis, including avatar twist
+            // redistribution. An almost straight arm has an unstable cross
+            // product and a retargeted elbow can have a substantial rest roll.
+            // The marker is on the current shoulder-to-wrist ray, independent
+            // of any game target. Keep just the compressed flexion axis.
+            sealed class Flexion
+            {
+                readonly Transform upper,lower,tip;
+                readonly PoseTrack hinge;
+                Vector3 before;
+                Quaternion b;
+                float sweep;
+                public Flexion(Animator owner,HumanBodyBones end,int steps)
+                {
+                    upper=owner.GetBoneTransform(end-4);
+                    lower=owner.GetBoneTransform(end-2);
+                    tip=owner.GetBoneTransform(end);
+                    hinge=new PoseTrack(steps);
+                }
+                public Vector3 Prepare()
+                {
+                    var u=lower.position-upper.position;
+                    var l=tip.position-lower.position;
+                    before=u;b=lower.rotation;
+                    float theta=Vector3.Angle(u,l)*Mathf.Deg2Rad;
+                    sweep=theta<Mathf.PI*.6f?.6f:-.6f;
+                    float distance=Mathf.Sqrt(Mathf.Max(0,u.sqrMagnitude+l.sqrMagnitude+
+                        2*u.magnitude*l.magnitude*Mathf.Cos(theta+sweep)));
+                    return upper.position+(u+l).normalized*distance;
+                }
+                Vector3 Tangent(Quaternion q)
+                {
+                    if(q.w<0)q=new Quaternion(-q.x,-q.y,-q.z,-q.w);
+                    var axis=new Vector3(q.x,q.y,q.z);
+                    return axis.normalized*(2*Mathf.Atan2(axis.magnitude,q.w)/sweep);
+                }
+                public void Collect()
+                {
+                    // Remove the swing that brought the elbow to the
+                    // pole, leaving its response to flexion. Using the
+                    // upper bone's entire rotation would count roll twice.
+                    var swing=Quaternion.FromToRotation(before,lower.position-upper.position);
+                    var relative=Quaternion.Inverse(b)*Quaternion.Inverse(swing)*lower.rotation;
+                    hinge.Add(Tangent(relative),Quaternion.identity);
+                }
+                public JArray Export()=>hinge.Position(.0004f);
+            }
+
+            public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion)
             {
                 if(!float.IsFinite(clip.length)||clip.length<0)throw new InvalidOperationException("Invalid duration of "+clip.name);
                 int steps=Mathf.Clamp(Mathf.CeilToInt(clip.length*60),1,7200);
                 var pose=bones.Select(_=>new PoseTrack(steps)).ToArray();
                 var motion=new PoseTrack(steps);
                 var body=new PoseTrack(steps);
+                var pivot=readPivot?new PoseTrack(steps):null;
+                var pivotWeight=readPivot?new PoseTrack(steps):null;
+                var goals=target.readGoals?Ends.Select(id=>(bone:player.GetBoneTransform(id),offset:new PoseTrack(steps),
+                    hint:new PoseTrack(steps),weights:new PoseTrack(steps))).ToArray():null;
+                var flex=flexion?Ends.Select(id=>new Flexion(player,id,steps)).ToArray():null;
                 var controller=new AnimatorController{name="PolySpecs Sample",hideFlags=HideFlags.HideAndDontSave};
                 AnimatorStateMachine machine=null;
                 AnimatorState state=null;
@@ -217,6 +301,23 @@ namespace PolySpecs.Editor
                     player.runtimeAnimatorController=controller;
                     player.Rebind();
                     player.fireEvents=false;
+                    JArray goalAxes=null;
+                    if(goals!=null){
+                        // The reading is a clip-space goal, independent
+                        // of the post-rotation applied to a new target.
+                        // Evaluate an identity world goal on the preview
+                        // rig to measure that fixed per-Avatar rotation.
+                        target.calibrating=true;
+                        target.sampled=false;
+                        player.Update(0);
+                        if(!target.sampled)throw new InvalidOperationException("No IK calibration sample for "+clip.name);
+                        goalAxes=new JArray(goals.Select(g=>V(g.bone.rotation)));
+                        target.calibrating=false;
+                        root.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+                        for(int k=0;k<bones.Count;k++)bones[k].SetLocalPositionAndRotation(positions[k],rotations[k]);
+                        player.Rebind();
+                        player.fireEvents=false;
+                    }
                     for(int frame=0;frame<=steps;frame++){
                         target.sampled=false;
                         player.Update(frame==0?0:clip.length/steps);
@@ -225,16 +326,51 @@ namespace PolySpecs.Editor
                         var rootTransform=root.transform;
                         motion.Add(rootTransform.position,rootTransform.rotation);
                         if(!target.sampled)throw new InvalidOperationException("No body sample for "+clip.name);
+                        // Goal space can differ from a hand or foot bone's
+                        // frame. Sample the relation on the avatar itself.
+                        if(goals!=null)for(int i=0;i<goals.Length;i++){
+                            var item=goals[i];
+                            item.offset.Add(item.bone.InverseTransformPoint(target.goals[i]),
+                                Quaternion.Inverse(item.bone.rotation)*target.axes[i]);
+                            item.hint.Add(rootTransform.InverseTransformPoint(target.hints[i]),Quaternion.identity);
+                            item.weights.Add(target.weights[i],Quaternion.identity);
+                        }
+                        if(readPivot){
+                            pivot.Add(rootTransform.InverseTransformPoint(player.pivotPosition),Quaternion.identity);
+                            pivotWeight.Add(new Vector3(player.pivotWeight,0,0),Quaternion.identity);
+                        }
                         body.Add(rootTransform.InverseTransformPoint(target.position),
                             Quaternion.Inverse(rootTransform.rotation)*target.rotation);
+                        if(flex!=null){
+                            for(int i=0;i<flex.Length;i++)target.targets[i]=flex[i].Prepare();
+                            target.bending=true;
+                            try{player.Update(0);}
+                            finally{target.bending=false;}
+                            foreach(var item in flex)item.Collect();
+                        }
                     }
                     var channels=new JArray();
                     for(int k=0;k<bones.Count;k++){
-                        if(pose[k].Moved(positions[k]))channels.Add(new JArray(k,0,pose[k].Position()));
+                        // Restore bind-length channels even when the source
+                        // clip never translates an IK bone. Otherwise one
+                        // stretched pose would lengthen the next one.
+                        if(pose[k].Moved(positions[k])||flex!=null&&Ends.Any(id=>
+                            player.GetBoneTransform(id)==bones[k]||player.GetBoneTransform(id-2)==bones[k]))
+                            channels.Add(new JArray(k,0,pose[k].Position()));
                         channels.Add(new JArray(k,1,pose[k].Rotation()));
                     }
-                    return new JObject{{"channels",channels},{"p",motion.Position()},{"q",motion.Rotation()},
+                    var result=new JObject{{"channels",channels},{"p",motion.Position()},{"q",motion.Rotation()},
+                        {"gravity",player.gravityWeight},
                         {"bodyP",body.Position()},{"bodyQ",body.Rotation()}};
+                    if(goals!=null)result["goals"]=new JArray(goals.Select((g,index)=>new JObject{
+                        {"axes",goalAxes[index]},
+                        {"p",g.offset.Position()},{"q",g.offset.Rotation()},{"hint",g.hint.Position()},{"w",g.weights.Position()}}));
+                    if(flex!=null)for(int i=0;i<flex.Length;i++)result["goals"][i]["flex"]=flex[i].Export();
+                    if(readPivot){
+                        result["pivot"]=pivot.Position();
+                        result["pivotWeight"]=pivotWeight.Position();
+                    }
+                    return result;
                 }finally{
                     player.runtimeAnimatorController=null;
                     if(state)Object.DestroyImmediate(state);
@@ -272,9 +408,9 @@ namespace PolySpecs.Editor
                 float x=a.x-sign*b.x,y=a.y-sign*b.y,z=a.z-sign*b.z,w=a.w-sign*b.w;
                 return x*x+y*y+z*z+w*w;
             }
-            public JArray Position()=>Keys(false);
+            public JArray Position(float tolerance=.00001f)=>Keys(false,tolerance*tolerance);
             public JArray Rotation()=>Keys(true);
-            JArray Keys(bool rotation)
+            JArray Keys(bool rotation,float squaredError=1e-10f)
             {
                 var values=new JArray();
                 void Write(int i,bool timed){
@@ -291,7 +427,7 @@ namespace PolySpecs.Editor
                 Write(0,true);
                 while(spans.Count>0){
                     var (first,last)=spans.Pop();
-                    float peak=rotation?4e-10f:1e-10f;
+                    float peak=rotation?4e-10f:squaredError;
                     int split=-1;
                     for(int i=first+1;i<last;i++){
                         float t=(float)(i-first)/(last-first);

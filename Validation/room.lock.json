@@ -64,6 +64,18 @@
     "Assets/Art/Hall/Meshes/ButtonPanel.asset": "25d3c8ed25910ae14bc0c41ce8f0846d31e03046cb6ea6569b555e3b1d4e1bfe",
     "Assets/Art/Hall/Meshes/ButtonPanel.asset.meta": "50d642dc8f1653a0055499bccd0ab7368a9bf15cc0fd7e0b9af30fca15e13051",
     "Assets/Art/Hall/Meshes/Select.asset": "9d2e8e0363bbc3d0a5d5e5a1cf2bd60311c8c58d71fdaff3c87ecbf8e4f527f4",
-    "Assets/Art/Hall/Meshes/Select.asset.meta": "e2d25186d540155ff385e9b4124395c0b3c8c57231b98a8955ac2d78e7391429"
+    "Assets/Art/Hall/Meshes/Select.asset.meta": "e2d25186d540155ff385e9b4124395c0b3c8c57231b98a8955ac2d78e7391429",
+    "Assets/Art/Hall/Prefabs/anchor.fbx": "08c88b1524e1c8703132ec905ac9b7d112bb341c38e89310981cc54c5a131357",
+    "Assets/Art/Hall/Prefabs/anchor.fbx.meta": "b59c5267dca7a6b96dd1d87a161b53d66f59cd87a936589ea6578165ce450738",
+    "Assets/Art/Hall/Materials/White.mat": "c199b3540bba4ce6f6606f78c1081b79c39739f92b8dfe3eb3eaf728c6f99de7",
+    "Assets/Art/Hall/Materials/White.mat.meta": "a9312efafdbe08c5c821621b654f3b2523560623d0b677b061b118aecbd2bb72",
+    "Assets/Art/Icons/Home.png": "a2746b8b55a8bb4bc0842c60be8d8e2d0622bc31c90f9b9ad43ff1760ac0a9f4",
+    "Assets/Art/Icons/Home.png.meta": "cac13f07afbde3acc2796ab9ce41fedeaab7251aea2f1793c6846ad0264118cc"
+  },
+  "folders": {
+    "Assets/Art/Hall/Materials/White.mat": "Hall"
+  },
+  "imports": {
+    "Assets/Art/Icons/Home.png.meta": "91f248bcb6048bba94186d96129d2fed3b8418fd0588e60bf2e83d9d30603179"
   }
 }

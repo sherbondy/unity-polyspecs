@@ -7,6 +7,16 @@
 .color-choices button{font:500 .81rem/1.35 var(--font);color:#bcc4d4;min-height:2rem;padding:.45rem clamp(.42rem,3cqw,1.2rem);background:none;border:0;border-radius:.4rem;cursor:pointer}
 .color-choices button:hover{color:#fff;background:#373f50}
 .color-choices button[aria-pressed=true]{background:#f3f6ff;color:#0f1220}
+[data-swatches][hidden],.color-bar [hidden],[data-pixel-view][hidden]{display:none}
+.color-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;max-width:30rem;margin:0 auto 1.15rem}
+.color-bar .color-choices{margin:0;gap:.12rem}
+.color-bar .color-choices button{padding:.4rem clamp(.35rem,1.45cqw,.75rem)}
+[data-pixel-view]{position:relative;max-width:30rem;margin:auto}
+[data-pixel-view] canvas{display:block;width:100%;height:auto;background:#192133;image-rendering:pixelated;cursor:crosshair;touch-action:pinch-zoom}
+[data-pixel-view] canvas:focus-visible{outline:3px solid #ffea43;outline-offset:4px}
+[data-pixel-view] i{position:absolute;display:block;width:clamp(12px,3%,18px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid white;box-shadow:0 0 0 2px #10131a, inset 0 0 0 1px #10131a;pointer-events:none}
+.color-help{max-width:30rem;margin:.95rem auto 0;font-size:.82rem;line-height:1.45;color:#bcc4d4}
+@container (max-width:34rem){.color-bar{justify-content:center}}
 [data-swatches]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.26rem,1.35cqw,.58rem);max-width:30rem;margin:auto}
 [data-swatches] button{position:relative;aspect-ratio:1.63;border:0;box-shadow:inset 0 0 0 1px #fff1;border-radius:.32rem;cursor:pointer;min-width:0;padding:0}
 [data-swatches] button[aria-checked=true]{box-shadow:0 0 0 2px #11141b,0 0 0 4px #fff}
@@ -14,7 +24,7 @@
 [data-swatches] button:hover{box-shadow:inset 0 0 0 2px #ffea43}
 .color-desk button:focus-visible{outline:3px solid #ffea43;outline-offset:3px;z-index:1}
 .color-key,.color-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem}
-.color-key{font:500 .74rem/1.4 var(--mono);color:#c6cddc;max-width:30rem;margin:1.25rem auto 0}
+.color-key{font:500 .74rem/1.4 var(--mono);color:#c6cddc;max-width:30rem;margin:.8rem auto 0}
 .color-key [data-peak]{color:#7becc8}
 .color-comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:1.2rem 0}
 .color-comparison>div{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:.1rem .7rem;padding:.2rem 1rem}

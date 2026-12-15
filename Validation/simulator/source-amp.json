@@ -1,0 +1,127 @@
+{
+  "label": "source-amp",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceamp",
+  "packageSha256": "3d18a4ad5b1ca561038c5bba08d9b70c4f9f02d8560732b462accd31f48513ef",
+  "scriptSha256": "7fc48cc8e5d40adac00e1667d82e9074c4f6bc8675bf0271109f11322caba7ac",
+  "packageBytes": 1013812,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 8889,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 368,
+  "scripts": 13,
+  "methods": 181,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Amplifier ready | 368 objects | 1 meshes | 181 methods | NDK",
+    "60 frames | 368 objects",
+    "Project 368 active, 13 scripts, 11 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Amplifier",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "e564693e8bcd9116827231073d6263769b8fc528365e712f5ff3ec9586f66ba8",
+        "unity": 368,
+        "lens": 368,
+        "compared": 368,
+        "withinTolerance": 368,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000023816793322039277,
+        "maxDegrees": 0.0017893930610293524,
+        "maxScale": 0.0000020018643884356814
+      },
+      {
+        "frame": 15,
+        "sha256": "67341abeba37d2726927698fc167f413084608ac9ec288db5f596dbb5776b7f9",
+        "unity": 368,
+        "lens": 368,
+        "compared": 368,
+        "withinTolerance": 368,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00004980955141649547,
+        "maxDegrees": 0.0169863094616931,
+        "maxScale": 0.00000383327846308077
+      },
+      {
+        "frame": 30,
+        "sha256": "851174c670f269ce37d83ec70ed3569a2b2329f8e61688c9014c50ac7c5fd575",
+        "unity": 368,
+        "lens": 368,
+        "compared": 368,
+        "withinTolerance": 368,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000060144211942803094,
+        "maxDegrees": 0.024790163995869818,
+        "maxScale": 0.000003578264956427487
+      },
+      {
+        "frame": 45,
+        "sha256": "bf6c2697c63cfe8277881429d96c0e048c63c35d5f3c2a439846e10dc03af5db",
+        "unity": 368,
+        "lens": 368,
+        "compared": 368,
+        "withinTolerance": 368,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000059049464534135974,
+        "maxDegrees": 0.006064534445786473,
+        "maxScale": 0.0000028285528463613203
+      },
+      {
+        "frame": 60,
+        "sha256": "a47907f17c930b7b3892b9419a4584f3d9f1761355922da5219e136160d1d4a9",
+        "unity": 368,
+        "lens": 368,
+        "compared": 368,
+        "withinTolerance": 368,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.000004822920292175458,
+        "maxDegrees": 0.0007011056936277888,
+        "maxScale": 0.000003888489348959944
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "68c75a078f36e3986e193308ebce0d5e22078693d30607daeafe3616366258a7",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 27.39624070207861,
+      "rendered": 60,
+      "active": 368,
+      "scripts": 14,
+      "renderers": 11,
+      "sha256": "87fcd7fd562dbc8667e2a5ba8298e652d05f35e819b4a9484cea11ce23329967"
+    },
+    "lens": {
+      "active": 368,
+      "scripts": 13,
+      "renderers": 11,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "a47907f17c930b7b3892b9419a4584f3d9f1761355922da5219e136160d1d4a9"
+    },
+    "compared": 368,
+    "withinTolerance": 368,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.000004822920292175458,
+    "maxDegrees": 0.0007011056936277888,
+    "maxScale": 0.000003888489348959944,
+    "geometry": false,
+    "traceSha256": "2b8d43e4796683a297a90fce83cc1c176d1f0467ed839a2f3c433aa29feb4c93"
+  }
+}

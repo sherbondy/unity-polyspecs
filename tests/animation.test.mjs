@@ -63,3 +63,41 @@ test('Events at loop boundaries release tool control when Unity exits and repeat
     }
     assert.equal(frames.length,234);
 });
+
+test('Transition metadata follows Unity during authored, Any State, normalized and fixed fades',()=>{
+    const rows=JSON.parse(readFileSync('Validation/transitions.json','utf8'));
+    assert.equal(rows.length,20);
+    const names=['Surface.Rest -> Surface.Run','Rest -> Run','Surface.Rest -> Run','AnyState -> Run',
+        'AnyState -> Surface.Run','Surface.AnyState -> Surface.Run','Surface.Run','Run','','Launch'];
+    for(const mode of ['authored','any','fade','fixed']){
+        const tr={name:'Launch',to:1,duration:.25,exit:-1,fixed:mode==='any',offset:0,conditions:[['Go','If',0]]};
+        const states=['Rest','Run'].map((name,i)=>({name,full:'Surface.'+name,speed:1,motion:0,write:true,
+            transitions:i===0&&mode==='authored'?[tr]:[]}));
+        const machine={clips:[{name:'Loop',time:2,tracks:[],events:[]}],parameters:[{name:'Go',type:'Bool',value:0}],
+            layers:[{name:'Surface',states,initial:0,weight:1,any:mode==='any'?[tr]:[]}]};
+        const s=polyScene({v:1,animation:true,nodes:[{id:1,animator:machine}]},[]);
+        const a=(name,...args)=>s.call('Animator',name,s.map[1].animator,args);
+        for(const row of rows.filter(x=>x.mode===mode)){
+            if(row.moment==='start'){
+                if(mode==='fade')a('CrossFade','Surface.Run',.25);
+                else if(mode==='fixed')a('CrossFadeInFixedTime','Surface.Run',.25);
+                else a('SetBool','Go',1);
+            }
+            a('Update',({initial:0,start:.05,middle:.1,end:.5,after:.01})[row.moment]);
+            if(row.moment==='start')a('SetBool','Go',0);
+            const t=a('GetAnimatorTransitionInfo',0);
+            const get=(key,...args)=>s.call('AnimatorTransitionInfo',key,t,args);
+            const context=mode+' '+row.moment;
+            for(const field of ['nameHash','fullPathHash','userNameHash','duration'])
+                assert.equal(get('get_'+field),row[field],context+' '+field);
+            assert.equal(get('get_durationUnit'),+(row.durationUnit==='Normalized'),context);
+            assert.equal(get('get_anyState'),+row.anyState,context);
+            assert.equal(a('IsInTransition',0),+row.inTransition,context);
+            assert.equal(a('GetCurrentAnimatorStateInfo',0).shortNameHash,row.current,context);
+            assert(Math.abs(get('get_normalizedTime')-row.normalizedTime)<1e-6,context);
+            assert.equal(get('IsUserName','Launch'),+row.user,context);
+            assert.equal(get('IsUserName',''),+row.blank,context);
+            assert.deepEqual(names.filter(n=>get('IsName',n)),row.matches,context);
+        }
+    }
+});

@@ -58,7 +58,17 @@ function terrainCheck(s){
 }
 let terrain;
 for(const hz of [60,30,10,'variable']){
-    const {state:s,tick,logs,audio,storage}=fromProject(join(folder,'Project'));
+    const errors=new Map();
+    const {state:s,tick,logs,audio,storage}=fromProject(join(folder,'Project'),{
+        unhandled:({phase,type,frame})=>{
+            // No method names, game data or exception messages in public files.
+            const kind=typeof type==='string'&&/^System\.\w*Exception$/.test(type)?type:'ManagedException';
+            const marker=phase+' '+kind;
+            if(!errors.has(marker))errors.set(marker,{phase,kind,firstFrame:frame,count:0});
+            const issue=errors.get(marker);
+            issue.lastFrame=frame;issue.count++;
+        }
+    });
     const milestones=[],phases=new Set();
     let peakNodes=0,peakBlocks=0,peakSprites=0,peakLights=0,frames=0,panel,last=0;
     const print=message=>{
@@ -90,7 +100,8 @@ for(const hz of [60,30,10,'variable']){
         peakLights=Math.max(peakLights,s.light2D.entries.size);
         peakNodes=Math.max(peakNodes,s.nodes.length);peakBlocks=Math.max(peakBlocks,s.lastWork);
     }
-    const result={hz,frames,phases:[...phases],peakNodes,peakBlocks,peakSprites,peakLights,milestones};
+    const result={hz,frames,phases:[...phases],peakNodes,peakBlocks,peakSprites,peakLights,milestones,errors:s.exceptionCount,exceptions:[...errors.values()]};
+    assert.equal(result.errors,result.exceptions.reduce((n,item)=>n+item.count,0));
     console.log(JSON.stringify(result));
     assert.equal(milestones.length,4);
     assert.match(milestones[2].event,/Harvested [1-9]/);
@@ -104,5 +115,6 @@ for(const hz of [60,30,10,'variable']){
 }
 const summary={sample:'Happy Harvest',runner:'Generated Bridge.js, offline hand input, in-memory store',unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,textureLimit:report.textureLimit,
-    audio:false,signatureVerified:report.signatureVerified,terrain,rows};
+    audio:false,signatureVerified:report.signatureVerified,terrain,errors:rows.reduce((n,row)=>n+row.errors,0),rows};
 if(process.argv.includes('--write'))writeFileSync('Validation/farm.json',JSON.stringify(summary,null,2)+'\n');
+assert.equal(summary.errors,0,'Unhandled managed exceptions in the player. The replay is diagnostic only.');

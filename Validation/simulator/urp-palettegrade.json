@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.palettegrade",
-  "packageSha256": "5c5751c2e99c9acbde71e1a937f6759b5c6a6ffa2896a439c67c416e5c398c93",
-  "scriptSha256": "33be69eb98750510eb4914823e9920fbbaa7fea686850f538a2af61583158be9",
-  "packageBytes": 470311,
+  "packageSha256": "81e9f452921ac19990a26330d928a52754e048b20c6b69e7ff8eb800c77e3a9c",
+  "scriptSha256": "809a0893b7596ccd338f8a1ce01845958619c5b26cb5bbe9e778336a58bdb9e3",
+  "packageBytes": 478337,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -17,8 +17,7 @@
   "methods": 7,
   "diagnostics": [
     "PS003",
-    "PS193",
-    "PS178"
+    "PS193"
   ],
   "warningCount": 0,
   "errors": 0,

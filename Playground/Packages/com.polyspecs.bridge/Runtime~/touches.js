@@ -24,7 +24,7 @@ function polyTouches(M,S,settings,screen,control){
     const current=()=>S.time.frameCount;
     const elapsed=()=>S.time.unscaledTime;
     const diff=(a,b)=>v2(a.x-b.x,a.y-b.y);
-    const width=1280,height=()=>Math.round(width/(S.doc.aspect||1.5));
+    const width=S.doc.viewportWidth||1280,height=()=>Math.round(width/(S.doc.aspect||1.5));
     const zero=v2();
     function end(source){
         const p=links.get(source);

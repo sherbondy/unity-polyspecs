@@ -1,0 +1,127 @@
+{
+  "label": "source-fab2",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcefab2",
+  "packageSha256": "fcda1363a439ea537e690034ceb64e1a7a8e11ec152d43ef74ce2bd46cb0e47f",
+  "scriptSha256": "0faf04407d0e4ec70f1d2f2f3d04fa1e4c11fcd31b16d88da18ccfa4aad1461b",
+  "packageBytes": 879658,
+  "signatureVerified": true,
+  "meshCount": 4,
+  "triangles": 3184,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 8,
+  "scripts": 6,
+  "methods": 79,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "FABRIK 2D ready | 8 objects | 4 meshes | 79 methods | NDK",
+    "60 frames | 8 objects",
+    "Project 8 active, 2 scripts, 7 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "FABRIK 2D",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508",
+        "unity": 8,
+        "lens": 8,
+        "compared": 8,
+        "withinTolerance": 8,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 4.810242780979882e-7,
+        "maxDegrees": 0.000024148365394514708,
+        "maxScale": 2.686345037418596e-8
+      },
+      {
+        "frame": 15,
+        "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508",
+        "unity": 8,
+        "lens": 8,
+        "compared": 8,
+        "withinTolerance": 8,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 5.41706399441836e-7,
+        "maxDegrees": 0.000025095717469822522,
+        "maxScale": 3.7990655851310376e-8
+      },
+      {
+        "frame": 30,
+        "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508",
+        "unity": 8,
+        "lens": 8,
+        "compared": 8,
+        "withinTolerance": 8,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 6.638964834793114e-7,
+        "maxDegrees": 0.000026453208906905703,
+        "maxScale": 3.7990655851310376e-8
+      },
+      {
+        "frame": 45,
+        "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508",
+        "unity": 8,
+        "lens": 8,
+        "compared": 8,
+        "withinTolerance": 8,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 8.260686565402398e-7,
+        "maxDegrees": 0.000033460956626430084,
+        "maxScale": 3.7990655851310376e-8
+      },
+      {
+        "frame": 60,
+        "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508",
+        "unity": 8,
+        "lens": 8,
+        "compared": 8,
+        "withinTolerance": 8,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000011013337746572828,
+        "maxDegrees": 0.00004393410013373862,
+        "maxScale": 3.725290298461914e-8
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "2ef971180bf491303cd8104b1c9e12dc1b482c8bbacf62394fb9c568d2231912",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 3.2295740354119444,
+      "rendered": 60,
+      "active": 8,
+      "scripts": 2,
+      "renderers": 7,
+      "sha256": "949e1d9629935f36f7c3d01b975560e7dd6022487d058b55c22f1b4f0f8a8a3a"
+    },
+    "lens": {
+      "active": 8,
+      "scripts": 2,
+      "renderers": 7,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "6c466dbd82ed768873e8f3b8e702e7d8b9f9cee713d67b307c324484c4ee4508"
+    },
+    "compared": 8,
+    "withinTolerance": 8,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000011013337746572828,
+    "maxDegrees": 0.00004393410013373862,
+    "maxScale": 3.725290298461914e-8,
+    "geometry": false,
+    "traceSha256": "c2e3e8a3ef594d877716b51ab42a6310ff2ddfc54cf1857fd99328eeed6122d9"
+  }
+}

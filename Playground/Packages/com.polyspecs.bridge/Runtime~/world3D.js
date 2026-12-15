@@ -45,8 +45,24 @@ function polyWorld3D(M,S,api) {
             dynamic.get(model).add(key);
         }
         if(modelIds.has(key))return modelIds.get(key);
+        const id=available.length?available[available.length-1]:nextMesh;
+        if(model.grid){
+            const {n,heights,holes}=model.grid;
+            const data=new Float32Array(3+(n*n+1)/2);
+            data.set([7,id,n]);
+            const words=new Uint16Array(data.buffer,12);
+            words.set(heights);
+            for(let k=0;k<holes.length;k++){
+                let bits=holes[k];
+                for(let i=k*8;bits;i++,bits>>=1)
+                    if(bits&1)words[i+Math.floor(i/(n-1))]|=32768;
+            }
+            send(data);
+            if(available.length)available.pop();else nextMesh++;
+            modelIds.set(key,id);return id;
+        }
         const {points,indices,convex}=model;
-        const id=available.length?available[available.length-1]:nextMesh,n=points.length,t=convex?0:indices.length/4;
+        const n=points.length,t=convex?0:indices.length/4;
         const data=new Float32Array(5+3*n+3*t);
         data.set([1,id,convex?5:4,n,t]);
         let k=5;
@@ -68,7 +84,8 @@ function polyWorld3D(M,S,api) {
         let p=b.center,d=b.rotation||q(),h=b.half,id=0,kind=1;
         if(b.surface) {
             const {model,w}=b.surface;
-            id=mesh(b);kind=model.convex?5:4;d=w.q;p=w.p;h=w.s;
+            id=mesh(b);kind=model.grid?6:model.convex?5:4;d=w.q;p=w.p;
+            h=model.grid?M.mul(w.s,model.extent):w.s;
         }else if(b.round) {
             kind=b.span?3:2;
             h=v(b.r,b.span||0);
@@ -92,7 +109,7 @@ function polyWorld3D(M,S,api) {
     function sweep(a,b,d,max){
         if(!queryable(a)||!queryable(b)||a.surface&&!a.surface.model.convex)return undefined;
         const target=shape(b);
-        const flags=(S.doc.queriesHitBackfaces?1:0)|(target[0]===4&&!a.round?2:0);
+        const flags=(S.doc.queriesHitBackfaces?1:0)|((target[0]===4||target[0]===6)&&!a.round?2:0);
         const count=send([4,...shape(a),...target,d.x,d.y,d.z,Math.min(max,1e8),flags]);
         if(!reply[0])return null;
         if(count!==9)throw Error('Incomplete PhysX sweep');
@@ -221,7 +238,20 @@ function polyWorld3D(M,S,api) {
     function apply(data,item,b) {
         const w=S.world(item.n);
         let flags=0;
-        if(!samePose(item.transform,w))flags|=1;
+        if(!samePose(item.transform,w)){
+            // A moving kinematic platform must transfer its motion through
+            // PhysX. A teleport would clear the velocity seen by contacts.
+            let target=false;
+            if(b.kinematic){
+                for(let n=item.n;n;n=S.map[n.parent]){
+                    const driver=n.animatedPhysics;
+                    if(driver?.physics&&driver.$enabled&&!driver.$dead&&driver.playing){
+                        target=true;break;
+                    }
+                }
+            }
+            flags|=target?8:1;
+        }
         if(!b.kinematic){
             if(!equal(item.linear,b.velocity))flags|=2;
             if(!equal(item.angular,b.angular))flags|=4;
@@ -328,6 +358,7 @@ function polyWorld3D(M,S,api) {
             if(buffer.length<size)buffer=new Float32Array(size*2);
             if(send(data,buffer)!==size||buffer[0]!==count)throw Error('Incomplete PhysX actor stream');
             receive(buffer);
+            api.remember(false);
             if(api.joints3D)api.joints3D.results(send);
             flush(buffer[1],buffer[2]);
             return true;

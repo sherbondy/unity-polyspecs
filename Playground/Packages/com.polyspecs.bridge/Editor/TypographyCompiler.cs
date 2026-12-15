@@ -9,8 +9,8 @@ using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
 {
-    // A font reference describes sizes and advance widths, never a font file.
-    // Lens renders glyphs in its own installed face.
+    // Legacy text labels need metrics only. The separate TextCore pass
+    // collects embeddable faces if the program calls FontEngine.
     internal sealed partial class SceneCompiler
     {
         readonly List<Font> typefaces=new List<Font>();

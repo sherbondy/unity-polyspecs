@@ -8,9 +8,20 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class AssetCompiler
     {
+        static JObject DistanceInputs(Material m)
+        {
+            var values=new JObject();
+            foreach(string name in new[]{"_GradientScale","_ScaleRatioA","_WeightNormal","_WeightBold","_FaceDilate",
+                "_OutlineWidth","_OutlineSoftness","_Sharpness","_UnderlayOffsetX","_UnderlayOffsetY",
+                "_UnderlaySoftness","_UnderlayDilate","_ScaleRatioC","_TextureWidth","_TextureHeight"})
+                if(m.HasProperty(name))values["@"+name]=m.GetFloat(name);
+            foreach(string name in new[]{"_FaceColor","_OutlineColor","_UnderlayColor"})
+                if(m.HasProperty(name))values["@"+name]=V(m.GetColor(name));
+            return values;
+        }
         // Keep disabled textures out of static builds. A C# program that
         // switches shader variants can turn a previously unused map on.
-        internal void VariantInputs(JObject doc,bool change,bool info,bool lookup)
+        internal void VariantInputs(JObject doc,bool change,bool info,bool lookup,bool readValues,bool readTextures,bool checksum)
         {
             var defaults=new JObject();
             var schemas=new JObject();
@@ -43,9 +54,38 @@ namespace PolySpecs.Editor
                 Include(m.shader);
                 var entry=new JObject{{"shader",shader},{"queue",m.renderQueue},{"keywords",new JArray(m.shaderKeywords)}};
                 if(info)IncludeMaterialInfo(entry,m);
+                if(DistanceField(m))entry["distanceField"]=true;
+                if(checksum)entry["checksum"]=m.ComputeCRC();
                 defaults[pair.Value.ToString()]=entry;
-                if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit")continue;
+                // A script can read shader properties even when the rendering
+                // path does not consume them. Keep the authored slot types.
+                // Capture secondary texture bytes only if a texture is read.
                 var values=new JObject();
+                if(readValues){
+                    for(int i=0;i<m.shader.GetPropertyCount();i++){
+                        var key=m.shader.GetPropertyName(i);
+                        if(!m.HasProperty(key))continue;
+                        var id="@"+key;
+                        switch(m.shader.GetPropertyType(i)){
+                            case ShaderPropertyType.Texture:
+                                if(key!="_BaseMap"&&key!="_MainTex"&&readTextures&&m.GetTexture(key) is Texture2D tex)
+                                    values[id]=TextureId(tex);
+                                var offset=m.GetTextureOffset(key);var scale=m.GetTextureScale(key);
+                                values[id+"_ST"]=new JArray(scale.x,scale.y,offset.x,offset.y);
+                                if(m.GetTexture(key) is Texture t&&t.width>0&&t.height>0)
+                                    values[id+"_TexelSize"]=new JArray(1f/t.width,1f/t.height,t.width,t.height);
+                                break;
+                            case ShaderPropertyType.Color:values[id]=V(m.GetColor(key));break;
+                            case ShaderPropertyType.Vector:
+                                var v=m.GetVector(key);
+                                values[id]=new JArray(v.x,v.y,v.z,v.w);break;
+                            case ShaderPropertyType.Int:values["$i"+id]=m.GetInteger(key);break;
+                            default:values[id]=m.GetFloat(key);break;
+                        }
+                    }
+                }
+                if(values.HasValues)entry["values"]=values;
+                if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit")continue;
                 entry["values"]=values;
                 foreach(string name in new[]{"_BumpMap","_MetallicGlossMap","_OcclusionMap","_EmissionMap","_BumpScale",
                     "_OcclusionStrength","_EmissionColor","_Cutoff","_AlphaClip","_SpecularHighlights","_EnvironmentReflections",

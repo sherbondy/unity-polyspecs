@@ -141,9 +141,14 @@
   },
   "0.29.0": {
     "title": "Local Addressables, text assets and hand-aware touch input",
-    "source": "85973c99926bc29a410717dc4d6955c778ced42e"
+    "source": "85973c99926bc29a410717dc4d6955c778ced42e",
+    "archive": "793ecd007b4f6b5ec2a399f28548ac4e962fa0d8"
   },
   "0.30.0": {
-    "title": "Humanoid animation, root motion and Stride Sync"
+    "title": "Humanoid animation, root motion and Stride Sync",
+    "source": "793ecd007b4f6b5ec2a399f28548ac4e962fa0d8"
+  },
+  "0.31.0": {
+    "title": "Managed libraries, web requests and URP filters"
   }
 }

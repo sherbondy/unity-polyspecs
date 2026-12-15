@@ -1,0 +1,129 @@
+// Generic comparer dispatch. Keep collisions as distinct entries until
+// the actual Equals implementation has compared the two keys.
+function polyComparisons(M,S){
+    const slots=S.doc.types?.$comparisons||{};
+    const defaults=new Map();
+    function standard(type,kind){
+        const id=kind+':'+type;
+        if(!defaults.has(id))defaults.set(id,{$standard:true,$comparison:kind,keyType:type,
+            $type:'System.Collections.Generic.'+(kind==='order'?'Comparer':'EqualityComparer')+'`1'});
+        return defaults.get(id);
+    }
+    const strings=[false,true].map(ignore=>({$type:'System.StringComparer',$ordinal:true,ignore}));
+    // OrdinalIgnoreCase uses simple invariant case conversion. Keep length
+    // changing Unicode upper-case expansions out of ordinal comparisons.
+    function ordinal(value,ignore){
+        if(value==null||!ignore)return value;
+        if(/^[\x00-\x7f]*$/.test(value))return value.toUpperCase();
+        let result='';
+        for(const letter of value){
+            const upper=letter.toUpperCase();
+            result+=upper.length===letter.length?upper:letter;
+        }
+        return result;
+    }
+    function invoke(slot,self,args){
+        const target=S.method(slot,self);
+        return S.run(target,[S.receiver(self),...args.map(M.copy)]);
+    }
+    function left(method,slot,a,b){
+        if(!Number.isInteger(slot)||!S.overridden(slot,a))return null;
+        const receiver=a?.$struct?S.ref([M.copy(a)],0):a;
+        if(method==='hash')return invoke(slot,receiver,[]);
+        return invoke(slot,receiver,[b]);
+    }
+    const normalized=(x,cmp)=>cmp?.$ordinal?ordinal(x,cmp.ignore):x;
+    function equal(type,cmp,a,b){
+        if(cmp?.$ordinal)return ordinal(a,cmp.ignore)===ordinal(b,cmp.ignore);
+        const methods=slots[type];
+        if(cmp&&!cmp.$standard)return !!invoke(methods?.equal,cmp,[a,b]);
+        if(a==null||b==null)return a==null&&b==null;
+        const result=left('equals',methods?.equatable,a,b);
+        if(result!=null)return !!result;
+        if(a===b||Number.isNaN(a)&&Number.isNaN(b))return true;
+        if(a.$box||b.$box)return S.boxes.equal(a,b);
+        const override=S.boxes.override(a,'Equals');
+        if(Number.isInteger(override)){
+            const other=b.$struct?S.boxes.wrap(b.$type,b):b;
+            return !!S.run(override,[a.$struct?S.ref([M.copy(a)],0):a,other]);
+        }
+        if(a.$struct&&b.$struct)return a.$type===b.$type&&S.boxes.valueKey(a)===S.boxes.valueKey(b);
+        return S.collections.equal(a,b);
+    }
+    function hash(type,cmp,value){
+        if(value==null)return 0;
+        if(cmp?.$ordinal)return S.boxes.hash(ordinal(value,cmp.ignore));
+        if(cmp&&!cmp.$standard)return invoke(slots[type]?.hash,cmp,[value])|0;
+        if(value.$box)return S.boxes.hash(value);
+        const id=S.boxes.override(value,'GetHashCode');
+        if(Number.isInteger(id))return S.run(id,[value.$struct?S.ref([M.copy(value)],0):value])|0;
+        if(typeof value==='number'&&type==='System.Single')return M.floatHash(value);
+        if(value.$i64)return value.lo^value.hi;
+        if(value.$struct)return S.boxes.hash(S.boxes.valueKey(value));
+        return S.boxes.hash(S.collections.key(value));
+    }
+    function compare(type,cmp,a,b){
+        if(cmp?.compare)return S.broadcast(cmp.compare,[M.copy(a),M.copy(b)]);
+        if(cmp?.$ordinal){a=normalized(a,cmp);b=normalized(b,cmp)}
+        else if(cmp&&!cmp.$standard)return invoke(slots[type]?.order,cmp,[a,b]);
+        if(a==null||b==null)return a==null?b==null?0:-1:1;
+        const result=left('compare',slots[type]?.compareTo,a,b);
+        if(result!=null)return result;
+        if(a===b)return 0;
+        if(a.$i64||b.$i64)return S.i64.compare(a,b,type==='System.UInt64');
+        if(S.civil&&a.$type===b.$type&&(a.$type==='System.DateTime'||a.$type==='System.DateTimeOffset'))
+            return S.i64.compare(S.civil.key(a),S.civil.key(b));
+        if(a.$box&&b.$box&&a.$type===b.$type)return compare(a.$type,null,a.value,b.value);
+        if(typeof a==='number'&&Number.isNaN(a))return Number.isNaN(b)?0:-1;
+        if(typeof b==='number'&&Number.isNaN(b))return 1;
+        if(typeof a==='object'||typeof b==='object')
+            throw S.exception('Values must implement a comparison interface','System.ArgumentException');
+        return a<b?-1:1;
+    }
+    function call(type,kind,name,target,args){
+        const [a,b]=args,x=S.get(target);
+        switch(name){
+            case 'get_Ordinal':return strings[0];
+            case 'get_OrdinalIgnoreCase':return strings[1];
+            case 'FromComparison':
+                if(a===4||a===5)return strings[a-4];
+                throw S.exception('Requires ordinal string comparison','System.NotSupportedException');
+            case 'get_Default':return standard(type,kind);
+            case 'Create':
+                if(a==null)throw S.exception('Comparison is required','System.ArgumentNullException');
+                return {$type:'System.Collections.Generic.Comparer`1',compare:a};
+        }
+        if(!x)throw S.exception('Missing comparer','System.NullReferenceException');
+        switch(name){
+            case 'Equals':return +equal(type,x,a,b);
+            case 'Compare':return compare(type,x,a,b);
+            case 'GetHashCode':
+                if(x.$ordinal&&a==null)throw S.exception('Key is required','System.ArgumentNullException');
+                return hash(type,x,a);
+        }
+        throw Error('Unsupported comparison '+name);
+    }
+    function index(type,comparer){
+        const buckets=new Map();
+        function locate(key,create){
+            const code=hash(type,comparer,key);
+            let entries=buckets.get(code);
+            if(entries){
+                for(const token of entries)if(equal(type,comparer,token.key,key))return token;
+            }
+            if(!create)return null;
+            if(!entries)buckets.set(code,entries=[]);
+            const token={code,key:M.copy(key)};
+            entries.push(token);
+            return token;
+        }
+        function remove(token){
+            const list=buckets.get(token.code);
+            const i=list.indexOf(token);
+            if(i>=0)list.splice(i,1);
+            if(!list.length)buckets.delete(token.code);
+        }
+        return {type,comparer,locate,remove,clear:()=>buckets.clear()};
+    }
+    return {standard,call,equal,hash,compare,index};
+}

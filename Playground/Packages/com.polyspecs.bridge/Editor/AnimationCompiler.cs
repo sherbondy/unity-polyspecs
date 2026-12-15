@@ -130,8 +130,12 @@ namespace PolySpecs.Editor
             else if(animator){
                 data["animation"]=true;
                 node["animator"]=new JObject{{"unbound",true},{"enabled",animator.enabled},{"speed",animator.speed},
-                    {"mode",animator.updateMode.ToString()},{"parameters",new JArray()},{"layers",new JArray()},{"clips",new JArray()}};
+                    {"mode",animator.updateMode.ToString()},{"physics",animator.animatePhysics},{"parameters",new JArray()},{"layers",new JArray()},{"clips",new JArray()}};
                 foreach(var key in human)node["animator"][key.Key]=key.Value;
+            }
+            if(animator&&animator.cullingMode!=AnimatorCullingMode.AlwaysAnimate){
+                node["animator"]["culling"]=(int)animator.cullingMode;
+                data["animationCull"]=true;
             }
         }
 
@@ -163,6 +167,7 @@ namespace PolySpecs.Editor
                     Warn("PS135","Generic root motion extraction is omitted. Animate the root transform explicitly.");
                 var config=Machine(controller);
                 config["enabled"]=animator.enabled;config["speed"]=animator.speed;config["mode"]=animator.updateMode.ToString();
+                config["physics"]=animator.animatePhysics;
                 return config;
             }
 
@@ -179,7 +184,6 @@ namespace PolySpecs.Editor
                 foreach(var layer in controller.layers)
                 {
                     if(layer.syncedLayerIndex>=0)Warn("PS136","Synchronized layers use the source state machine with independent timing.");
-                    if(layer.iKPass)Warn("PS136","IK passes are not evaluated.");
                     var sourceLayer=layer.syncedLayerIndex>=0?controller.layers[layer.syncedLayerIndex]:layer;
                     layers.Add(Layer(layer,sourceLayer.stateMachine,layers.Count));
                 }
@@ -223,7 +227,7 @@ namespace PolySpecs.Editor
                         var conditions=new JArray();
                         foreach(var guard in t.conditions)
                             conditions.Add(new JArray(guard.parameter,guard.mode.ToString(),guard.threshold));
-                        result.Add(new JObject{{"to",to},{"self",t.canTransitionToSelf},{"conditions",conditions},
+                        result.Add(new JObject{{"to",to},{"name",t.name},{"self",t.canTransitionToSelf},{"conditions",conditions},
                             {"exit",t.hasExitTime?t.exitTime:-1f},{"fixed",t.hasFixedDuration},{"duration",t.duration},{"offset",t.offset}});
                     }
                     return result;
@@ -249,6 +253,7 @@ namespace PolySpecs.Editor
                 var result=new JObject{{"name",layer.name},{"states",states},{"initial",machine&&map.ContainsKey(machine)?map[machine]:0},
                     {"weight",index==0?1:layer.defaultWeight},{"additive",layer.blendingMode==AnimatorLayerBlendingMode.Additive},
                     {"any",Transitions(any.ToArray())}};
+                if(layer.iKPass)result["ikPass"]=true;
                 if(layer.avatarMask){
                     var excluded=new JArray();
                     var mask=layer.avatarMask;
@@ -296,13 +301,15 @@ namespace PolySpecs.Editor
                     if(!item.clip)continue;
                     if(legacy.clip==item.clip)first=states.Count;
                     states.Add(new JObject{{"name",item.name},{"full",item.name},{"speed",item.speed},
+                        {"layer",item.layer},{"blendMode",(int)item.blendMode},{"weight",item.weight},
                         {"motion",Clip(item.clip)},{"transitions",new JArray()},{"write",true},
                         {"loop",item.wrapMode==WrapMode.Loop||item.clip.isLooping},
                         {"wrap",(int)(item.wrapMode!=WrapMode.Default?item.wrapMode:item.clip.wrapMode)}});
                 }
                 var layer=new JObject{{"name","Legacy"},{"states",states},{"initial",first},{"weight",1},{"any",new JArray()}};
                 return new JObject{{"legacy",true},{"name",legacy.name},{"parameters",new JArray()},{"layers",new JArray(layer)},{"clips",clips},
-                    {"enabled",legacy.enabled},{"wrap",(int)legacy.wrapMode},{"speed",1},{"mode","Normal"},{"play",legacy.playAutomatically&&legacy.clip}};
+                    {"enabled",legacy.enabled},{"wrap",(int)legacy.wrapMode},{"speed",1},{"mode",legacy.updateMode.ToString()},
+                    {"physics",legacy.animatePhysics},{"play",legacy.playAutomatically&&legacy.clip}};
             }
 
             bool relative;
@@ -484,7 +491,7 @@ namespace PolySpecs.Editor
                 }
                 if(human<0&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
-                var record=new JObject{{"name",clip.name},{"time",clip.length},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
+                var record=new JObject{{"name",clip.name},{"time",clip.length},{"legacy",clip.legacy},{"wrapMode",(int)clip.wrapMode},{"frameRate",clip.frameRate},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
                 if(human>=0)record["human"]=human;
                 clips.Add(record);
                 return index;

@@ -77,12 +77,12 @@ function polyParticleJobs(M,S){
         const ctx={$type:'$particleWork',items,columns:[],live:true,views:Object.create(null)};
         const data={$type:prefix+'ParticleSystemJobData',$struct:true,context:ctx};
         try{
-            if(kind==='IJobParticleSystem')S.run(id,[job,data]);
+            if(kind==='IJobParticleSystem')S.jobs.execute(id,[job,data]);
             else{
                 if(!(width>0))throw S.exception('Expected a positive particle batch size');
                 const batch=kind==='IJobParticleSystemParallelForBatch';
                 for(let i=0;i<items.length;i+=batch?width:1)
-                    S.run(id,batch?[job,data,i,Math.min(items.length-i,width)]:[job,data,i]);
+                    S.jobs.execute(id,batch?[job,data,i,Math.min(items.length-i,width)]:[job,data,i]);
             }
             for(const {buffer,xs,write} of ctx.columns)if(buffer.block.dirty)
                 for(let i=0;i<items.length;i++)write(items[i],xs[i]);

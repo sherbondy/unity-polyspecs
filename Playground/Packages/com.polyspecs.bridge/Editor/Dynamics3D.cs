@@ -88,7 +88,7 @@ namespace PolySpecs.Editor
             report.physX=true;
             data["world3D"]=new JObject{
                 {"required",joints||options.physics3D==PhysicsBackend3D.PhysX},{"flags",Physics.improvedPatchFriction?16:0},
-                {"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
+                {"autoSyncTransforms",Physics.autoSyncTransforms},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},
                 {"velocityIterations",Physics.defaultSolverVelocityIterations},{"bounceThreshold",Physics.bounceThreshold},
                 {"depenetration",Physics.defaultMaxDepenetrationVelocity},{"maxAngularVelocity",Physics.defaultMaxAngularSpeed}

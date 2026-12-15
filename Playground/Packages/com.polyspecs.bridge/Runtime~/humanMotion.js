@@ -4,6 +4,7 @@
 function polyHumanMotion(M,S){
     const {v,q,add,sub,mul,scale,mix,copy,rotate,product,inv,qnorm,slerp,clamp}=M;
     const {rigs,clips}=S.doc.humanoid;
+    const ik=S.doc.humanoidIK?polyHumanoidIK(M,S):null;
     const identity=()=>({p:v(),q:q()});
     const concat=(a,b)=>({p:add(a.p,rotate(a.q,b.p)),q:qnorm(product(a.q,b.q))});
     const inverse=a=>{const r=inv(a.q);return {p:rotate(r,scale(a.p,-1)),q:r}};
@@ -86,6 +87,14 @@ function polyHumanMotion(M,S){
         // cycle would move a turning walk along a straight line.
         if(i!==j)b=concat(cycles(concat(at(1),inverse(at(0))),j-i),b);
         const delta=concat(inverse(a),b);
+        delta.gravity=tracks.gravity??0;
+        if(tracks.goals)delta.goals=tracks.goals.map(g=>({axes:g.axes&&M.vec(g.axes),
+            flex:g.flex&&key(g.flex,t,false),p:key(g.p,t,false),q:key(g.q,t,true),
+            hint:key(g.hint,t,false),w:key(g.w,t,false)}));
+        if(tracks.pivot){
+            delta.pivot=key(tracks.pivot,t,false);
+            delta.pivotWeight=key(tracks.pivotWeight,t,false).x;
+        }
         delta.bodyP=key(tracks.bodyP,t,false);delta.bodyQ=key(tracks.bodyQ,t,true);
         return delta;
     }
@@ -95,7 +104,14 @@ function polyHumanMotion(M,S){
         if(t<=0)return a;
         const left=a||identity(),right=b||identity();
         const mixV=(x,y)=>add(x,scale(sub(y,x),t));
-        return {p:mixV(left.p,right.p),q:slerp(left.q,right.q,t),
+        return {p:mixV(left.p,right.p),q:slerp(left.q,right.q,t),gravity:mix(left.gravity||0,right.gravity||0,t),
+            goals:a?.goals&&b?.goals?a.goals.map((x,i)=>{
+                const y=b.goals[i];
+                return {axes:x.axes||y.axes,flex:x.flex&&y.flex?mixV(x.flex,y.flex):x.flex||y.flex,
+                    p:mixV(x.p,y.p),q:slerp(x.q,y.q,t),hint:mixV(x.hint,y.hint),w:mixV(x.w,y.w)};
+            }):(a||b).goals,
+            pivot:a?.pivot&&b?.pivot?mixV(a.pivot,b.pivot):(a||b).pivot,
+            pivotWeight:a&&b?mix(a.pivotWeight||0,b.pivotWeight||0,t):(a||b).pivotWeight,
             bodyP:a&&b?mixV(a.bodyP,b.bodyP):(a||b).bodyP,
             bodyQ:a&&b?slerp(a.bodyQ,b.bodyQ,t):(a||b).bodyQ};
     }
@@ -112,16 +128,20 @@ function polyHumanMotion(M,S){
     function apply(c){
         if(c.applied||c.$dead||c.$node.dead)return;
         const n=c.$node,w=S.world(n);
-        S.move(n,add(w.p,c.deltaPosition));
+        if(n.character?.$enabled&&S.characters)
+            S.characters.applyRoot(n.character,c.deltaPosition,c.animationDelta,c.gravityWeight);
+        else S.move(n,add(w.p,c.deltaPosition));
         S.turn(n,qnorm(product(w.q,c.deltaRotation)));
         c.applied=true;
     }
-    function commit(c,dt){
+    function commit(c,dt,culled=false){
         const h=c.human,n=c.$node;
         const delta=h.pending;
         h.pending=null;h.previous=delta;
+        c.gravityWeight=delta?.gravity||0;c.animationDelta=dt;
         const callback=n.scripts.some(s=>s.$running&&!s.$dead&&!s.$retiring&&
             Number.isInteger(S.doc.types?.[s.$type]?.OnAnimatorMove));
+        c.trackRoot=callback||c.rootMotion;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();c.applied=false;
         if(delta&&(callback||c.rootMotion)&&dt!==0){
             const world=S.world(n);
@@ -135,11 +155,17 @@ function polyHumanMotion(M,S){
         }
         if(callback)S.hook(n,'OnAnimatorMove');
         else if(delta&&c.rootMotion&&dt!==0)apply(c);
+        if(!culled)solve(c);
+    }
+    function solve(c){
+        if(ik&&!c.$dead&&!c.$node.dead)for(const l of c.layers)
+            if(l.layer.ikPass&&l.weight>0)ik.evaluate(c,l.index);
     }
     function call(c,name,args){
         const h=c.human,n=c.$node;
         switch(name){
             case 'get_isHuman':return +!!h;
+            case 'get_gravityWeight':return c.gravityWeight||0;
             case 'get_humanScale':return h?.rig.scale??1;
             case 'get_applyRootMotion':return +!!c.rootMotion;
             case 'set_applyRootMotion':
@@ -160,14 +186,22 @@ function polyHumanMotion(M,S){
                 const node=h.nodes[h.rig.links[id]];
                 return node&&!node.dead?S.component(node,'Transform'):null;
             }
+            case 'get_pivotWeight':return h?.previous?.pivotWeight||0;
+            case 'get_pivotPosition':{
+                if(!h||!c.trackRoot)return v();
+                const w=S.world(n),pivot=h.previous?.pivot;
+                return pivot?add(w.p,rotate(w.q,mul(w.s,pivot))):copy(w.p);
+            }
             case 'get_bodyPosition':case 'get_bodyRotation':{
                 if(!h)throw S.exception('Body pose requires a Humanoid Avatar');
                 const w=S.world(n),pose=h.previous;
                 if(name==='get_bodyPosition')return pose?add(w.p,rotate(w.q,mul(w.s,pose.bodyP))):copy(w.p);
                 return pose?qnorm(product(w.q,pose.bodyQ)):copy(w.q);
             }
-            default:throw Error('Animator.'+name);
+            default:
+                if(ik)return ik.call(c,name,args);
+                throw Error('Animator.'+name);
         }
     }
-    return {attach,prepare,bind,pose,step,blend,layer,commit,call,mask};
+    return {attach,prepare,bind,pose,step,blend,layer,commit,solve,call,mask};
 }

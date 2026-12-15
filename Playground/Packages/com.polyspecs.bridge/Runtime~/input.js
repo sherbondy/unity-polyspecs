@@ -22,7 +22,7 @@ function polyActions(M,S){
     if(S.doc.touches)contacts();
     const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available);
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
-    const width=1280;
+    const width=S.doc.viewportWidth||1280;
     let height=width/(S.doc.aspect||1.5);
     const frame=()=>S.time.frameCount;
     const clock=()=>S.time.unscaledTime;

@@ -34,6 +34,7 @@ SceneManager.SetActiveScene(trial);
 List<ScriptableRendererFeature> features=null;
 HarborGradeFeature feature=null;
 Material material=null;
+var source=Path.GetFullPath("Temp/PolySpecsHarbor-"+Guid.NewGuid().ToString("N")+".js");
 try{
     var renderer=((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).scriptableRenderer;
     features=(List<ScriptableRendererFeature>)typeof(ScriptableRenderer)
@@ -41,6 +42,8 @@ try{
     var shader=Shader.Find("PolySpecs Checks/HarborGrade");
     if(!shader)throw new InvalidOperationException("Stage Harbor Grade.");
     material=new Material(shader){name="Harbor Grade"};
+    material.SetFloat("_Curve",.8f);
+    material.SetFloat("_Spread",.66f);
     new GameObject("Harbor fade").AddComponent<HarborFade>().grade=material;
     feature=ScriptableObject.CreateInstance<HarborGradeFeature>();
     feature.name="Harbor Grade";
@@ -48,7 +51,6 @@ try{
     feature.Create();
     features.Add(feature);
     var dir=Path.GetFullPath("Builds/Harbor-"+Guid.NewGuid().ToString("N"));
-    var source=Path.GetFullPath("Builds/HarborTrace.js");
     File.WriteAllText(source,File.ReadAllText("Inputs/FieldNotesTrace.js")+"\n"+File.ReadAllText("Inputs/HarborTrace.js"));
     var report=LensBuild.Build(dir,new BuildOptions{packageId="dev.polyspecs.tests.harbor",extension=source});
     if(!report.accepted||!report.signatureVerified||!report.rendererFeatures.Contains("HarborGradeFeature (script)")||
@@ -62,6 +64,7 @@ try{
     SceneManager.SetActiveScene(saved);
     EditorSceneManager.CloseScene(trial,true);
     EditorSceneManager.OpenScene(initialPath);
+    if(File.Exists(source))File.Delete(source);
     if(Path.GetDirectoryName(generated)?.Replace('\\','/')==arcade&&
         !before.Contains(generated,StringComparer.OrdinalIgnoreCase)&&!AssetDatabase.DeleteAsset(generated))
         throw new IOException("Could not remove the generated Field Notes copy.");

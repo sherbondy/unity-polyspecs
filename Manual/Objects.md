@@ -86,13 +86,36 @@ The [Simulator trace](https://polyspecs.dev/reports/spawn.json) checks 211 value
 
 Use [`AddComponent<T>`](https://polyspecs.dev/bindings/unityengine/#type-gameobject--AddComponent) with a concrete game script or supported built-in. Inline `typeof(T)` works with `AddComponent` and the component array in `new GameObject("Pickup", typeof(Pickup))`. The compiler follows `RequireComponent` dependencies and respects `DisallowMultipleComponent` on project scripts. A duplicate can return `null`. Check before accessing the result.
 
-The bridge can add selected collider, joint, rigidbody, 2D effector, mesh, line, particle, comfort and XR Hands components. Author complex renderers, UI and interaction rigs on prefabs and clone the configured hierarchy. Keep the prefab reachable through a serialized reference or supported `Resources` call. Build analysis rejects unsupported component types and dynamically computed type arguments.
+The bridge can add selected collider, joint, rigidbody, 2D effector, mesh, line, particle, comfort and XR Hands components. Author complex renderers, UI and interaction rigs on prefabs and clone the configured hierarchy. Keep the prefab reachable through a serialized reference or supported `Resources` call. For `AddComponent(Type)`, keep every possible type reachable through scene references or `typeof`. A type selected at runtime must be one of the concrete player types retained in the build. Check **PS335** before testing the branch that creates it.
 
 ## Create a runtime asset
 
 Use [`ScriptableObject.CreateInstance<T>()`](https://polyspecs.dev/bindings/unityengine/#type-scriptableobject--CreateInstance) for an independent project data object. Inline `typeof(T)` and an unambiguous literal type name are also supported. An asset created this way runs its initializers, `Awake` and `OnEnable`. `Instantiate(asset)` copies serialized state and can call `OnBeforeSerialize` and `OnAfterDeserialize`. A reference from an asset to itself points to the copy.
 
 Clean up runtime objects you own. Bundled source assets and prefab templates are protected. Test custom serialization, polymorphic data, third-party asset subclasses and shared managed reference graphs separately.
+
+## Restore saved values
+
+Use a serializable data class or struct as the JSON root. Keep the type visible to the compiler through a typed call such as [JsonUtility.FromJson](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJson.html). [FromJsonOverwrite](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJsonOverwrite.html) leaves omitted fields in place. Place these declarations inside your script class.
+
+```csharp
+[System.Serializable]
+public struct Progress
+{
+    public int level;
+    public int coins;
+}
+
+public static Progress Award(string saved)
+{
+    var progress = UnityEngine.JsonUtility.FromJson<Progress>(saved);
+    object target = progress;
+    UnityEngine.JsonUtility.FromJsonOverwrite("{\"coins\":10}", target);
+    return (Progress)target;
+}
+```
+
+For `{"level":3,"coins":2}`, the returned value has level 3 and 10 coins. A struct passed as an object is boxed. Keep that object and read the result back from it. Passing a struct variable directly would overwrite a temporary copy.
 
 ## Send a named message
 

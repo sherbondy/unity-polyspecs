@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.guideread",
-  "packageSha256": "42ff84fbb7a47a990f2bdc9759653c72ede019949a9e2895b4354d6258dc4e97",
-  "scriptSha256": "36fe46c65a7de21f8086a67d635eb0acfe359383a2ec21be9952842e2648b74b",
-  "packageBytes": 385320,
+  "packageSha256": "2c0b4715d7561b7ff40ccc29a524d93780531b8dba99251b54dd3db1bb44d669",
+  "scriptSha256": "2f7a7037e4dcb680883eb1e44d97c227eb3fad4a3f90318b8856e30b4c9f7d31",
+  "packageBytes": 492563,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,12 +14,14 @@
   "nativeBytes": 21792,
   "objects": 6,
   "scripts": 4,
-  "methods": 10,
-  "diagnostics": [],
+  "methods": 12,
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 6 objects | 1 meshes | 10 methods | NDK",
+    "ready | 6 objects | 1 meshes | 12 methods | NDK",
     "60 frames | 6 objects",
     "Guides | two shifted transforms, one shot and public icon PASS"
   ]

@@ -286,14 +286,44 @@ function polyRendererFeatures(M,S){
     }
     // Fuse color-only transfers into one GPU resolve. Independent RGBA
     // channels, including the constant term, remain in Unity's working space.
+    // Fold an affine grade into a quadratic pass. A neighborhood must
+    // act on the original pixels because per-channel taps need not commute
+    // with the channel mixing of an earlier grade.
     function compose(first,next){
         if(!first)return next;
-        const result=new Array(20);
+        if(next.length>60)fail('A neighborhood filter must be the first color transform');
+        if(first.length>20&&next.length>20)fail('Use one quadratic color transform per camera chain');
+        const result=new Array(Math.max(first.length,next.length)).fill(0);
         for(let r=0;r<20;r+=5){
             for(let c=0;c<5;c++){
                 let sum=c===4?next[r+4]:0;
                 for(let i=0;i<4;i++)sum+=next[r+i]*first[i*5+c];
                 result[r+c]=sum;
+            }
+        }
+        if(first.length>20){
+            // The second (affine) matrix mixes every output coefficient.
+            for(let i=20;i<60;i+=4)for(let r=0;r<4;r++)for(let c=0;c<4;c++)
+                result[i+r]+=next[5*r+c]*first[i+c];
+            for(let i=60;i<first.length;i++)result[i]=first[i];
+        }else if(next.length>20){
+            // Expand each product of two affine rows including their biases.
+            let pair=20;
+            for(let a=0;a<4;a++)for(let b=a;b<4;b++){
+                const x=5*a,y=5*b;
+                for(let r=0;r<4;r++){
+                    const w=next[pair++];
+                    if(!w)continue;
+                    result[r*5+4]+=w*first[x+4]*first[y+4];
+                    let term=20+r;
+                    for(let i=0;i<4;i++){
+                        result[r*5+i]+=w*(first[x+i]*first[y+4]+first[x+4]*first[y+i]);
+                        for(let j=i;j<4;j++){
+                            result[term]+=w*(first[x+i]*first[y+j]+(i===j?0:first[x+j]*first[y+i]));
+                            term+=4;
+                        }
+                    }
+                }
             }
         }
         return result;
@@ -309,13 +339,13 @@ function polyRendererFeatures(M,S){
     }
     function materialColor(m){
         if(!m?.$range)return m?.$grade;
-        const {name,initial,min,max,low,high}=m.$range;
+        const {name,initial,min,max,low,high,curve}=m.$range;
         const value=m.values['@'+name];
         if(value===initial)return m.$grade;
         if(!Number.isFinite(value)||value<min||value>max)fail(name+' must be inside its exported range');
         if(m.$fitted?.value!==value){
             const t=(value-min)/(max-min);
-            const matrix=low.map((a,i)=>a+(high[i]-a)*t);
+            const matrix=low.map((a,i)=>a+(high[i]-a)*t+(curve?4*t*(1-t)*curve[i]:0));
             m.$fitted={value,matrix};
         }
         return m.$fitted.matrix;
@@ -338,6 +368,8 @@ function polyRendererFeatures(M,S){
         if(exact&&(a.width!==b.width||a.height!==b.height))fail('CopyPass requires equal dimensions');
         const plan=f.plans.get(a)||copies.get(a);
         if(plan){
+            if((grade?.length===92||plan.data.grade?.length===92)&&(a.width!==b.width||a.height!==b.height))
+                fail('A neighborhood filter requires matching texture dimensions');
             if(grade)assign(b,{camera:plan.camera,data:{...plan.data,grade:compose(plan.data.grade,grade)}});
             else assign(b,plan);
             return;

@@ -1,0 +1,29 @@
+{
+  "label": "transfer",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.transfer",
+  "packageSha256": "3a8f8dd1800c1ac57e6e4b8e30afd861fd986e9d55ebf082437230dc5f91a5be",
+  "scriptSha256": "03edf4cf615f6495c5a2e64a12f0f9fc3a251cadc46710f5d271bbee7d5a8041",
+  "packageBytes": 598458,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS153",
+    "PS332"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 2 objects",
+    "Transfer contracts | 215 checks, requests, handlers, native data, encoding and multipart PASS"
+  ]
+}

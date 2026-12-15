@@ -102,6 +102,21 @@ test('Terrain resize keeps sample spacing, resets heights and reuses the same mo
     close(read('get_heightmapScale').x,width);
     close(read('GetHeight',4,4),0);
     close(read('get_size').x,16);
-    assert.throws(()=>read('set_heightmapResolution',1025));
-    assert.equal(read('get_heightmapResolution'),65);
+    read('set_heightmapResolution',1025);
+    assert.equal(read('get_heightmapResolution'),1025);
+    close(read('get_heightmapScale').x,width);
+    assert.equal(clone.shapes[0].cooked.grid,p.data);
+    const wave=read('GetHeights',431,103,3,3);
+    wave[0]=.75;
+    read('SetHeights',431,103,wave);
+    const height=Math.round(.75*32766)*read('get_size').y/32766;
+    close(read('GetHeight',431,103),height);
+    const hit=s.physics.raycast({origin:v(-4+431*width,8,-3+103*6/32),direction:v(0,-1,0)},12,1<<28);
+    close(hit.point.y,.75+height);
+    assert.equal(clone.shapes[0].cooked,p.ground.shape.cooked);
+    const data=s.call('TerrainData','.ctor',null,[]);
+    for(const [requested,n] of [[0,33],[50,33],[51,65],[84,65],[85,129],[153,257],[289,513],[561,1025],[2049,2049],[4097,4097],[8193,4097]]){
+        s.call('TerrainData','set_heightmapResolution',data,[requested]);
+        assert.equal(s.call('TerrainData','get_heightmapResolution',data,[]),n);
+    }
 });

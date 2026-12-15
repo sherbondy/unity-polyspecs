@@ -20,6 +20,12 @@ The size of source assets differs from the final compressed size. **Export proje
 
 ![Asset contributions in the Diagnostics tab](../docs/public/images/polyspecs-audit.png)
 
+## Choose a player profile
+
+The exporter compiles scripts for the active Unity player target. It reads the reachable method bodies from that build, including [managed dependencies](Packages.md). Code guarded by `UNITY_EDITOR` stays in the Editor.
+
+**Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
+
 ## Reduce the largest contributions
 
 1. Exclude tooling, disabled alternatives and debug art you do not need. Use PolyIgnore on an entire branch. Check references from retained scripts.
@@ -37,7 +43,7 @@ A scene with a baked surface stores walkable triangles and omits the runtime bui
 
 ### Audio and internet access
 
-Turn off **Include audio clips** for a silent test that keeps [source timing](Audio.md#keep-timing-in-a-silent-build). For a game that uses [UnityWebRequest](Requests.md), set **HTTPS origins** to the exact hosts the game reads from. Keep it empty for an offline Lens.
+Turn off **Include audio clips** for a silent test that keeps [source timing](Audio.md#keep-timing-in-a-silent-build). For a game that uses [UnityWebRequest](Requests.md), set **Web origins** to the exact destinations the game contacts, including any custom ports. Leave the list empty for local files. Configure [redirects and additional HTTP methods](Requests.md#handle-additional-methods) for each server you operate.
 
 ## Verify the exact artifact
 

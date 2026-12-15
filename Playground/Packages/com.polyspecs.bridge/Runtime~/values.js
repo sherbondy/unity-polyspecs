@@ -74,6 +74,9 @@ function polyValues(M,S) {
                 case 'get_Item':return x[keys[check(a,size)]];
                 case 'set_Item':x[keys[check(a,size)]]=b;return;
                 case 'get_zero':return each(()=>0);
+                case 'get_positiveInfinity':return each(()=>Infinity);
+                case 'get_negativeInfinity':return each(()=>-Infinity);
+                case 'GetHashCode':return M.floatHash(x.x)^(M.floatHash(x.y)<<2)^(M.floatHash(x.z)>>2)^(M.floatHash(x.w)>>1);
                 case 'get_one':return each(()=>1);
                 case 'get_right':case 'get_left':return each(k=>k==='x'?(p==='right'?1:-1):0);
                 case 'get_up':case 'get_down':return each(k=>k==='y'?(p==='up'?1:-1):0);

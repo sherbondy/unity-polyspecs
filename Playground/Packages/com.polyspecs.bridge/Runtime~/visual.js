@@ -92,6 +92,7 @@ function polyVisual(M,S){
             legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             instanced:!!x.instanced,users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
+        if(x.distanceField||S.doc.materialDefaults?.[id]?.distanceField)m.distanceField=true;
         if(x.copyPass||x.$copyMaterial)m.$copyMaterial=true;
         if(ops)ops.init(m,x,id);
         if(S.features)S.features.initColor(m,x,id);
@@ -107,6 +108,10 @@ function polyVisual(M,S){
             }else if(Array.isArray(a))m.values[key]=x.vectors?.includes(key)?M.q(a[0],a[1],a[2]||0,a[3]||0):color(...a);
         }
         if(!clone&&id!==undefined){shared[id]=m;m.id=id}
+        if(S.doc.materialDefaults?.[id]?.checksum!==undefined){
+            m.capturedHash=S.doc.materialDefaults[id].checksum;
+            m.baseHash=checksum(m);
+        }else if(x.baseHash!==undefined){m.baseHash=x.baseHash;m.capturedHash=x.capturedHash}
         return m;
     }
     function init(n,raw){
@@ -176,6 +181,7 @@ function polyVisual(M,S){
             p.mapVersion=(p.mapVersion||0)+1;
             p.noEnvironment=m.noEnvironment;p.noHighlights=m.noHighlights;
         }
+        p.distanceField=m.distanceField;
         p.legacyLine=m.legacyLine;p.customQueue=m.customQueue;p.channels=m.channels;
         p.uv=m.uv;p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
     }
@@ -293,8 +299,28 @@ function polyVisual(M,S){
         if(ids[a]===undefined){ids[a]=nextId++;names[ids[a]]=a}
         return ids[a];
     }
+    // Preserve Unity's original CRC. For changes on the Lens provide a
+    // stable CRC-32 over the exposed material state, independent of the
+    // order setters ran. Never include cache, users or instance identity.
+    function checksum(m){
+        const values=Object.keys(m.values).sort().map(k=>[k,m.values[k]]);
+        const inputs=[m.shader?.name,m.queue,m.color,m.texture,m.metallic,m.roughness,m.uv,m.instanced,m.gi,
+            m.doubleSided,Array.from(m.keywords||[]).sort(),Array.from(m.disabled||[]).sort(),
+            Object.keys(m.tags||{}).sort().map(k=>[k,m.tags[k]]),values];
+        let crc=-1;
+        const text=JSON.stringify(inputs);
+        for(let i=0;i<text.length;i++){
+            crc^=text.charCodeAt(i);
+            for(let j=0;j<16;j++)crc=(crc>>>1)^(crc&1?0xedb88320:0);
+        }
+        return ~crc;
+    }
     function call(type,name,x,args){
         const [a,b]=args;
+        if(type==='Material'&&name==='ComputeCRC'){
+            const hash=checksum(x);
+            return hash===x.baseHash?x.capturedHash:hash;
+        }
         if(S.doc.shaderInfo&&ops&&(type==='Shader'||type==='Material')&&x){
             const r=ops.query(type,name,x,args,propertyId);
             if(r!==undefined){if(name==='SetShaderPassEnabled')refresh(x);return r}
@@ -447,5 +473,5 @@ function polyVisual(M,S){
         if(Array.isArray(result))result=color(...result);
         return result!==undefined&&k==='roughness'?1-result:result;
     }
-    return {init,sprite,sprites,asset,texture,call,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
+    return {init,sprite,sprites,asset,texture,call,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
 }

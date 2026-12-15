@@ -1,0 +1,127 @@
+{
+  "label": "source-holding",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourceholding",
+  "packageSha256": "9e997048adbbdeff8584da9cd382cb1de5ad742d9882c982dbf6924f1b00bf0c",
+  "scriptSha256": "00ed3a096a0d2fad94d13b44b73819be24cfb415b23bdc150fc683025b181e30",
+  "packageBytes": 1010124,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 8889,
+  "textures": 1,
+  "nativeBytes": 21792,
+  "objects": 157,
+  "scripts": 8,
+  "methods": 180,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Holding Hands ready | 157 objects | 1 meshes | 180 methods | NDK",
+    "60 frames | 157 objects",
+    "Project 157 active, 8 scripts, 3 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "playback": {
+    "sample": "Holding Hands",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "f628838fcd2c59a2c1ff5d3d281586cf4687eed982b77aae88d68d79c14ec951",
+        "unity": 157,
+        "lens": 157,
+        "compared": 157,
+        "withinTolerance": 157,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00021658583712822111,
+        "maxDegrees": 0.0017893930610293524,
+        "maxScale": 0.0000020018643884356814
+      },
+      {
+        "frame": 15,
+        "sha256": "0340248a9f0b9b3f7c0729eb89e5546d69f8befbe896325fe73927218f939b11",
+        "unity": 157,
+        "lens": 157,
+        "compared": 157,
+        "withinTolerance": 157,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00002079553010990561,
+        "maxDegrees": 0.005413094592491413,
+        "maxScale": 0.0000033574931873101377
+      },
+      {
+        "frame": 30,
+        "sha256": "9d427a0181508aa3f74ec069dda82e9b38b8f03a726a662f90cc11f300e2ddae",
+        "unity": 157,
+        "lens": 157,
+        "compared": 157,
+        "withinTolerance": 157,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000022928912121620526,
+        "maxDegrees": 0.0005629263159356629,
+        "maxScale": 0.0000035881798132163074
+      },
+      {
+        "frame": 45,
+        "sha256": "e0a63c2b2ded236a14aeb068431e3d2a6474ced9882717b36ea69e0c255f82d7",
+        "unity": 157,
+        "lens": 157,
+        "compared": 157,
+        "withinTolerance": 157,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.00003088870272621538,
+        "maxDegrees": 0.0024122972111740386,
+        "maxScale": 0.0000025953699418398428
+      },
+      {
+        "frame": 60,
+        "sha256": "252648f2330585d270ffeefa332f75243627d3065a6f3f5f60d2c30255b48033",
+        "unity": 157,
+        "lens": 157,
+        "compared": 157,
+        "withinTolerance": 157,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0.0000024692415903793216,
+        "maxDegrees": 0.00042415969684159925,
+        "maxScale": 0.000003299320340895187
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "731fd0596e6a18cf998c8a04e71b653663c93ffcf9d37f71631ec952f160cc3f",
+    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "frames": 60,
+    "unity": {
+      "initial": 11.629574035411943,
+      "rendered": 60,
+      "active": 157,
+      "scripts": 9,
+      "renderers": 3,
+      "sha256": "02a9ae13141b896d82747eef62ebed3b17a6ffe22bf5eab8099a8574f9ce23bc"
+    },
+    "lens": {
+      "active": 157,
+      "scripts": 8,
+      "renderers": 3,
+      "duplicates": 0,
+      "presentation": 0,
+      "sha256": "252648f2330585d270ffeefa332f75243627d3065a6f3f5f60d2c30255b48033"
+    },
+    "compared": 157,
+    "withinTolerance": 157,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0.0000024692415903793216,
+    "maxDegrees": 0.00042415969684159925,
+    "maxScale": 0.000003299320340895187,
+    "geometry": false,
+    "traceSha256": "d88c4945a15d77ca9a3ad7b11674fabd9ffbbb47158743583ba7d781eee7dbc4"
+  }
+}

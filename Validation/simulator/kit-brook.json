@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "37f91a8d224bfbfc34bab8b2a5446ca2dddbff47ca63af7b704ecfc9469cdc52",
-  "scriptSha256": "5c2c1c752ef15d5a0c77ae9f154825eeb7422a8111fd59c4e9ddade8db3e9b03",
-  "packageBytes": 718219,
+  "packageSha256": "51f1e3a87d87a8bb175b8bd6f9cfbd6e95633c8c540866eb5ac292054ca26ce0",
+  "scriptSha256": "8dd9a8fdb1a669f8108bb69fc1bd8f7758702f8ce933c43549209eea3f6b0e4c",
+  "packageBytes": 846839,
   "signatureVerified": true,
   "meshCount": 51,
   "triangles": 16786,
@@ -19,7 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Glowbrook ready | 90 objects | 35 meshes | 39 methods | NDK",
+    "Glowbrook ready | 90 objects | 30 meshes | 39 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 90 objects",
     "Glowbrook | ray, poke, four crossings, three fireflies, home and reset PASS"

@@ -7,9 +7,9 @@ Use a renderer feature to change a game camera’s output. This guide adds a col
 [Download Harbor Grade](https://polyspecs.dev/downloads/harbor-grade.zip) or inspect the [C# feature](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGradeFeature.cs) and [shader](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGrade.shader). The example works in URP 17 with either Render Graph or compatibility mode.
 
 1. Start with a small URP scene. Try [Field Notes](Cameras.md#play-field-notes) in a copy of [PolySpecs Arcade](Arcade.md). Extract the ZIP and copy both source files into a folder under **Assets**.
-2. Create a material. In its Shader menu choose **PolySpecs Checks / HarborGrade**. Set **Strength** to 0.62 and **Response** to 0.
+2. Create a material. In its Shader menu choose **PolySpecs Checks / HarborGrade**. Set **Strength** to 0.62, **Response** to 0.8 and **Spread** to 0.66.
 3. Select the Universal Renderer Data asset used by your game camera. In its Inspector choose **Add Renderer Feature / Harbor Grade Feature**. Assign the material. See [Unity’s setup guide](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/urp-renderer-feature.html).
-4. Enter Play Mode. Toggle the feature. Red areas should turn purple and blue areas should turn teal. If the same renderer draws a monitor and the main panel, the monitor can receive the effect twice.
+4. Enter Play Mode. Toggle the feature. Look for darker midtones and softer edges. Set **Spread** to 0 to compare sharp edges, then set **Response** to 0 to see just the color mix. If the same renderer draws a monitor and the main panel, the monitor can receive the effect twice.
 5. Exit Play Mode. In **Tools / PolySpecs / Build and Preview** choose **Standalone game** and **Analyze**. Look for `HarborGradeFeature (script)` under **URP renderer features**. Check that PS193 names `_Strength`.
 6. Build the SPK and open the project in Lens Studio. Compare the same view in Simulator. Check both bright and dark areas, especially if you use transparency.
 
@@ -19,9 +19,13 @@ Renderer settings apply to every camera that uses that renderer. To isolate an e
 
 ## Compare the colors
 
-The [recorded comparison](https://polyspecs.dev/renderer-features/#compare-the-colors) uses 24 opaque swatches in a 96 × 64 game texture. Select a swatch to see the RGB values read from Unity and Lens Studio. A difference of 1 means one step on a scale of 0 to 255.
+Pick a pixel in the [recorded comparison](https://polyspecs.dev/renderer-features/#compare-the-colors). Use the arrow keys to move one pixel at a time. **Source** shows the game camera before the effect. **Unity** and **Simulator** show what the two renderers drew. The numbers below the image are the actual red, green and blue values. A difference of 1 means one step out of 255.
 
-The test samples the centers of the tiles at frames 14, 48 and 84. It checks channel values independently of silhouette coverage. Try [one pass](https://polyspecs.dev/reports/urp-palettegrade.json), [two passes](https://polyspecs.dev/reports/urp-palettedouble.json) and [changing strength](https://polyspecs.dev/reports/urp-palettedial.json). The reports include the signed package hash and the measured RGB arrays. These measurements describe the Simulator.
+1. Choose **Color curve** and switch between frames 14, 48 and 84. The script sets Strength to 0.21, 0.82 and 1.0.
+2. Pick **Neighbor filter**. Compare **Centers** and **Edges**. The middle of a flat tile should stay the same as **Color mix**, while its edge picks up nearby colors.
+3. Choose **Curve + filter** and compare the [Render Graph](https://polyspecs.dev/reports/urp-palettecombined.json) and [compatibility](https://polyspecs.dev/reports/urp-classiccombined.json) runs. Each report includes the signed package hash, sample coordinates and full RGB images.
+
+The nine full-image recordings cover 165,888 pixels across 27 frames at 96 × 64. The largest RGB difference was 1 out of 255. Other options such as [two color passes](https://polyspecs.dev/reports/urp-palettedouble.json) show 24 center samples only. Test the full-resolution scene on your glasses, including transparency and performance.
 
 ## Change strength from C#
 
@@ -63,14 +67,27 @@ The [layer check](https://polyspecs.dev/reports/urp-filter.json) clears the came
 
 ### Map a color shader
 
-Use one pass that samples the current pixel of `_BlitTexture`. Each output channel can be a weighted sum of the four input channels plus a constant. Keep the full output in the 0 to 1 range. The exporter tests 512 RGBA inputs across two target shapes on Unity’s graphics device. The Lens combines supported color transforms in a single resolve.
+Use a single pass that reads `_BlitTexture`. Keep all four output channels between 0 and 1. The exporter renders test patterns in Unity and verifies the result against independent colors, dimensions and borders. The Lens evaluates the fitted coefficients on the GPU during the camera’s final draw. It does not ship the HLSL source.
 
-A finite probe can miss differences. Check the real scene, especially gradients, edge filtering, alpha and multiple passes. Changing **Response** in Harbor Grade adds a nonlinear curve. Return it to 0 to use the portable version.
+| Operation | Supported form |
+| --- | --- |
+| Color mix | Add a constant and weighted red, green, blue and alpha values. Combine several of these passes. |
+| Color curve | Add products of two channels, including a channel squared. Use one curve per camera chain. |
+| Neighbor filter | Sample a fixed 3 × 3 area with `_BlitTexture_TexelSize.xy` and clamp at the edges. Weights can differ by channel and must preserve a flat color. Run this first, before the mix and curve. Keep the texture dimensions unchanged. |
+| Animated material | Change the one Range named in PS193. The exporter checks both ends and intermediate settings. Rebuild after changing other properties. |
+
+A finite test can miss differences. Try the brightest and darkest parts of your game and compare the output with the feature disabled. Depth, time-dependent shaders, extra textures, variable-radius filters, arbitrary curves and HDR output need a separate implementation.
+
+## Check contact shading
+
+If the current quality level uses URP screen-space ambient occlusion, the exporter reports **PS329**. The Lens approximates contact shadows from depth on game panels and explicit render textures. Check a corner beside an object and a flat, unobstructed surface. The [Simulator measurement](https://polyspecs.dev/reports/obscurance.json) exercises both perspective and orthographic views. It checks contact contrast only.
+
+The spatial viewer, stacked cameras and transparent objects can differ from URP. Compare the active [quality profiles](https://polyspecs.dev/reports/rendering-profiles.json). The Arcade PC profile emits PS329. The Mobile profile omits this feature. Strict builds reject warnings, so choose the profile for your target and review the result in Preview.
 
 ## Limits and diagnostics
 
 - Use one single-sample 2D color attachment, mip zero and a full-image copy. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
-- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering, compute and built-in SSAO need adaptation.
+- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and compute need adaptation.
 - [PS191](https://polyspecs.dev/diagnostics/#PS191) indicates a renderer or callback mismatch. [PS192](https://polyspecs.dev/diagnostics/#PS192) identifies a feature script that cannot be translated. [PS193](https://polyspecs.dev/diagnostics/#PS193) describes the captured material. [PS194](https://polyspecs.dev/diagnostics/#PS194) blocks an incompatible color transform.
 - Blur, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).
 

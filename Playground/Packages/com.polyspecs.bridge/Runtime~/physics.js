@@ -25,17 +25,99 @@ function polyPhysics(M,S) {
         for(let p=n;p;p=S.map[p.parent])if(p.body&&!!p.body.d2===d2)return p;
         return null;
     }
+    // A Transform is the presentation pose. Physics has its own published
+    // pose until the next synchronization point. Body setters edit that
+    // second pose immediately, while MovePosition/Rotation queue a target.
+    const snapshots=[new WeakMap(),new WeakMap()];
+    const uses=two=>two?!!S.doc.world2D:!!S.doc.world3D;
+    const auto=two=>two?simulation.autoSyncTransforms:spatialSettings.autoSyncTransforms;
+    function capture(n,two,force=false){
+        const entries=snapshots[+two],world=S.world(n);
+        let item=entries.get(n);
+        if(!item||item.body!==n.body){
+            item={transform:world,pose:world,body:n.body};
+            entries.set(n,item);
+        }else if(force||world!==item.transform){
+            // Incoming Transform changes are teleports in the simulation.
+            // They supersede motion which has not reached a physics step.
+            if(!force&&n.body&&!!n.body.d2===two){
+                if(two)n.body.moveTo=n.body.turnTo=null;
+                else n.body.motionPosition=n.body.motionRotation=null;
+            }
+            item.pose=item.transform=world;
+        }
+        return item;
+    }
+    function record(n,two){
+        const current=snapshots[+two].get(n);
+        return !current||current.body!==n.body||auto(two)?capture(n,two):current;
+    }
+    function pose(n,two=!!n.body?.d2,body=null){
+        if(!uses(two)||n.character)return S.world(n);
+        const item=record(n,two);
+        if(!body||body===n)return item.pose;
+        const parent=record(body,two);
+        if(parent.pose===parent.transform)return item.pose;
+        if(item.at===parent.pose&&item.from===item.pose)return item.placed;
+        const rotation=product(parent.pose.q,M.inv(parent.transform.q));
+        item.at=parent.pose;item.from=item.pose;
+        return item.placed={p:add(parent.pose.p,M.rotate(rotation,sub(item.pose.p,parent.transform.p))),
+            q:product(rotation,item.pose.q),s:item.pose.s};
+    }
+    function assign(n,key,value){
+        const two=!!n.body.d2;
+        if(!uses(two))return key==='p'?S.move(n,value):S.turn(n,value);
+        const item=record(n,two);
+        item.pose={...item.pose,[key]:key==='p'?M.copy(value):M.qnorm(value)};
+    }
+    function publish(n){
+        const two=!!n.body.d2;
+        if(!uses(two))return;
+        const item=record(n,two),current=item.pose;
+        S.move(n,current.p);S.turn(n,current.q);capture(n,two,true);
+        for(const child of S.physical)if(child!==n&&owner(child,two)===n)capture(child,two,true);
+    }
+    function sync(two,step=false){
+        if(!uses(two))return;
+        const publishNow=[];
+        S.readSpace(()=>{
+            for(const n of S.physical){
+                if(!S.active(n)||n.character)continue;
+                if(n.body&&!!n.body.d2===two){
+                    const item=capture(n,two);
+                    if(step&&item.pose!==item.transform)publishNow.push(n);
+                }else if(n.shapes?.some(c=>!!c.d2===two))capture(n,two);
+            }
+        });
+        for(const n of publishNow)publish(n);
+    }
+    function remember(two){
+        if(!uses(two))return;
+        S.readSpace(()=>{
+            for(const n of S.physical)if(!n.character&&S.active(n)&&
+                (n.body&&!!n.body.d2===two||n.shapes?.some(c=>!!c.d2===two)))capture(n,two,true);
+        });
+    }
+    function prime(group){
+        if(!S.doc.world2D&&!S.doc.world3D)return;
+        S.readSpace(()=>{
+            for(const n of group)if(S.physical.has(n)&&S.active(n)&&!n.character){
+                for(const two of [false,true])if(uses(two)&&
+                    (n.body&&!!n.body.d2===two||n.shapes?.some(c=>!!c.d2===two)))capture(n,two,true);
+            }
+        });
+    }
     // Physics callbacks may edit size axes in place, replace polygon paths
     // or reparent a collider to a different body. Reuse only exact matches.
     // A WeakMap also keeps cache records out of prefab copies and live diffs.
     const shapes=new WeakMap();
     function shape(n,c) {
-        const w=S.world(n),body=owner(n,!!c.d2),p=shapes.get(c),s=c.size,o=c.center;
+        const body=owner(n,!!c.d2),w=pose(n,!!c.d2,body),p=shapes.get(c),s=c.size,o=c.center;
         if(p&&p.w===w&&p.b.n===n&&p.b.owner===body&&p.paths===c.paths&&p.pieces===c.pieces&&
             p.surface===c.surface&&p.cooked===c.cooked&&p.empty===c.empty&&
             p.edge===c.edge&&p.cap===c.capsule&&p.ball===c.sphere&&p.sx===s.x&&p.sy===s.y&&
             p.sz===s.z&&p.x===o.x&&p.y===o.y&&p.z===o.z)return p.b;
-        const b=G.build(w,c,c.tileChanges&&body?S.world(body).q:null);
+        const b=G.build(w,c,c.tileChanges&&body?pose(body,true).q:null);
         b.n=n;b.owner=body;
         shapes.set(c,{w,b,surface:c.surface,cooked:c.cooked,empty:c.empty,paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,
             sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
@@ -322,13 +404,13 @@ function polyPhysics(M,S) {
         simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,...S.doc.world3D};
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
     const world3D=S.doc.world3D&&S.native?.openPhysics3D?
-        polyWorld3D(M,S,{all,owner,allowed,notify,joints3D,settings:spatialSettings}):null;
+        polyWorld3D(M,S,{all,owner,allowed,notify,joints3D,settings:spatialSettings,remember,pose}):null;
     const simulation={simulationLayers:-1,simulationMode:0,velocityIterations:8,positionIterations:3,
         callbacksOnDisable:true,useSubStepping:false,useSubStepContacts:false,minSubStepFPS:30,maxSubStepCount:4,
         maxLinearCorrection:.2,maxAngularCorrection:8,defaultContactOffset:S.doc.skin2D??.01,
         bounceThreshold:1,baumgarteScale:.2,baumgarteTOIScale:.75,maxTranslation:100,maxRotation:360,
         timeToSleep:.5,linearSleepTolerance:.01,angularSleepTolerance:2,...S.doc.world2D,subStepCount:0,subStepLostTime:0};
-    const planar=S.doc.world2D?polyWorld2D(M,S,{all,owner,allowed,notify,combineMaterial,simulation}):null;
+    const planar=S.doc.world2D?polyWorld2D(M,S,{all,owner,allowed,notify,combineMaterial,simulation,remember}):null;
     let passive=Object.create(null),busy=false;
     function simulate(dt,layers=simulation.simulationLayers){
         if(!planar||busy||dt<=0||!Number.isFinite(dt))return 0;
@@ -347,6 +429,7 @@ function polyPhysics(M,S) {
             }
             simulation.subStepCount=count;
             simulation.subStepLostTime=Math.max(0,dt-elapsed);
+            sync(true,true);
             const kinematics=planar.step(elapsed,layers,simulation);
             // Box2D omits pairs with no dynamic body. Unity also sends
             // kinematic sensor events and optional full kinematic contacts.
@@ -359,15 +442,15 @@ function polyPhysics(M,S) {
         }finally{previous=before;busy=false}
         return 1;
     }
-    // Interpolate only for presentation. Keep queries, callbacks and the next
-    // fixed tick on the authoritative poses, even if the renderer throws.
+    // Physics and Rigidbody APIs always use the authoritative pose. After
+    // PreUpdate the Transform API and renderer see the interpolated one.
+    // A teleport or reparent invalidates the pair until the next step.
     const smooth=new Map();
     function track(n){
         if(!n.dead&&n.body?.interpolation)smooth.set(n,{});
         else smooth.delete(n);
     }
-    function present(remaining,render){
-        if(!smooth.size)return render(S);
+    function sample(remaining){
         const updates=[];
         for(const [n,snapshot] of smooth){
             const b=n.body,end=snapshot.after,start=snapshot.before;
@@ -394,6 +477,24 @@ function polyPhysics(M,S) {
             updates.push({n,position,rotation,depth,p:n.p,q:n.q,cache:n.worldCache});
         }
         if(updates.length>1)updates.sort((a,b)=>a.depth-b.depth);
+        return updates;
+    }
+    function prepare(remaining){
+        for(const snapshot of smooth.values())snapshot.visual=null;
+        for(const {n,position,rotation} of sample(remaining)){
+            const parent=S.map[n.parent],w=parent&&S.viewWorld(parent);
+            const p=parent?S.viewProject(parent,position,true):position;
+            const q=w?M.qnorm(S.relativeRotation(w.s,product(M.inv(w.q),rotation))):rotation;
+            smooth.get(n).visual={p,q,s:n.s};
+        }
+    }
+    function local(n){
+        const snap=smooth.get(n);
+        return snap?.visual&&snap.after===S.world(n)?snap.visual:n;
+    }
+    function present(remaining,render){
+        if(!smooth.size)return render(S);
+        const updates=sample(remaining);
         try{
             for(const u of updates){S.move(u.n,u.position);S.turn(u.n,u.rotation)}
             return render(S);
@@ -423,13 +524,14 @@ function polyPhysics(M,S) {
         stepping3D=true;
         const saved=previous;
         try{
-            if(world3D){world3D.step(dt);return}
+            if(world3D){sync(false,true);world3D.step(dt);return}
             previous=spatialPairs;
             compact(dt,false,Object.create(null));
             spatialPairs=previous;
         }finally{previous=saved;stepping3D=false}
     }
     function compact(dt,dimension,current){
+        if(dimension!==true)sync(false,true);
         let steps=1;
         // Conservative substeps for continuous bodies. This is not swept CCD.
         for(const n of S.physical)if(n.body&&!(planar&&n.body.d2)&&!(world3D&&!n.body.d2)&&n.body.continuous&&!n.body.kinematic&&S.active(n)){
@@ -448,8 +550,10 @@ function polyPhysics(M,S) {
             // Deliver messages against the integrated poses, as in Unity.
             const before=sensors?all(dimension):null;
             integrate(dt/steps,dimension);
+            if(dimension!==true)remember(false);
             if(before)solve(current,before,true);
             solve(current,all(dimension),false);
+            if(dimension!==true)remember(false);
         }
         if(!planar&&dimension!==false)for(const n of S.physical)if(n.body?.d2){n.body.totalForce=null;n.body.totalTorque=0}
         separated(current);
@@ -482,7 +586,7 @@ function polyPhysics(M,S) {
             const hit=G.ray(b,origin,dir,maxDistance,two&&includeOrigin);
             if(!hit)continue;
             const point=add(origin,scale(dir,hit.distance)),normal=hit.normal;
-            hits.push({...(two?{$type:'RaycastHit2D',$struct:true}:{}),triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2(),...hit,distance:hit.distance,fraction:two&&maxDistance===Infinity?hit.distance:maxDistance>0?hit.distance/maxDistance:0,
+            hits.push({$type:two?'RaycastHit2D':'RaycastHit',$struct:true,triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2(),...hit,distance:hit.distance,fraction:two&&maxDistance===Infinity?hit.distance:maxDistance>0?hit.distance/maxDistance:0,
                 point:two?v2(point.x,point.y):point,centroid:two?v2(point.x,point.y):point,
                 normal:two?v2(normal.x,normal.y):normal,collider:b.source.component,
                 transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,two?'Rigidbody2D':'Rigidbody')});
@@ -547,6 +651,6 @@ function polyPhysics(M,S) {
     }
     const sweeps=typeof polySweeps==='function'?polySweeps(M,S,G,all,matches):null;
     function pairs2D(){return planar?[...planar.pairs(),...Object.values(passive)]:Object.values(previous).filter(p=>p.a.d2)}
-    return {moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

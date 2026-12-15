@@ -6,13 +6,13 @@ import {Script} from 'node:vm';
 const url='https://polyspecs.dev/icon.svg',type='Networking.UnityWebRequest';
 const success={status:200,statusText:'OK',url,headers:[['Content-Type','text/plain'],['Set-Cookie','test']],
     bytes:new TextEncoder().encode('A + café · 雪 🌱')};
-function fixture(read){
+function fixture(read,settings={}){
     const calls=[],events=[];
     const doc={v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],nodes:[],webOrigins:['https://polyspecs.dev'],
-        scenes:[{index:0,name:'Home',path:'Assets/Home.unity'}]};
+        scenes:[{index:0,name:'Home',path:'Assets/Home.unity'}],...settings};
     const s=polyScene(doc,[(_,[op])=>events.push(op)],{
-        webRead:(url,method,headers,limit,ticket)=>{
-            const call={url,method,headers,limit,ticket,canceled:false};
+        webRead:(url,method,headers,limit,ticket,body,options)=>{
+            const call={url,method,headers,limit,ticket,body,options,canceled:false};
             calls.push(call);
             if(read)read(ticket,call);
             return ()=>{call.canceled=true};
@@ -56,9 +56,9 @@ test('web operations deliver exactly once on a frame, support late listeners and
     assert.equal(call(r,'get_responseCode'),200);
     assert.equal(call(r,'get_downloadedBytes'),success.bytes.length);
     assert.equal(call(r,'GetResponseHeader','CONTENT-TYPE'),'text/plain');
-    assert.equal(call(r,'GetResponseHeader','set-cookie'),null);
+    assert.equal(call(r,'GetResponseHeader','set-cookie'),'test');
     const headers=call(r,'GetResponseHeaders');
-    assert.equal(s.collections.call('System.Collections.Generic.Dictionary','get_Count',headers,[]),1);
+    assert.equal(s.collections.call('System.Collections.Generic.Dictionary','get_Count',headers,[]),2);
     assert.equal(call(buffer,'get_text'),'A + café · 雪 🌱');
     const one=call(buffer,'get_data');
     one[0]=0;
@@ -71,7 +71,7 @@ test('web operations deliver exactly once on a frame, support late listeners and
     assert.equal(calls[0].ticket.finish,null);
 });
 
-test('unconfigured destinations and writes never reach the host',()=>{
+test('unconfigured destinations and malformed or transport-owned headers never reach the host',()=>{
     const {s,get,call,send,calls,tick}=fixture();
     const bad=['https://polyspecs.dev@else.test','https://polyspecs.dev.extra.test','https://polyspecs.dev:444/',
         'https://polyspecs.dev%2F.else.test','https://polyspecs.dev\\@else.test','http://polyspecs.dev/',
@@ -80,17 +80,20 @@ test('unconfigured destinations and writes never reach the host',()=>{
         const r=get(item);send(r);tick();assert.equal(r.result,2);assert.match(r.error,/HTTPS/);
     }
     const r=get();
-    for(const name of ['Authorization','Cookie','Connection','Origin','Host','Proxy-Authorization','content-length','bad\r\n'])
+    for(const name of ['Transfer-Encoding','Connection','Sec-Fetch-Site','Host','Proxy-Authorization','content-length','bad\r\n'])
         assert.throws(()=>call(r,'SetRequestHeader',name,'test'),/header/);
     assert.throws(()=>call(r,'SetRequestHeader','X-Test','a\nb'),/header/);
-    call(r,'set_method','put');send(r);tick();
-    assert.equal(r.result,2);assert.equal(calls.length,0);
+    assert.equal(calls.length,0);
+    for(const name of ['Authorization','Cookie','X-Client','Origin','User-Agent'])call(r,'SetRequestHeader',name,'example');
+    call(r,'set_method','put');send(r);
+    assert.equal(calls[0].method,'PUT');assert.equal(calls[0].headers.authorization,'example');
+    calls[0].ticket.finish(success);tick();assert.equal(r.result,1);
     const ok=get('HTTPS://POLYSPECS.DEV:443/');
-    send(ok);assert.equal(calls.length,1);
+    send(ok);assert.equal(calls.length,2);
     s.requests.close();assert.equal(calls[0].ticket.finish,null);
 });
 
-test('abort, timeout, disposal, teardown and outstanding operation limit',()=>{
+test('abort, timeout, disposal, teardown and more than eight concurrent requests',()=>{
     const {s,calls,events,call,get,send,tick,watch}=fixture();
     const a=get(),b=get(),c=get();
     call(b,'set_timeout',1);
@@ -105,8 +108,8 @@ test('abort, timeout, disposal, teardown and outstanding operation limit',()=>{
     tick(.8);assert.deepEqual(events,[op]);assert.equal(b.isDone,0);
     tick(.21);assert.equal(b.error,'Request timeout');
     assert.equal(calls[1].canceled,true);
-    for(let i=0;i<8;i++)watch(send(get()));
-    assert.throws(()=>send(get()),/eight/);
+    for(let i=0;i<16;i++)watch(send(get()));
+    assert.equal(calls.length,19);
     s.requests.close();tick();
     assert.equal(events.length,1);
     assert(calls.every(r=>r.canceled));
@@ -114,11 +117,11 @@ test('abort, timeout, disposal, teardown and outstanding operation limit',()=>{
 
 test('protocol errors retain bodies, redirect and size checks take effect before delivery',()=>{
     for(const [packet,result] of [
-        [{...success,status:404},3],[{...success,status:308},2],
+        [{...success,status:404},3],[{...success,status:308,headers:[['Location','//else.test/']]},2],
         [{...success,url:'https://else.test/'},2],[{...success,excess:true},4],
         [{...success,bytes:new Uint8Array(1000001)},4],[{error:'unavailable'},2]
     ]){
-        const {get,call,tick,send}=fixture(ticket=>ticket.finish(packet));
+        const {get,call,tick,send}=fixture(ticket=>ticket.finish(packet),{webResponseBytes:1000000});
         const r=get();send(r);tick();
         assert.equal(r.result,result);assert(r.error);
         if(result===3)assert.equal(call(r.downloadHandler,'get_text'),'A + café · 雪 🌱');
@@ -133,8 +136,10 @@ test('protocol errors retain bodies, redirect and size checks take effect before
     assert.equal(call(buffer,'get_text'),'A + café · 雪 🌱');
     const h=call(null,'.ctor',url,'HEAD');
     send(h);tick();
-    assert.equal(h.result,2);
-    assert.match(h.error,/Only GET/);
+    assert.equal(h.result,1);assert.equal(h.downloadedBytes,0);
+    const uncapped=fixture(t=>t.finish({...success,bytes:new Uint8Array(1000001)}));
+    const large=uncapped.get();uncapped.send(large);uncapped.tick();
+    assert.equal(large.result,1);assert.equal(large.downloadedBytes,1000001);
 });
 
 test('UTF-8 escaping and plus handling match Unity string overloads',()=>{
@@ -146,7 +151,7 @@ test('UTF-8 escaping and plus handling match Unity string overloads',()=>{
     assert.equal(call(null,'UnEscapeURL','a+b/%2b/%23/%FF'),'a b/+/#/�');
 });
 
-test('Lens HTTP adapter never follows redirects or reads a declared oversized body',async()=>{
+test('Lens asks for manual redirects and rejects declared oversized responses before reading',async()=>{
     const options=[];
     const internet={fetch:async (uri,opts)=>{
         options.push(opts);
@@ -155,5 +160,5 @@ test('Lens HTTP adapter never follows redirects or reads a declared oversized bo
     }};
     const read=new Script(runtimeSource+'\npolyLensRead').runInNewContext({require:()=>internet});
     const result=await new Promise(finish=>read(url,'GET',{},100,{finish}));
-    assert.equal(result.excess,true);assert.equal(options[0].redirect,'error');
+    assert.equal(result.excess,true);assert.equal(options[0].redirect,'manual');
 });

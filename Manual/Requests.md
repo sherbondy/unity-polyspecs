@@ -1,13 +1,19 @@
-# Read data over HTTPS
+# Send web requests
 
-Use a UnityWebRequest coroutine to fetch a small public file in a standalone Lens. This example reads the PolySpecs icon as text and checks its format. The game can keep running if the request fails.
+Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://developers.snap.com/spectacles/about-spectacles-features/apis/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
+
+| Your service needs | Setup |
+| --- | --- |
+| GET, POST, PUT, PATCH or DELETE at a known final URL | Add the destination to **Web origins**. |
+| HEAD, OPTIONS, other application methods or control of each redirect | [Install the endpoint](#handle-additional-methods) on that origin. List the origin in both fields. |
+| Bundled files or local saves | Use a local `file:` URI with GET. Leave network access off. |
 
 ## Allow a destination
 
-1. Open **Tools / PolySpecs / Build and Preview** and choose **Standalone game**.
-2. Enter `https://polyspecs.dev` in **HTTPS origins**. Separate multiple entries with spaces. Each entry needs an exact DNS name on the default HTTPS port. Leave out paths and query strings.
-3. Save the script below as **WebRead.cs** and attach it to a GameObject. Enter Play Mode. In the Unity Console, look for **Icon received**.
-4. Exit Play Mode. Run **Analyze**, then **Build SPK**. Open the project in Lens Studio and use the **SPECS** simulator. Check the console for the same result.
+1. Open **Tools / PolySpecs / Build and Preview**. Choose **Standalone game**.
+2. Enter `https://polyspecs.dev` in **Web origins**. Separate multiple origins with spaces. Include the scheme, host and optional port, as in `https://api.example.com:8443`. Omit paths, trailing slashes, credentials, queries and wildcards.
+3. Save this example as **WebRead.cs**, attach it to a GameObject and enter Play Mode. Look for **Icon received** in the Console.
+4. Exit Play Mode. Run **Analyze**, then **Build SPK**. Open the generated project in Lens Studio and look for the same result in the SPECS Simulator.
 
 ```csharp
 using System.Collections;
@@ -36,25 +42,112 @@ public sealed class WebRead : MonoBehaviour
 }
 ```
 
-To build from code, set [BuildOptions.webOrigins](https://polyspecs.dev/api/buildoptions/#webOrigins). In [batch mode](Build.md#automate-an-export), pass `-polyWebOrigins "https://polyspecs.dev"`. [PS197](https://polyspecs.dev/diagnostics/#PS197) means the export found a send operation without a valid list. Ordinary Unity Play Mode uses Unity’s networking and ignores the Lens list.
+## Send JSON and inspect headers
 
-## Read the response
+Replace the example origin with your own service and enable it in the build. This coroutine uses a PUT upload, a conditional header and an ETag from the response. The same request constructor accepts a method string such as `PATCH` or `OPTIONS`. A GET or HEAD must have no upload body.
 
-The bridge maps [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/) to Snap’s [InternetModule](https://developers.snap.com/spectacles/about-spectacles-features/apis/internet-access). Use [GET](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.Get.html) with a string URL and a DownloadHandlerBuffer. Inspect `result` and `responseCode` before reading `text` or `data`.
+```csharp
+using System.Collections;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
 
-- **Completion.** Yield the operation or attach a `completed` callback. A waiting coroutine resumes first. A listener registered after completion runs immediately. The bridge reports start and completion progress.
-- **Cancellation.** Set a timeout in unscaled seconds or call `Abort()`. Both end the Unity operation with a connection error. An outstanding platform request can finish in the background. Its result is discarded.
-- **Errors.** Check `ProtocolError` for HTTP failures such as 404. An oversized body returns `DataProcessingError`. Missing connectivity, blocked origins and redirects return a connection error.
-- **Memory.** Keep responses below 1,000,000 bytes and at most eight operations pending. The limit applies to the body delivered to gameplay. The underlying network stack can buffer more. Dispose requests and any separately retained handlers.
+public sealed class SaveGame : MonoBehaviour
+{
+    public IEnumerator Upload(string json, string etag)
+    {
+        using (var r = new UnityWebRequest("https://api.example.com/save", "PUT"))
+        {
+            r.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            r.downloadHandler = new DownloadHandlerBuffer();
+            r.SetRequestHeader("Content-Type", "application/json");
+            if (!string.IsNullOrEmpty(etag))
+                r.SetRequestHeader("If-Match", etag);
+            r.timeout = 15;
+            yield return r.SendWebRequest();
+            if (r.responseCode == 412)
+                Debug.Log("Reload the cloud save before retrying.");
+            else if (r.result == UnityWebRequest.Result.Success)
+                Debug.Log("Saved version " + r.GetResponseHeader("ETag"));
+            else
+                Debug.LogWarning("Save failed with status " + r.responseCode);
+        }
+    }
+}
+```
 
-## Choose safe inputs
+Call [SetRequestHeader](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.SetRequestHeader.html) before sending. Names are case insensitive. An explicit `Content-Type` takes precedence over the upload handler. Use `GetResponseHeaders()` for the headers available to the Lens. The transport owns `Host`, `Content-Length`, connection and transfer headers, `Expect`, `Proxy-*` and `Sec-*`. The endpoint also reserves forwarding and origin metadata.
 
-Use endpoints designed for public reads. The origin list applies to all translated code in this Lens. Keep credentials and tracking data out of URLs and headers. See [development security](https://polyspecs.dev/security/#standalone-web-requests) before sharing a project.
+## Handle additional methods
 
-The current adapter supports UTF-8 text and byte arrays. It excludes redirects, custom ports, authentication headers, cookies, certificate overrides, uploads and streaming handlers. Use the final URL. Snap’s [Request API](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.Request) does not offer HEAD.
+On the tested Lens host, [Fetch](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.Request.html) rejects HEAD and OPTIONS. The [other Lens HTTP API](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.RemoteServiceHttpRequest.HttpRequestMethod.html) exposes five methods. Direct Fetch can follow a redirect before reporting the response, even with a manual redirect policy. **Use direct requests only when you trust the entire redirect chain.** Final URL checks cannot prevent a request already sent by the platform.
+
+For a service you operate, copy [http-adapter.mjs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs) from the SDK’s `Tools~` directory into your server. It accepts a binary POST at a fixed path on the same origin. It calls your normal route handler with the original method, path, headers and bytes. It never fetches a supplied URL. The same setup works for every library that calls UnityWebRequest.
+
+```javascript
+import { createPolySpecsEndpoint, endpointPath } from './http-adapter.mjs';
+import { handleGameRequest } from './game-routes.mjs';
+
+const lens = createPolySpecsEndpoint({
+    origin: 'https://api.example.com',
+    dispatch: handleGameRequest,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    maxRequestBytes: 2_000_000,
+    maxResponseBytes: 4_000_000
+});
+
+export function handle(request) {
+    if (new URL(request.url).pathname === endpointPath)
+        return lens(request);
+    return handleGameRequest(request);
+}
+```
+
+1. Supply a Fetch-compatible `handleGameRequest(Request)` that authorizes **each decoded request** and returns a `Response`. Limit routes and body sizes. The envelope is untrusted input. Never grant access based on forwarding headers.
+2. Serve `POST /.well-known/polyspecs/http` without redirects, including at the CDN. Use HTTPS. The server can enable more method tokens allowed by its Fetch implementation. CONNECT, TRACE and TRACK are excluded.
+3. Add `https://api.example.com` to both **Web origins** and **HTTP adapter origins**. Every request to that origin takes this route. Add all origins in a controlled redirect chain to both lists.
+4. Build again. Test a HEAD, an OPTIONS and a redirect with `redirectLimit = 0`. Check your server logs for the inner method, status and byte count. A third-party service without this endpoint remains subject to the direct host’s limits.
+
+## Redirects and cookies
+
+For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. A negative value permits unlimited hops, so set a timeout. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
+
+| Status | Next method and body in the Unity 6000.2 comparison |
+| --- | --- |
+| 301, 308 | Keep the method and discard the upload. |
+| 302, 303 | Switch POST and PUT to GET. Keep other methods. Discard the upload. |
+| 307 | Keep the method and resend the upload. |
+
+Cookies visible to PolySpecs are scoped to the exact origin in the current player. Path, Secure, expiry and Max-Age affect reuse. An explicit `Cookie` header takes precedence. Use `ClearCookieCache()` to clear this cache. Direct hosts can hide or manage cookies separately. See [development security](https://polyspecs.dev/security/#standalone-web-requests).
+
+## Choose a handler
+
+| Data | Unity API and behavior |
+| --- | --- |
+| Text, JSON and binary | `DownloadHandlerBuffer` exposes `text`, `data` and a read-only `nativeData` view. Copy data you need after disposal. |
+| Uploads | `UploadHandlerRaw` accepts bytes and NativeArray data. Use `UploadHandlerFile` for a local path. Form posts, multipart sections and form encoding use the [networking bindings](https://polyspecs.dev/bindings/unityengine-networking/). |
+| Files | `DownloadHandlerFile` writes to game storage. Use `Application.persistentDataPath` for saves. Bundled `StreamingAssets` are read-only. |
+| Custom readers | `DownloadHandlerScript` receives buffered data in callbacks on the game thread. A false return from `ReceiveData` fails processing. |
+| Images | `UnityWebRequestTexture` uses the Lens decoder. Keep decoded images within 4,096 pixels per axis and 4,194,304 pixels total. |
+| Audio | `UnityWebRequestMultimedia` uses the platform decoder. Test your format on SPECS. Audio and script callbacks wait for buffering. |
+
+Dispose requests with `using`. A request disposes its handlers unless you change the corresponding disposal flags. Yield the operation, attach `completed` or use a compatible async library. Check `result` before reading a response. HTTP 4xx and 5xx responses report `ProtocolError`. Decode failures and configured size overruns report `DataProcessingError`. Denied destinations, timeouts and `Abort()` report `ConnectionError`. Cancellation detaches the operation. The underlying platform transfer may finish in the background.
+
+## Set build options
+
+Set [BuildOptions.webOrigins](https://polyspecs.dev/api/buildoptions/#webOrigins) from code or use the [batch exporter](Build.md#automate-an-export). [PS197](https://polyspecs.dev/diagnostics/#PS197) identifies missing or invalid destinations.
+
+| Inspector | Batch flag | Default |
+| --- | --- | --- |
+| Web origins | `-polyWebOrigins "https://api.example.com"` | No network origins |
+| HTTP adapter origins | `-polyWebAdapterOrigins "https://api.example.com"` | Direct |
+| Response limit (bytes) | `-polyWebResponseBytes 4000000` | 0 removes the extra bridge limit |
+| Experimental HTTP | `-polyAllowInsecureWeb` | Off |
+
+The byte limit applies to the downloaded payload. The host can buffer more before the bridge sees it. Budget for decoded textures and audio separately. Use plain HTTP only for private development with Snap Experimental APIs enabled. The platform controls TLS trust, wire framing, compression, 100-continue negotiation and transfer progress. Custom certificate validation and true incremental network streaming remain unavailable.
 
 ## Check the example
 
-The [combined guide test](https://polyspecs.dev/reports/guide-read.json) uses this script with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms).
+The [combined guide test](https://polyspecs.dev/reports/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](https://polyspecs.dev/reports/http-evidence.json) covers 1,113 checks in Unity Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
 
-The [Simulator report](https://polyspecs.dev/reports/requests.json) covers a real HTTPS read, byte and text access, the order of callbacks, a missing file, cancellation and iterator cleanup. The same [test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/RequestTrial.cs) runs in Unity Play Mode. Repeat on the target network before depending on remote data in a game.
+The [player API inventory](https://polyspecs.dev/reports/api-surface.json) distinguishes a compiled reference from a behavior check. The test projects reference all 85 public `UnityWebRequest` declarations and 89 of 93 related handler and form declarations in the tested Unity version. Four derived `Dispose` overrides have no separate call site. Disposal through the base types does not establish every derived lifetime rule. The 20 AssetBundle declarations are outside these builds. Use the [local asset workflow](LocalAssets.md) for packaged content.

@@ -200,3 +200,38 @@ test('Very deep profiling and reused AutoScope values do not unwind a different 
     assert.deepEqual(Array.from(reports[0].samples,x=>[x.name,x.calls]),[['first',1],['inner',63],['outer',1]]);
     assert.equal(reports[0].samples[2].ns,127000);
 });
+
+test('Application forwards web links to SnapOS and delivers incoming links on the game clock',async()=>{
+    const messages=[],opened=[];
+    let listener;
+    const api={onUriReceived:{add(fn){listener=fn;return 12},remove(id){assert.equal(id,12);listener=null}},
+        openUri(url){opened.push(url);return Promise.reject(Error('sensitive login parameter'))}};
+    const links=runInNewContext(readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/deepLinks.js','utf8')+
+        '\npolyDeepLinks(log)',{require:name=>{assert.equal(name,'LensStudio:DeepLinkModule');return api},log:m=>messages.push(m)});
+    const {state:s,logs}=host('profile',new Map(),{links});
+    const call=(key,...args)=>s.call('Application',key,null,args);
+    const url='https://example.org/login?value=a%20b#done';
+    call('OpenURL',url);
+    for(const bad of ['file:///private','javascript:alert(0)','https://id:password@host/private','about:blank','http://','https://a\n/b'])
+        call('OpenURL',bad);
+    assert.deepEqual(opened,[url]);
+    await Promise.resolve();
+    assert.equal(messages.length,1);
+    assert(![...messages,...logs].some(x=>/sensitive|password|value=/.test(x)));
+    const fired=[];
+    s.broadcast=(fn,args)=>fired.push(...args);
+    const callback={id:11};
+    call('add_deepLinkActivated',callback);
+    listener({uri:'sample://return?code=one'});
+    assert.equal(call('get_absoluteURL'),'');
+    s.host.begin(1/60);
+    assert.equal(call('get_absoluteURL'),'sample://return?code=one');
+    assert.deepEqual(fired,['sample://return?code=one']);
+    call('remove_deepLinkActivated',callback);
+    listener({uri:'sample://return?code=two'});
+    s.host.begin(1/60);
+    assert.equal(call('get_absoluteURL'),'sample://return?code=two');
+    assert.equal(fired.length,1);
+    links.close();links.close();
+    assert.equal(listener,null);
+});

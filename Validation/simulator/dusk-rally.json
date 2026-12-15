@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.rally",
-  "packageSha256": "a226a677719b8e765a9c948adb8fbd2cd3291a64968762067b3926f29d7dfc08",
-  "scriptSha256": "4da8e182a92759318bc854109c2f3027e79eafd0a3f548f85c5fdb77c9533395",
-  "packageBytes": 817547,
+  "packageSha256": "dd16414029856fc8dedad2c1109c8a8ebe60497cfca51d6cde0d85fab818d407",
+  "scriptSha256": "8cd0ba39226a86528d7e18b646b0789ccb91005b6c108a9721fa05d647eb02c2",
+  "packageBytes": 937192,
   "signatureVerified": true,
   "meshCount": 17,
   "triangles": 494,
@@ -15,7 +15,9 @@
   "objects": 121,
   "scripts": 7,
   "methods": 35,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [

@@ -5,7 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTICLES = {"Objects": ("Pulse", "PulsePair"), "Compute": ("TriangleStrip", "GroupShift"),
-            "Requests": ("WebRead",), "Audio": ("DockCue",),
+            "Requests": ("WebRead", "SaveGame"), "Audio": ("DockCue",),
             "Generation": ("SeededField",), "UI": ("Signal", "ScreenPick"),
             "Rebinding": ("ControlPicker",), "Playables": ("RoutePreview", "LampPulse"),
             "Navigation": ("WalkToMarker",), "Cameras": ("GameMonitor",),

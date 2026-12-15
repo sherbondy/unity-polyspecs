@@ -61,7 +61,7 @@ namespace PolySpecs.Editor
             if(options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
             CaptureSolverOrder2D();
             data["world2D"]=new JObject{
-                {"simulationMode",(int)Physics2D.simulationMode},
+                {"autoSyncTransforms",Physics2D.autoSyncTransforms},{"simulationMode",(int)Physics2D.simulationMode},
                 {"simulationLayers",Physics2D.simulationLayers.value},
                 {"velocityIterations",Physics2D.velocityIterations},
                 {"positionIterations",Physics2D.positionIterations},

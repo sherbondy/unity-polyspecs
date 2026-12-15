@@ -14,6 +14,17 @@ function polyRaycasters(M,S,targets,opaque){
             return c;
         });
     }
+    function create(n,type){
+        if(type===graphic&&!n.ui?.canvas)S.canvasUpdates.add(n,'Canvas');
+        if(type!==graphic&&!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
+        const existing=n.casters||[];
+        const data=type===graphic?{type,ignoreReversedGraphics:true,blockingObjects:0,blockingMask:-1,
+            layer:n.ui?.layerID||0,priority:n.ui?.layerValue||0}:{type,eventMask:-1,maxRayIntersections:0};
+        attach(n,{casters:[data]});
+        const caster=n.casters[0];
+        n.casters=existing.concat(caster);
+        return caster;
+    }
     function snapshot(n){
         return n.casters.map(c=>{
             const {type,eventMask,maxRayIntersections,blockingObjects,blockingMask,ignoreReversedGraphics,layer,priority}=c;
@@ -24,13 +35,14 @@ function polyRaycasters(M,S,targets,opaque){
     function camera(c){
         const n=c.$node;
         if(!n)return c.eventCamera||null;
+        if(c.$tracked)return space.eventCamera(n)||S.map[S.doc.camera]?.components.Camera||null;
         if(c.$type===graphic)return space.eventCamera(n);
         return n.components.Camera||S.map[S.doc.camera]?.components.Camera||null;
     }
     function root(c){
         if(!c.$node)return c;
         for(let n=parent(c.$node);n;n=parent(n))
-            if(n.casters?.length)c=n.casters[0];
+            if(n.casters?.length||n.raycaster)c=n.casters?.[0]||n.raycaster;
         return c;
     }
     function sortPriority(c,render){
@@ -143,6 +155,7 @@ function polyRaycasters(M,S,targets,opaque){
         out.length=0;out.$version=(out.$version||0)+1;
         S.readSpace(()=>{
             for(const c of registry)if(c.$enabled&&S.active(c.$node))append(c,data,out);
+            if(data.rayPoints)for(const node of S.nodes)if(node.raycaster)S.ui.trackedResults(node.raycaster,data,out);
             out.sort(compare);
         });
     }
@@ -155,11 +168,17 @@ function polyRaycasters(M,S,targets,opaque){
             case 'get_renderOrderPriority':return sortPriority(c,true);
             case 'get_depth':return Math.trunc(camera(c)?.$node.projection.depth??-16777215);
             case 'get_finalEventMask':return camera(c)?camera(c).$node.projection.mask&c.eventMask:-1;
-            case 'Raycast':return S.readSpace(()=>append(c,a,b));
+            case 'Raycast':
+                if(c.$tracked)return S.ui.trackedResults(c,a,b);
+                return S.readSpace(()=>append(c,a,b));
+        }
+        if(c.$tracked&&['ignoreReversedGraphics','checkFor2DOcclusion','checkFor3DOcclusion'].includes(name.slice(4))){
+            if(name.startsWith('get_'))return +!!c[name.slice(4)];
+            c[name.slice(4)]=!!a;return;
         }
         if(name.startsWith('get_'))return name==='get_ignoreReversedGraphics'?+!!c.ignoreReversedGraphics:c[name.slice(4)];
         if(name.startsWith('set_')){c[name.slice(4)]=a;return}
         throw S.exception('Unsupported raycaster operation '+name);
     }
-    return {attach,snapshot,dispose,camera,call,all,filters,depth};
+    return {attach,create,snapshot,dispose,camera,call,all,filters,depth};
 }

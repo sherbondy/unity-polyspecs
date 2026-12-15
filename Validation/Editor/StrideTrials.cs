@@ -45,15 +45,20 @@ try{
     var poses=nodes.Select(node=>node.localToWorldMatrix).ToArray();
     var previousCount=EditorSceneManager.previewSceneCount;
     var before=Undo.GetCurrentGroup();
-    var options=new BuildOptions{packageId="dev.polyspecs.tests.stride",extension=trace,warningsAsErrors=true};
+    var options=new BuildOptions{packageId="dev.polyspecs.tests.stride",extension=trace};
     var dir=Path.GetFullPath("Builds/Tests/Stride-"+Guid.NewGuid().ToString("N"));
     var b=LensBuild.Build(dir,options);
-    if(!b.accepted||!b.signatureVerified||b.issues.Count>0)throw new InvalidDataException(b.ToJson());
+    // Motion comparisons use the author's actual renderer. Retain its AO
+    // diagnostic in the receipt. RenderingProfiles also tests strict refusal.
+    var expected=b.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",StringComparison.Ordinal))
+        ?new[]{"warning PS329"}:Array.Empty<string>();
+    if(!b.accepted||!b.signatureVerified||!b.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))
+        throw new InvalidDataException(b.ToJson());
     if(scene.isDirty||EditorSceneManager.previewSceneCount!=previousCount||Undo.GetCurrentGroup()!=before||
        !nodes.Select(node=>node.localToWorldMatrix).SequenceEqual(poses)||!scene.GetRootGameObjects().SequenceEqual(roots))
         throw new InvalidOperationException("An export must not change the author's scene, pose or undo group.");
     File.WriteAllText("Builds/latest-stride-proof.txt",dir);
-    return new{dir,b.accepted,b.packageBytes,b.signatureVerified,b.objects,b.methods,poses=poses.Length};
+    return new{dir,b.accepted,b.packageBytes,b.signatureVerified,b.objects,b.methods,b.issues,poses=poses.Length};
 } finally{
     if(previous!=file&&!SceneManager.GetActiveScene().isDirty)EditorSceneManager.OpenScene(previous);
 }

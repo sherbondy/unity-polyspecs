@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tidepool",
-  "packageSha256": "d2e6c75f5b2fd51620a1f9aae5f26a32366106791b6b29a1ea9428d9d128d71a",
-  "scriptSha256": "b2303c05f879928a3f15c2eccac94bef496ef12551de2ea9a864a0b3c7467e09",
-  "packageBytes": 918435,
+  "packageSha256": "5d0bdb5052a7bcbf68420a31071338325fe2a808b2cf20a4054bcb62039e42ae",
+  "scriptSha256": "080b1222db37657b4dde33ad7b16914a218758a7d524a1a6f6e532c55a80f5da",
+  "packageBytes": 1039580,
   "signatureVerified": true,
   "meshCount": 20,
   "triangles": 422,
@@ -15,7 +15,9 @@
   "objects": 89,
   "scripts": 5,
   "methods": 34,
-  "diagnostics": [],
+  "diagnostics": [
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [

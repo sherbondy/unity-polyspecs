@@ -38,15 +38,16 @@ public sealed class HarborGradeFeature : ScriptableRendererFeature
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
-            var camera = frameData.Get<UniversalCameraData>();
             var resources = frameData.Get<UniversalResourceData>();
             if (resources.isActiveTargetBackBuffer)
                 return;
 
-            var descriptor = camera.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.msaaSamples = 1;
-            var output = UniversalRenderer.CreateRenderGraphTexture(graph, descriptor, Label, false);
+            var descriptor = resources.activeColorTexture.GetDescriptor(graph);
+            descriptor.name = Label;
+            descriptor.clearBuffer = false;
+            descriptor.depthBufferBits = DepthBits.None;
+            descriptor.msaaSamples = MSAASamples.None;
+            var output = graph.CreateTexture(descriptor);
             var blit = new RenderGraphUtils.BlitMaterialParameters(resources.activeColorTexture, output, grade, 0);
             graph.AddBlitPass(blit, Label);
             resources.cameraColor = output;

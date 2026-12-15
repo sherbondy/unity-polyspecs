@@ -123,6 +123,8 @@ for(const key of [...requested.keys()].sort()){
     if(key.startsWith('System.')||key.startsWith('PolySpecs.'))continue;
     const names=requested.get(key);
     if(key==='MonoBehaviour')names.push(...hooks);
+    // Unity documents the nested delegate on the field that receives it.
+    if(key==='LowLevel.PlayerLoopSystem')names.push('updateDelegate');
     const row=select(key,[...new Set(names)].sort());
     if(row)selected[key]=row;
 }

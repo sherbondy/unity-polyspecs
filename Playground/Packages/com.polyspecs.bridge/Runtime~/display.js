@@ -162,7 +162,15 @@ function polyScreenPad(M,S){
         }
     }
     for(const key of movement)keys[key]={held:false};
-    return Object.assign(pad,{route,buttonAt,absolute,legacy,tick,
+    function keyEvents(push){
+        const flags=(keys.shift?.held?1:0)|(keys.ctrl?.held?2:0)|(keys.alt?.held?4:0);
+        const aliases={esc:'escape',shift:'leftshift',ctrl:'leftcontrol',alt:'leftalt'};
+        for(const name of Object.keys(keys)){
+            const key=keys[name];
+            if(key.down===frame()||key.up===frame())push(aliases[name]||name,key.down===frame(),flags);
+        }
+    }
+    return Object.assign(pad,{route,buttonAt,absolute,legacy,tick,keyEvents,
         steering:i=>owner===i,
         hover:b=>states.some(st=>st.hover===b),
         direction:key=>movement.has(key)||key.startsWith('leftstick/')||key.startsWith('dpad/'),
@@ -423,8 +431,16 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // reflected view reverses the horizontal coordinate of this rectangle.
     const identity=[1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
     function extraction(entry,out,image,order){
-        const grade=entry.info.grade;
-        if(!image.adjusted&&!grade){
+        const grade=entry.info.grade,info=entry.info;
+        const ao=entry.node.ao||entry.node.raw.obscurance;
+        const depth=ao&&script.resolveColor&&!entry.capture&&!info.featureCopy&&
+            entry.node.universal?.renderType!==1&&!entry.node.universal?.stack?.length&&Camera.depthStencilRenderTargetSupported();
+        if(!depth&&entry.depth){
+            const old=entry.c.depthStencilRenderTarget;
+            if(old){old.targetTexture=null;entry.c.depthStencilRenderTarget=old}
+            entry.depth=null;
+        }
+        if(!image.adjusted&&!grade&&!depth){
             if(entry.crop)entry.crop.obj.enabled=false;
             return out;
         }
@@ -441,11 +457,15 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         if(script.resolveColor){
             const m=grade||identity,p=crop.quad.pass;
-            if(!crop.grade||m.some((v,i)=>v!==crop.grade[i])){
-                p.baseColor=new vec4(+!!runtime.doc.linearPasses,0,0,1);
+            if(crop.grade?.length!==m.length||m.some((v,i)=>v!==crop.grade[i])){
+                p.baseColor=new vec4(+!!runtime.doc.linearPasses,+(m.length>=60),+(m.length===92),1);
                 p.matrixR=new vec4(m[0],m[1],m[2],m[3]);p.matrixG=new vec4(m[5],m[6],m[7],m[8]);
                 p.matrixB=new vec4(m[10],m[11],m[12],m[13]);p.matrixA=new vec4(m[15],m[16],m[17],m[18]);
                 p.gradeBias=new vec4(m[4],m[9],m[14],m[19]);
+                for(let i=20;i<m.length;i+=4){
+                    const key=i<60?'quadratic'+((i-20)/4):'neighbor'+((i-60)/4);
+                    p[key]=new vec4(m[i],m[i+1],m[i+2],m[i+3]);
+                }
                 crop.grade=m;
             }
         }
@@ -464,7 +484,48 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             crop.quad.pass.baseTex=crop.scratch;
             crop.quad.t.setLocalScale(new vec3(ratio*2,2,1));
         }
+        if(runtime.doc.aoSamples&&script.resolveColor){
+            const p=crop.quad.pass;
+            if(depth){
+                const pixels=crop.scratch.control.resolution,c=entry.c;
+                if(!entry.depth){
+                    entry.depth=scene.createDepthStencilRenderTargetTexture();
+                    const control=entry.depth.control;
+                    control.outputResolution=RenderTargetProvider.OutputResolution.Custom;
+                    control.depthClearOption=DepthClearOption.CustomValue;
+                    control.clearDepthValue=1;
+                    p.aoDepth=entry.depth;
+                }
+                if(crop.dw!==pixels.x||crop.dh!==pixels.y||crop.dtex!==entry.depth){
+                    entry.depth.control.resolution=pixels;
+                    crop.dw=pixels.x;crop.dh=pixels.y;crop.dtex=entry.depth;
+                    const target=c.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
+                    target.targetTexture=entry.depth;
+                    target.depthClearOption=DepthClearOption.CustomValue;target.clearDepthValue=1;
+                    c.depthStencilRenderTarget=target;
+                }
+                const span=image.ortho?image.size:2*Math.tan(.5*image.fov);
+                p.aoLens=new vec4(info.near,info.far,+image.ortho,ao.after?3:1.5*(1+ao.direct));
+                p.aoExtent=new vec4(1/pixels.x,1/pixels.y,span*image.aspect,span);
+                p.aoStyle=new vec4(ao.intensity,ao.radius,ao.falloff,ao.taps);
+                p.aoShift=new vec4(ao.x||0,ao.y||0,0,0);
+            }else{
+                p.aoStyle=new vec4(0,1,1,4);
+                p.aoDepth=white;
+            }
+        }
         const {u,t,x,y}=image;
+        // Signed steps in output pixels, including a mirrored or shifted
+        // projection. Clamp to texel centers inside the extracted view.
+        if(grade?.length===92){
+            const du=u/size.x,dv=t/size.y;
+            if(crop.du!==du||crop.dv!==dv||crop.ex!==x||crop.ey!==y){
+                const rx=.5*Math.abs(du)*(size.x-1),ry=.5*Math.abs(dv)*(size.y-1);
+                crop.quad.pass.stepUV=new vec4(du,dv,0,0);
+                crop.quad.pass.edgeUV=new vec4(x-rx,y-ry,x+rx,y+ry);
+                crop.du=du;crop.dv=dv;crop.ex=x;crop.ey=y;
+            }
+        }
         if(crop.u!==u||crop.t!==t||crop.x!==x||crop.y!==y){
             Object.assign(crop,{u,t,x,y});
             const points=[];

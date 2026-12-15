@@ -1,0 +1,28 @@
+{
+  "label": "regex",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.regex",
+  "packageSha256": "86b86879f4a0c270808ff5e33d2d702df6e64bf7517392aab61b8d9f6487bdc4",
+  "scriptSha256": "76ad0c9a54045b22fdb4c3174ca27a169bbf964b6b45804d6f36a130a815054d",
+  "packageBytes": 549932,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 5 methods | NDK",
+    "60 frames | 2 objects",
+    "Regex contracts | 53 checks, pattern syntax, captures and replacement PASS"
+  ]
+}

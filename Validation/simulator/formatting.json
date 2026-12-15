@@ -1,0 +1,28 @@
+{
+  "label": "formatting",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.formatting",
+  "packageSha256": "46b171a8c9f6683bdbb448fb72548ff0b2039eec8cee2b2acc5ec48371eb9e21",
+  "scriptSha256": "2f9955599d22bab22d3798315d78793eef2ecbf241bdb65925a5a23b5b228e6b",
+  "packageBytes": 501776,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 2 methods | NDK",
+    "60 frames | 2 objects",
+    "Numeric contracts | 54 checks, cultures, conversions and numeric ranges PASS"
+  ]
+}
