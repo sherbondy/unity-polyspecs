@@ -14,7 +14,8 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/AddressCompiler.cs","Runtime~/addressables.js","Runtime~/resourceFiles.js","Runtime~/utf8.js",
+    "bridge":["Editor/HumanAnimationCompiler.cs","Runtime/HumanBodyReader.cs","Runtime~/humanMotion.js",
+              "Editor/AddressCompiler.cs","Runtime~/addressables.js","Runtime~/resourceFiles.js","Runtime~/utf8.js",
               "Editor/WebCompiler.cs","Editor/MixerCompiler.cs","Runtime~/requests.js","Runtime~/lensRead.js",
               "Runtime~/transformJobs.js","Runtime~/sounds.js",
               "Editor/PanelStyleCompiler.cs","Runtime~/panelStyles.js","Runtime~/panelMotion.js","Runtime~/panelScrollers.js",
@@ -63,6 +64,7 @@ REQUIRED = {
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
     "samples":["Runtime/FerryDesk.cs","Runtime/FerryDesk/FerryDesk.uxml","Runtime/FerryDesk/Daylight.uss",
               "Runtime/FerryDesk/Dusk.uss","Editor/FerryDeskBuilder.cs","Editor/BreakwaterBuilder.cs","Editor/BreakwaterArt.cs","Editor/BreakwaterCoast.cs",
+              "Editor/StrideBuilder.cs","Editor/StrideMotion.cs","Editor/StrideShell.cs","Runtime/StrideDriver.cs","Runtime/StrideKey.cs","Runtime/StrideSync.cs",
               "Runtime/Breakwater.cs","Runtime/BreakwaterKey.cs","Editor/UpdraftArt.cs","Editor/UpdraftBuilder.cs","Runtime/Updraft.cs","Runtime/UpdraftControl.cs",
               "Editor/FieldBirds.cs","Editor/FieldNotesBuilder.cs","Runtime/FieldNotes.cs","Runtime/FieldSubject.cs",
                "Runtime/Glowbrook.cs", "Runtime/GlowStop.cs", "Editor/GlowbrookBuilder.cs", "Editor/BrookArt.cs",

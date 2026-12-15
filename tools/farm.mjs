@@ -12,6 +12,8 @@ if(!base)throw Error('Usage: node tools/farm.mjs <private project> [--write]');
 const folder=readFileSync(join(base,'Builds/latest-full.txt'),'utf8').trim();
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
 assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
+assert(!report.issues.some(i=>i.code==='PS154'),'Bake visual effects after import');
+assert.equal(report.issues.filter(i=>i.code==='PS155').length,30,'Complete set of baked planar effects');
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
 const trace=readFileSync(new URL('../Validation/Interop/FarmTrace.js',import.meta.url),'utf8');
 const rows=[],M=polyMath();

@@ -186,3 +186,79 @@ with TemporaryDirectory() as name:
     assert sweep(finish=True)['runs']==0
 `]);
 });
+
+test('A disposable SDK and starter trial verifies archives, removes imports and fails closed on a bad kit',()=>{
+    execFileSync('python3',['-B','-c',`
+from hashlib import sha256
+import json, runpy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo
+verify = runpy.run_path('tools/verify-release.py')['verify']
+with TemporaryDirectory() as temp:
+    root = Path(temp).resolve()
+    verify.__globals__['ROOT'] = root
+    downloads = root / 'docs/dist/downloads'
+    downloads.mkdir(parents=True)
+    version = '0.5.0'
+    sdk, project, packages = {}, {}, []
+    def fingerprint(data):
+        return dict(bytes=len(data), sha256=sha256(data).hexdigest())
+    def archive(name, entries, key):
+        path = downloads / name
+        with ZipFile(path, 'w') as out:
+            for filename, data in entries.items():
+                item = ZipInfo(filename)
+                item.external_attr = 0o100644 << 16
+                out.writestr(item, data)
+        return {key: name, **fingerprint(path.read_bytes())}
+    for n in ('bridge', 'xr', 'samples'):
+        name = 'com.polyspecs.' + n
+        file = name + '-' + version + '.tgz'
+        sdk[file] = b'fixture-' + n.encode()
+        packages.append(dict(name=name, version=version, file=file, **fingerprint(sdk[file])))
+        project['PolySpecsArcade/Packages/' + name + '/package.json'] = json.dumps(dict(name=name, version=version))
+    def index():
+        manifest = dict(version=version, packages=packages, **archive('polyspecs-0.5.0.zip', sdk, 'bundle'),
+                        starter=archive('polyspecs-arcade-0.5.0.zip', project, 'file'))
+        (downloads / 'packages.json').write_text(json.dumps(manifest))
+    index()
+    observed = []
+    def run(command, cwd, check, env=None):
+        if not env:
+            return
+        folder = Path(env['POLYSPECS_SCRATCH'])
+        app, kit = Path(env['POLYSPECS_ARCADE']), Path(env['POLYSPECS_SDK'])
+        assert app.parent == folder == kit.parent and app != kit
+        assert all((kit / name).read_bytes() == data for name, data in sdk.items())
+        (app / 'Library').mkdir()
+        (app / 'Library/ArtifactDB').write_bytes(b'generated')
+        observed.append(folder)
+        if command == ['fail']:
+            raise RuntimeError('test failure')
+    verify([], run, trial=['pass'], kit=True)
+    try:
+        verify([], run, trial=['fail'], kit=True)
+        raise AssertionError('Failure lost')
+    except RuntimeError:
+        pass
+    assert len(observed)==2 and all(not p.exists() for p in observed)
+    def rejected():
+        try:
+            verify([], run, trial=['pass'], kit=True)
+            raise AssertionError('Invalid kit accepted')
+        except ValueError:
+            pass
+        assert not list((root / '.work').iterdir())
+        assert len(observed)==2
+    (downloads / 'polyspecs-0.5.0.zip').write_bytes(b'incomplete')
+    rejected()
+    project['PolySpecsArcade/../../escape'] = 'bad'
+    index()
+    rejected()
+    del project['PolySpecsArcade/../../escape']
+    packages[0]['sha256'] = '0' * 64
+    index()
+    rejected()
+`]);
+});

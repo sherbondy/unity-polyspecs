@@ -52,6 +52,14 @@ namespace PolySpecs.Editor
         }
 
         readonly Dictionary<AvatarMask,int> maskIds=new Dictionary<AvatarMask,int>();
+        static JArray BodyMask(AvatarMask mask)
+        {
+            var disabled=new JArray();
+            for(int i=0;i<(int)AvatarMaskBodyPart.LastBodyPart;i++)
+                if(!mask.GetHumanoidBodyPartActive((AvatarMaskBodyPart)i))disabled.Add(i);
+            return disabled;
+        }
+
         JObject AvatarReference(AvatarMask mask)
         {
             if(!maskIds.TryGetValue(mask,out var id)){
@@ -60,7 +68,7 @@ namespace PolySpecs.Editor
                 id=catalog.Count;maskIds[mask]=id;
                 var paths=new JArray();
                 for(int i=0;i<mask.transformCount;i++)paths.Add(new JArray(mask.GetTransformPath(i),mask.GetTransformActive(i)));
-                catalog.Add(new JObject{{"name",mask.name},{"paths",paths}});
+                catalog.Add(new JObject{{"name",mask.name},{"paths",paths},{"body",BodyMask(mask)}});
             }
             return new JObject{{"$avatarMask",id}};
         }
@@ -69,6 +77,7 @@ namespace PolySpecs.Editor
         {
             var value=new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
             if(!live){
+                if(clip.humanMotion)value["humanMotion"]=true;
                 value["frameRate"]=clip.frameRate;value["legacy"]=clip.legacy;
                 value["wrapMode"]=(int)clip.wrapMode;value["empty"]=clip.empty;
                 clipReferences.Add((clip,value));
@@ -103,10 +112,13 @@ namespace PolySpecs.Editor
         {
             if(live)return; // Unity evaluates clips and sends the current bone transforms.
             if(go.TryGetComponent<Animator>(out var animator))animationRoots.Add(go);
+            var human=new JObject();
+            if(animator)BindAvatar(animator,human,path);
             if(animator&&animator.runtimeAnimatorController)
             {
                 data["animation"]=true;
                 var config=new ControllerCapture(this,go,path).AnimatorData(animator);
+                foreach(var key in human)config[key.Key]=key.Value;
                 node["animator"]=config;
                 controllerBindings.Add((animator.runtimeAnimatorController,config,path));
             }
@@ -119,6 +131,7 @@ namespace PolySpecs.Editor
                 data["animation"]=true;
                 node["animator"]=new JObject{{"unbound",true},{"enabled",animator.enabled},{"speed",animator.speed},
                     {"mode",animator.updateMode.ToString()},{"parameters",new JArray()},{"layers",new JArray()},{"clips",new JArray()}};
+                foreach(var key in human)node["animator"][key.Key]=key.Value;
             }
         }
 
@@ -128,6 +141,7 @@ namespace PolySpecs.Editor
             readonly GameObject target;
             readonly string path;
             readonly JArray clips=new JArray();
+            int humanFlags;
             readonly Dictionary<AnimationClip,int> indices=new Dictionary<AnimationClip,int>();
             readonly Dictionary<AnimationClip,AnimationClip> overrides=new Dictionary<AnimationClip,AnimationClip>();
             internal ControllerCapture(SceneCompiler s,GameObject target,string path){scene=s;this.target=target;this.path=path;}
@@ -145,9 +159,8 @@ namespace PolySpecs.Editor
                 }
                 if(!(source is AnimatorController controller))
                     throw new NotSupportedException("Animator needs an Animator Controller or one level of clip overrides.");
-                if(animator.avatar&&animator.avatar.isHuman)
-                    Warn("PS134","Humanoid muscle retargeting is unavailable. Bake to generic bone tracks for standalone.");
-                if(animator.applyRootMotion)Warn("PS135","Root motion extraction is omitted. Animate the root transform explicitly.");
+                if(animator.applyRootMotion&&!scene.humanTargets.ContainsKey(target))
+                    Warn("PS135","Generic root motion extraction is omitted. Animate the root transform explicitly.");
                 var config=Machine(controller);
                 config["enabled"]=animator.enabled;config["speed"]=animator.speed;config["mode"]=animator.updateMode.ToString();
                 return config;
@@ -219,12 +232,15 @@ namespace PolySpecs.Editor
                 foreach(var item in nodes){
                     var state=item.state;
                     if(state.behaviours.Length>0)Warn("PS136","StateMachineBehaviours are not compiled. Use animation events.");
-                    if(state.mirror||state.iKOnFeet)Warn("PS136","Humanoid mirror and foot IK flags are ignored.");
+                    humanFlags=(state.iKOnFeet?1:0)|(state.mirror?2:0);
+                    if(state.mirrorParameterActive)humanFlags=(humanFlags&1)|4;
                     var stateData=new JObject{
                         {"name",state.name},{"full",item.prefix+state.name},{"tag",state.tag},
                         {"speed",state.speed},{"cycle",state.cycleOffset},{"write",state.writeDefaultValues},
                         {"motion",MotionData(state.motion,0)},{"transitions",Transitions(state.transitions)}
                     };
+                    if((humanFlags&3)!=0)stateData["poseFlags"]=humanFlags&3;
+                    if(state.mirrorParameterActive)stateData["mirrorParam"]=state.mirrorParameter;
                     if(state.speedParameterActive)stateData["speedParam"]=state.speedParameter;
                     if(state.timeParameterActive)stateData["timeParam"]=state.timeParameter;
                     if(state.cycleOffsetParameterActive)stateData["cycleParam"]=state.cycleOffsetParameter;
@@ -244,6 +260,8 @@ namespace PolySpecs.Editor
                         if(t&&scene.Id(t)!=0)excluded.Add(scene.Id(t));
                     }
                     result["excluded"]=excluded;
+                    var body=BodyMask(mask);
+                    if(body.Count>0)result["bodyMask"]=body;
                 }
                 return result;
             }
@@ -256,8 +274,13 @@ namespace PolySpecs.Editor
                 var children=new JArray();
                 foreach(var child in tree.children){
                     if(!child.motion)continue;
-                    children.Add(new JObject{{"motion",MotionData(child.motion,depth+1)},{"speed",child.timeScale},
-                        {"offset",child.cycleOffset},{"threshold",child.threshold},{"point",V(child.position)},{"direct",child.directBlendParameter}});
+                    int stateFlags=humanFlags;
+                    if(child.mirror)humanFlags^=2;
+                    var record=new JObject{{"motion",MotionData(child.motion,depth+1)},{"speed",child.timeScale},
+                        {"offset",child.cycleOffset},{"threshold",child.threshold},{"point",V(child.position)},{"direct",child.directBlendParameter}};
+                    humanFlags=stateFlags;
+                    if(child.mirror)record["mirror"]=true;
+                    children.Add(record);
                 }
                 if(tree.blendType!=BlendTreeType.Simple1D&&tree.blendType!=BlendTreeType.Direct)
                     Warn("PS137","2D blend trees use normalized distance weights. Compare diagonal poses in preview.");
@@ -292,6 +315,7 @@ namespace PolySpecs.Editor
             int Clip(AnimationClip source)
             {
                 var clip=overrides.TryGetValue(source,out var substitute)?substitute:source;
+                var human=clip.humanMotion?scene.RequestHumanClip(clip,target,humanFlags):-1;
                 if(indices.TryGetValue(clip,out int previous))return previous;
                 int index=clips.Count;
                 indices.Add(clip,index);
@@ -307,6 +331,7 @@ namespace PolySpecs.Editor
                 Transform Node(EditorCurveBinding channel)=>!target?null:string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
                 foreach(var channel in AnimationUtility.GetCurveBindings(clip))
                 {
+                    if(human>=0&&channel.type==typeof(Animator)&&MuscleChannel(channel.propertyName))continue;
                     var t=Node(channel);
                     string p=channel.propertyName,key=null;
                     if(channel.type==typeof(Transform))
@@ -457,9 +482,11 @@ namespace PolySpecs.Editor
                     if(!handled&&signal.messageOptions==SendMessageOptions.RequireReceiver)
                         Warn("PS138","No portable receiver for "+clip.name+"."+signal.functionName+". Use zero arguments or one float, int or string.");
                 }
-                if(tracks.Count==0&&events.Count==0)
+                if(human<0&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
-                clips.Add(new JObject{{"name",clip.name},{"time",clip.length},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}});
+                var record=new JObject{{"name",clip.name},{"time",clip.length},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
+                if(human>=0)record["human"]=human;
+                clips.Add(record);
                 return index;
             }
         }

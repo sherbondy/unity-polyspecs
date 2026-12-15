@@ -13,6 +13,7 @@ import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
+import {stride} from './stride.mjs';
 import {rail} from './rail.mjs';
 import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
@@ -97,6 +98,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
+    if(path==='/humanoid/')body=body.replace(/(<h2>Race the walkers<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stride());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
     if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
@@ -150,7 +152,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast'])li
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','workflows',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+for(const name of ['parity','workflows','stride','simulator/stride-motion','simulator/kit-stride',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
@@ -188,7 +190,7 @@ for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
 write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or <a href="/archive/">open the release archive</a> for earlier Arcade projects.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
-await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
@@ -235,6 +237,22 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/archive.js','docs/we
                 'ui','pictures','navigation','clipping','scroll','spatial','interaction','tracking','lines','curves','navTopology','navAgents','navmesh'];
             const runtime=modules.map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
             const trace='function rehearsal(print){\n'+read('Validation/Interop/GlowbrookTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
+            const scene=read(path+'scene.json'),program=read(path+'methods.js');
+            return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
+        });
+        ctx.onResolve({filter:/^polyspecs:stride$/},()=>({path:'stride-sync',namespace:'stride'}));
+        ctx.onLoad({filter:/.*/,namespace:'stride'},()=>{
+            const path='Examples/stride-sync/';
+            const modules=['math','codec','geometry','physics','visual','materialOps','cameras','bindings','engine','values',
+                'collections','typography','ui','pictures','navigation','clipping','scroll','spatial','interaction','tracking',
+                'touches','touchActions','actionPipeline','actionDevices','actionPhases','guids','actionBindings',
+                'rebinding','actionSetup','players','input','humanMotion','animator','playables','clipPlayables'];
+            const runtime=modules.map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
+            const {values}=JSON.parse(read('Validation/stride-unity.json'));
+            const positions=[0,1].map(i=>Array.from({length:61},(_,j)=>[0,17,45,52].flatMap(k=>
+                values.slice((121*i+j)*87+k,(121*i+j)*87+k+3))).flat());
+            const trace='function rehearsal(print){\nconst strideReference='+JSON.stringify(positions)+';\n'+
+                read('Validation/Interop/StrideTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });

@@ -2,7 +2,7 @@
 // by an output. Assets are shared, pose defaults are per target and graph.
 function polyClipPlayables(M,S){
     const {q,add,sub,scale,qnorm,product,inv,rotate,vec,clamp}=M;
-    const {prepare,bindClip,poseAt,assign,tween,events}=S.animation;
+    const {prepare,bindClip,poseAt,assign,tween,events,humans}=S.animation;
     const library=S.doc.clipLibrary||[],assets=[];
     const fail=message=>{throw S.exception('Animation: '+message)};
     function asset(info){
@@ -10,10 +10,18 @@ function polyClipPlayables(M,S){
         if(!library[id])fail('missing clip '+id);
         return assets[id]||(assets[id]={...info,$clipData:library[id]});
     }
-    const masks=(S.doc.avatarMasks||[]).map(a=>({$type:'AvatarMask',$asset:true,name:a.name,paths:a.paths.map(p=>p.slice())}));
+    const masks=(S.doc.avatarMasks||[]).map(a=>({$type:'AvatarMask',$asset:true,name:a.name,paths:a.paths.map(p=>p.slice()),body:(a.body||[]).slice()}));
     const maskAsset=ref=>masks[ref.$avatarMask];
     function maskCall(name,x,a,b){
-        if(name==='.ctor')return {$type:'AvatarMask',$asset:true,$clone:true,name:'',paths:[]};
+        if(name==='.ctor')return {$type:'AvatarMask',$asset:true,$clone:true,name:'',paths:[],body:[]};
+        if(name==='GetHumanoidBodyPartActive'||name==='SetHumanoidBodyPartActive'){
+            if(!Number.isInteger(a)||a<0||a>=13)fail('body part out of range');
+            const body=x.body||(x.body=[]),i=body.indexOf(a);
+            if(name==='GetHumanoidBodyPartActive')return +(i===-1);
+            if(b&&i>=0)body.splice(i,1);
+            else if(!b&&i<0)body.push(a);
+            return;
+        }
         const paths=x.paths;
         if(name==='get_transformCount')return paths.length;
         if(name==='set_transformCount'){
@@ -50,15 +58,21 @@ function polyClipPlayables(M,S){
     }
     // Generic transform masks address descendants. Unity treats the
     // empty path as the animator root, controlled by the root channel.
-    const excludedPaths=mask=>mask.paths.filter(p=>p[0]&&!p[1]).map(p=>p[0]);
+    function excludedPaths(mask){
+        const paths=mask.paths.filter(p=>p[0]&&!p[1]).map(p=>p[0]);
+        if(mask.body?.length)paths.body=mask.body.slice();
+        return paths;
+    }
     function excluded(ctx,paths){
-        if(!paths?.length)return null;
+        if(!paths?.length&&!paths?.body?.length)return null;
         if(!ctx.masks.has(paths)){
             const ids=new Set();
             for(const path of paths){
                 const target=S.find(path,ctx.$node);
                 if(target)ids.add(target.id);
             }
+            const h=ctx.$node.animator?.human;
+            if(h&&paths.body)humans.mask(h,ctx.$node,paths.body,id=>ids.add(id));
             ctx.masks.set(paths,ids);
         }
         return ctx.masks.get(paths);
@@ -82,7 +96,7 @@ function polyClipPlayables(M,S){
     }
     const values=()=>Object.create(null);
     function bindings(obj){
-        return {$node:obj,props:values(),clips:new Map(),samples:new Map(),baseline:new Map(),masks:new WeakMap(),seen:new WeakSet()};
+        return {$node:obj,props:values(),clips:new Map(),samples:new Map(),baseline:new Map(),motion:new Map(),masks:new WeakMap(),seen:new WeakSet()};
     }
     function bind(ctx,clip){
         if(!clip)return null;
@@ -90,9 +104,9 @@ function polyClipPlayables(M,S){
         if(!ctx.clips.has(clip))ctx.clips.set(clip,bindClip(clip.$clipData,ctx));
         return ctx.clips.get(clip);
     }
-    function at(clip,time){
+    function at(clip,time,flags=0){
         const t=clip.time>0?time/clip.time:0;
-        return poseAt(clip,clip.loop?t-Math.floor(t):clamp(t),{});
+        return poseAt(clip,clip.loop?t-Math.floor(t):clamp(t),{},flags);
     }
     function rotation(a,b,t){
         const dot=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w;
@@ -161,6 +175,8 @@ function polyClipPlayables(M,S){
         if(c.$node!==root){
             const previous=c.layers,parameters=c.parameters;
             c.$node=root;
+            const human=root.animator?.human;
+            c.human=human?{index:human.index,rig:human.rig}:null;
             prepare(c);
             c.parameters=parameters;
             for(let i=0;i<c.layers.length;i++){
@@ -177,14 +193,16 @@ function polyClipPlayables(M,S){
         const result=values();
         const dt=n.frame?.effectivePlayState===1&&n.controllerFrame!==n.g.frame?n.frame.deltaTime*n.frame.effectiveSpeed:0;
         n.controllerFrame=n.g.frame;
+        if(c.human)c.human.pending=null;
         S.animation.update(c,dt,result);
+        if(c.human?.pending)ctx.motion.set(n,c.human.pending);
         return result;
     }
     function evaluate(o){
         const rig=o.target,root=rig?.$node;
         if(!root||!rig.$enabled||!S.active(root)||!o.source||o.weight<=0)return;
         const ctx=o.binding||(o.binding=bindings(root));
-        ctx.samples.clear();ctx.baseline.clear();
+        ctx.samples.clear();ctx.baseline.clear();ctx.motion.clear();
         function read(n,initial=false,depth=0){
             if(depth>256)fail('clip nesting limit');
             const memo=initial?ctx.baseline:ctx.samples;
@@ -194,7 +212,14 @@ function polyClipPlayables(M,S){
             else if(n.clip){
                 const k=bind(ctx,n.clip);
                 const loop=n.settings?.loop;
-                pose=at(loop==='On'||loop==='Off'?{...k,loop:loop==='On'}:k,initial?0:n.time);
+                const active=loop==='On'||loop==='Off'?{...k,loop:loop==='On'}:k;
+                const flags=n.foot?1:0;
+                pose=at(active,initial?0:n.time,flags);
+                if(!initial&&k.human&&k.time>0){
+                    const to=n.time/k.time;
+                    const from=n.frame?.seekOccurred||n.frame?.effectivePlayState===0?to:n.previous/k.time;
+                    ctx.motion.set(n,humans.step(k,flags,from,to,active.loop));
+                }
                 if(n.settings)offset(ctx,pose,k,n.settings);
                 if(!initial&&k.events.length&&k.time>0){
                     const first=!ctx.seen.has(n);ctx.seen.add(n);
@@ -209,8 +234,19 @@ function polyClipPlayables(M,S){
                     const src=edge.src,values=read(src,initial,depth+1);
                     const additive=n.additive?.has(i);
                     const weight=n.layers&&n.single&&n.inputs.length===1?1:n.weights[i];
-                    entries.push({pose:values,weight,mask:excluded(ctx,n.masks?.get(i)),first:additive?read(src,true,depth+1):null});
+                    entries.push({pose:values,weight,mask:excluded(ctx,n.masks?.get(i)),first:additive?read(src,true,depth+1):null,src});
                     for(const k of Object.keys(values))ids.add(k);
+                }
+                if(!initial&&rig.human){
+                    let delta=null,total=0;
+                    for(const e of entries){
+                        if(e.weight<=0||e.mask?.has(root.id))continue;
+                        const next=ctx.motion.get(e.src);
+                        total+=e.weight;
+                        if(n.layers&&!next)continue;
+                        delta=humans.blend(delta,next,n.layers?clamp(e.weight):e.weight/total);
+                    }
+                    if(delta)ctx.motion.set(n,!n.layers&&total<1?humans.blend(null,delta,total):delta);
                 }
                 for(const id of ids){
                     const prop=ctx.props[id];
@@ -232,6 +268,10 @@ function polyClipPlayables(M,S){
         for(const id of Object.keys(result)){
             const p=ctx.props[id],v=result[id];
             assign(p,o.weight>=1?v:interpolate(p,p.rest,v,o.weight));
+        }
+        if(rig.human){
+            rig.human.pending=humans.blend(null,ctx.motion.get(o.source),clamp(o.weight));
+            humans.commit(rig,o.source.frame?.deltaTime||0);
         }
     }
     function original(value){

@@ -152,6 +152,7 @@ namespace PolySpecs.Editor
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
+                BakeHumanoids();
                 EnvironmentProfile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
                 if(scripts.UsesNavMesh)ExportNavigation(scene.name);

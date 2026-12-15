@@ -75,7 +75,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 
 | Feature | Standalone | Scope and limits |
 | --- | --- | --- |
-| Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. No Humanoid retargeting, Animator IK or arbitrary StateMachineBehaviour. |
+| Animator and Animation | Partial | Generic transform tracks, selected parameters, triggers, transitions, blend states, overrides, clip events and skinning. Review cross-fades, effect of multiple layers and 2D blending. [Humanoid clips](Humanoid.md) are fitted per exported Avatar. Custom Animator IK targets and arbitrary StateMachineBehaviours require adaptation. |
 | [PlayableGraph](Playables.md#blend-two-clips) | Partial | Manual and frame clocks, script behaviors and outputs, clips, controller playback, animation mixers, additive layers and Generic transform masks. Use the [graph member list](https://polyspecs.dev/bindings/unityengine-playables/). Test blends and scrubbing at track boundaries. |
 | [Timeline](Playables.md#bind-a-timeline) | Partial | Director playback, generic and exposed bindings, animation, activation, groups, selected signals and translated script tracks. Control and Audio tracks, DSP timing, custom notifications and parameter curves have gaps. Check PS175. |
 | Skinning | Partial | Four largest normalized influences with Unity bind poses. Sparse blend shapes, weight curves and selected 2D IK solvers. Cloth needs baking. |

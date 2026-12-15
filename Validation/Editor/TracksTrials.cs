@@ -18,10 +18,12 @@ using Object=UnityEngine.Object;
 
 var previous=SceneManager.GetActiveScene();
 if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab"||
-    Application.isPlaying||previous.isDirty||string.IsNullOrEmpty(previous.path))
+    SceneManager.sceneCount!=1||Application.isPlaying||previous.isDirty||string.IsNullOrEmpty(previous.path))
     throw new InvalidOperationException("Use a clean saved scene in SampleLab.");
-var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
-SceneManager.SetActiveScene(scene);
+// Timeline's track operations register undo even on in-memory assets.
+// Keep the saved lab scene out of the editor while authoring the trial.
+var restore=previous.path;
+var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
 var dir=Path.GetFullPath("Builds/Tracks-"+Guid.NewGuid().ToString("N"));
 var asset=ScriptableObject.CreateInstance<TimelineAsset>();asset.name="Dusk";
 var saved=Time.timeScale;
@@ -144,6 +146,5 @@ try{
     Time.timeScale=saved;
     foreach(var track in asset.GetRootTracks().ToArray())asset.DeleteTrack(track);
     Object.DestroyImmediate(asset);
-    SceneManager.SetActiveScene(previous);
-    EditorSceneManager.CloseScene(scene,true);
+    EditorSceneManager.OpenScene(restore,OpenSceneMode.Single);
 }

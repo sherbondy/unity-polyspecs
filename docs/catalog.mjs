@@ -106,6 +106,7 @@ export function catalogPages(page,index,kit){
         if(t.declaringType)body+='<p>Nested inside <a href="'+apiPath(t.declaringType)+'">'+esc(t.declaringType)+'</a>.</p>';
         if(t.name==='SpatialInput')body+='<p><a href="/touch/#identify-the-sending-hand">Resolve a contact to a hand</a> or see the <a href="/projects/#pico-spatial-ui">two-hand PICO Spatial UI test</a>.</p>';
         if(t.name==='BuildOptions')body+='<p>Review <a href="/local-assets/#choose-what-ships">which assets ship</a>, <a href="/requests/">HTTPS permissions</a> and the <a href="/build/">signed package budget</a>.</p>';
+        if(t.name.startsWith('Stride'))body+='<p><a href="/humanoid/#race-the-walkers">Play Stride Sync</a> or <a href="/humanoid/#bring-your-own-character">set up a Humanoid Avatar</a>. Generate the scene with <a href="/api/arcadebuilder/#FinishLine">ArcadeBuilder.FinishLine</a>.</p>';
         if(t.name==='FerryDesk')body+='<p>Use <a href="/api/arcadebuilder/#TicketOffice">ArcadeBuilder.TicketOffice</a> to create the sample in the Editor. <a href="/forms/">Try the ticket desk</a>.</p>';
         if(t.name==='SkyDial')body+='<p>The nested types <a href="/api/dial/">Dial</a> and <a href="/api/flight/">Flight</a> handle interaction and state. <a href="/toolkit/">Try the live sample</a>.</p>';
         if(t.editor)body+='<p class="note">Use this type in Editor code. Keep it out of runtime scripts compiled into a standalone Lens.</p>';
@@ -158,6 +159,7 @@ export function catalogPages(page,index,kit){
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='stride-sync'?'<p><a href="/humanoid/#race-the-walkers">Race the walkers in your browser</a> or compare the <a href="/reports/stride.json">two sets of motion measurements</a> with the <a href="/reports/kit-stride.json">installed sample</a>.</p>':'')+
             (s.slug==='breakwater'?'<p><a href="/terrain/#play-breakwater">Open the harbor in your browser</a>. Compare <a href="/reports/kit-breakwater.json">the simulator test</a> with the <a href="/controls/#keep-focus-after-release">XRI focus callbacks</a>.</p>':'')+
             (s.slug==='updraft'?'<p><a href="/controls/#fly-updraft">Fly the balloon in this browser</a> and watch each interactor. The <a href="/reports/kit-updraft.json">Simulator run</a> checks loss of tracking, simultaneous controls and the full route.</p>':'')+
             (s.slug==='field-notes'?'<p><a href="/cameras/#play-field-notes">Try the viewfinder</a> and inspect the live texture. The <a href="/reports/kit-photo.json">Simulator test</a> checks the three stills, hover, press, zoom and reset.</p>':'')+
@@ -211,7 +213,7 @@ export function validation(){
     const edit=data('edit-mode'),board=data('board'),farm=data('farm');
     const results=[
         ['Setup and Unity tests',[
-            ['SDK installation','3 local packages','A separate Unity project built 13 samples from the downloadable packages. The <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-desk.json">Ferry Desk</a> results include signatures and simulator checks.'],
+            ['SDK installation','3 local packages','A separate Unity project built 14 samples from the downloadable packages. The <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-desk.json">Ferry Desk</a> results include signatures and simulator checks.'],
             ['Starter project',samples.length+' scenes','The <a href="/reports/starter.json">clean import</a> found no missing scripts or broken component references. Ferry Desk reports one measured-layout warning, PS146. Orbit Foundry passed the export and simulator checks.'],
             ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
             ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
@@ -282,6 +284,7 @@ export function validation(){
         ['Animation and navigation',[
             ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
             ['Skinning','8,925 vertices','A six-joint fixture sampled over 25 poses and compared to Unity BakeMesh.'],
+            ['<a href="/humanoid/">Stride Sync</a>','2 Avatars, 1 clip','<a href="/reports/stride.json">Two cycles per rig</a>, ten joints, eight planted steps and six timing schedules. <a href="/reports/stride-motion.json">Lens Studio</a> and the <a href="/reports/kit-stride.json">installed SDK</a> test cancellation, pinch, poke, finish and reset.'],
             ['<a href="/playables/#drive-pocket-rail">Pocket Rail</a>','5 deliveries and reset','<a href="/reports/rail-play.json">Pinch and poke</a> through the signed project and <a href="/reports/kit-rail.json">from the installed SDK</a>.'],
             ['<a href="/playables/">Playables</a>','Graphs and clocks','<a href="/reports/graph.json">1,781 graph observations</a>, <a href="/reports/clocks.json">Play Mode clock replay</a>, <a href="/reports/clips.json">192 transform values</a>, <a href="/reports/overrides.json">controller overrides</a> and <a href="/reports/machine.json">461 state and mix checks</a>.'],
             ['Timeline','Tracks, markers and C#','<a href="/reports/director.json">402 director comparisons</a>, <a href="/reports/layers.json">override tracks</a>, <a href="/reports/tracks.json">1,968 custom track values</a>, <a href="/reports/mix.json">three mixers</a> and <a href="/reports/lever.json">XRI pressure control</a>.'],

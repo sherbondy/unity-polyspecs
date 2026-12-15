@@ -132,3 +132,36 @@ test('Published workflow replays match the test inputs, signed packages and pinn
     assert.equal(scripts.size,5);
     assert.equal(packages.size,5);
 });
+
+test('Humanoid requires both signed tests, distinct retargets, measured foot plants and host replays',()=>{
+    execFileSync('python3',['-B','-c',`
+import copy, sys
+sys.path.insert(0, 'tools')
+import parity as p
+reports = p.current()
+assert 'humanoid' in p.evaluate(reports)
+for path, value in [
+    (('stride','sample','scriptSha256'), '0'*64),
+    (('stride','simulator','positions'), 0),
+    (('stride','rigs',0,'frames'), 120),
+    (('stride','rigs',0,'avatar'), reports['stride']['rigs'][1]['avatar']),
+    (('stride','rigs',1,'peak','rootMm'), 2),
+    (('stride','rigs',1,'peak','jointDeg'), 2),
+    (('stride','rigs',1,'peak','deltaMm'), -1),
+    (('stride','rigs',1,'unityPlantMm'), [0]),
+    (('stride','rigs',0,'bridgePlantMm',2), 1),
+    (('stride','replays',1,'hz'), [31]),
+    (('stride','replays',4,'errorMm'), 1),
+    (('play-mode','checks'), []),
+    (('simulator/kit-stride','packageId'), 'dev.polyspecs.tests.stride'),
+    (('simulator/kit-stride','warningCount'), 1)
+]:
+    changed = copy.deepcopy(reports[path[0]])
+    target = changed
+    for key in path[1:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    assert 'humanoid' not in p.evaluate({**reports, path[0]: changed}), path
+`]);
+    execFileSync(process.execPath,['tools/stride-motion.mjs']);
+});

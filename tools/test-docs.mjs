@@ -481,6 +481,45 @@ async function render(browser,width,height){
     assert.equal(await brook.getAttribute('data-replay'),'false');
     assert.equal(await brook.getAttribute('data-collected'),'0');
     assert.deepEqual(errors,[]);
+    await go('/humanoid/');
+    const stride=one('[data-stride]');
+    assert.deepEqual(errors,[]);
+    await stride.scrollIntoViewIfNeeded();
+    await one('[data-stride][data-running=false]').waitFor();
+    const shells=()=>stride.locator('canvas').evaluate(el=>{
+        const {data}=el.getContext('2d').getImageData(0,0,el.width,el.height);
+        const shells=[0,0];
+        for(let j=0;j<el.height;j++)for(let i=0;i<360;i++){
+            const k=(j*el.width+i)*4;
+            if(data[k]>173&&data[k+1]>173&&data[k+2]>173)shells[+(j>300)]++;
+        }
+        return shells;
+    });
+    assert((await shells()).every(n=>n>500),'Both skinned meshes visible');
+    await snap('stride',stride);
+    await action(stride,'Bones');
+    assert.equal(await stride.locator('[data-bones]').getAttribute('aria-pressed'),'true');
+    await stride.locator('[data-runner="0"]').press('Space');
+    await one('[data-stride][data-running=true]').waitFor();
+    await action(stride,'Pause');
+    const raceTime=async()=>Number(await stride.getAttribute('data-time'));
+    const held=await raceTime();
+    await action(stride,'Step');
+    assert(Math.abs(await raceTime()-held-1/60)<.002);
+    await action(stride,'Reset');
+    assert.equal(await raceTime(),0);
+    await action(stride,'Watch test run');
+    await one('[data-stride][data-replay=true]').waitFor();
+    await action(stride,'Pause');
+    await action(stride,'Step');
+    await action(stride,'Resume');
+    if(width===1440){
+        await one('[data-stride][data-won=true]').waitFor({timeout:26000});
+        await one('[data-stride][data-replay=false]').waitFor();
+        assert((await stride.locator('[data-log]').innerText()).includes('Passed.'));
+    }else await action(stride,'Stop test run');
+    assert.equal(await raceTime(),0);
+    assert.deepEqual(errors,[]);
     await go('/playables/');
     const rail=one('[data-rail]');
     assert.deepEqual(errors,[]);

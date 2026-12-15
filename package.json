@@ -6,6 +6,7 @@
     "test": "node --test tests/*.test.mjs",
     "release:check": "python3 -B tools/verify-release.py",
     "release:trial": "python3 -B tools/verify-release.py --trial",
+    "release:kit": "python3 -B tools/verify-release.py --kit --trial",
     "release:finish": "python3 -B tools/clean-validation.py --playground --finish --minutes 0",
     "release:space": "python3 -B tools/clean-validation.py --playground",
     "build:docs": "python3 tools/pack.py && node docs/build.mjs",

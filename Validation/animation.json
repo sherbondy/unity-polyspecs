@@ -1,10 +1,10 @@
 {
   "unity": "6000.2.6f2",
-  "sha256": "c7eba13fd6a46eb71300351926c55110395ee9b9ebfa5fd722296a081a8481b7",
+  "sha256": "2a7638d3a1469e6d89c10a583681a03791cd99ec3d239c2820de905f981f0544",
   "frames": 200,
   "blendFrames": 40,
   "stateMismatches": 0,
-  "maxPosition": 4.7788645818336306e-8,
+  "maxPosition": 4.3938414961974814e-8,
   "maxAngleDegrees": 0.000015649929441225527,
   "maxPhase": 8.66264343590828e-8,
   "marker": "PASS"

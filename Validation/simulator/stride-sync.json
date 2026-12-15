@@ -1,0 +1,26 @@
+{
+  "label": "stride-sync",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.stride",
+  "packageSha256": "79f193a377d9620850b1ecec400c70700639a15b240d981590371cc30d8d4e47",
+  "scriptSha256": "ae86a842b4ddf8b35ca443275bf1fe506f4e92f1f9ed33abcc2ce4a242d4c4f4",
+  "packageBytes": 687506,
+  "signatureVerified": true,
+  "meshCount": 43,
+  "triangles": 10942,
+  "textures": 0,
+  "nativeBytes": 21792,
+  "objects": 112,
+  "scripts": 7,
+  "methods": 23,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Stride Sync ready | 112 objects | 35 meshes | 23 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 112 objects"
+  ]
+}

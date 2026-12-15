@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.clips",
-  "packageSha256": "c0ad9e59c0814ecc0d1fe9a246d577e06bc2d0a1fbe7c59f14bc3998406631e0",
-  "scriptSha256": "235371d514e963f00f2f8c2fd625d9d3756f0d4c138b63d5498c0a1442babbb0",
-  "packageBytes": 387995,
+  "packageSha256": "c0a9a7e9ca17fb47c46e2413bfbf7ef860aa82c3d32c4430fe9e6632e2fe3cb3",
+  "scriptSha256": "dce0e8da12096f42990efda131ee468f341f89eedb0f7c28c975b9cb85a7d91e",
+  "packageBytes": 426705,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -19,6 +19,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
+    "ready | 3 objects | 0 meshes | 4 methods | NDK",
     "ready | 3 objects | 0 meshes | 4 methods | NDK",
     "Clips | 192 transforms, peak 9.999999994736442e-8 PASS",
     "60 frames | 3 objects"

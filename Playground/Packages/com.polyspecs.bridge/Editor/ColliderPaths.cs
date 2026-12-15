@@ -29,6 +29,14 @@ namespace PolySpecs.Editor
         static bool SupportedShape(Collider2D c)=>c is BoxCollider2D||c is CircleCollider2D||c is CapsuleCollider2D||
             c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is TilemapCollider2D;
 
+        // Empty composite and tilemap colliders can be populated later.
+        // Unity 6000.2 can log an invalid range for GetShapes on an empty group.
+        internal static int ReadColliderShapes(Collider2D collider,PhysicsShapeGroup2D group)
+        {
+            group.Clear();
+            return collider.shapeCount>0?collider.GetShapes(group):0;
+        }
+
         // GetShapes supplies the actual convex decomposition and outline
         // chains used by Unity. Preserve the independent authored paths for
         // GetPath and camera boundaries. Keep one collider identity for all
@@ -124,7 +132,7 @@ namespace PolySpecs.Editor
             }
             if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)return;
             var group=new PhysicsShapeGroup2D();
-            int count=c.GetShapes(group);
+            int count=ReadColliderShapes(c,group);
             if(count==0){
                 if(paths.Count==0){
                     output["empty"]=true;

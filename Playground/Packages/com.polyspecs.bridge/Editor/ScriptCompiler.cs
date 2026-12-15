@@ -18,7 +18,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly string[] Hooks = {
-            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnGUI","OnPreCull","OnPreRender","OnWillRenderObject","OnPostRender",
+            "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnAnimatorMove","OnGUI","OnPreCull","OnPreRender","OnWillRenderObject","OnPostRender",
             "OnRenderImage","OnBecameVisible","OnBecameInvisible","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
@@ -89,6 +89,8 @@ namespace PolySpecs.Editor
         internal bool UsesLines {get;private set;}
         internal bool UsesCurves {get;private set;}
         internal bool UsesAnimator {get;private set;}
+        internal bool UsesHumanMotion {get;private set;}
+        static readonly HashSet<string> HumanMethods=new HashSet<string>("get_isHuman get_humanScale GetBoneTransform get_applyRootMotion set_applyRootMotion get_deltaPosition get_deltaRotation get_velocity get_angularVelocity get_rootPosition get_rootRotation get_bodyPosition get_bodyRotation ApplyBuiltinRootMotion".Split(' '));
         internal bool UsesPixels {get;private set;}
         internal bool UsesVideo {get;private set;}
         internal bool UsesTargets {get;private set;}
@@ -861,6 +863,7 @@ namespace PolySpecs.Editor
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
                 UsesHands=true;
+            if(type=="Animator"&&HumanMethods.Contains(name))UsesHumanMotion=true;
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;

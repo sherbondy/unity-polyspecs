@@ -19,7 +19,13 @@ var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Addi
 SceneManager.SetActiveScene(scene);
 var dir=Path.GetFullPath("Builds/Machine-"+Guid.NewGuid().ToString("N"));
 var clips=new[]{new AnimationClip{name="Default"},new AnimationClip{name="Sweep"}};
-var baseController=new AnimatorController{name="Position"};
+// In-memory trial objects must not register scene edits in the starting scene.
+var baseController=new AnimatorController{name="Position",hideFlags=HideFlags.HideAndDontSave};
+var machine=new AnimatorStateMachine{name="Base Layer",hideFlags=HideFlags.HideAndDontSave};
+var cases=new[]{
+    new AnimatorState{name="Rise",motion=clips[0],hideFlags=HideFlags.HideAndDontSave},
+    new AnimatorState{name="Fall",motion=clips[1],hideFlags=HideFlags.HideAndDontSave}
+};
 
 try{
     var cam=new GameObject("Camera").AddComponent<Camera>();
@@ -28,15 +34,15 @@ try{
         AnimationUtility.SetEditorCurve(clips[i],EditorCurveBinding.FloatCurve("",typeof(Transform),"m_LocalPosition.x"),
             AnimationCurve.Linear(0,i==0?0:.4f,i==0?1:2,i==0?.4f:-.4f));
     }
-    baseController.AddParameter(new AnimatorControllerParameter{name="Power",type=AnimatorControllerParameterType.Float,defaultFloat=.25f});
-    baseController.AddParameter("Count",AnimatorControllerParameterType.Int);
-    baseController.AddParameter("Ready",AnimatorControllerParameterType.Bool);
-    baseController.AddParameter("Open",AnimatorControllerParameterType.Trigger);
-    baseController.AddLayer("Base Layer");
-    var layer=baseController.layers[0];
-    var machine=layer.stateMachine;
-    var lift=machine.AddState("Rise");lift.motion=clips[0];machine.defaultState=lift;
-    var fall=machine.AddState("Fall");fall.motion=clips[1];
+    baseController.parameters=new[]{
+        new AnimatorControllerParameter{name="Power",type=AnimatorControllerParameterType.Float,defaultFloat=.25f},
+        new AnimatorControllerParameter{name="Count",type=AnimatorControllerParameterType.Int},
+        new AnimatorControllerParameter{name="Ready",type=AnimatorControllerParameterType.Bool},
+        new AnimatorControllerParameter{name="Open",type=AnimatorControllerParameterType.Trigger}
+    };
+    machine.states=cases.Select(s=>new ChildAnimatorState{state=s}).ToArray();
+    machine.defaultState=cases[0];
+    baseController.layers=new[]{new AnimatorControllerLayer{name="Base Layer",stateMachine=machine,defaultWeight=1}};
     MachineProbe Setup(string name){
         var host=new GameObject(name);
         host.AddComponent<Animator>();
@@ -63,8 +69,11 @@ try{
     File.WriteAllText("Builds/latest-machine.txt",dir);
     return new{dir,report.Failed,report.methods,report.issues};
 }finally{
+    // Dispose temporary controllers while their test scene is still active.
+    if(baseController)Object.DestroyImmediate(baseController);
+    Object.DestroyImmediate(machine);
+    foreach(var state in cases)Object.DestroyImmediate(state);
+    foreach(var asset in clips)Object.DestroyImmediate(asset);
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(scene,true);
-    if(baseController)Object.DestroyImmediate(baseController);
-    foreach(var asset in clips)Object.DestroyImmediate(asset);
 }

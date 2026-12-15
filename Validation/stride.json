@@ -1,0 +1,141 @@
+{
+  "unity": "6000.2.6f2",
+  "referenceSha256": "ff2c8f9d57e04040cdfa5c0a5f0b0a2befa4cad1b43a48ae62322d3ba62fd1a0",
+  "traceSha256": "204207d2449c91c4503879b9de5c611f657340213b40298c02ee00f84cd06996",
+  "sceneSha256": "5317ab499bec962b100554010aec7ccda0068db9d0af9001056797cb26cc69ba",
+  "methodsSha256": "7ef21b819752df0967c56325ed43e623bc32398f867337e15432d9477cded944",
+  "sample": {
+    "scriptSha256": "ae86a842b4ddf8b35ca443275bf1fe506f4e92f1f9ed33abcc2ce4a242d4c4f4",
+    "packageSha256": "79f193a377d9620850b1ecec400c70700639a15b240d981590371cc30d8d4e47"
+  },
+  "simulator": {
+    "scriptSha256": "4202113eb4ff58f76be4f0dbd08af1856762182e88ece5e324f87ca5947e2d7e",
+    "packageSha256": "c4f31aecb5cd7348937cfae8effca465f007b29b54f9067e1445bd21430133f6",
+    "positions": 1980,
+    "errorMm": 0.115421
+  },
+  "rate": 60,
+  "bones": [
+    0,
+    10,
+    17,
+    18,
+    5,
+    6,
+    19,
+    20,
+    1,
+    4
+  ],
+  "clips": 1,
+  "rigs": [
+    {
+      "avatar": "Mint rig",
+      "humanScale": 0.977311909198761,
+      "frames": 121,
+      "travelMm": 384.669774,
+      "peak": {
+        "rootMm": 0.000908,
+        "rootDeg": 0.000008,
+        "deltaMm": 0.000058,
+        "deltaDeg": 0,
+        "velocityMmPerS": 0.003445,
+        "jointMm": 0.00225,
+        "jointDeg": 0.002206
+      },
+      "unityPlantMm": [
+        0.106229,
+        0.17629,
+        0.106286,
+        0.176353
+      ],
+      "bridgePlantMm": [
+        0.106266,
+        0.176275,
+        0.106285,
+        0.176319
+      ]
+    },
+    {
+      "avatar": "Amber rig",
+      "humanScale": 1.1517690420150757,
+      "frames": 121,
+      "travelMm": 453.335861,
+      "peak": {
+        "rootMm": 0.000556,
+        "rootDeg": 0.000008,
+        "deltaMm": 0.00007,
+        "deltaDeg": 0,
+        "velocityMmPerS": 0.004145,
+        "jointMm": 0.001111,
+        "jointDeg": 0.002207
+      },
+      "unityPlantMm": [
+        0.003252,
+        0.003186,
+        0.003173,
+        0.003152
+      ],
+      "bridgePlantMm": [
+        0.003225,
+        0.003211,
+        0.003278,
+        0.003247
+      ]
+    }
+  ],
+  "replays": [
+    {
+      "hz": [
+        15
+      ],
+      "frames": 156,
+      "positions": 988,
+      "errorMm": 0.004332
+    },
+    {
+      "hz": [
+        30
+      ],
+      "frames": 290,
+      "positions": 1980,
+      "errorMm": 0.004339
+    },
+    {
+      "hz": [
+        60
+      ],
+      "frames": 559,
+      "positions": 3968,
+      "errorMm": 0.004417
+    },
+    {
+      "hz": [
+        90
+      ],
+      "frames": 828,
+      "positions": 5952,
+      "errorMm": 0.112326
+    },
+    {
+      "hz": [
+        120
+      ],
+      "frames": 1096,
+      "positions": 7940,
+      "errorMm": 0.126139
+    },
+    {
+      "hz": [
+        90,
+        60,
+        27,
+        15,
+        80
+      ],
+      "frames": 333,
+      "positions": 2292,
+      "errorMm": 0.124929
+    }
+  ]
+}

@@ -4898,6 +4898,201 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "StrideDriver",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "distance",
+          "kind": "Field",
+          "signature": "float distance"
+        },
+        {
+          "name": "frames",
+          "kind": "Field",
+          "signature": "int frames"
+        },
+        {
+          "name": "motor",
+          "kind": "Field",
+          "signature": "Animator motor"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "StrideKey",
+      "family": "class",
+      "baseType": "XRBaseInteractable",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "ProcessInteractable",
+          "kind": "Method",
+          "signature": "override void ProcessInteractable(UpdatePhase phase)"
+        },
+        {
+          "name": "cap",
+          "kind": "Field",
+          "signature": "Transform cap"
+        },
+        {
+          "name": "depth",
+          "kind": "Field",
+          "signature": "float depth"
+        },
+        {
+          "name": "lane",
+          "kind": "Field",
+          "signature": "int lane"
+        },
+        {
+          "name": "lift",
+          "kind": "Field",
+          "signature": "float lift"
+        },
+        {
+          "name": "race",
+          "kind": "Field",
+          "signature": "StrideSync race"
+        },
+        {
+          "name": "ring",
+          "kind": "Field",
+          "signature": "Transform ring"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "StrideSync",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "FinishX",
+          "kind": "Constant",
+          "signature": "const float FinishX = 0.856f"
+        },
+        {
+          "name": "Pace",
+          "kind": "Constant",
+          "signature": "const float Pace = 0.8f"
+        },
+        {
+          "name": "Press",
+          "kind": "Method",
+          "signature": "void Press(int lane)"
+        },
+        {
+          "name": "ResetRace",
+          "kind": "Method",
+          "signature": "void ResetRace()"
+        },
+        {
+          "name": "StartX",
+          "kind": "Constant",
+          "signature": "const float StartX = -0.866f"
+        },
+        {
+          "name": "Window",
+          "kind": "Constant",
+          "signature": "const float Window = 0.2f"
+        },
+        {
+          "name": "amber",
+          "kind": "Field",
+          "signature": "Animator amber"
+        },
+        {
+          "name": "amberMoving",
+          "kind": "Field",
+          "signature": "bool amberMoving"
+        },
+        {
+          "name": "amberTime",
+          "kind": "Field",
+          "signature": "float amberTime"
+        },
+        {
+          "name": "clock",
+          "kind": "Field",
+          "signature": "TextMesh clock"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "elapsed",
+          "kind": "Field",
+          "signature": "float elapsed"
+        },
+        {
+          "name": "finish",
+          "kind": "Field",
+          "signature": "GameObject finish"
+        },
+        {
+          "name": "gap",
+          "kind": "Field",
+          "signature": "float gap"
+        },
+        {
+          "name": "indicator",
+          "kind": "Field",
+          "signature": "Transform indicator"
+        },
+        {
+          "name": "instructions",
+          "kind": "Field",
+          "signature": "TextMesh instructions"
+        },
+        {
+          "name": "keys",
+          "kind": "Field",
+          "signature": "StrideKey[] keys"
+        },
+        {
+          "name": "lead",
+          "kind": "Field",
+          "signature": "float lead"
+        },
+        {
+          "name": "mint",
+          "kind": "Field",
+          "signature": "Animator mint"
+        },
+        {
+          "name": "mintMoving",
+          "kind": "Field",
+          "signature": "bool mintMoving"
+        },
+        {
+          "name": "mintTime",
+          "kind": "Field",
+          "signature": "float mintTime"
+        },
+        {
+          "name": "window",
+          "kind": "Field",
+          "signature": "GameObject window"
+        },
+        {
+          "name": "won",
+          "kind": "Field",
+          "signature": "bool won"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "Tidepool",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -5321,6 +5516,11 @@
           "name": "Brook",
           "kind": "Method",
           "signature": "static string Brook()"
+        },
+        {
+          "name": "FinishLine",
+          "kind": "Method",
+          "signature": "static string FinishLine()"
         },
         {
           "name": "Garden",

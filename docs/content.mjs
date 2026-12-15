@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'stride-sync',type:'StrideSync',name:'Stride Sync',area:'Animation',accent:'#65e7be',
+        summary:'Launch two walkers with different strides and bring them home within 200 ms.',
+        focus:'Humanoid Avatars, foot contact and root motion',unity:'stride-race.png',lens:'stride-lens.jpg',extra:'stride-win.png',
+        intro:'Mint and Amber share a clip and controller. Amber has longer legs and travels farther per step. Give Mint a head start, then time the second launch.',
+        steps:['Aim at Mint. Pinch and release to start the shorter walker.','Hold Amber until the gold needle reaches the white band. Release your pinch or lift your finger from a direct poke.','Check the gap in milliseconds at the finish. If Amber wins by more than 200 ms, release a little later.','Press Reset to race again. In Unity you can also use A for Mint, D for Amber and R to reset.'],
+        experiment:'Start both walkers together. Compare their foot contact and look for drift at the end of each stride. Press Reset during the race and check that both walkers return to the line.',
+        code:'StrideSync uses Animator.humanScale to calculate the head start. StrideDriver applies the Mint root step in OnAnimatorMove. Amber uses the Animator’s built-in motion.',
+        api:['StrideSync','StrideDriver','StrideKey','ArcadeBuilder'],related:'/humanoid/',caption:'A photo finish in Unity Play Mode. The clock shows the difference between the two arrival times.'
+    },
+    {
         slug:'breakwater',type:'Breakwater',name:'Breakwater',area:'Interaction',accent:'#5ad6cd',
         summary:'Move the banks, open the channel and carry three loads across a miniature harbor.',
         focus:'Live heightmaps and XRI focus',unity:'breakwater-home.png',lens:'breakwater-lens.jpg',extra:'breakwater-pair.png',
@@ -185,7 +195,7 @@ export const samples = [
 
 export const guideGroups=[
     ['Getting started',[['/start/','Your first Lens'],['/arcade/','Open the starter'],['/install/','Install packages'],['/author/','Build a scene'],['/workflow/','Choose a workflow']]],
-    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/forms/','Forms and lists'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/local-assets/','Load local assets'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/playables/','Playables and Timeline'],['/terrain/','Terrain and collision'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/renderer-features/','URP renderer features'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/audio/','Audio sources'],['/requests/','HTTPS requests'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
+    ['Development',[['/hands/','Hands and rays'],['/rigs/','XRI sample rigs'],['/controls/','Custom XRI controls'],['/input/','Actions and interactors'],['/rebinding/','Rebind an action'],['/ui/','Poke and Unity UI'],['/toolkit/','UI Toolkit'],['/forms/','Forms and lists'],['/text-input/','Scrolling and text input'],['/2d/','2D games'],['/touch/','Multi-touch input'],['/objects/','Create and clone objects'],['/local-assets/','Load local assets'],['/compute/','Collections, math and jobs'],['/generation/','Seeds and fixed storage'],['/humanoid/','Humanoid animation'],['/playables/','Playables and Timeline'],['/terrain/','Terrain and collision'],['/navigation/','NavMesh and agents'],['/cameras/','Cameras and textures'],['/renderer-features/','URP renderer features'],['/rendering/','Art and geometry'],['/effects/','Particle effects'],['/physics/','Physics and casts'],['/audio/','Audio sources'],['/requests/','HTTPS requests'],['/interop/','Lens SDK interop'],['/play/','Play to Lens'],['/device/','Test on glasses']]],
     ['Ship and verify',[['/performance/','Profiling and LOD'],['/build/','Package and sign'],['/diagnostics/','Build diagnostics'],['/support/','Supported features'],['/benchmark/','Parity benchmark'],['/projects/','Test Unity projects'],['/usage/','Inspect API usage'],['/validation/','Validation results'],['/security/','Development security']]],
     ['Explore',[['/samples/','All samples'],['/api/','C# reference'],['/bindings/','Unity bindings'],['/releases/','Current release'],['/archive/','Release archive']]]
 ];

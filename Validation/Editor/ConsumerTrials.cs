@@ -153,7 +153,8 @@ try{
         {"kit-brook",ArcadeBuilder.Brook},
         {"kit-photo",ArcadeBuilder.PhotoJournal},
         {"kit-updraft",ArcadeBuilder.BalloonStation},
-        {"kit-breakwater",ArcadeBuilder.TidalPort}
+        {"kit-breakwater",ArcadeBuilder.TidalPort},
+        {"kit-stride",ArcadeBuilder.FinishLine}
     };
     foreach(var row in builders){
         var path=row.Value();
@@ -165,7 +166,8 @@ try{
         EditorSceneManager.OpenScene(path);
         Export(row.Key,row.Key=="kit-desk"?"FerryDeskTrace":row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
-            row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":null);
+            row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":
+            row.Key=="kit-stride"?"StrideProof":null);
         if(row.Key=="kit-rally")TrackCourse(path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

@@ -37,6 +37,8 @@ jobs:
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Tools~
       - name: Verify archived scores, runtime, packages and docs in a temporary workspace
         run: npm run release:check
+      - name: Verify the current kit in a disposable extraction
+        run: npm run release:kit -- sh -ec 'test -f "$POLYSPECS_ARCADE/ProjectSettings/ProjectVersion.txt" && cd "$POLYSPECS_SDK" && sha256sum -c SHA256SUMS'
       - name: Check the documentation in a desktop and two phone viewports
         run: |
           if command -v google-chrome >/dev/null; then

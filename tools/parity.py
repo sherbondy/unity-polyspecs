@@ -84,6 +84,56 @@ def workflow(reports, key):
     return True
 
 
+def humanoid(reports):
+    data = reports['stride']
+    traces = reports['simulator/stride-motion'], reports['simulator/kit-stride']
+    sample = reports['simulator/stride-sync']
+    if sample['packageId'] != 'dev.polyspecs.stride' or data['unity'] != sample['unity']:
+        return False
+    if traces[0]['packageId'] != 'dev.polyspecs.tests.stride' or traces[1]['packageId'] != 'dev.polyspecs.consumer':
+        return False
+    for name, run in [('simulator', traces[0]), ('sample', sample)]:
+        if any(run[k] != data[name][k] for k in ('scriptSha256', 'packageSha256')):
+            return False
+    for key in ('traceSha256', 'referenceSha256', 'sceneSha256', 'methodsSha256'):
+        if not re.fullmatch('[a-f0-9]{64}', data[key]):
+            return False
+    for target, trace in enumerate(traces):
+        checks = [m for line in trace['checkpoints'] if (m := re.fullmatch(
+            r'Stride Sync \| (\d+) root, hip and foot positions vs Unity, peak ([0-9.eE+-]+) m PASS', line))]
+        if trace['unity'] != data['unity'] or len(checks) != 1:
+            return False
+        count, error = int(checks[0][1]), 1000 * float(checks[0][2])
+        if count < 800 or not 0 <= error < 1:
+            return False
+        if not target and (count != data['simulator']['positions']
+                           or abs(error - data['simulator']['errorMm']) > .000001):
+            return False
+    actors = data['rigs']
+    if (data['clips'] != 1 or data['rate'] != 60 or data['bones'] != [0, 10, 17, 18, 5, 6, 19, 20, 1, 4]
+            or len(actors) != 2 or actors[1]['humanScale'] - actors[0]['humanScale'] < .1
+            or actors[0]['avatar'] == actors[1]['avatar']):
+        return False
+    for actor in actors:
+        if (actor['frames'] != 121 or actor['humanScale'] <= 0
+                or abs(actor['travelMm'] - 2 * .8 * actor['humanScale'] * .246 * 1000) >= 1):
+            return False
+        for key in ('jointMm', 'rootMm', 'deltaMm', 'rootDeg', 'jointDeg', 'deltaDeg', 'velocityMmPerS'):
+            if not 0 <= actor['peak'][key] < 1:
+                return False
+        for key in ('bridgePlantMm', 'unityPlantMm'):
+            if len(actor[key]) != 4 or not all(0 <= x < 1 for x in actor[key]):
+                return False
+    runs = data['replays']
+    return ([r['hz'] for r in runs] == [[15], [30], [60], [90], [120], [90, 60, 27, 15, 80]]
+            and all(r['frames'] >= 140 and r['positions'] >= 800 and 0 <= r['errorMm'] < 1 for r in runs))
+
+
+def stride_play(report):
+    passed = {x['name'] for x in report['checks'] if x['result'] == 'Passed'}
+    return all('PolySpecs.Checks.StrideChecks.' + name in passed for name in ('LaunchWithHands', 'RetargetMotion'))
+
+
 def asset_tests(data):
     return all('PolySpecs.Measurements.AddressChecks.' + test in data['play']
                for test in ('DynamicKeyAndConversion', 'DependencyLifetime'))
@@ -204,7 +254,10 @@ case('particles', 'Match particle vertex and collision values and three drag mod
 case('audio', 'Verify playback scheduling and mixer state with four original scripts, with and without payloads.',
      preview('cues', '20 playback checks, four original scripts, two silent tracks'),
      preview('muted', '20 playback checks, four original scripts, metadata only'))
-case('humanoid', 'Retarget one Humanoid clip to two rigs and compare root motion and planted feet.')
+case('humanoid', 'Retarget one Humanoid clip to two rigs and compare root motion and planted feet.',
+     ('stride', lambda r: r['clips'] == 1), ('play-mode', stride_play),
+     preview('stride-sync'), *(preview(name, 'two Avatars, one clip, cancel, pinch, poke, finish and reset')
+                               for name in ('stride-motion', 'kit-stride')))
 
 area = 'Hands and XRI'
 GROUPS[area] = []
@@ -295,9 +348,11 @@ def evaluate(reports):
         try:
             if key in ('assets', 'spatial') and not workflow(reports, key):
                 continue
+            if key == 'humanoid' and not humanoid(reports):
+                continue
             if all(check(reports[file]) for file, check in requirements):
                 passed.append(key)
-        except (KeyError, IndexError, TypeError, AttributeError):
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError, OverflowError):
             # Missing cases and earlier schemas without sufficient proof are open.
             continue
     return passed

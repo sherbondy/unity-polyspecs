@@ -1,7 +1,8 @@
-// Generic rig and sprite animation. State machines operate on authored
+// Generic rig, baked Humanoid and sprite animation. State machines operate on authored
 // channels only. The Unity editor resolves paths and callback method IDs.
 function polyAnimation(M,S){
     const {vec,copy,v,q,color,angles,euler,qnorm,slerp,mix,clamp,mul,sub,add,scale,product,inv}=M;
+    const humans=S.doc.humanoid&&typeof polyHumanMotion!=='undefined'?polyHumanMotion(M,S):null;
     const hashCache=Object.create(null);
     function hash(text){
         if(!text)return 0;
@@ -34,6 +35,7 @@ function polyAnimation(M,S){
     const mode=v=>v==='Fixed'||v==='AnimatePhysics'?1:v==='UnscaledTime'?2:0;
     function attach(n,data){
         const c=n.animator=S.attach(n,data.legacy?'Animation':'Animator');
+        if(humans)humans.attach(c,data);
         c.config=data;c.$enabled=data.enabled!==false;c.speed=data.speed===undefined?1:data.speed;
         c.mode=mode(data.mode);c.fireEvents=1;c.playing=!data.legacy||!!data.play;
         if(data.controller){
@@ -44,7 +46,7 @@ function polyAnimation(M,S){
             return;
         }
         c.asset=data.unbound?null:{$type:'RuntimeAnimatorController',name:data.name,config:data,clips:data.clips.map(a=>({
-            $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop,$clipData:a
+            $type:'AnimationClip',name:a.name,length:a.time,isLooping:!!a.loop,humanMotion:a.human!=null,$clipData:a
         }))};
     }
     function addAnimator(n){
@@ -129,11 +131,12 @@ function polyAnimation(M,S){
         }else if(k==='p'||k==='s'||k==='q')n[k]=copy(value);
         else n[k]=!!value;
     }
-    function poseAt(clip,t,excluded){
+    function poseAt(clip,t,excluded,flags=0){
         const pose=Object.create(null);
         for(const channel of clip.groups){
             const p=channel.prop;
             if(excluded[p.n.id])continue;
+            if(channel.human){pose[p.id]=humans.pose(clip,channel,t,flags);continue}
             let value=channel.euler?angles(p.rest):copy(p.rest);
             for(const track of channel.tracks){
                 const keys=track.values;
@@ -167,6 +170,7 @@ function polyAnimation(M,S){
         c.remap=remap;
         c.parameters=Object.create(null);c.keys=Object.create(null);c.props=Object.create(null);
         for(const p of d.parameters){c.parameters[p.name]=p.value;c.keys[p.hash]=p.name}
+        if(c.human)humans.prepare(c);
         c.clips=d.clips.map(raw=>bindClip(raw,c,local));
         if(d.legacy){c.wrap=d.wrap||0;c.auto=!!d.play}
         c.layers=d.layers.map((layer,i)=>{
@@ -179,6 +183,7 @@ function polyAnimation(M,S){
                 const key=typeof id==='string'?S.find(id,c.$node)?.id:local(id);
                 if(key!=null)excluded[key]=true;
             }
+            if(c.human&&layer.bodyMask)humans.mask(c.human,c.$node,layer.bodyMask,id=>excluded[id]=true);
             function collect(motion){
                 if(typeof motion==='number'){
                     const clip=c.clips[motion];
@@ -207,16 +212,17 @@ function polyAnimation(M,S){
             const group=groups[id]||(groups[id]={prop,euler:kind==='e',tracks:[]});
             group.tracks.push({axis,times:track.times,values:track.values,tangents:track.tangents});
         }
-        return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[]};
+        const human=raw.human!=null&&humans?humans.bind(c,raw,groups):null;
+        return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[],human};
     }
     function entry(state,id,t=0){return {state,id,t,first:true}}
     function key(c,id){return typeof id==='number'?c.keys[id]:id}
     function get(c,id){return c.parameters[key(c,id)]||0}
     function set(c,id,value){const k=key(c,id);if(k!==undefined&&k in c.parameters)c.parameters[k]=value}
-    function motion(c,data,out,weight=1,speed=1,offset=0){
+    function motion(c,data,out,weight=1,speed=1,offset=0,mirror=0){
         if(!weight)return;
         if(typeof data==='number'){
-            if(c.clips[data])out.push({clip:c.clips[data],index:data,weight,speed,offset});
+            if(c.clips[data])out.push({clip:c.clips[data],index:data,weight,speed,offset,mirror});
             return;
         }
         const children=data.children,count=children.length;
@@ -240,7 +246,7 @@ function polyAnimation(M,S){
         }
         for(let i=0;i<count;i++){
             const child=children[i];
-            if(weights[i])motion(c,child.motion,out,weight*weights[i],speed*child.speed,offset+child.offset);
+            if(weights[i])motion(c,child.motion,out,weight*weights[i],speed*child.speed,offset+child.offset,mirror^(child.mirror?2:0));
         }
     }
     function sample(c,item){
@@ -301,13 +307,18 @@ function polyAnimation(M,S){
         if(item.seek){dt=0;item.seek=false}
         item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(dt*data.speed/data.length));
         const t=item.t+data.phase;
-        let sum=0,main=null;
+        let sum=0,main=null,delta=null;
         for(const k of data.clips){
             if(!main||main.weight<k.weight)main=k;
             const u=t*(k.speed<0?-1:1)+k.offset;
             const normalized=data.wrap===4?1-Math.abs(1-(u-2*Math.floor(u/2))):data.loop?u-Math.floor(u):clamp(u);
-            const frame=poseAt(k.clip,normalized,l.excluded);
+            const flags=(state.poseFlags||0)^k.mirror^(state.mirrorParam&&get(c,state.mirrorParam)?2:0);
+            const frame=poseAt(k.clip,normalized,l.excluded,flags);
             sum+=k.weight;
+            if(c.human){
+                const start=(from+data.phase)*(k.speed<0?-1:1)+k.offset;
+                delta=humans.blend(delta,humans.step(k.clip,flags,start,u,data.loop),k.weight/sum);
+            }
             for(const p of l.props){
                 let a=pose[p.id],b=frame[p.id];
                 if(b===undefined&&state.write)b=p.rest;
@@ -322,7 +333,7 @@ function polyAnimation(M,S){
             events(c,main.clip,from+offset,t+main.offset,data.loop,item.first,exit);
         }
         item.first=false;
-        return {pose,from,to:item.t,data};
+        return {pose,from,to:item.t,data,delta};
     }
     function condition(c,op){
         const [name,mode,threshold]=op,value=get(c,name);
@@ -387,6 +398,7 @@ function polyAnimation(M,S){
             fraction=clamp(blend.progress);
             if(fraction>=1&&l.blend===blend){l.retired=a.data.clips.length;l.current=blend.target;l.blend=null}
         }
+        if(c.human)humans.layer(c,l,a,b,fraction);
         for(const p of l.props){
             const prior=()=>out?(out[p.id]??p.rest):rest(p.n,p.key);
             let value=a.pose[p.id];
@@ -414,6 +426,7 @@ function polyAnimation(M,S){
     function update(c,dt,out){
         if(!c.playing||!c.$enabled)return;
         for(const l of c.layers)layerStep(c,l,dt*c.speed,out);
+        if(c.human&&!out&&c.layers.length)humans.commit(c,dt);
     }
     function tick(fixed){
         for(const n of S.animated){
@@ -511,6 +524,7 @@ function polyAnimation(M,S){
         }
         if(type==='RuntimeAnimatorController')return c.clips.slice();
         if(type==='AnimationClip'||type==='Motion'){
+            if(name==='get_humanMotion'||name==='get_isHumanMotion')return +!!c.humanMotion;
             if(name==='get_isLooping'||name==='get_empty'||name==='get_legacy')return +!!c[name.slice(4)];
             return c[name.slice(4)]??0;
         }
@@ -582,8 +596,9 @@ function polyAnimation(M,S){
                 if(a!==0)for(const p of Object.values(c.props))assign(p,p.rest);
                 prepare(c,c.remap);return;
             case 'Update':update(c,a);return;
-            default:throw Error(type+'.'+name);
+            default:if(type==='Animator'&&humans)return humans.call(c,name,args);
+                throw Error(type+'.'+name);
         }
     }
-    return {attach,prepare,update,tick,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach};
+    return {attach,prepare,update,tick,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach,humans};
 }

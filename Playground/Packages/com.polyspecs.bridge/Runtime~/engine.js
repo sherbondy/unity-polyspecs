@@ -886,7 +886,13 @@ function polyScene(doc,program,adapter={},native=null) {
                     return Object.assign({},p,{color:ar(p.color)});
                 });
             }
-            if(n.animator)raw.animator={...n.animator.config,enabled:n.animator.$enabled,speed:n.animator.speed};
+            if(n.animator){
+                raw.animator={...n.animator.config,enabled:n.animator.$enabled,speed:n.animator.speed};
+                if(n.animator.human){
+                    raw.animator.humanRig=n.animator.human.index;
+                    raw.animator.rootMotion=n.animator.rootMotion;
+                }
+            }
             else if(raw.animator)delete raw.animator;
             if(n.ui)S.ui.snapshot(n,raw);
             if(n.casters)raw.casters=S.ui.raycasters.snapshot(n);

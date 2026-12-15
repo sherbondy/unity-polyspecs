@@ -187,6 +187,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.StrideChecks.LaunchWithHands",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.StrideChecks.RetargetMotion",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.TableChecks.NativeCollectionsWritersSnapshotsAndQueueWrap",
       "result": "Passed"
     },

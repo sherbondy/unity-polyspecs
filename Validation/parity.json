@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -171,7 +171,13 @@
       {
         "id": "humanoid",
         "name": "Retarget one Humanoid clip to two rigs and compare root motion and planted feet.",
-        "reports": []
+        "reports": [
+          "stride",
+          "play-mode",
+          "simulator/stride-sync",
+          "simulator/stride-motion",
+          "simulator/kit-stride"
+        ]
       }
     ],
     "Hands and XRI": [
@@ -1036,7 +1042,47 @@
       ],
       "names": 2878,
       "sites": 55523,
-      "bindings": "593e5c87da75b3bcc846c4397cbad8baf03c1cd9d587af3617dffac1e1100ec2"
+      "bindings": "593e5c87da75b3bcc846c4397cbad8baf03c1cd9d587af3617dffac1e1100ec2",
+      "source": "85973c99926bc29a410717dc4d6955c778ced42e"
+    },
+    "0.30.0": {
+      "score": 77.5,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "physics",
+        "navigation",
+        "terrain",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "humanoid",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "farm",
+        "spatial",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 2880,
+      "sites": 55531,
+      "bindings": "63e1270382381801e61d11cc69369375af88faf1624b1f2f64017ee5feb41d0c"
     }
   },
   "priorities": {
@@ -1182,6 +1228,11 @@
     },
     "0.29.0": {
       "humanoid": "Humanoid motion",
+      "platformer": "3D Game Kit",
+      "sustained": "On-device frame times"
+    },
+    "0.30.0": {
+      "post": "Post-processing",
       "platformer": "3D Game Kit",
       "sustained": "On-device frame times"
     }

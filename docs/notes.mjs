@@ -774,3 +774,43 @@ describe('BreakwaterKey',{
     IsSelectableBy:'Applies the normal XRI filter and then checks whether this action is available during a crossing.',
     ProcessInteractable:'Updates pressure, hover, cap travel and the ring during the Dynamic phase.'
 });
+
+describe('StrideSync',{
+    StartX:'Local X position of the starting line, in Unity units.',
+    FinishX:'Local X position where the root crosses the finish.',
+    Pace:'Distance covered in one second at unit Avatar and transform scale.',
+    Window:'Largest winning arrival gap in seconds.',
+    Press:'Launch Mint with 0, Amber with 1 or reset with 2. An active walker ignores a second press.',
+    ResetRace:'Seek both Animators to the first frame, restore their start positions and clear the clock.',
+    mint:'Shorter walker. StrideDriver applies its root step in OnAnimatorMove.',
+    amber:'Longer walker. The Animator applies its own root motion.',
+    mintMoving:'True after Mint launches. It stays set through the finish until reset.',
+    amberMoving:'True after Amber launches. It stays set through the finish until reset.',
+    mintTime:'Elapsed seconds at Mint’s crossing, or −1 while waiting.',
+    amberTime:'Elapsed seconds at Amber’s crossing, or −1 while waiting.',
+    clock:'TextMesh for the start cue and final gap in milliseconds.',
+    instructions:'Prompt for the next release or a correction after the finish.',
+    complete:'True after both walkers have crossed the line.',
+    elapsed:'Seconds since the first launch. The clock stops when both walkers finish.',
+    finish:'Trophy shown for a win.',
+    gap:'Absolute difference between the two interpolated arrival times in seconds. Read after complete.',
+    indicator:'Needle that advances as Mint builds a lead.',
+    keys:'Mint, Amber and Reset in lane order.',
+    lead:'Head start in seconds calculated from the two Avatar scales, scene scales and course length.',
+    window:'Active while releasing Amber should bring both walkers home together.',
+    won:'True if the two crossing times are within Window.'
+});
+describe('StrideDriver',{
+    distance:'Sum of root step lengths since this driver started, including prior races.',
+    frames:'Number of OnAnimatorMove callbacks since the driver started.',
+    motor:'Animator whose world displacement and rotation step the driver applies.'
+});
+describe('StrideKey',{
+    ProcessInteractable:'Update the release cue, cap offset and pressure animation in the Dynamic phase.',
+    cap:'The moving key surface.',
+    depth:'Normalized press feedback from 0 at rest to 1 while selected.',
+    lane:'0 for Mint, 1 for Amber and 2 for Reset.',
+    lift:'Normalized hover or launch cue. A cue can raise a key before a hand arrives.',
+    race:'Recipient for a completed release. Tracking loss cancels the action.',
+    ring:'Highlight that pulses when a release is due.'
+});

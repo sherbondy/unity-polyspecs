@@ -141,6 +141,11 @@ assert(get('/navigation/index.html').includes('data-brook'));
 assert(get('/navigation/index.html').includes('/assets/brook.js'));
 assert(get('/navigation/index.html').includes('id="play-glowbrook"'));
 assert.equal(json('/reports/navigation-motion.json').frames,3590);
+assert(get('/humanoid/index.html').includes('data-stride'));
+assert(get('/humanoid/index.html').includes('/assets/stride.js'));
+assert(get('/humanoid/index.html').includes('id="race-the-walkers"'));
+assert.deepEqual(json('/reports/stride.json').rigs.map(r=>r.frames),[121,121]);
+assert(get('/samples/stride-sync/index.html').includes('stride-lens.jpg'));
 assert(get('/playables/index.html').includes('data-rail'));
 assert(get('/playables/index.html').includes('/assets/rail.js'));
 assert(get('/playables/index.html').includes('id="drive-pocket-rail"'));
@@ -314,6 +319,11 @@ for(let i=0;i<288;i++){
     assert(sheets.unity[i].every((x,j)=>Math.abs(x-sheets.simulator[i][j])<.000001));
 }
 assert(get('/effects/index.html').includes('data-billboards'));
+for(const [name,count] of [['gem-scenes',23],['gem-swipe',23],['harvest-scenes',30],['harvest-walk',30]]){
+    const {diagnostics}=json('/reports/'+name+'.json');
+    assert(!diagnostics.includes('PS154'),name+' needs a fresh effect bake');
+    assert.equal(diagnostics.filter(id=>id==='PS155').length,count,name+' baked effects');
+}
 const effects=json('/reports/gem-effects.json');
 assert.equal(effects.scriptSha256,json('/reports/gem-swipe.json').scriptSha256);
 assert.equal(effects.packageSha256,json('/reports/gem-swipe.json').packageSha256);
@@ -355,6 +365,8 @@ for(const [name,marker] of [
     ['kit-brook','four crossings, three fireflies, home and reset PASS'],
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
     ['channel','two brush strokes, raycasts and restored asset PASS'],
+    ['stride-motion','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
+    ['kit-stride','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
     ['kit-breakwater','focus, hint, cancelled pinch, two hands, poke, reset and three crossings PASS'],
     ['highland','elevations, layers, holes, raycasts, resize and neighbors PASS'],
     ['granite','16 mesh recooks, convex clone and native landing PASS'],
@@ -708,7 +720,7 @@ for(const scene of starter.scenes){
 }
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);

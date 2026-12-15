@@ -165,7 +165,7 @@ Use generic bone tracks for characters. Give every skin valid bind poses, a root
 
 ![Skinned character in the Lens Studio preview](../docs/public/images/trail-hop.jpg)
 
-Review transitions at slow speed. Humanoid retargeting, Animator IK, custom state behaviors and root-motion extraction have important gaps. Bake motion into regular transform animation or drive it explicitly. Use clip events with simple arguments. See Lantern Trail for a working skinned character.
+For a [Humanoid character](Humanoid.md), assign a valid Avatar and keep the skeleton accessible. See Stride Sync for built-in root motion and `OnAnimatorMove`. Generic rigs use explicit transform tracks. Review transitions at slow speed, use clip events with simple arguments and handle custom state behaviours or runtime IK separately. Lantern Trail shows skinned animation.
 
 ### Blend shapes and constraints
 

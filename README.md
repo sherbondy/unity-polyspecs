@@ -33,6 +33,8 @@ The builder targets **23 MB** and rejects packages over **25,000,000 bytes**. [A
 
 ## Bring your own project
 
+For a character game, [try Stride Sync](https://polyspecs.dev/humanoid/#race-the-walkers). It uses a single walk cycle on two Humanoid Avatars and shows how to handle root motion in C#.
+
 [Install the Unity packages](https://polyspecs.dev/install/) in this order. The samples are optional.
 
 | Package | What it adds |

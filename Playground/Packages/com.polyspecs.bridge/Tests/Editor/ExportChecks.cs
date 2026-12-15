@@ -93,6 +93,28 @@ namespace PolySpecs.Checks.Editor
             Assert.AreEqual(60,w.Length);
         }
 
+        [Test]
+        public void EmptyCollisionGeometryClearsPreviousShapeData()
+        {
+            var root=new GameObject("Empty composite",typeof(Rigidbody2D),typeof(CompositeCollider2D));
+            try{
+                var composite=root.GetComponent<CompositeCollider2D>();
+                var group=new PhysicsShapeGroup2D();
+                group.AddCircle(Vector2.zero,.3f);
+                Assert.AreEqual(0,composite.shapeCount);
+                Assert.AreEqual(0,SceneCompiler.ReadColliderShapes(composite,group));
+                Assert.AreEqual(0,group.vertexCount);
+                var box=root.AddComponent<BoxCollider2D>();
+                Physics2D.SyncTransforms();
+                Assert.AreEqual(1,SceneCompiler.ReadColliderShapes(box,group));
+                Assert.AreEqual(4,group.vertexCount);
+                box.enabled=false;
+                Physics2D.SyncTransforms();
+                Assert.AreEqual(0,SceneCompiler.ReadColliderShapes(box,group));
+                Assert.AreEqual(0,group.shapeCount);
+            }finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [TestCase(100000000L,25000000L)]
         [TestCase(0L,1L)]
         [TestCase(23000000L,23000000L)]

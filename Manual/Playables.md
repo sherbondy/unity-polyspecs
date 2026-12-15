@@ -174,6 +174,6 @@ For a clip with an `ExposedReference<T>`, set the corresponding name with `SetRe
 
 ### Limits to plan for
 
-- **Animation** supports selected Generic channels and transform masks. Inspect [the animation bindings](https://polyspecs.dev/bindings/unityengine-animations/) before using a new mixer. Dense or weighted curves can be resampled. A transform mask cannot retarget a Humanoid. IK flags can be stored but do not run Humanoid IK.
+- **Animation** supports selected Generic channels, transform masks and [Humanoid clips fitted to exported Avatars](Humanoid.md). Inspect [the animation bindings](https://polyspecs.dev/bindings/unityengine-animations/) before using a new mixer. Dense or weighted curves can be resampled. Check that the destination Avatar and clip are present at export. Foot placement uses sampled variants. Live IK targets require separate handling.
 - **Timeline** exports selected animation, activation, group and signal tracks and compiled custom tracks. Built-in Control and Audio tracks, custom notification types and animated parameter curves need other implementations. Each supported track accepts at most 2,048 clips. Unknown built-in assets can retain only duration. Check **PS175** before relying on an effect.
 - **Coverage** is specific to the projects and sequences tested. These comparisons cover Unity, the portable runtime and desktop Lens Studio. They do not measure glasses performance, physical reach or every overload. Test a signed Lens on hardware before distribution. See [supported features](Compatibility.md).

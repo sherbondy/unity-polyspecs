@@ -50,6 +50,12 @@ For individual trials, use `npm run release:trial -- <command> [args...]`. Put e
 npm run release:trial -- sh -c 'python3 -B tools/pack.py --output "$POLYSPECS_SCRATCH/kit"'
 ```
 
+For a clean import test, run `npm run build:docs`, then `npm run release:kit -- <command> [args...]`. It verifies both current downloads, checks all three package versions and extracts one private copy of each. The command receives the project in `POLYSPECS_ARCADE` and the three installer tarballs in `POLYSPECS_SDK`. Keep any Unity processes synchronous and close them before the command exits. Use these paths only with disposable projects. The entire trial directory, including any Unity Library inside it, is removed on exit, including after a failed check.
+
+```sh
+npm run release:kit -- sh -ec 'test -f "$POLYSPECS_ARCADE/ProjectSettings/ProjectVersion.txt" && cd "$POLYSPECS_SDK" && shasum -a 256 -c SHA256SUMS'
+```
+
 Run `npm run release:check` between candidates. It checks historical scores, runs the tests, builds the packages and validates the manual. It uses a disposable temporary directory and removes superseded test exports on entry and exit, including on a failed check. The manual builds beside `docs/dist` and replaces it only after generation succeeds.
 
 - **Keep a run.** The cleaner preserves the runs targeted by `Builds/latest-*.txt`, including a pointer to a nested scene. To protect another preview, create a `.keep` file inside the export or pass `npm run release:check -- --keep <project-path>`. Close other previews first.

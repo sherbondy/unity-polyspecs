@@ -13,10 +13,12 @@ using PolySpecs.Editor;
 using PolySpecs.Checks;
 using Object=UnityEngine.Object;
 var previous=SceneManager.GetActiveScene();
-if(Application.isPlaying||previous.isDirty||string.IsNullOrEmpty(previous.path))
+if(SceneManager.sceneCount!=1||Application.isPlaying||previous.isDirty||string.IsNullOrEmpty(previous.path))
     throw new InvalidOperationException("Use a clean saved scene in the test project.");
-var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
-SceneManager.SetActiveScene(scene);
+// Timeline's track operations register undo even on in-memory assets.
+// Keep the saved lab scene out of the editor while authoring the trial.
+var restore=previous.path;
+var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
 var dir=Path.GetFullPath("Builds/Layers-"+Guid.NewGuid().ToString("N"));
 var clips=new[]{new AnimationClip{name="Base"},new AnimationClip{name="Overlay"}};
 var asset=ScriptableObject.CreateInstance<TimelineAsset>();asset.name="Layered";
@@ -92,6 +94,5 @@ try{
     Object.DestroyImmediate(ping);
     Object.DestroyImmediate(mask);
     foreach(var clip in clips)Object.DestroyImmediate(clip);
-    SceneManager.SetActiveScene(previous);
-    EditorSceneManager.CloseScene(scene,true);
+    EditorSceneManager.OpenScene(restore,OpenSceneMode.Single);
 }

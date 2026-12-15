@@ -20,11 +20,11 @@ Resize a feed and look at the outermost pixel. Then put a colored cube partway t
 
 ### Capture effects
 
-With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Rebuild after changing these dependencies.
+With the project in Edit Mode, click **Bake Visual Effect Graphs**. Wait for the completion message. For a project with several scenes, include those scenes before starting the bake. The baker uses an isolated preview, captures frames and caches results by graph and selected exposed inputs. Run the bake again after a clean import or removing the Unity Library folder. Rebuild after changing these dependencies.
 
 The baker looks ahead for delayed emissions, discards empty lead-in frames from the texture atlas and records the wait separately. Effects that sample the sorting layer can include a second texture for distortion. Check the color, timing and background as you move the camera. Repeat the bake after editing an effect or its source textures.
 
-PS154 means the exported effect lacks usable frames. Check that it emits visible particles in the preview. PS155 marks planar playback. View-dependent effects, graph feedback and output events can differ. Keep essential game state independent of emitted particles. PS156 flags output event handlers that still need Unity or an adapter.
+PS154 means the exported effect lacks usable frames. Bake before packaging and check that the effect emits visible particles in the preview. PS155 marks planar playback. View-dependent effects, graph feedback and output events can differ. Keep essential game state independent of emitted particles. PS156 flags output event handlers that still need Unity or an adapter.
 
 ### Build from a script
 
@@ -191,7 +191,7 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
 - The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. Measure frame rate separately on the device.
 
-The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 30 planar effects with no missing bakes. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
+The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 321 translated methods, five translated shader programs and 31 baked effect entries with 30 distinct PS155 notices. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
 
 ## Record the evidence
 

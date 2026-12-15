@@ -136,9 +136,14 @@
   },
   "0.28.0": {
     "title": "Audio sources, transform jobs and HTTPS reads",
-    "source": "28729d73f2702400c44e71892b324160c6665501"
+    "source": "28729d73f2702400c44e71892b324160c6665501",
+    "archive": "85973c99926bc29a410717dc4d6955c778ced42e"
   },
   "0.29.0": {
-    "title": "Local Addressables, text assets and hand-aware touch input"
+    "title": "Local Addressables, text assets and hand-aware touch input",
+    "source": "85973c99926bc29a410717dc4d6955c778ced42e"
+  },
+  "0.30.0": {
+    "title": "Humanoid animation, root motion and Stride Sync"
   }
 }

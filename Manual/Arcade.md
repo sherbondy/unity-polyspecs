@@ -1,6 +1,6 @@
 # PolySpecs Arcade
 
-Open 18 editable scenes in one Unity project. All three PolySpecs packages are included. Unity downloads its dependencies the first time you open the project.
+Open 19 editable scenes in one Unity project. All three PolySpecs packages are included. Unity downloads its dependencies the first time you open the project.
 
 ## Open the project
 
@@ -20,9 +20,10 @@ Open another folder under **Assets / PolySpecs Arcade**. To generate a fresh cop
 | --- | --- |
 | [Hand Lab](https://polyspecs.dev/samples/hand-lab/) | Poke a button and inspect individual finger joints. |
 | [Updraft](https://polyspecs.dev/controls/#fly-updraft) | Turn a dial and move a slider with separate hands. |
+| [Stride Sync](https://polyspecs.dev/humanoid/) | Launch both walkers with a pinch or poke. Match the finish times within 200 ms. |
 | [Breakwater](https://polyspecs.dev/terrain/#play-breakwater) | Shape terrain and keep focus on a control after release. |
 | [Ferry Desk](https://polyspecs.dev/forms/) | Enter a name, scroll a list and issue a ticket with UI Toolkit. |
 | [Glasswing](https://polyspecs.dev/touch/) | Drag two lights with simultaneous touch input. |
 | [Field Notes](https://polyspecs.dev/cameras/#play-field-notes) | Render a live viewfinder and capture a still image. |
 
-[Browse all 18 samples](https://polyspecs.dev/samples/) or [check supported features](https://polyspecs.dev/support/). The [MIT license](https://polyspecs.dev/license/) covers PolySpecs and its original samples.
+[Browse all 19 samples](https://polyspecs.dev/samples/) or [check supported features](https://polyspecs.dev/support/). The [MIT license](https://polyspecs.dev/license/) covers PolySpecs and its original samples.

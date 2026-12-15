@@ -11,6 +11,8 @@ const read=name=>readFileSync(join(base,'Builds',name),'utf8').trim();
 const folder=read('latest-full.txt');
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
 assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
+assert(!report.issues.some(i=>i.code==='PS154'),'Bake visual effects after import');
+assert.equal(report.issues.filter(i=>i.code==='PS155').length,23,'Complete set of baked planar effects');
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
 const metrics=read('expected-hud.txt').split(/\r?\n/).map(row=>row.split(' ').map(Number));
 const M=polyMath();

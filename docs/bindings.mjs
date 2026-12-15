@@ -424,7 +424,7 @@ export function bindingPages(page,index){
             name==='Unity.AI.Navigation'?
             'The package supplies these scene components. See <a href="/bindings/unityengine-ai/">UnityEngine.AI</a> for agent, path and runtime build calls. <a href="/navigation/">Set up a walkable surface</a>.':
             ['UnityEngine.Animations','UnityEngine.Playables','UnityEngine.Timeline'].includes(name)?
-            'Try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
+            'Compare two <a href="/humanoid/">Humanoid Avatars</a> or try <a href="/playables/#drive-pocket-rail">Pocket Rail</a> and review the <a href="/playables/">Playables and Timeline guide</a>. See <a href="/samples/pocket-rail/">how the switches work</a>.':
             name==='UnityEngine'?
             'Find a type below. Browse <a href="#type-color">named colors</a>, <a href="#type-transform">transforms</a>, <a href="#type-animator">animation controllers</a>, <a href="#type-terraindata">heightmaps</a> or <a href="#type-camera">cameras</a>.':
             name.startsWith('UnityEngine.XR.Interaction.Toolkit')?

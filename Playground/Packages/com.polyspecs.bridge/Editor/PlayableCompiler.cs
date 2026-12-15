@@ -15,9 +15,11 @@ namespace PolySpecs.Editor
         internal void RequireDirector(bool motion=false)
         {
             UsesPlayables=UsesDirectors=true;
+            if(motion)UsesPlayableFootIK=true;
             if(motion)UsesClipPlayables=UsesAnimator=true;
         }
         internal bool UsesClipPlayables { get; private set; }
+        internal bool UsesPlayableFootIK { get; private set; }
         internal Action CapturePlayableClips;
         internal bool UsesOverrides { get; private set; }
         internal void RequireControllers()
@@ -63,8 +65,9 @@ namespace PolySpecs.Editor
             if(type=="Playables.PlayableDirector"||type=="Playables.PlayableAsset"||type=="Playables.PlayableBinding"||
                type.StartsWith("Timeline.",StringComparison.Ordinal)||type=="IExposedPropertyTable"||type=="ExposedReference`1")
                 RequireDirector();
-            if(type=="Animations.AnimationClipPlayable"&&(name=="SetApplyFootIK"||name=="SetApplyPlayableIK"))
-                report.Warn("PS175",method.ToString(),"The clip stores IK flags. Standalone animation does not run Humanoid IK.");
+            if(type=="Animations.AnimationClipPlayable")UsesPlayableFootIK=true;
+            if(type=="Animations.AnimationClipPlayable"&&name=="SetApplyPlayableIK")
+                report.Warn("PS175",method.ToString(),"Foot IK is sampled during export. Standalone animation does not evaluate custom playable IK goals.");
             if(type=="AnimationClip"&&name=="SampleAnimation"&&method.IsStatic)
                 throw new NotSupportedException("Call SampleAnimation on an AnimationClip instance.");
             if(type=="Playables.PlayableDirector"&&name=="Play"&&method.GetParameters().FirstOrDefault()?.ParameterType.Name=="FrameRate")

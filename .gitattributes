@@ -2,6 +2,7 @@
 # Preserve generated asset bytes, including inputs to starter fingerprints.
 Playground/**/*.anim whitespace=-blank-at-eol
 Playground/**/*.asset whitespace=-blank-at-eol
+Playground/**/*.controller whitespace=-blank-at-eol
 Playground/**/*.mat whitespace=-blank-at-eol
 Playground/**/*.meta whitespace=-blank-at-eol
 Playground/**/*.unity whitespace=-blank-at-eol

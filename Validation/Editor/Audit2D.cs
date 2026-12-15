@@ -13,7 +13,7 @@ using PolySpecs.Editor;
 using BuildOptions=PolySpecs.Editor.BuildOptions;
 using Newtonsoft.Json;
 
-if(Application.isPlaying||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty||
+if(Application.isPlaying||VfxBaker.Busy||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty||
    EditorApplication.isCompiling||EditorUtility.scriptCompilationFailed)
     throw new InvalidOperationException("Open a disposable project in Edit Mode with one clean scene.");
 var original=SceneManager.GetActiveScene().path;

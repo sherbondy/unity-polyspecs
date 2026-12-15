@@ -56,8 +56,7 @@ namespace PolySpecs.Editor
                     tile.sprite=pair.Key;
                     cells.SetTile(Vector3Int.zero,tile);
                     collider.ProcessTilemapChanges();
-                    group.Clear();
-                    int count=collider.GetShapes(group);
+                    int count=ReadColliderShapes(collider,group);
                     if(group.vertexCount>262144)throw new NotSupportedException("Tile sprite exceeds the collider vertex limit.");
                     var pieces=new JArray();
                     for(int i=0;i<count;i++)

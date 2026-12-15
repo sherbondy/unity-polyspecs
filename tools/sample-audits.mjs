@@ -15,6 +15,7 @@ assert.equal(rigs.results.length,6);
 function add(sample,scene,item,missing){
     const stats={sample,scene,missing,objects:item.objects,methods:item.methods,errors:item.errors,warnings:item.warnings};
     for(const n of [missing,item.objects,item.methods,item.errors,item.warnings])assert(Number.isSafeInteger(n)&&n>=0);
+    assert(!item.diagnostics.PS154,'Missing VFX frames for '+scene+'. Run BakeSamples2D before the audit.');
     stats.diagnostics=Object.fromEntries(Object.entries(item.diagnostics).sort().map(([k,v])=>{
         assert(/^PS\d{3}$/.test(k)&&Number.isInteger(v)&&v>0);return [k,v];
     }));
