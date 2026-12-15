@@ -416,6 +416,8 @@ async function render(browser,width,height){
     }));
     await snap('viewfinder',journal);
     await bird(2).focus();
+    await bird(2).hover();
+    await page.mouse.move(2,2);
     assert.equal(await journal.locator('[data-hint]').innerText(),'Focus on Owl');
     await bird(2).press('Enter');
     await journal.getByText('Owl in focus',{exact:true}).waitFor();
@@ -451,7 +453,17 @@ async function render(browser,width,height){
         return filled>el.width*el.height*.48;
     }));
     await snap('brook',brook);
-    await lily(3).focus();
+    // A layout change can send a pointerleave while keyboard focus stays
+    // on the lily. Moving the mouse away must keep that route visible.
+    await lily(2).focus();
+    await lily(2).press('Tab');
+    await lily(3).hover();
+    await page.mouse.move(2,2);
+    assert(await lily(3).evaluate(el=>el===document.activeElement));
+    assert.equal(await brook.locator('[data-path]').innerText(),'Partial');
+    await lily(1).hover();
+    assert.equal(await brook.locator('[data-path]').innerText(),'Complete');
+    await page.mouse.move(2,2);
     assert.equal(await brook.locator('[data-path]').innerText(),'Partial');
     await lily(3).press('Enter');
     assert.match(await brook.locator('[data-hint]').innerText(),/middle island first/);

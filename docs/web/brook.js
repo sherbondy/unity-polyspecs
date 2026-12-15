@@ -1,4 +1,5 @@
 import {onScreen} from './on-screen.js';
+import {previewControls} from './preview-focus.js';
 // Run the sample's reviewed methods and baked tiles locally. Only the input
 // adapters, HTML buttons and canvas presentation are specific to this page.
 import {raster} from './flat.js';
@@ -72,6 +73,7 @@ function view(canvas,s,g){
 const host=document.querySelector('[data-brook]');
 if(host)mount(host);
 function mount(root){
+    const controlPreview=previewControls();
     const get=name=>root.querySelector('[data-'+name+']');
     const lilies=Array.from(root.querySelectorAll('[data-lily]'));
     const swap=get('swap'),reset=get('reset'),replay=get('run'),hold=get('hold'),step=get('next'),floor=get('floor');
@@ -164,8 +166,7 @@ function mount(root){
         const enter=()=>{
             if(!auto&&!key.disabled&&!g.travelling&&selected!==key){selected=key;send(key);update()}
         };
-        key.onpointerenter=enter;key.onfocus=enter;
-        key.onpointerleave=()=>leave(key);key.onblur=()=>leave(key);
+        controlPreview(key,enter,()=>leave(key));
         key.onclick=()=>{
             if(auto||key.disabled)return;
             selected=key;

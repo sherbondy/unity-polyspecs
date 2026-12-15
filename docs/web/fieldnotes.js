@@ -1,4 +1,5 @@
 import {onScreen} from './on-screen.js';
+import {previewControls} from './preview-focus.js';
 // The sample methods, transform hierarchy, camera and album run locally.
 // Canvas supplies the unlit color surface. No hardware camera is opened.
 import {polyScene,polyMath,polyDecode,polyScreenMapping,doc,program,rehearsal} from 'polyspecs:fieldnotes';
@@ -55,6 +56,7 @@ function camera(canvas,s,g){
 }
 
 function mount(root){
+    const controlPreview=previewControls();
     const get=k=>root.querySelector('[data-'+k+']');
     const all=k=>Array.from(root.querySelectorAll('[data-'+k+']'));
     const birds=all('bird'),prints=all('print'),shutter=get('shutter'),wide=get('wide'),reset=get('reset');
@@ -142,10 +144,7 @@ function mount(root){
             if(playing||paused)return;
             hand.send({slot:2,cancel:true});tick();refresh();resume();
         }
-        el.addEventListener('pointerenter',aim);
-        el.addEventListener('focus',aim);
-        el.addEventListener('pointerleave',leave);
-        el.addEventListener('blur',leave);
+        controlPreview(el,aim,leave);
         el.addEventListener('click',()=>{
             if(playing||el.disabled||el.hidden)return;
             paused=false;
