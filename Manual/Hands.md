@@ -39,7 +39,7 @@ public static class GloveSetup
 
 Unity drives the generated hand during the Dynamic update. Each wrist is the root of five finger chains. The renderer follows tracking loss. A partial hand can hold a missing joint's previous transform. Check individual pose validity before using the fingertip as an input.
 
-SPECS attachment rotations use different axes from a Unity hand rig. The bridge derives the wrist from the knuckle span and the direction toward the middle finger. It points each joint’s local +Z down the finger and carries the dorsal axis through the bend. Thumb roll changes as the thumb reaches across the palm. This is an estimate. Compare the [mesh check](https://polyspecs.dev/reports/hand-skin.json) against your own rig before using custom bone axes.
+SPECS attachment rotations use different axes from a Unity hand rig. The bridge derives the wrist from the knuckle span and the direction toward the middle finger. It points each joint’s local +Z down the finger and carries the dorsal axis through the bend. Thumb roll changes as the thumb reaches across the palm. This is an estimate. Compare the [mesh check](../Validation/hand-skin.json) against your own rig before using custom bone axes.
 
 ## Where the ray starts
 

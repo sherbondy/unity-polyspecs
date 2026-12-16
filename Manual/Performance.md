@@ -47,7 +47,7 @@ Put a marker around the search that chooses a move. Measure the first hint after
 
 Use ordinary C# with `Vector2Int`, `Vector3Int`, `RectInt` and typed lists. PolySpecs emits direct operations for common integer coordinate calculations in compiled loops. Existing scripts use these automatically.
 
-The [grid trial](https://polyspecs.dev/reports/coordinate.json) compares 60 values with Unity and checks 3,974 conditions, including negative extents, integer overflow and copies edited through `ref`. For a board game, also verify the selected cell, the move count and the resulting score on your own levels.
+The [grid trial](../Validation/simulator/coordinate.json) compares 60 values with Unity and checks 3,974 conditions, including negative extents, integer overflow and copies edited through `ref`. For a board game, also verify the selected cell, the move count and the resulting score on your own levels.
 
 ## Change detail with distance
 
@@ -61,7 +61,7 @@ Open **Updraft / Balloon / Envelope**. The [LODGroup](https://polyspecs.dev/bind
 - Changing levels changes visibility. Scripts, animation and physics continue running, and the build still includes all referenced meshes. Measure the signed package again if you add levels.
 - [PS185](https://polyspecs.dev/diagnostics/#PS185) identifies a missing or shared renderer. [PS186](https://polyspecs.dev/diagnostics/#PS186) flags shader cross-fades and automatic billboard rotation. Transitions switch directly in the Lens.
 
-The [detail comparison](https://polyspecs.dev/reports/detail.json) checks 12 pixels against Unity across distance, field of view, orthographic size, forced levels and quality changes. Its offscreen surface also changes from 1,024 pixels to 640 and back.
+The [detail comparison](../Validation/simulator/detail.json) checks 12 pixels against Unity across distance, field of view, orthographic size, forced levels and quality changes. Its offscreen surface also changes from 1,024 pixels to 640 and back.
 
 ## Pick a quality tier
 
@@ -79,10 +79,10 @@ The [drawing bindings](https://polyspecs.dev/bindings/unityengine/#type-gizmos) 
 
 ## Understand the host
 
-The [host trial](https://polyspecs.dev/reports/profile.json) compares 61 Unity settings, then checks timing, logging, focus, callback ordering and quit vetoes. The standalone host gives scripts a compatibility profile.
+The [host trial](../Validation/simulator/profile.json) compares 61 Unity settings, then checks timing, logging, focus, callback ordering and quit vetoes. The standalone host gives scripts a compatibility profile.
 
 - [Application.platform](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Application-platform.html) reports `EmbeddedLinuxArm64` as a compatibility value. A Lens has no Unity SPECS player target. Use [SystemInfo](https://polyspecs.dev/bindings/unityengine/#type-systeminfo) to branch on exposed capabilities. Hardware-specific counters and identifiers can be unavailable.
 - `Application.temporaryCachePath` maps to a session-local cache. [Persistent storage](Interop.md) is separate. A build cannot address arbitrary paths on the glasses.
 - Log callbacks run inline with recursion protection. A quit request may be vetoed. An accepted request shuts down the bridge simulation and sends a quit message. The OS controls Lens dismissal.
 
-[Eight original sample scripts](https://polyspecs.dev/reports/tiers.json) exercise tier selection, camera culling, sort order, LOD, debug drawing and camera controls. They come from Boat Attack, Gamekit3D, Megacity Metro, 2D Tech Demos, Physics Examples 2D and the TextMesh Pro example bundled with the PICO spatial samples. This last case tests the bundled camera script. The PICO platform services are outside that test.
+[Eight original sample scripts](../Validation/simulator/tiers.json) exercise tier selection, camera culling, sort order, LOD, debug drawing and camera controls. They come from Boat Attack, Gamekit3D, Megacity Metro, 2D Tech Demos, Physics Examples 2D and the TextMesh Pro example bundled with the PICO spatial samples. This last case tests the bundled camera script. The PICO platform services are outside that test.

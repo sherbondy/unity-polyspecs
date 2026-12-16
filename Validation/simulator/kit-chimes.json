@@ -1,0 +1,27 @@
+{
+  "label": "kit-chimes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.consumer",
+  "packageSha256": "babb3fca6dff82e8927ea4b9f2079a85fe0ade644c3b1597d726201998d84243",
+  "scriptSha256": "fef59e36bf25a9f0e50dfe66d472edca79c584ac18ac11d224028d903d5bae01",
+  "packageBytes": 1163258,
+  "signatureVerified": true,
+  "meshCount": 13,
+  "triangles": 4720,
+  "textures": 3,
+  "nativeBytes": 244576,
+  "objects": 74,
+  "scripts": 7,
+  "methods": 29,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Wind Chimes ready | 74 objects | 6 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects",
+    "Wind Chimes 3 cloth contacts, ray, calm and poke reset PASS"
+  ]
+}

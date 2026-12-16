@@ -64,7 +64,7 @@ Change the size and rotation of a [mesh particle](Effects.md) in Play Mode. Clea
 
 On an [XRI vignette](Rig.md#control-a-vignette), hold the aperture constant and change the edge color. Then adjust the opening and end the effect. Unity runs the providers and sends the current appearance. The live player draws the annulus relative to the viewer.
 
-In the [27-step loopback test](https://polyspecs.dev/reports/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
+In the [27-step loopback test](../Validation/live-material.json), Lens Studio Simulator acknowledged the initial state, 16 updates without restarting and three necessary asset snapshots. The checks read material and lighting values, sprites, particle vertices and the motion overlay. Only replies from the native Simulator advanced the test. It runs on one computer and does not measure Wi-Fi or device performance.
 
 ## Enable a virtual touchscreen
 
@@ -74,9 +74,9 @@ The relay delivers normalized positions to a temporary Input System device named
 
 On a game screen, the Lens sends the game-camera ray and its orientation. It omits tracked joints in physical room coordinates from that projected pointer. Use a spatial scene for XR Hands poses.
 
-In [Glasswing’s 28-step loopback run](https://polyspecs.dev/reports/live-wing.json), the native Simulator checked the two returned light positions for each pair, including a pair reached by direct contact. Unity received a canceled drag, matched all five pairs and restarted with no extra snapshot during the round.
+In [Glasswing’s 28-step loopback run](../Validation/live-wing.json), the native Simulator checked the two returned light positions for each pair, including a pair reached by direct contact. Unity received a canceled drag, matched all five pairs and restarted with no extra snapshot during the round.
 
-The [loopback test](https://polyspecs.dev/reports/live-material.json) includes seven input steps. The Editor received four starts, one move, one release and three cancellations, including two lost hand rays. The test uses synthetic input in Lens Studio Simulator. Real-device latency for this path remains unmeasured.
+The [loopback test](../Validation/live-material.json) includes seven input steps. The Editor received four starts, one move, one release and three cancellations, including two lost hand rays. The test uses synthetic input in Lens Studio Simulator. Real-device latency for this path remains unmeasured.
 
 ## Enable XR text input
 

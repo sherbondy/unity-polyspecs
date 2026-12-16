@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.surface",
-  "packageSha256": "5fbae79262166a0bc74a30610f9bda023ebdb18d158249dc98ba7e613a3aa0f0",
-  "scriptSha256": "ac43de128e444381dd3c8477b4b87490f485bdf47ccf503f2e6030fb8a9c03a0",
-  "packageBytes": 626635,
+  "packageSha256": "b0e69b560d95e8f4c44f46ab810ac421ca871a66e983a9a498d40ab5ca70ef59",
+  "scriptSha256": "9ff2a74a356edcfe3ddc541cded4e74bc71c0d6bada740cddfd855fc0da832db",
+  "packageBytes": 628471,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -30,7 +30,7 @@
     "Surface | 116 checks, 418 measurements PASS"
   ],
   "usage": {
-    "id": "9213575cf0673bc29d08de6be58f9e7e1b1a6148a7962e57b7902e3d3169c345",
+    "id": "859699abc11dc7e8e750d5e058e2fb089b2799a8f7b2ae00ff4fe5f8ecf75247",
     "slots": 114,
     "methods": 11,
     "bits": "7+/////////////////fHw==",

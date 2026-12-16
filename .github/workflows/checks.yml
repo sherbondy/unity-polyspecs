@@ -25,12 +25,14 @@ jobs:
       - run: node tools/bundle-physics.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
       - run: node tools/math-bindings.mjs --check
-      - name: Build the pinned Recast module and run the native navigation checks
+      - name: Build the pinned Recast and NvCloth modules and run their native checks
         run: |
           headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
           test -f "$headers/node_api.h"
           python3 Playground/Packages/com.polyspecs.bridge/Native~/build-navigation.py .work/nav-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/nav-sdk/host/nav_driver.node
+          CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-cloth.py .work/cloth-sdk --targets host --jobs 3 --node-include "$headers"
+          test -f .work/cloth-sdk/host/cloth_driver.node
       - run: node tools/rally-motion.mjs
       - run: node tools/compare-hands.mjs
       - run: node tools/bundle-relay.mjs
@@ -47,6 +49,7 @@ jobs:
             npm exec -- playwright-core install --only-shell chromium
           fi
           npm run test:docs
+          npm run test:manual
       - run: cd Builds/Unity && sha256sum -c SHA256SUMS
       - run: cmake -S Playground/Packages/com.polyspecs.bridge/Native~ -B .work/native
       - run: cmake --build .work/native
@@ -76,4 +79,4 @@ jobs:
       - name: Replay the Unity physics captures
         run: |
           node tools/compare-native.mjs
-          node --test tests/native-physics.test.mjs tests/terrain.test.mjs tests/mesh-cooking.test.mjs
+          node --test tests/native-physics.test.mjs tests/terrain.test.mjs tests/mesh-cooking.test.mjs tests/cloth.test.mjs

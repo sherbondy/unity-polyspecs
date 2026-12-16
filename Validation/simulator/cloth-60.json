@@ -1,0 +1,132 @@
+{
+  "label": "cloth-60",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.fabric",
+  "packageSha256": "48176245a647f5830e67da89b0ca4da0977fb384d66ef6d8d36a1165f867902f",
+  "scriptSha256": "e0999e354f0d2267ee6996938da999fb94ab2a458c489ff674b0607ec01580a2",
+  "packageBytes": 703156,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 240,
+  "textures": 0,
+  "nativeBytes": 244576,
+  "objects": 22,
+  "scripts": 6,
+  "methods": 2,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Sheets ready | 22 objects | 1 meshes | 2 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 22 objects",
+    "Cloth 60 Hz, 110 frames, 6 visible meshes, 94380 positions and normals sampled"
+  ],
+  "cloth": {
+    "rate": "60",
+    "referenceSha256": "ffe4cea5dea6e601c1359b63ff826fcaee4adc4aeff59dc7082140e63f9abab2",
+    "readbackSha256": "5edb189997681c92571db850181a94970bf153763de47a0b84475472061b892d",
+    "frames": 110,
+    "positions": 94380,
+    "normals": 94380,
+    "quantizationMm": 0.0264299,
+    "rows": [
+      {
+        "name": "wind",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.0496786,
+        "meanMm": 0.0153331,
+        "peakDegrees": 0.0304517,
+        "meanDegrees": 0.0021539,
+        "maxMotionMm": 459.5381284,
+        "peakFrame": 89,
+        "peakVertex": 133
+      },
+      {
+        "name": "vertical capsule",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.0294706,
+        "meanMm": 0.0147886,
+        "peakDegrees": 0.0087322,
+        "meanDegrees": 0.0009257,
+        "maxMotionMm": 468.7479513,
+        "peakFrame": 42,
+        "peakVertex": 135
+      },
+      {
+        "name": "two rotating capsules",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.0662407,
+        "meanMm": 0.0149569,
+        "peakDegrees": 0.0317677,
+        "meanDegrees": 0.0011718,
+        "maxMotionMm": 436.6359287,
+        "peakFrame": 110,
+        "peakVertex": 138
+      },
+      {
+        "name": "tapered sphere pair",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.026819,
+        "meanMm": 0.0147804,
+        "peakDegrees": 0.0037387,
+        "meanDegrees": 0.000709,
+        "maxMotionMm": 430.6112164,
+        "peakFrame": 40,
+        "peakVertex": 132
+      },
+      {
+        "name": "gravity",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.0214638,
+        "meanMm": 0.012004,
+        "peakDegrees": 0,
+        "meanDegrees": 0,
+        "maxMotionMm": 64.9497793,
+        "peakFrame": 95,
+        "peakVertex": 70
+      },
+      {
+        "name": "limited travel and mass",
+        "positions": 15730,
+        "normals": 15730,
+        "pins": 13,
+        "peakMm": 0.0274873,
+        "meanMm": 0.0148467,
+        "peakDegrees": 0.0081718,
+        "meanDegrees": 0.000767,
+        "maxMotionMm": 267.3036741,
+        "peakFrame": 45,
+        "peakVertex": 123
+      }
+    ]
+  },
+  "sources": {
+    "Validation/Editor/ClothPlayer.cs": "ffc6cd2c60f07322ba5b6752b7d7a456b7b5833674019cac55b50a53f11a30b4",
+    "Validation/Editor/ClothTrials.cs": "51095c9fd0800d2101478ed0e5d1fdc92660a755e804ceeba135f96e4a724fdf",
+    "Validation/Runtime/ClothMotion.cs": "9f1447232a5fb09bb4cd9721ab60813e7656772065302d18fbf1f6270dd732d3",
+    "Validation/Runtime/ClothCapture.cs": "ed775f11e01407f4e7774293f30bc0ce6c16f4e0de385d5bccea9adc68e2308e",
+    "Validation/Interop/ClothTrace.js": "fee7b68c5384ef4abf9f3fd31694f1408176043a498b54e0e4794ca26fca6018",
+    "Playground/Packages/com.polyspecs.bridge/Editor/ClothCompiler.cs": "f616b41f40b8069fbb7668a4211bfb0a54009139c9379fc9c10b57c0f41d12fc",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/cloth.js": "d7fce5c642c5c83d38d1c9914ad53cf01d96056c0e3693d84b607962310cc769",
+    "Playground/Packages/com.polyspecs.bridge/Native~/cloth/solver.cpp": "343169d6b056a94a4bdda786cac66840adb81941b4a129216985c58e1d0255c1",
+    "Playground/Packages/com.polyspecs.bridge/Native~/cloth/binding.cpp": "e290c664492f9029296014c67cf60c7d2e7ce529f881c151b04f522ec141f56f",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecscloth.so": "248bd37ee88ecda3f9366fc466574978c55e53816b4c525aaa2ee1c4b59b9b8f",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecscloth.dylib": "fc163c63bc99c1e7383fddb2f9817cb728a064dcf90f9af85c438d980be42b52",
+    "Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt": "ee422f1fcab109009d0846b8238d929395dbaaccf0d506d5a32b61771de1b7a4"
+  }
+}

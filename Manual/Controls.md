@@ -84,21 +84,21 @@ protected override void OnFocusExited(FocusExitEventArgs args)
 
 These overrides go inside an XRBaseInteractable subclass with a GameObject called `focusBar`. The [sample source](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/BreakwaterKey.cs) commits a move only on an uncancelled select exit. Focus can outlive that selection. Inspect `focusInteractable` on the group or `interactionGroupsFocusing` on the target. An empty selection can clear focus. Use `FocusCancel` to cancel one group or `CancelInteractableFocus` to clear a target.
 
-The [unchanged Unity focus example](https://polyspecs.dev/reports/xri-focus.json) ran through 25 transitions with 28 observations each. The [Simulator run](https://polyspecs.dev/reports/focus.json) matched all 700, including an action on focused objects, single-group takeover and cancellation. See [interactors](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactors/#type-xr-interaction-toolkit-interactors-xrinteractiongroup), [interactables](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactables/#type-xr-interaction-toolkit-interactables-ixrfocusinteractable) and [manager methods](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit/#type-xr-interaction-toolkit-xrinteractionmanager) for the supported calls.
+The [unchanged Unity focus example](../Validation/xri-focus.json) ran through 25 transitions with 28 observations each. The [Simulator run](../Validation/simulator/focus.json) matched all 700, including an action on focused objects, single-group takeover and cancellation. See [interactors](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactors/#type-xr-interaction-toolkit-interactors-xrinteractiongroup), [interactables](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactables/#type-xr-interaction-toolkit-interactables-ixrfocusinteractable) and [manager methods](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit/#type-xr-interaction-toolkit-xrinteractionmanager) for the supported calls.
 
 ## Use a custom socket
 
 For a single drop point, use `XRSocketInteractor` and an attach Transform. For a grid, a custom socket can supply a different attachment per interactable. A lock can inspect a keychain during `CanHover` and `CanSelect`. Keep the grid and the lookup table on the socket. Releasing one object should free just that cell.
 
-The [socket test](https://polyspecs.dev/reports/xri-sockets.json) sets up a two-by-two grid and a separate single socket. Six tiles carry either the matching or the wrong key. It checks simultaneous occupation, movement, lock rejection, vacant cells, and disable and re-enable transitions. Compare the [socket binding list](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactors/#type-xr-interaction-toolkit-interactors-xrsocketinteractor) with [Unity’s socket API](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/api/UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor.html).
+The [socket test](../Validation/xri-sockets.json) sets up a two-by-two grid and a separate single socket. Six tiles carry either the matching or the wrong key. It checks simultaneous occupation, movement, lock rejection, vacant cells, and disable and re-enable transitions. Compare the [socket binding list](https://polyspecs.dev/bindings/unityengine-xr-interaction-toolkit-interactors/#type-xr-interaction-toolkit-interactors-xrsocketinteractor) with [Unity’s socket API](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/api/UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor.html).
 
 ## What has been measured
 
 | Test | Evidence |
 | --- | --- |
-| Lever, grip button, push button, joystick, knob and slider | [46 poses and 2,714 values](https://polyspecs.dev/reports/xri-controls.json) with a peak absolute difference below 0.00000012 |
-| Grid socket, keyed grid and keyed single socket | [Ten transitions and 260 values](https://polyspecs.dev/reports/sockets.json) with zero measured difference |
-| Updraft from the installed packages | [Simulator input trace](https://polyspecs.dev/reports/kit-updraft.json) through hover, two-hand control, cancellation, reset and three deliveries |
+| Lever, grip button, push button, joystick, knob and slider | [46 poses and 2,714 values](../Validation/xri-controls.json) with a peak absolute difference below 0.00000012 |
+| Grid socket, keyed grid and keyed single socket | [Ten transitions and 260 values](../Validation/simulator/sockets.json) with zero measured difference |
+| Updraft from the installed packages | [Simulator input trace](../Validation/simulator/kit-updraft.json) through hover, two-hand control, cancellation, reset and three deliveries |
 
 The component tests use unchanged scripts from [Unity’s XRI Examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples) in small generated scenes. The four frame schedules exercise the generated code. The Simulator compares a separate run against the Unity Play Mode values. These tests leave the original showcase levels, hand occlusion, device timing and comfort to check independently.
 

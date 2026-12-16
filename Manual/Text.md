@@ -27,7 +27,7 @@ Start with a [registered world-space Canvas](UI.md#register-a-canvas). Attach a 
 
 Keep the content at unit scale and zero local rotation. Set its top anchors together and its pivot to `(0.5, 1)`. Link **Viewport** to View and **Content** to Directory. Start with permanent visibility. For **Auto Hide And Expand Viewport**, place the viewport and both scrollbars directly under the ScrollRect. Link each bar and set its spacing. Resize content so the vertical bar forces the horizontal one to appear. Shrink it again. Verify both bars disappear and the viewport regains its space.
 
-The [scroll replay](https://polyspecs.dev/reports/scroll.json) compares 48 layouts against Unity Play Mode, including two-axis overflow, inactive axes, permanent and automatic bars, spacing, stepped values and reverse handle directions. All 2,352 fields met the simulator tolerance of 0.002. The [offline test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/scroll.test.mjs) repeats the comparison at 15, 30, 60, 90 and 120 Hz.
+The [scroll replay](../Validation/simulator/scroll.json) compares 48 layouts against Unity Play Mode, including two-axis overflow, inactive axes, permanent and automatic bars, spacing, stepped values and reverse handle directions. All 2,352 fields met the simulator tolerance of 0.002. The [offline test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/scroll.test.mjs) repeats the comparison at 15, 30, 60, 90 and 120 Hz.
 
 Try the chart from both distances. For a far drag, aim, pinch, move and release. For direct input, keep the index tip near the plane while sliding, then withdraw. Leave **Click UI On Down** off for rows inside a scrolling viewport. A click delivered at first contact cannot be undone when the drag begins.
 
@@ -58,7 +58,7 @@ The panel uses a serialized Font reference and Unity’s built-in `LegacyRuntime
 
 For dynamic measurements the exporter includes integer sizes through 64 px, selected larger sizes and the authored sizes. It records printable ASCII advances, selected character pairs and up to 256 additional characters found in authored labels. Other sizes can use a scaled row. New characters may use fallback widths. This does not model full script shaping or transfer font files. The legacy metrics are separate from TextMesh Pro.
 
-The [Simulator check](https://polyspecs.dev/reports/typepanel.json) repeats 1,296 width and height comparisons across four styles and three spacing choices. The offline test also checks 19 strings at eight sizes and each integer width from 1 to 320 against Unity’s measured wrap transitions. The [source of the test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/TypePanelTrials.cs) shows exactly which strings were measured.
+The [Simulator check](../Validation/simulator/typepanel.json) repeats 1,296 width and height comparisons across four styles and three spacing choices. The offline test also checks 19 strings at eight sizes and each integer width from 1 to 320 against Unity’s measured wrap transitions. The [source of the test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/TypePanelTrials.cs) shows exactly which strings were measured.
 
 ## Verify a dynamic font
 
@@ -122,7 +122,7 @@ Use the same factories as in Unity. For uGUI, create a field with `DefaultContro
 - **Validate the whole edit.** Test a preset, then a custom validator. Try deleting the selection, cancelling, entering a value over the character limit and pasting over selected text. Check the stored value as well as the displayed label.
 - **Check selection and focus.** Open a list, select an item, dismiss it and open it again. Make sure focus moves with the visible selection and a hidden popup no longer intercepts input.
 
-The [uGUI edit test](https://polyspecs.dev/reports/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](https://polyspecs.dev/reports/pkg-panels.json) creates the controls in code. The [focus test](https://polyspecs.dev/reports/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
+The [uGUI edit test](../Validation/simulator/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](../Validation/simulator/pkg-panels.json) creates the controls in code. The [focus test](../Validation/simulator/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
 
 ## Check the SPECS keyboard
 
@@ -138,10 +138,10 @@ The [uGUI edit test](https://polyspecs.dev/reports/forms.json) records ten conte
 
 | Check | Result |
 | --- | --- |
-| [Unity Play Mode](https://polyspecs.dev/reports/play-mode.json) | Scripted ray and fingertip input exercised scrolling, row selection, field focus and submission. |
-| [Standalone keyboard](https://polyspecs.dev/reports/keyboard.json) | The visible Lens Studio preview accepted Fern via its keyboard simulation and Return. |
-| [Full sample trace](https://polyspecs.dev/reports/beacon-trace.json) | A separate scripted run injected text callbacks, scrolled, completed three stations and replayed the game. |
-| [Play to Lens](https://polyspecs.dev/reports/live-ui.json) | Unity reached 3/3 and Replay through the Lens Studio keyboard. A drag reached the bottom without selecting a row. |
+| [Unity Play Mode](../Validation/play-mode.json) | Scripted ray and fingertip input exercised scrolling, row selection, field focus and submission. |
+| [Standalone keyboard](../Validation/simulator/keyboard.json) | The visible Lens Studio preview accepted Fern via its keyboard simulation and Return. |
+| [Full sample trace](../Validation/simulator/beacon-trace.json) | A separate scripted run injected text callbacks, scrolled, completed three stations and replayed the game. |
+| [Play to Lens](../Validation/live-ui.json) | Unity reached 3/3 and Replay through the Lens Studio keyboard. A drag reached the bottom without selecting a row. |
 | Physical SPECS keyboard | Still needs a playthrough on the glasses. |
 
 ## Limits and recovery

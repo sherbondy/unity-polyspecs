@@ -4,7 +4,7 @@ Track progress toward running Unity games on SPECS with changes limited to input
 
 ## Compare releases
 
-Each check is worth 2.5 percentage points. **Met** requires evidence for the entire check. **Open** covers partial results, mismatches and missing measurements. A release can add useful features without completing a new check.
+See the [current score and remaining checks](Releases.md#compatibility-at-a-glance). Each check is worth 2.5 percentage points. **Met** requires evidence for the entire check. **Open** covers partial results, mismatches and missing measurements. A release can add useful features without completing a new check.
 
 **Top priorities** highlights up to three open checks for the selected SDK. They reflect an editorial assessment of impact across engine support, complete games and hardware. The same priority order applies to every release and has no effect on the score.
 
@@ -16,7 +16,7 @@ Use the [third-party scene results](Packages.md#compare-the-scenes) to check the
 
 - **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. Happy Harvest throws on three empty light references. The [scene setup](Projects.md#set-up-the-house-lights) lets you play through with the same game code. Only the original project counts here. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
 - **Close library gaps.** Compare contact, full-body motion and [muscle channels](Humanoid.md#move-a-character-at-runtime). Check text and material appearance as fonts, layouts and shaders change. Check async cancellation and tween timelines in complete games.
-- **Keep gameplay intact.** [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. [Camera effects](RendererFeatures.md#compare-the-colors) cover one color curve and a fixed neighborhood. Cloth motion around moving colliders still needs a Unity comparison. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
+- **Keep gameplay intact.** [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. [Camera effects](RendererFeatures.md#compare-the-colors) cover one color curve and a fixed neighborhood. [Cloth](Cloth.md#compare-the-meshes) compares vertices and normals around moving colliders. Test high strain and layered sheets separately. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
 - **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
 
 ## What the score measures
@@ -31,7 +31,7 @@ The [usage survey](Usage.md) uses 4,222 C# files from 41 pinned repositories. Ea
 
 ## Reproduce the result
 
-Download the [results for every SDK](https://polyspecs.dev/reports/parity.json) or use a full clone of the [public repository](https://github.com/sherbondy/unity-polyspecs). The [scoring script](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/parity.py) reads the recorded reports and inspects archived package data without running previous SDKs.
+Download the [results for every SDK](../Validation/parity.json) or use a full clone of the [public repository](https://github.com/sherbondy/unity-polyspecs). The [scoring script](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/parity.py) reads the recorded reports and inspects archived package data without running previous SDKs.
 
 ```bash
 python3 -B tools/parity.py --all --open

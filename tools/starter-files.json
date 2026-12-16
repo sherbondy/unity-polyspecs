@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     26,
-    "2dcd187c8716046356284bce717d4263ca63d89c135e268a4fa5bbd75e0173cd"
+    "95f685542dc87cd87ef623bdf3a5a1d0dd7055a6f9a2994444f08971f8f89386"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "57e7c70529760b17726980f98d88a5f6b46fe6c5038527a135703aa40b455559"
+    "802315007bc0df4b89b864eae89f66aa924b4953f99943478563703b303a49e0"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -102,6 +102,10 @@
   "Assets/PolySpecs Arcade/Stride Sync": [
     95,
     "aadc6e79989bfbc503e9c57a0cb1b05bbef1a9c624587b7b72229c0cf4ac85b0"
+  ],
+  "Assets/PolySpecs Arcade/Wind Chimes": [
+    49,
+    "dff9bb1886d2954cc638649728d4d75d15be219105c5effd29a16121433660cd"
   ],
   "Assets/PolySpecs Arcade.meta": [
     1,

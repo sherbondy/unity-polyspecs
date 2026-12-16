@@ -250,6 +250,7 @@ namespace PolySpecs.Editor
                     if(!options.native)report.Error("PS354","Archive codecs","Enable the native backend for AssetBundles and Hash128 computation.");
                     data["archive"]=true;
                 }
+                if(scripts.UsesCloth&&data["fabric"]==null)FabricSettings();
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesTextFields)EnablePanelFields();
                 if(scripts.UsesLists)EnableLists();
@@ -944,6 +945,11 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 var type=c.GetType();
+                if(c is Cloth){
+                    if(Standalone&&n["cloth"]==null)report.Error("PS358",path,"Cloth needs a valid SkinnedMeshRenderer and a triangulated mesh.");
+                    else if(live)report.Warn("PS359",path,"Live preview shows skin poses. Use a standalone Simulator or device build for fabric deformation.");
+                    continue;
+                }
                 if(Standalone&&NavigationPart(c,n,path))continue;
                 if(c is LODGroup group){
                     if(Standalone)CaptureLevels(group,n,path);

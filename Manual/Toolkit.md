@@ -49,7 +49,7 @@ void Drag(PointerMoveEvent evt)
 - **Coordinates** are local to the receiving element, with positive Y down. The dial uses `Atan2` about its center. The panel adapter handles the conversion from the game camera’s bottom-left viewport.
 - **Propagation** can run through parents in the trickle and bubble phases. Use `target` to inspect the original hit and `currentTarget` to identify the element receiving the callback. Check which events bubble before moving a handler to a parent.
 
-Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](https://polyspecs.dev/reports/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
+Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](../Validation/simulator/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
 
 ## Bind the score
 
@@ -77,7 +77,7 @@ static DataBinding ToTarget(string path) => new DataBinding
 
 The compiler records public instance fields and properties explicitly marked `[CreateProperty]` on reachable game types. `[DontCreateProperty]` excludes a member. Make the source type reachable from the exported code. For a nested source, set `panel.dataSourcePath` to `new PropertyPath("channels[1]")` and bind a child to `"Level"`. Test a source replacement and an empty list as well as the normal case.
 
-The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](https://polyspecs.dev/reports/views.json) checks 630 values against Unity, including manual updates and edits through a control.
+The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](../Validation/simulator/views.json) checks 630 values against Unity, including manual updates and edits through a control.
 
 Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-runtime-binding.html) together.
 
@@ -150,7 +150,7 @@ public sealed class MenuReveal : MonoBehaviour
 
 Read `style.opacity.value` for the scripted target and `resolvedStyle.opacity` for the animated value. A reversal can cancel the outgoing transition and shorten the return. Code that waits for completion should handle cancellation, an unchanged target and a zero duration with no delay. These cases can leave a callback waiting indefinitely.
 
-PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transitions.html) and C# timing lists for supported properties. The [transition comparison](https://polyspecs.dev/reports/transition.json) checks a scripted fade, a reversal, and a class change that animates opacity and background color. Compare the [Unity event lifecycle](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transition-Events.html) when debugging. Test changes between percentages and pixels, unsupported selectors and layout-dependent sizes in the target scene. PS195 identifies declarations that the exporter could not translate.
+PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transitions.html) and C# timing lists for supported properties. The [transition comparison](../Validation/simulator/transition.json) checks a scripted fade, a reversal, and a class change that animates opacity and background color. Compare the [Unity event lifecycle](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transition-Events.html) when debugging. Test changes between percentages and pixels, unsupported selectors and layout-dependent sizes in the target scene. PS195 identifies declarations that the exporter could not translate.
 
 ## Check a project before shipping
 
@@ -162,4 +162,4 @@ PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.0/Documentation/
 | A pointer stops at a child label | Check picking mode, pointer capture and cancellation. Temporarily record the pointer ID on down, up and capture out. |
 | A corner is missing | Check PS318, aspect and screen width. Start with automatic sizing, then test the smallest intended distance. |
 
-Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](https://polyspecs.dev/reports/sky-trace.json) and [package install run](https://polyspecs.dev/reports/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.
+Measured UXML and a subset of runtime styles and controls are supported. Recheck stylesheet changes, font metrics, complex flex layout, custom UXML factories, clipping and nested scrolling. Detached painters, writing VectorImage assets and arbitrary shader effects are outside the tested drawing path. The [three-component drawing comparison](Projects.md#compare-a-custom-panel) measures one panel. See the [signed Sky Dial trace](../Validation/simulator/sky-trace.json) and [package install run](../Validation/simulator/kit-sky.json) for separate tests. Physical Sky Dial poke comfort and performance remain unverified.

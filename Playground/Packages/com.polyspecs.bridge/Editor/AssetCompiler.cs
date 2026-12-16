@@ -130,8 +130,9 @@ namespace PolySpecs.Editor
             return id;
         }
 
-        public JArray MeshParts(Mesh mesh,Material[] materials,string path,bool dynamic=false,SkinData skin=null,BlendShapes morph=null)
+        public JArray MeshParts(Mesh mesh,Material[] materials,string path,bool dynamic=false,SkinData skin=null,BlendShapes morph=null,List<int[]> clothVertices=null)
         {
+            var clothChunks=clothVertices==null?null:new List<int[]>();
             var parts=new JArray();
             if(!mesh||mesh.vertexCount==0){report.Warn("PS101",path,"Mesh has no vertices.");return parts;}
             Material Mat(int sub)=>materials.Length==0?null:materials[Math.Min(sub,materials.Length-1)];
@@ -148,6 +149,7 @@ namespace PolySpecs.Editor
                     while(first<geometry.Count&&geometry[first].sub<sub)first++;
                     for(int i=first;i<geometry.Count&&geometry[i].sub==sub;i++){
                         var item=geometry[i];
+                        if(clothVertices!=null)clothVertices.Add(clothChunks[i]);
                         appearance??=Surface(Mat(slot),path);
                         var part=(JObject)appearance.DeepClone();
                         part["mesh"]=item.id;
@@ -196,6 +198,7 @@ namespace PolySpecs.Editor
                     }
                     byte[] tangent=withTangent?TangentFrame(p,n,uv,ix,source,tangents):null;
                     string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent);
+                    if(clothChunks!=null)clothChunks.Add(source.ToArray());
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
                 }
@@ -206,7 +209,7 @@ namespace PolySpecs.Editor
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
-                        if(skin!=null||morph!=null||withTangent)source.Add(idx);
+                        if(skin!=null||morph!=null||withTangent||clothVertices!=null)source.Add(idx);
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);

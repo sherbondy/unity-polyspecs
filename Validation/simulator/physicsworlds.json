@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.physicsworlds",
-  "packageSha256": "d036a143d814866c602e8ac4f7317a4db084a0cd19b6d7ddaa1c26a2648b291b",
-  "scriptSha256": "eab4cbb23b60c4259b37b4365572c76443173a11d4caa675fbbe7ac357a577e7",
-  "packageBytes": 1733755,
+  "packageSha256": "6bdac929ce9c046fee2cb7191fec2ad2f15ddb15f471d7b22cc64313ea6fda32",
+  "scriptSha256": "bd28848af909ac3214e13edd1d5dfaf54019293c00a3bda8e24a311fc7e81bd5",
+  "packageBytes": 1736513,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Islands | 66 checks, 258 measurements PASS"
   ],
   "usage": {
-    "id": "2176999d15be49b3fff951b9e292cfac082157357ae588dde723a335434a7620",
+    "id": "bcfe8e743b5684d25f57f2b5b85ac0990d39af1cf2cc89cd66b293ecefa46b9a",
     "slots": 109,
     "methods": 7,
     "bits": "8///////////////f/8P",

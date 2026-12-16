@@ -99,7 +99,7 @@ Enable Enhanced Touch as in the example above. In Play to Lens, turn on **Virtua
 
 The recording below comes from Unity Play Mode with Input System 1.14.2. Step through **Tap in one frame**. The raw press and release happen in one update. The active touch shows Began, then Ended on the next update. Under **Reuse a finger**, ID 8 uses the same slot as ID 7. The labels use screen pixels and the plot shows the part of the screen used in the test.
 
-The [Unity recording](https://polyspecs.dev/reports/touch-reference.json) has 29 updates. The [Simulator comparison](https://polyspecs.dev/reports/touches.json) checks 3,980 values, including 105 action callbacks. It uses scripted samples at recorded times, so the comparison measures input semantics. Tracking accuracy and response time need separate device checks.
+The [Unity recording](../Validation/Fixtures/touches/reference.json) has 29 updates. The [Simulator comparison](../Validation/simulator/touches.json) checks 3,980 values, including 105 action callbacks. It uses scripted samples at recorded times, so the comparison measures input semantics. Tracking accuracy and response time need separate device checks.
 
 ## Choose the API for your project
 
@@ -118,7 +118,7 @@ See Unity’s [Touch guide](https://docs.unity3d.com/Packages/com.unity.inputsys
 
 Turn on **Virtual touchscreen** in [Play to Lens](Player.md). Start the paired host and enter Play Mode. The Editor creates `PolySpecsTouchscreen` and feeds it normalized screen positions scaled to the Game view. An active physical mouse or an existing XR input module can also drive interactions. Check for duplicate callbacks before enabling several paths.
 
-The [live Glasswing recording](https://polyspecs.dev/reports/live-wing.json) follows five matches and a restart across 28 steps on loopback. Lens Studio supplies two projected rays, then index tips whose rays miss. Unity reads the input with the regular game script. The native Simulator checks the two light transforms returned by the Editor. No additional snapshots were needed during play.
+The [live Glasswing recording](../Validation/live-wing.json) follows five matches and a restart across 28 steps on loopback. Lens Studio supplies two projected rays, then index tips whose rays miss. Unity reads the input with the regular game script. The native Simulator checks the two light transforms returned by the Editor. No additional snapshots were needed during play.
 
 The virtual screen projects each pointer through the game camera. A panel pointer carries aim in game coordinates. For skeletons and joint poses in the room, use a spatial scene without a game screen.
 
@@ -143,4 +143,4 @@ The normalized camera coordinates start at the lower left. Use `cancel` for an i
 - Standalone maps positions to a 1,280-pixel-wide virtual screen. It rounds the height from the scene aspect. Scale positions through the camera or use `Screen.width` and `Screen.height`.
 - The bridge can combine successive moves. It does not measure physical surface pressure, a contact ellipse, stylus tilt or multiple displays. Tracking loss cancels the contact. Check cancellation even if a control reports a tap.
 - For a stuck press, inspect the ID and terminal phase, then pause and resume. For a missing poke, inspect both settings and confirm that the fingertip actually reaches the panel. A direct screen contact and [an XR Poke Interactor on a world Canvas](UI.md) use separate input paths.
-- The [Glasswing test](https://polyspecs.dev/reports/glasswing-trace.json) projects hand rays and index tips, deliberately misses with the ray during the touch test and checks a restart. The [upstream script test](https://polyspecs.dev/reports/touchlab.json) places five unchanged scripts in a small test scene. Neither demonstrates every feature of the source projects.
+- The [Glasswing test](../Validation/simulator/glasswing-trace.json) projects hand rays and index tips, deliberately misses with the ray during the touch test and checks a restart. The [upstream script test](../Validation/simulator/touchlab.json) places five unchanged scripts in a small test scene. Neither demonstrates every feature of the source projects.

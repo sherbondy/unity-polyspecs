@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.downloads",
-  "packageSha256": "0086a4caec72c7e5359ff2d427779bad276b1145e077f59b441514fc7cef7a62",
-  "scriptSha256": "f8444e656c60c1d7f714293909031649a1d22ba0c90822649dbd40be9c6371d0",
-  "packageBytes": 989084,
+  "packageSha256": "cd0e826dd401c5bec42629f18146dce090beb42adc5e986828a448e88ba9d737",
+  "scriptSha256": "25f72e3e32d58e8b97c21c177107c06a77d7007f3bf4080a001a0a57ab8a5234",
+  "packageBytes": 998602,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Downloads | 139 checks, 150 measurements PASS"
   ],
   "usage": {
-    "id": "aa59c0c55f7388dcb425e4d493a6729daa5406d66074c0287b03a224f48f6213",
+    "id": "9f87ed9c30a662d872b691e855252504b99f540342b465cfc4ee7a274c3c112e",
     "slots": 186,
     "methods": 104,
     "bits": "z/////////////91/////9/8bg8AAAB8///n/////38BAAAAAA==",
@@ -96,7 +96,7 @@
     "sources": {
       "Runtime/DownloadsTrial.cs": "c368e3f579d60db8da282fbf062d9d89c0c0ad5643c753a93fd33c0b1cfaba20",
       "Editor/DownloadsTrials.cs": "86cc0bdc9e00e6192c503669dc08107f7ec1f269dffe8f0f37d8a066fa11b7fe",
-      "PlayMode/DownloadsChecks.cs": "f90a1f5dad7ad76bf4c8d706811a603ff7b81e87c76f7d1290ee5141aac002a0",
+      "PlayMode/DownloadsChecks.cs": "7c8585cab2f15d8a2a8a4878cd8e8e421969a7c7c77a6c9629db66d1cdb325cd",
       "Interop/DownloadsTrace.js": "399608f07befbac4ee5d6003e4945c0e6c9b989647c05342dabec1bb83e8e48e",
       "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
       "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"

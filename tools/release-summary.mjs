@@ -26,18 +26,29 @@ export function releaseSummary(version,parity,projects){
     assert.equal(version,projects.version);
     assert.equal(projects.schema,2);
     const {total,benchmark}=parity,now=parity.releases[version],focus=parity.priorities[version];
-    const ids=new Set(Object.values(parity.groups).flat().map(row=>row.id));
+    const checks=Object.values(parity.groups).flat();
+    const ids=new Set(checks.map(row=>row.id));
+    assert.equal(checks.length,total);
     const passed=new Set(now.passed);
     assert.equal(passed.size,now.passed.length);
     assert.equal(ids.size,total);
     assert(now.passed.every(id=>ids.has(id)));
     assert.equal(now.score,100*passed.size/total);
+    const guides={
+        box:'Physics.md#read-the-comparisons',farm:'Projects.md#happy-harvest',
+        sustained:'Device.md#record-useful-evidence',wifi:'Device.md#compare-live-behavior',
+        ime:'Text.md#check-the-specs-keyboard',anchors:'Device.md#check-alignment',
+        platformer:'Projects.md#prepare-a-baseline',race:'Projects.md#prepare-a-baseline'
+    };
     const priorities=Object.entries(focus).map(([id,name])=>{
         assert(ids.has(id)&&!passed.has(id));
         assert.match(name,/^[\w .+&()-]+$/);
-        return '['+name+'](https://polyspecs.dev/benchmark/#check-'+id+')';
+        return '['+name+']('+(guides[id]??'Benchmark.md#highest-impact-work')+')';
     });
     assert.equal(priorities.length,Math.min(3,total-passed.size));
+    const open=checks.filter(row=>!passed.has(row.id));
+    assert.equal(open.length,total-passed.size);
+    for(const row of open)assert(row.name&&row.name.trim()===row.name&&!/[\n\r]/.test(row.name));
     const t=projects.totals;
     assert.equal(t.clients,projects.clients.length);
     for(const k of ['observations','checks'])assert.equal(t[k],projects.clients.reduce((n,r)=>n+r[k],0));
@@ -57,6 +68,7 @@ export function releaseSummary(version,parity,projects){
         '',
         'The [focused clients](Packages.md#what-ran-in-the-simulator) ran '+number(t.checks)+' checks across '+t.clients+
              ' programs and '+number(t.observations)+' measurements. A matching trace covers only the tested actions.',
+        ...(open.length?['','### Remaining checks','',...open.map(row=>'- '+row.name)]:[]),
         ''
     ].join('\n');
 }

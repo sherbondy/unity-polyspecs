@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using static PolySpecs.Editor.Format;
@@ -23,12 +24,79 @@ namespace PolySpecs.Editor
             return typefaces.Count-1;
         }
 
-        static JObject Metrics(Font font,string chars,IEnumerable<int> requested,bool styles)
+        // Unity retains all requested glyphs until the end of the frame. A
+        // synchronous export can exceed even a 4096 atlas. Build fresh Fonts
+        // from serialized face data, never clone Unity's dynamic font cache.
+        // Give each batch its own cache and release it before moving on.
+        sealed class FontPage:IDisposable
         {
+            readonly Font source;
+            Font face;
+            Material material;
+            Texture2D texture;
+            long remaining;
+            // Reserve space for packing, overshoot, padding and style changes.
+            const int Area=5*1024*1024;
+            public FontPage(Font source)=>this.source=source;
+            static long Cost(int size)=>((long)size+8)*(size+8L);
+            public static int Capacity(int size)=>(int)Math.Max(1,Area/Cost(size));
+
+            public Font Take(int size,int count)
+            {
+                if(!source.dynamic)return source;
+                long cost=Cost(size)*count;
+                if(!face||cost>remaining){
+                    Dispose();
+                    if(!source.material)throw new InvalidOperationException("Dynamic font has no default material.");
+                    face=new Font();
+                    face.hideFlags=HideFlags.HideAndDontSave;
+                    texture=new Texture2D(256,256,TextureFormat.Alpha8,false,true){hideFlags=HideFlags.HideAndDontSave};
+                    material=new Material(source.material){hideFlags=HideFlags.HideAndDontSave,mainTexture=texture};
+                    using var serialized=new SerializedObject(face);
+                    // Even a transient assignment to the source texture (e.g.
+                    // CopySerialized) invalidates it in Unity's deserializer.
+                    // Copy the face and fallback chain but never either cache.
+                    using var original=new SerializedObject(source);
+                    using var property=original.GetIterator();
+                    if(property.Next(true))do{
+                        switch(property.propertyPath){
+                            case "m_Texture":case "m_DefaultMaterial":case "m_CharacterRects":
+                            case "m_ObjectHideFlags":case "m_CorrespondingSourceObject":
+                            case "m_PrefabInstance":case "m_PrefabAsset":
+                                continue;
+                        }
+                        serialized.CopyFromSerializedProperty(property);
+                    }while(property.Next(false));
+                    var map=serialized.FindProperty("m_Texture");
+                    var shared=serialized.FindProperty("m_DefaultMaterial");
+                    if(map==null||shared==null)throw new InvalidOperationException("Unity does not expose the dynamic font cache.");
+                    map.objectReferenceValue=texture;
+                    shared.objectReferenceValue=material;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    if(face.material!=material||face.material.mainTexture!=texture)
+                        throw new InvalidOperationException("Cannot isolate the dynamic font atlas.");
+                    remaining=Area;
+                }
+                remaining-=cost;
+                return face;
+            }
+
+            public void Dispose()
+            {
+                if(face)UnityEngine.Object.DestroyImmediate(face);
+                if(material)UnityEngine.Object.DestroyImmediate(material);
+                if(texture)UnityEngine.Object.DestroyImmediate(texture);
+                remaining=0;
+            }
+        }
+
+        internal static JObject Metrics(Font font,string chars,IEnumerable<int> requested,bool styles,JObject boxes=null)
+        {
+            using var page=new FontPage(font);
             var rows=new JObject();
             using var generator=new TextGenerator();
             var settings=new TextGenerationSettings{
-                font=font,scaleFactor=1,color=Color.white,lineSpacing=1,
+                font=page.Take(64,Math.Min(95,chars.Length)),scaleFactor=1,color=Color.white,lineSpacing=1,
                 horizontalOverflow=HorizontalWrapMode.Overflow,verticalOverflow=VerticalWrapMode.Overflow,
                 generationExtents=new Vector2(16384,0)
             };
@@ -44,23 +112,41 @@ namespace PolySpecs.Editor
                 if(combined!=baseWidths[i]+baseWidths[j])pairSet.Add(pair);
             }
             var advances=new StringBuilder(chars.Length);
+            var extents=boxes==null?null:new StringBuilder(4*chars.Length);
+            void Add(int value)=>extents.Append((char)(Mathf.Clamp(value,-4096,4095)+4352));
             foreach(var size in requested){
+                var bounds=boxes==null?null:new JArray();
                 var variants=new JArray();
                 for(int variant=0;variant<(styles&&font.dynamic?4:1);variant++){
                     var style=(FontStyle)variant;
                     settings.fontSize=font.dynamic?size:0;
                     settings.fontStyle=style;
+                    settings.font=page.Take(size,1);
                     var single=generator.GetPreferredHeight("A",settings);
                     var pair=generator.GetPreferredHeight("A\nA",settings);
                     // Offset by 48 to keep control characters, quotes and
                     // backslashes out of nearly all encoded metric rows.
                     advances.Clear();
-                    if(font.dynamic)font.RequestCharactersInTexture(chars,size,style);
-                    foreach(char letter in chars){
-                        bool found=font.GetCharacterInfo(letter,out var info,font.dynamic?size:0,style);
-                        advances.Append((char)(48+(found?Mathf.Clamp(info.advance,0,4096):-1)));
+                    extents?.Clear();
+                    // Even one large rich-text run may need multiple pages.
+                    // Read advances and bearings together while each is resident.
+                    int capacity=FontPage.Capacity(size);
+                    for(int start=0;start<chars.Length;){
+                        int count=Math.Min(capacity,chars.Length-start);
+                        var face=page.Take(size,count);
+                        if(face.dynamic)face.RequestCharactersInTexture(chars.Substring(start,count),size,style);
+                        int end=start+count;
+                        for(;start<end;start++){
+                            bool found=face.GetCharacterInfo(chars[start],out var g,face.dynamic?size:0,style);
+                            advances.Append((char)(48+(found?Mathf.Clamp(g.advance,0,4096):-1)));
+                            if(extents!=null){
+                                Add(g.minX);Add(g.maxY);Add(g.glyphWidth);Add(g.glyphHeight);
+                            }
+                        }
                     }
+                    bounds?.Add(extents.ToString());
                     var adjustments=new JObject();
+                    if(pairSet.Count>0)settings.font=page.Take(size,basic.Length);
                     foreach(var key in pairSet){
                         int a=advances[key[0]-32]-48,b=advances[key[1]-32]-48;
                         if(a<0||b<0)continue;
@@ -71,7 +157,9 @@ namespace PolySpecs.Editor
                     if(adjustments.HasValues)metrics.Add(adjustments);
                     variants.Add(metrics);
                 }
-                rows[size.ToString(System.Globalization.CultureInfo.InvariantCulture)]=variants;
+                string id=size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                rows[id]=variants;
+                if(boxes!=null)boxes[id]=bounds;
             }
             return rows;
         }
@@ -144,8 +232,13 @@ namespace PolySpecs.Editor
                     var choices=shape?sizes.Concat(worldSizes):sizes.AsEnumerable();
                     var desired=font.dynamic?choices.Append(Math.Max(1,font.fontSize)).Distinct().OrderBy(size=>size).AsEnumerable():
                         new[]{Math.Max(1,font.fontSize)};
-                    item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles);
-                    if(shape)PackWorldFont(font,item,repertoire,desired);
+                    try{
+                        var boxes=shape&&scripts.QueriesGlyphs?new JObject():null;
+                        item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles,boxes);
+                        if(shape)PackWorldFont(font,item,repertoire,boxes);
+                    }catch(InvalidOperationException e){
+                        report.Error("PS360",font.name,e.Message);
+                    }
                 }
                 fonts.Add(item);
             }

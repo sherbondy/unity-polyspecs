@@ -20,10 +20,10 @@ For a dial, slider or keyed socket, [test a custom XRI control](Controls.md). Tr
 
 | Original XRI sample | Action | What the simulator verified |
 | --- | --- | --- |
-| Starter Assets | Aim at the dynamic attach torus, pinch, move diagonally and release | One selector, movement, affordance transitions and changes to material properties. [Trace](https://polyspecs.dev/reports/xr-start-input.json) |
-| Hands Interaction Demo | Pause the tutorial and drag its timeline | The sample’s slider, time label and seek to 70 percent. [Trace](https://polyspecs.dev/reports/xr-hands-input.json) |
-| World Space UI | Use an index tip, drag a slider and select a dropdown item | Poke acquisition, value changes and dropdown selection. A far selection also disables a world panel and releases its collider, hover and selector. [Trace](https://polyspecs.dev/reports/xr-ui-input.json) |
-| Spatial Keyboard | Focus the field by ray and alternate hands on the keys | Eleven pokes, modifiers, insertion, deletion, clear and submit. [Trace](https://polyspecs.dev/reports/xr-keys-input.json) |
+| Starter Assets | Aim at the dynamic attach torus, pinch, move diagonally and release | One selector, movement, affordance transitions and changes to material properties. [Trace](../Validation/simulator/xr-start-input.json) |
+| Hands Interaction Demo | Pause the tutorial and drag its timeline | The sample’s slider, time label and seek to 70 percent. [Trace](../Validation/simulator/xr-hands-input.json) |
+| World Space UI | Use an index tip, drag a slider and select a dropdown item | Poke acquisition, value changes and dropdown selection. A far selection also disables a world panel and releases its collider, hover and selector. [Trace](../Validation/simulator/xr-ui-input.json) |
+| Spatial Keyboard | Focus the field by ray and alternate hands on the keys | Eleven pokes, modifiers, insertion, deletion, clear and submit. [Trace](../Validation/simulator/xr-keys-input.json) |
 
 Each trace adds a simulator-only input driver to a separate build. It supplies poses and checks the result through the exported scene. The [unassisted launches](https://polyspecs.dev/validation/#original-unity-projects) run without this driver. The original project files and tutorial media are separate Unity downloads.
 
@@ -33,7 +33,7 @@ Each trace adds a simulator-only input driver to a separate build. It supplies p
 
 **Direct touch**. Bring the index tip toward a button from the front. Check hover, press, retreat and exit. Keep the finger inside the button for several frames and confirm a single click. Test off-axis approaches, withdrawing behind a panel and tracking loss. See [Poke and Unity UI](UI.md) for the UI Interaction setting and XRI poke filter.
 
-**Affordances**. Compare the value on the material property block with the rendered color or scale. A custom property can animate successfully while the current shader ignores it. PS433 identifies that case. Check the [six-state feedback trace](https://polyspecs.dev/reports/responses.json) and the [hand highlight test](https://polyspecs.dev/reports/highlights.json).
+**Affordances**. Compare the value on the material property block with the rendered color or scale. A custom property can animate successfully while the current shader ignores it. PS433 identifies that case. Check the [six-state feedback trace](../Validation/simulator/responses.json) and the [hand highlight test](../Validation/simulator/highlights.json).
 
 **Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
 
@@ -54,15 +54,15 @@ hand.SetPropertyBlock(feedback);
 
 Here `hand` is the visible renderer. When the same renderer has a separate depth slot, use the indexed block overload for the visible slot. A depth-only pass still occludes through a soft color edge.
 
-Two independent Simulator tests compare 2,048 positions each against Unity over both black and blue backgrounds. One uses the [package shader](https://polyspecs.dev/reports/wrist.json), the other a local copy of the [XRI Hands Interaction Demo material](https://polyspecs.dev/reports/xr-wrist.json). Each uses linear transparency, a white test surface and two falloffs, including a shifted center, new axis scale and grain. The greatest measured difference was one level out of 255. This checks the shader on flat geometry. Follow the tracking-loss and wrist-roll tests above to evaluate an actual hand.
+Two independent Simulator tests compare 2,048 positions each against Unity over both black and blue backgrounds. One uses the [package shader](../Validation/simulator/wrist.json), the other a local copy of the [XRI Hands Interaction Demo material](../Validation/simulator/xr-wrist.json). Each uses linear transparency, a white test surface and two falloffs, including a shifted center, new axis scale and grain. The greatest measured difference was one level out of 255. This checks the shader on flat geometry. Follow the tracking-loss and wrist-roll tests above to evaluate an actual hand.
 
 ## Movement and comfort
 
 Use the XR Origin to move through the virtual world. The physical hands, head pose, pointers and body collider need to stay in the same virtual frame. A second camera offset or hand-root correction can double the motion.
 
-- **Teleportation** supports areas, anchors, queued requests, delay and selected orientation rules. Assign the destination transform on each [Unity teleportation anchor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/teleportation-anchor.html). For a hand ray, check the resulting heading. Custom volume filters may fall back to the farthest active anchor. [Teleport trace](https://polyspecs.dev/reports/travel.json)
+- **Teleportation** supports areas, anchors, queued requests, delay and selected orientation rules. Assign the destination transform on each [Unity teleportation anchor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/teleportation-anchor.html). For a hand ray, check the resulting heading. Custom volume filters may fall back to the farthest active anchor. [Teleport trace](../Validation/simulator/travel.json)
 - **Continuous and snap movement** use mapped inputs and the portable body transformer. A [continuous move provider](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/continuous-move-provider.html) still needs movement input. Adapt controller-only stick bindings before testing on glasses.
-- **Grab movement, climbing, gravity and jump** share the virtual body. Verify cancellation when a tracked hand disappears. Inspect slopes, capsule sweeps, steps and head height near a doorway. [Movement trace](https://polyspecs.dev/reports/motion.json) and [capsule trace](https://polyspecs.dev/reports/capsules.json)
+- **Grab movement, climbing, gravity and jump** share the virtual body. Verify cancellation when a tracked hand disappears. Inspect slopes, capsule sweeps, steps and head height near a doorway. [Movement trace](../Validation/simulator/motion.json) and [capsule trace](../Validation/simulator/capsules.json)
 
 A simulator cannot judge comfort or physical safety. For a first device session, keep the wearer stationary in a clear area. Start with teleportation. Verify scale and turning in a short session before using continuous motion. Check custom comfort masks, controller haptics, gaze, controller stabilizers and unsupported interaction filters separately.
 
@@ -96,11 +96,11 @@ public sealed class TravelMask : MonoBehaviour, ITunnelingVignetteProvider
 
 The narrowest active opening wins. Change the blend color during the effect to check that the edge updates. Set `Time.timeScale` to zero during a fade and watch `controller.currentParameters.apertureSize`. The controller uses [elapsed time](https://docs.unity3d.com/6000.0/Documentation/Manual/time-handling-variations.html), so the fade continues. Set `easeInTimeLock` to finish narrowing before reopening after a short move.
 
-The Lens draws a feathered ring around the camera and suppresses the original XRI carrier. This approximation changes rendered pixels only. Check field of view and perceived comfort on glasses. A [72-frame replay](https://polyspecs.dev/reports/comfort.json) compared controller values and inspected the projected vertices through pauses, early release, overlapping requests and reversals. The [live test](Player.md#preview-motion-and-effects) also checks color, width and release.
+The Lens draws a feathered ring around the camera and suppresses the original XRI carrier. This approximation changes rendered pixels only. Check field of view and perceived comfort on glasses. A [72-frame replay](../Validation/simulator/comfort.json) compared controller values and inspected the projected vertices through pauses, early release, overlapping requests and reversals. The [live test](Player.md#preview-motion-and-effects) also checks color, width and release.
 
 ## Inspect XR Hands
 
-The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](https://polyspecs.dev/reports/xr-hand-visualizer.json) with the [Gestures replay](https://polyspecs.dev/reports/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) cover mesh alignment and the performance cost of the full Gestures scene.
+The XR Hands 1.10.0 **HandVisualizer** and **Gestures** samples exercise a different path from a controller rig. Compare [synthetic joint motion](../Validation/simulator/xr-hand-visualizer.json) with the [Gestures replay](../Validation/simulator/xr-gestures-poses.json). The [hardware notes](../Validation/device.md) cover mesh alignment and the performance cost of the full Gestures scene.
 
 ### Read missing listener warnings
 

@@ -44,4 +44,4 @@ The bridge allows 32 concurrent voices. Lower numeric priority wins. When all ch
 
 ## What was tested
 
-Four original scripts from Unity Atrio Demo, Gamekit3D and Endless Runner exercise source selection, scheduling, pause, routing and cleanup. Compare [two silent tracks](https://polyspecs.dev/reports/cues.json) with [metadata only](https://polyspecs.dev/reports/muted.json). Each run checks 25 source values and 20 playback conditions. These tests use digital silence. Verify audible levels, latency and spatial placement on a device.
+Four original scripts from Unity Atrio Demo, Gamekit3D and Endless Runner exercise source selection, scheduling, pause, routing and cleanup. Compare [two silent tracks](../Validation/simulator/cues.json) with [metadata only](../Validation/simulator/muted.json). Each run checks 25 source values and 20 playback conditions. These tests use digital silence. Verify audible levels, latency and spatial placement on a device.

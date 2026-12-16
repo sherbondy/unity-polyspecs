@@ -6,3 +6,6 @@ Playground/**/*.controller whitespace=-blank-at-eol
 Playground/**/*.mat whitespace=-blank-at-eol
 Playground/**/*.meta whitespace=-blank-at-eol
 Playground/**/*.unity whitespace=-blank-at-eol
+
+# Retain the exact upstream notices compared by the native build.
+Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt -text whitespace=-blank-at-eol

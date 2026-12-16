@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.32.0.zip",
-  "sha256": "efb6a53bdc11ce3eea8ece71f1a13772dc092b60b2f06ad145e00bba68eb1618",
-  "bytes": 9088080,
+  "file": "polyspecs-arcade-0.33.0.zip",
+  "sha256": "d8e0fe1b10a36068335285b56233ac11cd3817e03279d0813f48fa2af08e28cc",
+  "bytes": 9527255,
   "unity": "6000.2.6f2",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.32.0",
+      "version": "0.33.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.32.0",
+      "version": "0.33.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.32.0",
+      "version": "0.33.0",
       "source": "Embedded"
     }
   ],
@@ -250,10 +250,22 @@
       "codes": [
         "PS329"
       ]
+    },
+    {
+      "scene": "Wind Chimes",
+      "objects": 74,
+      "methods": 29,
+      "profile": "PC",
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     }
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1008304,
-  "packageSha256": "0ae7952c4deb0862bfb3d0f5dd2e88d90420abc65bdad2be70583c84440ab5ab"
+  "packageBytes": 1010523,
+  "packageSha256": "adea9ce6b26b67801adb9476498f0448d8311347d25c54645db0a3288332dd99"
 }

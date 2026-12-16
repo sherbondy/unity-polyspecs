@@ -31,8 +31,8 @@ function polyTouchRouter(dispatch){
 }
 
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
-function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary) {
-    let bakeNavigation=null,openFace=null,compute=null,archive=null;
+function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary,clothLibrary) {
+    let openCloth=null,bakeNavigation=null,openFace=null,compute=null,archive=null;
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
     const {v,q,vec,ar,add,sub,scale,inv,rotate,unit}=M;
     const xyz=p=>new vec3(p.x,p.y,-p.z);
@@ -191,6 +191,24 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             builder.appendVerticesInterleaved(skinVertices(m.base,data));
         }
         builder.updateMesh();m.version=n.morph.version;
+    }
+    function clothSurface(state,n,item,part,index){
+        const t=n.cloth.$fabric;
+        let current=item.fabric;
+        if(!current||current.id!==part.mesh||current.uv!==part.uv||current.derive!==item.derive){
+            const builder=geometry(state.doc,part.mesh,part.uv,true,false,item.derive);
+            const base=vertices(state.doc,part.mesh,part.uv,false,item.derive);
+            current=item.fabric={id:part.mesh,uv:part.uv,derive:item.derive,builder,base,version:0};
+            item.visual.mesh=builder.getMesh();
+        }
+        if(current.version===t.version)return;
+        const {base,builder}=current;
+        const data=state.fabric.deform(t,index,base.vertices);
+        if(base.tangent)base.tangent=polyTangents(data,base.indices);
+        builder.eraseVertices(0,builder.getVerticesCount());
+        builder.appendVerticesInterleaved(skinVertices(base,data));
+        builder.updateMesh();
+        current.version=t.version;
     }
     function upload(t,bytes){
         if(!bytes){delete textures[t.id];return}
@@ -818,7 +836,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const vis=changed(l,11,visible);
         const order=changed(l,18,drawOrder(n));
         const reflect=!!(e.sprite&&n.skin&&(n.flipX||n.flipY));
-        if(n.skin&&(e.rig!==n.skin||e.reflect!==reflect)){
+        if(n.skin&&!n.cloth&&(e.rig!==n.skin||e.reflect!==reflect)){
             if(!e.skin)e.skin=e.obj.createComponent('Component.Skin');
             e.rig=n.skin;e.reflect=reflect;
             if(reflect&&!e.proxy)e.proxy=[];
@@ -867,7 +885,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 continue;
             }
             if(n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);
-            if(n.skin&&(item.skin!==e.skin||item.skinMesh!==part.mesh)){
+            if(n.cloth&&visible&&state.fabric)clothSurface(state,n,item,part,i);
+            if(n.skin&&!n.cloth&&(item.skin!==e.skin||item.skinMesh!==part.mesh)){
                 item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=part.mesh;
             }
             surfaceOrder(item,n,part,order,i);
@@ -1182,7 +1201,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openCloth,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1362,11 +1381,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         catch(error){failed=true;log('FAULT mounting '+error+' '+error.stack);throw error}
     }
     function startScene(){
+        const missingCloth=!!config.data?.fabric&&!openCloth;
         const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
         const missingText=!!config.data?.fontEngine?.native&&!openFace;
         const missingPlugin=!!config.data?.plugins?.native&&!openPlugins;
         const missingArchive=!!config.data?.archive&&!archive;
-        if(missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
+        if(missingCloth||missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
             const banner=child(script.getSceneObject(),'PolySpecs native status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
@@ -1374,15 +1394,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text=missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
-                log('FAULT '+(missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
+                message.text=missingCloth?'Cloth unavailable':missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingCloth?'Cloth':missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for '+(missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
+            message.text='Layout only   /   Run Simulator for '+(missingCloth?'cloth':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1391,6 +1411,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     function ready(){
+        if(!clothLibrary){loadArchive();return}
+        clothLibrary.load().then(module=>{
+            if(module.version===1&&module.openCloth)openCloth=()=>module.openCloth();
+            loadArchive();
+        },loadArchive);
+    }
+    function loadArchive(){
         if(!archiveLibrary){loadPlugins();return}
         archiveLibrary.load().then(module=>{
             if(module.version===1){

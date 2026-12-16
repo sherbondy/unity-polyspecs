@@ -151,13 +151,13 @@ The byte limit applies to the downloaded payload. The host can buffer more befor
 
 ## Check the example
 
-The [combined guide test](https://polyspecs.dev/reports/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](https://polyspecs.dev/reports/http-evidence.json) covers 1,113 checks in Unity Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
+The [combined guide test](../Validation/simulator/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](../Validation/http-evidence.json) covers 1,113 checks in Unity Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
 
 The [argument and lifetime check](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/headers.json) compares 78 checks and 309 values, including exceptions before and after a send. The [disposal test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/ownership.json) counts managed overrides reached through base handler references. The [AssetBundle tests](AssetBundles.md#check-the-evidence) cover file and HTTP transfers.
 
 ### Read the coverage report
 
-The [player API inventory](https://polyspecs.dev/reports/api-surface.json) compares Unity 6000.2 public declarations with the calls made by the network test clients. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
+The [player API inventory](../Validation/api-surface.json) compares Unity 6000.2 public declarations with the calls made by the network test clients. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
 
 | Public declarations | Observed | How to read the result |
 | --- | --- | --- |

@@ -13,6 +13,7 @@ import {panelDemo} from './panel.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
+import {clothViewer} from './cloth.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
 import {stride} from './stride.mjs';
@@ -94,6 +95,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>What ran in the Simulator<\/h2>\s*<p>.*?<\/p>)/s,match=>match+clients(projects))
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
+    if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
@@ -162,7 +164,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast','fr
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','workflows','stride','simulator/stride-motion','simulator/kit-stride',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/ranges','simulator/views',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','package-imports','house-reference','simulator/house',
@@ -173,6 +175,7 @@ for(const name of ['parity','workflows','stride','simulator/stride-motion','simu
     }),
     ...['fileio','folders','binaryio','chario','linq','digest','forms','cooperation','exception','guideexamples','tasks','kernel','transition','coordinate','readback','uploads','memoryviews','stepper','mass','controls-chat','controls-menu',
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
+    ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',

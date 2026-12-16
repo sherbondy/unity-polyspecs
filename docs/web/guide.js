@@ -7,6 +7,7 @@ import './effects.js';
 import './inspection.js';
 import './physics.js';
 import './port.js';
+import './cloth.js';
 import './rally.js';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));

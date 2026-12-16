@@ -51,6 +51,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.DynamicFontMetricsKeepEveryPrintableWidthAndBearingAcrossPages",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.EmptyCollisionGeometryClearsPreviousShapeData",
       "result": "Passed"
     },

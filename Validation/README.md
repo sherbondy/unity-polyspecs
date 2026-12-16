@@ -50,7 +50,7 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 
 ## Games
 
-[Arcade build reports](arcade.json) record nineteen signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record twenty signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
 [Unity Play Mode](play-mode.json) ran 65 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
@@ -105,10 +105,11 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 | [Touch recording](simulator/touches.json) | 29 updates and 3,980 values, including 105 callback records | Unity Input System 1.14.2, standalone Simulator and portable JS |
 | [Upstream input scripts](simulator/touchlab.json) | 18 contacts, legacy and raw device markers, 293 offline assertions, reused controls and idle timeout | Five byte-verified scripts on original test objects. Excludes full upstream projects |
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
+| [Wind Chimes](simulator/kit-chimes.json) | Three measured cloth contacts, two hand-ray selections, a direct poke to calm the ribbon and a poke to reset. | Uses a generated scene from the installed Unity packages and scripted hands in Simulator. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | 46 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
 | [SDK download](simulator/kit-install.json) | Rebuilt 14 sample scenes using the three local tarballs in a separate Unity project. Verified signatures and 60 Lens Studio frames for each | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
-| [Starter project](starter.json) | Clean extraction, 19 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Starter project](starter.json) | Clean extraction, 20 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -259,6 +260,44 @@ python3 -B tools/nav-lab.py --check
 3. Save a clean empty scene. Run `NavWalkChecks`, `NavLinkChecks` and `NavCrowdChecks` in Play Mode. These write `Builds/nav-walk.json`, `Builds/nav-link.json` and `Builds/nav-crossing.json`. Keep those measurements separate from the simulated outputs.
 4. Use Unity Pipeline in SampleLab to evaluate `AgentScripts/NavTrials.cs`, `WalkTrials.cs`, `CrossingTrials.cs`, `BakeTrials.cs`, `SourcesTrials.cs` and `IslandsTrials.cs`. Each script needs a saved scene without other navigation data. Inspect the saved scene again after switching tests. The scripts use temporary additive scenes and write `Builds/latest-*.txt`.
 5. Open each generated Lens Studio project and check the PASS marker listed in its Simulator report. Keep the Islands source and build private. The public fixtures contain only the original PolySpecs probes, methods, test scenes and Unity reference values.
+
+## Compare clean Arcade exports
+
+Run [BuildArcade.cs](Editor/BuildArcade.cs) in Playground and in a fresh extraction of the matching starter. Do this before opening any of those projects in Lens Studio. With the reviewed [Arcade results](arcade.json) and [starter receipt](starter.json) in place, run
+
+```sh
+python3 -B tools/verify-arcade.py /path/to/PolySpecsArcade
+```
+
+The [comparison](arcade-exports.json) includes every generated Lens project file, asset, method and scene. Both builds must verify their own signed packages and satisfy the 25 MB limit. The comparison excludes the package envelope, local logs and build report from byte equality. Development keys can differ across installations. Pass `--write` to record a release after every file matches.
+
+## Reproduce cloth checks
+
+Run [ChimeChecks](../Playground/Assets/BridgeChecks/PlayMode/ChimeChecks.cs) in Play Mode to check a wrong bell, three notes, hover exit and reset. For the installed sample, include [ChimeTrace.js](Interop/ChimeTrace.js) in SampleLab’s `Inputs` before [ConsumerTrials](Editor/ConsumerTrials.cs). Open the generated `kit-chimes` project, then run
+
+```sh
+node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-chimes/Project" kit-chimes "60 frames |" "3 cloth contacts, ray, calm and poke reset PASS" 120000
+```
+
+[The local tests](../tests/chimes.test.mjs) drive the release program at nine rates spanning 15–120 Hz and a variable schedule with a 125 ms stall. A separate check disables the solver and verifies that pressing Left cannot score. Both the Arcade runner and the tests look for `.work/cloth-sdk/host/cloth_driver.node`. Set `POLYSPECS_CLOTH_DRIVER` to use another build.
+
+The [cloth guide](../Manual/Cloth.md) uses data from an independent Unity macOS player and Lens Studio’s Simulator. The observer reads the position and normal channels from the rendered Lens mesh after deformation. Neither the reference positions nor the recorded playback controls are inputs to the Lens.
+
+Run `node --test tests/cloth.test.mjs` to verify all five receipts, recompare the 50 Hz and component captures, and check the six interactive replays. The two native tests require a host build. From the repository root, use CMake and the headers for your version of Node.
+
+```sh
+python3 Playground/Packages/com.polyspecs.bridge/Native~/build-cloth.py .work/cloth-sdk --targets host --node-include "$(node -p 'require("path").resolve(process.execPath, "../../include/node")')"
+node --test tests/cloth.test.mjs
+```
+
+To make new captures, start a disposable Unity project at `.work/ClothLab` with the bridge installed. Use a clean, saved scene in a batch Editor and the macOS build target.
+
+1. Copy `ClothMotion.cs`, `ClothCapture.cs`, `ClothApiTrial.cs` and `ClothApiCapture.cs` from `Validation/Runtime` into `Assets/ClothTests`. Copy `ClothTrace.js` and `ClothApiTrace.js` from `Validation/Interop` into `AgentScripts`.
+2. Run `Validation/Editor/ClothPlayer.cs` and `ClothSettingsPlayer.cs` as Unity Pipeline evaluation scripts. Run `python3 tools/cloth-reference.py .work/ClothLab` from the repository. Each player must reproduce the same bytes twice for its clock.
+3. Run `Validation/Editor/ClothTrials.cs`. For each of `30`, `50`, `60`, `90` and `api`, find the corresponding project in `Builds/latest-cloth-<key>.txt`. Open its `Project/PolySpecs.esproj` in Lens Studio.
+4. Run `node tools/accept.mjs <project-folder> cloth-<key> "Cloth" "vertices sampled" 220000` for the API run. Use `"positions and normals sampled"` as the final marker for the four mesh runs. Review the exported package, the raw Simulator log and the receipt before replacing any baseline.
+
+The four motion tests cover 377,520 positions and the same number of normals. One frame outside tolerance fails the comparison. Each clock uses the same 110 animation steps, so elapsed times differ. No timing or thermal claim follows from these recordings.
 
 ## Reproduce Humanoid motion
 

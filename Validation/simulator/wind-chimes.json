@@ -1,0 +1,28 @@
+{
+  "label": "wind-chimes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.chimes",
+  "packageSha256": "046bde860e9c66f8eb366c738e4ff2672f280129fea9b2948d53eb25567dc36e",
+  "scriptSha256": "e7e0b0379e20c612baba19a06d418900d42b215579a161948e833741a48167ca",
+  "packageBytes": 1164536,
+  "signatureVerified": true,
+  "meshCount": 13,
+  "triangles": 4720,
+  "textures": 3,
+  "nativeBytes": 244576,
+  "objects": 74,
+  "scripts": 7,
+  "methods": 29,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Wind Chimes ready | 74 objects | 6 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects"
+  ]
+}

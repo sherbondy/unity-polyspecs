@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.choices",
-  "packageSha256": "eb2df43aacf0edf1dc7386882d7b8756b2e96c1c5fd5e7e0e900916c1ea49a4c",
-  "scriptSha256": "38f6fbb012cf81ce2ca25e298e3c9c45f7ee28f7c0cec7c7ace66957bc7066da",
-  "packageBytes": 2932813,
+  "packageSha256": "7c601614c78454b118603055c1f143caa362aaa4b703f2f04e18b29dc5a2a726",
+  "scriptSha256": "2cc71a5e35be058e1a62d40eb839ccbf829b3a507f5287392607733ff32ae005",
+  "packageBytes": 2933421,
   "signatureVerified": true,
   "meshCount": 9,
   "triangles": 18,
@@ -36,7 +36,7 @@
     "Toggle groups and two authored dropdowns with ray and poke PASS"
   ],
   "usage": {
-    "id": "39692bdea8b1c937480d8f93b8416e02cc664bcf9674512bc374c37d355704db",
+    "id": "84dd937d1c4a44f9275b42d073eea5d05308c822ac42b54f3b29c9b2ad60eec5",
     "slots": 1044,
     "methods": 786,
     "bits": "/////////////////z/k/3/vf//////9//9///8jOP4nAAD1++ur/////7n/f9j/bAHyP4xwTB/7//nD3P//u/8+CPz7/+D//////////y/y/+br/48c0uih4g8CgAAAIJ71/9//DPjhAU7gAIhQyDAA+Ac0DHDgCyAAAAAAAIAMAPZ1AP1f///f///w/66/7/////8PHQCw/+//fv/3999/++wB8IuytT8A8ILgQACL/f/7//6AQcFRciAACwAAAAAAADL/fcDe/7GvmIfBAgAAAAAAwD8EwR8vDAAAAAAAAEAHMA==",

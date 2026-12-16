@@ -68,12 +68,12 @@ Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs
 
 For [HumanPoseHandler](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
 
-The [rig measurements](https://polyspecs.dev/reports/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
+The [rig measurements](../Validation/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
 
 In the separate muscle test, 1,464 of 1,464 bone samples matched after applying a pose. Reading the pose back matched 3,350 of 3,420 muscle values within 0.001. Keep the original channels for an exact round trip.
 
 ## Check the measurements
 
-The [Unity Play Mode test](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/PlayMode/StrideChecks.cs) records two cycles on each Avatar. The [offline comparison](https://polyspecs.dev/reports/stride.json) measures the root, ten joints, motion deltas and velocity at 121 instants per rig, including the starting pose. It also checks four foot contacts per walker and replays the race at six update schedules.
+The [Unity Play Mode test](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/PlayMode/StrideChecks.cs) records two cycles on each Avatar. The [offline comparison](../Validation/stride.json) measures the root, ten joints, motion deltas and velocity at 121 instants per rig, including the starting pose. It also checks four foot contacts per walker and replays the race at six update schedules.
 
-The [signed simulator run](https://polyspecs.dev/reports/stride-motion.json) and [separate package installation](https://polyspecs.dev/reports/kit-stride.json) compare root, hip and foot positions against the first Unity cycle as the characters advance. The limit is 1 mm. These tests cover this walk on a level track. Check slopes, contact timing and sustained frame rate on your own device.
+The [signed simulator run](../Validation/simulator/stride-motion.json) and [separate package installation](../Validation/simulator/kit-stride.json) compare root, hip and foot positions against the first Unity cycle as the characters advance. The limit is 1 mm. These tests cover this walk on a level track. Check slopes, contact timing and sustained frame rate on your own device.

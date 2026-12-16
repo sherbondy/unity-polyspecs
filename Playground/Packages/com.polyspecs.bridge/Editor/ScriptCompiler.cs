@@ -67,6 +67,7 @@ namespace PolySpecs.Editor
         internal bool UsesVoiceEffects {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
         internal bool UsesStyleNames {get;private set;}
+        internal bool UsesCloth {get;private set;}
         internal bool UsesStyleSheets {get;private set;}
         internal bool ReadsStyleSheets {get;private set;}
         internal bool UsesPainter {get;private set;}
@@ -1302,6 +1303,9 @@ namespace PolySpecs.Editor
                 UsesScenes=true;
                 if(name.StartsWith("LoadScene",StringComparison.Ordinal))LoadsScenes=true;
             }
+            if(type is "Cloth" or "ClothSkinningCoefficient" or "ClothSphereColliderPair"||
+                type=="Physics"&&(name.EndsWith("_clothGravity",StringComparison.Ordinal)||name.Contains("_interCollision")))
+                UsesCloth=true;
             if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
             if(type is "UIElements.StylePropertyName" or "UIElements.StylePropertyNameCollection" ||
                 (type is "UIElements.IStyle" or "UIElements.IResolvedStyle")&&name.EndsWith("_transitionProperty",StringComparison.Ordinal))

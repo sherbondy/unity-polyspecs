@@ -6,7 +6,7 @@ Use a PlayableGraph to drive a pose from game state, blend animation clips or se
 
 Start on **Sun**. As soon as the first gold parcel disappears, switch to **Moon** for both blue parcels. Switch to **Sun** for the fourth and back to **Moon** for the last. If you miss one, the train will come around again.
 
-The train runs the [exported sample](https://polyspecs.dev/samples/pocket-rail/). Select **Pause** and **Step** through a switch. The clip time moves forward while the two weights trade places. **Watch test run** replays the same pinch, poke, score and reset checks as the [Simulator run](https://polyspecs.dev/reports/rail-play.json). It resets the board when it finishes.
+The train runs the [exported sample](https://polyspecs.dev/samples/pocket-rail/). Select **Pause** and **Step** through a switch. The clip time moves forward while the two weights trade places. **Watch test run** replays the same pinch, poke, score and reset checks as the [Simulator run](../Validation/simulator/rail-play.json). It resets the board when it finishes.
 
 The browser draws the exported triangles in a flat view and uses HTML for the labels and controls. Each line button sends a ray to the original Canvas button. The game advances in 1/60 s steps and pauses when this panel leaves the screen. For hand tracking, stereo, actual text layout and draw cost, test the generated Lens.
 
@@ -121,7 +121,7 @@ outlet.SetSourcePlayable(pulse);
 graph.Play();
 ```
 
-Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.2/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](https://polyspecs.dev/reports/graph.json) checks lifecycle, weights and callbacks. The [clock probe](https://polyspecs.dev/reports/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
+Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.2/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](../Validation/simulator/graph.json) checks lifecycle, weights and callbacks. The [clock probe](../Validation/simulator/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
 
 ## Bind a Timeline
 
@@ -142,7 +142,7 @@ public void Scrub(float value)
 }
 ```
 
-Automatic playback dispatches supported signal crossings. Direct evaluation updates the pose and activation state without replaying every skipped signal. Derive any state that has to survive arbitrary seeking from time. Test the distinction with the [director probe](https://polyspecs.dev/reports/director.json) and the [XRI lever](https://polyspecs.dev/reports/lever.json). The lever changes input strength, scrubs forward and backward, releases and then loses tracking.
+Automatic playback dispatches supported signal crossings. Direct evaluation updates the pose and activation state without replaying every skipped signal. Derive any state that has to survive arbitrary seeking from time. Test the distinction with the [director probe](../Validation/simulator/director.json) and the [XRI lever](../Validation/simulator/lever.json). The lever changes input strength, scrubs forward and backward, releases and then loses tracking.
 
 ### Change a target
 
@@ -164,7 +164,7 @@ For a clip with an `ExposedReference<T>`, set the corresponding name with `SetRe
 
 A tool swing can temporarily disable movement. If you use an Animator controller, put the lock and release callbacks on the same clip. Test the slowest update rate you expect as well as normal play. With a zero-duration exit, a clip that reaches its end can send the release event without starting another loop. A state skipped entirely on its first update can send neither callback.
 
-Also test an interruption before the release marker. Make your cancel and disable paths restore control if the action still owns it. The [event comparison](https://polyspecs.dev/reports/loop.json) records both callbacks and the resulting control state for six actors.
+Also test an interruption before the release marker. Make your cancel and disable paths restore control if the action still owns it. The [event comparison](../Validation/simulator/loop.json) records both callbacks and the resulting control state for six actors.
 
 ## Check the result
 
@@ -172,11 +172,11 @@ Also test an interruption before the release marker. Make your cancel and disabl
 
 | Check | What was compared |
 | --- | --- |
-| [Pocket Rail](https://polyspecs.dev/reports/rail-play.json) and [clean package install](https://polyspecs.dev/reports/kit-rail.json) | Complete input sequence, five deliveries, win and restart. A separate [Play Mode comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/compare-rail.mjs) evaluates the exported C# at 334 recorded phases and weights. Peak position error was 0.595 mm or less. |
-| [Animation clips](https://polyspecs.dev/reports/clips.json), [controller](https://polyspecs.dev/reports/machine.json) and [overrides](https://polyspecs.dev/reports/overrides.json) | Transform samples, weighted and additive layers, states and blends, clip replacement by name or object, a second runtime Animator |
-| [Track masks](https://polyspecs.dev/reports/layers.json) | Transform masks, ease weights, marker and receiver edits |
-| [Script mixers](https://polyspecs.dev/reports/mix.json) and [custom tracks](https://polyspecs.dev/reports/tracks.json) | Selected original Unity sample components drive a fader, time scale, lights, text and a moving transform in isolated scenes. See [upstream projects](Projects.md). |
-| [Pose math](https://polyspecs.dev/reports/pose.json) and [named colors](https://polyspecs.dev/reports/palette.json) | Rotation and type checks plus Unity color values, also available as [swatches](https://polyspecs.dev/bindings/unityengine/#type-color) |
+| [Pocket Rail](../Validation/simulator/rail-play.json) and [clean package install](../Validation/simulator/kit-rail.json) | Complete input sequence, five deliveries, win and restart. A separate [Play Mode comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/compare-rail.mjs) evaluates the exported C# at 334 recorded phases and weights. Peak position error was 0.595 mm or less. |
+| [Animation clips](../Validation/simulator/clips.json), [controller](../Validation/simulator/machine.json) and [overrides](../Validation/simulator/overrides.json) | Transform samples, weighted and additive layers, states and blends, clip replacement by name or object, a second runtime Animator |
+| [Track masks](../Validation/simulator/layers.json) | Transform masks, ease weights, marker and receiver edits |
+| [Script mixers](../Validation/simulator/mix.json) and [custom tracks](../Validation/simulator/tracks.json) | Selected original Unity sample components drive a fader, time scale, lights, text and a moving transform in isolated scenes. See [upstream projects](Projects.md). |
+| [Pose math](../Validation/simulator/pose.json) and [named colors](../Validation/simulator/palette.json) | Rotation and type checks plus Unity color values, also available as [swatches](https://polyspecs.dev/bindings/unityengine/#type-color) |
 
 ### Limits to plan for
 

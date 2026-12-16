@@ -6,7 +6,7 @@ Show another view of the game inside a monitor, mirror or photo album. Keep the 
 
 Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a portrait. Watch the live camera return to the forest while the picture stays still. Capture all three birds, then choose **Again**.
 
-**Watch test run** plays the ray and fingertip sequence used in Lens Studio. **Pause** holds a view so you can inspect it. The browser runs the exported C# methods and meshes with an unlit canvas renderer and HTML controls. The [signed Lens test](https://polyspecs.dev/reports/kit-photo.json) uses the real Lens render surface. The color pixel count excludes the main display, depth, staging copies and temporary projection buffers.
+**Watch test run** plays the ray and fingertip sequence used in Lens Studio. **Pause** holds a view so you can inspect it. The browser runs the exported C# methods and meshes with an unlit canvas renderer and HTML controls. The [signed Lens test](../Validation/simulator/kit-photo.json) uses the real Lens render surface. The color pixel count excludes the main display, depth, staging copies and temporary projection buffers.
 
 ## Follow a frame
 
@@ -55,7 +55,7 @@ public sealed class GameMonitor : MonoBehaviour
 }
 ```
 
-This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](https://polyspecs.dev/reports/aperture.json) compares two feeds with different projection, layer and update settings.
+This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](../Validation/simulator/aperture.json) compares two feeds with different projection, layer and update settings.
 
 ## Put a control over an object
 
@@ -95,7 +95,7 @@ Use a Base camera on an orthographic game screen or explicit render texture. Set
 
 - Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
 - The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
-- [The stack trial](https://polyspecs.dev/reports/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
+- [The stack trial](../Validation/simulator/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
 - Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. Deferred attachments and built-in post-processing need separate work.
 
 ## Projection, reflection and cropping
@@ -104,15 +104,15 @@ The [Camera bindings](https://polyspecs.dev/bindings/unityengine/#type-camera) g
 
 For a shifted frustum the bridge renders an enclosing symmetric view and samples its window. A reversed view can flip horizontally. Edge filtering can differ by a pixel. Custom oblique planes can cut static MeshRenderer triangles. Skinned, morphed, procedural and transparent geometry need an individual check. Avoid shear and overlapping off-axis passes on the same target.
 
-The [mirror check](https://polyspecs.dev/reports/looking.json) runs the Gamekit3D mirror component against a small color chart. It checks the reflected matrices, a mesh crossing the clip plane and texture cleanup. The [physical lens check](https://polyspecs.dev/reports/shift.json) compares Fill, Overscan, a custom perspective frustum and an offset orthographic projection.
+The [mirror check](../Validation/simulator/looking.json) runs the Gamekit3D mirror component against a small color chart. It checks the reflected matrices, a mesh crossing the clip plane and texture cleanup. The [physical lens check](../Validation/simulator/shift.json) compares Fill, Overscan, a custom perspective frustum and an offset orthographic projection.
 
 ## Draw meshes from C#
 
 Use [Graphics](https://polyspecs.dev/bindings/unityengine/#type-graphics) for a one-frame draw. Supply a readable triangle mesh and a supported material. An instance list can use a start offset. For repeatable groups, record a [CommandBuffer](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-commandbuffer), attach it to a camera, then remove and release it when the owner disables.
 
 - The bridge replays draws using shared geometry and transient renderers. It accepts up to 1,023 submissions per frame. Each instance still incurs work. This count is independent of the number of GameObjects.
-- Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](https://polyspecs.dev/reports/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
-- [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](https://polyspecs.dev/reports/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
+- Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](../Validation/simulator/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
+- [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](../Validation/simulator/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
 - Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Timing inside an individual Unity render stage, native GPU instancing, compute buffers, indirect drawing and multiple render targets are outside this path.
 
 ## Map one image pass
@@ -121,7 +121,7 @@ An ordinary Unity shader can have several named passes. [Material](https://polys
 
 For a script that combines two textures in `OnRenderImage`, put [PolyImagePass](https://polyspecs.dev/api/polyimagepass/) on the main orthographic game camera. Assign the shader used with `Graphics.Blit`. Enter the exact property names for **Background** and **Overlay**. Leave Background empty to sample the incoming game image. Leave Overlay empty for a single source. Use straight alpha for the foreground. Pick **Stretch**, **Match Width**, **Match Height** or **Cover**. Check the result at an odd width.
 
-The [Robodash check](https://polyspecs.dev/reports/mosaic.json) runs six original camera and UI components. Its test scene supplies an explicit texture mapping. This checks composition and resizing independently of the rest of the game.
+The [Robodash check](../Validation/simulator/mosaic.json) runs six original camera and UI components. Its test scene supplies an explicit texture mapping. This checks composition and resizing independently of the rest of the game.
 
 ## Cull objects in a renderer feature
 
@@ -146,4 +146,4 @@ Two camera calls in the [public sample survey](Usage.md) need a different approa
 | A draw persists or disappears too early | Check which camera owns the buffer, its event, the first material pass, and whether the draw was for one frame. |
 | Analyze reports PS178–PS184 | See [Build diagnostics](https://polyspecs.dev/diagnostics/#PS178) for allocation, readback, projection, command and stack checks. |
 
-For exact results see the [camera values](https://polyspecs.dev/reports/optics.json), [target values](https://polyspecs.dev/reports/targets.json), [recorded commands](https://polyspecs.dev/reports/commands.json) and [shader metadata](https://polyspecs.dev/reports/paletteinfo.json). The hardware still needs a separate test of response time, depth and sustained load.
+For exact results see the [camera values](../Validation/simulator/optics.json), [target values](../Validation/simulator/targets.json), [recorded commands](../Validation/simulator/commands.json) and [shader metadata](../Validation/simulator/paletteinfo.json). The hardware still needs a separate test of response time, depth and sustained load.

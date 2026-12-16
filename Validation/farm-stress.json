@@ -3,8 +3,8 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 318,
-  "packageBytes": 21253215,
-  "sha256": "5508775c0afcff071bdcdae49e54002420b8e20955af6c00d3e85eb503ab564c",
+  "packageBytes": 21255316,
+  "sha256": "a2aa4679401346972119a4a259856fb484f0ad419bd8031f047e5ea72c436480",
   "textureLimit": 1024,
   "audio": false,
   "signatureVerified": true,
@@ -321,13 +321,13 @@
       "assignment": "4c58e449e675ecb4529c3e0a4818447cafb52ae5c9efa70513ab70d000843a9e",
       "observation": "a50aa3d41089784e208b78e9230814fbafbc95ee192ee1a12ae0f7474906c8f1"
     },
-    "scene": "d543da9d584d0dd6b1522ae0ba9ab4509a4c001d80f6dfcd63a86331ab5f487b",
+    "scene": "0dd7cbadd39d268dc6e06e1977d0897c3d412461ca6644373fb1e92fa4c0ed52",
     "methods": "33b35e2f2b1d076e3f196eb5ee8f27a83c1c31f5563cfa50b3860b99bdbf4039",
-    "launch": "6fcd6cd47c6fc9d96f660276a5b072e2f95702ce1871d6481aa9080757bfbb9c",
-    "replay": "68faf25e0d39dd1929cb5cc616b931ffd3cea17c681c888abff0a64cf763396f",
+    "launch": "31df908c8507b4a8aa1fefa6442af2e0639cbfd0b7bba4e0d6f73933cdd9193b",
+    "replay": "8ca5e1a534a7adbe60fc07b2b6f83073a77fe6af9051340adad684350fd01814",
     "observer": "8eb491254d1261cc29642c0c98e8ea756da1b6d39a6e6815b3276af6140efcd7",
     "extension": "660d67b0439d172d9037167e38a199439eef9532a9a06ff59730a8526a547f9e",
-    "replaySha256": "41c97a0a6b81fbc320f33b3107a630c2f598f50f235ae0e76b49565bf7c777dc",
-    "originalSha256": "80863b6ed5fbcb5b68a40c80f07d809a58a49b8ef1ef8891d568ccdb44a01c8f"
+    "replaySha256": "7ffa869a877d8d1b721f0bb324a4f993636fc4e5338bef424fe8ae6ea6a301cf",
+    "originalSha256": "468303f12530a1d473d1dcd9afb17501b735e3ca466728ca6abd9d958efdf826"
   }
 }

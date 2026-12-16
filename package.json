@@ -13,7 +13,9 @@
     "build:docs": "python3 tools/pack.py && node docs/build.mjs",
     "check:binding-links": "node tools/check-binding-links.mjs",
     "check:docs": "node docs/check.mjs",
-    "test:docs": "node tools/test-docs.mjs"
+    "test:docs": "node tools/test-docs.mjs",
+    "package:manual": "python3 -B tools/manual-archive.py --save",
+    "test:manual": "python3 -B tools/manual-archive.py --browser"
   },
   "engines": {
     "node": ">=20"

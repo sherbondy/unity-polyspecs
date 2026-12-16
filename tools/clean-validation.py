@@ -19,11 +19,11 @@ HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
 LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
-GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing',
+GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing', 'WindChimes',
           'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles'}
 EXTRA = {'report.json', 'methods.js', 'scene.json', 'PolySpecs.spk', 'Licenses.txt', 'build.log',
          'reference.json', 'unity.json', 'rays.json', 'panel.json', 'wing.log.json', 'unity.bin',
-         'unity.png', 'wing.png', 'trials.json', 'supplemental.json', 'batches.json', 'checks.json'}
+         'unity.png', 'wing.png', 'chimes.png', 'trials.json', 'supplemental.json', 'batches.json', 'checks.json'}
 FIXTURES = re.compile(r'reference-[0-9]+\.json|frame-[0-9]+\.rgba|[\w-]+-unity\.png')
 
 

@@ -151,9 +151,14 @@
   },
   "0.31.0": {
     "title": "Managed libraries, web requests and URP filters",
-    "source": "5a2bb10b44d21307faa1497795b3aaeaea1e0408"
+    "source": "5a2bb10b44d21307faa1497795b3aaeaea1e0408",
+    "archive": "9af9ec0ca83d1579423d6aaf2dcd9df8cd7e754b"
   },
   "0.32.0": {
-    "title": "C# tasks, Unity awaitables and package workflows"
+    "title": "C# tasks, Unity awaitables and package workflows",
+    "source": "9af9ec0ca83d1579423d6aaf2dcd9df8cd7e754b"
+  },
+  "0.33.0": {
+    "title": "Cloth simulation and mesh deformation"
   }
 }

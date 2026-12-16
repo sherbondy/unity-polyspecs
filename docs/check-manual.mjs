@@ -1,5 +1,6 @@
-// Check both ways to read the guides. GitHub resolves "/reports/…" against
-// github.com, so site references in Markdown need the full public origin.
+// Evidence links should track the checked-out version on GitHub and in
+// the manual. Only site-specific destinations need a public origin.
+import {route} from './render.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {dirname,join,normalize} from 'node:path';
@@ -29,6 +30,7 @@ export function checkManual(routes,files,links){
     for(const [source,href] of [...urls,...links.filter(([,to])=>to.startsWith(git+'/'))]){
         let ref=href,isRepo=false;
         if(href.startsWith(git+'/')){
+            if(href===git+'/releases'||href===git+'/releases/latest')continue;
             const match=href.slice(git.length).match(/^\/(blob|tree)\/main\/(.+)$/);
             if(!match){missing.push([source,href]);continue}
             isRepo=true;
@@ -40,6 +42,11 @@ export function checkManual(routes,files,links){
         }else if(/^[a-z]+:/i.test(href))continue;
         const [p,id]=ref.split('#');
         const path=!p?source:normalize(join(isRepo?'':dirname(source),decodeURIComponent(p)));
+        if(source.startsWith('Manual/')&&p.startsWith('../Validation/')&&path.endsWith('.json')){
+            const to=route(p);
+            assert(to.startsWith('/reports/')&&files.has(to),href);
+            assert(readFileSync(path).equals(readFileSync(join('docs/dist',to))),'Evidence differs from repository '+path);
+        }
         if(isRepo&&path.endsWith('.cs')&&/^L[1-9]\d*$/.test(id)){
             const line=readFileSync(path,'utf8').split('\n')[Number(id.slice(1))-1];
             assert(line&&/\b(?:class|struct|enum|interface)\s+/.test(line),href);

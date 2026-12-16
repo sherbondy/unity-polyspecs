@@ -10,7 +10,8 @@ import {unpackRGB} from './rgb-rows.mjs';
 import {namespace,splitCall} from '../docs/symbols.mjs';
 
 const origin='https://polyspecs.test';
-const root=realpathSync('docs/dist');
+const localManual=process.argv.indexOf('--manual');
+const root=realpathSync(localManual<0?'docs/dist':process.argv[localManual+1]);
 const screenshot=process.argv.includes('--screenshots');
 const members=JSON.parse(readFileSync('Validation/usage.json','utf8')).members;
 const listed=members.filter(([name])=>{
@@ -54,6 +55,40 @@ async function render(browser,width,height){
         if(screenshot)await (region??page).screenshot({path:'.work/qa/'+name+width+'.png'});
     };
     const one=selector=>page.locator(selector);
+    {
+        await go('/cloth/#compare-the-meshes');
+        const replay=one('[data-cloth]'),range=replay.locator('[data-scrub]');
+        const canvas=replay.locator('[data-mesh]'),data=JSON.parse(readFileSync('Validation/simulator/cloth-50.json')).cloth.rows;
+        const select=replay.locator('[data-sheet]'),loaded=replay.locator('[data-controls]:enabled');
+        assert.equal(await select.inputValue(),'1');
+        await loaded.waitFor();
+        await snap('cloth',replay);
+        for(const [j,row] of data.entries()){
+            await select.selectOption(String(j));
+            await loaded.waitFor();
+            assert.equal(Number(await range.inputValue()),row.peakFrame);
+            assert.equal(await replay.locator('[data-max]').textContent(),row.peakMm.toFixed(3)+' mm');
+            assert((await canvas.getAttribute('aria-label')).includes('vertex '+row.peakVertex+'.'));
+            await range.press('Home');
+            assert.equal(await range.getAttribute('aria-valuetext'),'Frame 1 of 110');
+            await replay.locator('button[data-peak]').click();
+            assert.equal(await replay.locator('[data-surface=gap]').getAttribute('aria-pressed'),'true');
+            assert.equal(Number(await range.inputValue()),row.peakFrame);
+            assert(await replay.locator('[data-ramp]').isVisible());
+        }
+        await replay.locator('[data-orbit]').press('End');
+        assert.equal(await replay.locator('[data-angle]').textContent(),'85°');
+        await replay.locator('[data-surface=unity]').click();
+        assert(!(await replay.locator('[data-ramp]').isVisible()));
+        assert((await canvas.getAttribute('aria-label')).includes('unity view'));
+        await range.press('Home');
+        await replay.locator('[data-play]').click();
+        await page.waitForFunction(()=>+document.querySelector('[data-cloth] [data-scrub]').value>1);
+        await replay.locator('[data-surface=lens]').click();
+        assert.equal(await replay.locator('[data-play]').textContent(),'Play');
+        await replay.locator('button[data-peak]').click();
+        await snap('cloth-gap',replay);
+    }
     {
         const catalog=JSON.parse(readFileSync('Validation/package-survey.json','utf8'));
         await go('/packages/');
@@ -204,7 +239,11 @@ async function render(browser,width,height){
     await one('#v-0-2-0 summary').click();
     const old=one('#v-0-2-0');
     assert.match(await old.locator('a.btn').last().getAttribute('href'),/^https:\/\/raw\.githubusercontent\.com\/sherbondy\/unity-polyspecs\/[a-f0-9]{40}\//);
-    assert.equal(await old.locator('[download]').count(),5);
+    assert.equal(await old.locator('[download]').count(),localManual<0?5:2);
+    if(localManual>=0){
+        assert.match(await old.textContent(),/Packages included in SDK ZIP/);
+        assert.equal(await one('.archive-row').first().locator('[download]').count(),5);
+    }
     await old.locator('a[href="#v-0-2-0"]').click();
     await page.reload();
     await one('#v-0-2-0[open]').waitFor();

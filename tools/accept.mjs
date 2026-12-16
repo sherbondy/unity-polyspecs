@@ -37,12 +37,13 @@ try{
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
-    const prints=source?projectPrints(result,waitFor):result.prints;
+    const cloth=/^cloth-(30|50|60|90|api)$/.test(label)&&report.packageId==='dev.polyspecs.tests.fabric';
+    const prints=source||cloth?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -79,7 +80,7 @@ try{
     writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
         throw Error('Recorded failed comparison with '+proof.errors+' managed exceptions');
     }
-    assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':undefined)),JSON.stringify(diagnostic));
+    assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':cloth?'Fabric':undefined)),JSON.stringify(diagnostic));
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
     if(label.startsWith('urp-')&&proof.packageId==='dev.polyspecs.tests.'+label.slice(4)){
@@ -89,6 +90,10 @@ try{
     if(label.startsWith('pkg-')&&proof.packageId==='dev.polyspecs.tests.pkg'+label.slice(4)){
         const {capturePackage}=await import('./package-traces.mjs');
         capturePackage(lines,proof,parent,report);
+    }
+    if(cloth){
+        const {captureCloth}=await import('./cloth-traces.mjs');
+        captureCloth(proof,lines,parent);
     }
     if(label==='loop'){
         const {captureLoop}=await import('./loop-evidence.mjs');

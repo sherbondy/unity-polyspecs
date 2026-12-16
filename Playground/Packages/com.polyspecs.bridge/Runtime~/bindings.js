@@ -806,6 +806,9 @@ function polyBindings(M,S) {
         }
         if(S.reactive&&(type.startsWith('Unity.XR.CoreUtils.Bindings.')||type.startsWith('XR.Interaction.Toolkit.Utilities.Tweenables.')||
             type.startsWith('Unity.Mathematics.float')))return S.reactive.call(type,name,x,args,target);
+        if(S.fabric&&(type==='Cloth'||type==='ClothSphereColliderPair'||
+            type==='Physics'&&Object.prototype.hasOwnProperty.call(S.fabric.physics,name.slice(4))))
+            return S.fabric.call(type,name,x,args,target);
         if(S.nav?.handles(type))return S.nav.call(type,name,x,args,target);
         if(S.directors?.handles(type))return S.directors.call(type,name,x,args,generic,target);
         if(S.playables?.handles(type))return S.playables.call(type,name,x,args,generic,param);

@@ -27,6 +27,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.ChimeChecks.PlayThreeNotesWithHands",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.ChoiceChecks.SelectionEventsAndMutableOptions",
       "result": "Passed"
     },

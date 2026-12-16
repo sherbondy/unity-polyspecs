@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.guideexamples",
-  "packageSha256": "6f2f07cb6340e53730bc470e482ba102104533db36c8d62ada7ff16b5a9ba2de",
-  "scriptSha256": "6de6049dd8fb7d55ae323d50ed45eee670e39a22a30d5ec07d5936fbd5436645",
-  "packageBytes": 782081,
+  "packageSha256": "cf25151bbe622227fde6bff09adcccc8e578d4f6aecd694a26deefe5b87b56eb",
+  "scriptSha256": "85666668d88b814ae0ca9b27852f110e67c85bbc3510b78a221160443fca8db7",
+  "packageBytes": 783671,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Guide | 25 points, GPU total 72, cancelled 0 PASS"
   ],
   "usage": {
-    "id": "4bf61980d348ae8660644b786871a3107e51261c07864630fcf722e10c89b3db",
+    "id": "3b0da1581e41c4edc9b655d55f56bc43ce559349a05edb7cbdbdc258da590bc7",
     "slots": 58,
     "methods": 9,
     "bits": "////7+////4H",

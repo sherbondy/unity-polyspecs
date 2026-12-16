@@ -67,6 +67,8 @@ const extra={
     'BuildOptions.includeBuildScenes':'Bundle enabled Unity build scenes in a standalone Lens. Open the intended starting scene before analysis and export.',
     'BuildOptions.additionalScenes':'Project-relative scene paths to include in addition to the entry scene and enabled build list. Use saved scenes in Edit Mode.',
     'BuildOptions.physics3D':'Adaptive adds native PhysX for moving rigidbodies, 3D joints and selected queries. PhysX requires native libraries. Compact uses the portable contact solver.',
+    'BuildReport.uninhabitedSlots':'Virtual slot IDs and methods for abstract types with no known concrete receiver in the compiled player. A call still requires a valid receiver at runtime.',
+    'BuildReport.nativeImports':'Number of reachable native C entry points. Access to unmanaged memory can still require a native module when this is zero.',
     'BuildReport.physX':'True when the export selects the native PhysX library. Confirm the PhysX marker in Lens Studio to check that the runtime loaded it.',
     'BuildOptions.physics2D':'Adaptive includes Box2D when the scene needs planar dynamics. Choose Box2D to force inclusion or Compact for simple contacts without joints, effectors or manual steps.',
     'BuildOptions.screenDistance':'Panel depth in metres. Set 0 for 1.12 m or choose 0.25 to 5 m. For a touchable panel try 0.5 m.',

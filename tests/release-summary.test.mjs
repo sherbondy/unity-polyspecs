@@ -9,6 +9,11 @@ test('the release note retains all the original scenes and both Unity baselines'
     const version=load('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=load('Validation/parity.json'),samples=load('Validation/package-survey.json');
     const text=releaseSummary(version,parity,samples);
+    for(const row of Object.values(parity.groups).flat())
+        assert.equal(text.includes('- '+row.name+'\n'),!parity.releases[version].passed.includes(row.id));
+    const duplicate=structuredClone(parity),first=Object.keys(duplicate.groups)[0];
+    duplicate.groups[first].push(duplicate.groups[first][0]);
+    assert.throws(()=>releaseSummary(version,duplicate,samples));
     for(const t of [samples.totals,samples.player.totals]){
         assert(text.includes(t.matched+' / 84 ('+t.percent+'%)'));
     }

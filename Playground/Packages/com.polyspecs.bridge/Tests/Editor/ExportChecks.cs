@@ -22,6 +22,44 @@ namespace PolySpecs.Checks.Editor
         };
 
         [Test]
+        public void DynamicFontMetricsKeepEveryPrintableWidthAndBearingAcrossPages()
+        {
+            var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var material=font.material;
+            var atlas=material.mainTexture;
+            var revision=atlas.updateCount;
+            var chars=new string(Enumerable.Range(32,95).Select(x=>(char)x).ToArray());
+            // These four styles overflow one Unity cache. At 256 pt a single
+            // row also spans two sample pages.
+            var sizes=new[]{64,72,80,88,96,100,112,120,128,196,256};
+            var boxes=new Newtonsoft.Json.Linq.JObject();
+            var rows=SceneCompiler.Metrics(font,chars,sizes,true,boxes);
+            Assert.That(font.material,Is.SameAs(material));
+            Assert.That(material.mainTexture,Is.SameAs(atlas));
+            Assert.That(atlas.updateCount,Is.EqualTo(revision));
+            Assert.That(rows.Count,Is.EqualTo(sizes.Length));
+            foreach(var size in sizes){
+                var key=size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                for(int variant=0;variant<4;variant++){
+                    var advances=(string)rows[key][variant][2];
+                    var bounds=(string)boxes[key][variant];
+                    Assert.That(advances.Length,Is.EqualTo(chars.Length));
+                    Assert.That(bounds.Length,Is.EqualTo(chars.Length*4));
+                    for(int i=0;i<chars.Length;i++){
+                        if(advances[i]<=48||i>0&&(bounds[4*i+2]<=4352||bounds[4*i+3]<=4352))
+                            Assert.Fail($"Missing metrics for '{chars[i]}' at {key} pt, style {(FontStyle)variant}");
+                    }
+                }
+            }
+            // The end of a large pass must agree with sampling that row first.
+            var referenceBoxes=new Newtonsoft.Json.Linq.JObject();
+            var direct=SceneCompiler.Metrics(font,chars,new[]{256},true,referenceBoxes);
+            Assert.That(Newtonsoft.Json.Linq.JToken.DeepEquals(rows["256"],direct["256"]));
+            Assert.That(Newtonsoft.Json.Linq.JToken.DeepEquals(boxes["256"],referenceBoxes["256"]));
+            Assert.That(atlas.updateCount,Is.EqualTo(revision));
+        }
+
+        [Test]
         public void GeneratedPassMustResolveToOneNamedAssetBeforeSigning()
         {
             const string script="// @input Asset.Material fingers\n// @input Asset.Texture sceneColor\n";

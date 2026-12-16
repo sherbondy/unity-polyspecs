@@ -760,6 +760,11 @@
           "signature": "bool allowInsecureWeb"
         },
         {
+          "name": "apiUsageFrame",
+          "kind": "Field",
+          "signature": "int apiUsageFrame"
+        },
+        {
           "name": "bluetoothGamepad",
           "kind": "Field",
           "signature": "bool bluetoothGamepad"
@@ -830,6 +835,11 @@
           "signature": "bool native"
         },
         {
+          "name": "nativePluginRoots",
+          "kind": "Field",
+          "signature": "string nativePluginRoots"
+        },
+        {
           "name": "packageId",
           "kind": "Field",
           "signature": "string packageId"
@@ -858,6 +868,11 @@
           "name": "profileFrames",
           "kind": "Field",
           "signature": "bool profileFrames"
+        },
+        {
+          "name": "runUnityBuild",
+          "kind": "Field",
+          "signature": "bool runUnityBuild"
         },
         {
           "name": "screenControls",
@@ -944,6 +959,21 @@
           "signature": "readonly SortedDictionary<string, string> apiReferences"
         },
         {
+          "name": "apiUsageAssemblies",
+          "kind": "Field",
+          "signature": "SortedDictionary<string, List<int>> apiUsageAssemblies"
+        },
+        {
+          "name": "apiUsageId",
+          "kind": "Field",
+          "signature": "string apiUsageId"
+        },
+        {
+          "name": "apiUsageSlots",
+          "kind": "Field",
+          "signature": "List<string> apiUsageSlots"
+        },
+        {
           "name": "assets",
           "kind": "Field",
           "signature": "readonly SortedDictionary<string, long> assets"
@@ -969,9 +999,19 @@
           "signature": "bool debug"
         },
         {
+          "name": "emittedDeclarations",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, List<int>> emittedDeclarations"
+        },
+        {
           "name": "issues",
           "kind": "Field",
           "signature": "readonly List<Issue> issues"
+        },
+        {
+          "name": "managedLibraries",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, JObject> managedLibraries"
         },
         {
           "name": "managedMethods",
@@ -999,6 +1039,11 @@
           "signature": "long nativeBytes"
         },
         {
+          "name": "nativeImports",
+          "kind": "Field",
+          "signature": "int nativeImports"
+        },
+        {
           "name": "objects",
           "kind": "Field",
           "signature": "int objects"
@@ -1024,9 +1069,29 @@
           "signature": "bool physX"
         },
         {
+          "name": "playerPrepared",
+          "kind": "Field",
+          "signature": "bool playerPrepared"
+        },
+        {
+          "name": "playerRankedPhysics",
+          "kind": "Field",
+          "signature": "int playerRankedPhysics"
+        },
+        {
+          "name": "playerRankedScripts",
+          "kind": "Field",
+          "signature": "int playerRankedScripts"
+        },
+        {
           "name": "playerTarget",
           "kind": "Field",
           "signature": "string playerTarget"
+        },
+        {
+          "name": "pluginSha256",
+          "kind": "Field",
+          "signature": "string pluginSha256"
         },
         {
           "name": "rendererFeatures",
@@ -1077,6 +1142,11 @@
           "name": "triangles",
           "kind": "Field",
           "signature": "int triangles"
+        },
+        {
+          "name": "uninhabitedSlots",
+          "kind": "Field",
+          "signature": "readonly SortedDictionary<string, string> uninhabitedSlots"
         },
         {
           "name": "unity",
@@ -5555,6 +5625,136 @@
       ]
     },
     {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "WindChimes",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Blow",
+          "kind": "Method",
+          "signature": "void Blow(int side)"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "bead",
+          "kind": "Field",
+          "signature": "Transform bead"
+        },
+        {
+          "name": "calm",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable calm"
+        },
+        {
+          "name": "caption",
+          "kind": "Field",
+          "signature": "TextMesh caption"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "contact",
+          "kind": "Field",
+          "signature": "float contact"
+        },
+        {
+          "name": "count",
+          "kind": "Field",
+          "signature": "int count"
+        },
+        {
+          "name": "direction",
+          "kind": "Field",
+          "signature": "int direction"
+        },
+        {
+          "name": "hit",
+          "kind": "Field",
+          "signature": "Material hit"
+        },
+        {
+          "name": "indicators",
+          "kind": "Field",
+          "signature": "GameObject[] indicators"
+        },
+        {
+          "name": "lamps",
+          "kind": "Field",
+          "signature": "Renderer[] lamps"
+        },
+        {
+          "name": "left",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable left"
+        },
+        {
+          "name": "lit",
+          "kind": "Field",
+          "signature": "Material lit"
+        },
+        {
+          "name": "notes",
+          "kind": "Field",
+          "signature": "GameObject[] notes"
+        },
+        {
+          "name": "output",
+          "kind": "Field",
+          "signature": "AudioSource output"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "right",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable right"
+        },
+        {
+          "name": "rings",
+          "kind": "Field",
+          "signature": "Transform[] rings"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "silk",
+          "kind": "Field",
+          "signature": "Cloth silk"
+        },
+        {
+          "name": "sleeping",
+          "kind": "Field",
+          "signature": "Material sleeping"
+        },
+        {
+          "name": "tip",
+          "kind": "Field",
+          "signature": "int tip"
+        },
+        {
+          "name": "tones",
+          "kind": "Field",
+          "signature": "AudioClip[] tones"
+        }
+      ]
+    },
+    {
       "assembly": "PolySpecs.Arcade.Editor",
       "ns": "PolySpecs.Arcade.Editor",
       "name": "ArcadeBuilder",
@@ -5575,6 +5775,11 @@
           "name": "Brook",
           "kind": "Method",
           "signature": "static string Brook()"
+        },
+        {
+          "name": "Chimes",
+          "kind": "Method",
+          "signature": "static string Chimes()"
         },
         {
           "name": "FinishLine",

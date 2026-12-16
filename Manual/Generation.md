@@ -73,7 +73,7 @@ public sealed class SeededField : MonoBehaviour
 }
 ```
 
-The job writes data. The loop creates Unity objects after `Complete()`. Keep that separation even though the [standalone scheduler](Compute.md#schedule-bounded-work) runs jobs synchronously. The [packaged example](https://polyspecs.dev/reports/kit-field.json) checks all 64 poses against the Unity recording.
+The job writes data. The loop creates Unity objects after `Complete()`. Keep that separation even though the [standalone scheduler](Compute.md#schedule-bounded-work) runs jobs synchronously. The [packaged example](../Validation/simulator/kit-field.json) checks all 64 poses against the Unity recording.
 
 ### Choose a sequence
 
@@ -82,7 +82,7 @@ The job writes data. The loop creates Unity objects after `Complete()`. Keep tha
 - Keep the draw order stable. Inserting a call before `NextFloat` changes all later results for that index. Use a stable object ID if the order of the objects can change.
 - [math.hash](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--hash) depends on its input type. The build includes only the reachable variants. For repeatable IDs, keep the type, package version and input bits fixed.
 
-The [sequence comparison](https://polyspecs.dev/reports/random.json) checks 7,296 draws across 128 streams. All 7,424 recorded states matched, including the initial states. Components of directions and orientations differed by less than 0.00000009 in this test. The [scene check](https://polyspecs.dev/reports/seed.json) adds transform products, a collapsed axis, hashes, copied sequences and text. Check [math.pseudoinverse](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--pseudoinverse) with your own scales and near-singular inputs.
+The [sequence comparison](../Validation/random.json) checks 7,296 draws across 128 streams. All 7,424 recorded states matched, including the initial states. Components of directions and orientations differed by less than 0.00000009 in this test. The [scene check](../Validation/simulator/seed.json) adds transform products, a collapsed axis, hashes, copied sequences and text. Check [math.pseudoinverse](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-math--pseudoinverse) with your own scales and near-singular inputs.
 
 ## Check a string before storing it
 
@@ -98,7 +98,7 @@ The example ending in 雪 has 28 ASCII digits followed by a three-byte character
 
 Check return codes when storing scores, chat labels or save keys. Two labels can have the same prefix. Keep a separate identifier so truncating a label cannot overwrite another entry. Indexing and ranges count **bytes**. Use `foreach` or `Read(ref offset)` to step through Unicode scalars. A visible symbol can contain several scalars.
 
-The [inline storage test](https://polyspecs.dev/reports/fixed.json) covers the 32, 64, 128, 512 and 4096 byte families. It checks selected conversions, basic formatting, ASCII case changes and sorting. Complex format strings, locale-specific output and the handling of malformed input can still differ from Unity.
+The [inline storage test](../Validation/simulator/fixed.json) covers the 32, 64, 128, 512 and 4096 byte families. It checks selected conversions, basic formatting, ASCII case changes and sorting. Complex format strings, locale-specific output and the handling of malformed input can still differ from Unity.
 
 ## Choose storage by lifetime
 
@@ -112,6 +112,6 @@ The [inline storage test](https://polyspecs.dev/reports/fixed.json) covers the 3
 
 [Native storage](Compute.md#choose-an-owner) shares a handle across copies. Dispose each owning allocation once, including independent key or value snapshots. Reacquire a list view or sort job after a resize. The portable sort uses selected default comparers. Parallel writers run on the single Lens script thread.
 
-**Queue indexing in Collections 2.5.7** can expose an earlier dequeued item through the read-only indexer while the storage block is still retained. Use `Peek` or `ToArray` for the current logical head. The bridge checks the installed package’s behavior during export for that read-only path. The [container comparison](https://polyspecs.dev/reports/table.json) includes the block transition.
+**Queue indexing in Collections 2.5.7** can expose an earlier dequeued item through the read-only indexer while the storage block is still retained. Use `Peek` or `ToArray` for the current logical head. The bridge checks the installed package’s behavior during export for that read-only path. The [container comparison](../Validation/simulator/table.json) includes the block transition.
 
 The [Unity Collections namespace](https://polyspecs.dev/bindings/unity-collections/) lists individual types and methods with links to the package reference. Bounds checks, disposal checks and fixed capacities work in portable storage. Raw pointers, unsafe reinterpretation, native memory addresses and job worker timing are outside this implementation.

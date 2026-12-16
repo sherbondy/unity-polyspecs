@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmp24urp",
-  "packageSha256": "2a8ba0fe4518f906c4f39bb805b9af6e56d2ef80a49726d5262cb4a7dbd6c40e",
-  "scriptSha256": "ef0c5f1f63f0b15998e3980075349d6467c3d1fe1872e882d9176245b36c147c",
-  "packageBytes": 10153550,
+  "packageSha256": "884c260700a136c61f302fd0a01b77e5818d9a17d8caf247b4998066b0cfe05e",
+  "scriptSha256": "7022d55ed7280681d2d056d1f13c6a90592edbdf38f9ace0e1eab63f0bb81abd",
+  "packageBytes": 10145760,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 302,
@@ -49,7 +49,7 @@
     "Project 24 active, 9 scripts, 13 renderers, 10 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "39d82369e1870cc43ada223182dc8224cb410bae654450268d5c134683ccad65",
+    "id": "7eca350b43ba3f4eb0b9ddb08592c9014d203eeffc3bb83b34c5e8fd93b99fdc",
     "slots": 913,
     "methods": 665,
     "bits": "///f////p//3+//8/////x0AwP/xf7//9/vX///4//9h//8FyH+IYh/7f/yFv///t/9/EPD7H///////////f5H/RwD/0WGdHhX1NwwIAACDX///+5/mfngcm3cAiFDAAAD8BQww5AEDEAABAAAANACA/h/A+fd/4/9zf///g9f//n/07///+/8B8IvSvD8A8AKCCwFY7P+/v6DABUfZiQDkF4E9AwIDYPM/X2D/Ox6KwQJAAAAA/ikIrzACAAAAAAAAOgAD",
@@ -85,16 +85,16 @@
             "meshes": 13,
             "vertices": 521,
             "indices": 1200,
-            "sha256": "59fc6fa960b32724defd5b6f0d37a5d6e31670398f8a315fe56fa0e19eca797c"
+            "sha256": "7fb60cd0e5e64c0318b77b65f63728c5134959a9b4ee646e2461258c39fb8f3e"
           },
           "compared": 13,
           "matches": {
             "position": 13,
-            "uv": 12,
+            "uv": 13,
             "color": 13,
             "topology": 13
           },
-          "exact": 12
+          "exact": 13
         }
       },
       {
@@ -120,16 +120,16 @@
             "meshes": 13,
             "vertices": 521,
             "indices": 1200,
-            "sha256": "59fc6fa960b32724defd5b6f0d37a5d6e31670398f8a315fe56fa0e19eca797c"
+            "sha256": "7fb60cd0e5e64c0318b77b65f63728c5134959a9b4ee646e2461258c39fb8f3e"
           },
           "compared": 13,
           "matches": {
             "position": 13,
-            "uv": 12,
+            "uv": 13,
             "color": 13,
             "topology": 13
           },
-          "exact": 12
+          "exact": 13
         }
       },
       {
@@ -155,16 +155,16 @@
             "meshes": 13,
             "vertices": 521,
             "indices": 1200,
-            "sha256": "59fc6fa960b32724defd5b6f0d37a5d6e31670398f8a315fe56fa0e19eca797c"
+            "sha256": "7fb60cd0e5e64c0318b77b65f63728c5134959a9b4ee646e2461258c39fb8f3e"
           },
           "compared": 13,
           "matches": {
             "position": 13,
-            "uv": 12,
+            "uv": 13,
             "color": 13,
             "topology": 13
           },
-          "exact": 12
+          "exact": 13
         }
       },
       {
@@ -190,16 +190,16 @@
             "meshes": 13,
             "vertices": 521,
             "indices": 1200,
-            "sha256": "59fc6fa960b32724defd5b6f0d37a5d6e31670398f8a315fe56fa0e19eca797c"
+            "sha256": "7fb60cd0e5e64c0318b77b65f63728c5134959a9b4ee646e2461258c39fb8f3e"
           },
           "compared": 13,
           "matches": {
             "position": 13,
-            "uv": 12,
+            "uv": 13,
             "color": 13,
             "topology": 13
           },
-          "exact": 12
+          "exact": 13
         }
       },
       {
@@ -225,16 +225,16 @@
             "meshes": 13,
             "vertices": 521,
             "indices": 1200,
-            "sha256": "59fc6fa960b32724defd5b6f0d37a5d6e31670398f8a315fe56fa0e19eca797c"
+            "sha256": "7fb60cd0e5e64c0318b77b65f63728c5134959a9b4ee646e2461258c39fb8f3e"
           },
           "compared": 13,
           "matches": {
             "position": 13,
-            "uv": 12,
+            "uv": 13,
             "color": 13,
             "topology": 13
           },
-          "exact": 12
+          "exact": 13
         }
       }
     ],
@@ -281,6 +281,6 @@
       "sha256": "7fb46c7af949c24b4b0835ef5ec71dc0ae85b5b1ecaaaff7c6ba82b6dea5d379"
     },
     "geometry": true,
-    "traceSha256": "5f399acbff8dee52f22c164e3352b2235ca9a41c4dcba3f805625580dfe92676"
+    "traceSha256": "43516c8bf46514eb5ee06d5740c1f97ff850b921f3c37a3ffca3052e9f37159f"
   }
 }

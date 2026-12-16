@@ -1,13 +1,14 @@
 // Promote only reviewed local standalone scenes. Never copy Lens Studio's
 // debug material, editor cache, live player, agent config or absolute paths.
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {fromProject} from './runtime.mjs';
 import {openDriver} from './compare-native.mjs';
 const folder=readFileSync('Playground/Builds/latest-arcade.txt','utf8').trim();
-const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas','port-shift','dusk-rally','glasswing','sky-dial','ferry-desk','pocket-rail','glowbrook','field-notes','updraft','breakwater','stride-sync'];
+const samples=['orbit-foundry','lantern-trail','cloud-post','signal-garden','tidepool','prism-relay','hand-lab','beacon-atlas','port-shift','dusk-rally','glasswing','sky-dial','ferry-desk','pocket-rail','glowbrook','field-notes','updraft','breakwater','stride-sync','wind-chimes'];
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex');
 const results=[];
 for(const slug of samples){
@@ -16,10 +17,19 @@ for(const slug of samples){
     assert.ok(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
     assert.equal(report.mode,'Standalone');
     assert.equal(hash(join(path,'PolySpecs.spk')),report.sha256);
-    const runtime=fromProject(join(path,'Project'),report.physX?{native:openDriver()}:{});
+    const adapter=report.physX?{native:openDriver()}:{};
+    const fabric=JSON.parse(readFileSync(join(path,'scene.json'))).fabric;
+    if(fabric){
+        const driver=resolve(process.env.POLYSPECS_CLOTH_DRIVER||'.work/cloth-sdk/host/cloth_driver.node');
+        adapter.openCloth=createRequire(import.meta.url)(driver).openCloth;
+        assert.equal(typeof adapter.openCloth,'function','Build the native cloth host driver');
+    }
+    const runtime=fromProject(join(path,'Project'),adapter);
     try{
         runtime.tick(60);
+        assert.equal(runtime.state.exceptionCount,0,slug);
         if(report.physX)assert.ok(runtime.state.physics.world3D);
+        if(fabric)assert.ok(runtime.state.fabric);
     }finally{runtime.state.physics.world3D?.close()}
     const result={slug,scriptSha256:hash(join(path,'Project/Assets/Bridge.js')),frames:60};
     for(const k of ['scene','unity','packageId','sha256','packageBytes','signatureVerified','nativeBytes','objects','meshes',

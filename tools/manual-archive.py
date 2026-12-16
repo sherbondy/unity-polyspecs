@@ -1,0 +1,166 @@
+"""Bundle the checked static documentation and current Unity downloads for GitHub."""
+from argparse import ArgumentParser
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / 'docs/dist'
+FOLDER = 'PolySpecsManual'
+REPO = 'sherbondy/unity-polyspecs'
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def digest(body):
+    return sha256(body).hexdigest()
+
+
+def local_name(file):
+    name = file.relative_to(DIST).as_posix()
+    require(not file.is_symlink() and file.resolve() == file and
+            re.fullmatch(r'[\w./+-]+', name) and
+            not any(part.startswith('.') for part in file.relative_to(DIST).parts),
+            'Unexpected build path ' + name)
+    return name
+
+
+def earlier_download(row, key, versions):
+    """Use immutable Git archives, or the published release for the preceding SDK."""
+    version, item = row['version'], row[key]
+    name = 'polyspecs-' + ('arcade-' if key == 'arcade' else '') + version + '.zip'
+    require(item['file'] == name, 'Unexpected artifact name')
+    data = (ROOT / 'docs/releases' / name).read_bytes()
+    require(len(data) == item['bytes'] and digest(data) == item['sha256'], 'Archive mismatch ' + name)
+    ref = versions[version].get('archive')
+    if ref:
+        require(re.fullmatch('[0-9a-f]{40}', ref), 'Unpinned archive')
+        return f'https://raw.githubusercontent.com/{REPO}/{ref}/docs/releases/{name}'
+    require(re.fullmatch('[0-9a-f]{40}', versions[version]['source']), 'Unknown release')
+    return f'https://github.com/{REPO}/releases/download/v{version}/{name}'
+
+
+def contents():
+    for file in DIST.rglob('*'):
+        name = local_name(file)
+        if file.is_dir():
+            continue
+        require(file.is_file(), 'Unexpected file ' + name)
+        if not name.startswith('downloads/'):
+            require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
+                    (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),
+                    'Unknown manual file ' + name)
+            yield name, file.read_bytes()
+
+
+def prepare():
+    files = dict(contents())
+    downloads = DIST / 'downloads'
+    kit = json.loads((downloads / 'packages.json').read_bytes())
+    version = kit['version']
+    require(version == json.loads(files['reports/parity.json'])['version'] ==
+            json.loads(files['reports/package-survey.json'])['version'] ==
+            json.loads((ROOT / 'Playground/Packages/com.polyspecs.bridge/package.json').read_bytes())['version'],
+            'Rebuild the manual for the current SDK')
+    history = json.loads((downloads / 'history.json').read_bytes())
+    versions = json.loads((ROOT / 'docs/releases/versions.json').read_bytes())
+    require(version == history[0]['version'] and set(versions) == {r['version'] for r in history} and
+            all(re.fullmatch(r'\d+\.\d+\.\d+', r['version']) for r in history), 'Unexpected release index')
+    current = [history[0]['sdk'], history[0]['arcade'], *kit['packages']]
+    require(len(current) == 5 and len({r['file'] for r in current}) == 5 and
+            current[0]['file'] == kit['bundle'] and current[1]['file'] == kit['starter']['file'],
+            'Missing a Unity download')
+    for item in current:
+        name = item['file']
+        require(Path(name).name == name and name.endswith((f'-{version}.tgz', f'-{version}.zip')),
+                'Unexpected package ' + name)
+        data = (downloads / name).read_bytes()
+        require(len(data) == item['bytes'] and digest(data) == item['sha256'], 'Incorrect download ' + name)
+        files['downloads/' + name] = data
+    for key in ['packages.json', 'SHA256SUMS.txt']:
+        files['downloads/' + key] = (downloads / key).read_bytes()
+    sums = files['downloads/SHA256SUMS.txt'].decode().splitlines()
+    for item in current:
+        require(item['sha256'] + '  ' + item['file'] in sums, 'Missing download digest')
+    for name in ('polyspecs-usage.zip', 'harbor-grade.zip'):
+        body = (downloads / name).read_bytes()
+        require(digest(body) + '  ' + name in sums, 'Missing digest ' + name)
+        files['downloads/' + name] = body
+    archive = files['archive/index.html'].decode()
+    for row in history[1:]:
+        for key in ('sdk', 'arcade'):
+            if key not in row:
+                continue
+            old = row[key]['url']
+            new = earlier_download(row, key, versions)
+            require(archive.count('href="' + old + '"') == 1, 'Missing archive entry ' + old)
+            archive = archive.replace('href="' + old + '"', 'href="' + new + '"')
+            row[key]['url'] = new
+        # Earlier SDK ZIPs contain their three original tarballs.
+        anchor = '#v-' + row['version'].replace('.', '-')
+        pattern = r'Unity packages (?:<a download href="/downloads/[^"]+\.tgz">[\w-]+</a>(?: · )?){3}(?=<a href="' + re.escape(anchor) + '")'
+        archive, count = re.subn(pattern, 'Packages included in SDK ZIP. ', archive)
+        require(count == 1, 'Expected one historical package group for ' + row['version'])
+    files['archive/index.html'] = archive.encode()
+    files['downloads/history.json'] = (json.dumps(history, ensure_ascii=False, indent=2) + '\n').encode()
+    for path, body in files.items():
+        if path.endswith(('.html', '.js', '.json')):
+            for url in re.findall(rb'(?<=["\x27])/(downloads/[\w.+/-]+)', body):
+                require(url.decode() in files, 'Missing ' + url.decode() + ' in ' + path)
+    files['README.txt'] = f"""PolySpecs {version} manual
+
+Open a terminal in the folder that contains PolySpecsManual and run
+
+python3 -m http.server 8000 --bind 127.0.0.1 --directory PolySpecsManual
+
+Visit http://127.0.0.1:8000/ in your browser. Press Ctrl+C when finished.
+
+Search, samples, reports and the bundled SDK work offline. The Unity Editor,
+Lens Studio, external references and older downloads are separate.
+""".encode()
+    return version, files
+
+
+def write_manual(output, files):
+    with ZipFile(output, 'w') as z:
+        for name, body in sorted(files.items()):
+            entry = ZipInfo(FOLDER + '/' + name, (2020, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            compressed = name.endswith(('.woff2', '.jpg', '.png', '.tgz', '.zip'))
+            z.writestr(entry, body, ZIP_STORED if compressed else ZIP_DEFLATED, compresslevel=8)
+    with ZipFile(output) as z:
+        require(len(z.namelist()) == len(files) and all(
+            z.read(FOLDER + '/' + name) == body for name, body in files.items()), 'Manual verification failed')
+
+
+if __name__ == '__main__':
+    args = ArgumentParser(description=__doc__)
+    args.add_argument('--browser', action='store_true', help='Check the extracted manual in Chromium.')
+    args.add_argument('--save', action='store_true', help='Save a release ZIP in Builds/Manual.')
+    options = args.parse_args()
+    version, files = prepare()
+    work = ROOT / '.work'
+    require(work.resolve() == work, 'Expected local scratch storage')
+    work.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=work, prefix='manual-') as temp:
+        output = Path(temp) / f'polyspecs-manual-{version}.zip'
+        write_manual(output, files)
+        print(output.name, len(files), 'files,', output.stat().st_size, 'bytes, SHA-256', digest(output.read_bytes()))
+        if options.browser:
+            with ZipFile(output) as z:
+                z.extractall(temp)
+            subprocess.run(['node', 'tools/test-docs.mjs', '--manual', str(Path(temp) / FOLDER)],
+                           cwd=ROOT, check=True)
+        if options.save:
+            target = ROOT / 'Builds/Manual'
+            require(target.resolve() == target, 'Unexpected output folder')
+            target.mkdir(parents=True, exist_ok=True)
+            output.replace(target / output.name)

@@ -94,7 +94,7 @@ public async Task<string> SaveRound(string content)
 
 Compare the returned string, relaunch the Lens and load the file again. A successful write to the session cache does not establish persistence. Test a missing file, a quota failure and recovery from a bad save before shipping. An open game file is limited to 16 MiB. Encoded data, directory records and other stored values also consume the Lens quota, which can be much smaller.
 
-The [file replay](https://polyspecs.dev/reports/fileio.json) checks append, seek, sharing and async text operations. The [directory replay](https://polyspecs.dev/reports/folders.json) checks traversal, patterns, moves and removal. Use [web requests](Requests.md) for a remote source. A `file:` URI in the Lens cannot read the development machine.
+The [file replay](../Validation/simulator/fileio.json) checks append, seek, sharing and async text operations. The [directory replay](../Validation/simulator/folders.json) checks traversal, patterns, moves and removal. Use [web requests](Requests.md) for a remote source. A `file:` URI in the Lens cannot read the development machine.
 
 ## Resolve a missing asset
 

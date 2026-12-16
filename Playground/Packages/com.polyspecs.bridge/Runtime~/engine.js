@@ -291,6 +291,8 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(S.addresses&&S.addresses.handles(type))return S.addresses.empty(type);
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
+        if(type==='ClothSphereColliderPair'&&S.fabric)return S.fabric.pair();
+        if(type==='ClothSkinningCoefficient'&&S.fabric)return S.fabric.limit();
         if(S.nav?.handles(type))return S.nav.zero(type);
         if(S.playables?.handles(type))return {$type:type};
         if(S.features?.handles(type))return S.features.zero(type);
@@ -535,6 +537,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.avatars)S.muscles=polyMuscles(M,S);
     if(typeof polyAnimation!=='undefined'&&doc.animation)S.animation=polyAnimation(M,S);
     if(doc.clipPlayables)S.clipPlayer=polyClipPlayables(M,S);
+    if(doc.fabric)S.fabric=polyCloth(M,S);
     if(doc.navMesh)S.nav=polyNavMesh(M,S);
     if(doc.playables)S.playables=polyPlayables(M,S);
     if(doc.directors)S.directors=polyDirectors(M,S);
@@ -1040,6 +1043,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(raw.screenCanvas)screens.add(n);
         if(raw.skin)n.skin=raw.skin;
+        if(raw.cloth&&S.fabric)S.fabric.attach(n,raw.cloth);
         if(raw.parts)n.parts=raw.parts.map(p=>Object.assign({},p,{color:color(...p.color)}));
         S.visual.init(n,raw);
         if(raw.morph&&S.morphs)S.morphs.attach(n,raw.morph);
@@ -1136,6 +1140,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     S.createBehaviour=createBehaviour;
     function hydrate(n,remap,transfer) {
+        if(n.cloth)S.fabric.hydrate(n,remap);
         if(n.navParts)S.nav.hydrate(n,remap);
         if(n.lod)S.levels.hydrate(n,remap);
         if(n.joints3D)physics.joints3D.hydrate(n,remap);
@@ -1196,6 +1201,7 @@ function polyScene(doc,program,adapter={},native=null) {
             }
         }
         else if(raw.animator)delete raw.animator;
+        if(n.cloth)raw.cloth=S.fabric.snapshot(n);
         if(n.ui)S.ui.snapshot(n,raw);
         if(n.worldText)S.worldText.snapshot(n,raw);
         else if(raw.worldText){delete raw.worldText;delete raw.label;raw.kind=n.kind}
@@ -1523,18 +1529,20 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
         const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
         const speaker=n?.speakers?.includes(item);
+        const fabric=!!n?.cloth&&item===n.cloth;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
-        if(!item.$asset&&!script&&!speaker&&!animator&&!navigation&&!levels&&!worldLabel&&item.$type!=='GameObject')
+        if(!item.$asset&&!script&&!speaker&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!speaker&&!animator&&!navigation&&!levels&&!worldLabel)disableTree(n);
+            else if(n&&!speaker&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(fabric){S.fabric.detach(n);return}
         if(worldLabel){S.worldText.detach(n);return}
         if(speaker){S.sounds.detach(item);return}
         if(levels){S.levels.detach(item);return}
@@ -1563,6 +1571,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.rig)S.rig.dispose(n);
         if(n.animator)n.animator.asset?.bound?.delete(n.animator);
         if(n.lod)S.levels.detach(n.lod);
+        if(n.cloth)S.fabric.remove(n);
         if(n.navParts)S.nav.dispose(n);
         if(n.director)S.directors.dispose(n.director);
         if(n.light)S.lamps?.delete(n);
@@ -1872,8 +1881,9 @@ function polyScene(doc,program,adapter={},native=null) {
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
         // and contact callbacks observe the fixed clock even on catch-up ticks.
-        let catchup=0;
+        let catchup=0,fabricTime=0;
         while(catchup++<=maxSteps&&((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime)){
+            fabricTime+=time.fixedDeltaTime;
             if(initialFixed)initialFixed=false;
             else {
                 time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime;
@@ -1926,6 +1936,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.ik)S.ik.tick();
         if(S.scheduling)S.scheduling.phase('PreLateUpdate',()=>phase('LateUpdate'),'ScriptRunBehaviourLateUpdate');
         else phase('LateUpdate');
+        if(S.fabric)S.fabric.tick(fabricTime);
         resume('late');
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();

@@ -15,6 +15,10 @@ The optional native text module uses [FreeType](https://github.com/freetype/free
 This software is based in part on the work of the FreeType Team.
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
+## Cloth simulation
+
+The optional native cloth module builds against the CPU solver and PxShared from [NvCloth](https://github.com/NVIDIAGameWorks/NvCloth/tree/6e86b1838ae185c527744d475d34777ff69c1b8a). The [NVIDIA Source Code License and notices](Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt) apply to those components. Keep the notice with redistributed binaries. PolySpecs includes it in exports that use the module. The PolySpecs bridge, host interface and tests are MIT licensed.
+
 ## Runtime navigation
 
 The optional native navigation module builds against unmodified sources from [Recast Navigation v1.6.0](https://github.com/recastnavigation/recastnavigation/tree/6dc1667f580357e8a2154c28b7867bea7e8ad3a7). The [zlib license notice](Playground/Packages/com.polyspecs.bridge/Tools~/recast-LICENSE.txt) accompanies both binaries. Runtime bake builds include it in `Licenses.txt` and `polyNotices`. Projects that only use baked data omit the module.

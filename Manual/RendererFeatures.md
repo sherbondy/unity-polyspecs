@@ -13,7 +13,7 @@ Use a renderer feature to change a game camera’s output. This guide adds a col
 5. Exit Play Mode. In **Tools / PolySpecs / Build and Preview** choose **Standalone game** and **Analyze**. Look for `HarborGradeFeature (script)` under **URP renderer features**. Check that PS193 names `_Strength`.
 6. Build the SPK and open the project in Lens Studio. Compare the same view in Simulator. Check both bright and dark areas, especially if you use transparency.
 
-In the [Field Notes run](https://polyspecs.dev/reports/harbor.json), the game screen and viewfinder both used Harbor Grade. The check followed the animated strength for 60 frames, took three different pictures using ray and poke input, then reset the album.
+In the [Field Notes run](../Validation/simulator/harbor.json), the game screen and viewfinder both used Harbor Grade. The check followed the animated strength for 60 frames, took three different pictures using ray and poke input, then reset the album.
 
 Renderer settings apply to every camera that uses that renderer. To isolate an experiment, duplicate the renderer data, add it to the active URP asset’s renderer list and select that renderer on the test camera.
 
@@ -23,9 +23,9 @@ Pick a pixel in the [recorded comparison](https://polyspecs.dev/renderer-feature
 
 1. Choose **Color curve** and switch between frames 14, 48 and 84. The script sets Strength to 0.21, 0.82 and 1.0.
 2. Pick **Neighbor filter**. Compare **Centers** and **Edges**. The middle of a flat tile should stay the same as **Color mix**, while its edge picks up nearby colors.
-3. Choose **Curve + filter** and compare the [Render Graph](https://polyspecs.dev/reports/urp-palettecombined.json) and [compatibility](https://polyspecs.dev/reports/urp-classiccombined.json) runs. Each report includes the signed package hash, sample coordinates and full RGB images.
+3. Choose **Curve + filter** and compare the [Render Graph](../Validation/simulator/urp-palettecombined.json) and [compatibility](../Validation/simulator/urp-classiccombined.json) runs. Each report includes the signed package hash, sample coordinates and full RGB images.
 
-The nine full-image recordings cover 165,888 pixels across 27 frames at 96 × 64. The largest RGB difference was 1 out of 255. Other options such as [two color passes](https://polyspecs.dev/reports/urp-palettedouble.json) show 24 center samples only. Test the full-resolution scene on your glasses, including transparency and performance.
+The nine full-image recordings cover 165,888 pixels across 27 frames at 96 × 64. The largest RGB difference was 1 out of 255. Other options such as [two color passes](../Validation/simulator/urp-palettedouble.json) show 24 center samples only. Test the full-resolution scene on your glasses, including transparency and performance.
 
 ## Change strength from C#
 
@@ -63,7 +63,7 @@ PolySpecs inspects each camera’s active renderer during standalone export. [Bu
 
 Use `Camera.TryGetCullingParameters` to obtain a copy of the [culling parameters](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-scriptablecullingparameters). Set the layer mask, distances or frustum planes before calling `Cull`. Feed the result, filtering settings and drawing settings into a renderer list. Use that list during the same camera invocation.
 
-The [layer check](https://polyspecs.dev/reports/urp-filter.json) clears the camera to green and draws the yellow cube on layer 22. The red cube on layer 21 stays hidden. A [second check](https://polyspecs.dev/reports/urp-targetsweep.json) changes the mask twice and compares the camera with a persistent copy.
+The [layer check](../Validation/simulator/urp-filter.json) clears the camera to green and draws the yellow cube on layer 22. The red cube on layer 21 stays hidden. A [second check](../Validation/simulator/urp-targetsweep.json) changes the mask twice and compares the camera with a persistent copy.
 
 ### Map a color shader
 
@@ -80,9 +80,9 @@ A finite test can miss differences. Try the brightest and darkest parts of your 
 
 ## Check contact shading
 
-If the current quality level uses URP screen-space ambient occlusion, the exporter reports **PS329**. The Lens approximates contact shadows from depth on game panels and explicit render textures. Check a corner beside an object and a flat, unobstructed surface. The [Simulator measurement](https://polyspecs.dev/reports/obscurance.json) exercises both perspective and orthographic views. It checks contact contrast only.
+If the current quality level uses URP screen-space ambient occlusion, the exporter reports **PS329**. The Lens approximates contact shadows from depth on game panels and explicit render textures. Check a corner beside an object and a flat, unobstructed surface. The [Simulator measurement](../Validation/simulator/obscurance.json) exercises both perspective and orthographic views. It checks contact contrast only.
 
-The spatial viewer, stacked cameras and transparent objects can differ from URP. Compare the active [quality profiles](https://polyspecs.dev/reports/rendering-profiles.json). The Arcade PC profile emits PS329. The Mobile profile omits this feature. Strict builds reject warnings, so choose the profile for your target and review the result in Preview.
+The spatial viewer, stacked cameras and transparent objects can differ from URP. Compare the active [quality profiles](../Validation/rendering-profiles.json). The Arcade PC profile emits PS329. The Mobile profile omits this feature. Strict builds reject warnings, so choose the profile for your target and review the result in Preview.
 
 ## Limits and diagnostics
 

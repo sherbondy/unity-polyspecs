@@ -46,6 +46,50 @@ def preview(label, *markers):
     return 'simulator/' + label, check
 
 
+def fabric(rate):
+    label = 'cloth-' + rate
+    _, clean = preview(label)
+    api = rate == 'api'
+    names = ['wind', 'vertical capsule', 'two rotating capsules', 'tapered sphere pair', 'gravity',
+             'limited travel and mass']
+    marker = ('Cloth components | 490 values, 110 frames, 15730 vertices sampled' if api else
+              f'Cloth {rate} Hz, 110 frames, 6 visible meshes, 94380 positions and normals sampled')
+
+    def passed(row):
+        if not clean(row) or row['packageId'] != 'dev.polyspecs.tests.fabric' or row['nativeBytes'] <= 0:
+            return False
+        result = row['cloth']
+        digest = [result['referenceSha256'], result['readbackSha256'], row['scriptSha256'], row['packageSha256']]
+        if (row['checkpoints'].count(marker) != 1 or len(set(digest)) != 4 or
+                not all(re.fullmatch('[a-f0-9]{64}', s) and len(set(s)) > 1 for s in digest) or
+                result['frames'] != 110 or result['rate'] != rate or row['triangles'] != 240 or
+                row['meshCount'] != 1 or row['scripts'] != (7 if api else 6) or row['objects'] != (23 if api else 22)):
+            return False
+        if api:
+            return (result['values'] == 490 and result['positions'] == 15730 and result['disabledFrames'] == 17 and
+                    0 <= result['peakValueError'] < 1e-6 and 0 <= result['meanMm'] <= result['peakMm'] < 1)
+        return (result['positions'] == result['normals'] == 94380 and
+                result['quantizationMm'] == 0.0264299 and [s['name'] for s in result['rows']] == names and
+                all(s['pins'] == 13 and s['positions'] == s['normals'] == 15730 and
+                    0 <= s['meanMm'] <= s['peakMm'] < 10 - result['quantizationMm'] and
+                    0 <= s['meanDegrees'] <= s['peakDegrees'] < 5 and 1 <= s['peakFrame'] <= 110 and
+                    0 <= s['peakVertex'] < 143 and (20 if i == 4 else 200) < s['maxMotionMm'] < 1000
+                    for i, s in enumerate(result['rows'])))
+    return 'simulator/' + label, passed
+
+
+def cloth_runs(reports):
+    # The four clocks have distinct inputs and captures. Every observation
+    # must have been made with the same solver build and shared Unity rig.
+    rows = [reports[name] for name, _ in TESTS['cloth']]
+    shared = rows[0]['sources']
+    return (len(shared) >= 12 and all(re.fullmatch('[a-f0-9]{64}', h) for h in shared.values()) and
+            all(all(r['sources'].get(k) == h for k, h in shared.items()) for r in rows) and
+            len({r['unity'] for r in rows}) == 1 and
+            all(len({r[k] for r in rows}) == len(rows) for k in ('scriptSha256', 'packageSha256')) and
+            all(len({r['cloth'][k] for r in rows}) == len(rows) for k in ('referenceSha256', 'readbackSha256')))
+
+
 def case(key, name, *proofs):
     if key in TESTS or not re.fullmatch('[a-z-]+', key):
         raise ValueError('Unexpected or duplicate case ' + key)
@@ -363,7 +407,8 @@ case('navigation', 'Compare NavMesh queries, agent braking and a carved detour.'
      preview('crossing', 'carved detour and open route'))
 case('terrain', 'Edit terrain, recook collisions and rebuild walkable surfaces.',
      preview('ridge', 'terrain edits, Recast and PhysX'), preview('granite', '16 mesh recooks'))
-case('cloth', 'Reproduce Unity cloth motion around moving capsule colliders within 1 cm for 100 steps.')
+case('cloth', 'Reproduce Unity cloth motion around moving capsule colliders within 1 cm for 100 steps.',
+     *(fabric(rate) for rate in ('30', '50', '60', '90', 'api')))
 
 area = 'Animation and audio'
 GROUPS[area] = []
@@ -473,6 +518,8 @@ def evaluate(reports):
             continue
         try:
             if key in ('assets', 'spatial') and not workflow(reports, key):
+                continue
+            if key == 'cloth' and not cloth_runs(reports):
                 continue
             if key == 'post' and not post(reports):
                 continue

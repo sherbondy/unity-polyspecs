@@ -51,7 +51,7 @@ Press Play. The right cube finishes after one second. The left takes two. Both s
 
 On an active object, `Awake` and `OnEnable` can run before `AddComponent` returns. If initialization needs assigned fields, create the object inactive, add the script, set its fields and call `SetActive(true)`.
 
-The [installed-package run](https://polyspecs.dev/reports/kit-pulse.json) checks both growth speeds and confirms both renderers survive. Only the 12 triangles of one Cube mesh went into that build.
+The [installed-package run](../Validation/simulator/kit-pulse.json) checks both growth speeds and confirms both renderers survive. Only the 12 triangles of one Cube mesh went into that build.
 
 ## Keep primitive geometry small
 
@@ -64,7 +64,7 @@ Use a literal [`PrimitiveType` in `CreatePrimitive`](https://polyspecs.dev/bindi
 | Capsule, Cylinder | CapsuleCollider |
 | Plane, Quad | MeshCollider |
 
-The shape includes a MeshFilter, a MeshRenderer and the exported default material. In particular, a cylinder has rounded collision ends. Use a custom prefab if the contact surface has to be flat. The [six-shape comparison](https://polyspecs.dev/reports/primitive.json) checks 66 Unity values, including bounds and ray hits.
+The shape includes a MeshFilter, a MeshRenderer and the exported default material. In particular, a cylinder has rounded collision ends. Use a custom prefab if the contact surface has to be flat. The [six-shape comparison](../Validation/simulator/primitive.json) checks 66 Unity values, including bounds and ray hits.
 
 ## Inspect a clone
 
@@ -80,7 +80,7 @@ Instantiating Token B clones its entire GameObject, including Token A and a chil
 | Private cache or `[NonSerialized]` field | Uses the fresh instance initializer or default value. |
 | Persistent UnityEvent listener | Retains the exported listener and remaps its receiver. Register runtime listeners again when needed. |
 
-The [Simulator trace](https://polyspecs.dev/reports/spawn.json) checks 211 values at the ends of four frames. A separate [physics check](https://polyspecs.dev/reports/factory.json) verifies two same-type references authored in the Editor and a Rigidbody2D brought in through `RequireComponent`. A disabled behaviour receives trigger enter and exit on the active object without running `Update`.
+The [Simulator trace](../Validation/simulator/spawn.json) checks 211 values at the ends of four frames. A separate [physics check](../Validation/simulator/factory.json) verifies two same-type references authored in the Editor and a Rigidbody2D brought in through `RequireComponent`. A disabled behaviour receives trigger enter and exit on the active object without running `Update`.
 
 ## Add dependencies
 
@@ -144,4 +144,4 @@ Overloaded receivers and dynamically built names need a direct call, a typed eve
 
 The [PICO Spatial Samples](https://github.com/Pico-Developer/Unity-Spatial-Samples-ForProjectSwan/blob/e4699563f3b39da61488295f482395e4e5329403/Assets/Scripts/UI/MeshGenerator.cs) use a mesh generator that can delete its own script. Our private test adds the unchanged generator to twelve fresh GameObjects. Each gets a MeshFilter and MeshRenderer, generates a panel, disc or ring, then removes only the behaviour.
 
-The [Simulator report](https://polyspecs.dev/reports/workshop.json) compares 4,116 triangle indices and 8,400 scalar values covering vertices, normals and bounds. All twelve renderers survived. The test excludes the custom inspector, writing assets to disk, the rest of the PICO project and physical device performance.
+The [Simulator report](../Validation/simulator/workshop.json) compares 4,116 triangle indices and 8,400 scalar values covering vertices, normals and bounds. All twelve renderers survived. The test excludes the custom inspector, writing assets to disk, the rest of the PICO project and physical device performance.

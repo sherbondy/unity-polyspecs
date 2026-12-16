@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.texelvolumes",
-  "packageSha256": "5a078aec6491dc715fe0d13817047ac7d198a96104b68c3553112da8c68ccb7e",
-  "scriptSha256": "472e4090c43ad78f5c3bf589b15d905fb3569de81b5f963820043e95a7f34f96",
-  "packageBytes": 624534,
+  "packageSha256": "1e7929ddd5c6e9dd2fba7360edf24ff1994aa9d019d3beafd812f329e66fe82b",
+  "scriptSha256": "5100b9e8cff880040f06370199f785e83275036046ddba2c61b0f8bae26abd89",
+  "packageBytes": 626088,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Volume | 93 checks, 333 measurements PASS"
   ],
   "usage": {
-    "id": "2c2ccc31cad3ee5e97b24e78fa1e17cd014ae367d7edcc3779aa0367e8a996ef",
+    "id": "d1e8aa414a6c9fd91258f34c41b58800ee2152bb21b80fe69fcfa8d14ec83f56",
     "slots": 54,
     "methods": 6,
     "bits": "/////x///w4=",

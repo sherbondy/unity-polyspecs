@@ -200,6 +200,16 @@
       "objects": 94
     },
     {
+      "scene": "Wind Chimes",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 29,
+      "objects": 74
+    },
+    {
       "scene": "Beacon Atlas",
       "quality": "PC",
       "pipeline": "PC_RPAsset",
@@ -504,6 +514,22 @@
       ],
       "methods": 31,
       "objects": 94
+    },
+    {
+      "scene": "Wind Chimes",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 29,
+      "objects": 74
     }
   ]
 }

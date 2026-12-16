@@ -11,6 +11,7 @@ import {memberName,splitCall,namespace,namespaceReference,unityReference} from '
 import {samples} from './content.mjs';
 import {recordedFilters} from '../tools/compare-filters.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
+import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -26,6 +27,11 @@ function enumerate(relative=''){
         const name=join(relative,item.name),url='/'+name;
         if(item.isDirectory()){enumerate(name);continue}
         assert(item.isFile()&&!item.isSymbolicLink(),name);
+        if(/^reports\/cloth\/sheet-[0-5]\.bin$/.test(name)){
+            assert.equal(statSync(join(base,name)).size,110*143*18);
+            siteBytes+=110*143*18;
+            continue;
+        }
         assert(/\.(woff2|js|svg|html|txt|css|json|zip|tgz|png|jpg)$/.test(name),'unexpected file '+name);
         files.add(url);
         assert(statSync(join(base,name)).size>0,name);
@@ -52,6 +58,12 @@ function enumerate(relative=''){
     }
 }
 enumerate();
+const recordedCloth=clothFrames(JSON.parse(readFileSync('Validation/simulator/cloth-50.json')));
+assert.equal(recordedCloth.length,6);
+for(const [index,raw] of recordedCloth.entries()){
+    const name='reports/cloth/sheet-'+index+'.bin';
+    assert(readFileSync(join(base,name)).equals(raw),'Check '+name);
+}
 assert(!get('/assets/orbit.js').includes('LensStudio:InternetModule'));
 assert(siteBytes<248*1024*1024,'Leave room for the Sites archive headers');
 const search=json('/assets/search.json');
@@ -407,6 +419,7 @@ for(const [name,marker] of [
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
     ['channel','two brush strokes, raycasts and restored asset PASS'],
     ['stride-motion','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
+    ['kit-chimes','3 cloth contacts, ray, calm and poke reset PASS'],
     ['kit-stride','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
     ['kit-breakwater','focus, hint, cancelled pinch, two hands, poke, reset and three crossings PASS'],
     ['highland','elevations, layers, holes, raycasts, resize and neighbors PASS'],
@@ -779,6 +792,23 @@ const kit=json('/downloads/packages.json');
 const starter=json('/reports/starter.json');
 for(const key of ['file','bytes','sha256'])assert.equal(starter[key],kit.starter[key],'Tested starter '+key);
 assert.deepEqual(starter.scenes.map(s=>s.scene).sort(),samples.map(s=>s.name).sort());
+const exportsCompared=json('/reports/arcade-exports.json');
+assert.equal(exportsCompared.starter,starter.sha256);
+assert.equal(exportsCompared.unity,starter.unity);
+assert.deepEqual(exportsCompared.rows.map(r=>r.slug),arcade.map(r=>r.slug));
+for(const [i,row] of exportsCompared.rows.entries()){
+    const source=arcade[i];
+    assert.equal(row.sourceSpk,source.sha256);
+    assert.equal(row.scriptSha256,source.scriptSha256);
+    assert(row.signatureVerified&&row.packageBytes>0&&row.packageBytes<=25_000_000);
+    assert(Number.isInteger(row.matchedFiles)&&row.matchedFiles>=4);
+    assert.match(row.starterSpk,/^[0-9a-f]{64}$/);
+    assert.match(row.filesSha256,/^[0-9a-f]{64}$/);
+    for(const [file,key] of [['scene.json','sceneSha256'],['methods.js','methodsSha256']]){
+        const bytes=readFileSync(join('Examples',source.slug,file));
+        assert.equal(row[key],createHash('sha256').update(bytes).digest('hex'),source.slug+' '+file);
+    }
+}
 const qualityProfiles=json('/reports/rendering-profiles.json').rows;
 assert.equal(qualityProfiles.length,samples.length*2);
 for(const quality of ['Mobile','PC']){
@@ -803,7 +833,7 @@ for(const scene of starter.scenes){
 }
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','chimes','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);
@@ -933,6 +963,10 @@ for marker in [b"file:///home/person/data",b"FILE:/volume/input",b"file://host/a
 assert groups==json.loads(Path('tools/starter-files.json').read_text())
 with zipfile.ZipFile(folder / meta['starter']['file']) as starter, zipfile.ZipFile(folder / meta['bundle']) as z:
     assert starter.testzip() is None
+    for archive,folder_name in [(starter,base),(z,'')]:
+        text=archive.read(folder_name+'README.md').decode()
+        assert '/blob/v'+meta['version']+'/Manual/' in text
+        assert '/releases/tag/v'+meta['version'] in text
     names=starter.namelist()
     assert len(set(names))==len(names)
     assert all(n.startswith(base) for n in names)
@@ -957,6 +991,7 @@ with zipfile.ZipFile(folder / meta['starter']['file']) as starter, zipfile.ZipFi
                 public=base+'Packages/'+item['name']+'/'+str(path.relative_to('package'))
                 expected.add(public)
                 assert starter.read(public)==data,public
+                assert ((starter.getinfo(public).external_attr >> 16) & 0o777)==f.mode,public
                 # Use the same project-relative path as starter.bundle.
                 allow(public[len(base):],data)
                 assert not any(marker in data for marker in (b'-----BEGIN PRIVATE KEY',b'.trycloudflare.com',b'/Users/',b'"pairingKey":"')),f.name

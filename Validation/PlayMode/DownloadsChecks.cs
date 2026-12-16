@@ -14,7 +14,11 @@ namespace PolySpecs.Measurements
             var client=new GameObject("Client");
             var trial=client.AddComponent<DownloadsTrial>();
             try{
-                for(int i=0;i<180&&!trial.complete&&string.IsNullOrEmpty(trial.failure);i++)yield return null;
+                // Local file requests and cache writes finish outside the PlayerLoop.
+                // A batch run can advance several hundred frames in one disk operation.
+                var deadline=Time.realtimeSinceStartupAsDouble+30;
+                while(!trial.complete&&string.IsNullOrEmpty(trial.failure)&&Time.realtimeSinceStartupAsDouble<deadline)
+                    yield return null;
                 Assert.IsTrue(trial.complete,"After "+trial.checks+" checks "+trial.failure);
                 Debug.Log("Downloads checks "+trial.checks+", measurements "+trial.count);
                 Assert.Greater(trial.count,70);

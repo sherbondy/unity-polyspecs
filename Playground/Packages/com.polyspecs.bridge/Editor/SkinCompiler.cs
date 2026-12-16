@@ -175,6 +175,10 @@ namespace PolySpecs.Editor
         {
             var mesh=renderer.sharedMesh;
             node["kind"]="SkinnedMeshRenderer";
+            if(Standalone&&renderer.TryGetComponent(out Cloth cloth)){
+                CaptureCloth(node,renderer,cloth,path);
+                return;
+            }
             var morphs=Morphs(node,renderer);
             if(morphs==null)node["meshInfo"]=new JObject{{"name",mesh.name},{"vertexCount",mesh.vertexCount}};
             if(mesh.bindposeCount>0)

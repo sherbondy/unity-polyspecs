@@ -64,6 +64,10 @@ describe('BuildMode',{
 });
 describe('BuildOptions',{MaximumBytes:'Hard ceiling of 25,000,000 bytes for the final signed package. The default working budget is smaller.'});
 describe('BuildReport',{
+    emittedDeclarations:'Maps public CLR declarations to the indices of their emitted method bodies. Use the runtime trace to see which bodies actually ran.',
+    playerRankedScripts:'Script components matched to the serialized player for callback ordering at equal priority.',
+    playerRankedPhysics:'Physics registrations matched to the serialized player to preserve the order of body and shape creation.',
+    pluginSha256:'SHA-256 digest of the device plugin library. Compare it with the expected binary when using native imports.',
     Failed:'True when at least one issue has error severity. Check accepted separately before distributing a package.',
     assets:'Asset names and size estimates sorted by key. Use the largest entries to choose textures or meshes to simplify.',
     budgetBytes:'Effective budget in decimal bytes after clamping the requested build limit.',
@@ -773,6 +777,32 @@ describe('BreakwaterKey',{
     losses:'Number of focus exits received. Another group may still own focus.',
     IsSelectableBy:'Applies the normal XRI filter and then checks whether this action is available during a crossing.',
     ProcessInteractable:'Updates pressure, hover, cap travel and the ring during the Dynamic phase.'
+});
+
+
+describe('WindChimes',{
+    silk:'Unity Cloth component on the single-bone silk mesh. Five particles are pinned along the top edge.',
+    tip:'Particle index at the center of the hem in Cloth.vertices. Locate it in the rest pose when you replace the mesh.',
+    bead:'Visible clapper. Follows the particle with a small offset toward the viewer.',
+    rings:'Three bell transforms in board space, ordered left, center and right.',
+    lamps:'Rim renderers. The lit material marks the bell that will play next.',
+    notes:'A separate arc for each note already played. Reset clears all three.',
+    indicators:'The selected wind direction stays underlined after a hand moves away.',
+    left:'Select by ray or poke to blow toward the left bell.',
+    calm:'Select to turn off lateral acceleration. Gravity brings the ribbon back toward the center.',
+    right:'Select by ray or poke to blow toward the right bell.',
+    reset:'Select to clear the score and restore calm air.',
+    caption:'A short instruction for the next note or the completed tune.',
+    score:'Number of bells played out of three.',
+    output:'AudioSource for the generated chimes.',
+    tones:'Three locally generated sounds in playback order.',
+    sleeping:'Material for a bell that cannot play yet.',
+    lit:'Material for the active bell.',
+    hit:'Material for a bell whose note has played.',
+    count:'Number of completed notes in this tune.',
+    direction:'Current wind setting. Negative blows left, positive blows right and zero is calm.',
+    complete:'True once the three bells have rung in order.',
+    contact:'Consecutive seconds inside the active ring. A single long frame can contribute at most 50 ms.'
 });
 
 describe('StrideSync',{

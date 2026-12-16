@@ -96,9 +96,9 @@ Prefer simple class, name and type selectors. Inline styles take precedence. Tes
 
 | Test | What to compare |
 | --- | --- |
-| [Ferry Desk](https://polyspecs.dev/reports/desk-trace.json) · [package installation](https://polyspecs.dev/reports/kit-desk.json) | Five keyboard sessions, ray and poke, theme colors, three passes and a fresh shift. |
-| [Text and number input](https://polyspecs.dev/reports/entry.json) | Ten events including delayed commits and focus changes, using a helper from Unity’s Multiplayer Samples Bitesize. |
-| [Departures](https://polyspecs.dev/reports/manifest.json) | Seven elements for 144 entries, 15 binds and eight releases before paging. A ray and a poke move 64 pixels each way. |
-| [Megacity Metro UI](https://polyspecs.dev/reports/metro.json) | Four original components, 36 animation values, confirmation and timed dismissal. |
+| [Ferry Desk](../Validation/simulator/desk-trace.json) · [package installation](../Validation/simulator/kit-desk.json) | Five keyboard sessions, ray and poke, theme colors, three passes and a fresh shift. |
+| [Text and number input](../Validation/simulator/entry.json) | Ten events including delayed commits and focus changes, using a helper from Unity’s Multiplayer Samples Bitesize. |
+| [Departures](../Validation/simulator/manifest.json) | Seven elements for 144 entries, 15 binds and eight releases before paging. A ray and a poke move 64 pixels each way. |
+| [Megacity Metro UI](../Validation/simulator/metro.json) | Four original components, 36 animation values, confirmation and timed dismissal. |
 
 These are focused checks with scripted input. The form replay supplies deterministic keyboard events. Lens Studio’s preview keyboard also accepted the passenger name in a separate manual check. Confirm keyboard behavior, hand comfort and sustained frame rate [on glasses](Device.md).

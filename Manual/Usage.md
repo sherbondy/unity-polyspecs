@@ -11,7 +11,7 @@ Use the public survey or [scan a project](#scan-a-local-project) to find API cal
 
 Select **Usage** in a namespace such as [UnityEngine.UI](https://polyspecs.dev/bindings/unityengine-ui/) to return here with that namespace selected.
 
-The public [survey](https://polyspecs.dev/reports/usage.json) contains 4,222 C# files in 41 pinned sources. Roslyn resolved 3,536 distinct Unity member names. In this survey environment, 1,808 files had compiler errors. Missing project-specific packages, symbols and generated code can all reduce the count of resolved operations.
+The public [survey](../Validation/usage.json) contains 4,222 C# files in 41 pinned sources. Roslyn resolved 3,536 distinct Unity member names. In this survey environment, 1,808 files had compiler errors. Missing project-specific packages, symbols and generated code can all reduce the count of resolved operations.
 
 | Term | Meaning |
 | --- | --- |
@@ -66,7 +66,7 @@ The snapshot records one bit per entry. Repeating an action leaves the bit set. 
 
 ### Compare a library with the test suite
 
-Start with [third-party packages](Packages.md#check-dependency-coverage). The [inventory JSON](https://polyspecs.dev/reports/api-surface.json) groups declarations by type, assembly family and library dependency. Use the same assembly version as your game when checking a signature.
+Start with [third-party packages](Packages.md#check-dependency-coverage). The [inventory JSON](../Validation/api-surface.json) groups declarations by type, assembly family and library dependency. Use the same assembly version as your game when checking a signature.
 
 - `features` counts public declarations per type. Check `exercised` for the instrumented clients, `observedScenes` for scene runs and `observedTogether` for the union. `observedMatchedPlayers` restricts the scene count to matching standalone player comparisons.
 - `families` splits methods and fields. For example, compare `observedClientMethods` with `observedCombinedMethods` to see what the original projects add.

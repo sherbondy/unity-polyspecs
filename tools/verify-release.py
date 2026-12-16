@@ -56,6 +56,10 @@ def prepare_kit(downloads, folder):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open('xb') as output:
                     output.write(archive.read(entry))
+                if entry.external_attr >> 16 & 0o111:
+                    if not path.startswith("PolySpecsArcade/Packages/com.polyspecs.bridge/Native~/"):
+                        raise ValueError('Unexpected executable in kit ' + path)
+                    target.chmod(0o755)
 
     unpack(info, 'bundle', 'polyspecs-' + version + '.zip', '', sdk)
     unpack(info['starter'], 'file', 'polyspecs-arcade-' + version + '.zip', project.name + '/', project)

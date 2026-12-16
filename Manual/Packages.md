@@ -16,17 +16,17 @@ The same C# tests use installed libraries in Unity Play Mode and a signed standa
 
 | Package | Example to start with | What to compare |
 | --- | --- | --- |
-| UniTask | [Widgets](https://polyspecs.dev/reports/pkg-widgets.json) | Create controls at runtime and await UI events. Check both delivery and cancellation. |
-| DOTween | [Timeline](https://polyspecs.dev/reports/pkg-timeline.json) | Pause, seek and restart a sequence. Inspect values and callbacks at each step. |
-| Final IK | [Detail](https://polyspecs.dev/reports/pkg-detail.json) | Move the camera and target. Check VRIK poses as visibility and distance change. |
-| Damage Numbers Pro | [Numbers](https://polyspecs.dev/reports/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
-| TextMesh Pro | [Focus](https://polyspecs.dev/reports/pkg-focus.json) | Open a dropdown twice, change the selection and edit or cancel an input. |
+| UniTask | [Widgets](../Validation/simulator/pkg-widgets.json) | Create controls at runtime and await UI events. Check both delivery and cancellation. |
+| DOTween | [Timeline](../Validation/simulator/pkg-timeline.json) | Pause, seek and restart a sequence. Inspect values and callbacks at each step. |
+| Final IK | [Detail](../Validation/simulator/pkg-detail.json) | Move the camera and target. Check VRIK poses as visibility and distance change. |
+| Damage Numbers Pro | [Numbers](../Validation/simulator/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
+| TextMesh Pro | [Focus](../Validation/simulator/pkg-focus.json) | Open a dropdown twice, change the selection and edit or cancel an input. |
 
-The [chat](https://polyspecs.dev/reports/controls-chat.json) and [dropdown](https://polyspecs.dev/reports/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
+The [chat](../Validation/simulator/controls-chat.json) and [dropdown](../Validation/simulator/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
 
 ### Verify the library inputs
 
-The [source report](https://polyspecs.dev/reports/package-imports.json) compares the installed files with the original releases. All 608 C# files matched, including package, example and Editor scripts. The three DOTween DLLs also matched. The count includes files the games never call.
+The [source report](../Validation/package-imports.json) compares the installed files with the original releases. All 608 C# files matched, including package, example and Editor scripts. The three DOTween DLLs also matched. The count includes files the games never call.
 
 | Dependency | Comparison |
 | --- | --- |
@@ -40,7 +40,7 @@ Check the project’s render pipeline after importing a package. Source identity
 
 ## Compare the scenes
 
-The [original scene survey](https://polyspecs.dev/reports/package-survey.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. An external observer records the run. Switch between a Unity macOS player using Metal and the Unity Editor in Play Mode. Each reference uses its own signed Lens build.
+The [original scene survey](../Validation/package-survey.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. An external observer records the run. Switch between a Unity macOS player using Metal and the Unity Editor in Play Mode. Each reference uses its own signed Lens build.
 
 Choose the standalone player for shipped behavior, including player-only code and rendering callbacks. Play Mode can run Editor branches and use different font atlas state. **No reference** means Unity could not build the original player scene. **Build blocked** means the Lens exporter found an error. Both outcomes count toward the survey total.
 
@@ -68,7 +68,7 @@ Open `report.json` in your export directory. These fields answer different quest
 | `apiUsageAssemblies` | The compiled method indices associated with each source assembly and DLL. |
 | `issues` | Member and scene diagnostics. Look for the first unsupported call before changing the scene. |
 
-An assembly may contain code your game never calls. A method may also be reachable without executing during a test. The [API inventory](https://polyspecs.dev/reports/api-surface.json) separates these counts. For an unknown dependency, inspect the [Unity bindings](https://polyspecs.dev/bindings/) and test its actual entry points. Keep build logs private if they include customer paths or implementation details.
+An assembly may contain code your game never calls. A method may also be reachable without executing during a test. The [API inventory](../Validation/api-surface.json) separates these counts. For an unknown dependency, inspect the [Unity bindings](https://polyspecs.dev/bindings/) and test its actual entry points. Keep build logs private if they include customer paths or implementation details.
 
 ### Trace a script error
 
@@ -80,7 +80,7 @@ A managed exception can end a callback while the rest of the scene continues. A 
 
 A library can reference optional paths your game never uses. Another test can exercise the same declaration through a different library. Only the client method counts above are restricted to code in the named dependency. A call alone says nothing about return values or rendering. Check the action you need before relying on a library in production.
 
-Read the [inventory](https://polyspecs.dev/reports/api-surface.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
+Read the [inventory](../Validation/api-surface.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
 
 ## Plan for platform differences
 

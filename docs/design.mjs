@@ -68,8 +68,9 @@ function overlays(path){
     <div id="notice" role="status" aria-live="polite" hidden></div>`;
 }
 export function sampleTile(s){
+    const play=s.slug==='stride-sync'||s.slug==='wind-chimes';
     return `<a class="sample-tile" href="${samplePath(s)}" data-item="${esc([s.name,s.focus,s.area,s.summary,...s.api].join(' '))}" data-kind="${s.area}" style="--sample:${s.accent}">
-        <div class="shot"><img src="/images/${s.slug==='stride-sync'?s.unity:s.lens}" alt="${esc(s.name)} in ${s.slug==='stride-sync'?'Unity Play Mode':'Lens Studio'}" loading="lazy"></div>
+        <div class="shot"><img src="/images/${play?s.unity:s.lens}" alt="${esc(s.name)} in ${play?'Unity Play Mode':'Lens Studio'}" loading="lazy"></div>
         <div class="tile-title"><h3 class="sample-name">${s.name}</h3><small>${s.area}</small></div><p>${s.summary}</p></a>`;
 }
 export function orbit(){

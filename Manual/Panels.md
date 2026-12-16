@@ -28,7 +28,7 @@ A fixed width can put part of the image outside the glasses’ field of view. If
 - Press to within 5.5 mm. The standard pointer shrinks and turns orange. Drag while pressed. Pull back at least 1.65 cm to release.
 - Move beyond the edge or lose tracking while touching to cancel. A pinch already dragging a control keeps its ray until it ends. Disable **Screen poke** if the game relies on pinch alone.
 
-This works in panel coordinates before the game camera transforms the input. A measured index tip is required. It is separate from [world-space XRI UI Interaction](UI.md). See the [control trace](https://polyspecs.dev/reports/immediate.json) for an example with a ray pointing away from the touched control.
+This works in panel coordinates before the game camera transforms the input. A measured index tip is required. It is separate from [world-space XRI UI Interaction](UI.md). See the [control trace](../Validation/simulator/immediate.json) for an example with a ray pointing away from the touched control.
 
 ## Choose a control scheme
 
@@ -52,7 +52,7 @@ Each tilemap keeps logical cells separately from its render batches. The rendere
 
 ![Lens Studio Preview of an editable tilemap. One amber tile and gaps mark changes made by a C# script.](../docs/public/images/tiles-panel.jpg)
 
-For automatic tiling, enable **Auto Tiling** on a BoxCollider2D or PolygonCollider2D and test the SpriteRenderer’s draw mode, border and dimensions together. A [36-case tiling test](https://polyspecs.dev/reports/tiling.json) compares changes across sliced and tiled sprites. See [Physics and casts](Physics.md) for solver selection, contact filters and moving mechanisms.
+For automatic tiling, enable **Auto Tiling** on a BoxCollider2D or PolygonCollider2D and test the SpriteRenderer’s draw mode, border and dimensions together. A [36-case tiling test](../Validation/simulator/tiling.json) compares changes across sliced and tiled sprites. See [Physics and casts](Physics.md) for solver selection, contact filters and moving mechanisms.
 
 ### Update collisions after a tile edit
 
@@ -81,7 +81,7 @@ public sealed class DigCell : MonoBehaviour
 }
 ```
 
-A disabled collider defers work. Rectangular, hexagonal and isometric queries are covered by [the terrain test](https://polyspecs.dev/reports/terrain.json). Inspect unusual swizzles, 3D orientations and mid-session changes to the grid dimensions separately.
+A disabled collider defers work. Rectangular, hexagonal and isometric queries are covered by [the terrain test](../Validation/simulator/terrain.json). Inspect unusual swizzles, 3D orientations and mid-session changes to the grid dimensions separately.
 
 ### Edit a combined collider
 
@@ -96,7 +96,7 @@ if (outline.generationType == CompositeCollider2D.GenerationType.Manual)
 bool blocksPath = outline.OverlapPoint(hit);
 ```
 
-PS127 identifies a composite that stays baked. Check the sources and keep changing tiles on a separate map if a source cannot be represented. Compare narrow gaps and sloped joins. The polygon solver welds very small seams and can choose a different starting vertex or path order from Unity. The [composite test](https://polyspecs.dev/reports/composite.json) checks 14 states and 2,002 point queries. The [farm replay](https://polyspecs.dev/reports/farm.json) removes and replaces a cell in a 540-cell collision map.
+PS127 identifies a composite that stays baked. Check the sources and keep changing tiles on a separate map if a source cannot be represented. Compare narrow gaps and sloped joins. The polygon solver welds very small seams and can choose a different starting vertex or path order from Unity. The [composite test](../Validation/simulator/composite.json) checks 14 states and 2,002 point queries. The [farm replay](../Validation/farm.json) removes and replaces a cell in a 540-cell collision map.
 
 ### Check mask coverage
 
@@ -118,7 +118,7 @@ The portable renderer groups sorting layers by the lights that affect them. Chec
 
 The charts use the same test scene in Unity and Lens Studio. The comparison aligns the chart edges to remove the simulator viewport margins. Open either label for the original capture. Each test compares 48 locations, taking the mean of a three-by-three pixel block in the simulator. Error is the absolute difference per red, green or blue channel on a 0–255 scale. The result applies to those samples. Inspect the edges and moving sprites as well.
 
-[Light masks](https://polyspecs.dev/reports/lighting.json) · [Normal maps](https://polyspecs.dev/reports/normals.json) · [Shadows](https://polyspecs.dev/reports/shadows.json)
+[Light masks](../Validation/lighting.json) · [Normal maps](../Validation/normals.json) · [Shadows](../Validation/shadows.json)
 
 ## Bring over a Shader Graph
 

@@ -10,7 +10,7 @@ The readings show the ground height relative to the water in Unity units. A bank
 
 Switch to **Poke** to move an index tip into the key. **Ray** pinches at a distance. Watch the amber bar under the last key each hand selected. It stays put after release until the interaction group changes focus. See [XRI focus](Controls.md#keep-focus-after-release).
 
-**Run two-hand test** sends the same input sequence as the [installed sample test](https://polyspecs.dev/reports/kit-breakwater.json). It loses tracking during a pinch, resets a moving boat, checks the collider under all three buoys and completes the route. The browser runs the exported C# methods and triangle queries locally. Its canvas uses simpler lighting, texture filtering and labels. It does not request a camera or connect to a headset.
+**Run two-hand test** sends the same input sequence as the [installed sample test](../Validation/simulator/kit-breakwater.json). It loses tracking during a pinch, resets a moving boat, checks the collider under all three buoys and completes the route. The browser runs the exported C# methods and triangle queries locally. Its canvas uses simpler lighting, texture filtering and labels. It does not request a camera or connect to a headset.
 
 ## Open the harbor in Unity
 
@@ -21,7 +21,7 @@ Switch to **Poke** to move an index tip into the key. **Ray** pinches at a dista
 
 ![Unity Play Mode after Hint. Gold rings identify the first two banks. The amber underline marks the key that has focus.](../docs/public/images/breakwater-hint.png)
 
-Stop Play Mode, select **Tools / PolySpecs / Build and Preview** and analyze the scene. Build the SPK and open the generated **Project/PolySpecs.esproj** in Lens Studio. In the SPECS preview, repeat the first crossing. The piers and lighthouse should stay fixed while the central banks change. Check the [build report](https://polyspecs.dev/reports/arcade/breakwater.json) for the signed size of this version.
+Stop Play Mode, select **Tools / PolySpecs / Build and Preview** and analyze the scene. Build the SPK and open the generated **Project/PolySpecs.esproj** in Lens Studio. In the SPECS preview, repeat the first crossing. The piers and lighthouse should stay fixed while the central banks change. Check the [build report](../Validation/simulator/breakwater.json) for the signed size of this version.
 
 ![Breakwater in Lens Studio Simulator. Two red buoys block the channel. The rightmost bank is under water.](../docs/public/images/breakwater-lens.jpg)
 
@@ -65,7 +65,7 @@ public sealed class Channel : MonoBehaviour
 }
 ```
 
-The [guide check](https://polyspecs.dev/reports/channel.json) cuts two strokes, tests both ends of the rectangle and casts through the middle. Removing the component should restore the original height and collision.
+The [guide check](../Validation/simulator/channel.json) cuts two strokes, tests both ends of the rectangle and casts through the middle. Removing the component should restore the original height and collision.
 
 Use this component on its own tile with at least 33 samples per side. Wire a button to `Dig`. [SetHeights](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/TerrainData.SetHeights.html) takes a column and row for its starting point. The array reverses that order. `patch[z, x]` is a normalized height, so a change of 0.1 on Breakwater’s 0.32-unit tile cuts 0.032 units from the surface. Reuse the array during repeated strokes. [Breakwater.Sculpt](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Breakwater.cs) fills a single 9 × 19 buffer and writes it once per brush update.
 
@@ -130,9 +130,9 @@ After the last crossing the counter reads **3 / 3**. The score counts completed 
 
 | Check | Evidence |
 | --- | --- |
-| Tile elevations, surface layers, holes and neighbors | [Highland in Simulator](https://polyspecs.dev/reports/highland.json) |
-| Height edits followed by navigation and a falling body | [Ridge, 211 Unity values](https://polyspecs.dev/reports/ridge.json) |
-| Sixteen collision mesh updates, a convex clone and a landing | [Granite in Simulator](https://polyspecs.dev/reports/granite.json) |
-| Unmodified NavMeshComponents mesh tool and source tag | [Summit, 750 coordinates](https://polyspecs.dev/reports/summit.json) |
+| Tile elevations, surface layers, holes and neighbors | [Highland in Simulator](../Validation/simulator/highland.json) |
+| Height edits followed by navigation and a falling body | [Ridge, 211 Unity values](../Validation/simulator/ridge.json) |
+| Sixteen collision mesh updates, a convex clone and a landing | [Granite in Simulator](../Validation/simulator/granite.json) |
+| Unmodified NavMeshComponents mesh tool and source tag | [Summit, 750 coordinates](../Validation/simulator/summit.json) |
 
 These comparisons check scripted behavior. Check frame cost, hand placement and art on the glasses before release. See the standalone bindings for [TerrainData](https://polyspecs.dev/bindings/unityengine/#type-terraindata), [TerrainCollider](https://polyspecs.dev/bindings/unityengine/#type-terraincollider) and [MeshCollider](https://polyspecs.dev/bindings/unityengine/#type-meshcollider). Each member links to the matching Unity reference where one is available.

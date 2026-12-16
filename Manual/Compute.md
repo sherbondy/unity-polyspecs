@@ -14,8 +14,8 @@ The graph shows the largest three-dimensional position difference among the four
 
 The test uses the original [VfxFollowPath and relay scripts](https://github.com/Unity-Technologies/Unity-Atrio-Demo/tree/6700475f4f5b2bb85e1b3c4aa7a5e3ad8b09e925/Assets/VFX/Scripts) from Unity’s Atrio demo. A parallel-for job samples a Catmull–Rom path. The follower reads that table and a particle job uses a separate custom-data stream to remember each launch position.
 
-- [Compare 128 frames](https://polyspecs.dev/reports/path-motion.json) at the same time steps. The replay uses the packaged JavaScript on a desktop with our own input points. The saved coordinates round to eight decimal places.
-- [Inspect the Simulator run](https://polyspecs.dev/reports/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
+- [Compare 128 frames](../Validation/path-motion.json) at the same time steps. The replay uses the packaged JavaScript on a desktop with our own input points. The saved coordinates round to eight decimal places.
+- [Inspect the Simulator run](../Validation/simulator/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
 - This case uses one destination and disables path noise. The original Atrio scenes, lighting and performance on SPECS remain unverified.
 
 ## Build a triangle from a list
@@ -65,13 +65,13 @@ public sealed class TriangleStrip : MonoBehaviour
 
 ![Lens Studio Preview of the collection test. A mint triangle and the yellow outline built from the same four points.](../docs/public/images/buffers-preview.jpg)
 
-[See the guide script run in the Simulator](https://polyspecs.dev/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](https://polyspecs.dev/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
+[See the guide script run in the Simulator](../Validation/simulator/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](../Validation/simulator/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
 
 ## Query a collection
 
 The compiler can include the sequential LINQ implementation from Unity’s .NET player profile. Keep predicates, selectors and comparers in the player build. When checking a deferred query, change the source after constructing the query and enumerate it twice. Also test empty input, duplicate keys, cancellation of a surrounding task and disposal after an early exit.
 
-The [query comparison](https://polyspecs.dev/reports/linq.json) checks method entries for the installed `System.Linq.Enumerable` overloads alongside 422 recorded values. This covers sequential queries. Check custom providers and expression trees separately.
+The [query comparison](../Validation/simulator/linq.json) checks method entries for the installed `System.Linq.Enumerable` overloads alongside 422 recorded values. This covers sequential queries. Check custom providers and expression trees separately.
 
 ## Share a buffer
 
@@ -82,7 +82,7 @@ Use a rectangular array for a grid with a fixed rank. The standalone runtime sto
 - Use `ReadOnlySpan<T>` for read-only consumers. String slices use a managed UTF-16 buffer. Keep spans local to a method. Bounded `stackalloc`, fixed buffers, pinning and selected `MemoryMarshal` operations can share byte storage. Keep the owning allocation live and never retain a stack address. The bridge can allocate when Unity uses a view.
 - Unity’s Inspector has its own serialization rules. A runtime-created rectangular array does not give a field a custom Inspector or save it in a Unity scene.
 
-The [grid test](https://polyspecs.dev/reports/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](https://polyspecs.dev/reports/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](https://polyspecs.dev/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
+The [grid test](../Validation/simulator/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](../Validation/simulator/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](https://polyspecs.dev/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
 
 ## Choose an owner
 
@@ -105,7 +105,7 @@ The Lens uses bounds-checked storage and copies value-type elements on read. Arr
 
 With a sequential structure that contains an `int key` followed by a `float weight`, `new NativeSlice<Entry>(entries).SliceWithStride<float>(4)` accesses only the weights. The byte offset is four and the stride is eight. Write one value, then check the owning record and its neighbors. A slice borrows the allocation. Dispose the owner once.
 
-`entries.Reinterpret<byte>(8)` exposes all eight bytes of each record, including the key. The size parameter describes the original element. A changed structure can invalidate that size. See the [C# view tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ViewsTrial.cs) and [Simulator measurements](https://polyspecs.dev/reports/memoryviews.json) for equal-width reinterpretation, byte access and strided fields. For asynchronous transfers, [wait for the destination](GPU.md#keep-a-readback-valid) before reading any alias.
+`entries.Reinterpret<byte>(8)` exposes all eight bytes of each record, including the key. The size parameter describes the original element. A changed structure can invalidate that size. See the [C# view tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ViewsTrial.cs) and [Simulator measurements](../Validation/simulator/memoryviews.json) for equal-width reinterpretation, byte access and strided fields. For asynchronous transfers, [wait for the destination](GPU.md#keep-a-readback-valid) before reading any alias.
 
 ## Use the correct math type
 
@@ -114,7 +114,7 @@ With a sequential structure that contains an `int key` followed by a `float weig
 - [`quaternion.Euler`](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-quaternion--Euler) accepts radians. Convert degrees with `math.radians`. UnityEngine’s `Quaternion.Euler` takes degrees.
 - Use `math.normalizesafe` when a direction can vanish. Check inputs to inverses and projections. Singular matrices, overflow, non-finite values and bit-identical floating-point behavior need separate testing.
 
-The [overload comparison](https://polyspecs.dev/reports/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](https://polyspecs.dev/reports/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
+The [overload comparison](../Validation/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](../Validation/simulator/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
 
 ## Schedule bounded work
 
@@ -124,7 +124,7 @@ Use `IJobParallelForBatch` to process contiguous ranges. A final range may be sh
 
 The [collection job test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Jobs/Runtime/ProducersTrial.cs) covers these operations and generated startup registration. A job can be registered during export even if the game never schedules it. Only scheduled or directly invoked job bodies need executable code in the Lens.
 
-For [particle jobs](https://polyspecs.dev/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](https://polyspecs.dev/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](https://polyspecs.dev/reports/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
+For [particle jobs](https://polyspecs.dev/bindings/unityengine-particlesystemjobs/), schedule work from [`OnParticleUpdateJobScheduled`](https://polyspecs.dev/bindings/#message-OnParticleUpdateJobScheduled) on the emitter. Read or change supported channels only within `Execute`. The temporary channel views expire when the job returns. The [job comparison](../Validation/simulator/jobs.json) includes a sequence of observation, movement and color updates, custom streams and a final partial batch.
 
 The Lens does not run Burst binaries, the native Unity worker scheduler, ECS systems or general multithreaded code. Work still counts toward the script budget. Profile a representative scene on the glasses before choosing batch and particle counts. Use [Play to Lens](Player.md) for projects that require the full Unity job system.
 
@@ -167,4 +167,4 @@ public sealed class GroupShift : MonoBehaviour
 - Copies share the same transform list. Avoid resizing it from a job. Use the access object only during `Execute`, then dispose the array once in its owner.
 - The Lens serializes these operations. Depend on the job handle and input index, and avoid relying on worker order.
 
-The [Simulator comparison](https://polyspecs.dev/reports/transform-jobs.json) checks 245 Unity values. It covers parented transforms, local and world poses, nonuniform scale, both transform matrices, invalid entries, dependencies and by-reference scheduling. Browse the [UnityEngine.Jobs bindings](https://polyspecs.dev/bindings/unityengine-jobs/).
+The [Simulator comparison](../Validation/simulator/transform-jobs.json) checks 245 Unity values. It covers parented transforms, local and world poses, nonuniform scale, both transform matrices, invalid entries, dependencies and by-reference scheduling. Browse the [UnityEngine.Jobs bindings](https://polyspecs.dev/bindings/unityengine-jobs/).

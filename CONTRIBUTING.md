@@ -39,6 +39,7 @@ For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through
 1. Pin the previous release’s Git commit in the `source` field of [versions.json](docs/releases/versions.json). The `archive` field names the commit containing its frozen download.
 2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
 3. After rebuilding the package survey, run `npm run release:summary` to update the [release note](Manual/Releases.md). Confirm the workflow score, both scene references, open priorities and test scope. Review [the current gaps](Manual/Benchmark.md). Run the [release checks](#bound-temporary-storage).
+4. After the documentation checks, run `npm run test:manual` to extract the offline manual in temporary storage and run the browser tests. Run `npm run package:manual` to write the verified ZIP under `Builds/Manual`. Include that ZIP in the release checksums alongside the SDK, Arcade and all three tarballs. Its archive page loads the current release locally and links to older SDK ZIPs on GitHub.
 
 ### Check real dependencies
 

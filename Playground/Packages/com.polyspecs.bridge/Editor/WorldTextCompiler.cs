@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
@@ -92,42 +91,21 @@ namespace PolySpecs.Editor
             }finally{EditorSceneManager.ClosePreviewScene(scene);}
         }
 
-        // Optional exact bearing and extent rows for Font.GetCharacterInfo.
-        // UVs refer to the packed texture regardless of requested point size.
-        static string Extents(Font font,string chars,int size,FontStyle style)
-        {
-            if(font.dynamic)font.RequestCharactersInTexture(chars,size,style);
-            var data=new StringBuilder(4*chars.Length);
-            void Add(int value)=>data.Append((char)(Mathf.Clamp(value,-4096,4095)+4352));
-            foreach(char ch in chars){
-                font.GetCharacterInfo(ch,out var g,size,style);
-                Add(g.minX);Add(g.maxY);Add(g.glyphWidth);Add(g.glyphHeight);
-            }
-            return data.ToString();
-        }
-
-        void PackWorldFont(Font font,JObject item,string chars,IEnumerable<int> sizes)
+        void PackWorldFont(Font font,JObject item,string chars,JObject boxes)
         {
             int variants=worldStyles&&font.dynamic?4:1;
-            var world=new JObject{{"names",new JArray(font.fontNames)},{"line",LineBox(font,font.dynamic?64:Math.Max(1,font.fontSize))}};
+            using var page=new FontPage(font);
+            int size=font.dynamic?64:Math.Max(1,font.fontSize);
+            var world=new JObject{{"names",new JArray(font.fontNames)},{"line",LineBox(page.Take(size,6),size)}};
             item["world"]=world;
-            if(scripts.QueriesGlyphs){
-                var rows=new JObject();
-                foreach(int size in sizes){
-                    var entry=new JArray();
-                    for(int style=0;style<variants;style++)
-                        entry.Add(Extents(font,chars,font.dynamic?size:0,(FontStyle)style));
-                    rows[size.ToString(System.Globalization.CultureInfo.InvariantCulture)]=entry;
-                }
-                world["boxes"]=rows;
-            }
+            if(boxes!=null)world["boxes"]=boxes;
             var material=font.material;
             bool raster=font.dynamic&&material&&material.mainTexture is Texture2D map&&map.format==TextureFormat.Alpha8;
             if(material){
                 var surface=assets.Surface(material,font.name,false,true);
                 world["material"]=surface;
                 surface["transparent"]=true;
-                if(raster&&PackCoverage(font,chars,world,surface,variants))return;
+                if(raster&&PackCoverage(page,chars,world,surface,variants))return;
                 if(!font.dynamic&&material.mainTexture){
                     surface["texture"]=assets.TextureId(material.mainTexture);
                     var glyphs=new JArray();
@@ -147,12 +125,18 @@ namespace PolySpecs.Editor
         // A dynamic Font Texture is a global, movable cache. Copy only the
         // requested coverage, in a deterministic order and with a clear gutter.
         // Sampling the three corner UVs handles rotated or upside-down glyphs.
-        bool PackCoverage(Font font,string chars,JObject world,JObject material,int variants)
+        bool PackCoverage(FontPage page,string chars,JObject world,JObject material,int variants)
         {
             int size=64,limit=Math.Min(assets.Limit,1024);
             var rects=new List<(CharacterInfo g,int x,int y)>();
             int width=0,height=0;
+            Font font=null;
             while(size>=8){
+                // Readback uses a single page. Reserve the whole style set
+                // before requesting glyphs so later requests never evict UVs.
+                int count=variants*chars.Length;
+                if(count>FontPage.Capacity(size)){size=size*3/4;continue;}
+                font=page.Take(size,count);
                 rects.Clear();
                 for(int style=0;style<variants;style++)font.RequestCharactersInTexture(chars,size,(FontStyle)style);
                 int x=1,y=1,h=0; width=0;

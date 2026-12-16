@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -141,7 +141,13 @@
       {
         "id": "cloth",
         "name": "Reproduce Unity cloth motion around moving capsule colliders within 1 cm for 100 steps.",
-        "reports": []
+        "reports": [
+          "simulator/cloth-30",
+          "simulator/cloth-50",
+          "simulator/cloth-60",
+          "simulator/cloth-90",
+          "simulator/cloth-api"
+        ]
       }
     ],
     "Animation and audio": [
@@ -1173,7 +1179,48 @@
       ],
       "names": 2939,
       "sites": 55413,
-      "bindings": "1567d1eff3f22109875ddcff8bda29d307c2bcb9dd46a1f21e32e5b6d31422eb"
+      "bindings": "1567d1eff3f22109875ddcff8bda29d307c2bcb9dd46a1f21e32e5b6d31422eb",
+      "source": "9af9ec0ca83d1579423d6aaf2dcd9df8cd7e754b"
+    },
+    "0.33.0": {
+      "score": 80.0,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "post",
+        "physics",
+        "navigation",
+        "terrain",
+        "cloth",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "humanoid",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "spatial",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 2939,
+      "sites": 55413,
+      "bindings": "c32f760b7657eed5c3d61c6a4dc9170331aadb61f2d075ea154a30ecdcccdf8b"
     }
   },
   "priorities": {
@@ -1333,6 +1380,11 @@
       "sustained": "On-device frame times"
     },
     "0.32.0": {
+      "box": "2D physics",
+      "farm": "Happy Harvest",
+      "sustained": "On-device frame times"
+    },
+    "0.33.0": {
       "box": "2D physics",
       "farm": "Happy Harvest",
       "sustained": "On-device frame times"

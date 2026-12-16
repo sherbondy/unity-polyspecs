@@ -72,7 +72,23 @@ def scan():
             raise ValueError("Missing scene " + scene)
     return files, groups
 
+def guide(name, release):
+    # ZIP roots do not contain Manual/. Link to the release's matching text.
+    if not re.fullmatch(r"\d+\.\d+\.\d+", release) or name not in ("Install", "Arcade"):
+        raise ValueError("Unexpected release guide")
+    repo = "https://github.com/sherbondy/unity-polyspecs"
+    text = (ROOT / "Manual" / (name + ".md")).read_text()
+    def link(match):
+        file = (ROOT / "Manual" / match[1]).resolve()
+        if not file.is_file() or ROOT not in file.parents:
+            raise ValueError("Missing guide " + match[1])
+        return "](" + repo + "/blob/v" + release + "/" + file.relative_to(ROOT).as_posix()
+    text = re.sub(r"\]\(((?:\.\./)?[a-zA-Z0-9_-]+\.md)(?=#|\))", link, text)
+    return text.replace(repo + "/releases/latest", repo + "/releases/tag/v" + release).encode()
+
+
 def bundle(destination, release, packages):
+    modes = {}
     files, groups = scan()
     expected = json.loads(INDEX.read_text())
     if groups != expected:
@@ -87,17 +103,20 @@ def bundle(destination, release, packages):
                 name = "Packages/" + pkg["name"] + "/" + str(path.relative_to("package"))
                 if name in files or name.lower().endswith((".spk", ".key", ".pfx", ".pem", ".log")):
                     raise ValueError("Unexpected package file " + name)
+                if m.mode not in (0o755, 0o644):
+                    raise ValueError("Unexpected package file mode " + m.name)
+                modes[name] = m.mode
                 files[name] = tar.extractfile(m).read()
                 allow(name, files[name])
     for name in ["LICENSE", "THIRD_PARTY_NOTICES.md", "SECURITY.md"]:
         files[name] = (ROOT / name).read_bytes().replace(b"](Playground/Packages/", b"](Packages/")
-    files["README.md"] = (ROOT / "Manual" / "Arcade.md").read_bytes()
+    files["README.md"] = guide("Arcade", release)
     filename = destination / f"polyspecs-arcade-{release}.zip"
     with zipfile.ZipFile(filename, "w") as output:
         for name, data in sorted(files.items()):
             info = zipfile.ZipInfo(BASE + name)
             info.create_system = 3
-            info.external_attr = 0o100644 << 16
+            info.external_attr = (0o100000 | modes.get(name, 0o644)) << 16
             output.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     return dict(file=filename.name, sha256=sha256(filename.read_bytes()).hexdigest(),
                 bytes=filename.stat().st_size, scenes=[r["scene"] for r in SAMPLES])

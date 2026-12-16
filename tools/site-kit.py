@@ -8,7 +8,7 @@ import sys
 import re
 
 sys.dont_write_bytecode = True
-from starter import bundle as bundle_starter
+from starter import bundle as bundle_starter, guide
 
 ROOT = Path(__file__).resolve().parents[1]
 output = ROOT / "docs" / "dist"
@@ -44,7 +44,8 @@ with zipfile.ZipFile(bundle, "w") as output:
         info = zipfile.ZipInfo(name)
         info.external_attr = 0o100644 << 16
         info.create_system = 3
-        output.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        data = guide("Install", release) if name == "README.md" else path.read_bytes()
+        output.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 releases = ROOT / "docs" / "releases"
 previous = json.loads((releases / "archives.json").read_text())
 starters = json.loads((releases / "starters.json").read_text())

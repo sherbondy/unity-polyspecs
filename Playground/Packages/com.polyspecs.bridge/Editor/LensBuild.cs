@@ -126,7 +126,7 @@ namespace PolySpecs.Editor
                             file=Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
                                 compiler?.data["fontEngine"]?["native"]!=null,
-                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null);
+                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null);
                             if(chosen.fitTextures&&!chosen.warningsAsErrors&&report.packageBytes>chosen.Budget&&report.textureLimit>64&&report.textures>0)
                             {
                                 chosen.textureLimit=Math.Max(64,report.textureLimit/2);
@@ -776,6 +776,7 @@ namespace PolySpecs.Editor
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["humanoid"]!=null)js.AppendLine(Source("humanMotion.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
+            if(scene?.data["fabric"]!=null)js.AppendLine(Source("cloth.js"));
             if(scene?.data["navMesh"]!=null){
                 if(scene.data["navMesh"]?["builder"]!=null||scene.data["navMesh"]?["collector"]!=null)
                     js.AppendLine(Source("navBuilder.js"));
@@ -828,6 +829,7 @@ namespace PolySpecs.Editor
                 notices.AppendLine("Public-domain LZMA decoder by Igor Pavlov and SpookyHash V2 by Bob Jenkins.");
             }
             if(faces)IncludeNotice("freetype","FreeType");
+            if(scene?.data["fabric"]!=null)IncludeNotice("nvcloth","NvCloth");
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
             if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
@@ -842,7 +844,7 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
             js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
-            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null";
+            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null",clothLibrary="null";
             if(options.native)
             {
                 var dir=Path.Combine(assets,"NativeModules");
@@ -879,6 +881,13 @@ namespace PolySpecs.Editor
                 if(scene?.plugin!=null){
                     scene.plugin.Build(dir,report);
                     pluginLibrary="requireAsset('./NativeModules/libpolyspecsplugins.so')";
+                }
+                if(scene?.data["fabric"]!=null){
+                    foreach(string file in new[]{"libpolyspecscloth.so","libpolyspecscloth.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                    clothLibrary="requireAsset('./NativeModules/libpolyspecscloth.so')";
                 }
                 if(bakeNav){
                     foreach(string file in new[]{"libpolyspecsnav.so","libpolyspecsnav.dylib"}){
@@ -922,7 +931,7 @@ namespace PolySpecs.Editor
                 js.Append("var polyConfig={data:JSON.parse(").Append(Quote(data))
                     .Append("),program:").Append(scene.program).AppendLine("};");
             }
-            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
+            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
