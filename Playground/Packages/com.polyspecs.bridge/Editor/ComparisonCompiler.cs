@@ -51,6 +51,10 @@ namespace PolySpecs.Editor
         static bool ClosedFamily(Type type,Type open)=>type.IsGenericType&&type.GetGenericTypeDefinition()==open;
         string ComparisonCall(Type owner,string name,string receiver,string args)
         {
+            if(owner==typeof(IComparable)&&name=="CompareTo"){
+                ComparisonSlots(typeof(object),true,false);
+                return "R.comparisons.compare('System.Object',null,R.get("+receiver+"),..."+args+")";
+            }
             // The framework's structural tuple contracts erase the entry
             // type. DispatchCompiler still selects a user implementation
             // when the receiver supplies an explicit interface method.
@@ -64,11 +68,8 @@ namespace PolySpecs.Editor
             if(!ordering&&owner!=typeof(StringComparer)&&!ClosedFamily(owner,typeof(IEqualityComparer<>))&&
                 !ClosedFamily(owner,typeof(EqualityComparer<>)))return null;
             if(name==".ctor")return "void 0";
-            if(owner==typeof(StringComparer)&&name!="get_Ordinal"&&name!="get_OrdinalIgnoreCase"&&
-                name!="Compare"&&name!="Equals"&&name!="GetHashCode"&&name!="FromComparison")
-                throw new NotSupportedException("Use ordinal string comparison for deterministic standalone sorting.");
             var entry=owner==typeof(StringComparer)?typeof(string):owner.GetGenericArguments()[0];
-            ComparisonSlots(entry,ordering||name=="Compare",name!="get_Default"&&owner!=typeof(StringComparer));
+            ComparisonSlots(entry,ordering||name=="Compare",name!="get_Default"&&(owner!=typeof(StringComparer)||name is "Equals" or "Compare" or "GetHashCode"));
             return "R.comparisons.call("+Quote(RuntimeKey(entry))+","+Quote(ordering?"order":owner==typeof(StringComparer)?"string":"equality")+
                 ","+Quote(name)+","+receiver+","+args+")";
         }

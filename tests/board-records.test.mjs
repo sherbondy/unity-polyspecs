@@ -11,7 +11,14 @@ test('The private board keeps the menu idle through six startup stalls on the si
     assert.equal(pair.launch,launch.scriptSha256);
     assert.equal(board.signatureVerified,true);
     assert.equal(board.methods,launch.methods);
-    assert.equal(board.audio,false);
+    assert.equal(board.audio,true);
+    assert.equal(board.soundtrack.clips,11);
+    assert.equal(board.soundtrack.stereo,9);
+    assert.equal(board.soundtrack.pcm+board.soundtrack.vorbis,11);
+    assert(board.soundtrack.vorbis>0&&board.soundtrack.bytes>0);
+    for(const {playback} of [...board.rows,...board.objective]){
+        assert(playback.plays>=playback.distinct&&playback.distinct>0);
+    }
     const schedules=[[17,2100],[17,0,2100],[17,17,2100],[17,1,0,2100],[3000,200,200,2100],[17,17,17,2100]];
     assert.deepEqual(board.startup,schedules.map(stepsMs=>({stepsMs,entries:3,unselected:true,cover:0,exceptions:0})));
 });

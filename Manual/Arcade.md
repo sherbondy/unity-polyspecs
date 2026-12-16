@@ -1,6 +1,6 @@
 # PolySpecs Arcade
 
-Open 20 editable scenes in one Unity project. All three PolySpecs packages are included. Unity downloads its dependencies the first time you open the project.
+Open 21 editable scenes in one Unity project. All three PolySpecs packages are included. Unity downloads its dependencies the first time you open the project.
 
 ## Open the project
 
@@ -20,6 +20,7 @@ Open another folder under **Assets / PolySpecs Arcade**. To generate a fresh cop
 | --- | --- |
 | [Hand Lab](https://polyspecs.dev/samples/hand-lab/) | Poke a button and inspect individual finger joints. |
 | [Updraft](Controls.md#fly-updraft) | Turn a dial and move a slider with separate hands. |
+| [Echo Keys](Audio.md#play-echo-keys) | Listen to a phrase, repeat it by ray or poke and watch the live spectrum. |
 | [Wind Chimes](Cloth.md#play-wind-chimes) | Steer a silk ribbon through three rings with rays or a direct poke. Use Simulator for the native cloth solver. |
 | [Stride Sync](Humanoid.md) | Launch both walkers with a pinch or poke. Match the finish times within 200 ms. |
 | [Breakwater](Terrain.md#play-breakwater) | Shape terrain and keep focus on a control after release. |

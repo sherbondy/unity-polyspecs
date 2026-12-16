@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcednphdrp",
-  "packageSha256": "4b96e346eab6ac0dcbd28c5af3225795774ea0fed2228d20673ccb33fee009ea",
-  "scriptSha256": "29c478e01136c2d113b3f2bf6d3722dd4f47c7f1a81a51d678824430fb9ced70",
-  "packageBytes": 12426446,
+  "packageSha256": "937a3e04bee5d74d41f74ec92ab0a459e7c2e7facf62f25a38249d8764255778",
+  "scriptSha256": "e1c0b2e24d8f4646256952788d2288e2b751984a0ad999b91463d364a42f6649",
+  "packageBytes": 12871431,
   "signatureVerified": true,
   "meshCount": 9,
   "triangles": 1601,
   "textures": 29,
-  "nativeBytes": 465000,
+  "nativeBytes": 505152,
   "objects": 162,
   "scripts": 71,
-  "methods": 844,
+  "methods": 931,
   "diagnostics": [
     "PS110",
     "PS167",
@@ -26,6 +26,7 @@
     "PS324",
     "PS153",
     "PS327",
+    "PS333",
     "PS326",
     "PS103",
     "PS103",
@@ -42,18 +43,18 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "DNP_3D_HDRP ready | 162 objects | 9 meshes | 844 methods | NDK",
+    "DNP_3D_HDRP ready | 162 objects | 9 meshes | 931 methods | NDK",
     "60 frames | 162 objects",
     "Project 80 active, 10 scripts, 51 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "d1e6c628dcae97a8579e70a882e374294f50c3bc50b7f590d1ef7cfdb5b7fc7a",
-    "slots": 1247,
-    "methods": 844,
-    "bits": "/3eS/1f/CwTCAQACAPr///9//z/w//////////8BAAAgAPABgP8fAAAAAAAA4CAAgv///////////w8AAAD8BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAcgAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAACA/08YAAj0/yUAAAMAQP/1/wEAPL8/AAAAAAAAAAAAYHsAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-    "siteDeclarations": 1247,
+    "id": "63b8ffada42168bda12f9af00740213f7ada6867b8d5a3d960e93cf0177730c2",
+    "slots": 1286,
+    "methods": 931,
+    "bits": "/3eS/1f/CwTCAQACAPr///9//z/w//////////8BAAAgAPABgP8fAAAAAAAA4CAAgv///////////w8AAAD8BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAcgAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAMD/JwwABPr/EgCAAQCg//r/AACe3x8AAAAAAAAAAACwPQAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 1286,
     "reached": 286,
-    "emittedMethods": 844,
+    "emittedMethods": 931,
     "entered": 87,
     "enteredPublicDeclarations": 52
   },
@@ -169,6 +170,6 @@
       "sha256": "7db6d0092e8a02e257c299711109baf020bf2fdd0ba9547b3cc4a57757197761"
     },
     "geometry": false,
-    "traceSha256": "dfdbad0c62cacef2609ac1a738bae516c4f1c4bb0cb6b2b3213770cf85d18025"
+    "traceSha256": "8a63cfeaf63e8c88be0cc67b22b9a6f718eb2e269e608769c74efa8b8a80b4c1"
   }
 }

@@ -46,6 +46,7 @@ try{
         File.WriteAllText(file,JsonConvert.SerializeObject(new{result,groups,inputs,types,test.issues},Formatting.Indented));
     }
     File.WriteAllText(dir+"/results.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,results=list},Formatting.Indented));
+    File.WriteAllText("Builds/latest-xr-survey.txt",Path.GetFullPath(dir));
     return new{dir,scenes=list.Count};
 }finally{
     if(!string.IsNullOrEmpty(original))EditorSceneManager.OpenScene(original,OpenSceneMode.Single);

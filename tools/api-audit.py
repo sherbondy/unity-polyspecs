@@ -19,6 +19,7 @@ RESULT = ROOT / 'Validation/api-surface.json'
 CLIENTS = ('catalog', 'channels', 'detail', 'focus', 'widgets', 'panels', 'dispatch', 'pipeline', 'gait', 'ticker', 'signals', 'prism', 'hops', 'badges', 'reach', 'timeline', 'async', 'letter', 'numbers', 'ribbons', 'curves', 'asyncflow', 'streams', 'buffers', 'batch')
 REQUESTS = ('requests', 'transfer', 'http-direct', 'http-adapter', 'localfiles', 'headers', 'ownership', 'bundle', 'downloads', 'freight', 'versions')
 PROBES = (
+    'audio-download', 'sample-data', 'audio-meter', 'lexical', 'lanes-physx', 'lanes-compact',
     'tasks', 'cooperation', 'exception', 'guideexamples', 'forms', 'worldtext', 'linq', 'digest', 'imports', 'ranges', 'memoryviews', 'hashing', 'binaryio',
     'chario', 'fileio', 'folders', 'tuples', 'framework', 'metadata', 'ordering', 'copies', 'timers', 'phases',
     'stepper', 'mass', 'readback', 'uploads', 'affine', 'scale', 'interpolation', 'contacts', 'physicsworlds', 'raysurfaces', 'sweep', 'swing',
@@ -26,6 +27,9 @@ PROBES = (
     'layoutgroups', 'masks', 'keycaps', 'selection', 'choices',
 )
 FEATURES = (
+    'UnityEngine.AudioClip', 'UnityEngine.AudioSource', 'UnityEngine.AudioListener', 'UnityEngine.AudioSettings',
+    'System.String', 'System.StringComparer', 'System.Collections.Generic.SortedDictionary`2',
+    'System.Collections.Generic.SortedList`2', 'System.Collections.Generic.SortedSet`1',
     'UnityEngine.Rendering.AsyncGPUReadback', 'UnityEngine.Rendering.AsyncGPUReadbackRequest',
     'UnityEngine.Rendering.CommandBuffer',
     'System.IO.Stream',
@@ -217,8 +221,9 @@ def source_digest():
 def fixtures():
     for label in REQUESTS:
         yield label, 'SampleLab', 'request' if label=='requests' else label
+    keys = {'sample-data':'voices', 'audio-meter':'meter', 'audio-download':'wave'}
     for label in PROBES:
-        yield label, 'SampleLab', label
+        yield label, 'SampleLab', keys.get(label,label)
     for key in CLIENTS:
         yield 'pkg-'+key, 'CompatLab', 'pkg'+key
 

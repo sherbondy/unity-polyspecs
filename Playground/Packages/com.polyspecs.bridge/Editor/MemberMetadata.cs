@@ -17,7 +17,7 @@ namespace PolySpecs.Editor
         const BindingFlags AllMembers=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|
             BindingFlags.NonPublic|BindingFlags.FlattenHierarchy;
         bool reflectFields,reflectAttributes,constructAttributes,reflectConstructors,constructArguments;
-        bool retainAllAttributes;
+        bool retainAllAttributes,constructNonPublic;
         int memberRevision;
         void MemberRequest(MethodBase method)
         {
@@ -42,6 +42,7 @@ namespace PolySpecs.Editor
                     pars.Length==2&&pars[1]!=typeof(bool)&&pars[1]!=typeof(object[]))
                     throw new NotSupportedException("Use a retained type, arguments or nonPublic with Activator.CreateInstance.");
                 constructArguments|=pars.Length==2&&pars[1]==typeof(object[]);
+                constructNonPublic|=pars.Length==2&&pars[1]==typeof(bool);
             }
             if(attributes&&method.IsGenericMethod)typeLiterals.Add(method.GetGenericArguments()[0]);
             if(attributes&&name!="IsDefined"&&!method.IsGenericMethod&&!method.GetParameters().Any(p=>p.ParameterType==typeof(Type)))
@@ -165,6 +166,11 @@ namespace PolySpecs.Editor
             var ctors=new JArray();
             foreach(var ctor in type.GetConstructors(Instance)){
                 var parameters=ctor.GetParameters();
+                // CreateInstance(Type, object[]) only considers public
+                // constructors. The Boolean overload can additionally reach
+                // a nonpublic parameterless constructor, never private ones
+                // with arguments. Apply the same rule here as at dispatch.
+                if(!ctor.IsPublic&&(!constructNonPublic||parameters.Length!=0))continue;
                 if(!constructArguments&&parameters.Length!=0||ctor.GetMethodBody()==null||
                     parameters.Any(p=>p.ParameterType.IsByRef||p.ParameterType.IsPointer||p.ParameterType.IsByRefLike))continue;
                 Observe(type);
@@ -181,7 +187,7 @@ namespace PolySpecs.Editor
             types["$members"]??=new JObject();
             types["$reflection"]??=new JObject();
             var revision=(reflectFields?1:0)|(reflectAttributes?2:0)|(constructAttributes?4:0)|
-                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0);
+                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0)|(constructNonPublic?64:0);
             if(memberRevision!=revision){memberTypes.Clear();memberRevision=revision;}
             int previous;
             do{

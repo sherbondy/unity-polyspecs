@@ -665,6 +665,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$mixer!==undefined)return mixers[value.$mixer];
         if(value.$group!==undefined&&S.sounds)return S.sounds.groups[value.$group];
         if(value.$font!==undefined)return S.typography.fonts[value.$font]||null;
+        // Live clip references survive Instantiate. Only serialized asset
+        // indices should resolve through the build's asset table.
+        if((value.$downloaded||value.$runtime)&&value.$type==='AudioClip')return value;
         if(value.$asset!==undefined)return assets[value.$asset];
         if(value.$curve||value.$gradient)return S.curves.decode(value);
         if(value.$particle||value.$burst||value.$range!==undefined||value.$paint)return S.particleApi.decode(value);
@@ -699,7 +702,6 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$material)return S.visual.asset(value.$material);
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
-        if(value.$downloaded&&value.$type==='AudioClip')return value;
         if(value.$sound!==undefined)return S.sounds?S.sounds.clips[value.$sound]||null:value.$sound;
         if(Array.isArray(value))return value.map(x=>decode(x,remap));
         const result=Object.create(null);

@@ -151,6 +151,7 @@ function polyCivilTime(S){
     }
     function call(type,name,target,args,signature){
         const x=S.get(target),[a,b,c]=args,off=type===offset;
+        if(type==='System.Globalization.TextInfo')return textCall(name,x,args);
         if(type===cultureType)return culture(name,x,args);
         if(name==='.ctor'){
             const result=ctor(off,args,signature);
@@ -267,17 +268,73 @@ function polyCivilTime(S){
         if(readOnly)wrapped.set(c,value);
         return value;
     }
+    // Mono keeps InvariantCulture separate from the object cached by
+    // GetCultureInfo(""). Parent instances belong to the child culture.
+    const invariantInfo={$type:cultureType,culture:base,readOnly:true};
+    function copyCulture(x,readOnly){
+        if(!x)fail('Missing culture','ArgumentNullException');
+        if(readOnly&&x.readOnly)return x;
+        const copy=language(x.culture,false);
+        copy.readOnly=readOnly;
+        if(x.textInfo)copy.textInfo={...x.textInfo,readOnly};
+        return copy;
+    }
+    function checkCalendar(c){
+        if(c.gregorian===false)fail('Choose a Gregorian culture for date conversion','NotSupportedException');
+    }
     function lookup(name){
         const found=typeof name==='number'?Object.values(cultures).find(x=>x.lcid===name):
             typeof name==='string'&&Object.prototype.hasOwnProperty.call(cultures,name.toLowerCase())?cultures[name.toLowerCase()]:null;
-        if(!found)return fail('The requested Gregorian culture was not retained','Globalization.CultureNotFoundException');
+        if(!found)return fail('The requested culture was not retained','Globalization.CultureNotFoundException');
         return found;
+    }
+    function textInfo(c,readOnly){
+        return {$type:'System.Globalization.TextInfo',profile:c.text,readOnly,list:c.text.listSeparator};
+    }
+    function textCall(name,x,[a]){
+        if(name==='ReadOnly'){
+            if(!a)fail('Missing text information','ArgumentNullException');
+            return a.readOnly?a:{...a,readOnly:true};
+        }
+        const t=x.profile;
+        switch(name){
+            case 'get_CultureName':return t.cultureName;
+            case 'get_ANSICodePage':case 'get_EBCDICCodePage':case 'get_MacCodePage':
+            case 'get_OEMCodePage':case 'get_LCID':return t[name.slice(4)];
+            case 'get_IsReadOnly':return +!!x.readOnly;
+            case 'get_IsRightToLeft':return +!!t.IsRightToLeft;
+            case 'get_ListSeparator':return x.list;
+            case 'set_ListSeparator':
+                if(a==null)fail('Missing list separator','ArgumentNullException');
+                if(x.readOnly)fail('The TextInfo is read only','InvalidOperationException');
+                x.list=a;return;
+            case 'Clone':return {...x,readOnly:false};
+            case 'Equals':return +(t.cultureName===a?.profile?.cultureName);
+            case 'GetHashCode':return S.boxes.hash(t.cultureName);
+            case 'ToString':return 'TextInfo - '+t.cultureName;
+            case 'ToLower':case 'ToUpper':{
+                if(a==null)fail('The string is null','ArgumentNullException');
+                const upper=name==='ToUpper';
+                const local=upper?t.upper:t.lower,invariant=upper?S.doc.charUpper:S.doc.charLower;
+                if(typeof a==='number')return local[a]??invariant?.[a]??a;
+                let s='';
+                for(let i=0;i<a.length;i++){
+                    const code=a.charCodeAt(i);
+                    s+=String.fromCharCode(local[code]??invariant?.[code]??code);
+                }
+                return s;
+            }
+        }
+        fail('Unknown TextInfo operation '+name,'NotSupportedException');
     }
     function culture(name,x,[a]){
         const c=x?.culture;
         switch(name){
-            case '.ctor':case 'GetCultureInfo':return language(lookup(a),name!=='.ctor');
-            case 'get_InvariantCulture':return language(base);
+            case '.ctor':case 'GetCultureInfo':
+                if(a==null)fail('Missing culture name','ArgumentNullException');
+                if(typeof a==='number'&&a<0)fail('Negative culture ID','ArgumentOutOfRangeException');
+                return language(lookup(a),name!=='.ctor');
+            case 'get_InvariantCulture':return invariantInfo;
             case 'get_NumberFormat':return S.numbers.cultureFormat(x);
             case 'set_NumberFormat':return S.numbers.setCultureFormat(x,a);
             case 'get_CurrentCulture':return language(current);
@@ -287,6 +344,11 @@ function polyCivilTime(S){
                 wrapped.set(a.culture,a);
                 if(name==='set_CurrentCulture')current=a.culture;else ui=a.culture;
                 return;
+            case 'get_TextInfo':return x.textInfo||(x.textInfo=textInfo(c,c.lcid!==127&&x.readOnly));
+            case 'get_Parent':
+                if(c.lcid===127)return x;
+                if(!c.parent)return invariantInfo;
+                return x.parent||(x.parent=language(lookup(c.parent),false));
             case 'get_IsNeutralCulture':return +!!c.neutral;
             case 'get_IsReadOnly':return +!!x.readOnly;
             case 'get_Name':case 'ToString':return c.name;
@@ -296,8 +358,8 @@ function polyCivilTime(S){
             case 'get_TwoLetterISOLanguageName':return c.lang;
             case 'get_ThreeLetterISOLanguageName':return c.iso;
             case 'Equals':return +(a?.culture?.name===c.name);
-            case 'Clone':return language(c,false);
-            case 'ReadOnly':return language(a.culture);
+            case 'Clone':return copyCulture(x,false);
+            case 'ReadOnly':return copyCulture(a,true);
             default:return fail('Unknown culture property '+name,'NotSupportedException');
         }
     }
@@ -365,6 +427,7 @@ function polyCivilTime(S){
             if('OoRrsu'.includes(fmt))c=base;
             if(fmt==='U'||off&&'uRr'.includes(fmt))x=instant(utc(x),1);
         }
+        checkCalendar(c);
         const p=split(x.ticks),pattern=override||patterns(fmt,c,off)[0];
         const items=tokens(pattern),genitive=items.some(([t,n])=>t==='d'&&n<3);
         let out='';
@@ -532,6 +595,7 @@ function polyCivilTime(S){
         const a=args.slice(),output=attempt?a.pop():null;
         const raw=a.shift(),value=exact?a.shift():null;
         const c=a.shift()?.culture||current,flags=a.shift()||0;
+        checkCalendar(c);
         if(!bound(flags,0,255)||(flags&96)===96||flags&128&&flags&112||type===offset&&flags&8)
             return fail('Conflicting DateTimeStyles','ArgumentException');
         if(!attempt&&(raw==null||exact&&value==null))return fail('Null date input','ArgumentNullException');

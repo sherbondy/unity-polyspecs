@@ -20,6 +20,7 @@ import {stride} from './stride.mjs';
 import {rail} from './rail.mjs';
 import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
+import {echo} from './echo.mjs';
 import {filterViewer} from './filters.mjs';
 import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
@@ -104,6 +105,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
+    if(path==='/audio/')body=body.replace('<h2>Play Echo Keys</h2>',()=>'<h2>Play Echo Keys</h2>'+echo());
     if(path==='/controls/')body=body.replace(/(<h2>Fly Updraft<\/h2>\s*<p>.*?<\/p>)/s,match=>match+updraft());
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
@@ -164,7 +166,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast','fr
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/ranges','simulator/views',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','package-imports','house-reference','simulator/house',
@@ -243,7 +245,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
@@ -255,6 +257,22 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
             contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/display.js')+'\nexport {polyScreenMapping}',loader:'js'
         }));
+        ctx.onResolve({filter:/^polyspecs:echo$/},()=>({path:'echo-keys',namespace:'keys'}));
+        ctx.onResolve({filter:/^LensStudio:RemoteMediaModule$/,namespace:'keys'},()=>({path:'media',namespace:'keys-host'}));
+        ctx.onLoad({filter:/.*/,namespace:'keys-host'},()=>({contents:"throw Error('External audio is unavailable in the sample player.');",loader:'js'}));
+        ctx.onLoad({filter:/.*/,namespace:'keys'},()=>{
+            const modules=['math','tracking','codec','geometry','physics','visual','materialOps','bindings','spatial',
+                'interaction','cameras','renderTargets','environment','levels','display','engine',
+                'sounds','pcm','soundstream','audioAnalysis'];
+            const scene=read('Examples/echo-keys/scene.json'),program=read('Examples/echo-keys/methods.js');
+            const runtime=browserRuntime(modules,[scene,program]);
+            // This browser host only accepts generated PCM. External
+            // media would require a Lens Studio decoder and licensed assets.
+            if(JSON.parse(scene).voices.clips.length)throw Error('Echo Keys must generate its audio at runtime.');
+            const shape='class vec3{constructor(x,y,z){this.x=x;this.y=y;this.z=z}}';
+            return {contents:runtime+'\n'+shape+'\nconst doc='+scene+';\nconst program='+program+
+                ';\nexport {doc,program,polyScene,polySoundStream,polyPreviewSound,polyLensSounds};',loader:'js'};
+        });
         ctx.onResolve({filter:/^polyspecs:updraft$/},()=>({path:'updraft',namespace:'valley'}));
         ctx.onLoad({filter:/.*/,namespace:'valley'},()=>{
             const modules=['math','tracking','codec','geometry','physics','visual','materialOps','bindings','spatial',

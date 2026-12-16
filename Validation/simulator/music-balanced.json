@@ -1,0 +1,31 @@
+{
+  "label": "music-balanced",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.audiosource",
+  "packageSha256": "b7105ef57d02d7bc641bb5bdc4b68b673e6d9400c483d5469210e6c8886dca18",
+  "scriptSha256": "324f105a27cb453bb13bcb87a177dc2887ecac7e5d9ba74ae03dbb25eb963b19",
+  "packageBytes": 2837799,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 219616,
+  "objects": 4,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS361",
+    "PS361",
+    "PS361",
+    "PS363"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 0 methods | NDK",
+    "60 frames | 4 objects",
+    "Tracks | validated 3 muted channels, durations and advancing queues PASS"
+  ]
+}

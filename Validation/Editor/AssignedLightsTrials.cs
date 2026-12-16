@@ -99,7 +99,7 @@ try
         throw new InvalidDataException("The house build index changed.");
     object Build(string path,bool observe)
     {
-        var options=new BuildOptions{includeBuildScenes=true,includeAudio=false,textureLimit=2048,screenKeys="Q E F5 F9",
+        var options=new BuildOptions{includeBuildScenes=true,includeAudio=true,textureLimit=1024,screenKeys="Q E F5 F9",
             packageId="dev.polyspecs.trial.houseassigned"};
         if(observe)options.extension=Path.GetFullPath("AgentScripts/FarmTrace.js");
         var r=LensBuild.Build(path,options);

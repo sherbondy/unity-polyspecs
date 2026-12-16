@@ -196,6 +196,7 @@ namespace PolySpecs.Editor
             using(new EditorGUI.DisabledScope(options.warningsAsErrors))
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
+            if(options.includeAudio)options.audioEncoding=(AudioEncoding)EditorGUILayout.EnumPopup("Track encoding",options.audioEncoding);
             if(options.mode==BuildMode.Standalone){
                 options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
                 options.playerProfile=(PlayerProfile)EditorGUILayout.EnumPopup(new GUIContent("Player profile","Mobile reports Android for touch input. Embedded reports EmbeddedLinuxArm64. This changes Application.platform only."),options.playerProfile);

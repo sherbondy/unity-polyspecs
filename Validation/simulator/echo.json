@@ -1,0 +1,30 @@
+{
+  "label": "echo",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.echo",
+  "packageSha256": "866878cec9c2e7b45004f7165dc174d651e15f4dfd70c844c39dc66d75e05712",
+  "scriptSha256": "b4a1868e7b857df959b49bb8d57e943563205b8293d9dd1e7d3865d143212dfc",
+  "packageBytes": 1026520,
+  "signatureVerified": true,
+  "meshCount": 17,
+  "triangles": 2968,
+  "textures": 6,
+  "nativeBytes": 219616,
+  "objects": 85,
+  "scripts": 9,
+  "methods": 36,
+  "diagnostics": [
+    "PS369",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Echo Keys ready | 85 objects | 7 meshes | 36 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 85 objects",
+    "Echo Keys | 3 rounds, 12 answers, retry, replay, spectrum, ray and poke reset PASS"
+  ]
+}

@@ -4,6 +4,7 @@
 #include <random>
 #include <set>
 #include <vector>
+#include <limits>
 #define CHECK(x) do { if(!(x)){std::cerr<<"Failed at "<<__LINE__<<" "<<#x<<'\n'; return 1;} }while(false)
 int main() {
     uint8_t vertex[54]={},out[32]={};
@@ -65,5 +66,31 @@ int main() {
         for(int i=0;i<count;i++) CHECK(expected.erase(result[i*2]*100+result[i*2+1])==1);
         CHECK(ps::pairs(data,{out,4})==-2);
     }
-    std::cout<<"Codec bounds and 990000 candidate pairs checked\n";
+    // The final pair visits the two highest representable unsigned indices.
+    // A second moving shape overlaps the first item at an inclusive face.
+    {
+        using Row=std::array<float,7>;
+        std::vector<Row> rows(ps::shapeLimit);
+        for(size_t i=0;i<rows.size();++i){
+            float y=static_cast<float>(i*3);
+            rows[i]={-4,y,0,4,y+1,0,0};
+        }
+        rows.back()=rows[rows.size()-2];
+        rows.back()[6]=1;
+        rows[1][1]=1;rows[0][6]=1;
+        auto data=ps::Bytes(reinterpret_cast<uint8_t*>(rows.data()),rows.size()*sizeof(Row));
+        auto result=ps::Bytes(out,8);
+        CHECK(ps::pairs(data,result)==2);
+        CHECK(ps::pairs(data,{out,4})==-2);
+        uint16_t ids[4];std::memcpy(ids,out,sizeof ids);
+        CHECK(ids[0]==0&&ids[1]==1&&ids[2]==65534&&ids[3]==65535);
+        rows[0][6]=0;rows.back()[6]=0;
+        CHECK(ps::pairs(data,result)==0);
+        rows.back()[6]=std::numeric_limits<float>::quiet_NaN();
+        CHECK(ps::pairs(data,result)==-1);
+        rows.back()[6]=0;
+        rows.emplace_back(Row{});
+        CHECK(ps::pairs({reinterpret_cast<uint8_t*>(rows.data()),rows.size()*sizeof(Row)},result)==-1);
+    }
+    std::cout<<"Codec, sweep bounds, 65536 shapes and 990000 candidate pairs checked\n";
 }

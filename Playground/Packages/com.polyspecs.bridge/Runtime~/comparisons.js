@@ -16,10 +16,33 @@ function polyComparisons(M,S){
         if(value==null||!ignore)return value;
         if(/^[\x00-\x7f]*$/.test(value))return value.toUpperCase();
         let result='';
+        if(S.doc.charUpper){
+            for(let i=0;i<value.length;i++){
+                const code=value.charCodeAt(i);
+                result+=String.fromCharCode(S.doc.charUpper[code]??code);
+            }
+            return result;
+        }
         for(const letter of value){
             const upper=letter.toUpperCase();
             result+=upper.length===letter.length?upper:letter;
         }
+        return result;
+    }
+    function culture(info,options,create){
+        if(info==null)throw S.exception('Culture is required','System.ArgumentNullException');
+        return create(info,options|0);
+    }
+    const invariant=[];
+    function from(mode,create){
+        if(mode===4||mode===5)return strings[mode-4];
+        if(!(mode>=0&&mode<=3&&Number.isInteger(mode)))
+            throw S.exception('Invalid StringComparison value','System.ArgumentException');
+        if(mode>=2&&invariant[mode])return invariant[mode];
+        const name=mode>=2?'get_InvariantCulture':'get_CurrentCulture';
+        const info=S.civil.call('System.Globalization.CultureInfo',name,null,[]);
+        const result=culture(info,mode&1,create);
+        if(mode>=2)invariant[mode]=result;
         return result;
     }
     function invoke(slot,self,args){
@@ -87,9 +110,6 @@ function polyComparisons(M,S){
         switch(name){
             case 'get_Ordinal':return strings[0];
             case 'get_OrdinalIgnoreCase':return strings[1];
-            case 'FromComparison':
-                if(a===4||a===5)return strings[a-4];
-                throw S.exception('Requires ordinal string comparison','System.NotSupportedException');
             case 'get_Default':return standard(type,kind);
             case 'Create':
                 if(a==null)throw S.exception('Comparison is required','System.ArgumentNullException');
@@ -127,5 +147,5 @@ function polyComparisons(M,S){
         }
         return {type,comparer,locate,remove,clear:()=>buckets.clear()};
     }
-    return {standard,call,equal,hash,compare,index};
+    return {standard,call,equal,hash,compare,index,culture,from};
 }

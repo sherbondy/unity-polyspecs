@@ -15,6 +15,10 @@ The optional native text module uses [FreeType](https://github.com/freetype/free
 This software is based in part on the work of the FreeType Team.
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
+## Audio
+
+The host encoder and optional streaming module use the Xiph.Org Foundation's [libogg 1.3.6](Playground/Packages/com.polyspecs.bridge/Tools~/libogg-LICENSE.txt) and [libvorbis 1.3.7](Playground/Packages/com.polyspecs.bridge/Tools~/libvorbis-LICENSE.txt). The bridge includes both BSD notices and adds them to Lenses that use the module. Keep these notices with distributed binaries. The [build script](Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py) pins the source archives.
+
 ## Cloth simulation
 
 The optional native cloth module builds against the CPU solver and PxShared from [NvCloth](https://github.com/NVIDIAGameWorks/NvCloth/tree/6e86b1838ae185c527744d475d34777ff69c1b8a). The [NVIDIA Source Code License and notices](Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt) apply to those components. Keep the notice with redistributed binaries. PolySpecs includes it in exports that use the module. The PolySpecs bridge, host interface and tests are MIT licensed.

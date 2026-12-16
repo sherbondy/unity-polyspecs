@@ -32,8 +32,12 @@ namespace PolySpecs.Editor
             foreach(var field in fields){
                 int offset=UnsafeUtility.GetFieldOffset(field);
                 if(offset<next)throw new NotSupportedException("Overlapping pixel data fields in "+type);
+                // A blittable struct can still hold a raw pointer. Reject
+                // unsupported elements before passing them to SizeOf, which
+                // asserts in the Editor for non-value types.
+                var element=StorageLayout(field.FieldType);
                 next=offset+UnsafeUtility.SizeOf(field.FieldType);
-                items.Add("["+Quote(field.Name)+","+offset+","+StorageLayout(field.FieldType)+"]");
+                items.Add("["+Quote(field.Name)+","+offset+","+element+"]");
             }
             // A CLR fixed buffer declares one field for its first element and
             // reserves the remaining bytes via StructLayout.Size.

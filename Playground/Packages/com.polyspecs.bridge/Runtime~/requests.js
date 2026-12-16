@@ -247,7 +247,12 @@ function polyRequests(S){
             const image=h.kind===handlers.textureType,decode=image?S.adapter.webImage:S.adapter.webAudio;
             if(!decode)return settle(r,4,image?'Image decoder unavailable':'Audio decoder unavailable');
             r.phase=image?'texture':'audio';
-            r.cancel=decode(bytes,ticket(r),h.audioType,r.response.get('content-type'),r.url);return;
+            const voices=S.doc.voices;
+            r.cancel=decode(bytes,ticket(r),h.audioType,r.response.get('content-type'),r.url,image?undefined:{
+                output:voices?.output,read:voices?.sampleAccess,effects:voices?.effects,muted:S.doc.webMute,
+                stream:h.streamAudio,compressed:h.compressed
+            });
+            return;
         }
         done(r);
     }

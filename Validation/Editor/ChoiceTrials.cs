@@ -11,6 +11,9 @@ using PolySpecs.XR;
 using PolySpecs.XR.Editor;
 using UnityEngine.XR.Interaction.Toolkit;
 
+// Playground reads the repository. Standalone consumer labs stage the
+// two observers inside the project along with their other test inputs.
+var traces=Directory.Exists("../Validation/Interop")?"../Validation/Interop":"Inputs";
 var previous=SceneManager.GetActiveScene();
 var selected=Selection.activeObject;
 var test=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
@@ -19,8 +22,8 @@ var dir=Path.GetFullPath("Builds/Tests/choices-"+Guid.NewGuid().ToString("N"));
 var ink=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,2,2),Vector2.one*.5f);
 var observer=Path.GetTempFileName();
 try{
-    File.WriteAllText(observer,File.ReadAllText("../Validation/Interop/ManagedEntries.js")+"\n"+
-        File.ReadAllText("../Validation/Interop/ChoiceTrace.js"));
+    File.WriteAllText(observer,File.ReadAllText(Path.Combine(traces,"ManagedEntries.js"))+"\n"+
+        File.ReadAllText(Path.Combine(traces,"ChoiceTrace.js")));
     var cam=new GameObject("Main Camera").AddComponent<Camera>();
     cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
     var rig=new GameObject("UI hands");

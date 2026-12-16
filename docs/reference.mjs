@@ -116,7 +116,7 @@ const extra={
     'BuildReport.packageBytes':'Length of the whole signed SPK on disk.',
     'BuildReport.signatureVerified':'Signature and payload verified with the embedded key. Publisher identity is a separate check.',
     'BuildReport.sha256':'SHA-256 digest of the verified file. Recompute and compare after moving or signing it.',
-    'BuildReport.attempts':'Number of packaging passes, including smaller texture retries.',
+    'BuildReport.attempts':'Number of packaging passes, including retries with smaller tracks and textures.',
     'BuildReport.debug':'Indicates development signing. Use the proper publisher identity for release.',
     'BuildReport.issues':'Warnings and errors with stable codes and affected paths.',
     'BuildReport.sourceBytes':'Unpacked project bytes. The signed artifact has a different size.',

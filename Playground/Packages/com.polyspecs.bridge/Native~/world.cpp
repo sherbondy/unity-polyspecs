@@ -287,7 +287,7 @@ struct Collider {
     Handle<PxShape> sample;
 };
 #include "joint.inl"
-constexpr size_t maxActors=4096,maxShapes=1024,maxJoints=2048;
+constexpr size_t maxActors=16384,maxShapes=65536,maxJoints=2048;
 }
 
 struct World::State {

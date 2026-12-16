@@ -16,6 +16,10 @@ namespace PolySpecs.Editor
     /// <summary>Scene audit, deterministic source emission and isolated Lens Studio package builds.</summary>
     public static partial class LensBuild
     {
+        static bool StreamAudio(SceneCompiler scene)=>scene!=null&&
+            (scene.data["voices"]?["output"]!=null||scene.assets.sounds.Count>0&&
+             (scene.data["voices"]?["effects"]!=null||scene.assets.sounds.Values.Any(AssetCompiler.IsVorbis)));
+
         /// <summary>Validate the active scene without writing output.</summary>
         public static BuildReport Analyze(BuildOptions options)
         {
@@ -35,6 +39,7 @@ namespace PolySpecs.Editor
             if(options.physics3D==PhysicsBackend3D.PhysX&&!options.native&&options.mode==BuildMode.Standalone)
                 report.Error("PS315","Build","PhysX requires the native module. Enable it or select Compact for simple 3D contacts.");
             if(!Enum.IsDefined(typeof(PhysicsBackend2D),options.physics2D))report.Error("PS306","Build","Unknown 2D physics backend.");
+            if(!Enum.IsDefined(typeof(AudioEncoding),options.audioEncoding))report.Error("PS306","Build","Unknown audio encoding.");
             if(!Enum.IsDefined(typeof(BuildMode),options.mode))report.Error("PS306","Build","Unknown build mode.");
             if(!float.IsFinite(options.displayAspect)||options.displayAspect!=0&&(options.displayAspect<.1f||options.displayAspect>10))
                 report.Error("PS311","Display","Use 0 for automatic aspect, or a width-to-height ratio from 0.1 to 10.");
@@ -98,6 +103,9 @@ namespace PolySpecs.Editor
             var chosen=options?.Copy()??throw new ArgumentNullException(nameof(options));
             var report=new BuildReport();
             int attempts=0;
+            bool reducedTextures=false;
+            chosen.audioVariants=new AudioVariants();
+            var checks=new System.Collections.Generic.List<JObject>();
             try
             {
                 if(chosen.runUnityBuild&&!PrepareAssets(output,chosen,report))return report;
@@ -107,7 +115,9 @@ namespace PolySpecs.Editor
                     report=preparation.BeginAttempt(++attempts);
                     var compiler=Compile(chosen,report);
                     if(report.Failed)return report;
-                    if(attempts>1)report.Warn("PS309","Budget","Automatic fit reduced the texture limit to "+report.textureLimit+" pixels in "+attempts+" attempts. Check visuals.");
+                    if(chosen.audioEncoding!=options.audioEncoding)report.Warn("PS363","Budget","Adaptive audio switched to "+
+                        chosen.audioEncoding+" tracks to fit the package budget. Check audio in Preview.");
+                    if(reducedTextures)report.Warn("PS309","Budget","Automatic fit reduced the texture limit to "+report.textureLimit+" pixels in "+attempts+" attempts. Check visuals.");
                     string stage=Path.Combine(output,".staging-"+Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(stage);
                     try
@@ -117,20 +127,39 @@ namespace PolySpecs.Editor
                         string file=null;
                         if(package)
                         {
-                            // Sign in an isolated copy. Generated debug keys and the Lens Studio cache never ship.
-                            var work=Path.Combine(stage,"Signing");
-                            Copy(project,work);
-                            var binary=Path.Combine(stage,"Export");
-                            Directory.CreateDirectory(binary);
-                            RunStudio(chosen.lensStudio,work,binary,Path.Combine(output,"build.log"));
-                            file=Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
+                            file=SignProject(project,stage,Path.Combine(output,"build.log"),
+                                (source,dest)=>RunStudio(chosen.lensStudio,source,dest));
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
                                 compiler?.data["fontEngine"]?["native"]!=null,
-                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null);
-                            if(chosen.fitTextures&&!chosen.warningsAsErrors&&report.packageBytes>chosen.Budget&&report.textureLimit>64&&report.textures>0)
-                            {
-                                chosen.textureLimit=Math.Max(64,report.textureLimit/2);
-                                continue;
+                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler));
+                            bool over=report.packageBytes>chosen.Budget;
+                            bool smaller=chosen.fitTextures&&report.textureLimit>64&&report.textures>0;
+                            checks.Add(new JObject{{"textureLimit",report.textureLimit},{"audio",chosen.audioEncoding.ToString()},
+                                {"bytes",report.packageBytes},{"withinBudget",!over}});
+                            report.sizeChecks.AddRange(checks);
+                            if(over&&!chosen.warningsAsErrors){
+                                bool adaptive=options.audioEncoding==AudioEncoding.Adaptive;
+                                var assets=compiler?.assets;
+                                // A texture retry also retries the highest fidelity soundtrack.
+                                // Avoid an audio-only retry when even removing the audio payload
+                                // cannot close the gap. Always verify the final signed file.
+                                if(adaptive&&assets!=null&&assets.reducibleBytes>0&&
+                                    (!smaller||report.packageBytes-chosen.Budget<=assets.reducibleBytes*2+262144)){
+                                    if(chosen.audioEncoding==AudioEncoding.Adaptive){
+                                        chosen.audioEncoding=assets.hasStereo?AudioEncoding.Balanced:AudioEncoding.Compact;
+                                        continue;
+                                    }
+                                    if(chosen.audioEncoding==AudioEncoding.Balanced&&assets.hasStereo){
+                                        chosen.audioEncoding=AudioEncoding.Compact;
+                                        continue;
+                                    }
+                                }
+                                if(smaller){
+                                    reducedTextures=true;
+                                    chosen.audioEncoding=options.audioEncoding;
+                                    chosen.textureLimit=Math.Max(64,report.textureLimit/2);
+                                    continue;
+                                }
                             }
                         }
                         Directory.Move(project,Path.Combine(output,"Project"));
@@ -754,7 +783,12 @@ namespace PolySpecs.Editor
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
+            bool effects=scene?.data["voices"]?["effects"]!=null;
+            bool streams=StreamAudio(scene);
             if(scene?.data["voices"]!=null)js.AppendLine(Source("sounds.js"));
+            if(scene?.data["voices"]?["sampleData"]!=null)js.AppendLine(Source("pcm.js"));
+            if(scene?.data["voices"]?["analysis"]!=null)js.AppendLine(Source("audioAnalysis.js"));
+            if(streams)js.AppendLine(Source("soundstream.js"));
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
@@ -828,6 +862,10 @@ namespace PolySpecs.Editor
                 IncludeNotice("lz4","LZ4");
                 notices.AppendLine("Public-domain LZMA decoder by Igor Pavlov and SpookyHash V2 by Bob Jenkins.");
             }
+            if(streams){
+                IncludeNotice("libogg","libogg");
+                IncludeNotice("libvorbis","libvorbis");
+            }
             if(faces)IncludeNotice("freetype","FreeType");
             if(scene?.data["fabric"]!=null)IncludeNotice("nvcloth","NvCloth");
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
@@ -856,6 +894,12 @@ namespace PolySpecs.Editor
                     File.Copy(src,Path.Combine(dir,file));
                 }
                 library="requireAsset('./NativeModules/libpolyspecs.so')";
+                if(streams){
+                    foreach(string file in new[]{"libpolyspecssound.so","libpolyspecssound.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                }
                 if(faces){
                     foreach(string file in new[]{"libpolyspecstext.so","libpolyspecstext.dylib"}){
                         var src=Path.Combine(source,"Native~","prebuilt",file);
@@ -904,10 +948,30 @@ namespace PolySpecs.Editor
                 pair.Value.Write(Path.Combine(assets,pair.Key+".mp4"));
                 js.AppendLine("polyTracks['"+pair.Key+"']=requireAsset('./"+pair.Key+".mp4');");
             }
+            if(streams){
+                // AudioOutput tracks own their queues. Share the source data
+                // across voices but never share a queue during playback.
+                js.AppendLine("polyTracks.$stream={library:requireAsset('./NativeModules/libpolyspecssound.so'),outputs:[]};");
+                for(int i=0;i<32;i++){
+                    var name="psVoice"+i;
+                    var id=new Guid(Format.Hash(Encoding.UTF8.GetBytes("audiooutput/"+name)).Substring(0,32));
+                    File.WriteAllText(Path.Combine(assets,name+".audioOutput"),"- !<AudioOutput/"+id+">\n  PackagePath: \"\"\n");
+                    js.AppendLine("polyTracks.$stream.outputs.push(requireAsset('./"+name+".audioOutput'));");
+                }
+            }
             if(scene!=null)foreach(var pair in scene.assets.sounds)
             {
-                File.WriteAllBytes(Path.Combine(assets,pair.Key+".wav"),pair.Value);
-                js.AppendLine("polyTracks['"+pair.Key+"']=requireAsset('./"+pair.Key+".wav');");
+                if(effects||scene.assets.sampleTracks.Contains(pair.Key)||AssetCompiler.IsVorbis(pair.Value)){
+                    // Use an inert text asset. Keep encoded bytes out of the
+                    // script parser and bypass Lens Studio's file transcoder.
+                    var name=pair.Key+".json";
+                    File.WriteAllText(Path.Combine(assets,name),"{\"song\":\""+Convert.ToBase64String(pair.Value)+"\"}");
+                    js.AppendLine("polyTracks['"+pair.Key+"']={encoded:requireAsset('./"+name+"')};");
+                }else{
+                    var name=pair.Key+".wav";
+                    File.WriteAllBytes(Path.Combine(assets,name),pair.Value);
+                    js.AppendLine("polyTracks['"+pair.Key+"']=requireAsset('./"+name+"');");
+                }
             }
             if(live)
             {
@@ -935,7 +999,34 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
-        static void RunStudio(string executable,string project,string output,string logFile)
+        // Keep signing keys, cache files and partial exports out of the project.
+        // A separate staging directory for each process also prevents a stale
+        // binary from being verified if a second attempt writes nothing.
+        internal static string SignProject(string project,string stage,string logFile,
+            Func<string,string,(int exitCode,string log)> export)
+        {
+            for(int attempt=0;attempt<2;attempt++){
+                var work=Path.Combine(stage,"Signing"+attempt);
+                var binary=Path.Combine(stage,"Export"+attempt);
+                Copy(project,work);
+                Directory.CreateDirectory(binary);
+                var (exitCode,log)=export(work,binary);
+                File.WriteAllText(logFile,log);
+                var errors=Regex.Matches(log,@"(?m)^[EF] \d\d:[^\r\n]*");
+                if(exitCode==0&&errors.Count==0)
+                    return Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
+                // Studio can exit successfully with a late Qt HTTP/2 error.
+                // Never approve that attempt or retry diagnostics from the exporter.
+                if(attempt==0&&exitCode==0&&errors.Count>0&&errors.Cast<Match>().All(m=>
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$"))){
+                    File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);
+                    continue;
+                }
+                throw new InvalidDataException("Lens Studio reported export errors. See build.log (exit "+exitCode+").");
+            }
+            throw new InvalidOperationException();
+        }
+        static (int,string) RunStudio(string executable,string project,string output)
         {
             string Arg(string text)=>"\""+text.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
             var start=new ProcessStartInfo(executable,"--exec export-lens --source "+Arg(Path.Combine(project,"PolySpecs.esproj"))+
@@ -944,10 +1035,7 @@ namespace PolySpecs.Editor
             using var proc=Process.Start(start)??throw new IOException("Unable to launch Lens Studio.");
             var stdout=proc.StandardOutput.ReadToEndAsync();var stderr=proc.StandardError.ReadToEndAsync();
             if(!proc.WaitForExit(300000)){proc.Kill();throw new TimeoutException("Lens Studio export exceeded five minutes.");}
-            string log=stdout.Result+"\n"+stderr.Result;
-            File.WriteAllText(logFile,log);
-            if(proc.ExitCode!=0||Regex.IsMatch(log,@"(?m)^[EF] \d\d:"))
-                throw new InvalidDataException("Lens Studio reported export errors. See build.log (exit "+proc.ExitCode+").");
+            return (proc.ExitCode,stdout.Result+"\n"+stderr.Result);
         }
         /// <summary>Entry point for Unity -executeMethod. Use -polyScene, -polyOutput, -polyPackage and -polyMode.</summary>
         public static void Batch()
@@ -964,6 +1052,7 @@ namespace PolySpecs.Editor
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.nativePluginRoots=Option("-polyNativePluginRoots","");
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
+            opts.audioEncoding=(AudioEncoding)Enum.Parse(typeof(AudioEncoding),Option("-polyAudioEncoding","Adaptive"),true);
             opts.webOrigins=Option("-polyWebOrigins","");
             opts.webAdapterOrigins=Option("-polyWebAdapterOrigins","");
             opts.allowInsecureWeb=args.Contains("-polyAllowInsecureWeb");

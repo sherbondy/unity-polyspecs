@@ -22,7 +22,7 @@ var trace=File.Exists("Builds/2d-selection.txt")&&File.ReadAllText("Builds/2d-se
 var root=Path.GetFullPath((trace?"Builds/Trace-":"Builds/Full-")+Guid.NewGuid().ToString("N"));
 try{
     if(entries[0].path!=original)EditorSceneManager.OpenScene(entries[0].path,OpenSceneMode.Single);
-    var options=new BuildOptions{includeBuildScenes=true,includeAudio=false,textureLimit=2048,
+    var options=new BuildOptions{includeBuildScenes=true,includeAudio=true,textureLimit=start=="Init"?2048:1024,
         screenKeys=start=="MainMenu"?"Q E F5 F9":"",
         packageId="dev.polyspecs.trial."+start.ToLowerInvariant()};
     if(trace)options.extension=Path.GetFullPath("AgentScripts/"+(start=="Init"?"GemTrace.js":"FarmTrace.js"));

@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <cstring>
 #include <span>
+#include <memory>
+#include <new>
 
 namespace ps {
 using Bytes = std::span<uint8_t>;
@@ -83,33 +85,69 @@ inline bool unpack(Bytes input, Bytes output) {
     return true;
 }
 
-// Sweep AABBs by x, excluding pairs in which neither participant moves.
-// Each entry is min xyz, max xyz and a movable flag. The caller owns all memory.
+// The ABI returns unsigned 16-bit indices, including index 65,535. Inputs
+// are packed min xyz, max xyz and a moving flag. Never narrow a count or the
+// end sentinel to an index. Large scenes use temporary heap storage.
+constexpr size_t shapeLimit = 65536;
 inline int pairs(Bytes input, Bytes output) {
-    if(input.size()%28 || input.size()>28*1024 || output.size()%4 || output.data()==input.data()) return -1;
-    const size_t count=input.size()/28;
-    struct Box { float lo[3], hi[3], moving; };
-    static_assert(sizeof(Box)==28);
-    std::array<Box,1024> boxes;
-    std::array<uint16_t,1024> order;
-    if(!count) return 0;
-    std::memcpy(boxes.data(),input.data(),input.size());
-    for(size_t i=0;i<count;i++) {
-        order[i]=i;
-        for(int j=0;j<3;j++) if(!std::isfinite(boxes[i].lo[j]) || !std::isfinite(boxes[i].hi[j]) || boxes[i].lo[j]>boxes[i].hi[j]) return -1;
+    struct Bounds { float lo[3],hi[3],moving; };
+    struct Item { Bounds b; uint32_t next; uint16_t index; };
+    static_assert(sizeof(Bounds)==28);
+    if(input.size()%sizeof(Bounds) || input.size()>sizeof(Bounds)*shapeLimit ||
+       output.size()%4 || output.data()==input.data())return -1;
+    const size_t count=input.size()/sizeof(Bounds);
+    if(!count)return 0;
+    std::array<Item,256> small;
+    std::unique_ptr<Item[]> heap;
+    if(count>small.size()){
+        heap.reset(new(std::nothrow) Item[count]);
+        if(!heap)return -3;
     }
-    std::sort(order.begin(),order.begin()+count,[&](int i,int j) {
-        return boxes[i].lo[0]==boxes[j].lo[0]?i<j:boxes[i].lo[0]<boxes[j].lo[0];
+    auto* order=heap?heap.get():small.data();
+    double width[3]={},lo[3]={},hi[3]={};
+    bool active=false;
+    for(size_t i=0;i<count;++i) {
+        auto& b=order[i].b;
+        std::memcpy(&b,input.data()+i*sizeof(Bounds),sizeof(Bounds));
+        order[i].index=static_cast<uint16_t>(i);
+        order[i].next=0;
+        if(!std::isfinite(b.moving))return -1;
+        active |= b.moving!=0;
+        for(int k=0;k<3;++k){
+            if(!std::isfinite(b.lo[k])||!std::isfinite(b.hi[k])||b.lo[k]>b.hi[k])return -1;
+            const double mid=double(b.lo[k])+b.hi[k];
+            if(i==0 || mid<lo[k])lo[k]=mid;
+            if(i==0 || mid>hi[k])hi[k]=mid;
+            width[k]+=double(b.hi[k])-b.lo[k];
+        }
+    }
+    if(!active)return 0;
+    // Prefer a well-separated axis even for vertical or side-scrolling levels.
+    int axis=0;
+    double best=0;
+    for(int k=0;k<3;++k){
+        double score=(hi[k]-lo[k])/std::max(width[k],1e-30);
+        if(score>best){best=score;axis=k;}
+    }
+    const int u=(axis+1)%3,v=(axis+2)%3;
+    std::sort(order,order+count,[axis](const Item& a,const Item& b){
+        return a.b.lo[axis]==b.b.lo[axis]?a.index<b.index:a.b.lo[axis]<b.b.lo[axis];
     });
+    // Jump between moving shapes when the first participant is static.
+    uint32_t next=static_cast<uint32_t>(count);
+    for(size_t i=count;i-->0;){
+        order[i].next=next;
+        if(order[i].b.moving)next=static_cast<uint32_t>(i);
+    }
     size_t used=0;
-    for(size_t i=0;i<count;i++) {
-        const auto& a=boxes[order[i]];
-        for(size_t j=i+1;j<count;j++) {
-            const auto& b=boxes[order[j]];
-            if(b.lo[0]>a.hi[0]) break;
-            if(!(a.moving||b.moving) || a.lo[1]>b.hi[1] || a.hi[1]<b.lo[1] || a.lo[2]>b.hi[2] || a.hi[2]<b.lo[2]) continue;
-            if(used+4>output.size()) return -2;
-            const uint16_t pair[]={std::min(order[i],order[j]),std::max(order[i],order[j])};
+    for(size_t i=0;i<count;++i) {
+        const auto& a=order[i].b;
+        for(size_t j=a.moving?i+1:order[i].next;j<count;j=a.moving?j+1:order[j].next) {
+            const auto& b=order[j].b;
+            if(b.lo[axis]>a.hi[axis])break;
+            if(a.lo[u]>b.hi[u]||a.hi[u]<b.lo[u]||a.lo[v]>b.hi[v]||a.hi[v]<b.lo[v])continue;
+            if(used+4>output.size())return -2;
+            const uint16_t pair[]={std::min(order[i].index,order[j].index),std::max(order[i].index,order[j].index)};
             std::memcpy(output.data()+used,pair,4);
             used+=4;
         }

@@ -1,0 +1,28 @@
+{
+  "label": "music-pcm",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.audiosource",
+  "packageSha256": "3d66135270bf325c76ffa290901791f4b635c73f3d58a2031c9121ef7b578ba3",
+  "scriptSha256": "1d74b03aad5e049433b3c6bdbbdda76f18a474a31bb88eb1cb7d074893b8eb7a",
+  "packageBytes": 4131394,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 219616,
+  "objects": 2,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS361"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 0 methods | NDK",
+    "60 frames | 2 objects",
+    "Tracks | validated 1 muted channels, durations and advancing queues PASS"
+  ]
+}

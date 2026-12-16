@@ -156,9 +156,14 @@
   },
   "0.32.0": {
     "title": "C# tasks, Unity awaitables and package workflows",
-    "source": "9af9ec0ca83d1579423d6aaf2dcd9df8cd7e754b"
+    "source": "9af9ec0ca83d1579423d6aaf2dcd9df8cd7e754b",
+    "archive": "a36abbdec016a6722653b3d06bf3d2d586c6c457"
   },
   "0.33.0": {
-    "title": "Cloth simulation and mesh deformation"
+    "title": "Cloth simulation and mesh deformation",
+    "source": "a36abbdec016a6722653b3d06bf3d2d586c6c457"
+  },
+  "0.34.0": {
+    "title": "Streaming audio and larger game scenes"
   }
 }

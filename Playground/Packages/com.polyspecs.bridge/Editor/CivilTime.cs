@@ -10,6 +10,23 @@ namespace PolySpecs.Editor
     {
         internal bool UsesCivilTime {get;private set;}
         bool needsDatePatterns,needsNamedCultures;
+        readonly HashSet<int> cultureIds=new HashSet<int>();
+        // Retain LCIDs in the argument slot only. Collecting all integers
+        // from unrelated methods also retains cultures for sizes and flags.
+        void CultureCall(List<Instruction> il,int index,System.Reflection.MethodBase method)
+        {
+            if(method.DeclaringType!=typeof(CultureInfo)||
+                !(method.IsConstructor||method.Name=="GetCultureInfo"))return;
+            var parameters=method.GetParameters();
+            if(parameters.Length<1||parameters[0].ParameterType!=typeof(int)||index<parameters.Length)return;
+            if(parameters.Length>1&&(parameters.Length!=2||parameters[1].ParameterType!=typeof(bool)||
+                !il[index-1].code.StartsWith("ldc.i4",StringComparison.Ordinal)))return;
+            var value=il[index-parameters.Length];
+            if(!value.code.StartsWith("ldc.i4",StringComparison.Ordinal))return;
+            int id=value.operand!=null?Convert.ToInt32(value.operand):
+                value.code=="ldc.i4.m1"?-1:value.code[value.code.Length-1]-'0';
+            if(id>0)cultureIds.Add(id);
+        }
         internal bool UsesNumbers {get;private set;}
         internal static bool NumericType(Type t) =>
             t==typeof(byte)||t==typeof(sbyte)||t==typeof(short)||t==typeof(ushort)||t==typeof(int)||t==typeof(uint)||
@@ -29,12 +46,15 @@ namespace PolySpecs.Editor
             if(conversion&&(name=="ToDecimal"||name=="ChangeType"||method.GetParameters().Any(p=>p.ParameterType==typeof(decimal))))UsesDecimal=true;
         }
         static bool DateType(Type type) => type==typeof(DateTime)||type==typeof(DateTimeOffset);
-        static bool DateApi(Type type) => DateType(type)||type==typeof(CultureInfo);
+        static bool DateApi(Type type) => DateType(type)||type==typeof(CultureInfo)||type==typeof(CompareInfo);
         void ClockCall(Type type,string method)
         {
             if(!DateApi(type))return;
             UsesCivilTime=UsesInt64=UsesScheduling=true;
-            if(type==typeof(CultureInfo))needsNamedCultures=needsDatePatterns=true;
+            // Reading CurrentCulture, its parent, or its TextInfo only
+            // needs the build and invariant profiles, both retained below.
+            if(type==typeof(CultureInfo)||type==typeof(CompareInfo))needsDatePatterns=true;
+            if(type==typeof(CultureInfo)&&(method==".ctor"||method=="GetCultureInfo"))needsNamedCultures=true;
             if(method.StartsWith("To",StringComparison.Ordinal)&&method.EndsWith("String",StringComparison.Ordinal)||
                 method.Contains("Parse")||method=="TryFormat"||method=="GetDateTimeFormats")needsDatePatterns=true;
         }
@@ -52,10 +72,12 @@ namespace PolySpecs.Editor
                 string key=c.Name.ToLowerInvariant();
                 if(cultures[key]!=null)return;
                 var date=c.DateTimeFormat;
-                if(date.Calendar is not GregorianCalendar){
-                    report.Warn("PS333",c.Name,"Only Gregorian date patterns are available. Use an explicit Gregorian format provider for this culture.");
-                    return;
-                }
+                // Neutral cultures can use a different calendar from a
+                // regional child. Keep the complete parent and collation
+                // chain even where local calendar math is unavailable.
+                bool gregorian=date.Calendar is GregorianCalendar;
+                if(!gregorian)
+                    report.Warn("PS333",c.Name,"Use a Gregorian provider for dates. Text and numbers use the selected culture.");
                 var formats=new JObject();
                 foreach(char ch in "dDtTyYM")
                     formats[ch.ToString()]=new JArray(date.GetAllDateTimePatterns(ch));
@@ -67,7 +89,7 @@ namespace PolySpecs.Editor
                     symbols[property.Name]=value is Enum symbol?new JValue(Convert.ToInt32(symbol)):JToken.FromObject(value);
                 }
                 cultures[key]=new JObject{
-                    {"name",c.Name},{"english",c.EnglishName},{"native",c.NativeName},{"lcid",c.LCID},
+                    {"name",c.Name},{"gregorian",gregorian},{"sortName",c.CompareInfo.Name},{"parent",c.Parent.Name.ToLowerInvariant()},{"english",c.EnglishName},{"native",c.NativeName},{"lcid",c.LCID},
                     {"lang",c.TwoLetterISOLanguageName},{"iso",c.ThreeLetterISOLanguageName},
                     {"neutral",c.IsNeutralCulture},{"decimal",numbers.NumberDecimalSeparator},{"numbers",symbols},
                     {"dateSeparator",date.DateSeparator},{"timeSeparator",date.TimeSeparator},
@@ -77,13 +99,19 @@ namespace PolySpecs.Editor
                     {"era",date.GetEraName(1)},{"am",date.AMDesignator},{"pm",date.PMDesignator},
                     {"twoDigitYearMax",date.Calendar.TwoDigitYearMax},{"patterns",formats}
                 };
+                if(usesTextInfo)cultures[key]["text"]=TextProfile(c);
+                if(c.Parent.Name!=c.Name)Add(c.Parent);
             }
             Add(CultureInfo.InvariantCulture);Add(current);
             if(needsNamedCultures){
                 var requests=new HashSet<string>(literalNames,StringComparer.OrdinalIgnoreCase);
                 foreach(var c in CultureInfo.GetCultures(CultureTypes.AllCultures).OrderBy(c=>c.Name,StringComparer.Ordinal))
                     if(requests.Contains(c.Name))Add(c);
-                report.Warn("PS333","Date formats","Retains invariant, build culture and literal Gregorian culture names. Dynamic cultures need a retained name. Local time uses the Lens host's time zone.");
+                foreach(int id in cultureIds.OrderBy(id=>id)){
+                    try{Add(CultureInfo.GetCultureInfo(id));}
+                    catch(CultureNotFoundException){/* Let the game handle invalid identifiers at runtime. */}
+                }
+                report.Warn("PS333","Culture lookup","Retains invariant, build culture, literal culture names and direct constant identifiers. Check dynamically selected cultures. Local time uses the Lens host's time zone.");
             }
             data["cultures"]=cultures;
             data["current"]=current.Name.ToLowerInvariant();

@@ -667,7 +667,7 @@ function polyBindings(M,S) {
             if((name==='Parse'||name==='TryParse'||name==='ToString'||name==='TryFormat')&&S.numbers.has(type))
                 return S.numbers.call(type,name,x,args,second);
         }
-        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'||type==='System.Globalization.CultureInfo'))
+        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'||type==='System.Globalization.CultureInfo'||type==='System.Globalization.TextInfo'))
             return S.civil.call(type,name,target,args,second);
         if(type==='System.Decimal')return S.decimal.call(name,target,args,generic,param,second);
         if(type==='Unity.Jobs.LowLevel.Unsafe.JobsUtility'&&name==='get_IsExecutingJob')return +!!S.executingJob;
@@ -877,7 +877,7 @@ function polyBindings(M,S) {
         if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
         if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param,second);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args,generic);
-        if(type.startsWith('System.Collections.')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
+        if(type.startsWith('System.Collections.')&&!type.endsWith('Exception')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
         if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
@@ -1890,7 +1890,7 @@ function polyBindings(M,S) {
                     // Mesh and texture assets own renderer state. Release all
                     // their users before considering ScriptableObject lifetime.
                     if(a.$type==='Mesh'&&a.users)return S.meshes.destroy(a);
-                    if(a.$type==='AudioClip'&&a.$downloaded)return S.sounds.releaseClip(a);
+                    if(a.$type==='AudioClip'&&(a.$downloaded||a.$runtime))return S.sounds.releaseClip(a);
                     if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
                         a.$dead=true;return;
                     }

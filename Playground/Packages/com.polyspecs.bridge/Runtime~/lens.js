@@ -1085,6 +1085,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 batches(e,state.doc,n,n.visible&&n.fx.items.length?state.particles.geometry(n,axisX,axisY):null);
             }
         }
+        state.sounds?.analysis?.flush();
         if(state.commands){
             const draws=state.commands.draws;
             for(const n of draws){
@@ -1143,6 +1144,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
         try{world?.fileStreams?.shutdown()}catch(error){log('Closing file streams failed '+error)}
+        world?.sounds?.close();
         if(world?.video)world.video.close();
         world?.physics?.close();
         if(comfort){comfort.close();comfort=null}
@@ -1200,6 +1202,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 image:{ortho:false,fov:camera.fov}}),
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
+            clipData:id=>Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
+            unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
             online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openCloth,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
@@ -1328,6 +1332,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
         try{world?.fileStreams?.shutdown()}catch(error){log('Closing file streams failed '+error)}
+        world?.sounds?.close();
         if(world?.video)world.video.close();
         world?.physics?.close();
         if(stage&&!isNull(stage))stage.destroy();
@@ -1381,12 +1386,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         catch(error){failed=true;log('FAULT mounting '+error+' '+error.stack);throw error}
     }
     function startScene(){
+        const missingSound=tracks.$stream&&!tracks.$stream.driver;
         const missingCloth=!!config.data?.fabric&&!openCloth;
         const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
         const missingText=!!config.data?.fontEngine?.native&&!openFace;
         const missingPlugin=!!config.data?.plugins?.native&&!openPlugins;
         const missingArchive=!!config.data?.archive&&!archive;
-        if(missingCloth||missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
+        if(missingSound||missingCloth||missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
             const banner=child(script.getSceneObject(),'PolySpecs native status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
@@ -1394,15 +1400,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text=missingCloth?'Cloth unavailable':missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
-                log('FAULT '+(missingCloth?'Cloth':missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
+                message.text=missingSound?'Audio decoder unavailable':missingCloth?'Cloth unavailable':missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingSound?'Audio decoder':missingCloth?'Cloth':missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for '+(missingCloth?'cloth':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
+            message.text='Layout only   /   Run Simulator for '+(missingSound?'audio':missingCloth?'cloth':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1411,6 +1417,21 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     function ready(){
+        const stream=tracks.$stream;
+        if(!stream){loadCloth();return}
+        function loaded(module){
+            if(disposed)return;
+            if(module?.version===1&&typeof module.openTrack==='function'&&typeof module.renderPCM==='function')
+                stream.driver=polySoundStream(module,stream.outputs);
+            else if(global.deviceInfoSystem?.isEditor()&&!native){
+                stream.driver=polySoundStream(polyPreviewSound(),stream.outputs);
+                log('Preview audio | Linear interpolation and platform Vorbis. Use Run Simulator to check stereo and resampling.');
+            }
+            loadCloth();
+        }
+        stream.library.load().then(loaded,()=>loaded(null));
+    }
+    function loadCloth(){
         if(!clothLibrary){loadArchive();return}
         clothLibrary.load().then(module=>{
             if(module.version===1&&module.openCloth)openCloth=()=>module.openCloth();

@@ -109,6 +109,10 @@ function polyPointers(S){
         return typed(keys.get(ref.key),0,1,shape,()=>S.get(ref),(i,x)=>S.write(ref,x));
     }
     function mark(ref,shape,isElement=false){
+        // Mono can pin either the string object (+ OffsetToStringData)
+        // or its first character directly, including for an empty string.
+        if(typeof ref.owner==='string'&&ref.key==='_firstChar'&&shape==='UInt16')
+            return reference(array(ref.owner),shape);
         ref.shape=shape;ref.element=isElement;
         if(ref.owner.$fields)ref.$pointer=ref.owner.$fields[ref.key];
         return ref;
@@ -378,5 +382,36 @@ function polyPointers(S){
         }
         fail('Unsupported memory operation '+name,'NotSupportedException');
     }
-    return {buffer,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    // C# char* constructors use UTF-16 code units, including unpaired
+    // surrogates. Check the whole range against the original owner before
+    // copying data. No host or arbitrary numeric address is dereferenced.
+    function readString(p,start=0,count){
+        if(!Number.isInteger(start)||start<0||count!==undefined&&(!Number.isInteger(count)||count<0))
+            fail('Invalid string range','ArgumentOutOfRangeException');
+        if(!count&&count!==undefined)return '';
+        if(!p){
+            if(count===undefined)return '';
+            fail('String data is null','ArgumentNullException');
+        }
+        p=add(p,2*start);
+        let result='';
+        if(count===undefined){
+            for(let i=0;i<limit;i+=2){
+                const pair=bytes(add(p,i),2);
+                const unit=pair[0]+256*pair[1];
+                if(!unit)return result;
+                result+=String.fromCharCode(unit);
+            }
+            fail('No terminating zero within storage','ArgumentException');
+        }
+        const raw=bytes(p,2*count);
+        const block=new Uint16Array(Math.min(1024,count));
+        for(let base=0;base<count;base+=block.length){
+            const n=Math.min(block.length,count-base);
+            for(let i=0,k=base*2;i<n;i++,k+=2)block[i]=raw[k]+256*raw[k+1];
+            result+=String.fromCharCode(...block.subarray(0,n));
+        }
+        return result;
+    }
+    return {readString,buffer,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

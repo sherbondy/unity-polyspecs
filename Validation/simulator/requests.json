@@ -4,37 +4,38 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.requests",
-  "packageSha256": "7904d68cc4ea2a13ae2d769d527da83f1b39159547f70c594deee8631df5f484",
-  "scriptSha256": "16de30ac46ecd6da4a2d541b51e7012ed8a28ee744036662407f26959c07c89f",
-  "packageBytes": 727321,
+  "packageSha256": "0f9caec7de92a1af8d4ab9d6a9ce6324e57667d863f6d1f46fc86c3757da3bc3",
+  "scriptSha256": "c0565a6f7f8af9680bde5156e597282762394465bee3b0e20700fa96b98cc6c4",
+  "packageBytes": 1200209,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 23320,
+  "nativeBytes": 63472,
   "objects": 2,
   "scripts": 1,
-  "methods": 83,
+  "methods": 159,
   "diagnostics": [
+    "PS333",
     "PS337",
     "PS320"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 83 methods | NDK",
+    "ready | 2 objects | 0 meshes | 159 methods | NDK",
     "60 frames | 2 objects",
     "HTTPS | 22 checks, 346 bytes, GET, completion order, 404 and abort PASS"
   ],
   "usage": {
-    "id": "5773f57bb930b12fed1d169a4c523e6b2ae6b33e4edf17876f699d86e3f67597",
-    "slots": 118,
-    "methods": 83,
-    "bits": "///////v1//bv/tBwMTB6//////3/3dcIgA=",
-    "siteDeclarations": 118,
-    "reached": 89,
-    "emittedMethods": 83,
-    "entered": 67,
-    "enteredPublicDeclarations": 28
+    "id": "21e2d47106c5d36f83e26d45867ba0763dee724fc6b0a9905592c8f98f9ed84c",
+    "slots": 164,
+    "methods": 159,
+    "bits": "///////v1/dv/+bujwAw6Z8N/3n8+v///3/ne/s/cdwlfvzb//rA5wY=",
+    "siteDeclarations": 164,
+    "reached": 121,
+    "emittedMethods": 159,
+    "entered": 120,
+    "enteredPublicDeclarations": 32
   }
 }

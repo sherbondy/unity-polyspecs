@@ -151,6 +151,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SigningOnlyRetriesAnIsolatedTransientStudioDisconnect",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"aspect\",\"PS311\")",
       "result": "Passed"
     },

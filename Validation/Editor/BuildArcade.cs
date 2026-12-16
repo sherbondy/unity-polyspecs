@@ -32,7 +32,8 @@ var samples=new Dictionary<string,string>{
     {"Updraft","updraft"},
     {"Breakwater","breakwater"},
     {"Stride Sync","stride"},
-    {"Wind Chimes","chimes"}
+    {"Wind Chimes","chimes"},
+    {"Echo Keys","echo"}
 };
 var dir=Path.GetFullPath("Builds/Arcade-"+Guid.NewGuid().ToString("N"));
 var report=new List<object>();

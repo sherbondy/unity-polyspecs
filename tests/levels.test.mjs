@@ -72,7 +72,7 @@ test('Additive loads preserve the original active scene. Re-loading a scene clea
     events.length=0;
     call('LoadScene',7,1);frame();
     assert.notEqual(s.map[3],target);
-    assert.deepEqual(events,['Resident:enter','Cargo:enter']);
+    assert.deepEqual(events,['Resident:enter','Cargo:enter','Resident:stay','Cargo:stay']);
     s.pointer(.5,.5,false);frame();
     assert(!events.includes('Cargo:release'));
     assert.equal(s.call('SceneManagement.Scene','IsValid',cove,[]),0);

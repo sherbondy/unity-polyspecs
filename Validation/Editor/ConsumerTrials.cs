@@ -61,8 +61,8 @@ void TrackCourse(string path){
 
 void Export(string label,string extension=null){
     // Keep every unexpected diagnostic fatal. Also verify that strict
-    // export refuses both documented host limitations before signing.
-    string expected=label=="kit-desk"?"PS146":label=="kit-beacon"?"PS334":null;
+    // export refuses the documented host limitations before signing.
+    string expected=label=="kit-desk"?"PS146":label=="kit-beacon"?"PS334":label=="kit-echo"?"PS369":null;
     var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
     if(expected!=null){
@@ -171,7 +171,8 @@ try{
         {"kit-updraft",ArcadeBuilder.BalloonStation},
         {"kit-breakwater",ArcadeBuilder.TidalPort},
         {"kit-stride",ArcadeBuilder.FinishLine},
-        {"kit-chimes",ArcadeBuilder.Chimes}
+        {"kit-chimes",ArcadeBuilder.Chimes},
+        {"kit-echo",ArcadeBuilder.Echo}
     };
     foreach(var row in builders){
         var path=row.Value();
@@ -184,7 +185,7 @@ try{
         Export(row.Key,row.Key=="kit-desk"?"FerryDeskTrace":row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
             row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":
-            row.Key=="kit-stride"?"StrideProof":row.Key=="kit-chimes"?"ChimeTrace":null);
+            row.Key=="kit-stride"?"StrideProof":row.Key=="kit-chimes"?"ChimeTrace":row.Key=="kit-echo"?"EchoTrace":null);
         if(row.Key=="kit-rally")TrackCourse(path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

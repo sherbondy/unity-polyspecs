@@ -53,6 +53,7 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
+            if(CollationRecord(type)||FrameworkOrdered(type)||type==typeof(System.HashCode))return true;
             if(WebRecord(type)||VolumeRecord(type)||FrameworkTuple(type)||FrameworkSequence(type)||type==typeof(BuildCompression)||type==typeof(CachedAssetBundle)||
                 type==typeof(UnityEngine.Networking.UnityWebRequestAssetBundle))return true;
             if(type==typeof(FileStream)||type==typeof(StreamReader)||type==typeof(StreamWriter)||
@@ -62,7 +63,7 @@ namespace PolySpecs.Editor
                     type.FullName=="System.IO.ReadLinesIterator"))return true;
             if(type==typeof(Stream)||type==typeof(MemoryStream)||type==typeof(BufferedStream)||
                 type==typeof(BinaryReader)||type==typeof(BinaryWriter)||
-                type.Assembly==typeof(object).Assembly&&(type.FullName is "System.IO.StreamHelpers" or
+                type.Assembly==typeof(object).Assembly&&(type.FullName is "System.ThrowHelper" or "System.IO.StreamHelpers" or
                     "System.Text.StringBuilderCache" or "System.IO.Error" or "System.IO.__Error" or "System.BitConverterLE" or "Mono.Security.BitConverterLE"||
                     type.DeclaringType==typeof(Stream)||type.DeclaringType==typeof(BufferedStream)))return true;
             // Keep the installed runtime's endian conversions and unaligned

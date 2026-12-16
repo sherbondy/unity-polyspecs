@@ -402,7 +402,7 @@ function polyWorld3D(M,S,api) {
                 impulse:vecAt(contacts,i+9),separation:contacts[i+12]});
         }
         // PhysX supplies found/lost pairs for triggers. Synthesize one
-        // Unity OnTriggerStay per intervening step, including sleeping pairs.
+        // Unity OnTriggerStay every overlapping step, including sleeping pairs.
         for(const [key,value] of pairs){
             if(!byId.has(value.a.id)||!byId.has(value.b.id)||lost.has(key)){
                 report(value,'Exit');pairs.delete(key);
@@ -411,7 +411,11 @@ function polyWorld3D(M,S,api) {
         for(const [key,event] of changed){
             const previous=pairs.get(key);
             if(previous&&previous.trigger!==event.trigger)report(previous,'Exit');
-            report(event,previous?.trigger===event.trigger?'Stay':'Enter');
+            if(previous?.trigger===event.trigger)report(event,'Stay');
+            else{
+                report(event,'Enter');
+                if(event.trigger)report(event,'Stay');
+            }
             pairs.set(key,event);
         }
     }

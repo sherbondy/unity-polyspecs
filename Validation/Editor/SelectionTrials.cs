@@ -4,6 +4,9 @@ using UnityEngine.SceneManagement;
 using PolySpecs.Checks;
 using PolySpecs.Editor;
 using System.IO;
+// Playground reads the repository. Standalone consumer labs stage the
+// two observers inside the project along with their other test inputs.
+var traces=Directory.Exists("../Validation/Interop")?"../Validation/Interop":"Inputs";
 var previous=SceneManager.GetActiveScene();
 var probe=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
 SceneManager.SetActiveScene(probe);
@@ -11,8 +14,8 @@ var output=Path.GetFullPath("Builds/Tests/Selection-"+System.Guid.NewGuid().ToSt
 var observer=Path.GetTempFileName();
 try
 {
-    File.WriteAllText(observer,File.ReadAllText("../Validation/Interop/ManagedEntries.js")+"\n"+
-        File.ReadAllText("../Validation/Interop/SelectionTrace.js"));
+    File.WriteAllText(observer,File.ReadAllText(Path.Combine(traces,"ManagedEntries.js"))+"\n"+
+        File.ReadAllText(Path.Combine(traces,"SelectionTrace.js")));
     var camera=new GameObject("Main Camera",typeof(Camera));
     camera.tag="MainCamera";
     camera.transform.position=Vector3.back*2;

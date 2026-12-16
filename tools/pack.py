@@ -14,7 +14,12 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/ClothCompiler.cs","Runtime~/cloth.js","Tools~/nvcloth-LICENSE.txt",
+    "bridge":["Editor/AudioCompiler.cs","Editor/Collation.cs","Runtime~/pcm.js","Runtime~/soundstream.js","Runtime~/audioAnalysis.js",
+              "Native~/build-audio.py","Native~/audio/CMakeLists.txt","Native~/audio/binding.cpp",
+              "Native~/audio/encode.cpp","Native~/audio/playback.hpp","Native~/audio/playback-test.cpp",
+              "Native~/audio/tests.cpp","Tools~/libogg-LICENSE.txt","Tools~/libvorbis-LICENSE.txt",
+              "Native~/prebuilt/host/polysound","Native~/prebuilt/libpolyspecssound.so","Native~/prebuilt/libpolyspecssound.dylib",
+              "Editor/ClothCompiler.cs","Runtime~/cloth.js","Tools~/nvcloth-LICENSE.txt",
               "Native~/build-cloth.py","Native~/cloth/CMakeLists.txt","Native~/cloth/HostPrecision.hpp","Native~/cloth/solver.hpp","Native~/cloth/solver.cpp",
               "Native~/cloth/binding.cpp","Native~/cloth/node.cpp","Native~/cloth/tests.cpp",
               "Native~/prebuilt/libpolyspecscloth.so","Native~/prebuilt/libpolyspecscloth.dylib",
@@ -68,6 +73,7 @@ REQUIRED = {
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
     "samples":["Runtime/FerryDesk.cs","Runtime/FerryDesk/FerryDesk.uxml","Runtime/FerryDesk/Daylight.uss",
               "Runtime/FerryDesk/Dusk.uss","Editor/FerryDeskBuilder.cs","Editor/BreakwaterBuilder.cs","Editor/BreakwaterArt.cs","Editor/BreakwaterCoast.cs",
+              "Editor/EchoBuilder.cs","Runtime/EchoKeys.cs",
               "Editor/ChimeBuilder.cs","Editor/PanelArt.cs","Runtime/WindChimes.cs",
               "Editor/StrideBuilder.cs","Editor/StrideMotion.cs","Editor/StrideShell.cs","Runtime/StrideDriver.cs","Runtime/StrideKey.cs","Runtime/StrideSync.cs",
               "Runtime/Breakwater.cs","Runtime/BreakwaterKey.cs","Editor/UpdraftArt.cs","Editor/UpdraftBuilder.cs","Runtime/Updraft.cs","Runtime/UpdraftControl.cs",
@@ -99,12 +105,15 @@ def pack(key, target, versions):
                 raise ValueError(f"Import in Unity to generate metadata for {rel}")
             content=f.read_bytes()
             item=tarfile.TarInfo("package/"+rel.as_posix())
-            item.mode=0o755 if f.suffix==".sh" or f.name=="polycompute" else 0o644
+            item.mode=0o755 if f.suffix==".sh" or rel.as_posix() in {"Native~/prebuilt/host/polycompute","Native~/prebuilt/host/polysound"} else 0o644
             item.size=len(content)
             tar.addfile(item,io.BytesIO(content))
     data.seek(0)
     with tarfile.open(fileobj=data,mode="r:gz") as check:
-        for required in REQUIRED[key]:check.getmember("package/"+required)
+        for required in REQUIRED[key]:
+            member=check.getmember("package/"+required)
+            if required.startswith("Native~/prebuilt/host/") and member.mode!=0o755:
+                raise ValueError("Missing execute permission in package for "+required)
     body=data.getvalue()
     path.write_bytes(body)
     return dict(name=source.name,version=info["version"],file=path.name,bytes=len(body),sha256=hashlib.sha256(body).hexdigest())

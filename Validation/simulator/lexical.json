@@ -1,0 +1,40 @@
+{
+  "label": "lexical",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lexical",
+  "packageSha256": "109acdd2f11ab82ecf606f1152a875d591fa1f6ee425f9205c1447de3d7330e3",
+  "scriptSha256": "237b527537f0e1e830038075ff3c0bc563942443bbdd8c0d20a18aa2ae6eac9b",
+  "packageBytes": 1267565,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 63472,
+  "objects": 5,
+  "scripts": 4,
+  "methods": 750,
+  "diagnostics": [
+    "PS333",
+    "PS333"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 750 methods | NDK",
+    "60 frames | 5 objects",
+    "Lexical | 7201 checks, 19456 values, sorted collections, culture, string search and hash sets PASS"
+  ],
+  "usage": {
+    "id": "78cee3c8e9e7854a4bbf96ff94c095755f4089bf0a7f882a8490e5a89e773ae2",
+    "slots": 361,
+    "methods": 750,
+    "bits": "/////////////////////////////////////379//////9Xud//9/9P/s9//v///////////////z/8/////z/9/0+S5Mf8//f///9h/n/X3f///+Dfvf/j3f/fR5L///v///8D4Pn/v//e/cdHn////MPl//+/37f///3lAPq//Yz9++///0/Xfw==",
+    "siteDeclarations": 361,
+    "reached": 342,
+    "emittedMethods": 750,
+    "entered": 622,
+    "enteredPublicDeclarations": 170
+  }
+}

@@ -231,38 +231,84 @@ function polyPhysics(M,S) {
             for(const n of targets)S.hook(n,'OnCollision'+phase+two,[payload]);
         }
     }
-    function candidates(boxes){
-        const pairs=[];
-        if(!boxes.some(mobile))return pairs;
-        if(S.native?.pairs&&boxes.length>1&&boxes.length<=1024) {
-            if(!boundsBuffer||boundsBuffer.length!==boxes.length*7){
-                boundsBuffer=new Float32Array(boxes.length*7);
-                outputBuffer=new Uint16Array(Math.min(boxes.length*(boxes.length-1),65536));
+    // A 16-bit index is unsigned. Multiplication preserves the complete
+    // pair in JS even when the first index would set a signed high bit.
+    function candidates(boxes,visit){
+        const size=boxes.length;
+        if(size<2||!boxes.some(mobile))return;
+        if(S.native?.pairs&&size<=65536) {
+            if(!boundsBuffer||boundsBuffer.length!==size*7){
+                boundsBuffer=new Float32Array(size*7);
+                outputBuffer=new Uint16Array(Math.min(size*(size-1),65536));
             }
-            for(let i=0;i<boxes.length;i++){
+            for(let i=0;i<size;i++){
                 const b=boxes[i],k=i*7;
                 boundsBuffer[k]=b.min.x;boundsBuffer[k+1]=b.min.y;boundsBuffer[k+2]=b.min.z;
                 boundsBuffer[k+3]=b.max.x;boundsBuffer[k+4]=b.max.y;boundsBuffer[k+5]=b.max.z;boundsBuffer[k+6]=mobile(b)?1:0;
             }
             const count=S.native.pairs(boundsBuffer.buffer,outputBuffer.buffer);
-            if(Number.isInteger(count)&&count>=0) {
-                for(let i=0;i<count;i++)pairs.push(outputBuffer[i*2]*1024+outputBuffer[i*2+1]);
-                return pairs.sort((a,b)=>a-b);
+            if(Number.isInteger(count)&&count>=0&&count*2<=outputBuffer.length) {
+                const pairs=[];
+                for(let i=0;i<count;i++)pairs.push(outputBuffer[i*2]*65536+outputBuffer[i*2+1]);
+                pairs.sort((a,b)=>a-b);
+                for(const pair of pairs)visit(boxes[Math.floor(pair/65536)],boxes[pair%65536]);
+                return;
             }
         }
-        if(boxes.length>1024)throw Error('Standalone physics supports up to 1024 active shapes');
-        // The browser fallback does not need to visit every static-static
-        // pair. Preserve the native (i,j) ordering for callback determinism.
-        for(let i=0;i<boxes.length;i++){
-            const a=boxes[i];if(!mobile(a))continue;
-            for(let j=0;j<boxes.length;j++){
+        // Browser playback and native buffer overflow share a streaming
+        // fallback. Bound storage by the number of shapes even when every
+        // shape overlaps. Visit in (i,j) order to match native notifications.
+        const moving=boxes.map(b=>!!mobile(b));
+        const intersects=(a,b)=>a.min.x<=b.max.x&&b.min.x<=a.max.x&&a.min.y<=b.max.y&&b.min.y<=a.max.y&&a.min.z<=b.max.z&&b.min.z<=a.max.z;
+        const active=[];
+        for(let i=0;i<size;i++)if(moving[i])active.push(i);
+        if(size<256||active.length<16){
+            let next=0;
+            for(let i=0;i<size;i++){
+                if(moving[i]){
+                    next++;
+                    for(let j=i+1;j<size;j++)if(intersects(boxes[i],boxes[j]))visit(boxes[i],boxes[j]);
+                }else for(let k=next;k<active.length;k++){
+                    const j=active[k];
+                    if(intersects(boxes[i],boxes[j]))visit(boxes[i],boxes[j]);
+                }
+            }
+            return;
+        }
+        // Split by the longest axis. Each subtree stores the last eligible
+        // index, so a query skips both static pairs and previously seen rows.
+        function tree(ids){
+            const lo=v(Infinity,Infinity,Infinity),hi=v(-Infinity,-Infinity,-Infinity);
+            let last=-1,lastMoving=-1;
+            for(const j of ids){
                 const b=boxes[j];
-                if(i===j||j<i&&mobile(b)||a.d2!==b.d2)continue;
-                if(a.min.x<=b.max.x&&b.min.x<=a.max.x&&a.min.y<=b.max.y&&b.min.y<=a.max.y&&a.min.z<=b.max.z&&b.min.z<=a.max.z)
-                    pairs.push(i<j?i*1024+j:j*1024+i);
+                lo.x=Math.min(lo.x,b.min.x);lo.y=Math.min(lo.y,b.min.y);lo.z=Math.min(lo.z,b.min.z);
+                hi.x=Math.max(hi.x,b.max.x);hi.y=Math.max(hi.y,b.max.y);hi.z=Math.max(hi.z,b.max.z);
+                last=Math.max(last,j);
+                if(moving[j])lastMoving=Math.max(lastMoving,j);
             }
+            const root={min:lo,max:hi,last,lastMoving};
+            if(ids.length<=12)root.ids=ids;
+            else{
+                const x=hi.x-lo.x,y=hi.y-lo.y,z=hi.z-lo.z,key=x>=y&&x>=z?'x':y>=z?'y':'z';
+                const center=i=>boxes[i].min[key]+boxes[i].max[key];
+                ids.sort((a,b)=>center(a)-center(b)||a-b);
+                const mid=ids.length>>1;
+                root.left=tree(ids.slice(0,mid));root.right=tree(ids.slice(mid));
+            }
+            return root;
         }
-        return pairs.sort((a,b)=>a-b);
+        const root=tree(boxes.map((b,i)=>i)),hits=[];
+        function row(i,node){
+            if((moving[i]?node.last:node.lastMoving)<=i||!intersects(boxes[i],node))return;
+            if(node.ids){
+                for(const j of node.ids)if(j>i&&(moving[i]||moving[j])&&intersects(boxes[i],boxes[j]))hits.push(j);
+            }else{row(i,node.left);row(i,node.right)}
+        }
+        for(let i=0;i<size;i++){
+            hits.length=0;row(i,root);hits.sort((a,b)=>a-b);
+            for(const j of hits)visit(boxes[i],boxes[j]);
+        }
     }
     function moments(b){
         const a=b.inertia||v(1,1,1),mask=b.constraints;
@@ -347,13 +393,12 @@ function polyPhysics(M,S) {
         constrain(n,b);
     }
     function solve(current,boxes,triggers) {
-        for(const pair of candidates(boxes)) {
-            const a=boxes[pair>>10],b=boxes[pair&1023];
-            if(!!(a.source.trigger||b.source.trigger)!==triggers)continue;
-            if(planar&&a.d2&&!triggers&&!a.owner?.body.fullKinematic&&!b.owner?.body.fullKinematic)continue;
-            if(!allowed(a,b)||!S.active(a.n)||!S.active(b.n))continue;
+        candidates(boxes,(a,b)=>{
+            if(!!(a.source.trigger||b.source.trigger)!==triggers)return;
+            if(planar&&a.d2&&!triggers&&!a.owner?.body.fullKinematic&&!b.owner?.body.fullKinematic)return;
+            if(!allowed(a,b)||!S.active(a.n)||!S.active(b.n))return;
             const hit=G.contact(a,b,0,true);
-            if(!hit)continue;
+            if(!hit)return;
             const ia=invMass(a.owner),ib=invMass(b.owner),sum=ia+ib;
             const normal=M.single(hit.normal),rel=sub(velocity(a.owner),velocity(b.owner));
             if(!a.source.trigger&&!b.source.trigger&&sum>0){
@@ -363,12 +408,18 @@ function polyPhysics(M,S) {
                 if(ib)respond(b.owner,normal,-hit.penetration*ib/sum,-impulse*ib);
             }
             const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
-            if(current[key])continue;
+            if(current[key])return;
             const incoming=a.d2?scale(rel,-1):rel;
             current[key]={a,b,normal,point:hit.point,relative:incoming};
             const phase=previous[key]?'Stay':'Enter';
-            notify(a,b,phase,normal,incoming,hit.point);notify(b,a,phase,scale(normal,-1),scale(incoming,-1),hit.point);
-        }
+            const opposite=scale(normal,-1),outgoing=scale(incoming,-1);
+            notify(a,b,phase,normal,incoming,hit.point);notify(b,a,phase,opposite,outgoing,hit.point);
+            // Unity's 3D trigger callbacks include Stay in the entry step.
+            // Contacts and Trigger2D start Stay on the following step.
+            if(triggers&&!a.d2&&phase==='Enter'&&!a.n.dead&&!b.n.dead){
+                notify(a,b,'Stay',normal,incoming,hit.point);notify(b,a,'Stay',opposite,outgoing,hit.point);
+            }
+        });
     }
     const ignored=new WeakMap();
     const layers2D=S.doc.matrix2D?.slice()||Array(32).fill(-1);

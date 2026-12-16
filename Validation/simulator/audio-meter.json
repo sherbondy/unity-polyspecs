@@ -1,0 +1,39 @@
+{
+  "label": "audio-meter",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.meter",
+  "packageSha256": "3ff285e3879c97fde6c2bc01de6cf33bff6ae8948d0d57017971c15a40db2b38",
+  "scriptSha256": "c4761f8b10ec3a29ddad64928d6232bf717a6bfc0a77d7cb77154ae7a8ecfb9c",
+  "packageBytes": 687754,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 219616,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS369"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 7 methods | NDK",
+    "60 frames | 2 objects",
+    "Audio analysis | 43 checks, two frequencies, six FFT windows, stereo source and listener PASS"
+  ],
+  "usage": {
+    "id": "ffbf56b6bfad5f9d66793a7f415abb380342c5bb37d61e65b2f7cbad58379334",
+    "slots": 29,
+    "methods": 7,
+    "bits": "7//5/w8=",
+    "siteDeclarations": 29,
+    "reached": 26,
+    "emittedMethods": 7,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  }
+}

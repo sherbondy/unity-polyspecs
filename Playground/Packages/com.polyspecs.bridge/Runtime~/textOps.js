@@ -37,6 +37,25 @@ function polyTextOps(S,format,fmt){
         for(let i=0;i<count;i++)dest[to+i]=s.charCodeAt(from+i);
     }
     const fold=(value,mode)=>mode===1||mode===3||mode===5?value?.toUpperCase():value;
+    let interned;
+    function delta(a,b,full=false){
+        if(a===b)return 0;
+        if(a==null)return -1;
+        if(b==null)return 1;
+        const n=Math.min(a.length,b.length);
+        for(let i=0;i<n;i++){
+            const d=a.charCodeAt(i)-b.charCodeAt(i);
+            if(d)return d;
+        }
+        // The full-string overload compares the first code unit, then
+        // pairs of code units including the terminator on an odd tail.
+        // The indexed overload only compares the specified subranges.
+        if(full&&(!n||n&1)){
+            const d=(a.charCodeAt(n)|0)-(b.charCodeAt(n)|0);
+            if(d)return d;
+        }
+        return a.length-b.length;
+    }
     function compare(a,b,mode){
         if(a===b)return 0;
         if(a==null)return -1;
@@ -206,6 +225,9 @@ function polyTextOps(S,format,fmt){
         switch(name){
             case 'ToUpper':case 'ToUpperInvariant':return doc.charUpper?.[n]??n;
             case 'ToLower':case 'ToLowerInvariant':return doc.charLower?.[n]??n;
+            case 'InternalGetUnicodeCategory':
+                if(args[2])S.write(args[2],cp>65535?2:1);
+                return category();
             case 'GetUnicodeCategory':return category();
             case 'GetNumericValue':return doc.charNumbers?.[cp]??-1;
             case 'IsWhiteSpace':return +(n>=9&&n<=13||n===133||category()>=11&&category()<=13);
@@ -283,12 +305,27 @@ function polyTextOps(S,format,fmt){
             case 'Split':return split(x,args,sig);
             case 'ToCharArray':return toChars(part(x,a,b));
             case 'CopyTo':return copyTo(x,a,b,c,d);
+            case 'Intern':case 'IsInterned':
+                if(a==null)fail('String is required','System.ArgumentNullException');
+                if(!interned){interned=new Set(S.doc.interned);interned.add('')}
+                if(name==='Intern')interned.add(a);
+                return interned.has(a)?a:null;
             case 'Copy':return a;
             case 'op_Equality':return +(a===b);
             case 'op_Inequality':return +(a!==b);
             case 'Equals':return +(x==null?compare(a,b,mode)===0:compare(x,a,mode)===0);
             case 'CompareTo':return compare(x,a,0);
+            case 'CompareOrdinalHelper':return args.length===2?delta(a,b,true):delta(a.slice(b,b+c),d.slice(e,e+f));
             case 'Compare':case 'CompareOrdinal':{
+                if(param==='System.ReadOnlySpan`1'){
+                    const length=Math.min(a.length,b.length);
+                    for(let i=0;i<length;i++){
+                        const delta=a.values[a.first+i]-b.values[b.first+i];
+                        if(delta)return delta;
+                    }
+                    return a.length-b.length;
+                }
+                if(name==='CompareOrdinal')return args.length===2?delta(a,b,true):delta(a?.slice(b,b+e),c?.slice(d,d+e));
                 const m=hasMode?mode:how==='System.Boolean'&&args[args.length-1]?1:0;
                 if(args.length>=5)return compare(a?.slice(b,b+e),c?.slice(d,d+e),m);
                 return compare(a,b,m);

@@ -20,6 +20,16 @@ export const samples = [
         api:['PolyScreen','PlayToLens','ArcadeBuilder'],related:'/touch/',caption:'All five pairs complete in Lens Studio Simulator. The capture shows only the game texture.'
     },
     {
+        slug:'echo-keys',type:'EchoKeys',name:'Echo Keys',area:'Audio',accent:'#ffc968',
+        summary:'Listen to four keys, then play back a melody with your hands.',
+        focus:'Runtime audio, spectrum analysis and XRI poke',unity:'echo-listen.png',lens:'echo-preview.jpg',extra:'echo-win.png',
+        intro:'Play a three-round memory game. Each key has its own color, pitch and place in the stereo field. The bars above the keys follow the sound.',
+        steps:['Try a key in free play. Point and pinch or touch it with an index finger. Watch the key dip and the bars rise.','Press Play. Wait for Your turn, then repeat the three notes. The first game starts with C, G, E.','Each round adds a note. A wrong key repeats the phrase. Press Replay to hear it again whenever you need a reminder.','Complete the five-note round. Use New game for a different starting note or Reset to return to free play.'],
+        experiment:'Change the second harmonic in Synthesize from 0.34 to 0.8. Listen for the brighter attack and look for the higher band that grows with it. Try two keys together.',
+        code:'Synthesize writes one block per frame into each AudioClip. Press plays the matching AudioSource. Update reads a 512-bin Hanning spectrum from AudioListener and groups neighboring bins into 14 bars.',
+        api:['EchoKeys','SpecsFocus','ArcadeBuilder'],related:'/audio/#play-echo-keys',caption:'All three phrases complete in Unity Play Mode. Each of the five markers keeps the color of an answer.'
+    },
+    {
         slug:'wind-chimes',type:'WindChimes',name:'Wind Chimes',area:'Physics',accent:'#ffb588',
         summary:'Use the wind to guide a silk ribbon through three bells.',
         focus:'Unity Cloth, skinned geometry and XRI poke',unity:'chimes-left.png',lens:'chimes-preview.jpg',extra:'chimes-win.png',

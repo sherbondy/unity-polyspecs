@@ -12,6 +12,9 @@ using System.Reflection;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.EventSystems;
+// Playground reads the repository. Standalone consumer labs stage the
+// two observers inside the project along with their other test inputs.
+var traces=Directory.Exists("../Validation/Interop")?"../Validation/Interop":"Inputs";
 var previous=SceneManager.GetActiveScene();
 var trial=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
 SceneManager.SetActiveScene(trial);
@@ -21,8 +24,8 @@ var texture=new Texture2D(8,4,TextureFormat.RGBA32,false);
 var clip=new AnimationClip();
 var observer=Path.GetTempFileName();
 try{
-    File.WriteAllText(observer,File.ReadAllText("../Validation/Interop/ManagedEntries.js")+"\n"+
-        File.ReadAllText("../Validation/Interop/KeyTrace.js"));
+    File.WriteAllText(observer,File.ReadAllText(Path.Combine(traces,"ManagedEntries.js"))+"\n"+
+        File.ReadAllText(Path.Combine(traces,"KeyTrace.js")));
     var cam=new GameObject("Main Camera").AddComponent<Camera>();
     cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
     var opts=new PolySpecs.Editor.BuildOptions{apiUsageFrame=56,packageId="dev.polyspecs.tests.keycaps",includeAudio=false};

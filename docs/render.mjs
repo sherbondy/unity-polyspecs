@@ -1,3 +1,4 @@
+import {samples} from './content.mjs';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/core';
 import csharp from 'highlight.js/lib/languages/csharp';
@@ -23,6 +24,11 @@ export function route(href){
     if(href==='../Validation/simulator/breakwater.json')return '/reports/arcade/breakwater.json';
     if(href==='../Validation/simulator/pictures.json')return '/reports/pictures-simulator.json';
     if(href?.startsWith('https://polyspecs.dev/'))return href.slice('https://polyspecs.dev'.length);
+    const sample=/^\.\.\/Playground\/Packages\/com\.polyspecs\.samples\/Runtime\/(\w+)\.cs$/.exec(href);
+    if(sample){
+        const game=samples.find(s=>s.type===sample[1]);
+        if(game)return '/samples/'+game.slug+'/#game-script';
+    }
     const receipt=/^\.\.\/Validation\/simulator\/([\w-]+\.json)$/.exec(href);
     if(receipt)return '/reports/'+receipt[1];
     const report=/^\.\.\/Validation\/([\w-]+\.json)$/.exec(href);

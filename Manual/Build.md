@@ -36,8 +36,8 @@ Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the r
 
 1. Exclude tooling, disabled alternatives and debug art you do not need. Use PolyIgnore on an entire branch. Check references from retained scripts.
 2. Share meshes and textures. The exporter deduplicates identical data, uses quantized vertex attributes and limits texture dimensions. Reduce triangles at the source if geometry dominates.
-3. Shorten oversized audio assets or choose smaller variants you have rights to use. Check the timing and quality of the exported clips.
-4. Use **Build SPK**. If the final size exceeds the budget, automatic fitting retries with smaller texture limits, down to 64 pixels for normal Editor profiles. The source assets in Unity stay intact. Check the final limit in the report. Strict mode treats warnings as errors and skips retries.
+3. Inspect the [audio settings](Audio.md#fit-a-soundtrack). Try Balanced to keep stereo or Compact to mix down to mono. Check sound levels and cue timing.
+4. Use **Build SPK**. If a signed attempt exceeds the budget, Adaptive can try smaller audio files. Automatic texture fitting can reduce the texture limit down to 64 pixels for normal Editor profiles. The source assets in Unity stay intact. Check the final limit in the report. Strict mode treats warnings as errors and skips retries.
 
 ### Local assets
 
@@ -49,9 +49,13 @@ A scene with a baked surface stores walkable triangles and omits the runtime bui
 
 ### Audio and internet access
 
+Use **Track encoding** to choose Adaptive, Balanced, Compact or Pcm. For batch exports, set `-polyAudioEncoding Adaptive`. Inspect `sizeChecks` in the report to see what each signed attempt cost. See [Fit a soundtrack](Audio.md#fit-a-soundtrack) for rate, channel and quality settings.
+
 Turn off **Include audio clips** for a silent test that keeps [source timing](Audio.md#keep-timing-in-a-silent-build). For a game that uses [UnityWebRequest](Requests.md), set **Web origins** to the exact destinations the game contacts, including any custom ports. Leave the list empty for local files. Configure [redirects and additional HTTP methods](Requests.md#handle-additional-methods) for each server you operate.
 
 ## Verify the exact artifact
+
+If Lens Studio exits cleanly with only its network manager’s GOAWAY error, the exporter tries signing once more in a fresh directory. Check `build.retry.log` for that first attempt. Other export errors and a repeated disconnect stop the build.
 
 A successful report has **accepted** and **signatureVerified** set, a nonzero package byte count within budget, and a SHA-256 digest of those bytes. In **Advanced settings**, choose **Verify existing SPK** to repeat the check with the current package ID, version and budget. The inspector validates the embedded signature and payload, manifest and required native library. Check the signing identity separately.
 

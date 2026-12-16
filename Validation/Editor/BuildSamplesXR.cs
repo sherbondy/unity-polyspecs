@@ -36,7 +36,7 @@ try{
         if(!File.Exists(path))throw new FileNotFoundException(path);
         EditorSceneManager.OpenScene(path,OpenSceneMode.Single);
         var dir=Path.GetFullPath("Builds/XR-"+token+"-"+Guid.NewGuid().ToString("N"));
-        var options=new BuildOptions{includeAudio=false,textureLimit=2048,packageId="dev.polyspecs.trial."+key};
+        var options=new BuildOptions{includeAudio=true,textureLimit=2048,packageId="dev.polyspecs.trial."+key};
         if(trace)options.extension=Path.GetFullPath("AgentScripts/Trace-"+key+".js");
         var r=LensBuild.Build(dir,options);
         File.WriteAllText("Builds/latest-xr-"+token+".txt",dir);

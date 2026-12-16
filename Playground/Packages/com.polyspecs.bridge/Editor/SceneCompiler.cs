@@ -64,7 +64,7 @@ namespace PolySpecs.Editor
             camera=Object.FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID)
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
                 .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
-            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets};
+            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets,encoding=opts.audioEncoding,canStream=opts.native,variants=opts.audioVariants};
         }
         // XRI pools attach transforms while users select, release and switch
         // hands. Empty leaves have no render or input state in Play to Lens.
@@ -518,10 +518,11 @@ namespace PolySpecs.Editor
             if(Standalone){SelectSolver2D();SelectSolver3D();}
             SceneData(scene);
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
+            FinalizeClips();
             if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
             if(!live&&nodes.Where((n,i)=>n["prefab"]==null&&objects[i].gameObject.activeInHierarchy)
-                .Sum(n=>(n["shapes"] as JArray)?.Count(shape=>(bool?)shape["enabled"]!=false)??0)>1024)
-                report.Error("PS123",scene.name,"More than 1,024 active collision shapes. Split the scene or reduce the collider count.");
+                .Sum(n=>(n["shapes"] as JArray)?.Count(shape=>(bool?)shape["enabled"]!=false)??0)>65536)
+                report.Error("PS123",scene.name,"More than 65,536 active collision shapes. Split the scene or reduce the collider count.");
             if(Standalone||live)CaptureImages(nodes);
             if(Standalone&&(program.Contains("drawMode")||program.Contains("tileMode")||program.Contains("adaptiveModeThreshold")||
                 program.Contains("\"get_border\"")||program.Contains("\"SpriteRenderer\"")&&program.Contains("_size\"")))

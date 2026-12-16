@@ -12,7 +12,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 31,
+      "methods": 32,
       "objects": 170
     },
     {
@@ -46,6 +46,20 @@
       "objects": 121
     },
     {
+      "scene": "Echo Keys",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [
+        "PS369"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 36,
+      "objects": 85
+    },
+    {
       "scene": "Ferry Desk",
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
@@ -56,7 +70,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 24,
+      "methods": 25,
       "objects": 4
     },
     {
@@ -223,7 +237,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 31,
+      "methods": 32,
       "objects": 170
     },
     {
@@ -275,6 +289,23 @@
       "objects": 121
     },
     {
+      "scene": "Echo Keys",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS369",
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 36,
+      "objects": 85
+    },
+    {
       "scene": "Ferry Desk",
       "quality": "PC",
       "pipeline": "PC_RPAsset",
@@ -288,7 +319,7 @@
       "errors": [
         "PS304"
       ],
-      "methods": 24,
+      "methods": 25,
       "objects": 4
     },
     {

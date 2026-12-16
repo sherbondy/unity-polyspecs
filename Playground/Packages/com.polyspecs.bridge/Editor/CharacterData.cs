@@ -10,7 +10,8 @@ namespace PolySpecs.Editor
     {
         // Match the Unicode version in the Unity build. Emit category changes,
         // not a megabyte-sized array and not a hand-picked list of alphabets.
-        bool categories, supplementary, numbers, upper, lower;
+        bool categories, supplementary, numbers, upper, lower, readsInternPool;
+        readonly HashSet<string> stringLiterals=new HashSet<string>(StringComparer.Ordinal);
         void RequireCharacterInfo(MethodBase method)
         {
             var name=method.Name;
@@ -27,6 +28,11 @@ namespace PolySpecs.Editor
         static readonly Dictionary<int,JObject> numberMaps = new Dictionary<int,JObject>();
         internal void CaptureCharacterInfo(JObject data)
         {
+            if(readsInternPool){
+                var values=new List<string>(stringLiterals);
+                values.Sort(StringComparer.Ordinal);
+                data["interned"]=new JArray(values);
+            }
             int end=supplementary?0x110000:65536;
             if(categories&&!categoryRuns.ContainsKey(end)||numbers&&!numberMaps.ContainsKey(end))
             {

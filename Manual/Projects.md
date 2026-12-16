@@ -9,7 +9,7 @@ For a project with third-party dependencies, compare the [library and scene resu
 1. Play the scene in Unity. Record the starting camera, a meaningful action, an observable result and how to restart. For a board game, record the move counter before and after one valid swipe.
 2. Install the [three packages](Install.md) in a separate checkout. Open the normal entry scene. Verify the scenes in the active build profile and save any intended changes.
 3. For an orthographic project, follow [2D games](Panels.md). For an existing interaction rig, follow [XRI sample rigs](Rig.md). Check scripts that rely on a particular controller profile or XR loader.
-4. Open **Tools / PolySpecs / Build and Preview**. Start with **Standalone game**. Turn on **Include build scenes** for scene transitions. Turn off **Include audio clips** to reproduce the silent trials below.
+4. Open **Tools / PolySpecs / Build and Preview**. Start with **Standalone game**. Turn on **Include build scenes** for scene transitions. Leave **Include audio clips** on with [Adaptive encoding](Audio.md#fit-a-soundtrack).
 5. Select **Analyze**. Expand the first error to find its source. Check [diagnostics](https://polyspecs.dev/diagnostics/) and [Unity bindings](https://polyspecs.dev/bindings/). Rerun after each fix. An unreachable implementation, an unassigned object and a missing binding need different fixes.
 
 ### Compare cameras
@@ -172,8 +172,8 @@ The [source comparison](../Validation/sample-imports.json) covers the installed 
 
 Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. Keep the original scripts, prefabs and scenes. In Build Profiles, verify that the Level1 entry points to the imported scene. The test project needed that reference restored. Review Unity’s material and pipeline conversions for both 2D samples.
 
-- Start from the game’s entry point. Opening a level on its own in Play Mode runs an Editor-only fallback. The player requires the manager created during startup. The three isolated levels report PS229.
-- Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep audio clips off and the texture limit at 2048 for comparison.
+- Start from the game’s entry point. Opening a level on its own in Play Mode runs an Editor-only fallback. The player requires the manager created during startup. All three levels pass separate analysis. Enter them through the game menu so their manager exists.
+- Open **Init** with **Main**, **Level1**, **Level2** and **Level3** enabled. Use a portrait game view. Keep the texture limit at 2048 for comparison.
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
 - The [simulator](../Validation/simulator/gem-swipe.json) opened the first board, found 85 cells and spent a move by ray swipe. Compare the hold effect and lettering, especially any custom USS rules flagged by PS195.
 
@@ -184,13 +184,13 @@ The [offline gameplay test](../Validation/board.json) used ray input at 15, 30, 
 | Follow the game’s hints on all three levels | 15 | 8 | Level 2 at each rate, plus level 1 at 90 and 120 Hz |
 | Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 90 Hz |
 
-The [five-scene build](../Validation/simulator/gem-scenes.json) included 269 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](../Validation/simulator/gem-scenes.json) measures 18,977,855 bytes with 269 translated methods. The [11 clips](../Validation/board.json) include nine stereo tracks. Seven use Vorbis and four use PCM. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
 **First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. The renderer reported both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. The test counts each visible effect batch on every update. Several can appear in one frame. Inspect the final pixels separately.
 
 ## Happy Harvest
 
-Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement.
+Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement. Set the texture limit to 1024. The [four-scene Lens](../Validation/simulator/harvest-scenes.json) measures 22,531,502 bytes. The [37 tracks](../Validation/farm.json) use Vorbis at up to 24 kHz, including four stereo clips.
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.

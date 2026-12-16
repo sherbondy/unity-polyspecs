@@ -465,6 +465,64 @@ async function render(browser,width,height){
         assert.equal(await port.getAttribute('data-trips'),'0');
     }
     assert.deepEqual(errors,[]);
+    await go('/audio/');
+    {
+        const game=one('[data-echo]');
+        await game.scrollIntoViewIfNeeded();
+        await one('[data-echo][data-ready]').waitFor();
+        const press=k=>game.locator('[data-note="'+k+'"]').click();
+        const wait=message=>page.waitForFunction(label=>document.querySelector('[data-prompt]').textContent===label,message);
+        // Measure buffers sent to the browser audio device. No microphone,
+        // system volume changes or dependence on how Chromium routes audio.
+        await page.evaluate(()=>{
+            const original=AudioBufferSourceNode.prototype.start;
+            const meter=window.echoStats={samples:0,level:0,separation:0};
+            AudioBufferSourceNode.prototype.start=function(...args){
+                const l=this.buffer.getChannelData(0),r=this.buffer.getChannelData(1);
+                meter.samples+=l.length;
+                for(let i=0;i<l.length;i++){
+                    meter.level=Math.max(meter.level,Math.abs(l[i]),Math.abs(r[i]));
+                    meter.separation=Math.max(meter.separation,Math.abs(l[i]-r[i]));
+                }
+                return original.apply(this,args);
+            };
+        });
+        await press(0);
+        await page.waitForFunction(()=>window.echoStats.samples>=3200);
+        const meter=await page.evaluate(()=>window.echoStats);
+        assert(meter.level>.1&&meter.level<=1&&meter.separation>.01);
+        await snap('echo-',game);
+        await game.locator('[data-play]').click();
+        await wait('Listen');
+        if(width===1440){
+            await wait('Your turn');
+            await press(3);
+            await wait('Try again');
+            for(let n=3;n<=5;n++){
+                await wait('Your turn');
+                for(const k of [1,3,2,4,3].slice(0,n))await page.keyboard.press(String(k));
+                await wait(n<5?'Good ear!':'All three phrases!');
+            }
+            assert.equal(await game.locator('[data-score]').textContent(),'COMPLETE');
+            await snap('echo-win-',game);
+        }
+        await game.locator('[data-reset]').click();
+        await wait('Try a key or press Play');
+        await game.locator('[data-mute]').click();
+        const before=await page.evaluate(()=>window.echoStats.samples);
+        await press(2);
+        await game.locator('[data-note="2"][data-sounding]').waitFor();
+        await game.locator('[data-note="2"][data-sounding]').waitFor({state:'detached'});
+        assert.equal(await page.evaluate(()=>window.echoStats.samples),before);
+    }
+    assert.deepEqual(errors,[]);
+    const scriptLink=one('a[href="/samples/echo-keys/#game-script"]');
+    await scriptLink.click();
+    await one('.game-source[open] pre code').waitFor();
+    assert.equal(await one('#game-script pre code').textContent(),
+        readFileSync('Playground/Packages/com.polyspecs.samples/Runtime/EchoKeys.cs','utf8').trimEnd());
+    await one('.game-source summary').click();
+    assert.equal(await one('.game-source[open]').count(),0);
     await go('/controls/');
     const up=one('[data-updraft]');
     await up.scrollIntoViewIfNeeded();

@@ -33,6 +33,8 @@ jobs:
           test -f .work/nav-sdk/host/nav_driver.node
           CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-cloth.py .work/cloth-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/cloth-sdk/host/cloth_driver.node
+      - name: Check the pinned audio encoder and streaming decoder on Linux
+        run: python3 Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py .work/audio-sdk --targets host --jobs 3
       - run: node tools/rally-motion.mjs
       - run: node tools/compare-hands.mjs
       - run: node tools/bundle-relay.mjs

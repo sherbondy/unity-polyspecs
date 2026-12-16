@@ -132,7 +132,7 @@ Cookies visible to PolySpecs are scoped to the exact origin in the current playe
 | Custom readers | `DownloadHandlerScript` receives buffered data in callbacks on the game thread. A false return from `ReceiveData` fails processing. |
 | Images | `UnityWebRequestTexture` uses the Lens decoder. Keep decoded images within 4,096 pixels per axis and 4,194,304 pixels total. |
 | [AssetBundles](AssetBundles.md) | Use `UnityWebRequestAssetBundle.GetAssetBundle` for UnityFS data. Specify a hash or version to use the cache and supply a CRC to validate downloaded data. |
-| Audio | `UnityWebRequestMultimedia` uses the platform decoder. Test your format on SPECS. Audio and script callbacks wait for buffering. |
+| Audio | `UnityWebRequestMultimedia` preserves interleaved PCM WAV (8, 16, 24 or 32 bit) and float WAV (32 or 64 bit), including supported extensible headers. Other codecs depend on the Lens decoder. Even with `streamAudio`, the response buffers first. Check [sample access and playback](Audio.md#generate-and-edit-clips). |
 
 Dispose requests with `using`. A request disposes its handlers unless you change the corresponding disposal flags. Yield the operation, attach `completed` or use a compatible async library. Check `result` before reading a response. HTTP 4xx and 5xx responses report `ProtocolError`. Decode failures and configured size overruns report `DataProcessingError`. Denied destinations, timeouts and `Abort()` report `ConnectionError`. Cancellation detaches the operation. The underlying platform transfer may finish in the background.
 

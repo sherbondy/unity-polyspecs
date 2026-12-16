@@ -419,6 +419,7 @@ for(const [name,marker] of [
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
     ['channel','two brush strokes, raycasts and restored asset PASS'],
     ['stride-motion','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
+    ['kit-echo','3 rounds, 12 answers, retry, replay, spectrum, ray and poke reset PASS'],
     ['kit-chimes','3 cloth contacts, ray, calm and poke reset PASS'],
     ['kit-stride','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
     ['kit-breakwater','focus, hint, cancelled pinch, two hands, poke, reset and three crossings PASS'],
@@ -741,7 +742,7 @@ const originalBoard=json('/reports/gem-scenes.json');
 assert.equal(board.sha256,originalBoard.packageSha256);
 assert.equal(board.packageBytes,originalBoard.packageBytes);
 assert.equal(board.methods,originalBoard.methods);
-assert(board.signatureVerified&&!board.audio);
+assert(board.signatureVerified&&board.audio&&board.soundtrack.clips===11&&board.soundtrack.stereo===9);
 assert.deepEqual(board.rates,[60,30,15,90,120]);
 // Check each terminating game in its own right. An unchanged total can
 // otherwise hide two runs switching outcome at different frame rates.
@@ -815,7 +816,7 @@ for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
-        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(quality==='PC'?['PS329']:[])];
+        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),...(quality==='PC'?['PS329']:[])];
         assert.deepEqual(row.warnings,expected);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);
         assert(row.methods>0&&row.objects>0);
@@ -833,7 +834,7 @@ for(const scene of starter.scenes){
 }
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','chimes','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','chimes','echo','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);
@@ -905,7 +906,7 @@ for(const [i,{version,title,sdk,arcade}] of history.entries()){
     assert.equal(arcade?.sha256,i?starters[version]:kit.starter.sha256);
     if(arcade)assert.equal(arcade.file,'polyspecs-arcade-'+version+'.zip');
     for(const item of [sdk,arcade].filter(Boolean)){
-        const publicFile='/downloads/'+item.file,isRemote=i>=3&&item===arcade;
+        const publicFile='/downloads/'+item.file,isRemote=i>=3;
         const expected=isRemote?'https://raw.githubusercontent.com/sherbondy/unity-polyspecs/'+versions[version].archive+'/docs/releases/'+item.file:publicFile;
         assert.equal(item.url,expected);
         assert(links.some(([from,to])=>from==='/archive/'&&to===expected));

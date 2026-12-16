@@ -31,7 +31,7 @@ try{
         var reports=new List<object>();
         foreach(var mode in new[]{BuildMode.Standalone,BuildMode.GeometryOnly}){
             try{
-                var test=LensBuild.Analyze(new BuildOptions{mode=mode,includeAudio=false});
+                var test=LensBuild.Analyze(new BuildOptions{mode=mode,includeAudio=true});
                 reports.Add(new{test.mode,test.objects,test.meshes,test.triangles,test.textures,test.scripts,test.methods,
                     errors=test.issues.Count(i=>i.severity=="error"),warnings=test.issues.Count(i=>i.severity=="warning"),
                     diagnostics=test.issues.GroupBy(i=>i.code).OrderBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.Count())});
@@ -48,6 +48,7 @@ try{
     File.WriteAllText(Path.Combine(dir,"results.json"),JsonConvert.SerializeObject(new{unity=Application.unityVersion,
         urp=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="com.unity.render-pipelines.universal")?.version,
         results=list},Formatting.Indented));
+    File.WriteAllText("Builds/latest-2d-survey.txt",Path.GetFullPath(dir));
     return new{dir,scenes=list.Count};
 }finally{
     if(!string.IsNullOrEmpty(original))EditorSceneManager.OpenScene(original,OpenSceneMode.Single);

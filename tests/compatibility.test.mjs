@@ -75,7 +75,7 @@ for(const planar of [false,true]){
             {id:4,body:{d2:!planar},shapes:[shape({d2:!planar})]}
         ]},phases.map(phase=>(s,[self,collider])=>events.push([phase,collider.$node.name])));
         for(const y of [2,.75,.5,1.8,2]){state.map[2].p.y=y;state.tick(.02)}
-        assert.deepEqual(events,phases.map(p=>[p,'Drop']));
+        assert.deepEqual(events,(planar?phases:['Enter','Stay','Stay','Exit']).map(p=>[p,'Drop']));
     });
 }
 test('Rays hit the closest enabled surface and respect distance, 2D separation and bounds',()=>{

@@ -33,7 +33,8 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | [Managed dependencies](Packages.md) | Partial | Player code from scripts, assembly definitions and referenced managed plugins. Includes startup methods, delegates, interface dispatch, selected async continuations and PlayerLoop callbacks. Inspect the exact dependencies your game reaches. |
 | [Tasks and async code](Async.md) | Partial | C# state machines, Task and ValueTask results, awaits, async disposal, filtered catches, scheduling and cancellation. Thread-pool work runs cooperatively. Unsatisfied blocking waits, OS threads and named kernel handles need adaptation. |
 | [Native code](NativePlugins.md) | Partial | Portable C ABI calls through DllImport, selected blittable layouts, arrays, callbacks and handles. Requires matching source or static libraries. No arbitrary loading of desktop binaries. |
-| Formatting, dates and patterns | Partial | Selected number providers, parsing, conversions and Gregorian formats. The regular expression interpreter has a work limit. Keep dynamic culture names reachable and handle timeouts. |
+| Strings and collections | Partial | Ordinal and culture-aware comparisons, casing, search, string comparers and managed sorted sets, lists and dictionaries. [Comparison results](../Validation/simulator/lexical.json) cover a fixed set of cultures and keys. |
+| Formatting, dates and patterns | Partial | Selected number providers, parsing, conversions and Gregorian formats. Keep culture names as literals or pass constant IDs to CultureInfo. The regex interpreter has a work limit. |
 | [Collections](Compute.md#choose-an-owner) | Partial | Checked element storage and shared views for selected NativeArray, NativeSlice, NativeList and NativeReference calls. Selected [hash tables, queues, fixed lists, UTF-8 strings and sorting](Generation.md#choose-storage-by-lifetime). Includes bounded byte reinterpretation and strided slices. Arbitrary process pointers and custom allocators are unavailable. |
 | [Mathematics](Compute.md#use-the-correct-math-type) | Partial | Selected math functions, vectors, swizzles, matrices, quaternions, rigid and affine transforms, [seeded streams and hashes](Generation.md). Precision and overflow can differ. |
 | [Jobs](Compute.md#schedule-bounded-work) | Partial | Single, indexed, batch, filter, list-dependent, particle and [transform jobs](Compute.md#move-a-group-of-transforms) finish synchronously on the script thread. No Burst execution, parallelism or ECS. |
@@ -75,7 +76,7 @@ The tested configuration uses Unity 6000.2.6f2 on Apple silicon, URP 17, XRI 3.7
 | URP 2D | Partial | Sorting layers, camera-specific buffers, secondary normals, selected shadow casters and four blend styles. Inspect highlights at overlapping lamps, silhouettes, softness, volumetric effects and post-processing. |
 | [Particle effects](Effects.md) | Partial | Shuriken billboards, stretched quads, mesh batches, three-axis spin, bursts, ring buffers, orbital motion, selected sheet modes and swept 3D impacts. Check PS142 and PS173. VFX Graph uses cached planar frames and selected refraction maps. Output events need an adapter. |
 | Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
-| [Audio](Audio.md) | Partial | Up to 32 voices, delays, scheduling, seeks, loops, one-shots and exposed group gain. Mono output up to 24 kHz. No mixer DSP, audible pitch changes or stereo pan. Live playback stays in Unity. |
+| [Audio](Audio.md) | Partial | Up to 32 voices, stereo music, PCM and Vorbis, pitch, pan, seek, loops, exposed gain, generated clips and waveform and spectrum reads. No mixer DSP or sample-accurate scheduling. Live playback stays on the Unity host. |
 
 ## Animation, physics and navigation
 
@@ -151,9 +152,9 @@ The portable locomotion path covers selected teleportation, continuous movement,
 
 Check [original package scenes](Packages.md#compare-the-scenes) for exact motion and mesh comparisons. The results list export errors alongside successful runs and observed differences.
 
-The [scene audit](https://polyspecs.dev/validation/#standalone-scene-analysis) covers six XR sample scenes and nine scenes from two Unity games. All 15 passed analysis. Fourteen had warnings, including [missing debug listeners](Rig.md#read-missing-listener-warnings).
+The [scene audit](../Validation/sample-audits.json) covers six XR sample scenes and nine scenes from two Unity games. All 15 passed analysis with warnings, including [missing debug listeners](Rig.md#read-missing-listener-warnings).
 
-The [Simulator results](https://polyspecs.dev/validation/#original-unity-projects) include a grab, video controls, typing, a board move and a harvest. Those tests excluded audio. See the [project setup](Projects.md) for the changes each one needed. For hardware coverage, read the [device results](../Validation/device.md).
+[Simulator tests](../Validation/README.md) include a grab, video controls, typing, a board move and a harvest. The two games include their soundtracks. Listening tests on glasses remain open. See the [project setup](Projects.md) for the changes each one needed. For hardware coverage, read the [device results](../Validation/device.md).
 
 ## Budget and verification
 

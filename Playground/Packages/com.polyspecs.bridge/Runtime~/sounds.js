@@ -11,6 +11,8 @@ function polySounds(M,S,mixers){
         return group;
     });
     const maxVoices=32;
+    const memory=config.sampleData?polyClipData(S,config):null;
+    const analysis=config.analysis?polyAudioAnalysis(S):null;
     let now=0,voiceCount=0,warned=false;
     const defaults={playOnAwake:true,volume:1,mute:false,pitch:1,loop:false,minDistance:1,maxDistance:500,
         spatialBlend:0,panStereo:0,priority:128,ignoreListenerPause:false,ignoreListenerVolume:false};
@@ -30,7 +32,7 @@ function polySounds(M,S,mixers){
         return n.speakers.map(c=>{
             const z=c.sound,raw={enabled:c.$enabled};
             for(const k of Object.keys(defaults))raw[k]=z[k];
-            if(z.clip)raw.clip=z.clip.$downloaded?z.clip:{$sound:z.clip.id};
+            if(z.clip)raw.clip=z.clip.$downloaded||z.clip.$runtime?z.clip:{$sound:z.clip.id};
             if(z.outputAudioMixerGroup)raw.outputAudioMixerGroup={$group:z.outputAudioMixerGroup.id};
             return raw;
         });
@@ -48,6 +50,7 @@ function polySounds(M,S,mixers){
         const i=z.voices.indexOf(v);
         if(i<0)return;
         z.voices.splice(i,1);voiceCount--;
+        if(v.release)v.release();
         if(S.adapter.audio&&v.started&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,false,v.gain);
         sync(c);
     }
@@ -102,6 +105,7 @@ function polySounds(M,S,mixers){
     function play(c,clip,shot=false,gain=1,delay=0){
         if(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)||!c.$enabled||!S.active(c.$node))return false;
         const z=c.sound;
+        if(clip.loadState===0)clip.loadState=2;
         if(!shot&&z.main)end(c,z.main);
         if(!admit(c))return false;
         const v={clip,shot,gain:Math.max(0,gain),at:now+Math.max(0,delay),wait:Math.max(0,delay),
@@ -165,10 +169,27 @@ function polySounds(M,S,mixers){
     }
     function call(type,name,x,args){
         const [a,b,d]=args,k=name.slice(4);
-        if(type==='AudioClip')return typeof x[k]==='boolean'?+x[k]:x[k];
+        if(type==='AudioClip'){
+            if(name==='Create'||name==='GetData'||name==='SetData')return memory.call(x,name,args);
+            if(name==='get_isReadyToPlay')return +(x.loadState===2);
+            if(name==='LoadAudioData'){x.loadState=2;return 1}
+            if(name==='UnloadAudioData'){
+                if(!x.$runtime&&!x.$downloaded){
+                    for(const source of active){
+                        for(const v of source.sound.voices.slice())if(v.clip===x)end(source,v);
+                    }
+                    x.samplesData=null;x.loadState=0;
+                    S.adapter.unloadClip?.(x.track);
+                }
+                return 1;
+            }
+            return typeof x[k]==='boolean'?+x[k]:x[k];
+        }
         if(type==='AudioSettings')return k==='dspTime'?now:config.sampleRate;
         if(type==='Audio.AudioMixerGroup')return x.audioMixer;
         if(type==='Audio.AudioMixer')return (x.groups||[]).filter(g=>g.path.includes(a));
+        if(name==='GetOutputData'||name==='GetSpectrumData')
+            return analysis.read(type==='AudioListener'?null:x,name==='GetSpectrumData',args);
         if(type==='AudioListener'){
             if(name.startsWith('get_'))return k==='pause'?+listener.pause:listener.volume;
             listener[k]=k==='pause'?!!a:clamp(a);return;
@@ -176,7 +197,7 @@ function polySounds(M,S,mixers){
         if(name==='PlayClipAtPoint')return point(a,b,d);
         const z=x.sound;
         switch(name){
-            case 'Play':play(x,z.clip,false,1,(a||0)/44100);return;
+            case 'Play':play(x,z.clip,false,1,(a==null?0:typeof a==='number'&&a>=0?a:S.i64.value(a,true))/44100);return;
             case 'PlayDelayed':play(x,z.clip,false,1,a);return;
             case 'PlayScheduled':play(x,z.clip,false,1,a-now);return;
             case 'SetScheduledStartTime':
@@ -201,6 +222,7 @@ function polySounds(M,S,mixers){
                 if(a===z.clip)return;
                 if(z.main)end(x,z.main);
                 z.clip=a;z.sample=0;return;
+            case 'set_pitch':z.pitch=clamp(a,-3,3);return;
             case 'set_panStereo':z.panStereo=clamp(a,-1,1);return;
             case 'set_priority':z.priority=clamp(Math.trunc(a),0,256);return;
             case 'set_minDistance':z.minDistance=clamp(a,0,z.maxDistance);return;
@@ -216,9 +238,11 @@ function polySounds(M,S,mixers){
             for(const voice of c.sound.voices.slice())if(voice.clip===clip)end(c,voice);
             if(c.sound.clip===clip)c.sound.clip=null;
         }
+        clip.$media=clip.samplesData=clip.reader=clip.setPosition=clip.copyFrames=clip.owner=null;
         clip.asset=null;clip.$dead=true;
     }
-    return {clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    function close(){for(const c of active)stop(c)}
+    return {close,memory,analysis,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Native components follow the lifetime of each voice. Keep this separate
@@ -228,9 +252,7 @@ function polyLensSounds(entry,node,state,tracks,visible){
     const channels=entry.channels||(entry.channels=new Map());
     for(const [voice,slot] of channels){
         if(visible&&!slot.source.$dead&&slot.source.sound.voices.includes(voice))continue;
-        slot.audio.stop(false);
-        slot.audio.destroy();
-        channels.delete(voice);
+        voice.release();
     }
     if(!visible)return;
     for(const source of node.speakers){
@@ -238,14 +260,26 @@ function polyLensSounds(entry,node,state,tracks,visible){
         if(!sound.voices.length)continue;
         const level=manager.level(sound);
         for(const voice of sound.voices){
-            const track=voice.clip.$downloaded?voice.clip.asset:tracks[voice.clip.track];
+            const memory=manager.memory?.track(voice.clip);
+            const track=memory||(voice.clip.$downloaded?voice.clip.asset:tracks[voice.clip.track]);
             if(!voice.started||!track)continue;
+            const stream=(memory||track.encoded)&&tracks.$stream?.driver;
+            if((memory||track.encoded)&&!stream)continue;
             const paused=voice.paused||manager.pause(sound);
             let slot=channels.get(voice);
             if(!slot){
                 if(paused)continue;
                 slot={source,audio:entry.obj.createComponent('Component.AudioComponent')};
                 channels.set(voice,slot);
+                voice.release=()=>{
+                    channels.delete(voice);
+                    voice.release=null;
+                    if(typeof isNull!=='function'||!isNull(slot.audio)){
+                        slot.audio.stop(false);
+                        slot.audio.destroy();
+                    }
+                    if(slot.stream)stream.release(slot.stream);
+                };
             }
             const a=slot.audio;
             const volume=Math.max(0,Math.min(1,voice.gain*level));
@@ -263,6 +297,14 @@ function polyLensSounds(entry,node,state,tracks,visible){
                 }
             }
             const loop=!voice.shot&&sound.loop;
+            if(stream){
+                if(!slot.stream)slot.stream=stream.acquire(track);
+                if(slot.stream){
+                    const frames=stream.pump(slot.stream,slot,voice,sound,loop,paused);
+                    if(frames)manager.analysis?.add(source,slot.stream,frames,volume);
+                }
+                continue;
+            }
             const restart=slot.loop!==loop;
             if(restart){
                 if(slot.loop!==undefined)a.stop(false);

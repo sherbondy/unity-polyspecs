@@ -51,6 +51,24 @@ Vec sphere(float id,float owner,float r,float trigger=0) {
     return {12,id,owner,trigger, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
         2,0,0,0,0,0,0,1,r,0,0,0};
 }
+void largeIsland(){
+    Driver d;
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    // A dynamic shape can land on a static collider beyond both old limits.
+    constexpr int last=4628;
+    for(int id=1;id<=last;id++){
+        Vec platform=actor(float(id),0,0);
+        platform[3]=float((id-last)*2);
+        CHECK(d.run(platform)==0);
+        CHECK(d.run(sphere(float(id),float(id),.5f))==0);
+    }
+    CHECK(d.run(actor(last+1,1,.8f))==0);
+    CHECK(d.run(sphere(last+1,last+1,.5f))==0);
+    CHECK(d.run({20,.02f,0,-9.81f,0,0})>0&&d.out[1]==1);
+    CHECK(d.run({13,last})==0);
+    CHECK(d.run({14,last})==0);
+    CHECK(d.run({20,.02f,0,-9.81f,0,0})>0);
+}
 void settings(){
     for(int mode=0;mode<4;++mode)for(int other:{0,2}){
         Driver a;
@@ -235,7 +253,7 @@ void sweeps(){
 }
 }
 int main() {
-    editedSurfaces();terrain();constrainedContact();settings();
+    largeIsland();editedSurfaces();terrain();constrainedContact();settings();
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

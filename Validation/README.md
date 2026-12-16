@@ -50,7 +50,7 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 
 ## Games
 
-[Arcade build reports](arcade.json) record twenty signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record 21 signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
 [Unity Play Mode](play-mode.json) ran 65 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
@@ -66,6 +66,8 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
 | [Runtime dependencies](simulator/factory.json) | A body required by a script falls through a gate with one enter and exit and no Update on the disabled receiver | Box2D included without a Rigidbody2D token in the compiled program |
 | [PICO generator](simulator/workshop.json) | 12 surviving renderers, 4,116 matching indices and 8,400 geometry values within 0.0001 | Unmodified MeshGenerator in a private test scene. Excludes the PICO inspector, save function and complete app |
+| [Echo Keys](simulator/kit-echo.json) | Play 12 notes in three rounds with a wrong answer, a replay, ray input and a poke reset. Check the meter against synthesized audio | [Clean launch](simulator/echo-keys.json) and [scripted play](simulator/echo.json) |
+| [Sample buffers](simulator/sample-data.json), [analysis](simulator/audio-meter.json) and [WAV requests](simulator/audio-download.json) | Compare runtime edits, pitch, stereo channels, pause, reverse, stream callbacks and six FFT windows | Use the [audio check instructions](#compare-audio-ordered-collections-and-large-trigger-scenes) |
 | [Stride Sync](stride.json) | Compare one Humanoid clip on two Avatars for two cycles, ten joints, root motion and four foot contacts per Avatar. Race at six update schedules. | [Standalone](simulator/stride-motion.json) and [installed SDK](simulator/kit-stride.json) with scripted pinch, poke, cancellation and reset |
 | [Breakwater](simulator/kit-breakwater.json) | Check hint, focus, cancellation, simultaneous ray and poke, terrain clearance, mid-trip reset and three crossings | Installed packages, Unity Play Mode and Lens Studio Simulator |
 | [Focus](xri-focus.json) | 25 transitions × 28 readings. Two groups, callback ordering, a mesh and collider swap, single-owner handoff and manager cancellation | Pinned original XRI example, Unity Play Mode, four exported schedules and [Simulator](simulator/focus.json) |
@@ -109,7 +111,7 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | 46 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
 | [SDK download](simulator/kit-install.json) | Rebuilt 14 sample scenes using the three local tarballs in a separate Unity project. Verified signatures and 60 Lens Studio frames for each | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
-| [Starter project](starter.json) | Clean extraction, 20 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Starter project](starter.json) | Clean extraction, 21 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. Echo Keys reports PS369 for pre-spatial audio analysis. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -181,7 +183,7 @@ Run `node tools/workflows.mjs addresses.xml room.xml files.xml --write` against 
 
 ## Reproduce web, audio and transform checks
 
-Use a clean, saved SampleLab scene with the matching SDK tarballs and a **SPECS** simulator. The HTTP test uses public GET requests to `polyspecs.dev`. The audio test uses only digital silence.
+Use a clean, saved SampleLab scene with the matching SDK tarballs and a **SPECS** simulator. The HTTP test uses public GET requests to `polyspecs.dev`. The two cue tests use digital silence.
 
 1. Follow the [upstream setup](../CONTRIBUTING.md) for the three sources in [cue.lock.json](cue.lock.json). Run `python3 -B tools/cue-lab.py`, then add `--check` to verify the four unmodified components. Run `python3 -B tools/guide-lab.py` for [the published examples](../Manual/Compute.md#move-a-group-of-transforms).
 2. Make folders `Assets/RequestLab`, `Assets/RequestTests` and `Assets/TransformLab` in the private project. Place [RequestTrial.cs](Runtime/RequestTrial.cs) and [its assembly definition](Runtime/PolySpecs.RequestLab.asmdef) in RequestLab. Use [WebChecks.cs](PlayMode/WebChecks.cs) and [the test assembly](PlayMode/PolySpecs.RequestTests.asmdef) in RequestTests and [TransformTrial.cs](Runtime/TransformTrial.cs) in TransformLab.
@@ -203,6 +205,38 @@ node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-request.txt)/Project"
 | guide-read | [guide-read](simulator/guide-read.json) | `two shifted transforms, one shot and public icon PASS` |
 
 The transform marker arrives early. Wait for `60 frames |` as the fourth argument. The other trials print their final marker after frame 60. The [audio guide](../Manual/Audio.md) separates source timing from audible playback.
+
+## Compare audio, ordered collections and large trigger scenes
+
+Use a private, clean SampleLab with the three SDK packages. Create `AgentScripts` and `Builds` beside `Assets`. The first two columns below name files in [Runtime](Runtime) and [Interop](Interop). Import the C# clients under `Assets`, copy each observer to `AgentScripts` and refresh. With a single saved scene open, run the corresponding [Editor](Editor) script in batch Edit Mode. The lexical and buffer scripts also save the Unity measurements in the output directory.
+
+| C# clients | Observer | Editor script | Build key |
+| --- | --- | --- | --- |
+| OrderedTrial, AlphabetTrial, StringKeyTrial, WordTrial | LexicalTrace.js | LexicalTrials.cs | lexical |
+| AudioDownloadTrial | ReadAudio.js | AudioDownloadTrials.cs | wave |
+| SampleBufferTrial, QueueTrial | SampleTrace.js | SampleDataTrials.cs | voices |
+| SpectrumTrial | SpectrumTrace.js | SpectrumTrials.cs | meter |
+| TriggerLane | LaneTrace.js | LaneTrials.cs | lanes-compact and lanes-physx |
+
+To capture the Unity baseline for both 3D backends, run [TriggerLaneChecks](PlayMode/TriggerLaneChecks.cs) in a Play Mode test assembly referencing `TriggerLane`. Use the default 20 ms fixed step. The checks compare the collider, event type and step for every callback.
+
+Open each export in the SPECS Simulator. Run the acceptance command from the previous section with the corresponding key and report label. Use the required marker for both strings and `90000` for the timeout. For Echo Keys, run [ConsumerTrials](Editor/ConsumerTrials.cs) after the [package setup](#reproduce-runtime-component-tests) and open `kit-echo/Project` inside the consumer export.
+
+| Build key | Report label | Required marker |
+| --- | --- | --- |
+| lexical | [lexical](simulator/lexical.json) | `7201 checks, 19456 values, sorted collections, culture, string search and hash sets PASS` |
+| wave | [audio-download](simulator/audio-download.json) | `stereo, wrap, pan and streaming PASS` |
+| voices | [sample-data](simulator/sample-data.json) | `stream, pan, pause, edit, reverse and release PASS` |
+| meter | [audio-meter](simulator/audio-meter.json) | `two frequencies, six FFT windows, stereo source and listener PASS` |
+| lanes-compact | [lanes-compact](simulator/lanes-compact.json) | `1536 trigger callbacks PASS` |
+| lanes-physx | [lanes-physx](simulator/lanes-physx.json) | `1536 trigger callbacks PASS` |
+| consumer | [kit-echo](simulator/kit-echo.json) | `12 answers, retry, replay, spectrum, ray and poke reset PASS` |
+
+### Check long music tracks and size limits
+
+In a separate private project, preserve the original `Assets/Audio` paths and importer metadata of the three Boat Attack clips listed in [MusicTrials.cs](Editor/MusicTrials.cs). Place [MusicTrace.js](Interop/MusicTrace.js) in `AgentScripts`. For each of `adaptive`, `balanced`, `compact` and `pcm`, write the mode to `Builds/audio-mode.txt` and run MusicTrials. The balanced trial deliberately sets a 3 MB budget to exercise the automatic retry. PCM uses Jetty alone.
+
+Use the path in `Builds/latest-play<mode>.txt` with the report label `music-<mode>` and marker `muted channels, durations and advancing queues PASS`. These checks exercise decoding and playback time with the output muted. They cannot establish audible quality on glasses. After all four Simulator receipts are ready, run `node tools/music-trials.mjs --record <private-project>`. Review the byte counts in [music.json](music.json) and keep source audio and builds private.
 
 ## Check the project download
 
@@ -385,7 +419,7 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 
 ## Original Unity scenes
 
-[Scene audits](sample-audits.json) show 12 of 15 scenes with no blocking diagnostics when opened separately. All 15 have warnings. The three Gem Hunter levels report PS229 when exported on their own. The player creates the manager during startup, so build all five scenes starting from Init. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
+[Scene audits](sample-audits.json) show all 15 scenes with warnings and no blocking diagnostics when opened separately. The player creates the manager during startup, so build all five scenes starting from Init. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup with clip export enabled. Check the [board](board.json) and [farm](farm.json) records for channel counts and encoding. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
 
 Happy Harvest reaches the crop and inventory checkpoints while its house day cycle throws null-reference exceptions. The benchmark leaves the case open. The unmodified [Simulator run](simulator/harvest-walk.json) and [offline replays](farm.json) include the counts. `node tools/farm.mjs <private project> --write` records the measurements and returns a failing exit status if any callback failed. In `tools/accept.mjs`, append `--record-errors` after the log window to retain a diagnostic report from an observer that supplies an exact count. The command still fails.
 
@@ -559,7 +593,7 @@ The checker matches the timing hook, signature report, package digest, translate
 2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6000.2 project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
 3. Run `Validation/Editor/ShapeTrials.cs` inside SampleLab. It creates a temporary scene, records Unity mesh arrays, removes temporary geometry and exports a new standalone project. Open the project under `Builds/latest-workshop.txt` in Lens Studio. From the repository root, run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-workshop.txt)/Project" workshop "PICO Workshop 12 scripts removed"`. Only the aggregate Simulator report belongs in this repository.
 4. In Playground run `Validation/Editor/PrimitiveTrials.cs` and open the generated project recorded in `Builds/latest-primitive.txt`. Check the six shapes with `node tools/accept.mjs "$(cat Playground/Builds/latest-primitive.txt)/Project" primitive "66 Unity values PASS"`.
-5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify all seven published scripts, the test drivers and the traces. Prepare `Inputs/StrideProof.js` as described in [Humanoid motion](#reproduce-humanoid-motion). With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the game projects under the same directory with their respective labels and checkpoints.
+5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify the published scripts, the test drivers and the traces. Prepare `Inputs/StrideProof.js` as described in [Humanoid motion](#reproduce-humanoid-motion). With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the game projects under the same directory with their respective labels and checkpoints.
 
 Use a clean, saved scene in the disposable SampleLab project. ConsumerTrials returns to that scene and removes the copies it creates, keeping the course used by RallyCaptureChecks. On the next pass it can retire the previous course if its folder and files still match the recorded hash and the starting scene and build settings do not reference it. HarborTrials also removes its own copy of Field Notes. Before starting another release pass, close superseded previews and follow the [storage instructions](../CONTRIBUTING.md#bound-temporary-storage).
 

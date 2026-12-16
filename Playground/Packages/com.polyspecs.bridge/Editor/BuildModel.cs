@@ -21,6 +21,19 @@ namespace PolySpecs.Editor
         Embedded
     }
 
+    /// <summary>Sample rate, channel count and offline soundtrack encoding.</summary>
+    public enum AudioEncoding
+    {
+        /// <summary>Retain stereo up to 48 kHz. Try 24 kHz stereo and then mono if the signed build exceeds its budget.</summary>
+        Adaptive,
+        /// <summary>Downmix to mono at up to 24 kHz and compress longer tracks.</summary>
+        Compact,
+        /// <summary>Keep 16-bit PCM up to 48 kHz without Vorbis encoding.</summary>
+        Pcm,
+        /// <summary>Retain stereo and limit the sample rate to 24 kHz.</summary>
+        Balanced
+    }
+
     /// <summary>Standalone three-dimensional physics solver policy.</summary>
     public enum PhysicsBackend3D
     {
@@ -71,6 +84,8 @@ namespace PolySpecs.Editor
         public PhysicsBackend3D physics3D;
         /// <summary>Allow standalone export of AudioClip samples. Disable for a silent build with no clip payloads.</summary>
         public bool includeAudio = true;
+        /// <summary>Choose adaptive, balanced stereo, compact mono or uncompressed audio for included tracks.</summary>
+        public AudioEncoding audioEncoding = AudioEncoding.Adaptive;
         /// <summary>Space-separated origins for UnityWebRequest. HTTPS is the default. Empty disables network access in the bridge.</summary>
         public string webOrigins = "";
         /// <summary>Subset of webOrigins running the optional same-origin HTTP endpoint. Enables explicit redirect and verb handling.</summary>
@@ -126,6 +141,7 @@ namespace PolySpecs.Editor
         internal string[] PanelKeys=>(screenKeys??"").ToLowerInvariant()
             .Split(new[]{' ',',','\t'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
         [NonSerialized] internal PlayerAssetState preparedAssets;
+        [NonSerialized] internal AudioVariants audioVariants;
         internal BuildOptions Copy()=>(BuildOptions)MemberwiseClone();
         internal long Budget => Math.Min(MaximumBytes, Math.Max(1,budgetBytes));
     }
@@ -154,6 +170,8 @@ namespace PolySpecs.Editor
         public bool physX;
         public bool debug, signatureVerified;
         public int textureLimit, attempts;
+        /// <summary>Measured signed bytes, encoding and texture limit for every budget attempt.</summary>
+        public readonly List<JObject> sizeChecks = new List<JObject>();
         public long payloadBytes, nativeBytes;
         public int objects, meshes, triangles, textures, scripts, methods;
         public long sourceBytes, packageBytes, budgetBytes;
@@ -164,8 +182,9 @@ namespace PolySpecs.Editor
         public readonly SortedDictionary<string,int> managedMethods = new SortedDictionary<string,int>(StringComparer.Ordinal);
         /// <summary>Hashes, versions and method indices of reachable precompiled player libraries. No host paths.</summary>
         public readonly SortedDictionary<string,JObject> managedLibraries = new SortedDictionary<string,JObject>(StringComparer.Ordinal);
-        /// <summary>Emitted method indices for each public CLR declaration, before runtime call counting.</summary>
+        /// <summary>Interface slots behind type guards with no concrete receiver in this player.</summary>
         public readonly SortedDictionary<string,string> uninhabitedSlots = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        /// <summary>Emitted method indices for each public CLR declaration, before runtime call counting.</summary>
         public readonly SortedDictionary<string,List<int>> emittedDeclarations = new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
         /// <summary>Distinct call signatures encountered in reachable IL, including overloads. Translation does not imply execution.</summary>
         public readonly SortedDictionary<string,string> callSites = new SortedDictionary<string,string>(StringComparer.Ordinal);
@@ -236,6 +255,21 @@ namespace PolySpecs.Editor
                  "SparseArrayBuilder`1" or "EnumerableHelpers" or "CopyPosition" or "Marker")||
             type.Assembly==typeof(Stream).Assembly&&type.Namespace=="System.IO"&&
             type.IsGenericType&&type.GetGenericTypeDefinition().FullName=="System.IO.Iterator`1";
+        // The target library implements ordered collections in IL. Keep
+        // its tree operations, list indexes, range views and versioned
+        // enumerators together. Nested views share their owner's type
+        // arguments but require distinct fields and dispatch tables.
+        public static bool FrameworkOrdered(Type type)
+        {
+            if(type.Assembly!=typeof(SortedSet<>).Assembly&&type.Assembly!=typeof(object).Assembly)return false;
+            while(type.DeclaringType!=null)type=type.DeclaringType;
+            if(type.IsGenericType)type=type.GetGenericTypeDefinition();
+            return type==typeof(SortedSet<>)||type==typeof(SortedDictionary<,>)||type==typeof(SortedList<,>)||
+                type==typeof(System.Collections.SortedList)||type==typeof(System.Collections.DictionaryEntry)||
+                type==typeof(System.Collections.Comparer)||
+                type.Namespace=="System.Collections.Generic"&&type.Name is "TreeSet`1" or "BitHelper" or
+                    "TreeRotation" or "EnumerableHelpers" or "SortedSetEqualityComparer`1" or "TreeWalkPredicate`1";
+        }
         // Distinct closed tuples have different component layouts, equality
         // comparers and interface maps, including the nested Rest value.
         public static bool FrameworkTuple(Type t)=>t.Assembly==typeof(ValueTuple).Assembly&&
@@ -248,7 +282,7 @@ namespace PolySpecs.Editor
             if(t.IsByRef)return TypeKey(t.GetElementType());
             if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
             if(t.IsGenericType&&!t.ContainsGenericParameters&&compiled!=null&&
-                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkTuple(t)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
+                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkOrdered(t)||FrameworkTuple(t)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
                  t.GetGenericTypeDefinition()==typeof(LinkedListNode<>)||t.GetGenericTypeDefinition()==typeof(LinkedList<>.Enumerator)))
                 return TypeArgument(t);
             if(t.IsGenericType)t=t.GetGenericTypeDefinition();

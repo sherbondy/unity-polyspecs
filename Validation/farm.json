@@ -3,10 +3,19 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 318,
-  "packageBytes": 21255680,
-  "sha256": "468303f12530a1d473d1dcd9afb17501b735e3ca466728ca6abd9d958efdf826",
+  "packageBytes": 22531502,
+  "sha256": "da8ff2c4e75ada747b4c523b6cf81c3b3af51fb70efd8bb7c4303f0294ccf770",
   "textureLimit": 1024,
-  "audio": false,
+  "audio": true,
+  "soundtrack": {
+    "clips": 37,
+    "stereo": 4,
+    "pcm": 0,
+    "vorbis": 37,
+    "bytes": 1270706,
+    "encoding": "Balanced",
+    "rate": 24000
+  },
   "signatureVerified": true,
   "terrain": {
     "collidingCells": 540,
@@ -73,7 +82,11 @@
           "count": 135,
           "lastFrame": 251
         }
-      ]
+      ],
+      "playback": {
+        "plays": 63,
+        "distinct": 25
+      }
     },
     {
       "hz": 30,
@@ -115,7 +128,11 @@
           "count": 69,
           "lastFrame": 129
         }
-      ]
+      ],
+      "playback": {
+        "plays": 60,
+        "distinct": 27
+      }
     },
     {
       "hz": 10,
@@ -157,7 +174,11 @@
           "count": 24,
           "lastFrame": 46
         }
-      ]
+      ],
+      "playback": {
+        "plays": 61,
+        "distinct": 29
+      }
     },
     {
       "hz": "variable",
@@ -199,7 +220,11 @@
           "count": 54,
           "lastFrame": 102
         }
-      ]
+      ],
+      "playback": {
+        "plays": 60,
+        "distinct": 27
+      }
     }
   ]
 }

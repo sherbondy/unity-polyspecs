@@ -1,6 +1,6 @@
 # Install PolySpecs
 
-Add PolySpecs to an existing Unity project. For a new project, use the [Arcade starter](Arcade.md) with all 20 scenes and the packages already installed.
+Add PolySpecs to an existing Unity project. For a new project, use the [Arcade starter](Arcade.md) with all 21 scenes and the packages already installed.
 
 ## Prepare the project
 

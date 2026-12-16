@@ -51,6 +51,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.EchoChecks.CancelAndReplay",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.EchoChecks.EchoWithBothHands",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.FerryDeskChecks.BookThreeFerriesAndReset",
       "result": "Passed"
     },

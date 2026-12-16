@@ -4,14 +4,14 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmp03",
-  "packageSha256": "a2e456e347874f9257d7aa21c19dae5ec7561cf86cf2164e0de36cc0a8c9e17f",
-  "scriptSha256": "4706e30182a8bef4e4dbee3696460a8e50f5d1cd2771f733280ff91e1deb6871",
-  "packageBytes": 6115091,
+  "packageSha256": "6edf95de647360abe3e9e097ebc83906a54b0fadc94dec8957e6ae2fd9609cba",
+  "scriptSha256": "68d8c4dcea60ddbfcc80d324054bacc9c9e6bea3f022a259dc31a13f521ebd22",
+  "packageBytes": 6125517,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 296,
   "textures": 14,
-  "nativeBytes": 465000,
+  "nativeBytes": 466744,
   "objects": 5,
   "scripts": 4,
   "methods": 639,
@@ -41,7 +41,7 @@
     "Project 5 active, 4 scripts, 4 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "db2d1e78938681739a4abec1a1637db2977af542f51461d6758ad01acf04ef76",
+    "id": "05d6c25103f1bbe9adcf3502481a2fc2eb33a0cd9d77e6ab57e4b084d833f2e7",
     "slots": 827,
     "methods": 639,
     "bits": "k//rf/////8f/gcAAF7x8v9P7/8/7H+2APk/RqE/9v8Pf+Du///9/x8E/P7H//////////9f5P/5HxzS6FFRHwOAAABAMMv/f//T3A+Pw8kBEKHAYQAA+BcwwAAHFEAACAAAAKABAAjg/Prj/3P//z84AGD/x++///fZA+AfpWl/AOAFhhcCsNj/f/+CgoKj5EAA8oAAAACBASDxny+w962YhwMLAAAAAPinILiAAQAAAAAAAOgAAA==",
@@ -273,6 +273,6 @@
       "sha256": "82e56621b8130c8b07a30dedb4ae0fa6cc87c6bfa96f7de7fc463dccec0f1bb5"
     },
     "geometry": true,
-    "traceSha256": "1b0d0a4f6101650147eec91a66b84616843182967beb27ea8dff965eb1d43758"
+    "traceSha256": "fa5b53c845596f68acfd4a07015b3f660380f0cf7999b91a626e884db81054be"
   }
 }

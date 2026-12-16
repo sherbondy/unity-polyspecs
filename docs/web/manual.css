@@ -52,6 +52,9 @@ figcaption{font-size:.9rem;line-height:1.58;color:var(--dim);margin:.65rem 0 0;t
 .snippet,.table-wrap,.legal{border:1px solid var(--bound);border-radius:var(--round);margin:1.4rem 0 1.9rem;overflow:auto;background:var(--box)}
 .snippet-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bound);padding:.43rem .71rem .43rem 1.18rem;color:var(--dim);font-size:.87rem;font-weight:490}
 .snippet-bar>span{font-family:var(--mono);letter-spacing:-.018em}
+.game-source summary{color:var(--link);cursor:pointer;font-size:.96rem;font-weight:530;padding:.5rem 0}
+.game-source #game-script{scroll-margin-top:6rem}
+.game-source .snippet pre{max-height:min(36rem,65vh)}
 .snippet pre{overflow:auto;padding:1.13rem 1.26rem 1.32rem;font:420 .92rem/1.72 var(--mono);letter-spacing:-.028em;color:var(--body);tab-size:4;scrollbar-width:thin}
 .legal{padding:1.3rem;font:400 .875rem/1.75 var(--mono);white-space:pre-wrap}
 .hljs-type,.hljs-keyword,.hljs-built_in{color:#c29aff}

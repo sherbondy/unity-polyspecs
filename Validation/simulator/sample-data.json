@@ -1,0 +1,37 @@
+{
+  "label": "sample-data",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.voices",
+  "packageSha256": "efb008f64789691d2a52eeb562c802392a1ac0c071d427bd6a9b438317f0a13c",
+  "scriptSha256": "d7455afafdfa69f70af5c3de21ac2ffde0ee6a6955f7072c64e40a9ec5b12c2a",
+  "packageBytes": 707289,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 219616,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 15,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 15 methods | NDK",
+    "60 frames | 3 objects",
+    "Sample data | 171 checks, 269 float values, 7 simultaneous voices, stream, pan, pause, edit, reverse and release PASS"
+  ],
+  "usage": {
+    "id": "7922c2880b0ea5fdb1c2e81cdbad1a1b1f6e830da4f59a6ded910e83979e6c8d",
+    "slots": 56,
+    "methods": 15,
+    "bits": "/////3//T/9/",
+    "siteDeclarations": 56,
+    "reached": 52,
+    "emittedMethods": 15,
+    "entered": 15,
+    "enteredPublicDeclarations": 2
+  }
+}

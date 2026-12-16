@@ -1,0 +1,37 @@
+{
+  "label": "lanes-compact",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lanes.compact",
+  "packageSha256": "9c54ae1a6fd6cc7a2c58c0aea8318554f9b6ae62131a425c1f66cf58530ca7f5",
+  "scriptSha256": "623aa6750fe8dd91fad55f5cee2bbdae5e8fcbba655b7d960e579475e13c22ff",
+  "packageBytes": 495759,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 4738,
+  "scripts": 128,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4738 objects | 0 meshes | 4 methods | NDK",
+    "60 frames | 4738 objects",
+    "Lanes | 4608 gates, 128 bodies, 1536 trigger callbacks PASS"
+  ],
+  "usage": {
+    "id": "b22b98bdcd736a3ce418f3786d9526b8b293bbd491421dd1dcc5f89654816d29",
+    "slots": 20,
+    "methods": 4,
+    "bits": "/7//",
+    "siteDeclarations": 20,
+    "reached": 19,
+    "emittedMethods": 4,
+    "entered": 4,
+    "enteredPublicDeclarations": 0
+  }
+}

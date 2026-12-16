@@ -549,33 +549,5 @@ namespace PolySpecs.Editor
             if(sprite)part["texture"]=TextureId(sprite.texture);
             return new JArray(part);
         }
-
-        public string Sound(AudioClip clip)
-        {
-            if(!clip||!includeAudio)return null;
-            if(audioCache.TryGetValue(clip,out var key))return key;
-            if(clip.samples<=0 || clip.channels<=0 || (long)clip.samples*clip.channels>32000000)
-                throw new InvalidDataException("Audio clip is empty or too large. Trim "+clip.name+" before export.");
-            var input=new float[clip.samples*clip.channels];
-            if(!clip.GetData(input,0))throw new InvalidDataException("Enable Decompress On Load for "+clip.name);
-            int hz=Math.Min(clip.frequency,24000);
-            int frames=(int)((long)clip.samples*hz/clip.frequency);
-            using var stream=new MemoryStream();
-            using var writer=new BinaryWriter(stream);
-            writer.Write(0x46464952);writer.Write(36+2*frames);writer.Write(0x45564157);writer.Write(0x20746d66);
-            writer.Write(16);writer.Write((short)1);writer.Write((short)1);writer.Write(hz);writer.Write(2*hz);
-            writer.Write((short)2);writer.Write((short)16);writer.Write(0x61746164);writer.Write(2*frames);
-            for(int i=0;i<frames;i++) {
-                int first=(int)((long)i*clip.frequency/hz)*clip.channels;
-                int next=(int)((long)(i+1)*clip.frequency/hz)*clip.channels;
-                float sum=0;for(int j=first;j<next;j++)sum+=input[j];
-                writer.Write((short)Mathf.RoundToInt(Mathf.Clamp(sum/(next-first),-1,1)*32767));
-            }
-            var bytes=stream.ToArray();
-            key=Hash(bytes).Substring(0,20);
-            sounds[key]=bytes;audioCache[clip]=key;
-            report.assets["audio/"+clip.name+"/"+key]=bytes.Length;
-            return key;
-        }
     }
 }

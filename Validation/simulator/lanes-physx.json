@@ -1,0 +1,37 @@
+{
+  "label": "lanes-physx",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lanes.physx",
+  "packageSha256": "907598bb3c961264c83339cc50f7216b7dfe8ff36c46e360078c7819cf5cea77",
+  "scriptSha256": "f7244395b3765b0fefd4401b8a2033732fe0277ed78095ec72157d788d6ff365",
+  "packageBytes": 1483357,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2202584,
+  "objects": 4738,
+  "scripts": 128,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4738 objects | 0 meshes | 4 methods | NDK | PhysX 4.1.2",
+    "60 frames | 4738 objects",
+    "Lanes | 4608 gates, 128 bodies, 1536 trigger callbacks PASS"
+  ],
+  "usage": {
+    "id": "4d1cd9161b488700e92c170393f65438c24db4589002b06629b6d9b883e51070",
+    "slots": 20,
+    "methods": 4,
+    "bits": "/7//",
+    "siteDeclarations": 20,
+    "reached": 19,
+    "emittedMethods": 4,
+    "entered": 4,
+    "enteredPublicDeclarations": 0
+  }
+}

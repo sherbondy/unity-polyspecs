@@ -4,20 +4,21 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.httpdirect",
-  "packageSha256": "20471f092af7dac3528203494f1c9a8c4c7a35f7270f0db47abd6abaa8af38c7",
-  "scriptSha256": "de97bf5ac0e745e3fa9b6a45a9f227de942efdfc8e86212e447bfb183f12d61e",
-  "packageBytes": 897567,
+  "packageSha256": "bfebf65724f9499d5d90ec88efa54f9a5c1c7c5581a5ea8b0971f3977f84a504",
+  "scriptSha256": "264b332e84c1e25c811b958c06e2688937c041e8854818f09637921c639ddc21",
+  "packageBytes": 1461408,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 23320,
+  "nativeBytes": 258024,
   "objects": 2,
   "scripts": 1,
-  "methods": 186,
+  "methods": 298,
   "diagnostics": [
     "PS319",
     "PS153",
+    "PS333",
     "PS337",
     "PS320",
     "PS322"
@@ -25,19 +26,19 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 186 methods | NDK",
+    "ready | 2 objects | 0 meshes | 298 methods | NDK",
     "60 frames | 2 objects",
     "HTTP direct | 21 transfers, 21 callbacks, 202 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
   ],
   "usage": {
-    "id": "024504bb65f4d3602bc16ec3920f28fd6d9510debe2fee571642277b936211c5",
-    "slots": 254,
-    "methods": 186,
-    "bits": "//////////////////9//+v///3///1////ED///AND7////////////+/v/v//4/+cfAJhcAw==",
-    "siteDeclarations": 254,
-    "reached": 226,
-    "emittedMethods": 186,
-    "entered": 151,
-    "enteredPublicDeclarations": 75
+    "id": "dd75318ed49a85de47a01772341e984da0e749fca673640a2f0b149b35622b0b",
+    "slots": 300,
+    "methods": 298,
+    "bits": "//////////////////9//+v///3///v//v+Jf8P/fweAgj/+c/T+/////////////f3/v//x/59/FwCYvIaJ0JEP/+Z/5f8BM187",
+    "siteDeclarations": 300,
+    "reached": 256,
+    "emittedMethods": 298,
+    "entered": 223,
+    "enteredPublicDeclarations": 83
   }
 }

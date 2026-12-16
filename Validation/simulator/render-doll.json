@@ -4,14 +4,14 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdoll",
-  "packageSha256": "2167e5c72a7345eb1de000046553c77fbc1b7747f7a224fbbcfd77119efef5ab",
-  "scriptSha256": "b074c63e1031764596505aab720352cba63163a572a4b8f6501736981a9b197e",
-  "packageBytes": 3034605,
+  "packageSha256": "2a88c3a2674a40d920c5314d544a6288f629ee26ca84cef7f1eebc96a27ec689",
+  "scriptSha256": "2d23ce01c43bb16add5c0ca02bd991336a143c6ce1a3bd84727a1e9019002a1a",
+  "packageBytes": 3040413,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 9657,
   "textures": 2,
-  "nativeBytes": 2200752,
+  "nativeBytes": 2202584,
   "objects": 371,
   "scripts": 12,
   "methods": 179,
@@ -27,7 +27,7 @@
     "Project 371 active, 12 scripts, 10 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "f1f2ecd6c618c0c4e71eac9b6315317da8c7aad2d415a433abb749cd762b1ba7",
+    "id": "63e4d804625c6fd21161641d3032425f31495222d40889d54aba460a366e29f9",
     "slots": 306,
     "methods": 179,
     "bits": "/9///////////3/b/z/h/7f951/3/////x/8///v6f8/+vu93++////d//vxb///////f+D///v/sfP/HQ==",
@@ -149,6 +149,6 @@
       "sha256": "f8c8b4373a3e6d57aaa94797dafa1185371943722406848f26fb1601f1dfebcf"
     },
     "geometry": false,
-    "traceSha256": "2a7ef9b1c7551039b378b35db900a53795d105b905e19403030c590b84763cd7"
+    "traceSha256": "d129548a476b6c4239aa287f813cbfcb54dcdf8d46fec8f65b73bf5e31f5244e"
   }
 }

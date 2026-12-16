@@ -1,0 +1,95 @@
+[
+  {
+    "key": "adaptive",
+    "packageSha256": "47da6fa6d7aef7dbcc75eba306b6e38e9d9a434c7cccc308f22263f0e46b48c8",
+    "budget": 25000000,
+    "attempts": [
+      {
+        "audio": "Adaptive",
+        "bytes": 5174655,
+        "withinBudget": true
+      }
+    ],
+    "metadata": {
+      "clips": 3,
+      "stereo": 1,
+      "pcm": 0,
+      "vorbis": 3,
+      "bytes": 4614179,
+      "encoding": "Adaptive",
+      "rate": 48000
+    },
+    "content": "eecc9049eff6c4c7da01ee57d83b76645c239cec8816bc4987e26c6821b5fda5"
+  },
+  {
+    "key": "balanced",
+    "packageSha256": "b7105ef57d02d7bc641bb5bdc4b68b673e6d9400c483d5469210e6c8886dca18",
+    "budget": 3000000,
+    "attempts": [
+      {
+        "audio": "Adaptive",
+        "bytes": 5174357,
+        "withinBudget": false
+      },
+      {
+        "audio": "Balanced",
+        "bytes": 2837799,
+        "withinBudget": true
+      }
+    ],
+    "metadata": {
+      "clips": 3,
+      "stereo": 1,
+      "pcm": 0,
+      "vorbis": 3,
+      "bytes": 2275104,
+      "encoding": "Balanced",
+      "rate": 24000
+    },
+    "content": "64df070a8c99d46f8a8e91e8bf1917639c48b247ad82780142483c425f3666bb"
+  },
+  {
+    "key": "compact",
+    "packageSha256": "fd87908d386331148459a9e3272d36fa8273f1b81d4f9debc19eb15a4c988889",
+    "budget": 25000000,
+    "attempts": [
+      {
+        "audio": "Compact",
+        "bytes": 2493677,
+        "withinBudget": true
+      }
+    ],
+    "metadata": {
+      "clips": 3,
+      "stereo": 0,
+      "pcm": 0,
+      "vorbis": 3,
+      "bytes": 1929585,
+      "encoding": "Compact",
+      "rate": 24000
+    },
+    "content": "e4a1bbfcb097ead709cd4664e459aa91710873654e0e79cf4187a0d506f97d72"
+  },
+  {
+    "key": "pcm",
+    "packageSha256": "3d66135270bf325c76ffa290901791f4b635c73f3d58a2031c9121ef7b578ba3",
+    "budget": 25000000,
+    "attempts": [
+      {
+        "audio": "Pcm",
+        "bytes": 4131394,
+        "withinBudget": true
+      }
+    ],
+    "metadata": {
+      "clips": 1,
+      "stereo": 0,
+      "pcm": 1,
+      "vorbis": 0,
+      "bytes": 5359956,
+      "encoding": "Pcm",
+      "rate": 48000
+    },
+    "content": "e6cad498b95e399441a6ec4015b8f011dfe6ca09d089c720589dddf51cc94532"
+  }
+]

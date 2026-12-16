@@ -92,7 +92,12 @@ export function verifyAssigned(record=proof('farm-assigned'),original=proof('far
     assert.equal(new Set([original.sha256,record.sha256,c.replaySha256]).size,3);
     assert.equal(record.sample,'Happy Harvest');
     assert.equal(record.signatureVerified,true);
-    assert.equal(record.audio,false);
+    assert.equal(record.audio,true);
+    assert.equal(original.audio,true);
+    assert.deepEqual(record.soundtrack,original.soundtrack);
+    assert.equal(record.soundtrack.clips,37);
+    assert.equal(record.soundtrack.stereo,4);
+    assert(record.rows.every(row=>row.playback.plays>=row.playback.distinct&&row.playback.distinct>0));
     for(const k of ['sample','unity','methods','textureLimit'])assert.equal(record[k],original[k],k);
     assert.equal(record.packageBytes,launch.packageBytes);
     for(const [label,r,spk,script] of [

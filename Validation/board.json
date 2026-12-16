@@ -10,9 +10,18 @@
   ],
   "unity": "6000.2.6f2",
   "methods": 269,
-  "packageBytes": 18084279,
-  "sha256": "9e1ee3a58a8bb464a5a9d745c4154a8fad26bde2188ce669b460ff516751b0f7",
-  "audio": false,
+  "packageBytes": 18977855,
+  "sha256": "4ee57c069bab6f432cc05c92a6c4435833abe26c0568dbdba6063b70169477c1",
+  "audio": true,
+  "soundtrack": {
+    "clips": 11,
+    "stereo": 9,
+    "pcm": 4,
+    "vorbis": 7,
+    "bytes": 845446,
+    "encoding": "Adaptive",
+    "rate": 48000
+  },
   "signatureVerified": true,
   "startup": [
     {
@@ -88,6 +97,10 @@
     {
       "hz": 60,
       "level": 1,
+      "playback": {
+        "plays": 65,
+        "distinct": 6
+      },
       "cells": 85,
       "goalCount": 4,
       "gestures": 21,
@@ -105,6 +118,10 @@
     {
       "hz": 60,
       "level": 2,
+      "playback": {
+        "plays": 74,
+        "distinct": 8
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 21,
@@ -122,6 +139,10 @@
     {
       "hz": 60,
       "level": 3,
+      "playback": {
+        "plays": 43,
+        "distinct": 5
+      },
       "cells": 96,
       "goalCount": 4,
       "gestures": 16,
@@ -139,6 +160,10 @@
     {
       "hz": 30,
       "level": 1,
+      "playback": {
+        "plays": 62,
+        "distinct": 6
+      },
       "cells": 85,
       "goalCount": 4,
       "gestures": 21,
@@ -156,6 +181,10 @@
     {
       "hz": 30,
       "level": 2,
+      "playback": {
+        "plays": 76,
+        "distinct": 8
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 21,
@@ -173,6 +202,10 @@
     {
       "hz": 30,
       "level": 3,
+      "playback": {
+        "plays": 48,
+        "distinct": 5
+      },
       "cells": 96,
       "goalCount": 4,
       "gestures": 18,
@@ -190,6 +223,10 @@
     {
       "hz": 15,
       "level": 1,
+      "playback": {
+        "plays": 51,
+        "distinct": 6
+      },
       "cells": 85,
       "goalCount": 4,
       "gestures": 20,
@@ -207,6 +244,10 @@
     {
       "hz": 15,
       "level": 2,
+      "playback": {
+        "plays": 74,
+        "distinct": 7
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 23,
@@ -224,6 +265,10 @@
     {
       "hz": 15,
       "level": 3,
+      "playback": {
+        "plays": 45,
+        "distinct": 5
+      },
       "cells": 96,
       "goalCount": 4,
       "gestures": 18,
@@ -241,6 +286,10 @@
     {
       "hz": 90,
       "level": 1,
+      "playback": {
+        "plays": 67,
+        "distinct": 7
+      },
       "cells": 85,
       "goalCount": 4,
       "gestures": 22,
@@ -258,6 +307,10 @@
     {
       "hz": 90,
       "level": 2,
+      "playback": {
+        "plays": 79,
+        "distinct": 8
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 22,
@@ -275,6 +328,10 @@
     {
       "hz": 90,
       "level": 3,
+      "playback": {
+        "plays": 43,
+        "distinct": 5
+      },
       "cells": 96,
       "goalCount": 4,
       "gestures": 16,
@@ -292,6 +349,10 @@
     {
       "hz": 120,
       "level": 1,
+      "playback": {
+        "plays": 67,
+        "distinct": 7
+      },
       "cells": 85,
       "goalCount": 4,
       "gestures": 22,
@@ -309,6 +370,10 @@
     {
       "hz": 120,
       "level": 2,
+      "playback": {
+        "plays": 79,
+        "distinct": 8
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 22,
@@ -326,6 +391,10 @@
     {
       "hz": 120,
       "level": 3,
+      "playback": {
+        "plays": 43,
+        "distinct": 5
+      },
       "cells": 96,
       "goalCount": 4,
       "gestures": 16,
@@ -345,6 +414,10 @@
     {
       "hz": 60,
       "level": 2,
+      "playback": {
+        "plays": 67,
+        "distinct": 7
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 20,
@@ -362,6 +435,10 @@
     {
       "hz": 30,
       "level": 2,
+      "playback": {
+        "plays": 65,
+        "distinct": 7
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 20,
@@ -379,6 +456,10 @@
     {
       "hz": 15,
       "level": 2,
+      "playback": {
+        "plays": 48,
+        "distinct": 6
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 11,
@@ -396,6 +477,10 @@
     {
       "hz": 90,
       "level": 2,
+      "playback": {
+        "plays": 69,
+        "distinct": 7
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 20,
@@ -413,6 +498,10 @@
     {
       "hz": 120,
       "level": 2,
+      "playback": {
+        "plays": 70,
+        "distinct": 6
+      },
       "cells": 60,
       "goalCount": 1,
       "gestures": 20,

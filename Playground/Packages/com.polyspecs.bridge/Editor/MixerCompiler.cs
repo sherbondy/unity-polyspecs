@@ -23,9 +23,10 @@ namespace PolySpecs.Editor
 
         void CheckSoundEffects(string path)
         {
+            if(options.native){EnableVoices()["effects"]=true;return;}
             if(effectsWarning)return;
             effectsWarning=true;
-            report.Warn("PS196",path,"Lens playback uses the exported clip rate and mono output. Pitch and stereo pan affect script state only. Use device spatial positioning for world cues.");
+            report.Warn("PS196",path,"Enable the native backend to hear pitch and stereo pan changes on exported clips. Without it these affect script state only.");
         }
 
         // Clip identity and its source clock survive downmixing, byte
@@ -38,13 +39,55 @@ namespace PolySpecs.Editor
                 id=clips.Count;
                 audioClipIds.Add(clip,id);
                 clips.Add(new JObject{
-                    {"name",clip.name},{"track",assets.Sound(clip)},{"length",clip.length},
+                    {"name",clip.name},{"track",JValue.CreateNull()},{"length",clip.length},
                     {"frequency",clip.frequency},{"channels",clip.channels},{"samples",clip.samples},
                     {"loadType",(int)clip.loadType},{"loadInBackground",clip.loadInBackground},
                     {"preloadAudioData",clip.preloadAudioData},{"ambisonic",clip.ambisonic}
                 });
             }
             return new JObject{{"$sound",id}};
+        }
+
+        // Clip references can appear before the first compiled script reads
+        // their samples. Select an encoding only after all scripts have linked.
+        void FinalizeClips()
+        {
+            if(data["voices"]==null)return;
+            var config=EnableVoices();
+            bool read=Standalone&&scripts.ReadsAudioData;
+            bool downloaded=Standalone&&scripts.SendsRequests&&scripts.UsesWebAudio;
+            if(read)config["sampleAccess"]=true;
+            if(Standalone&&scripts.AnalyzesAudio){
+                config["analysis"]=true;
+                config["sampleRate"]=48000;
+                if(options.includeAudio&&!options.native)
+                    report.Error("PS368","AudioSource","Enable the native backend to sample stereo output.");
+                else
+                    report.Warn("PS369","AudioSource","Output and spectrum taps measure 48 kHz queues before Lens spatial processing. Compare effects and latency on SPECS.");
+            }
+            if(Standalone&&(read||scripts.CreatesAudioClips||downloaded&&options.native)){
+                config["sampleData"]=true;
+                if(options.includeAudio){
+                    if(!options.native)
+                        report.Error("PS365","AudioClip","Enable the native backend to play writable and generated clips.");
+                    else config["output"]=true;
+                }else if(read&&audioClipIds.Count>0)
+                    report.Warn("PS366","AudioClip","Audio data is excluded. GetData cannot read samples from imported clips.");
+            }
+            var clips=(JArray)config["clips"];
+            foreach(var pair in audioClipIds){
+                var clip=pair.Key;
+                var token=clips[pair.Value];
+                bool raw=read&&clip.loadType==UnityEngine.AudioClipLoadType.DecompressOnLoad;
+                if(raw&&options.includeAudio)token["raw"]=true;
+                try{
+                    string key=raw?assets.FloatTrack(clip):assets.Sound(clip);
+                    if(key!=null)token["track"]=key;
+                }
+                catch(Exception e) when(e is System.IO.InvalidDataException||e is System.IO.IOException||e is NotSupportedException){
+                    report.Error("PS367",clip.name,e.Message);
+                }
+            }
         }
 
         void CaptureSounds(UnityEngine.GameObject go,JObject n,string path)

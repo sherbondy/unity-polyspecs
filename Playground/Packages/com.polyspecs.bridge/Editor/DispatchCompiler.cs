@@ -190,6 +190,7 @@ namespace PolySpecs.Editor
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
                 !(method.DeclaringType.IsInterface&&(method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly||
+                    method.DeclaringType==typeof(IComparable)||
                     method.DeclaringType.Namespace is "System.Collections" or "System.Collections.Generic")))return fallback;
             var id=VirtualSlot(method);
             var self=method.DeclaringType==typeof(object)||method.DeclaringType.IsInterface?"R.receiver("+receiver+")":receiver;
@@ -262,6 +263,34 @@ namespace PolySpecs.Editor
         // the player type cache, and root just the required overrides. Never
         // walk toolkit, editor or unrelated project assemblies here.
         readonly HashSet<MethodInfo> linked=new HashSet<MethodInfo>();
+        readonly Dictionary<Assembly,Type[]> dispatchTypes=new Dictionary<Assembly,Type[]>();
+        Type[] DispatchTypes(Assembly assembly)
+        {
+            if(!dispatchTypes.TryGetValue(assembly,out var definitions)){
+                try{definitions=assembly.GetTypes();}
+                catch(ReflectionTypeLoadException ex){
+                    definitions=ex.Types.Where(t=>t!=null).ToArray();
+                }
+                dispatchTypes[assembly]=definitions;
+            }
+            return definitions;
+        }
+
+        IEnumerable<Type> Implementations(Type contract)
+        {
+            var editor=EditorType(contract);
+            // A type may exist only under player defines or be absent from
+            // the player despite having an Editor-side TypeCache entry.
+            // Inspect the actual game images, not unrelated engine packages.
+            var modules=scripts.Select(Player).Distinct().Where(a=>a==contract.Assembly||
+                sourceNames.Contains(a.GetName().Name)||precompiled.Contains(a)).ToArray();
+            foreach(var a in modules){
+                foreach(var type in DispatchTypes(a)){
+                    if(type.IsAbstract||type.ContainsGenericParameters)continue;
+                    if(contract.IsAssignableFrom(type)||editor.IsAssignableFrom(type))yield return type;
+                }
+            }
+        }
         internal void LinkMissingOverrides()
         {
             foreach(var pair in slots.ToArray()){
@@ -269,15 +298,18 @@ namespace PolySpecs.Editor
                 var method=pair.Key;
                 var contract=method.DeclaringType;
                 if(table.Count>0||!linked.Add(method)||contract.ContainsGenericParameters||
-                   !scripts.Contains(contract.Assembly)||!typeof(UnityEngine.Object).IsAssignableFrom(contract))continue;
+                   !scripts.Contains(contract.Assembly))continue;
+                bool component=typeof(UnityEngine.Object).IsAssignableFrom(contract);
+                if(!component&&(!contract.IsAbstract||testedContracts.Contains(contract)||
+                    !sourceNames.Contains(contract.Assembly.GetName().Name)&&!precompiled.Contains(contract.Assembly)))continue;
                 try{
                     if(!contract.IsAbstract)Observe(contract);
                     if(table.Count>0)continue;
-                    foreach(var candidate in UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract))
-                        .Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&scripts.Contains(t.Assembly))
-                        .OrderBy(TypeKey,StringComparer.Ordinal)){
+                    var candidates=component?UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract))
+                        .Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&scripts.Contains(t.Assembly)):
+                        Implementations(contract);
+                    foreach(var candidate in candidates.OrderBy(TypeKey,StringComparer.Ordinal))
                         Observe(candidate);
-                    }
                 }catch(NotSupportedException ex){report.Error("PS229",TypeKey(contract)+"."+method.Name,ex.Message);}
             }
         }

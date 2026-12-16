@@ -76,6 +76,12 @@ public class LoadLatch : MonoBehaviour
 
 Use **Rigidbody interpolation** to smooth the image between fixed steps. Read `Rigidbody.position` for physics decisions. Extrapolation can overshoot a collision. Recheck the fixed timestep, center of mass, layer overrides and material combine settings if the load moves differently in the Lens.
 
+### Check trigger timing
+
+Unity can call both `OnTriggerEnter` and `OnTriggerStay` during the first fixed step of an overlap. Use Enter for a single pickup. Use Stay for a continuous effect such as a current or a damage zone. Track contacts by collider if one rigidbody owns several shapes. Check the layer masks on both objects.
+
+The [native comparison](../Validation/simulator/lanes-physx.json) and [compact comparison](../Validation/simulator/lanes-compact.json) use 128 moving bodies and 4,608 gates. Both check 1,536 callbacks against Unity, including step numbers and which colliders met. Measure frame time separately in a representative level.
+
 ### Check mass properties
 
 Record `centerOfMass`, `worldCenterOfMass`, `inertiaTensor` and `inertiaTensorRotation` before and after changing a body. When the pivot is offset, compare the body’s position separately from the center used for force and torque. Inspect `automaticCenterOfMass` and `automaticInertiaTensor` after editing a collider. A manually assigned value and a reset can lead to different states.
@@ -86,7 +92,7 @@ The [mass comparison](../Validation/simulator/mass.json) runs eight combinations
 
 - The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
 - [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. Reduced-coordinate articulations and WheelCollider are unsupported. CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
-- Each native world has fixed limits of 4,096 actors, 1,024 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
+- Each native world has fixed limits of 16,384 actors, 65,536 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
 
 ## Choose a 2D solver
 

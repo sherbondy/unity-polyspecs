@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.IO;
 using NUnit.Framework;
 using PolySpecs.Editor;
 using UnityEditor;
@@ -16,6 +17,43 @@ namespace PolySpecs.Checks.Editor
     // opening sockets, reading a saved pairing key or producing a Lens.
     public sealed class ExportChecks
     {
+        [Test]
+        public void SigningOnlyRetriesAnIsolatedTransientStudioDisconnect()
+        {
+            const string qt="E 14:55:34.329 (@QNetworkAccessManager thread) connection error: GOAWAY invalid stream/error code";
+            const string fatal="F 14:55:34.330 Exporter: invalid data";
+            void Check(int exit,string log,string retry,int expected,bool success)
+            {
+                string dir=Path.Combine(Path.GetTempPath(),"poly-sign-"+Guid.NewGuid().ToString("N"));
+                try{
+                    string project=Directory.CreateDirectory(Path.Combine(dir,"source")).FullName;
+                    File.WriteAllText(Path.Combine(project,"input"),"scene");
+                    string file=Path.Combine(dir,"build.log");
+                    int calls=0;
+                    string Run()=>LensBuild.SignProject(project,dir,file,(src,dest)=>{
+                        Assert.That(File.ReadAllText(Path.Combine(src,"input")),Is.EqualTo("scene"));
+                        Assert.That(Directory.GetFiles(dest),Is.Empty);
+                        File.WriteAllText(Path.Combine(src,"input"),"modified");
+                        File.WriteAllText(Path.Combine(dest,"lens.spk"),(++calls).ToString());
+                        return calls==1?(exit,log):(0,retry);
+                    });
+                    if(success)Assert.That(File.ReadAllText(Run()),Is.EqualTo(expected.ToString()));
+                    else Assert.Throws<InvalidDataException>(()=>Run());
+                    Assert.That(calls,Is.EqualTo(expected));
+                    Assert.That(File.ReadAllText(file),Is.EqualTo(expected==1?log:retry));
+                    if(expected>1)Assert.That(File.ReadAllText(Path.ChangeExtension(file,"retry.log")),Is.EqualTo(log));
+                }
+                finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
+            }
+            Check(0,"W 12:00:00.001 warning","",1,true);
+            Check(0,"W 14:55:30.991 warning\r\n"+qt+"\r\n","",2,true);
+            Check(0,qt,qt,2,false);
+            Check(0,qt,fatal,2,false);
+            Check(0,qt+"\n"+fatal,"",1,false);
+            Check(0,qt+" from exporter","",1,false);
+            Check(1,qt,"",1,false);
+        }
+
         static BuildOptions Profile()=>new BuildOptions
         {
             mode=BuildMode.Live, pairingKey=Guid.NewGuid().ToString("N")

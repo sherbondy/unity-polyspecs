@@ -9,6 +9,13 @@ function describe(type,members){
 }
 export default notes;
 
+describe('AudioEncoding',{
+    Adaptive:'Start at up to 48 kHz with stereo. When the signed package is too large, retry smaller tracks before reducing texture resolution if the saving can close the gap.',
+    Balanced:'Keep stereo at up to 24 kHz. Try Vorbis for tracks at least one eighth of a second long.',
+    Compact:'Mix ordinary tracks to mono at up to 24 kHz. Script-readable float data keeps its sample layout.',
+    Pcm:'Keep ordinary tracks in 16-bit PCM at up to 48 kHz. Check the signed size before adding long clips.'
+});
+
 describe('Fingers',{
     None:'An empty mask. Use it when a rule places no requirement on a set of fingers.',
     All:'All five digits. Combine individual flags with bitwise OR to test a subset.',
@@ -779,6 +786,34 @@ describe('BreakwaterKey',{
     ProcessInteractable:'Updates pressure, hover, cap travel and the ring during the Dynamic phase.'
 });
 
+
+describe('EchoKeys',{
+    keys:'XRI targets for C, E, G and A, in order.',
+    play:'Start a game, replay the phrase or play again after winning.',
+    reset:'Return to free play and clear the score.',
+    prompt:'Listening, answer and feedback text above the keyboard.',
+    score:'Current round or completion label.',
+    action:'Label on the play control.',
+    voices:'One AudioSource per key with its own stereo pan.',
+    bars:'Fourteen spectrum bars scaled by the measured signal.',
+    faces:'Moving faces of the four keys, in note order.',
+    steps:'Five indicators for progress through the phrase.',
+    colors:'One material per note for correct answers.',
+    dark:'Material for steps beyond the end of this phrase.',
+    pending:'Material for steps waiting for an answer.',
+    halos:'Four highlights that briefly follow the sounding keys.',
+    round:'Zero during free play and one through three during a game.',
+    length:'Number of notes in the current phrase.',
+    cursor:'Number of correct answers in this attempt.',
+    mistakes:'Wrong answers since the last reset.',
+    replays:'Times the player asked to repeat a phrase.',
+    played:'Notes triggered by the game or the player since reset.',
+    ready:'True when all four clips have been written.',
+    listening:'True while a phrase or a lead-in is playing. Key presses are ignored.',
+    answering:'True while waiting for the player to repeat the notes.',
+    complete:'True after the last correct note of the third round.',
+    peak:'Largest sum of a pair of displayed frequency bins since reset.'
+});
 
 describe('WindChimes',{
     silk:'Unity Cloth component on the single-bone silk mesh. Five particles are pinned along the top edge.',

@@ -1,0 +1,61 @@
+.echo{
+    --case:#152138;--pearl:#fff6e6;--screen:#0b2e33;--mint:#79f6cc;--frame:#33435f;
+    container-type:inline-size;border-radius:20px;margin:1.3rem 0 1.55rem;padding:clamp(12px,3.5%,24px);
+    color:var(--pearl);background:linear-gradient(155deg,#253856,var(--case) 58%);color-scheme:dark;
+    box-shadow:inset 0 0 0 1px #c4dbff14,0 5px 10px #121f310c;
+}
+.echo :is(.echo-top,.echo-actions,.echo-display){display:flex;align-items:center;gap:12px}
+.echo .echo-top{justify-content:space-between;margin-bottom:16px}
+.echo-top>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.echo-name{font:650 19px/1.2 var(--font);letter-spacing:-.6px}
+.echo-score,.echo-caption{font:500 11px/1.3 var(--mono);letter-spacing:.06em;color:#c0d0e5}
+.echo button{
+    display:inline-flex;align-items:center;justify-content:center;gap:.42rem;touch-action:manipulation;
+    cursor:pointer;min-height:42px;box-sizing:border-box;padding:0 1rem;margin:0;
+    font:580 14px/1 var(--font);background:#243954;border:1px solid #50637a;
+    border-radius:11px;color:var(--pearl);appearance:none;-webkit-tap-highlight-color:transparent;
+}
+.echo button:disabled{opacity:.67;cursor:wait}
+.echo button:focus-visible{outline:3px solid white;outline-offset:3px}
+.echo button:not(:disabled):hover{filter:brightness(1.1)}
+.echo button[data-mute]{font-size:12px;font-weight:500;background:transparent;min-height:36px;min-width:108px;padding:0 .62rem;border-color:#50637a}
+.echo [data-mute][aria-pressed=true] [data-wave],.echo [data-mute][aria-pressed=false] [data-cross]{display:none}
+.echo .echo-display{background:var(--screen);border:1px solid #456474;box-shadow:inset 0 2px 5px #05111c99;
+    border-radius:13px;padding:15px 18px;justify-content:space-between;gap:8px;min-height:94px}
+.echo-instruction{max-width:60%}
+.echo [data-prompt]{font:530 clamp(15px,3.3cqi,19px)/1.3 var(--font);letter-spacing:-.02em;color:#cdfff1}
+.echo [data-steps]{margin-top:12px;display:flex;gap:6px}
+.echo [data-steps] i{display:block;border-radius:3px;width:clamp(15px,5cqi,29px);height:6px;background:#315255}
+.echo [data-steps] i[data-filled]{box-shadow:0 0 7px #defaff33}
+.echo [data-bands]{display:flex;gap:clamp(2px,.7cqi,5px);width:38%;height:55px;align-items:flex-end}
+.echo [data-bands] i{flex:1;height:100%;background:var(--mint);border-radius:2px;transform:scaleY(.08);transform-origin:bottom}
+.echo [data-bands] i:nth-child(n+10){background:#ffca58}
+.echo [data-bands] i:nth-child(n+13){background:#ff8571}
+.echo-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,1.9cqi,13px);margin:16px 0 22px}
+.echo-keys button[data-note]{
+    --note:#ff786a;display:flex;flex-direction:column;gap:9px;
+    color:#081024;background:linear-gradient(165deg,#ffffff26,transparent),var(--note);
+    padding:0;border:0;height:clamp(94px,22cqi,145px);border-radius:14px;
+    box-shadow:inset 0 2px 0 #ffffff70,0 6px 0 color-mix(in srgb,var(--note),#151e36 31%);
+    font:650 clamp(22px,5cqi,32px)/1 var(--font);position:relative;transition:transform .07s,box-shadow .07s;
+}
+.echo-keys button[data-note="1"]{--note:#ffca58}
+.echo-keys button[data-note="2"]{--note:#51debe}
+.echo-keys button[data-note="3"]{--note:#99aaff}
+.echo-keys button span{border:3px solid transparent;display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%}
+.echo-keys button kbd{font:560 12px/1 var(--mono);border:1px solid #08102460;border-radius:5px;color:inherit;padding:3px 6px;background:#ffffff20;box-shadow:none}
+.echo-keys button[data-note]:is([data-sounding],:active){transform:translateY(5px);box-shadow:inset 0 0 13px #ffffffbd,0 1px 0 var(--note)}
+.echo-keys button[data-sounding] span{border-color:white}
+.echo-actions button[data-play]{background:var(--mint);border-color:transparent;color:#0b2830;min-width:110px}
+.echo-actions .echo-caption{margin-left:auto}
+.echo .echo-footer{font:400 13px/1.5 var(--font);color:#bbccdf;border-top:1px solid var(--frame);margin-top:18px;padding-top:14px}
+@container (max-width:390px){
+    .echo-top>div{align-items:flex-start;flex-direction:column;gap:4px}
+    .echo .echo-display{padding:12px;min-height:103px}
+    .echo-actions .echo-caption{display:none}
+    .echo-actions button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+    .echo-keys button[data-note]{transition:none}
+    .echo-keys button[data-note]:is([data-sounding],:active){transform:none}
+}

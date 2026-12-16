@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.33.0",
+  "release": "0.34.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -65,14 +65,13 @@
       "objects": 926,
       "methods": 1014,
       "errors": 0,
-      "warnings": 26,
+      "warnings": 25,
       "diagnostics": {
         "PS105": 9,
         "PS152": 1,
         "PS153": 1,
         "PS167": 1,
         "PS178": 1,
-        "PS196": 1,
         "PS226": 1,
         "PS324": 1,
         "PS325": 3,
@@ -118,11 +117,10 @@
       "objects": 968,
       "methods": 1259,
       "errors": 0,
-      "warnings": 20,
+      "warnings": 19,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
-        "PS196": 1,
         "PS218": 1,
         "PS226": 1,
         "PS231": 1,
@@ -180,15 +178,14 @@
       "scene": "Level1",
       "missing": 0,
       "objects": 81,
-      "methods": 169,
-      "errors": 1,
+      "methods": 173,
+      "errors": 0,
       "warnings": 17,
       "diagnostics": {
         "PS003": 1,
         "PS155": 12,
         "PS160": 1,
-        "PS170": 3,
-        "PS229": 1
+        "PS170": 3
       }
     },
     {
@@ -196,15 +193,14 @@
       "scene": "Level2",
       "missing": 0,
       "objects": 76,
-      "methods": 160,
-      "errors": 1,
+      "methods": 164,
+      "errors": 0,
       "warnings": 14,
       "diagnostics": {
         "PS003": 1,
         "PS155": 9,
         "PS160": 1,
-        "PS170": 3,
-        "PS229": 1
+        "PS170": 3
       }
     },
     {
@@ -212,15 +208,14 @@
       "scene": "Level3",
       "missing": 0,
       "objects": 72,
-      "methods": 149,
-      "errors": 1,
+      "methods": 155,
+      "errors": 0,
       "warnings": 11,
       "diagnostics": {
         "PS003": 1,
         "PS155": 6,
         "PS160": 1,
-        "PS170": 3,
-        "PS229": 1
+        "PS170": 3
       }
     },
     {

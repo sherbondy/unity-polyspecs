@@ -1,13 +1,24 @@
 # Audio sources
 
-Use Unity AudioSource components for short effects that respond to gameplay. A standalone Lens plays exported clips on the glasses. [Play to Lens](Player.md) keeps playback in Unity.
+Keep game logic on [AudioSource](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AudioSource.html). A standalone Lens can play music, one-shots and sounds made in C#. [Play to Lens](Player.md) keeps the sound on the Unity host.
+
+## Play Echo Keys
+
+Open **Assets / PolySpecs Arcade / Echo Keys / Echo Keys.unity** in the [starter project](Arcade.md). In an existing project with the samples installed, save your work and choose **Tools / PolySpecs / Samples / Echo Keys**.
+
+1. Enter Play Mode. Wait for **Try a key or press Play**. Try the four keys. Listen for the stereo position of each note and watch the bars above the keyboard.
+2. Choose **Play**. Wait for **Your turn**, then repeat C, G, E. Watch the colored markers fill in. Each round adds one more note.
+3. Miss a note to hear the phrase again. Use **Replay** for another listen. **Reset** returns to free play.
+4. Build a standalone Lens with **Include audio clips** and **Include native module** enabled. Try pointing and pinching, then use an index finger to press the same keys directly.
+
+The [game script](../Playground/Packages/com.polyspecs.samples/Runtime/EchoKeys.cs) writes one block of 1,200 samples per frame. Each note lasts 400 ms at 24 kHz. Try changing the second harmonic in `Synthesize` or the pan in the four sources. The bars come from actual signal measurements. A louder harmonic should change the display even if the key animation stays the same.
 
 ## Attach a sound to a target
 
-1. Add an **Audio Source** to a target and assign a short effect you can use. Select **Decompress On Load** in the clip’s import settings. Turn **Play On Awake** off.
-2. Set **Spatial Blend** to **3D** for a sound at the target. Set the distance range in Unity units. Use **2D** for interface feedback.
-3. Save this script as **DockCue.cs** and add it to the same target. Connect a button click or an XRI **Select Entered** event to **DockCue.Confirm**.
-4. Play the scene and trigger the target twice in quick succession. In **Build and Preview**, check **Include audio clips**, export and repeat in the simulator and on glasses.
+1. Give the target an **Audio Source** and assign a clip. Turn **Play On Awake** off.
+2. Choose **2D** for a menu sound. For an effect at the target, set **Spatial Blend** to **3D** and set the distance range in Unity units.
+3. Add this component to the target. Connect a button click or XRI **Select Entered** event to **DockCue.Confirm**.
+4. Trigger it twice quickly. Check the two overlapping sounds in Unity, in Lens Studio Simulator and on glasses.
 
 ```csharp
 using UnityEngine;
@@ -23,25 +34,59 @@ public sealed class DockCue : MonoBehaviour
 }
 ```
 
-One-shots can overlap. For a sustained effect, assign `clip`, enable `loop` and call `Play()`. To play an effect at a world point without a persistent source, use `AudioSource.PlayClipAtPoint`. The temporary object is released when playback finishes.
+For background music, assign `clip`, enable `loop` and call `Play()`. For a world sound without a persistent source, use `AudioSource.PlayClipAtPoint`. The temporary object is released when playback finishes.
+
+## Fit a soundtrack
+
+In **Build and Preview**, leave **Include audio clips** on. Start with **Track encoding** set to **Adaptive**. PolySpecs shares identical payloads across sources and includes the native decoder only when needed. The imported sample count and frequency stay visible to C# even when the stored payload changes.
+
+| Track encoding | Ordinary clips | Choose it for |
+| --- | --- | --- |
+| Adaptive | Up to 48 kHz stereo, then lower settings if required | First builds and games with a mix of music and short cues |
+| Balanced | Up to 24 kHz stereo | Long tracks where left and right matter |
+| Compact | Up to 24 kHz mono | Voice, distant ambience and small size budgets |
+| Pcm | Up to 48 kHz, 16-bit PCM, no Vorbis encoding | Avoiding lossy compression in short effects |
+
+With native audio, Adaptive tries Vorbis for tracks of at least half a second. Balanced and Compact start at one eighth of a second. The encoder keeps PCM if it is smaller. Rates below 8 kHz also stay PCM. Surround input is mixed down to mono. **PS361** means the exporter decoded the local source to read a compressed or streaming import. Check its level against the imported mix.
+
+Open `report.json` and inspect `sizeChecks`. Each entry measures a signed package. When audio can close the gap, Adaptive tries Balanced and then Compact as needed. Each smaller texture size starts again at the higher audio setting. **PS363** flags a soundtrack reduction. Pick a fixed encoding to keep control over this choice. If the result exceeds the [budget](Build.md#reduce-the-largest-contributions), the build fails.
+
+A [three-track test](../Validation/music.json) used just over five minutes of music and ambience from Unity’s Boat Attack. The signed test Lens took 5,174,655 bytes with Adaptive. With a 3,000,000-byte budget the first attempt measured 5,174,357 bytes and the Balanced retry fit at 2,837,799 bytes. These sizes include the playback test. Measure the full game separately.
+
+## Generate and edit clips
+
+Use [AudioClip.Create](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AudioClip.Create.html) with a frame count per channel. In `GetData` and `SetData`, offsets count frames. Buffers contain interleaved floats. A stereo buffer with 2,400 floats holds 1,200 frames. A read or write can wrap to the beginning of a clip.
+
+- **Imported samples.** Set **Load Type** to **Decompress On Load** for clips you need to read or edit. When scripts access sample data, the exporter keeps those clips as full-rate floats. A stereo second at 48 kHz costs 384,000 bytes before packaging. Watch the [asset report](Build.md#reduce-the-largest-contributions).
+- **Generated samples.** Use a non-streaming clip for random access. Keep each writable clip within eight channels, 192 kHz and 16,777,216 interleaved values. Split large writes across frames to avoid delaying input.
+- **Continuous synthesis.** Pass the PCM reader and position callbacks to the streaming overload. Fill the entire buffer, including short final blocks. Callbacks run during bridge processing and can be requested ahead of playback. Avoid blocking operations. Use the position callback to reset synthesis after a seek or loop.
+- **Downloaded audio.** [UnityWebRequestMultimedia](Requests.md) buffers the response before playback. PCM and float WAV can retain the original channels. Other formats depend on the platform decoder. Test the actual files you plan to ship.
+
+## Read the sound
+
+Use a reusable power-of-two float array for `GetSpectrumData`. Echo Keys reads 512 bins with `FFTWindow.Hanning`. With a 48 kHz output each bin covers 46.875 Hz. Read channel 0 and channel 1 separately for stereo. Use `GetOutputData` for waveform samples.
+
+**PS369** identifies the measurement point. The runtime samples the 48 kHz output queues before Lens spatial processing. A source tap isolates one emitter. A listener tap measures the mix. The measurements can lead the sound from the glasses. Avoid using the first nonzero bin as a sample-accurate timing signal.
 
 ## Keep timing in a silent build
 
-Turn **Include audio clips** off to exclude the wave data. The runtime keeps the imported length, channel count, sample rate and clip identity. Scripts can read `timeSamples`, wait for completion and advance through a sequence in silence. For a smaller audible build, trim long clips and inspect the [asset report](Build.md#reduce-the-largest-contributions).
-
-The exporter shares identical audio payloads and stores mono 16-bit PCM at up to 24 kHz. A second at 24 kHz takes about 48 KB before package compression. `AudioClip.samples` and `frequency` describe the imported clip. They can differ from the exported wave data.
+Turn **Include audio clips** off for a silent timing test. Imported clips keep identity, length, rate and channel count. Scripts can seek, wait for completion and advance through a sequence. Imported sample data is unavailable. Check **PS366** if gameplay depends on reading it.
 
 ## Playback and limits
 
-| Need | Use | Check on SPECS |
-| --- | --- | --- |
-| Start or seek | `PlayDelayed`, `PlayScheduled`, `time` or `timeSamples` | Scheduling follows an unscaled, frame-based clock. Avoid relying on sample-accurate DSP timing. |
-| Pause or stop | `Pause`, `UnPause`, `Stop` and `AudioListener.pause` | Pause retains the position. Stop resets it. Test listener overrides separately. |
-| Change volume | Source volume, listener volume and exposed [mixer group](https://polyspecs.dev/bindings/unityengine-audio/) volume parameters | Gain follows the group hierarchy. Mixer effects, snapshots and filters require another implementation. |
-| Position an effect | A blend of 0.5 or higher enables spatial playback | Check attenuation in the room. Intermediate blend values, pitch changes and stereo pan have no equivalent audible effect here. |
+| Need | Behavior |
+| --- | --- |
+| Start and seek | `PlayDelayed`, `PlayScheduled`, `time` and `timeSamples` follow an unscaled, frame-based clock. Allow for output buffering. |
+| Pause and stop | `Pause`, `UnPause` and `AudioListener.pause` retain position. `Stop` resets it. Test listener overrides separately. |
+| Pitch and pan | Keep native modules enabled. The bridge resamples audio for pitch changes and applies stereo pan. With native modules disabled PS196 warns that changes affect script state only. |
+| Mix | Source, listener and exposed mixer group volumes affect gain. Mixer DSP effects, filters and snapshot transitions remain outside this path. |
+| Spatial sound | A blend of 0.5 or above enables Lens spatial playback. Verify attenuation and direction on device. Intermediate Unity blends and the final room mix can differ. |
+| Concurrent voices | Up to 32. Lower numeric priority wins. An equal-priority one-shot can be retired to make room. |
 
-The bridge allows 32 concurrent voices. Lower numeric priority wins. When all channels are busy, an equal-priority one-shot can be retired to make room. See [AudioSource bindings](https://polyspecs.dev/bindings/unityengine/#type-audiosource), [Unity’s playback API](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AudioSource.html) and the [Lens audio component](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.AudioComponent).
+Use Lens Studio **Simulator** to exercise native audio. Editor **Preview** may use the platform decoder and a different channel mix. Check stereo separation, spatial placement, dropouts and latency on physical SPECS.
 
 ## What was tested
 
-Four original scripts from Unity Atrio Demo, Gamekit3D and Endless Runner exercise source selection, scheduling, pause, routing and cleanup. Compare [two silent tracks](../Validation/simulator/cues.json) with [metadata only](../Validation/simulator/muted.json). Each run checks 25 source values and 20 playback conditions. These tests use digital silence. Verify audible levels, latency and spatial placement on a device.
+The [sample data run](../Validation/simulator/sample-data.json) exercises seven simultaneous voices, callbacks, edits, pause, reverse and release. The [spectrum run](../Validation/simulator/audio-meter.json) measures two frequencies with all six FFT windows. The [download run](../Validation/simulator/audio-download.json) covers 16 local requests across four rates. [Echo Keys](../Validation/simulator/kit-echo.json) tests all three rounds, replay, a mistake, spectrum activity and both forms of hand input.
+
+Four scripts from Unity Atrio Demo, Gamekit3D and Endless Runner exercise source selection, scheduling, pause, routing and cleanup. Compare [two silent tracks](../Validation/simulator/cues.json) with [metadata only](../Validation/simulator/muted.json). These are automated playback and signal checks. They cannot establish how a game sounds through the glasses.

@@ -6,6 +6,7 @@ import {existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync} from '
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
+import {checkClips} from './track-check.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const path=join(root,'Validation','sample-pairs.json');
@@ -16,6 +17,10 @@ const xr={start:'XRStarter',ui:'XRWorldUI',keys:'XRKeys',hands:'XRHandsDemo',
     visualizer:'HandRigTrace',gestures:'HandRigTrace'};
 const puzzles={gem:'GemTrace',farm:'FarmTrace'};
 const keys=Object.keys({...xr,...puzzles});
+// Counts in the source samples, independent of the exporter. The two rig
+// clients contain no clips and must strip both sound libraries.
+const clips={start:1,ui:1,keys:2,hands:5,visualizer:0,gestures:0,gem:11,farm:37};
+const streams=new Set(['keys','hands','gem','farm']);
 
 export function sampleObserver(key){
     assert(keys.includes(key),'Unknown sample');
@@ -100,6 +105,7 @@ function snapshot(project,key){
     const records=results(key);
     if(puzzles[key])verifyBakedEffects(JSON.parse(read(join(dirs[0],'scene.json'))),
         key==='gem'?23:31,key==='gem'?11:0);
+    const audio=[];
     const scripts=dirs.map((dir,i)=>{
         const report=JSON.parse(read(join(dir,'report.json')));
         const expected=records[i];
@@ -110,6 +116,8 @@ function snapshot(project,key){
         assert.equal(file.length,expected.packageBytes);
         assert.equal(report.sha256,hash(file));
         assert.equal(report.sha256,expected.packageSha256);
+        const {metadata,content,streams}=checkClips(dir,clips[key],report,{requireVorbis:['gem','farm','hands'].includes(key)});
+        audio.push({...metadata,content,streams});
         const script=read(join(dir,'Project/Assets/Bridge.js'));
         assert.equal(hash(script),expected.scriptSha256);
         return script;
@@ -119,7 +127,8 @@ function snapshot(project,key){
         assert(files[0].length>0&&files[0].equals(files[1]),key+' differs in '+name);
         return hash(files[0]);
     }
-    return {key,scene:common('scene.json'),methods:common('methods.js'),
+    assert.deepEqual(audio[0],audio[1],key+' audio differs');
+    return {key,scene:common('scene.json'),methods:common('methods.js'),audio:audio[0],
         ...comparePrograms(...scripts,sampleObserver(key))};
 }
 
@@ -133,6 +142,17 @@ export function verifyPairs(entries=JSON.parse(read(path))){
         assert.equal(item.replay,replay.scriptSha256);
         assert.equal(item.observer,hash(sampleObserver(item.key)));
         assert.equal(item.extension,hash(empty));
+        const a=item.audio;
+        assert.equal(a.clips,clips[item.key]);
+        assert.equal(a.streams,streams.has(item.key));
+        assert.match(a.content,/^[a-f0-9]{64}$/);
+        for(const k of ['stereo','pcm','vorbis','bytes','rate'])assert(Number.isSafeInteger(a[k])&&a[k]>=0);
+        assert.equal(a.pcm+a.vorbis,a.clips);
+        assert(a.stereo<=a.clips);
+        assert.equal(a.clips>0,a.bytes>0);
+        assert.equal(a.clips>0,a.rate>0);
+        assert.equal(a.clips===0,a.content===hash(''));
+        if(puzzles[item.key]||item.key==='hands')assert(a.vorbis>0);
         for(const field of ['scene','methods','launch','replay'])assert.match(item[field],/^[a-f0-9]{64}$/);
         for(const field of ['unity','objects','scripts','methods','triangles','textures','meshCount'])
             assert.equal(launch[field],replay[field],item.key+' '+field);

@@ -1,6 +1,7 @@
 // Run only with trusted local exports. The default run is always the
 // original game. A scene-wiring control has a separate ID and evidence.
 import assert from 'node:assert/strict';
+import {checkClips} from './track-check.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -21,6 +22,7 @@ const folder=readFileSync(join(base,assigned?'Builds/latest-assigned.txt':'Build
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
 assert.equal(report.packageId,assigned?'dev.polyspecs.trial.houseassigned':'dev.polyspecs.trial.mainmenu');
 assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
+const clips=checkClips(folder,37,report);
 assert(!report.issues.some(i=>i.code==='PS154'),'Bake visual effects after import');
 assert.equal(report.issues.filter(i=>i.code==='PS155').length,30,'Complete set of baked planar effects');
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
@@ -128,14 +130,14 @@ for(const hz of (stress?[30,...lowRates]:slow?lowRates:delay?[30]:[60,30,10,'var
     if(slow||stress)assert.match(milestones[2].event,/^Harvested 2 items through dual-hand input PASS$/);
     assert(storage.has('PolySpecs.File/save.sav'));
     assert.equal(logs.length,0);
-    assert(audio.every(([,clip])=>clip==null));
+    result.playback=clips.playback(audio);
     assert.equal(M.len(s.panel.axis),0);
     if(hz===30&&!stress)terrain=terrainCheck(s);
     rows.push(result);
 }
 const summary={sample:'Happy Harvest',runner:'Generated Bridge.js, offline hand input, in-memory store',unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,textureLimit:report.textureLimit,
-    audio:false,signatureVerified:report.signatureVerified,terrain,errors:rows.reduce((n,row)=>n+row.errors,0),rows};
+    audio:true,soundtrack:clips.metadata,signatureVerified:report.signatureVerified,terrain,errors:rows.reduce((n,row)=>n+row.errors,0),rows};
 if(assigned&&!delay){
     const {captureAssigned}=await import('./assigned-lights.mjs');
     summary.control=captureAssigned(base,folder);

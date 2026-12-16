@@ -65,6 +65,10 @@ namespace PolySpecs.Editor
         internal bool UsesScrollers {get;private set;}
         internal bool UsesVoices {get;private set;}
         internal bool UsesVoiceEffects {get;private set;}
+        internal bool AnalyzesAudio {get;private set;}
+        internal bool CreatesAudioClips {get;private set;}
+        internal bool ReadsAudioData {get;private set;}
+        internal bool UsesWebAudio {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
         internal bool UsesStyleNames {get;private set;}
         internal bool UsesCloth {get;private set;}
@@ -478,6 +482,9 @@ namespace PolySpecs.Editor
         }
         string Default(Type t)
         {
+            // Native zero must compare equal to ldc.i4.0 / conv.u. Pointers
+            // are unmanaged values even though Type.IsValueType is false.
+            if(t.IsPointer)return "0";
             if(!t.IsValueType)return "null";
             TrackValue(t);
             Observe(t);
@@ -529,6 +536,7 @@ namespace PolySpecs.Editor
         {
             var body=method.GetMethodBody()??throw new NotSupportedException("No managed method body");
             var il=Read(method,body);
+            SelectBackend(il,body);
             bool memory=AddressMethod(method)||body.LocalVariables.Any(v=>v.IsPinned||v.LocalType.IsPointer)||
                 il.Any(i=>i.code=="localloc"||i.code=="initblk"||i.code=="cpblk"||
                     i.operand is MethodBase call&&AddressMethod(call)&&!EntropyCall(call)||
@@ -725,6 +733,7 @@ namespace PolySpecs.Editor
                             text.IndexOf("<i>",StringComparison.OrdinalIgnoreCase)>=0))LiteralStyles=true;
                         if(LiteralLetters.Count<1024)
                             foreach(char c in text)if(c>=127&&!char.IsSurrogate(c)&&LiteralLetters.Count<1024)LiteralLetters.Add(c);
+                        stringLiterals.Add(text);
                         Push(Quote(text));break;
                     }
                     case "ldnull":Push("null");break;
@@ -774,6 +783,9 @@ namespace PolySpecs.Editor
                             var location=ConstantAddress(field);
                             Push(op=="ldsflda"?location:"R.pointers.load("+location+","+RawLayout(field.FieldType)+")");
                             break;
+                        }
+                        if(op=="ldfld"&&field.DeclaringType==typeof(string)&&field.Name=="_firstChar"){
+                            Push("("+Pop()+".charCodeAt(0)|0)");break;
                         }
                         var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:field.Name;
                         if(op=="ldsfld"&&field.DeclaringType==typeof(UnityEngine.Display)&&field.Name=="displays"){
@@ -892,6 +904,7 @@ namespace PolySpecs.Editor
                         translating=callee;
                         int count=callee.GetParameters().Length;
                         FactoryCall(il,index,callee,method,body,targets);
+                        CultureCall(il,index,callee);
                         if(index>0&&callee.DeclaringType==typeof(TextMesh)&&callee.Name=="set_fontSize"&&
                             il[index-1].code.StartsWith("ldc.i4",StringComparison.Ordinal)&&il[index-1].operand!=null){
                             int points=Convert.ToInt32(il[index-1].operand);
@@ -1085,6 +1098,7 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(CollationCall(m,t,name,self,args) is string cultureOp)return cultureOp;
             if(EntropyCall(m)){
                 UsesGuid=true;
                 return "R.guids.fill("+string.Join(",",args)+")";
@@ -1165,6 +1179,7 @@ namespace PolySpecs.Editor
             if(t==typeof(decimal))UsesDecimal=UsesInt64=true;
             if(type=="TextCore.LowLevel.FontEngine")UsesFontEngine=true;
             if(t==typeof(char))RequireCharacterInfo(m);
+            if(t==typeof(string)&&name=="IsInterned")readsInternPool=true;
             if((name=="Parse"||name=="TryParse")&&(t.IsPrimitive||t==typeof(decimal)))UsesManagedText=true;
             if(t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)){
                 UsesManagedText=true;
@@ -1276,7 +1291,7 @@ namespace PolySpecs.Editor
                 if(name=="GetResponseHeaders"||name=="SerializeSimpleForm"||type=="WWWForm"||name=="Post")UsesCollections=true;
                 if(type=="Networking.UploadHandlerFile"||type=="Networking.DownloadHandlerFile")Storage??=new JObject();
                 if(type=="Networking.DownloadHandlerTexture"||type=="Networking.UnityWebRequestTexture")WebDecoders=UsesPixels=true;
-                if(type=="Networking.DownloadHandlerAudioClip"||type=="Networking.UnityWebRequestMultimedia")WebDecoders=UsesVoices=true;
+                if(type=="Networking.DownloadHandlerAudioClip"||type=="Networking.UnityWebRequestMultimedia")UsesWebAudio=WebDecoders=UsesVoices=true;
                 if(name=="get_nativeData"||type=="Networking.UploadHandlerRaw"&&m.GetParameters().Any(p=>p.ParameterType.IsGenericType))
                     UsesBuffers=true;
                 if(name=="set_certificateHandler")SetsCertificateHandler=true;
@@ -1316,6 +1331,12 @@ namespace PolySpecs.Editor
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
             if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer")UsesVoices=true;
+            if(type=="AudioClip"){
+                if(name is "GetData" or "SetData")ReadsAudioData=true;
+                if(name=="Create")CreatesAudioClips=true;
+            }
+            if((type=="AudioSource"||type=="AudioListener")&&(name=="GetOutputData"||name=="GetSpectrumData"))
+                UsesVoiceEffects=AnalyzesAudio=true;
             if(type=="AudioSource"&&(name=="set_pitch"||name=="set_panStereo"))UsesVoiceEffects=true;
             if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
@@ -1391,6 +1412,11 @@ namespace PolySpecs.Editor
                 LinkDisposal();
                 return "R.release("+self+")";
             }
+            // The concrete layout of a closed type is known at export. Ask
+            // the installed CLR before lowering the storage to script values.
+            if(t==typeof(System.Runtime.CompilerServices.RuntimeHelpers)&&name=="IsReferenceOrContainsReferences"&&
+                m.IsStatic&&m.IsGenericMethod&&!m.ContainsGenericParameters&&args.Length==0)
+                return (bool)m.Invoke(null,null)?"1":"0";
             if(t==typeof(System.Runtime.CompilerServices.RuntimeHelpers)&&name=="InitializeArray")return "R.initializeArray("+string.Join(",",args)+")";
             // Every closed delegate carries a target and a method slot,
             // including delegates defined in another package or Unity module.

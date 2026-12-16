@@ -4,47 +4,49 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.freight",
-  "packageSha256": "999e622ebb6be8e4678a2017179277025c6756d0020c06822d0cb81cc8ca7ccf",
-  "scriptSha256": "8fbbd337bf86ebab7b8ce07cf586ce92a7f4eb91f3fcecc6bec3c9e2883879cb",
-  "packageBytes": 911497,
+  "packageSha256": "f1616ae2035b1fb253d778bcae61de09f6b2f2293fce6ee90551816e9fbf4f6b",
+  "scriptSha256": "6f186ce43b35cfe2e8c18b6555734326b4e0ebe2ef4b8ad04d28df6fc008d450",
+  "packageBytes": 1335258,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 87432,
+  "nativeBytes": 127584,
   "objects": 2,
   "scripts": 1,
-  "methods": 83,
+  "methods": 159,
   "diagnostics": [
     "PS319",
     "PS355",
     "PS153",
+    "PS333",
+    "PS333",
     "PS337",
     "PS320"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 83 methods | NDK",
+    "ready | 2 objects | 0 meshes | 159 methods | NDK",
     "60 frames | 2 objects",
     "Freight | 82 checks, 110 measurements PASS"
   ],
   "usage": {
-    "id": "666a1ccf36db6b8474d4f0c7778194ffd74736fb79bd1bfe460cb1b8df63d28d",
-    "slots": 138,
-    "methods": 83,
-    "bits": "z////////7//9rf37wkAAAB85/////8LAAAAAA==",
-    "siteDeclarations": 138,
-    "reached": 97,
-    "emittedMethods": 83,
-    "entered": 46,
-    "enteredPublicDeclarations": 24
+    "id": "f6deb8b68313d8a0affda147d2126147c635de175c7b8e91e8e4665640288e7e",
+    "slots": 185,
+    "methods": 159,
+    "bits": "z////////7//9rf3708AAAAAAAAAAAC+8/////8LAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 185,
+    "reached": 100,
+    "emittedMethods": 159,
+    "entered": 47,
+    "enteredPublicDeclarations": 25
   },
   "transport": {
     "tools/bundle-server.mjs": "06009c94d83dfebd94af8ef66fa69e38549cb43667d63304e1d84814aaa47e50",
     "tools/http-lab.mjs": "f91c67f675c0fe555b879c6b57e29b61a5541e9250d5803292297ab041225f0e",
     "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "76900fd46b9b4c73b49cd6597d1b208bb6d737574ccb1a6c99cdddb478a3dfc1",
-    "Validation/simulator/bundle.json": "8d29fc6bc9fdd73f42b38b02c894b18f78f5b88ffab83d0896b323f220a84971"
+    "Validation/simulator/bundle.json": "ad931c4b257c28475ac669c5912119a87f7793c25ff32ee1b4b025916b49cf6d"
   },
   "comparison": {
     "sources": {

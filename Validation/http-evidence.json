@@ -1,57 +1,57 @@
 {
-  "sourceSha256": "7bf5c3ae9662d9015154fb113c9bff682a57c9394ffc0b2f723e778c06e536ab",
+  "sourceSha256": "b1a45e642416a74585ee8c118254a43efdef86d36f75170b3893cb51bbf99166",
   "runs": {
     "transfer": {
       "unity": "6000.2.6f2",
       "test": "TransferChecks.Construction",
       "checks": 215,
-      "nunitSha256": "2903b8db3cf7ee672b190e0e9875d3f162f24a1ddc39fc0f4e9a05958017f2ac",
+      "nunitSha256": "c7b29d430182cceb4273c40fc08242167572c42b6ada12a3abab102cc9552d1c",
       "clientSha256": "e7d593553ce125f237e1f15aafd5d63a840732e1e4826cbc47880f6fa2a79a58",
-      "simulatorSha256": "c0be8f3350701af004117d5890e5f8a8dc5b4710e5b99db0c3b6721a6d5d000b",
-      "packageSha256": "8f02e79df9f4927b9fdc9673f2d7c14da5fbce25d7c0115ff2240702e7603c92",
-      "packageBytes": 865570
+      "simulatorSha256": "7b947ce6dd78a13f25921332a21670d3cfa8fe5765ef8ce4c75bc3c87cf14e75",
+      "packageSha256": "2d878ce280cfb6f721d9b49b68523ad1c18ec4ad03f9215c791fbdcee340d71a",
+      "packageBytes": 1295769
     },
     "requests": {
       "unity": "6000.2.6f2",
       "test": "WebChecks.WebReadInPlayMode",
       "checks": 22,
-      "nunitSha256": "fd4d443d59ef843280791b306e22c56eb01e2b0a6b07e5813aaceccd0dc1460e",
+      "nunitSha256": "ac5cb38fedf6eef05c47004a55bfe78561ad7cd0cce3ce11938a580d2d312c62",
       "clientSha256": "988b375d29bdffc02ceeb867833c53075e3e5b7b3c7eb7cc4b2e9d035c2407e4",
-      "simulatorSha256": "236003d8ca6041174643f65fdfa7325e4186a2e7eb100fb67b3025d946598c9b",
-      "packageSha256": "7904d68cc4ea2a13ae2d769d527da83f1b39159547f70c594deee8631df5f484",
-      "packageBytes": 727321
+      "simulatorSha256": "65c0de17eda9a8cabf7ba4f5e558462849348c70f644dcbd582bb7456d59f92a",
+      "packageSha256": "0f9caec7de92a1af8d4ab9d6a9ce6324e57667d863f6d1f46fc86c3757da3bc3",
+      "packageBytes": 1200209
     },
     "localfiles": {
       "unity": "6000.2.6f2",
       "test": "LocalRequestChecks.OfflineContent",
       "checks": 12,
-      "nunitSha256": "683441c744902280ac0919dce0bbd60498fa82d4a63957210493c21ae7036944",
+      "nunitSha256": "f82c06e165d5c270b98dd7052ee6104c144cf81418e21eee20768dc00f33944d",
       "clientSha256": "cdc0fe1613b23dfc1ee30dfa71ed1fcab4f5c9fb325829ec1d2227f74583302b",
-      "simulatorSha256": "286b3924d1511798d6bfd0d4f7cf0955b222a0e2cd2867a1151cbf98a87bf0b8",
-      "packageSha256": "c60da79388e2c67efdeeea0fc302c4ead8b443e77e9a181de2c0559226cffa0c",
-      "packageBytes": 748540,
+      "simulatorSha256": "cf1d5fff3c293d1ceedced30a9038293045aab20d1199770f89b333bccd7d85d",
+      "packageSha256": "f8812f7dfe6d2df8cdad6b7612f06b2e1ae5c1bacd9b4070321de162a09ab0f4",
+      "packageBytes": 1195340,
       "transfers": 5
     },
     "http-direct": {
       "unity": "6000.2.6f2",
       "test": "HttpChecks.BasicGameTraffic",
       "checks": 202,
-      "nunitSha256": "a62851a84ac7f53244b9c8e013178243d3745b7e55c17412a8cc12d45b742687",
+      "nunitSha256": "6c878aaf57ab9c8756423e53f81b264035b7f4e3874aa1e3b114bd95819ba017",
       "clientSha256": "2a581b9b024ca7f974413e058ee66211e2e7472ebcde5e3641d108262fe70689",
-      "simulatorSha256": "6593730b1fd2a1007534cda62bc59ca7ca7211d535f9e14d33789030224dfad2",
-      "packageSha256": "20471f092af7dac3528203494f1c9a8c4c7a35f7270f0db47abd6abaa8af38c7",
-      "packageBytes": 897567,
+      "simulatorSha256": "894af8c2ae32fc79dec780e979a58e2548265cc8994143dd3f0795188b37c0ae",
+      "packageSha256": "bfebf65724f9499d5d90ec88efa54f9a5c1c7c5581a5ea8b0971f3977f84a504",
+      "packageBytes": 1461408,
       "transfers": 21
     },
     "http-adapter": {
       "unity": "6000.2.6f2",
       "test": "HttpChecks.ExtendedGameTraffic",
       "checks": 662,
-      "nunitSha256": "a62851a84ac7f53244b9c8e013178243d3745b7e55c17412a8cc12d45b742687",
+      "nunitSha256": "6c878aaf57ab9c8756423e53f81b264035b7f4e3874aa1e3b114bd95819ba017",
       "clientSha256": "2a581b9b024ca7f974413e058ee66211e2e7472ebcde5e3641d108262fe70689",
-      "simulatorSha256": "c19bbf9ddc003b199e4bcf51d1bb998458a9786c449e52304d946cfe709636b6",
-      "packageSha256": "a139549e25f520d7f33562f966f8d59f98d5fbffda845e48a56e82fa8f907811",
-      "packageBytes": 897648,
+      "simulatorSha256": "4b0080ee397281ca80a97c9529721ce84e92041a1a6886b1ce019310b82cd450",
+      "packageSha256": "5b572eaa5a8ae18ff4b202760bdce9bb91d4f93868ca352e7cd8ef4c7ef2f761",
+      "packageBytes": 1461074,
       "transfers": 65
     }
   }

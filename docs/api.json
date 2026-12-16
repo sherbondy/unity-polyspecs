@@ -711,6 +711,35 @@
     {
       "assembly": "PolySpecs.Editor",
       "ns": "PolySpecs.Editor",
+      "name": "AudioEncoding",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Adaptive",
+          "kind": "Value",
+          "signature": "Adaptive = 0"
+        },
+        {
+          "name": "Balanced",
+          "kind": "Value",
+          "signature": "Balanced = 3"
+        },
+        {
+          "name": "Compact",
+          "kind": "Value",
+          "signature": "Compact = 1"
+        },
+        {
+          "name": "Pcm",
+          "kind": "Value",
+          "signature": "Pcm = 2"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
       "name": "BuildMode",
       "family": "enum",
       "interfaces": [],
@@ -763,6 +792,11 @@
           "name": "apiUsageFrame",
           "kind": "Field",
           "signature": "int apiUsageFrame"
+        },
+        {
+          "name": "audioEncoding",
+          "kind": "Field",
+          "signature": "AudioEncoding audioEncoding"
         },
         {
           "name": "bluetoothGamepad",
@@ -1122,6 +1156,11 @@
           "name": "signingKeySha256",
           "kind": "Field",
           "signature": "string signingKeySha256"
+        },
+        {
+          "name": "sizeChecks",
+          "kind": "Field",
+          "signature": "readonly List<JObject> sizeChecks"
         },
         {
           "name": "sourceBytes",
@@ -3312,6 +3351,156 @@
           "name": "wheelBase",
           "kind": "Field",
           "signature": "float wheelBase"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
+      "name": "EchoKeys",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Play",
+          "kind": "Method",
+          "signature": "void Play()"
+        },
+        {
+          "name": "Press",
+          "kind": "Method",
+          "signature": "void Press(int key)"
+        },
+        {
+          "name": "Restart",
+          "kind": "Method",
+          "signature": "void Restart()"
+        },
+        {
+          "name": "action",
+          "kind": "Field",
+          "signature": "TextMesh action"
+        },
+        {
+          "name": "answering",
+          "kind": "Field",
+          "signature": "bool answering"
+        },
+        {
+          "name": "bars",
+          "kind": "Field",
+          "signature": "Transform[] bars"
+        },
+        {
+          "name": "colors",
+          "kind": "Field",
+          "signature": "Material[] colors"
+        },
+        {
+          "name": "complete",
+          "kind": "Field",
+          "signature": "bool complete"
+        },
+        {
+          "name": "cursor",
+          "kind": "Field",
+          "signature": "int cursor"
+        },
+        {
+          "name": "dark",
+          "kind": "Field",
+          "signature": "Material dark"
+        },
+        {
+          "name": "faces",
+          "kind": "Field",
+          "signature": "Transform[] faces"
+        },
+        {
+          "name": "halos",
+          "kind": "Field",
+          "signature": "GameObject[] halos"
+        },
+        {
+          "name": "keys",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable[] keys"
+        },
+        {
+          "name": "length",
+          "kind": "Field",
+          "signature": "int length"
+        },
+        {
+          "name": "listening",
+          "kind": "Field",
+          "signature": "bool listening"
+        },
+        {
+          "name": "mistakes",
+          "kind": "Field",
+          "signature": "int mistakes"
+        },
+        {
+          "name": "peak",
+          "kind": "Field",
+          "signature": "float peak"
+        },
+        {
+          "name": "pending",
+          "kind": "Field",
+          "signature": "Material pending"
+        },
+        {
+          "name": "play",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable play"
+        },
+        {
+          "name": "played",
+          "kind": "Field",
+          "signature": "int played"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "TextMesh prompt"
+        },
+        {
+          "name": "ready",
+          "kind": "Field",
+          "signature": "bool ready"
+        },
+        {
+          "name": "replays",
+          "kind": "Field",
+          "signature": "int replays"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "round",
+          "kind": "Field",
+          "signature": "int round"
+        },
+        {
+          "name": "score",
+          "kind": "Field",
+          "signature": "TextMesh score"
+        },
+        {
+          "name": "steps",
+          "kind": "Field",
+          "signature": "Renderer[] steps"
+        },
+        {
+          "name": "voices",
+          "kind": "Field",
+          "signature": "AudioSource[] voices"
         }
       ]
     },
@@ -5780,6 +5969,11 @@
           "name": "Chimes",
           "kind": "Method",
           "signature": "static string Chimes()"
+        },
+        {
+          "name": "Echo",
+          "kind": "Method",
+          "signature": "static string Echo()"
         },
         {
           "name": "FinishLine",

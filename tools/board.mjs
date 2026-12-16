@@ -1,6 +1,7 @@
 // Private project validation only. Use the original five-scene Build Settings
-// export with audio excluded. Never distribute its scripts or assets.
+// export with audio and effects. Never distribute its scripts or assets.
 import assert from 'node:assert/strict';
+import {checkClips} from './track-check.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -12,6 +13,7 @@ const read=name=>readFileSync(join(base,'Builds',name),'utf8').trim();
 const folder=read('latest-full.txt');
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
 assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
+const clips=checkClips(folder,11,report);
 assert(!report.issues.some(i=>i.code==='PS154'),'Bake visual effects after import');
 assert.equal(report.issues.filter(i=>i.code==='PS155').length,23,'Complete set of baked planar effects');
 assert.equal(createHash('sha256').update(readFileSync(join(folder,'PolySpecs.spk'))).digest('hex'),report.sha256);
@@ -146,14 +148,14 @@ for(const hz of rates)for(const choice of [1,2,3,'target']){
     assert.notEqual(script('LevelData'),lv);assert.notEqual(script('Board'),b);
     assert.equal(script('LevelData')['<RemainingMove>k__BackingField'],initial);
     assert(script('Board').m_InputEnabled&&script('Board').m_BoardWasInit);
-    assert.equal(logs.length,0);assert(audio.every(([,clip])=>clip==null),'No audio assets in this validation build');
-    const row={hz,level,cells,goalCount,gestures,consumed,remaining,goalsLeft,result,replay:true,frames,
+    assert.equal(logs.length,0);
+    const row={hz,level,playback:clips.playback(audio),cells,goalCount,gestures,consumed,remaining,goalsLeft,result,replay:true,frames,
         maxLayoutError,checkedRects:layout.length/4,peakNodes:peak,peakBlocks:high};
     console.log(row);(target?objective:rows).push(row);
 }
 const summary={sample:'Gem Hunter Match',runner:'Generated Bridge.js, offline ray input and replay. Rows follow hints. Objective trials prefer legal matches near remaining level-two objectives.',rates,unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,
-    audio:false,signatureVerified:report.signatureVerified,startup,rows,objective};
+    audio:true,soundtrack:clips.metadata,signatureVerified:report.signatureVerified,startup,rows,objective};
 if(process.argv.includes('--verify')){
     assert.deepEqual(summary,JSON.parse(readFileSync('Validation/board.json','utf8')),
         'A fresh replay differs from the recorded signed game. Inspect individual runs before updating the receipts.');

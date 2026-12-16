@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.33.0 includes the Unity bridge, XR integration and 20 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.34.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 
@@ -48,13 +48,11 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
-- [Play Wind Chimes](Cloth.md#play-wind-chimes). Change the wind by hand and use a simulated vertex to decide when a bell rings.
-- [Compare Unity Cloth and Lens Studio](Cloth.md#compare-the-meshes) on six sheets, including moving collision shapes. Read the measured distances, normal angles and limits.
-- [Export text](Text.md) with multiple sizes and styles. The exporter samples dynamic fonts in separate pages to retain advance widths without changing the source atlas.
-- [Run an existing dependency](Packages.md) and check the [exact API usage](Usage.md#read-runtime-evidence) of compiled and executed code.
-- [Send web requests](Requests.md), upload data and [load AssetBundles](AssetBundles.md). Use the same-origin endpoint when you need HEAD, OPTIONS or per-hop redirect handling.
-- [Await the next round](Async.md), [run a compute kernel](GPU.md) or [call a portable native plugin](NativePlugins.md).
-- [Build controls at runtime](Text.md#build-controls-at-runtime) and [inspect Humanoid poses](Humanoid.md#move-a-character-at-runtime).
+- [Play Echo Keys](Audio.md#play-echo-keys). A C# synthesizer makes four notes. Repeat a phrase by ray or poke and watch the spectrum as you play.
+- [Fit a soundtrack](Audio.md#fit-a-soundtrack). Compare signed sizes, choose an encoding and check stereo playback, runtime audio and downloaded samples.
+- [Build Gem Hunter or Happy Harvest](Projects.md) with the game’s audio. Start from the entry scene and check the lights in the house.
+- [Check trigger timing](Physics.md#check-trigger-timing) in large scenes. Compare callback order and collider identity between Unity and the two Lens solvers.
+- [Check dependency coverage](Packages.md#check-dependency-coverage). Try the [string and collection comparison](../Validation/simulator/lexical.json) alongside the original library examples.
 
 Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

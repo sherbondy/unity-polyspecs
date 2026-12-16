@@ -73,7 +73,12 @@ starter = bundle_starter(site, release, packages)
 project = site / starter['file']
 starter.update(sha256=locked(project, starters, "PolySpecsArcade/README.md"), bytes=project.stat().st_size)
 checksums += f"{starter['sha256']}  {starter['file']}\n"
-# Serve the original SDK archives and Unity package URLs unchanged.
+# Keep recent SDK and Arcade ZIPs local. For others, point to the byte-identical
+# GitHub file in a pinned commit, never to a moving branch or a repacked ZIP.
+order = sorted(set(previous) | {release}, key=lambda v: tuple(map(int, v.split("."))), reverse=True)
+if order[0] != release or set(order) != set(versions):
+    raise ValueError("Update docs/releases/versions.json for this release")
+# Preserve the existing direct Unity package URLs.
 for version, expected in previous.items():
     if version == release:
         continue
@@ -82,7 +87,8 @@ for version, expected in previous.items():
     old = ROOT / "docs" / "releases" / f"polyspecs-{version}.zip"
     if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
         raise ValueError("Unexpected published SDK archive")
-    shutil.copyfile(old, site / old.name)
+    if version in order[:3]:
+        shutil.copyfile(old, site / old.name)
     checksums += f"{expected}  {old.name}\n"
     with zipfile.ZipFile(old) as released:
         sums = {line.split()[1]: line.split()[0] for line in released.read("SHA256SUMS").decode().splitlines()}
@@ -93,11 +99,6 @@ for version, expected in previous.items():
                 raise ValueError("Unexpected archived package")
             (site / name).write_bytes(payload)
             checksums += f"{sums[name]}  {name}\n"
-# Keep recent Arcade projects local. For others, point to the byte-identical
-# GitHub file in a pinned commit, never to a moving branch or a repacked ZIP.
-order = sorted(set(previous) | {release}, key=lambda v: tuple(map(int, v.split("."))), reverse=True)
-if order[0] != release or set(order) != set(versions):
-    raise ValueError("Update docs/releases/versions.json for this release")
 for version, expected in starters.items():
     if version == release:
         continue
@@ -122,9 +123,9 @@ def entry(name, remote=None):
 items = []
 for version in order:
     record = versions[version]
-    item = dict(version=version, title=record["title"], sdk=entry(f"polyspecs-{version}.zip"))
+    commit = None if version in order[:3] else record['archive']
+    item = dict(version=version, title=record["title"], sdk=entry(f"polyspecs-{version}.zip", commit))
     if version in starters or version == release:
-        commit = None if version in order[:3] else record['archive']
         item["arcade"] = entry(f"polyspecs-arcade-{version}.zip", commit)
     items.append(item)
 (site / "history.json").write_text(json.dumps(items, indent=2) + "\n")
