@@ -1,7 +1,7 @@
 {
   "file": "polyspecs-arcade-0.33.0.zip",
-  "sha256": "d8e0fe1b10a36068335285b56233ac11cd3817e03279d0813f48fa2af08e28cc",
-  "bytes": 9527255,
+  "sha256": "3c12730433d9c9a29bc3b87f44596d79760bfbc9555b4adc17a08c392dc5a2ea",
+  "bytes": 9527917,
   "unity": "6000.2.6f2",
   "packages": [
     {
@@ -266,6 +266,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1010523,
-  "packageSha256": "adea9ce6b26b67801adb9476498f0448d8311347d25c54645db0a3288332dd99"
+  "packageBytes": 1010739,
+  "packageSha256": "9230364354033a8ddc7a0f3f1c4de796bd2430517016e07cb9e350f7c213fd08"
 }

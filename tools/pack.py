@@ -15,7 +15,7 @@ EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
     "bridge":["Editor/ClothCompiler.cs","Runtime~/cloth.js","Tools~/nvcloth-LICENSE.txt",
-              "Native~/build-cloth.py","Native~/cloth/CMakeLists.txt","Native~/cloth/solver.hpp","Native~/cloth/solver.cpp",
+              "Native~/build-cloth.py","Native~/cloth/CMakeLists.txt","Native~/cloth/HostPrecision.hpp","Native~/cloth/solver.hpp","Native~/cloth/solver.cpp",
               "Native~/cloth/binding.cpp","Native~/cloth/node.cpp","Native~/cloth/tests.cpp",
               "Native~/prebuilt/libpolyspecscloth.so","Native~/prebuilt/libpolyspecscloth.dylib",
               "Editor/HumanAnimationCompiler.cs","Runtime/HumanBodyReader.cs","Runtime~/humanMotion.js",

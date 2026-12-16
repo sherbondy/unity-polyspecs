@@ -34,6 +34,9 @@ if(SPECSNDK OR DEFINED CMAKE_TOOLCHAIN_FILE)
         target_link_options(polyspecscloth PRIVATE -Wl,--gc-sections -Wl,--strip-all)
     endif()
 else()
+    # The offline comparison can run on x86 even though both SPECS and
+    # the Apple silicon Simulator use ARM. Only affect the host library.
+    target_compile_options(ps_weave PRIVATE "SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/HostPrecision.hpp\"")
     if(POLYSPECS_NODE_INCLUDE)
         add_library(cloth_driver MODULE node.cpp)
         set_target_properties(cloth_driver PROPERTIES PREFIX "" SUFFIX ".node")
