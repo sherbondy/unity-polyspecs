@@ -19,7 +19,9 @@ function add(link){
     if(!link||link[1].startsWith('/'))return;
     const url=new URL(link[1]);
     const canvasSource=url.href==='https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs';
-    if(url.protocol!=='https:'||(!canvasSource&&!['docs.unity3d.com','learn.microsoft.com'].includes(url.host)))
+    const unitySource=url.origin==='https://github.com'&&url.pathname.startsWith(
+        '/Unity-Technologies/UnityCsReference/blob/ca26f60ea4a5ecf1c47f8d6fb16cad16ad921263/')&&url.pathname.endsWith('.cs');
+    if(url.protocol!=='https:'||(!canvasSource&&!unitySource&&!['docs.unity3d.com','learn.microsoft.com'].includes(url.host)))
         throw Error('Unexpected reference '+url.href);
     const id=decodeURIComponent(url.hash.slice(1));
     url.hash='';

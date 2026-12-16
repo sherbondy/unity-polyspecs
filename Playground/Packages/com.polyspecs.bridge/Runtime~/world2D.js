@@ -327,8 +327,11 @@ function polyWorld2D(M,S,api){
         const w=S.world(n);
         if(x!==w.p.x||y!==w.p.y)S.move(n,v(x,y,w.p.z));
         if(Math.abs(diff(a,angle(w)))>1e-8)S.turn(n,euler(0,0,a*deg));
-        b.velocity=v(b.moveTo||b.constraints&1?0:u.x,b.moveTo||b.constraints&2?0:u.y);
-        b.angular=v(0,0,b.turnTo!=null||b.constraints&4?0:body.GetAngularVelocity());
+        // MovePosition and MoveRotation replace velocity for a single
+        // simulation step. Keep the game's velocity for the next step.
+        const travel=b.moveTo?b.velocity:u;
+        b.velocity=v(b.constraints&1?0:travel.x,b.constraints&2?0:travel.y);
+        b.angular=v(0,0,b.constraints&4?0:b.turnTo!=null?b.angular.z:body.GetAngularVelocity());
         b.moveTo=b.turnTo=null;
         b.angle=a*deg;b.asleep=!body.IsAwake();
         r.pose=S.world(n);
@@ -388,6 +391,7 @@ function polyWorld2D(M,S,api){
         world.SetGravity(S.gravity2);
         let kinematic=false,sensors=false,fresh=null;
         for(const n of S.physical){
+            if(!api.owns(n,true))continue;
             const b=planar(n);
             if(!b||b.simulated===false||!S.active(n)||!(layers&(1<<n.layer)))continue;
             if(!bodies.has(n))(fresh||(fresh=[])).push(n);

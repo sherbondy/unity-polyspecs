@@ -4,28 +4,40 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.httpdirect",
-  "packageSha256": "5b7594a5b9f4fb3aaa11bca9f2c60c060638e538b39a69d84ac7c43c311ffded",
-  "scriptSha256": "6e62db1d3bc9e5046e09fc423ca2495e4336450e500560aa1cd094e341c3e708",
-  "packageBytes": 629124,
+  "packageSha256": "a825fb03fc9cbc9b54d7e9f913df53d2ab1a70e255310d109c41505e2f7de0d0",
+  "scriptSha256": "88cc89af7e7624a15216501f56544d0119170d3d2159e0b64ba9cff065e6b360",
+  "packageBytes": 888036,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 2,
   "scripts": 1,
-  "methods": 58,
+  "methods": 186,
   "diagnostics": [
     "PS319",
     "PS153",
+    "PS337",
     "PS320",
     "PS322"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 58 methods | NDK",
+    "ready | 2 objects | 0 meshes | 186 methods | NDK",
     "60 frames | 2 objects",
     "HTTP direct | 21 transfers, 21 callbacks, 202 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
-  ]
+  ],
+  "usage": {
+    "id": "26f3923ac47e50b49dec8155c41510c241959fced92a85e2a13acd0b9a5313a3",
+    "slots": 254,
+    "methods": 186,
+    "bits": "//////////////////9//+v///3///1////ED///AND7////////////+/v/v//4/+cfAJhcAw==",
+    "siteDeclarations": 254,
+    "reached": 226,
+    "emittedMethods": 186,
+    "entered": 151,
+    "enteredPublicDeclarations": 75
+  }
 }

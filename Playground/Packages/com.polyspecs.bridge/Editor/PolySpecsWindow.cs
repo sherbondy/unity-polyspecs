@@ -184,8 +184,10 @@ namespace PolySpecs.Editor
             }
             GUILayout.Space(6);
             options.mode=EditorGUILayout.Popup("Runtime",options.mode==BuildMode.GeometryOnly?1:0,Modes)==1?BuildMode.GeometryOnly:BuildMode.Standalone;
-            if(options.mode==BuildMode.GeometryOnly)
+            if(options.mode==BuildMode.GeometryOnly){
+                options.runUnityBuild=false;
                 EditorGUILayout.HelpBox("Gameplay scripts are excluded. Use this to review art and placement.",MessageType.Info);
+            }
             options.packageId=EditorGUILayout.TextField("Package ID",options.packageId);
             options.version=EditorGUILayout.TextField("Version",options.version);
             Heading("Package budget");
@@ -194,13 +196,11 @@ namespace PolySpecs.Editor
             using(new EditorGUI.DisabledScope(options.warningsAsErrors))
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
-            if(options.mode==BuildMode.Standalone)
+            if(options.mode==BuildMode.Standalone){
                 options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
-            if(options.mode==BuildMode.Standalone)
                 options.playerProfile=(PlayerProfile)EditorGUILayout.EnumPopup(new GUIContent("Player profile","Mobile reports Android for touch input. Embedded reports EmbeddedLinuxArm64. This changes Application.platform only."),options.playerProfile);
                 options.physics3D=(PhysicsBackend3D)EditorGUILayout.EnumPopup(new GUIContent("3D physics","Adaptive adds native PhysX for moving bodies and detailed physics queries. Compact uses portable contacts."),options.physics3D);
-            options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
-            if(options.mode==BuildMode.Standalone){
+                options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
                 options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
                 options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
                 options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
@@ -219,8 +219,17 @@ namespace PolySpecs.Editor
                 }
                 else {options.allowInsecureWeb=false;options.webAdapterOrigins="";}
                 options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
+                    "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
+                options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
+                    "Run a temporary desktop player build to prepare generated assets before capture."),options.runUnityBuild);
+                if(options.runUnityBuild)EditorGUILayout.HelpBox(
+                    "Build and Export run Unity's desktop build first. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
+                    MessageType.Warning);
                 options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
                 options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
+                options.apiUsageFrame=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Log API use at frame","Standalone preview only. Enter a frame number to log executed API sites and method entries for Tools~/api-usage.mjs. Zero disables recording."),options.apiUsageFrame));
+                if(options.apiUsageFrame>0)EditorGUILayout.HelpBox("Recording adds code and runtime overhead. Set this to zero before shipping. Decode one complete API map with the matching report.json.",MessageType.Info);
                 if(options.profileFrames||options.drawGizmos)EditorGUILayout.HelpBox("Development preview. The meter excludes GPU time. Gizmos draw in the game view. Switch both options off before shipping.",MessageType.Info);
                 if(VfxBaker.Busy){
                     EditorGUILayout.HelpBox(VfxBaker.Status,MessageType.Info);

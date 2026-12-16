@@ -77,20 +77,31 @@ function polyDrawCommands(M,S){
     function idCall(name,target,args,param){
         const x=S.get(target),[a,b,c,d]=args;
         if(name==='.ctor'||name==='op_Implicit'){
-            if(b||c!==undefined&&c!==-1||d!==undefined&&d!==0&&d!==-1)fail('Only the first 2D mip and slice are supported');
             const id={$type:identifier,$struct:true};
             if(a?.$type===identifier)Object.assign(id,a);
+            else if(a?.$type==='RenderBuffer')Object.assign(id,S.targets.attachments.handle(a));
             else if(param.endsWith('BuiltinRenderTextureType'))id.builtin=a;
             else if(typeof a==='number'||typeof a==='string')id.key=S.visual.propertyName(a);
             else id.texture=a;
+            id.mip=b??0;id.face=c??-1;id.slice=d??0;
             return store(target,id);
         }
         const left=x||a,right=x?a:b;
-        const equal=right?.$type===identifier&&left.texture===right.texture&&left.key===right.key&&left.builtin===right.builtin;
+        if(name==='GetHashCode'){
+            // The concrete native pointer and instance ID are not portable.
+            const key=String(left.key??left.builtin??left.texture?.id??'');
+            let h=left.buffer||0;
+            for(let i=0;i<key.length;i++)h=(Math.imul(h,31)+key.charCodeAt(i))|0;
+            return (h^left.mip^(left.face<<8)^(left.slice<<16))|0;
+        }
+        const equal=right?.$type===identifier&&left.texture===right.texture&&left.key===right.key&&left.builtin===right.builtin&&
+            left.buffer===right.buffer&&left.display===right.display&&(left.mip??0)===(right.mip??0)&&
+            (left.face??-1)===(right.face??-1)&&(left.slice??0)===(right.slice??0);
         return +(name==='op_Inequality'?!equal:equal);
     }
     function texture(id,camera){
         if(id?.$type!==identifier)return id||null;
+        S.targets.attachments.slice(id.mip,id.face,id.slice);
         if(id.key!==undefined){
             const t=temps.get(id.key)||S.visual.shaderValue('GetGlobalTexture',id.key);
             if(!t)fail('Unknown texture '+id.key);
@@ -111,15 +122,24 @@ function polyDrawCommands(M,S){
         if(S.visual.shaderValue('GetGlobalTexture',key)===t)S.visual.shaderValue('SetGlobalTexture',key,null);
         rt('ReleaseTemporary',null,t);temps.delete(key);
     }
-    function temporary(args,camera){
+    function temporary(args,camera,sig){
         const [a,b,c,d=0,e=0,f=7,g=0,h=1]=args;
         const key=S.visual.propertyName(a),data=b?.$type==='RenderTextureDescriptor';
         releaseTemp(key);
         const frame=camera&&S.visual.texture(camera.projection.target);
         const width=frame?.width||S.screen.width,height=frame?.height||Math.round(width/(S.doc.aspect||1.5));
         const dim=(x,y)=>x===-1?y:x;
-        const t=data?rt('GetTemporary',null,{...b,width:dim(b.width,width),height:dim(b.height,height)}):
-            rt('GetTemporary',null,dim(b,width),dim(c,height),d,f,g,h);
+        let t;
+        if(data)t=rt('GetTemporary',null,{...b,width:dim(b.width,width),height:dim(b.height,height)});
+        else if(S.formats&&sig){
+            const graphics=sig.includes('/GraphicsFormat'),offset=graphics?6:7;
+            const def=S.targets.descriptor([dim(b,width),dim(c,height),d,f,g,h],true,true,graphics?
+                'Int32/Int32/Int32/GraphicsFormat/Int32':'Int32/Int32/Int32/RenderTextureFormat/RenderTextureReadWrite/Int32');
+            def.enableRandomWrite=!!args[offset+1];
+            def.memoryless=args[offset+2]||0;
+            def.useDynamicScale=!!args[offset+3];
+            t=rt('GetTemporary',null,def);
+        }else t=rt('GetTemporary',null,dim(b,width),dim(c,height),d,f,g,h);
         t.filter=data?c??0:e;
         temps.set(key,t);
         S.visual.shaderValue('SetGlobalTexture',key,t);
@@ -162,21 +182,32 @@ function polyDrawCommands(M,S){
     }
     function customView(context){
         const t=S.targets.active,cam=context.camera;
-        if(!t||t.id===cam?.projection?.target&&!context.matrix&&!context.project)return cam;
+        const rect=context.viewport;
+        if(!t){
+            if(rect&&(rect.x||rect.y||rect.width!==S.screen.width||rect.height!==S.screen.height))
+                fail('Use a game RenderTexture for a partial command viewport');
+            return cam;
+        }
+        if(!rect&&t.id===cam?.projection?.target&&!context.matrix&&!context.project)return cam;
         if(t.temp)fail('A transient mesh draw needs a persistent color destination');
         // Explicit command destinations have no implicit scene geometry.
-        let pass=passes.get(t.id);
-        if(!pass){
+        let pass=context.pass;
+        if(!pass||pass.info.target!==t.id){
             const reference=cam||S.map[S.doc.camera];
             if(!reference)fail('A camera is required for mesh draws');
             const pose=S.cameras.motion(reference);
-            const n={active:true,components:{Camera:{$enabled:true}},p:pose.p,q:pose.q,s:v(1,1,1)};
+            const n={active:true,raw:{},components:{Camera:{$enabled:true}},p:pose.p,q:pose.q,s:v(1,1,1)};
             const l=n.projection={...reference.projection,mask:-1,onlyDraws:true,aspect:t.width/t.height,target:t.id};
+            if(rect)l.drawViewport=[rect.x/t.width,rect.y/t.height,rect.width/t.width,rect.height/t.height];
             if(context.matrix)l.customView=context.matrix;
             if(context.project)l.customProjection=context.project;
-            if(t.background){l.clear=t.background;l.color=true;l.clearFlags=2}
-            pass={n,info:l,pose:S.cameras.motion(n)};
-            passes.set(t.id,pass);
+            if(!context.clear&&Array.from(passes.values()).some(p=>p.info.target===t.id))l.clearFlags=4;
+            else if(t.background){l.clear=t.background;l.color=true;l.clearFlags=2}
+            else l.clearFlags=4;
+            if(passes.size>=16)fail('Use at most 16 command views per frame');
+            context.clear=false;
+            context.pass=pass={n,info:l,pose:S.cameras.motion(n)};
+            passes.set(passes.size,pass);
         }
         return pass.n;
     }
@@ -246,7 +277,7 @@ function polyDrawCommands(M,S){
             return instances(a,b,c,d,count?e:d.length,count?f:e,count?i??0:h??0,(count?j:i)?.$node);
         }
         if(name==='DrawMeshNow')return submit(a,transform||trs(b,c),currentMaterial,0,
-            S.cameras.call('get_current',null,[])?.$node,Math.max(0,(transform?c:d)??0),null);
+            customView({camera:S.cameras.call('get_current',null,[])?.$node}),Math.max(0,(transform?c:d)??0),null);
         if(name==='DrawMesh'){
             const cam=transform?e:f;
             return submit(a,transform||trs(b,c),transform?c:d,transform?d:e,cam?.$node,(transform?f:g)??0,transform?g:h);
@@ -256,25 +287,53 @@ function polyDrawCommands(M,S){
     function run(rec,context){
         const [op,args,param]=rec,[a,b,c,d,e,f]=args,{camera}=context;
         const image=key=>texture(key,camera);
+        if(op==='RequestReadback')return S.readbacks.call(param,null,args,rec[3]);
+        if(S.compute&&(op==='SetBufferBytes'||S.compute.command(op)))return S.compute.execute(op,args,image);
         switch(op){
             case 'BeginSample':case 'EndSample':return;
             case 'DrawRendererList':return S.features.drawList(a);
             case 'FeatureBlit':return S.features.blit(...args);
-            case 'GetTemporaryRT':return temporary(args,camera);
+            case 'GetTemporaryRT':return temporary(args,camera,rec[3]);
             case 'ReleaseTemporaryRT':return releaseTemp(S.visual.propertyName(a));
-            case 'SetRenderTarget':return rt('set_active',null,image(a));
+            case 'SetRenderTarget':
+                context.viewport=null;context.pass=null;context.clear=false;
+                return S.targets.attachments.bind(args,rec[3],image);
+            case 'SetViewport':
+                if(!a||!(a.width>0&&a.height>0)||!Number.isFinite(a.x+a.y+a.width+a.height))fail('Invalid viewport');
+                context.viewport=a;context.pass=null;return;
+            case 'SetSinglePassStereo':
+                if(a<0||a>3)fail('Invalid single-pass stereo mode');
+                // This state affects only an XR display. The exported game
+                // camera is mono. Physical viewer eyes belong to Snap OS.
+                if(camera?.projection?.stereoEnabled&&a)fail('XR display required for single-pass stereo');
+                context.stereo=a;return;
+            case 'EnableShaderKeyword':case 'DisableShaderKeyword':
+                return S.visual.call('Shader',op==='EnableShaderKeyword'?'EnableKeyword':'DisableKeyword',null,args);
             case 'ClearRenderTarget':{
-                if(S.features?.clearCommand(args,param))return;
+                if(Array.isArray(b)&&b.length!==1)fail('Expected one clear color');
+                const value=Array.isArray(b)?b[0]:b;
+                if(S.features?.clearCommand(Array.isArray(b)?[a,value,c,d]:args,param))return;
                 const flags=param.endsWith('RTClearFlags');
-                return S.targets.call('GL','Clear',null,flags?[!!(a&2),!!(a&1),b,c]:args);
+                context.clear=flags?!!(a&1):!!b;context.pass=null;
+                return S.targets.call('GL','Clear',null,flags?[!!(a&2),!!(a&1),value,c]:args);
             }
-            case 'SetProjectionMatrix':context.project=a;return;
-            case 'SetViewMatrix':context.matrix=a;return;
-            case 'SetViewProjectionMatrices':context.matrix=a;context.project=b;return;
-            case 'SetGlobalTexture':return S.visual.shaderValue(op,a,image(b));
-            case 'Blit':case 'CopyTexture':
-                if(S.features?.copyCommand(op,args,camera))return;
-                return S.targets.call('Graphics',op,null,[image(a),image(b),c,d]);
+            case 'SetProjectionMatrix':context.project=a;context.pass=null;return;
+            case 'SetViewMatrix':context.matrix=a;context.pass=null;return;
+            case 'SetViewProjectionMatrices':context.matrix=a;context.project=b;context.pass=null;return;
+            case 'SetGlobalTexture':
+                if(c!==undefined&&c!==0&&c!==3)fail('Only a color attachment can be sampled as a global texture');
+                return S.visual.shaderValue(op,a,image(b));
+            case 'CopyTexture':
+                if(args.length===2&&S.features?.copyCommand(op,args,camera))return;
+                return S.targets.transfer(args,image);
+            case 'Blit':{
+                context.viewport=null;context.pass=null;
+                const slices=rec[3]?.endsWith('/Int32/Int32');
+                if(slices&&args.slice(-2).some(x=>x!==0&&x!==-1))fail('Only the first 2D texture slice is supported');
+                const pass=slices?args.slice(0,-2):args;
+                if(S.features?.copyCommand(op,pass,camera))return;
+                return S.targets.call('Graphics',op,null,[image(a),image(b),pass[2],pass[3]]);
+            }
             case 'DrawMesh':{
                 if(e>0)fail('Use the first material pass');
                 return submit(a,b,c,0,customView(context),d??0,f);
@@ -310,10 +369,16 @@ function polyDrawCommands(M,S){
     }
     function record(arg){
         if(Array.isArray(arg))return arg.map(copy);
+        if(arg?.$type==='Rendering.RenderTargetBinding'){
+            const b=copy(arg);
+            for(const k of ['colorRenderTargets','colorLoadActions','colorStoreActions'])
+                if(b[k])b[k]=b[k].map(copy);
+            return b;
+        }
         if(arg?.$type==='MaterialPropertyBlock')return {...arg,values:Object.assign(Object.create(null),arg.values)};
         return copy(arg);
     }
-    function call(type,name,target,args,param=''){
+    function call(type,name,target,args,param='',signature='',mode){
         if(type==='Rendering.CommandBufferPool')return bufferPool(name,args[0]);
         if(type==='Rendering.RenderPipelineManager')return eventCall(name,args[0]);
         if(type==='Rendering.ScriptableRenderContext')return contextCall(name,S.get(target),args);
@@ -333,7 +398,14 @@ function polyDrawCommands(M,S){
         if(name==='get_name')return x.name;
         if(name==='set_name'){x.name=args[0];return}
         if(x.records.length>=4096)fail('A buffer can contain up to 4096 commands');
-        x.records.push([name,args.map(record),param]);
+        if(name.startsWith('RequestAsyncReadback')||name==='WaitAllAsyncReadbackRequests'){
+            // Record handles, not the data. Earlier commands can update
+            // the same texture or buffer before this command is executed.
+            x.records.push(['RequestReadback',args.map(v=>v?.$buffer?copy(v):v),name,mode]);
+            return;
+        }
+        const captured=S.compute?.capture(name,args,mode);
+        x.records.push(captured||[name,args.map(record),param,signature]);
     }
     return {begin,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
 }

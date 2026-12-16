@@ -2,17 +2,17 @@
   "unity": "6000.2.6f2",
   "referenceSha256": "ff2c8f9d57e04040cdfa5c0a5f0b0a2befa4cad1b43a48ae62322d3ba62fd1a0",
   "traceSha256": "204207d2449c91c4503879b9de5c611f657340213b40298c02ee00f84cd06996",
-  "sceneSha256": "68d708f8dad7b324b0b9f5ee68dc83d50a90822fdb2ec18740600c75e6a4ee40",
-  "methodsSha256": "38c2678e9f05ee8a1bab92360f252609f63f3c91bdf8fcfd859d8f5d2145661d",
+  "sceneSha256": "1415d214c51caf152fe0e32f20b7a6ac398a8e818ad8c1db737faabd87ceddbc",
+  "methodsSha256": "b7210e5b957a80c718a965c84e318a25c828e59fb3ab2e4fbe725528886ca297",
   "sample": {
-    "scriptSha256": "ffbd43fec086ca768fa9c2cff914afc3acf48464749accfa7ff658b4f113d3c8",
-    "packageSha256": "aa0cd10f08d055dbd0b69144ce5e5029bfd78b7869ccc9bac290c057b7c9b07a"
+    "scriptSha256": "cc9962be16c1b392df82f61bc81e767b915405af22fe90c2e1251ca8e655739d",
+    "packageSha256": "3548ced075a9ab166cfb9b4a1b8610f4c9a73afe7dbbf3be392eb247182d8817"
   },
   "simulator": {
-    "scriptSha256": "25398c98f17dfec785adf2304c8b882b1eaf3599a489aa04afb66d8ee9758cbb",
-    "packageSha256": "369f2e0da8eeeacbdeb94bf9795eea2b4828a9e5ecafcb30e0e2e8317f13e8b7",
-    "positions": 1900,
-    "errorMm": 0.124809
+    "scriptSha256": "a6ff3726ce3d2ee68444889c5566235ae363d009b02c0b4506022dc4e8fa1a83",
+    "packageSha256": "6cbccdbb312bdb0f9e2a46c64a77df6b4963b2b8e93c0334c5a96ce1364de013",
+    "positions": 1952,
+    "errorMm": 0.333854
   },
   "rate": 60,
   "bones": [
@@ -36,12 +36,12 @@
       "travelMm": 384.671509,
       "peak": {
         "rootMm": 0.001013,
-        "rootDeg": 0.000008,
-        "deltaMm": 0.000058,
+        "rootDeg": 0,
+        "deltaMm": 0.000062,
         "deltaDeg": 0,
-        "velocityMmPerS": 0.003445,
-        "jointMm": 0.001073,
-        "jointDeg": 0.002206
+        "velocityMmPerS": 0.003729,
+        "jointMm": 0.006493,
+        "jointDeg": 0.004268
       },
       "unityPlantMm": [
         0.106229,
@@ -50,25 +50,25 @@
         0.176353
       ],
       "bridgePlantMm": [
-        0.106271,
-        0.176281,
-        0.106287,
-        0.176324
+        0.110241,
+        0.178956,
+        0.110273,
+        0.179007
       ]
     },
     {
       "avatar": "Amber rig",
       "humanScale": 1.1517690420150757,
       "frames": 121,
-      "travelMm": 453.335861,
+      "travelMm": 453.335775,
       "peak": {
-        "rootMm": 0.000556,
+        "rootMm": 0.000638,
         "rootDeg": 0.000008,
         "deltaMm": 0.00007,
         "deltaDeg": 0,
-        "velocityMmPerS": 0.004145,
-        "jointMm": 0.001111,
-        "jointDeg": 0.002207
+        "velocityMmPerS": 0.004188,
+        "jointMm": 0.004684,
+        "jointDeg": 0.004269
       },
       "unityPlantMm": [
         0.003252,
@@ -77,10 +77,10 @@
         0.003152
       ],
       "bridgePlantMm": [
-        0.003225,
-        0.003211,
-        0.003278,
-        0.003247
+        0.004416,
+        0.004498,
+        0.004427,
+        0.004507
       ]
     }
   ],
@@ -91,7 +91,7 @@
       ],
       "frames": 156,
       "positions": 988,
-      "errorMm": 0.004118
+      "errorMm": 0.007411
     },
     {
       "hz": [
@@ -99,7 +99,7 @@
       ],
       "frames": 290,
       "positions": 1980,
-      "errorMm": 0.004479
+      "errorMm": 0.008381
     },
     {
       "hz": [
@@ -107,7 +107,7 @@
       ],
       "frames": 559,
       "positions": 3968,
-      "errorMm": 0.004683
+      "errorMm": 0.008182
     },
     {
       "hz": [
@@ -115,7 +115,7 @@
       ],
       "frames": 828,
       "positions": 5952,
-      "errorMm": 0.112326
+      "errorMm": 0.235351
     },
     {
       "hz": [
@@ -123,7 +123,7 @@
       ],
       "frames": 1096,
       "positions": 7940,
-      "errorMm": 0.126139
+      "errorMm": 0.347274
     },
     {
       "hz": [
@@ -135,7 +135,7 @@
       ],
       "frames": 333,
       "positions": 2292,
-      "errorMm": 0.124929
+      "errorMm": 0.328161
     }
   ]
 }

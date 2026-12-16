@@ -15,6 +15,7 @@ polyExtension.beforeTick=(function(){
         if(!trial.complete||frame<65)return;
         if(!trial.checks||!trial.count)throw Error('Missing integration measurements');
         done=true;
+        s.apiUsage.emit(value=>print('[PolySpecs] '+value));
         const samples=trial.observations.slice(0,trial.count);
         if(!samples.every(Number.isFinite))throw Error('Invalid integration values');
         const raw=new Uint8Array(samples.length*4),view=new DataView(raw.buffer);

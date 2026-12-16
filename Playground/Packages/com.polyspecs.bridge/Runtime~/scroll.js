@@ -12,7 +12,8 @@ function polyScroll(M,S,local,project,set,update){
         items.push(c);
     }
     function hydrate(c,map){
-        c.content=map(c.config.content);c.viewport=map(c.config.viewport)||c.$node.id;
+        c.content=map(c.config.content);c.explicitViewport=map(c.config.viewport);
+        c.viewport=c.explicitViewport||c.$node.id;
         c.bars=c.config.bars.map(map);
         for(let axis=0;axis<2;axis++){
             const bar=at(c.bars[axis])?.control;
@@ -256,6 +257,7 @@ function polyScroll(M,S,local,project,set,update){
             case 'set_viewport':case 'set_content':{
                 if(c.pointer)end(c.pointer,true);
                 const key=name.slice(4);
+                if(key==='viewport')c.explicitViewport=a?.$node?.id||0;
                 c[key]=a?.$node?.id||(key==='viewport'?c.$node.id:0);
                 c.sizes=null;c.prev=null;return;
             }
@@ -268,7 +270,8 @@ function polyScroll(M,S,local,project,set,update){
             case 'get_verticalNormalizedPosition':return at(c.content)?norm(c,1):0;
             case 'set_horizontalNormalizedPosition':return setAxis(c,0,a);
             case 'set_verticalNormalizedPosition':return setAxis(c,1,a);
-            case 'get_content':case 'get_viewport':return S.component(at(c[name.slice(4)]),'RectTransform');
+            case 'get_content':return S.component(at(c.content),'RectTransform');
+            case 'get_viewport':return S.component(at(c.explicitViewport),'RectTransform');
             case 'get_verticalScrollbar':return at(c.bars[1])?.control||null;
             case 'get_horizontalScrollbar':return at(c.bars[0])?.control||null;
             case 'get_velocity':return copy(c.velocity);

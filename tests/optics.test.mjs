@@ -233,3 +233,22 @@ test('Readback accepts completed game renders only and never requests panel or o
     assert.deepEqual(asked,[from.id]);
     rt('Release',big);rt('Release',from);
 });
+
+test('a camera projection override never changes the display or a sibling camera viewport',()=>{
+    const s=polyScene({v:1,types:{},camera:1,display:true,aspect:1.6,viewportWidth:1280,ortho:1,
+        nodes:[{id:1,tag:'MainCamera',camera:true},{id:2,camera:true}]},[]);
+    const cam=(i,name,...args)=>s.call('Camera',name,s.map[i].components.Camera,args);
+    for(const ratio of [1.4,.9,2.5]){
+        cam(1,'set_aspect',ratio);
+        cam(1,'set_rect',{x:.125,y:.25,width:.75,height:.5});
+        s.tick(1/60);
+        close(cam(1,'get_aspect'),ratio);
+        assert.equal(s.call('Screen','get_height',null,[]),800);
+        assert.equal(cam(2,'get_pixelHeight'),800);
+        const rect=cam(1,'get_pixelRect');
+        close(rect.x,160);close(rect.y,200);close(rect.width,960);close(rect.height,400);
+        cam(1,'set_pixelRect',{x:0,y:0,width:1280,height:800});
+        s.tick(1/60);
+        close(cam(1,'get_rect').height,1);
+    }
+});

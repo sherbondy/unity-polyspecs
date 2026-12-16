@@ -126,8 +126,11 @@ try{
         return material;
     }
     foreach(var name in selection.Skip(1)){
-        var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name))
-            .Single(t=>t!=null&&typeof(ScriptableRendererFeature).IsAssignableFrom(t));
+        // Player compilation can load a second copy of this assembly.
+        // Use the one that owns the editor fixture and its camera hooks.
+        var type=typeof(SurveyFeature).Assembly.GetType(name,true);
+        if(!typeof(ScriptableRendererFeature).IsAssignableFrom(type))
+            throw new InvalidOperationException("Expected a renderer feature in PassLab.");
         var feature=(ScriptableRendererFeature)ScriptableObject.CreateInstance(type);
         feature.name=name;
         if(name=="RendererListRenderFeature"||name=="CullingRenderPassRendererFeature")

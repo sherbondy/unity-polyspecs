@@ -111,8 +111,10 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
-            if(TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
-               owner==typeof(LineRenderer)&&(name=="SetPositions"||name=="GetPositions")&&element==typeof(Vector3)||
+            if(ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
+               owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||
+               TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
+               (owner==typeof(LineRenderer)||owner==typeof(TrailRenderer))&&(name=="SetPositions"||name=="GetPositions"||name=="GetVisiblePositions"||name=="AddPositions")&&element==typeof(Vector3)||
                owner==typeof(ParticleSystem)&&(name=="SetParticles"||name=="GetParticles")&&element==typeof(ParticleSystem.Particle)){
                 UsesBuffers=true;
                 return "R.get("+value+")";

@@ -55,7 +55,7 @@ namespace PolySpecs.Editor
             if(links.Count!=0)types["$contracts"]=links;
             // Keep source component order when a base query can return
             // multiple kinds from one object. Never infer ordering by name.
-            var multi=queries.Where(t=>links[TypeKey(t)]!=null).ToArray();
+            var multi=queries.Where(t=>links[TypeKey(t)]!=null||t.IsInterface&&receivers.Any(t.IsAssignableFrom)).ToArray();
             if(multi.Length==0)return;
             types["$queries"]=new JObject(multi.Select(TypeKey).Distinct().OrderBy(t=>t,StringComparer.Ordinal)
                 .Select(t=>new JProperty(t,true)));
@@ -103,11 +103,31 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        void LinkDisposal()
+        {
+            if(types["$dispose"]!=null)return;
+            types["$dispose"]=new JObject();
+            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())RegisterDisposer(t);
+        }
+
+        // Host collection constructors and similar eager consumers must be
+        // able to enumerate an ordinary managed source. Bind the exact closed
+        // interface, including explicit implementations and struct cursors.
+        string BoundSequence(Type contract,string value)
+        {
+            UsesCollections=true;
+            LinkDisposal();
+            var create=contract.GetMethod("GetEnumerator",Instance|BindingFlags.DeclaredOnly);
+            var current=create.ReturnType.GetMethod("get_Current",Instance|BindingFlags.DeclaredOnly);
+            var step=typeof(IEnumerator).GetMethod("MoveNext");
+            return "R.collections.sequence("+value+","+VirtualSlot(create)+","+VirtualSlot(step)+","+VirtualSlot(current)+")";
+        }
+
         void RegisterDisposer(Type t)
         {
             if(!typeof(IDisposable).IsAssignableFrom(t))return;
             var dispose=t.GetInterfaceMap(typeof(IDisposable)).TargetMethods[0];
-            if(scripts.Contains(dispose.DeclaringType.Assembly))types["$dispose"][TypeKey(t)]=Id(dispose);
+            if(Compiles(dispose.DeclaringType))types["$dispose"][TypeKey(t)]=Id(dispose);
         }
 
         // Cross-assembly references in a player image can resolve to the
@@ -169,9 +189,10 @@ namespace PolySpecs.Editor
             if(!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed||Compiles(method.DeclaringType)||
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
-                !(method.DeclaringType.IsInterface&&method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly))return fallback;
+                !(method.DeclaringType.IsInterface&&(method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly||
+                    method.DeclaringType.Namespace is "System.Collections" or "System.Collections.Generic")))return fallback;
             var id=VirtualSlot(method);
-            var self=method.DeclaringType==typeof(object)?"R.receiver("+receiver+")":receiver;
+            var self=method.DeclaringType==typeof(object)||method.DeclaringType.IsInterface?"R.receiver("+receiver+")":receiver;
             var input="["+self+(args.Length>0?","+string.Join(",",args):"")+"]";
             return "(R.overridden("+id+","+receiver+")?R.run(R.method("+id+","+receiver+"),"+input+"):("+fallback+"))";
         }
@@ -179,6 +200,10 @@ namespace PolySpecs.Editor
         string Target(MethodInfo method,string receiver,bool dispatch)
         {
             method=(MethodInfo)PlayerMethod(method);
+            if(NativeImport(method)&&Compiles(method.DeclaringType)){
+                forwarded.Add(method);
+                return Id(method).ToString();
+            }
             if(!Compiles(method.DeclaringType)){
                 // A method group can refer to a public, allow-listed Unity
                 // binding. A ref/out argument is already a managed reference
@@ -209,6 +234,7 @@ namespace PolySpecs.Editor
 
         string Forward(MethodInfo method)
         {
+            if(NativeImport(method))return ImportForwarder(method);
             if(method.DeclaringType==typeof(GameObject)&&method.Name=="CreatePrimitive")PrimitiveCall(null,true);
             var self=method.IsStatic?"null":"a[0]";
             var args=method.GetParameters().Select((p,i)=>"a["+(method.IsStatic?i:i+1)+"]").ToArray();
@@ -264,6 +290,17 @@ namespace PolySpecs.Editor
                 if(table.Count==0&&(Compiles(pair.Key.DeclaringType)||managedInterfaces.Contains(pair.Key))){
                     var m=pair.Key;
                     var contract=m.DeclaringType;
+                    // An isinst guard can protect a fast path whose interface
+                    // has no possible instance in this closed player. Recheck
+                    // after factories, reflection and late prefabs have linked.
+                    // Leave the checked virtual call intact. Never invent a
+                    // return value, or mask an empty slot for a live receiver.
+                    if(contract.IsAbstract&&!contract.ContainsGenericParameters&&testedContracts.Contains(contract)&&
+                        Compiles(contract)&&!receivers.Concat(runtimeSources).Concat(sceneTypes)
+                            .Any(t=>!t.IsAbstract&&(contract.IsAssignableFrom(t)||EditorType(contract).IsAssignableFrom(t)))){
+                        report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;
+                        continue;
+                    }
                     // An optional abstract receiver can be read through a null guard
                     // when the entire project provides zero implementations.
                     // Keep null dispatch checking at run time. If an actual

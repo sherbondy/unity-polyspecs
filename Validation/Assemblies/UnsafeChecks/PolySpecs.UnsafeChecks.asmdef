@@ -1,0 +1,10 @@
+{
+  "name": "PolySpecs.UnsafeChecks",
+  "references": [
+    "PolySpecs.UnsafeLab"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

@@ -4,14 +4,14 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcefinger",
-  "packageSha256": "6601902ad87e671f70528a12df1dd98181c0b9e6f1ae1b47e2a3f8086b3836dc",
-  "scriptSha256": "8372f7630f2fb1bcde12a6ae54e90f240d27db9f785c1c61e83e9de9744f66d4",
-  "packageBytes": 866426,
+  "packageSha256": "1bdeb5fca971944cf47e2b3c3f08a80b55dd74dd6ea990a409778e034ba995ff",
+  "scriptSha256": "226fc05c2c6e3e3793b1f63442aeb4f35eed7d0fff603407cd36001aabe6ec3a",
+  "packageBytes": 905414,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 8889,
   "textures": 1,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 73,
   "scripts": 3,
   "methods": 95,
@@ -25,86 +25,104 @@
     "60 frames | 73 objects",
     "Project 73 active, 3 scripts, 1 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
+  "usage": {
+    "id": "6ecb508eae596dcdc6fe94b3bc4a112a1000f53076670d473d6fad0643e17bc1",
+    "slots": 143,
+    "methods": 95,
+    "bits": "9+f//f///++B//mf///9S2WA/v9//////b4AAAAA",
+    "siteDeclarations": 143,
+    "reached": 112,
+    "emittedMethods": 95,
+    "entered": 60,
+    "enteredPublicDeclarations": 36
+  },
   "playback": {
     "sample": "Finger Rig",
     "timeline": [
       {
         "frame": 1,
-        "sha256": "9b593de7ec1539ed67a543d1f55c2b412e7a709de8a2690e92658d8e28436a97",
+        "sha256": "0879900353a3144e9a18ad9e442aab080ec4f4fb31fb9c614e66790cf3348aae",
         "unity": 73,
         "lens": 73,
         "compared": 73,
         "withinTolerance": 73,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 1.3596033745180559e-7,
-        "maxDegrees": 0.00014763126439583146,
-        "maxScale": 0.000001353957258653706
+        "maxPosition": 0,
+        "maxDegrees": 0.0000034150945850063755,
+        "maxScale": 0
       },
       {
         "frame": 15,
-        "sha256": "483d3b4e731bb634693d993ff027f45701b44cb5ad2603e101d5984c5d328bd7",
+        "sha256": "532603b594ec023cf6b8e6fde77cb87800a5f8f41410ff2ed2b99248db37e874",
         "unity": 73,
         "lens": 73,
         "compared": 73,
         "withinTolerance": 73,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 1.6988470004759297e-7,
-        "maxDegrees": 0.0005143318389707732,
-        "maxScale": 0.000001353957258653706
+        "maxPosition": 0,
+        "maxDegrees": 0.0000034150945850063755,
+        "maxScale": 0
       },
       {
         "frame": 30,
-        "sha256": "1425fbac50e34867a43b26be99aaaa2703873537e429c25ef2d2017679b014d8",
+        "sha256": "5d38626eefb1444263fe1dacd67579eacb87bd94bec84683f395fbd5ec3334ec",
         "unity": 73,
         "lens": 73,
         "compared": 73,
         "withinTolerance": 73,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 2.6499359672931936e-7,
-        "maxDegrees": 0.0007385314766841528,
-        "maxScale": 0.00000127280691290275
+        "maxPosition": 0,
+        "maxDegrees": 0.0000034150945850063755,
+        "maxScale": 0
       },
       {
         "frame": 45,
-        "sha256": "4fe49c6ac0778ae0518eece645ac5ee50cb2da146abcf5b85634f35d085c9ba3",
+        "sha256": "d43d1209306e74288ea399d9338376b9d4ad6ba4aeccea78a3e1986f6f91032d",
         "unity": 73,
         "lens": 73,
         "compared": 73,
         "withinTolerance": 73,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 3.078059855260896e-7,
-        "maxDegrees": 0.0009482746702847715,
-        "maxScale": 0.0000010860483144693731
+        "maxPosition": 0,
+        "maxDegrees": 0.0000034150945850063755,
+        "maxScale": 0
       },
       {
         "frame": 60,
-        "sha256": "b0cd9eff19e7819528e2bdb5cef1209abb9a67143dd51e8ff46eaeb2ce34f92b",
+        "sha256": "a379d35e273754464003102af192062d0248e0fdb41dd0fcc6ed360e17285db6",
         "unity": 73,
         "lens": 73,
         "compared": 73,
         "withinTolerance": 73,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 3.0425362066701006e-7,
-        "maxDegrees": 0.001236077904967623,
-        "maxScale": 0.0000013644126823257918
+        "maxPosition": 0,
+        "maxDegrees": 0.0000034150945850063755,
+        "maxScale": 0
       }
     ],
     "seed": 123456789,
     "sourceSha256": "f3c66982a2b1783b2ccf22005c5340f4665b59a63698955b03a7c77df43b4b7c",
-    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "probeSha256": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
     "frames": 60,
     "unity": {
-      "initial": 6.379574035411944,
+      "runner": "Play Mode",
+      "boundary": "PostLateUpdate",
+      "graphics": "Metal",
+      "width": 640,
+      "height": 480,
+      "endFrames": 0,
+      "renderFrames": 60,
+      "initial": 0.2087219875094504,
       "rendered": 60,
       "active": 73,
       "scripts": 4,
       "renderers": 1,
-      "sha256": "0e407d5150313abe26334d7b2cb2504e036873fc1d484c870c43e798365d5a1c"
+      "sha256": "e23a34b088fc1c16010226ec5f604bb041b11c83e146a507b959fa10ef51b62e"
     },
     "lens": {
       "active": 73,
@@ -112,16 +130,24 @@
       "renderers": 1,
       "duplicates": 0,
       "presentation": 0,
-      "sha256": "b0cd9eff19e7819528e2bdb5cef1209abb9a67143dd51e8ff46eaeb2ce34f92b"
+      "playerPrepared": false,
+      "playerRankedScripts": 0,
+      "playerRankedPhysics": 0,
+      "sha256": "a379d35e273754464003102af192062d0248e0fdb41dd0fcc6ed360e17285db6"
     },
     "compared": 73,
     "withinTolerance": 73,
     "unmatchedUnity": 0,
     "unmatchedLens": 0,
-    "maxPosition": 3.0425362066701006e-7,
-    "maxDegrees": 0.001236077904967623,
-    "maxScale": 0.0000013644126823257918,
+    "maxPosition": 0,
+    "maxDegrees": 0.0000034150945850063755,
+    "maxScale": 0,
+    "clock": {
+      "samples": 60,
+      "seconds": 1.2418367500067689,
+      "sha256": "09dfc30f10d71a0de4cb8dd6cae49619aa706911c73aab6bec1431b88b05555d"
+    },
     "geometry": false,
-    "traceSha256": "b723cecf2d8e9b90277776bd3fc90c8ab1d60408ed034af3e3e6e261c4e6f2d5"
+    "traceSha256": "e437c7922b2b32e8199540cf7c6f511c77b72e08a1e10bec6104ac890a24b4e6"
   }
 }

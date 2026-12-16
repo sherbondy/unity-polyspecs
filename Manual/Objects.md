@@ -86,7 +86,7 @@ The [Simulator trace](https://polyspecs.dev/reports/spawn.json) checks 211 value
 
 Use [`AddComponent<T>`](https://polyspecs.dev/bindings/unityengine/#type-gameobject--AddComponent) with a concrete game script or supported built-in. Inline `typeof(T)` works with `AddComponent` and the component array in `new GameObject("Pickup", typeof(Pickup))`. The compiler follows `RequireComponent` dependencies and respects `DisallowMultipleComponent` on project scripts. A duplicate can return `null`. Check before accessing the result.
 
-The bridge can add selected collider, joint, rigidbody, 2D effector, mesh, line, particle, comfort and XR Hands components. Author complex renderers, UI and interaction rigs on prefabs and clone the configured hierarchy. Keep the prefab reachable through a serialized reference or supported `Resources` call. For `AddComponent(Type)`, keep every possible type reachable through scene references or `typeof`. A type selected at runtime must be one of the concrete player types retained in the build. Check **PS335** before testing the branch that creates it.
+The bridge can add selected collider, joint, rigidbody, 2D effector, mesh, line, particle, comfort and XR Hands components. For UI you can [build controls at runtime](Text.md#build-controls-at-runtime) or clone a configured Canvas. For complex renderers and interaction rigs, a prefab preserves the authored hierarchy. Keep the prefab reachable through a serialized reference or supported `Resources` call. For `AddComponent(Type)`, keep every possible type reachable through scene references or `typeof`. A type selected at runtime must be one of the concrete player types retained in the build. Check **PS335** before testing the branch that creates it.
 
 ## Create a runtime asset
 

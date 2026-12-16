@@ -32,7 +32,7 @@ function polyPhysics(M,S) {
     const uses=two=>two?!!S.doc.world2D:!!S.doc.world3D;
     const auto=two=>two?simulation.autoSyncTransforms:spatialSettings.autoSyncTransforms;
     function capture(n,two,force=false){
-        const entries=snapshots[+two],world=S.world(n);
+        const entries=snapshots[+two],world=two?S.world(n):S.physicsWorld(n);
         let item=entries.get(n);
         if(!item||item.body!==n.body){
             item={transform:world,pose:world,body:n.body};
@@ -41,8 +41,21 @@ function polyPhysics(M,S) {
             // Incoming Transform changes are teleports in the simulation.
             // They supersede motion which has not reached a physics step.
             if(!force&&n.body&&!!n.body.d2===two){
-                if(two)n.body.moveTo=n.body.turnTo=null;
-                else n.body.motionPosition=n.body.motionRotation=null;
+                if(two){
+                    const p=item.transform.p,q=item.transform.q;
+                    const moved=p.x!==world.p.x||p.y!==world.p.y;
+                    const turned=Math.abs(q.z*world.q.w-q.w*world.q.z)>1e-10;
+                    if(moved)n.body.moveTo=null;
+                    if(turned)n.body.turnTo=null;
+                    if(item.pose!==item.transform&&(!moved||!turned)){
+                        // A change on a single Transform channel must not
+                        // overwrite a staged Rigidbody pose on the other.
+                        item.pose={...world,p:moved?world.p:v(item.pose.p.x,item.pose.p.y,world.p.z),
+                            q:turned?world.q:item.pose.q};
+                        item.transform=world;
+                        return item;
+                    }
+                }else n.body.motionPosition=n.body.motionRotation=null;
             }
             item.pose=item.transform=world;
         }
@@ -53,7 +66,7 @@ function polyPhysics(M,S) {
         return !current||current.body!==n.body||auto(two)?capture(n,two):current;
     }
     function pose(n,two=!!n.body?.d2,body=null){
-        if(!uses(two)||n.character)return S.world(n);
+        if(!uses(two)||n.character)return two?S.world(n):S.physicsWorld(n);
         const item=record(n,two);
         if(!body||body===n)return item.pose;
         const parent=record(body,two);
@@ -62,12 +75,18 @@ function polyPhysics(M,S) {
         const rotation=product(parent.pose.q,M.inv(parent.transform.q));
         item.at=parent.pose;item.from=item.pose;
         return item.placed={p:add(parent.pose.p,M.rotate(rotation,sub(item.pose.p,parent.transform.p))),
-            q:product(rotation,item.pose.q),s:item.pose.s};
+            q:product(rotation,item.pose.q),s:item.pose.s,shear:item.pose.shear};
     }
     function assign(n,key,value){
         const two=!!n.body.d2;
         if(!uses(two))return key==='p'?S.move(n,value):S.turn(n,value);
         const item=record(n,two);
+        // Direct Rigidbody2D setters supersede the pending target on that
+        // channel. Writing a position leaves the rotation target intact.
+        if(two){
+            if(key==='p')n.body.moveTo=null;
+            else n.body.turnTo=null;
+        }
         item.pose={...item.pose,[key]:key==='p'?M.copy(value):M.qnorm(value)};
     }
     function publish(n){
@@ -77,12 +96,12 @@ function polyPhysics(M,S) {
         S.move(n,current.p);S.turn(n,current.q);capture(n,two,true);
         for(const child of S.physical)if(child!==n&&owner(child,two)===n)capture(child,two,true);
     }
-    function sync(two,step=false){
+    function sync(two,step=false,key){
         if(!uses(two))return;
         const publishNow=[];
         S.readSpace(()=>{
             for(const n of S.physical){
-                if(!S.active(n)||n.character)continue;
+                if(!S.active(n)||n.character||key!==undefined&&domain(n,two)!==key)continue;
                 if(n.body&&!!n.body.d2===two){
                     const item=capture(n,two);
                     if(step&&item.pose!==item.transform)publishNow.push(n);
@@ -91,10 +110,10 @@ function polyPhysics(M,S) {
         });
         for(const n of publishNow)publish(n);
     }
-    function remember(two){
+    function remember(two,key=0){
         if(!uses(two))return;
         S.readSpace(()=>{
-            for(const n of S.physical)if(!n.character&&S.active(n)&&
+            for(const n of S.physical)if(!n.character&&domain(n,two)===key&&S.active(n)&&
                 (n.body&&!!n.body.d2===two||n.shapes?.some(c=>!!c.d2===two)))capture(n,two,true);
         });
     }
@@ -123,11 +142,11 @@ function polyPhysics(M,S) {
             sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
         return b;
     }
-    function all(two,mask=-1){
+    function all(two,mask=-1,key=queryKey){
         return S.readSpace(()=>{
             const out=[];
             for(const n of S.physical)if(n.shapes&&(mask&(1<<n.layer))&&S.active(n))
-                for(const c of n.shapes)if(c.enabled&&!c.merged&&!c.empty&&(two===undefined||!!c.d2===two)){
+                for(const c of n.shapes)if(c.enabled&&!c.merged&&!c.empty&&(two===undefined||!!c.d2===two)&&domain(n,!!c.d2)===key){
                     const b=shape(n,c);
                     if(b.empty)continue;
                     if(b.d2){
@@ -148,6 +167,10 @@ function polyPhysics(M,S) {
         if(c.shape){
             const i=n.shapes.indexOf(c.shape);
             if(i<0)return;
+            if(!c.shape.d2){
+                const attached=owner(n,false);
+                if(attached)attached.body.massDirty=true;
+            }
             c.$enabled=c.shape.enabled=false;
             n.shapes.splice(i,1);
             if(n.character===c)n.character=null;
@@ -175,6 +198,7 @@ function polyPhysics(M,S) {
     const mobile=b=>b.source.kind==='CharacterController'||b.owner&&!(b.d2&&b.owner.body.bodyType===2);
     function invMass(n){return n&&!n.body.kinematic?1/Math.max(.0001,n.body.mass):0}
     function velocity(n){return n?n.body.velocity:v()}
+    let reusable=null;
     function notify(a,b,phase,normal,relative,point,contacts) {
         if(a.d2&&(!captured(a,b)||!((a.source.callbacks??-1)&(1<<b.n.layer))))return;
         const two=a.d2?'2D':'';
@@ -184,11 +208,13 @@ function polyPhysics(M,S) {
         if(a.source.trigger||b.source.trigger){
             for(const n of targets)S.hook(n,'OnTrigger'+phase+two,[c]);
         }else{
-            const payload={
+            if(!a.d2&&!spatialSettings.invokeCollisionCallbacks)return;
+            const payload=Object.assign(a.d2||!spatialSettings.reuseCollisionCallbacks?{}:(reusable||(reusable={})),{
+                $type:'Collision'+two,contacts:undefined,impulse:undefined,
                 gameObject:S.component(target,'GameObject'),transform:S.component(target,'Transform'),collider:c,
-                rigidbody:S.component(b.owner,'Rigidbody'+two),relativeVelocity:a.d2?v2(relative.x,relative.y):relative,
-                contactCount:phase==='Exit'?0:1,normal:a.d2?v2(normal.x,normal.y):normal,point:a.d2?v2(point.x,point.y):point
-            };
+                rigidbody:S.component(b.owner,'Rigidbody'+two),relativeVelocity:M.single(a.d2?v2(relative.x,relative.y):relative),
+                contactCount:phase==='Exit'?0:1,normal:M.single(a.d2?v2(normal.x,normal.y):normal),point:M.single(a.d2?v2(point.x,point.y):point)
+            });
             if(a.d2){
                 const other={otherCollider:a.source.component,otherRigidbody:S.component(a.owner,'Rigidbody2D'),enabled:1};
                 Object.assign(payload,other);
@@ -271,7 +297,7 @@ function polyPhysics(M,S) {
     }
 
     function allowed(a,b){
-        if(a.n===b.n||a.d2!==b.d2||a.source.detectCollisions===false||b.source.detectCollisions===false)return false;
+        if(a.n===b.n||a.d2!==b.d2||domain(a.n,!!a.d2)!==domain(b.n,!!b.d2)||a.source.detectCollisions===false||b.source.detectCollisions===false)return false;
         if(a.owner===b.owner&&(a.owner||!a.source.trigger&&!b.source.trigger))return false;
         const matrix=a.d2?layers2D:S.doc.matrix;
         const base=!matrix||!!(matrix[a.n.layer]&(1<<b.n.layer));
@@ -289,7 +315,7 @@ function polyPhysics(M,S) {
     function integrate(dt,dimension) {
         for(const n of S.physical){
             const b=n.body;
-            if(!b||b.kinematic||b.simulated===false||!S.active(n)||!b.d2&&b.sleeping||
+            if(!b||b.kinematic||b.simulated===false||!S.active(n)||domain(n,!!b.d2)||!b.d2&&b.sleeping||
                 planar&&b.d2||world3D&&!b.d2||dimension!==undefined&&!!b.d2!==dimension)continue;
             const w=S.world(n);
             if(b.d2){
@@ -302,7 +328,7 @@ function polyPhysics(M,S) {
             const angularSpeed=len(b.angular);
             if(angularSpeed>maxAngular)b.angular=scale(b.angular,maxAngular/angularSpeed);
             constrain(n,b);
-            S.move(n,add(w.p,scale(b.velocity,dt)));
+            S.move(n,M.single(add(w.p,M.single(scale(b.velocity,dt)))));
             if(len(b.angular)>1e-7){
                 // Box2D integrates a planar angle. In 3D use the angular
                 // velocity axis directly, never three sequential Euler turns.
@@ -329,7 +355,7 @@ function polyPhysics(M,S) {
             const hit=G.contact(a,b,0,true);
             if(!hit)continue;
             const ia=invMass(a.owner),ib=invMass(b.owner),sum=ia+ib;
-            const normal=hit.normal,rel=sub(velocity(a.owner),velocity(b.owner));
+            const normal=M.single(hit.normal),rel=sub(velocity(a.owner),velocity(b.owner));
             if(!a.source.trigger&&!b.source.trigger&&sum>0){
                 const speed=dot(rel,normal);
                 const impulse=-(1+Math.max(a.source.bounce||0,b.source.bounce||0))*Math.min(0,speed)/sum;
@@ -357,7 +383,7 @@ function polyPhysics(M,S) {
             c.filterGeneration=(c.filterGeneration||0)+1;
         }
     }
-    function refilter(){planar?.refilter()}
+    function refilter(){for(const local of planarWorlds.values())local.world?.refilter()}
     function ignore(a,b,off=true) {
         if(!a||!b||a===b||a.d2!==b.d2||ignores(a,b)===!!off)return;
         if(a.d2&&off&&(!S.active(a.component.$node)||!S.active(b.component.$node)))return;
@@ -366,7 +392,7 @@ function polyPhysics(M,S) {
             if(off)ignored.get(x).set(y,y.filterGeneration||0);else ignored.get(x).delete(y);
         }
         if(a.d2)refilter();
-        else world3D?.ignore(a,b,!!off);
+        else if(world3D)spatial(a.component?.$node)?.ignore(a,b,!!off);
     }
     const validLayer=x=>Number.isInteger(x)&&x>=0&&x<32;
     function layer(a,b,off,two=false){
@@ -400,23 +426,78 @@ function polyPhysics(M,S) {
             w.owner&&c.$joint.connectedBody?.$node===w.owner);
         return !blocked(a,b)&&!blocked(b,a);
     }
-    const spatialSettings={contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
+    const spatialSettings={invokeCollisionCallbacks:true,reuseCollisionCallbacks:true,flags:0,contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
         simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,...S.doc.world3D};
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
-    const world3D=S.doc.world3D&&S.native?.openPhysics3D?
-        polyWorld3D(M,S,{all,owner,allowed,notify,joints3D,settings:spatialSettings,remember,pose}):null;
+    // Spatial and planar worlds are independently selected. Scene handles
+    // are monotonic, and key zero means the common automatic simulation.
+    const spatialWorlds=new Map(),planarWorlds=new Map();
+    let queryKey=0;
+    function domain(n,two){
+        if(!S.scenePhysics||!S.scenes||!n)return 0;
+        const scene=S.scenes.of(n);
+        return (two?scene.local2D:scene.local3D)?.domain||0;
+    }
+    function query(key,fn){
+        const before=queryKey;
+        queryKey=key;
+        try{return fn()}finally{queryKey=before}
+    }
+    function scope(key){
+        return {owns:(n,two)=>domain(n,two)===key,
+            all:(two,mask)=>all(two,mask,key),remember:two=>remember(two,key)};
+    }
+    function spatialSolver(key){
+        if(!S.doc.world3D||!S.native?.openPhysics3D)return null;
+        let world=spatialWorlds.get(key);
+        if(!world){
+            world=polyWorld3D(M,S,{...scope(key),owner,allowed,notify,assign,pose,
+                settings:spatialSettings,joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
+            spatialWorlds.set(key,world);
+        }
+        return world;
+    }
+    const world3D=spatialSolver(0);
+    const spatial=n=>world3D&&(S.scenePhysics?spatialSolver(n?domain(n,false):queryKey):world3D);
+    function close(){
+        for(const world of spatialWorlds.values())world.close();
+        spatialWorlds.clear();planarWorlds.clear();
+    }
+    function release(key){
+        spatialWorlds.get(key)?.close();
+        spatialWorlds.delete(key);planarWorlds.delete(key);
+    }
+    function retire(model){
+        for(const world of spatialWorlds.values())world.retire(model);
+    }
     const simulation={simulationLayers:-1,simulationMode:0,velocityIterations:8,positionIterations:3,
         callbacksOnDisable:true,useSubStepping:false,useSubStepContacts:false,minSubStepFPS:30,maxSubStepCount:4,
         maxLinearCorrection:.2,maxAngularCorrection:8,defaultContactOffset:S.doc.skin2D??.01,
         bounceThreshold:1,baumgarteScale:.2,baumgarteTOIScale:.75,maxTranslation:100,maxRotation:360,
         timeToSleep:.5,linearSleepTolerance:.01,angularSleepTolerance:2,...S.doc.world2D,subStepCount:0,subStepLostTime:0};
-    const planar=S.doc.world2D?polyWorld2D(M,S,{all,owner,allowed,notify,combineMaterial,simulation,remember}):null;
-    let passive=Object.create(null),busy=false;
-    function simulate(dt,layers=simulation.simulationLayers){
+    function planarSolver(key){
+        let local=planarWorlds.get(key);
+        if(!local){
+            const settings=key?{...simulation,subStepCount:0,subStepLostTime:0}:simulation;
+            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,combineMaterial,simulation:settings}):null;
+            local={world,settings,passive:Object.create(null)};
+            planarWorlds.set(key,local);
+        }
+        return local;
+    }
+    const planar=planarSolver(0).world;
+    function substeps(key){return planarSolver(key).settings}
+    let busy=false;
+    function simulate(dt,layers=simulation.simulationLayers,key=0){
         if(!planar||busy||dt<=0||!Number.isFinite(dt))return 0;
+        const local=planarSolver(key),settings=local.settings;
+        if(key){
+            const {subStepCount,subStepLostTime}=settings;
+            Object.assign(settings,simulation,{subStepCount,subStepLostTime});
+        }
         busy=true;
         const current=Object.create(null),before=previous;
-        previous=passive;
+        previous=local.passive;
         try{
             let count=1,elapsed=dt;
             if(simulation.useSubStepping&&simulation.simulationMode!==0){
@@ -427,10 +508,10 @@ function polyPhysics(M,S) {
                 count=Math.max(1,Math.ceil(Math.fround(elapsed*rate)));
                 if(count>512)throw S.exception('Reduce Physics2D substeps below 513 per simulation call');
             }
-            simulation.subStepCount=count;
-            simulation.subStepLostTime=Math.max(0,dt-elapsed);
-            sync(true,true);
-            const kinematics=planar.step(elapsed,layers,simulation);
+            settings.subStepCount=count;
+            settings.subStepLostTime=Math.max(0,dt-elapsed);
+            sync(true,true,key);
+            const kinematics=local.world.step(elapsed,layers,settings);
             // Box2D omits pairs with no dynamic body. Unity also sends
             // kinematic sensor events and optional full kinematic contacts.
             if(kinematics){
@@ -438,7 +519,7 @@ function polyPhysics(M,S) {
                 solve(current,kinematics,false);
             }
             separated(current);
-            passive=current;
+            local.passive=current;
         }finally{previous=before;busy=false}
         return 1;
     }
@@ -450,16 +531,18 @@ function polyPhysics(M,S) {
         if(!n.dead&&n.body?.interpolation)smooth.set(n,{});
         else smooth.delete(n);
     }
-    function sample(remaining){
+    function sample(interval,key=0){
+        let remaining=interval;
         const updates=[];
         for(const [n,snapshot] of smooth){
             const b=n.body,end=snapshot.after,start=snapshot.before;
-            if(!start||!end||!b||!S.active(n)||S.world(n)!==end||
-                (b.d2?simulation:spatialSettings).simulationMode!==0)continue;
+            if(!start||!end||!b||domain(n,!!b.d2)!==key||!S.active(n)||S.world(n)!==end||
+                (!key&&(b.d2?simulation:spatialSettings).simulationMode!==0))continue;
+            if(key)remaining=Math.max(0,S.time.time-snapshot.time);
             let position,rotation;
             if(b.interpolation===1){
                 if(start===end)continue;
-                const t=clamp(remaining/S.time.fixedDeltaTime);
+                const t=clamp(remaining/(key?snapshot.delta:S.time.fixedDeltaTime));
                 position=add(start.p,scale(sub(end.p,start.p),t));
                 rotation=M.slerp(start.q,end.q,t);
             }else if(b.interpolation===2){
@@ -479,9 +562,11 @@ function polyPhysics(M,S) {
         if(updates.length>1)updates.sort((a,b)=>a.depth-b.depth);
         return updates;
     }
-    function prepare(remaining){
-        for(const snapshot of smooth.values())snapshot.visual=null;
-        for(const {n,position,rotation} of sample(remaining)){
+    function interpolate(key,reset){prepare(0,key,reset)}
+    function prepare(remaining,key=0,reset=false){
+        for(const [n,snapshot] of smooth)if(domain(n,!!n.body?.d2)===key)snapshot.visual=null;
+        if(reset)return;
+        for(const {n,position,rotation} of sample(remaining,key)){
             const parent=S.map[n.parent],w=parent&&S.viewWorld(parent);
             const p=parent?S.viewProject(parent,position,true):position;
             const q=w?M.qnorm(S.relativeRotation(w.s,product(M.inv(w.q),rotation))):rotation;
@@ -504,11 +589,12 @@ function polyPhysics(M,S) {
     }
     function step(dt){
         for(const [n,snapshot] of smooth){
+            if(domain(n,!!n.body?.d2))continue;
             snapshot.before=S.active(n)?S.world(n):null;
             snapshot.after=null;
         }
         fixedSimulation(dt);
-        for(const [n,snapshot] of smooth)if(snapshot.before&&!n.dead)snapshot.after=S.world(n);
+        for(const [n,snapshot] of smooth)if(snapshot.before&&!n.dead&&!domain(n,!!n.body?.d2))snapshot.after=S.world(n);
     }
     function fixedSimulation(dt){
         const current=Object.create(null);
@@ -519,12 +605,23 @@ function polyPhysics(M,S) {
         compact(dt,external?true:planar?false:undefined,current);
     }
     let spatialPairs=Object.create(null),stepping3D=false;
-    function simulate3D(dt){
-        if(stepping3D||!Number.isFinite(dt)||dt<=0||dt>1)return;
+    function simulate3D(dt,key=0,stages=7,options=3){
+        if(stepping3D||!stages||((stages&2)&&(!Number.isFinite(dt)||dt<=0||dt>1)))return;
         stepping3D=true;
         const saved=previous;
         try{
-            if(world3D){sync(false,true);world3D.step(dt);return}
+            if(world3D){
+                const solver=key?spatialSolver(key):world3D;
+                if(key&&(stages&1))for(const [n,snapshot] of smooth)if(!n.body?.d2&&domain(n,false)===key){
+                    snapshot.before=S.active(n)?S.world(n):null;snapshot.after=null;snapshot.visual=null;
+                }
+                if(stages&1&&options&1)sync(false,true,key);
+                solver.step(dt,stages,options);
+                if(key&&(stages&4))for(const [n,snapshot] of smooth)if(!n.body?.d2&&domain(n,false)===key&&snapshot.before&&!n.dead){
+                    snapshot.after=S.world(n);snapshot.time=S.time.time;snapshot.delta=solver.delta();
+                }
+                return;
+            }
             previous=spatialPairs;
             compact(dt,false,Object.create(null));
             spatialPairs=previous;
@@ -555,7 +652,7 @@ function polyPhysics(M,S) {
             solve(current,all(dimension),false);
             if(dimension!==true)remember(false);
         }
-        if(!planar&&dimension!==false)for(const n of S.physical)if(n.body?.d2){n.body.totalForce=null;n.body.totalTorque=0}
+        if(!planar&&dimension!==false)for(const n of S.physical)if(n.body?.d2&&!domain(n,true)){n.body.totalForce=null;n.body.totalTorque=0}
         separated(current);
         previous=current;
     }
@@ -579,13 +676,25 @@ function polyPhysics(M,S) {
         return true;
     }
     function cast(ray,maxDistance=Infinity,mask=-5,trigger=0,two=false,low=-Infinity,high=Infinity,boxes=null,includeOrigin=S.doc.queriesStartInColliders!==false){
-        const dir=unit(v3(ray.direction)),origin=v3(ray.origin),hits=[];
-        if(maxDistance<0||len(dir)<.5)return hits;
+        const origin=v3(ray.origin),raw=v3(ray.direction),hits=[];
+        if(!(maxDistance>=0)||!Number.isFinite(origin.x)||!Number.isFinite(origin.y)||!Number.isFinite(origin.z))return hits;
+        // PhysicsScene.Raycast divides by the managed float magnitude.
+        // Using a double reciprocal here changes the hit point on slopes.
+        let dir;
+        if(two)dir=unit(raw);
+        else{
+            const input=M.single(raw),d=Math.fround(len(input));
+            if(!(d>0&&Number.isFinite(d)))return hits;
+            dir=M.single(v(input.x/d,input.y/d,input.z/d));
+        }
+        if(!(len(dir)>=.5))return hits;
         for(const b of boxes||all(two,mask)){
             if(!matches(b,two,mask,trigger,low,high))continue;
-            const hit=G.ray(b,origin,dir,maxDistance,two&&includeOrigin);
+            let hit;
+            if(!two&&world3D)hit=spatial(b.n).raycast(b,origin,dir,maxDistance);
+            if(hit===undefined)hit=G.ray(b,origin,dir,maxDistance,two&&includeOrigin);
             if(!hit)continue;
-            const point=add(origin,scale(dir,hit.distance)),normal=hit.normal;
+            const point=hit.point||add(origin,scale(dir,hit.distance)),normal=hit.normal;
             hits.push({$type:two?'RaycastHit2D':'RaycastHit',$struct:true,triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2(),...hit,distance:hit.distance,fraction:two&&maxDistance===Infinity?hit.distance:maxDistance>0?hit.distance/maxDistance:0,
                 point:two?v2(point.x,point.y):point,centroid:two?v2(point.x,point.y):point,
                 normal:two?v2(normal.x,normal.y):normal,collider:b.source.component,
@@ -608,7 +717,7 @@ function polyPhysics(M,S) {
         const hits=all(two,mask).filter(b=>{
             if(!matches(b,two,mask,trigger,low,high))return false;
             if(!two&&world3D){
-                const value=world3D.overlap(query,b);
+                const value=spatial(b.n).overlap(query,b);
                 if(value!==undefined)return value;
             }
             return G.contact(query,b,(query.round?0:skin)+(b.round||!skin?0:b.source.skin2D??S.doc.skin2D??.01));
@@ -619,7 +728,7 @@ function polyPhysics(M,S) {
     // Physics2D's polygon distance API includes a skin. Raycasts still
     // intersect the original box faces.
     function closest(box,point){
-        if(world3D&&!box.d2&&(!box.surface||box.surface.model.convex))return world3D.closest(box,point);
+        if(world3D&&!box.d2&&(!box.surface||box.surface.model.convex))return spatial(box.n).closest(box,point);
         return G.closest(box,point,box.d2?(box.source.skin2D??S.doc.skin2D??.01):0);
     }
     function overlapPoint(n,source,point){
@@ -628,20 +737,12 @@ function polyPhysics(M,S) {
         return !b.empty&&(!b.owner||b.owner.body.simulated!==false)&&!!G.contact(G.sphere(v(point.x,point.y),0,true),b);
     }
     function placed(c,position,rotation){
-        const w=S.world(c.$node);
-        return G.build({p:position,q:rotation,s:w.s},c.shape);
+        const w=S.physicsWorld(c.$node);
+        return G.build({p:position,q:rotation,s:w.s,shear:w.shear},c.shape);
     }
     function penetration(a,b){
         if(a.empty||b.empty)return null;
-        // Preserve the incident triangle and edge normal at internal seams,
-        // including on mirrored concave surfaces. The R-tree's traversal
-        // order can select a different incident face in sphere contacts.
-        if(world3D&&!a.d2&&!b.d2){
-            const surface=a.surface?a:b,other=a.surface?b:a;
-            if(surface.surface&&!surface.surface.model.convex&&other.round&&!other.span)
-                return G.surfaces.penetration(a,b);
-            return world3D.penetration(a,b);
-        }
+        if(world3D&&!a.d2&&!b.d2)return spatial(a.n||b.n).penetration(a,b);
         return a.surface||b.surface?G.surfaces.penetration(a,b):G.contact(a,b);
     }
     function castCollider(c,ray,distance){
@@ -650,7 +751,11 @@ function polyPhysics(M,S) {
         return raycast(ray,distance,-1,2,[b]);
     }
     const sweeps=typeof polySweeps==='function'?polySweeps(M,S,G,all,matches):null;
-    function pairs2D(){return planar?[...planar.pairs(),...Object.values(passive)]:Object.values(previous).filter(p=>p.a.d2)}
-    return {pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    function pairs2D(){
+        if(!planar)return Object.values(previous).filter(p=>p.a.d2);
+        const local=planarSolver(queryKey);
+        return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
+    }
+    return {domain,query,spatial,substeps,release,close,retire,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

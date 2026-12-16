@@ -40,7 +40,8 @@ try{
     probe.clip=new Rect(2,3,18,32);probe.cells=new RectInt(-4,0,5,3);
     probe.bounds=new Bounds(Vector3.one,new Vector3(2,3,5));
     probe.volume=new BoundsInt(-2,-1,0,6,3,2);
-    probe.plane=new Plane(Vector3.up,new Vector3(0,1.5f,0));
+    probe.surfaceNormal=Vector3.up;
+    probe.surfacePoint=new Vector3(0,1.5f,0);
     probe.local=Matrix4x4.TRS(Vector3.forward,Quaternion.Euler(0,0,-30),Vector3.one*2);
     probe.tint=new Vector4(.6f,1,.5f,.125f);
     var report=LensBuild.Build(dir,opts);

@@ -87,7 +87,7 @@ The spatial viewer, stacked cameras and transparent objects can differ from URP.
 ## Limits and diagnostics
 
 - Use one single-sample 2D color attachment, mip zero and a full-image copy. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
-- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and compute need adaptation.
+- Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and Render Graph compute passes need adaptation. For standalone dispatch outside those passes see [compute shaders](GPU.md).
 - [PS191](https://polyspecs.dev/diagnostics/#PS191) indicates a renderer or callback mismatch. [PS192](https://polyspecs.dev/diagnostics/#PS192) identifies a feature script that cannot be translated. [PS193](https://polyspecs.dev/diagnostics/#PS193) describes the captured material. [PS194](https://polyspecs.dev/diagnostics/#PS194) blocks an incompatible color transform.
 - Blur, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).
 

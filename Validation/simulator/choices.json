@@ -4,24 +4,64 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.choices",
-  "packageSha256": "66f07d8fefd3665d9fafa70e9a777a959ef9b0be8702420e4e251ba8964e7415",
-  "scriptSha256": "3212163a9882f8d10ed3ff1bcf8ea917304f34faafe663564d9d84eed7212cf4",
-  "packageBytes": 462878,
+  "packageSha256": "eb2df43aacf0edf1dc7386882d7b8756b2e96c1c5fd5e7e0e900916c1ea49a4c",
+  "scriptSha256": "38f6fbb012cf81ce2ca25e298e3c9c45f7ee28f7c0cec7c7ace66957bc7066da",
+  "packageBytes": 2932813,
   "signatureVerified": true,
-  "meshCount": 8,
-  "triangles": 16,
-  "textures": 1,
-  "nativeBytes": 21792,
+  "meshCount": 9,
+  "triangles": 18,
+  "textures": 4,
+  "nativeBytes": 465000,
   "objects": 29,
-  "scripts": 1,
-  "methods": 4,
-  "diagnostics": [],
+  "scripts": 4,
+  "methods": 786,
+  "diagnostics": [
+    "PS335",
+    "PS167",
+    "PS325",
+    "PS325",
+    "PS226",
+    "PS325",
+    "PS324",
+    "PS153",
+    "PS327",
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 29 objects | 5 meshes | 4 methods | NDK",
+    "ready | 29 objects | 5 meshes | 786 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 55 objects",
+    "60 frames | 56 objects",
     "Toggle groups and two authored dropdowns with ray and poke PASS"
-  ]
+  ],
+  "usage": {
+    "id": "39692bdea8b1c937480d8f93b8416e02cc664bcf9674512bc374c37d355704db",
+    "slots": 1044,
+    "methods": 786,
+    "bits": "/////////////////z/k/3/vf//////9//9///8jOP4nAAD1++ur/////7n/f9j/bAHyP4xwTB/7//nD3P//u/8+CPz7/+D//////////y/y/+br/48c0uih4g8CgAAAIJ71/9//DPjhAU7gAIhQyDAA+Ac0DHDgCyAAAAAAAIAMAPZ1AP1f///f///w/66/7/////8PHQCw/+//fv/3999/++wB8IuytT8A8ILgQACL/f/7//6AQcFRciAACwAAAAAAADL/fcDe/7GvmIfBAgAAAAAAwD8EwR8vDAAAAAAAAEAHMA==",
+    "siteDeclarations": 1044,
+    "reached": 667,
+    "emittedMethods": 786,
+    "entered": 388,
+    "enteredPublicDeclarations": 174
+  },
+  "managed": {
+    "compiled": 659,
+    "entered": 328,
+    "calls": {
+      "TMP_Dropdown.Show": 4,
+      "TMP_Dropdown.OnSelectItem": 3,
+      "TMP_Dropdown.Hide": 4,
+      "TMP_Dropdown.RefreshShownValue": 11
+    },
+    "assembly": "Unity.TextMeshPro",
+    "files": {
+      "Validation/Editor/ChoiceTrials.cs": "dd33ab6158605e54be2b07e8a4e449808d71ade72503df8720cb13f411a420e2",
+      "Validation/Interop/ManagedEntries.js": "33a62109752acd386652790e3c5d950d9f6d544011fec1c067012a96698a1d07",
+      "Validation/Interop/ChoiceTrace.js": "d0260ad24e35ec7a59308ac247d6a1199bb7f692f8259d899dd8795253ae5e62",
+      "Playground/Assets/BridgeChecks/Runtime/ChoiceProbe.cs": "c8d49dba92e375da0b657aa4dfff54c7b04a905136b8f0b859c35cf955087841",
+      "Playground/Assets/BridgeChecks/Runtime/ChoiceSetup.cs": "8203c3e0fc50960d2f9068411ce03938cb682544ce81a27585ac6de0f26dc3a5"
+    }
+  }
 }

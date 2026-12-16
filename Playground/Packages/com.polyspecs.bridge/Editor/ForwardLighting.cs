@@ -34,10 +34,16 @@ namespace PolySpecs.Editor
 
         void ForwardLighting(JArray nodes)
         {
+            if(RenderSettings.fog||scripts.UsesFog||live){
+                data["fog"]=new JObject{{"enabled",RenderSettings.fog},{"color",Format.V(RenderSettings.fogColor)},
+                    {"density",RenderSettings.fogDensity},{"start",RenderSettings.fogStartDistance},
+                    {"end",RenderSettings.fogEndDistance},{"mode",(int)RenderSettings.fogMode}};
+                if(!live)report.Warn("PS345","RenderSettings","Fog is evaluated on forward-lit surfaces in main-camera space. Custom, unlit, sprite and UI shaders keep their own color.");
+            }
             if(!assets.forward&&!live&&!program.Contains("\"Shader\""))return;
             var lights=nodes.Where(n=>n["light"]!=null).ToArray();
             bool clones=lights.Any(n=>n["prefab"]!=null)||program.Contains("\"Instantiate\"");
-            int count=live?4:Math.Min(4,clones&&lights.Length>0?4:lights.Length);
+            int count=live||scripts.Creates("Light")?4:Math.Min(4,clones&&lights.Length>0?4:lights.Length);
             data["forward"]=new JObject{
                 {"limit",count},{"linear",QualitySettings.activeColorSpace==ColorSpace.Linear},
                 {"linearIntensity",GraphicsSettings.lightsUseLinearIntensity},

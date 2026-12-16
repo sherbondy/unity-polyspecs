@@ -1,0 +1,288 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+using PolySpecs.Editor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace PolySpecs.Checks.Editor
+{
+    public sealed class PlayerOrderChecks
+    {
+        [Test]
+        public void PhysicsWithoutAPlayerFollowsHierarchyEvenWhenInstancesWereCreatedInReverse()
+        {
+            var root=new GameObject("Assembly");
+            try{
+                int[] Capture(bool reverse)
+                {
+                    GameObject Part(string name)
+                    {
+                        var go=new GameObject(name);
+                        go.transform.SetParent(root.transform,false);
+                        go.AddComponent<Rigidbody>();
+                        go.AddComponent<BoxCollider>();
+                        go.AddComponent<SphereCollider>();
+                        go.AddComponent<FixedJoint>();
+                        return go;
+                    }
+                    var first=Part(reverse?"B":"A");
+                    var second=Part(reverse?"A":"B");
+                    if(reverse)second.transform.SetAsFirstSibling();
+                    var report=new BuildReport();
+                    var compiler=new SceneCompiler(new BuildOptions{includeAudio=false},report);
+                    compiler.Capture();
+                    Assert.IsFalse(report.Failed,report.ToJson());
+                    var parentId=compiler.Id(root.transform);
+                    var ranks=compiler.data["nodes"].Where(n=>(int)n["parent"]==parentId)
+                        .SelectMany(n=>new[]{
+                            (int)n["body"]["sequence"],(int)n["joints3D"][0]["sequence"],
+                            (int)n["shapes"][0]["sequence"],(int)n["shapes"][1]["sequence"]
+                        }).ToArray();
+                    UnityEngine.Object.DestroyImmediate(first);
+                    UnityEngine.Object.DestroyImmediate(second);
+                    return ranks;
+                }
+                var expected=Capture(false);
+                Assert.AreEqual(8,expected.Length);
+                CollectionAssert.AreEqual(Enumerable.Range(expected[0],8),expected);
+                CollectionAssert.AreEqual(expected,Capture(true));
+            }finally{
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void UnreadablePlayerTableStaysVisibleToStrictBuildsAndTextureRetries()
+        {
+            var preparation=new BuildReport{playerPrepared=true,playerTarget="StandaloneOSX"};
+            var missing=Path.Combine(Path.GetTempPath(),"PolySpecs-"+Guid.NewGuid().ToString("N"),"Player.exe");
+            new PlayerOrder().Read(missing,new[]{"Assets/Test.unity"},preparation);
+            var first=preparation.BeginAttempt(1);
+            Assert.AreEqual("PS350",first.issues.Single().code);
+            first.Warn("PS309","Budget","Retry");
+            first.packageBytes=25000001;
+            var retry=preparation.BeginAttempt(2);
+            Assert.AreEqual(2,retry.attempts);
+            Assert.AreEqual(0,retry.packageBytes);
+            Assert.AreEqual("StandaloneOSX",retry.playerTarget);
+            Assert.IsTrue(retry.playerPrepared);
+            Assert.AreEqual("PS350",retry.issues.Single().code);
+            Assert.AreEqual("warning",retry.issues.Single().severity);
+            Assert.AreNotSame(first.issues[0],retry.issues[0]);
+        }
+
+        [Test]
+        public void RepeatedPlayerRootNamesRequireAnExactBijection()
+        {
+            string folder=Path.Combine(Path.GetTempPath(),"PolySpecs-"+Guid.NewGuid().ToString("N"));
+            string data=Path.Combine(folder,"Player_Data");
+            var scene=EditorSceneManager.NewPreviewScene();
+            try{
+                BoxCollider Root(float x){
+                    var go=new GameObject("Spawn");
+                    SceneManager.MoveGameObjectToScene(go,scene);
+                    go.transform.localPosition=new Vector3(x,2,3);
+                    return go.AddComponent<BoxCollider>();
+                }
+                var a=Root(7);
+                var b=Root(-5);
+                Directory.CreateDirectory(data);
+                Packed(Path.Combine(data,"globalgamemanagers.assets"),(1,1,w=>w.Write(0)));
+                PlayerOrder Player(float x){
+                    void Pose(BinaryWriter w,int owner,float px){
+                        Pointer(w,owner);
+                        w.Write(0f);w.Write(0f);w.Write(0f);w.Write(1f);
+                        w.Write(px);w.Write(2f);w.Write(3f);
+                        w.Write(1f);w.Write(1f);w.Write(1f);
+                        w.Write(0);Pointer(w,0);
+                    }
+                    Packed(Path.Combine(data,"level0"),
+                        (1,1,w=>ObjectRecord(w,"Spawn",3,50)),
+                        (2,1,w=>ObjectRecord(w,"Spawn",4,10)),
+                        (3,4,w=>Pose(w,1,-5)),
+                        (4,4,w=>Pose(w,2,x)),
+                        (50,65,w=>Pointer(w,1)),(10,65,w=>Pointer(w,2)));
+                    var report=new BuildReport();
+                    var player=new PlayerOrder();
+                    player.Read(Path.Combine(folder,"Player.exe"),new[]{scene.path},report);
+                    Assert.IsEmpty(report.issues);
+                    return player;
+                }
+                var table=Player(7);
+                var ranks=table.Resolve(scene);
+                Assert.AreEqual(10,ranks[a.GetInstanceID()]);
+                Assert.AreEqual(50,ranks[b.GetInstanceID()]);
+                Assert.IsEmpty(Player(-5).Resolve(scene));
+                b.transform.localScale=Vector3.one*2;
+                Assert.IsEmpty(table.Resolve(scene));
+                b.transform.localScale=Vector3.one;
+                a.transform.localPosition=b.transform.localPosition;
+                Assert.IsEmpty(table.Resolve(scene));
+            }finally{
+                EditorSceneManager.ClosePreviewScene(scene);
+                if(Directory.Exists(folder))Directory.Delete(folder,true);
+            }
+        }
+
+        [Test]
+        public void BackgroundLevelsKeepAttachedShapeMembershipInHierarchyOrder()
+        {
+            var root=new GameObject("Cluster");
+            try{
+                var body=root.AddComponent<Rigidbody2D>();
+                var a=root.AddComponent<BoxCollider2D>();
+                var b=root.AddComponent<CircleCollider2D>();
+                var branch=new GameObject("Nested");
+                branch.transform.SetParent(root.transform,false);
+                var c=branch.AddComponent<BoxCollider2D>();
+                var other=new GameObject("Separate body");
+                other.transform.SetParent(root.transform,false);
+                other.AddComponent<Rigidbody2D>();
+                var ignored=other.AddComponent<BoxCollider2D>();
+                var attached=new System.Collections.Generic.List<Collider2D>();
+                body.GetAttachedColliders(attached);
+                CollectionAssert.AreEquivalent(new Collider2D[]{a,b,c},attached);
+                var first=SceneCompiler.PreviewAttachments(body,attached);
+                attached.Reverse();
+                var second=SceneCompiler.PreviewAttachments(body,attached);
+                foreach(var shape in attached)Assert.AreEqual(first[shape],second[shape]);
+                Assert.AreEqual(0,first[a]);
+                Assert.AreEqual(1,first[b]);
+                Assert.AreEqual(2,first[c]);
+                Assert.IsFalse(first.ContainsKey(ignored));
+                attached.Remove(b);
+                var removed=SceneCompiler.PreviewAttachments(body,attached);
+                Assert.AreEqual(1,removed[c]);
+                Assert.IsFalse(removed.ContainsKey(b));
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
+
+        // Construct a tiny serialized object table to exercise the reader
+        // without invoking the user's build processors in an Edit Mode test.
+        static void Pointer(BinaryWriter w,long id,int file=0){w.Write(file);w.Write(id);}
+        static void Name(BinaryWriter w,string value){
+            var data=Encoding.UTF8.GetBytes(value);
+            w.Write(data.Length);w.Write(data);
+            while((w.BaseStream.Position&3)!=0)w.Write((byte)0);
+        }
+        static void Packed(string path,params (long id,int type,Action<BinaryWriter> payload)[] rows)
+        {
+            using var file=new BinaryWriter(File.Create(path));
+            void Big(long value,int bytes){
+                for(int i=bytes-1;i>=0;i--)file.Write((byte)(value>>(i*8)));
+            }
+            const int start=2048;
+            file.Write(0L);Big(22,4);file.Write(new byte[12]);
+            file.Write(0L);Big(start,8);file.Write(0L);
+            file.Write(Encoding.UTF8.GetBytes(Application.unityVersion+"\0"));
+            file.Write(0);file.Write(false);
+            file.Write(rows.Length);
+            foreach(var row in rows){
+                file.Write(row.type);
+                file.Write(new byte[row.type==114?35:19]);
+            }
+            using var data=new MemoryStream();
+            using var writer=new BinaryWriter(data);
+            file.Write(rows.Length);
+            int index=0;
+            foreach(var row in rows){
+                while((file.BaseStream.Position&3)!=0)file.Write((byte)0);
+                var offset=data.Position;
+                row.payload(writer);
+                file.Write(row.id);file.Write(offset);
+                file.Write((int)(data.Position-offset));file.Write(index++);
+            }
+            file.Write(0);file.Write(1);
+            file.Write(new byte[21]);file.Write(Encoding.UTF8.GetBytes("globalgamemanagers.assets\0"));
+            file.BaseStream.Position=start;
+            file.Write(data.ToArray());
+            file.BaseStream.Position=24;Big(file.BaseStream.Length,8);
+        }
+        static void ObjectRecord(BinaryWriter w,string name,int transform,params int[] components)
+        {
+            w.Write(1+components.Length);Pointer(w,transform);
+            foreach(var id in components)Pointer(w,id);
+            w.Write(0);Name(w,name);
+        }
+        static void TransformRecord(BinaryWriter w,int owner,int parent,params int[] children)
+        {
+            Pointer(w,owner);w.Write(new byte[40]);w.Write(children.Length);
+            foreach(int id in children)Pointer(w,id);
+            Pointer(w,parent);
+        }
+        [Test]
+        public void PlayerRanksFollowReferencesEvenWithRepeatedNamesAndAReversedObjectTable()
+        {
+            string folder=Path.Combine(Path.GetTempPath(),"PolySpecs-"+Guid.NewGuid().ToString("N"));
+            string data=Path.Combine(folder,"Player_Data"),level=Path.Combine(data,"level0");
+            var scene=EditorSceneManager.NewPreviewScene();
+            try{
+                var root=new GameObject("Root");
+                SceneManager.MoveGameObjectToScene(root,scene);
+                PolyIgnore Child(){
+                    var child=new GameObject("同名");
+                    SceneManager.MoveGameObjectToScene(child,scene);
+                    child.transform.SetParent(root.transform,false);
+                    return child.AddComponent<PolyIgnore>();
+                }
+                var a=Child();var b=Child();
+                var body=a.gameObject.AddComponent<Rigidbody>();
+                var box=a.gameObject.AddComponent<BoxCollider>();
+                var joint=a.gameObject.AddComponent<CharacterJoint>();
+                var other=b.gameObject.AddComponent<Rigidbody>();
+                joint.connectedBody=other;
+                Directory.CreateDirectory(data);
+                Packed(Path.Combine(data,"globalgamemanagers.assets"),(42,115,w=>{
+                    var t=typeof(PolyIgnore);
+                    Name(w,t.Name);w.Write(new byte[20]);
+                    Name(w,t.Name);Name(w,t.Namespace);Name(w,t.Assembly.GetName().Name);
+                }));
+                Packed(level,
+                    (1,1,w=>ObjectRecord(w,"Root",4)),
+                    (2,1,w=>ObjectRecord(w,"同名",5,80,92,35,44)),
+                    (3,1,w=>ObjectRecord(w,"同名",6,17,10)),
+                    (4,4,w=>TransformRecord(w,1,0,5,6)),
+                    (5,4,w=>TransformRecord(w,2,4)),
+                    (6,4,w=>TransformRecord(w,3,4)),
+                    (92,54,w=>Pointer(w,2)),
+                    (35,65,w=>Pointer(w,2)),
+                    (44,144,w=>Pointer(w,2)),
+                    (10,54,w=>Pointer(w,3)),
+                    (17,114,w=>{Pointer(w,3);w.Write(1);Pointer(w,42,1);}),
+                    (80,114,w=>{Pointer(w,2);w.Write(1);Pointer(w,42,1);}));
+                var player=new PlayerOrder();
+                var report=new BuildReport();
+                var app=Path.Combine(folder,"Player.exe");
+                player.Read(app,new[]{scene.path},report);
+                Assert.IsEmpty(report.issues);
+                var ranks=player.Resolve(scene);
+                Assert.AreEqual(80,ranks[a.GetInstanceID()]);
+                Assert.AreEqual(17,ranks[b.GetInstanceID()]);
+                Assert.AreEqual(92,ranks[body.GetInstanceID()]);
+                Assert.AreEqual(10,ranks[other.GetInstanceID()]);
+                Assert.AreEqual(35,ranks[box.GetInstanceID()]);
+                Assert.AreEqual(44,ranks[joint.GetInstanceID()]);
+                SceneManager.MoveGameObjectToScene(new GameObject("Root"),scene);
+                Assert.IsEmpty(player.Resolve(scene),"An ambiguous root must not inherit another object's rank.");
+                var original=File.ReadAllBytes(level);
+                foreach(int cut in new[]{0,12,28,64,180,original.Length-1}){
+                    using(var file=File.Create(level))file.Write(original,0,cut);
+                    var incomplete=new PlayerOrder();
+                    var warning=new BuildReport();
+                    incomplete.Read(app,new[]{scene.path},warning);
+                    Assert.IsNull(incomplete.Resolve(scene));
+                    Assert.AreEqual("PS350",warning.issues[0].code);
+                    Assert.IsFalse(warning.Failed);
+                }
+            }finally{
+                EditorSceneManager.ClosePreviewScene(scene);
+                if(Directory.Exists(folder))Directory.Delete(folder,true);
+            }
+        }
+    }
+}

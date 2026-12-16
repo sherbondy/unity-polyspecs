@@ -24,11 +24,18 @@ function polyNavigation(M,S,controls,slots,usable,text){
         }
         systems.push(c);
     }
+    function create(n){
+        if(n.components['EventSystems.EventSystem'])return null;
+        n.raw={...n.raw,events:{enabled:true,navigate:true,threshold:10,first:0}};
+        attach(n,n.raw);
+        return n.components['EventSystems.EventSystem'];
+    }
     function hydrate(n,map){
         const system=n.components['EventSystems.EventSystem'];
         if(system)system.firstSelectedGameObject=game(S.map[map(n.raw.events.first)]);
-        const c=n.control;
-        if(!c)return;
+        if(n.control)hydrateControl(n.control,map);
+    }
+    function hydrateControl(c,map){
         const config=c.config.nav,links=config?.links||[];
         c.nav={...S.zero('UI.Navigation'),mode:config?.mode??3,wrapAround:!!config?.wrap};
         for(let i=0;i<4;i++)c.nav['selectOn'+directions[i]]=S.component(S.map[map(links[i])],'UI.Selectable');
@@ -38,7 +45,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
         const last=system.currentSelectedGameObject,next=object?.$node||null;
         if(next?.dead)return;
         if(last===object){
-            if(activate&&next?.control?.edit)text.open(next.control);
+            if(activate&&next?.control?.edit&&next.control.edit.shouldActivateOnSelect!==false)text.open(next.control);
             return;
         }
         // A script has already made a selection, even if it clears
@@ -56,7 +63,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
             if(system.currentSelectedGameObject&&S.active(next)){
                 if(next.control)S.ui.transition(next.control);
                 S.hook(next,'OnSelect',[data]);
-                if(activate&&next.control?.edit)text.open(next.control);
+                if(activate&&next.control?.edit&&next.control.edit.shouldActivateOnSelect!==false)text.open(next.control);
             }
         }finally{system.alreadySelecting=false}
     }
@@ -88,7 +95,11 @@ function polyNavigation(M,S,controls,slots,usable,text){
         const n=sys.currentSelectedGameObject?.$node;
         if(!n)return;
         if(!S.active(n)||n.control&&!usable(n.control))choose(sys,null,null,false);
-        else if(tick)S.hook(n,'OnUpdateSelected',[base()]);
+        else if(tick){
+            const data=base();
+            if(n.control?.$type==='UI.InputField')text.call(n.control,'OnUpdateSelected',data);
+            S.hook(n,'OnUpdateSelected',[data]);
+        }
     }
     function dispose(n){
         const i=systems.findIndex(x=>x.$node===n);
@@ -150,6 +161,11 @@ function polyNavigation(M,S,controls,slots,usable,text){
         }
         if(type==='EventSystems.EventSystem'){
             if(name==='get_current')return current();
+            if(name==='set_current'){
+                const index=systems.indexOf(a);
+                if(index>0&&a.$enabled&&S.active(a.$node)){systems.splice(index,1);systems.unshift(a)}
+                return;
+            }
             if(name==='SetSelectedGameObject')return choose(x,a,b,true);
             if(name==='IsPointerOverGameObject'){
                 const i=a??-1;
@@ -185,7 +201,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(name.startsWith('FindSelectableOn'))return publicControl(neighbour(c,name.slice(16)));
         throw Error('Unsupported navigation API '+type+'.'+name);
     }
-    return {attach,hydrate,press,dispose,check,select,call,
+    return {attach,create,hydrate,hydrateControl,press,dispose,check,select,call,
         threshold:()=>current()?.pixelDragThreshold??5,
         selected:c=>current()?.currentSelectedGameObject?.$node===c.$node};
 }

@@ -83,6 +83,8 @@ namespace PolySpecs.Editor
                 if(fields.ContainsKey(field.Name)){report.Error("PS203",at,"Duplicate field on a base type.");continue;}
                 try{
                     var value=field.GetValue(instance);
+                    if(options.preparedAssets!=null&&instance is ScriptableObject asset&&serialized!=null)
+                        value=options.preparedAssets.Original(asset,serialized,field.Name,field.FieldType,value);
                     // Containers in fields are runtime state. Leave default
                     // handles to the translated initializer or Awake. A live
                     // Editor allocation cannot be captured as serialized data.

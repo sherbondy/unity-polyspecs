@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {verifyMass} from '../tools/mass-evidence.mjs';
 import {available,digest,nativeReport,openDriver} from '../tools/compare-native.mjs';
 import {polyMath,play,polyScene} from '../tools/runtime.mjs';
 
@@ -26,9 +27,8 @@ function check(report){
     for(const row of Object.values(report.overlaps))assert.equal(row.matches,row.samples);
     for(const [shape,row] of Object.entries(report.sweeps)){
         assert.equal(row.matches,row.samples);
-        const allowance=shape==='capsule'?1:0;
         for(const metric of ['distancesWithin1mm','pointsWithin5mm','normalsWithin3deg','matchingTriangles'])
-            assert(row[metric]>=row.hits-allowance,shape+' '+metric+' '+row[metric]+'/'+row.hits);
+            assert(row[metric]===row.hits,shape+' '+metric+' '+row[metric]+'/'+row.hits);
     }
 }
 
@@ -39,6 +39,40 @@ test('Archived Unity 3D comparisons match the complete exports and reference inp
 test('PhysX host replay follows Unity poses, joint limits, cast hits and callbacks',withDriver,()=>{
     check(nativeReport());
 });
+test('mass properties match Unity for all eight automatic and manual modes',()=>{
+    const proof=JSON.parse(readFileSync('Validation/simulator/mass.json'));
+    assert(verifyMass(proof)<=1e-5);
+    const bytes=Buffer.from(proof.comparison.simulator,'base64');
+    bytes.writeFloatLE(.5,16*4*(13*4+3));
+    proof.comparison.simulator=bytes.toString('base64');
+    assert.throws(()=>verifyMass(proof));
+});
+test('a kinematic prop retains its current centre until dynamic simulation resumes',withDriver,()=>{
+    const s=polyScene({v:1,world3D:{simulationMode:2},nodes:[{id:1,p:[1,.2,0],body:{
+        mass:1,gravity:0,kinematic:true,savedCenter:[.36,.15,0],savedInertia:[4,5,6],
+        savedInertiaRotation:[0,0,0,1],inertia:[.1666667,.1666667,.1666667]},
+        shapes:[{enabled:true,size:[1,1,1],center:[0,0,0]}]}]},[],{},openDriver());
+    const body=s.component(s.map[1],'Rigidbody');
+    const call=(name,...args)=>s.call('Rigidbody',name,body,args);
+    const near=(v,w)=>assert(Math.abs(v-w)<1e-5,v+' vs '+w);
+    try{
+        call('set_automaticCenterOfMass',false);
+        assert(!call('get_automaticCenterOfMass'));
+        near(call('get_worldCenterOfMass').x,1);
+        call('set_isKinematic',false);
+        near(call('get_worldCenterOfMass').x,1.36);
+        call('ResetCenterOfMass');
+        near(call('get_worldCenterOfMass').x,1);
+        call('set_automaticInertiaTensor',false);
+        near(call('get_inertiaTensor').y,5);
+        call('ResetInertiaTensor');
+        near(call('get_inertiaTensor').y,1/6);
+        const shape=s.component(s.map[1],'BoxCollider');
+        s.call('BoxCollider','set_center',shape,[polyMath().v(.2,0,0)]);
+        near(call('get_worldCenterOfMass').x,1.2);
+    }finally{s.physics.close()}
+});
+
 test('3D state belongs to one scene and survives variable render rates',withDriver,()=>{
     const native=openDriver();
     for(const rate of [15,24,30,60,90,120]){

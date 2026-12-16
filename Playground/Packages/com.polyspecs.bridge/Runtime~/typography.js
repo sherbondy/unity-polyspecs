@@ -7,6 +7,14 @@ function polyTypography(M,S){
     const characters=S.doc.characters||'',lookup=Object.create(null);
     for(let i=0;i<characters.length;i++)lookup[characters[i]]=i;
     const bools=new Set(['alignByGeometry','resizeTextForBestFit','supportRichText']);
+    function create(n){
+        const u=n.ui;
+        u.legacy={face:-1,fontSize:14,fontStyle:0,alignment:0,lineSpacing:1,
+            horizontalOverflow:0,verticalOverflow:0,supportRichText:true,alignByGeometry:false,
+            resizeTextForBestFit:false,resizeTextMinSize:10,resizeTextMaxSize:40,pixelsPerUnit:1};
+        u.fontRevision=1;u.face=null;u.alignment=0;u.plain=false;
+        n.label={size:14,text:'',color:color(1,1,1,1)};
+    }
     function attach(n,u){
         if(u.legacy){
             const d=u.legacy={...u.legacy};
@@ -61,7 +69,7 @@ function polyTypography(M,S){
         // Use a measured fallback width and keep the original Unicode string.
         return Math.max(0,r.advances.charCodeAt(lookup['?'])-48)*r.factor;
     }
-    function measure(n,size,limit){
+    function measure(n,size,limit,content){
         const u=n.ui,label=n.label,font=u.face,d=u.legacy;
         if(!font)return {width:0,height:0,widest:0};
         const scale=d.pixelsPerUnit||1,spacing=d.lineSpacing,wrap=d.horizontalOverflow===0&&limit>0;
@@ -76,7 +84,7 @@ function polyTypography(M,S){
             widest=Math.max(widest,span);
             lines++;span=word=lastBreak=h=step=0;
         }
-        const text=label.text||'';
+        const text=content??label.text??'';
         let last='';
         for(let i=0;i<text.length;i++){
             const ch=text[i];
@@ -224,7 +232,7 @@ function polyTypography(M,S){
         }
         invalidate(n);
     }
-    return {fonts,call,attach,snapshot,metrics,style,label,paint,effectMesh};
+    return {fonts,call,create,attach,snapshot,measure,metrics,style,label,paint,effectMesh,row,advance,lookup};
 }
 
 // Called by the Lens host after visibility, hierarchy alpha and layout.

@@ -4,22 +4,22 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.collections",
-  "packageSha256": "ab1b0522db2bcb4b345f98596af91b27eea51f0f295532d3291a2e9322b8ef52",
-  "scriptSha256": "89983071c53063fa1a8574ff9b9f90de1f442aef131d8ee4c5e48c8da6117c04",
-  "packageBytes": 209641,
+  "packageSha256": "fbdd825eb8349720fecf4b168041352c6ac62d6a50adf0a8d61c71f4f7aa8c4c",
+  "scriptSha256": "9f03bfad732bab6c679470d5ecdb69a34dc81acf694fc9970c431900e1dfb3d2",
+  "packageBytes": 525622,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 2,
   "scripts": 1,
-  "methods": 10,
+  "methods": 112,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 10 methods | NDK",
+    "ready | 2 objects | 0 meshes | 112 methods | NDK",
     "60 frames | 2 objects"
   ]
 }

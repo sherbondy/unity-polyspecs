@@ -2,8 +2,8 @@
 // normal input. Animation, level transitions and loading are game code.
 function polyExtension(){}
 polyExtension.beforeTick=(function(){
-    let ground,baseline,saved,down=false;
-    let step=0,next=0,house=false,entered=-1,initial=0,moved=false;
+    let ground,baseline,saved,down=false,lastStep=-1,lastAxis=0;
+    let step=0,next=0,house=false,entered=-1,initial=0,moved=false,steering=-1,released=-1;
     const M=polyMath();
     return (s,submit)=>{
         if(step===99)return;
@@ -56,10 +56,19 @@ polyExtension.beforeTick=(function(){
             else submit({slot:1,cancel:true});
         }else if(step<8){
             if(entered<0){entered=time;initial=p.x}
-            if(time-entered<1.6){if(s.panel?.movement)move(0,0);return}
-            if(time-entered<2.1){move(1,0);return}
+            // A cold scene load can consume the entire timed drag. Wait
+            // for the game's action map and start the hold on a real input
+            // frame. Both movement and release must still be observed.
+            if(!s.panel?.movement){submit({slot:1,cancel:true});return}
+            if(time-entered<1.6){move(0,0);return}
+            if(steering<0)steering=time;
+            if(released<0&&(time-steering<.5||p.x<initial+.05)){
+                if(time-steering>4)throw Error('FAIL no steering response');
+                move(1,0);return;
+            }
             move(0,0);
-            if(time-entered<3||s.time.frameCount<65)return;
+            if(released<0)released=time;
+            if(time-released<.9||s.time.frameCount<65)return;
             if(!house||!moved||s.light2D.entries.size<300||s.nodes.length<1500||p.x<initial+.05)
                 throw Error("FAIL farm movement "+p.x+" start "+initial+" lights "+s.light2D.entries.size);
             if(!cam.cameraRig?.brain?.active)throw Error("FAIL farm camera");
@@ -76,7 +85,12 @@ polyExtension.beforeTick=(function(){
             function check(value,why){if(!value)throw Error('FAIL '+why+' at step '+step+' t='+time)}
             function walk(axis,target){
                 const d=target-p[axis];
-                if(Math.abs(d)>.305){move(axis==='x'?Math.sign(d):0,axis==='y'?Math.sign(d):0);return}
+                // This game binds WASD as digital keys. A single rendered
+                // frame can move more than the width of the waypoint.
+                // Stop at the nearest reachable step, within one cell.
+                const stride=lastStep===step?Math.abs(p[axis]-lastAxis):0;
+                lastAxis=p[axis];lastStep=step;
+                if(Math.abs(d)>Math.max(.305,Math.min(.98,stride*.55))){move(axis==='x'?Math.sign(d):0,axis==='y'?Math.sign(d):0);return}
                 move(0,0);next=time+.16;step++;
             }
             function point(held){

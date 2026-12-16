@@ -104,6 +104,54 @@ See [Painter2D](https://polyspecs.dev/bindings/unityengine-uielements/#type-uiel
 
 ![The completed game in Lens Studio Simulator. The bound score reads 3 / 3 and both needles are in their target arcs.](../docs/public/images/sky-win.jpg)
 
+## Animate a menu
+
+Give the cover an initial opacity and attach it to a panel. Wait until a frame has rendered before changing the target. Unity needs a previous style to animate from. For a menu that starts covered, put the following rule on an element named `Cover` and set its picking mode to **Ignore** if touches should reach the controls underneath.
+
+```css
+#Cover {
+    opacity: 1;
+    transition: opacity 300ms ease-in-out;
+}
+```
+
+Add this component next to the `UIDocument`. It listens for completion of the cover’s own opacity transition. Checking the target and property keeps a child’s color change from triggering the same action.
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+public sealed class MenuReveal : MonoBehaviour
+{
+    VisualElement cover;
+
+    IEnumerator Start()
+    {
+        cover = GetComponent<UIDocument>().rootVisualElement.Q("Cover");
+        cover.RegisterCallback<TransitionEndEvent>(OnReveal);
+        yield return null;
+        yield return null;
+        cover.style.opacity = 0;
+    }
+
+    void OnReveal(TransitionEndEvent evt)
+    {
+        if (evt.target == cover && evt.stylePropertyNames.Contains("opacity"))
+            Debug.Log("Menu visible");
+    }
+
+    void OnDestroy()
+    {
+        cover?.UnregisterCallback<TransitionEndEvent>(OnReveal);
+    }
+}
+```
+
+Read `style.opacity.value` for the scripted target and `resolvedStyle.opacity` for the animated value. A reversal can cancel the outgoing transition and shorten the return. Code that waits for completion should handle cancellation, an unchanged target and a zero duration with no delay. These cases can leave a callback waiting indefinitely.
+
+PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transitions.html) and C# timing lists for supported properties. The [transition comparison](https://polyspecs.dev/reports/transition.json) checks a scripted fade, a reversal, and a class change that animates opacity and background color. Compare the [Unity event lifecycle](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transition-Events.html) when debugging. Test changes between percentages and pixels, unsupported selectors and layout-dependent sizes in the target scene. PS195 identifies declarations that the exporter could not translate.
+
 ## Check a project before shipping
 
 | Symptom | First check |

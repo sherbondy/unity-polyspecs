@@ -45,11 +45,37 @@ namespace PolySpecs.Editor
             recordTypes.Add(type,lower);
             return lower;
         }
+        // These uGUI helpers call through public properties and Resources
+        // without reading private component storage.
+        static bool GraphicBody(MethodBase method)=>
+            TypeKey(method.DeclaringType)=="UI.Text"&&method.Name is "AssignDefaultFont" or "AssignDefaultFontIfNecessary"||
+            TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate";
+
         bool ManagedRecord(Type type)
         {
+            if(WebRecord(type)||VolumeRecord(type)||FrameworkTuple(type)||FrameworkSequence(type)||type==typeof(BuildCompression)||type==typeof(CachedAssetBundle)||
+                type==typeof(UnityEngine.Networking.UnityWebRequestAssetBundle))return true;
+            if(type==typeof(FileStream)||type==typeof(StreamReader)||type==typeof(StreamWriter)||
+                type==typeof(TextReader)||type==typeof(TextWriter)||type==typeof(StringReader)||type==typeof(StringWriter)||
+                type.Assembly==typeof(Stream).Assembly&&(type.DeclaringType==typeof(TextWriter)||type.DeclaringType==typeof(TextReader)||
+                    type.DeclaringType==typeof(StreamReader)||type.DeclaringType==typeof(StreamWriter)||type.DeclaringType==typeof(File)||
+                    type.FullName=="System.IO.ReadLinesIterator"))return true;
+            if(type==typeof(Stream)||type==typeof(MemoryStream)||type==typeof(BufferedStream)||
+                type==typeof(BinaryReader)||type==typeof(BinaryWriter)||
+                type.Assembly==typeof(object).Assembly&&(type.FullName is "System.IO.StreamHelpers" or
+                    "System.Text.StringBuilderCache" or "System.IO.Error" or "System.IO.__Error" or "System.BitConverterLE" or "Mono.Security.BitConverterLE"||
+                    type.DeclaringType==typeof(Stream)||type.DeclaringType==typeof(BufferedStream)))return true;
+            // Keep the installed runtime's endian conversions and unaligned
+            // reads. The same implementation handles arrays and span overloads.
+            if(type==typeof(System.Buffers.Binary.BinaryPrimitives)||type==typeof(BitConverter)||
+                type.DeclaringType==typeof(BitConverter)||type.Assembly==typeof(object).Assembly&&
+                type.FullName=="System.Runtime.CompilerServices.Unsafe")return true;
             // Managed yield instructions inspect the player clock through
             // Time. Compile their predicates, reset behaviour and timeout
             // callbacks from the installed Unity version.
+            // The installed CLR owns Random's seed expansion, virtual Sample
+            // dispatch, overflow rules and sequence. Only entropy is a host API.
+            if(type==typeof(System.Random)||type!=typeof(Attribute)&&typeof(Attribute).IsAssignableFrom(type))return true;
             if(type==typeof(CustomYieldInstruction)||type==typeof(WaitForSecondsRealtime)||
                 type==typeof(WaitUntil)||type==typeof(WaitWhile))return true;
             if(type.IsGenericType){
@@ -59,17 +85,32 @@ namespace PolySpecs.Editor
             }
             // uGUI contains ordinary managed helpers in addition to Unity
             // object components. Use their own bodies and static state.
-            if(type.Assembly==typeof(UnityEngine.UI.Graphic).Assembly && !type.IsInterface&&!type.IsEnum&&
+            if(EditorType(type).Assembly==typeof(UnityEngine.UI.Graphic).Assembly &&
+                (!type.IsInterface||type.IsNested&&Compiles(type.DeclaringType))&&!type.IsEnum&&
                 !type.IsArray&&!type.IsPointer&&!type.IsByRef&&!typeof(Delegate).IsAssignableFrom(type)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(type)&&!bindings.ContainsKey(TypeKey(type)))return true;
             if(type.IsPrimitive||type.IsEnum||type.IsAbstract||type.IsPointer||type.IsByRef||type.IsArray||
-                type.ContainsGenericParameters||!type.IsSerializable||typeof(UnityEngine.Object).IsAssignableFrom(type)||
+                type.ContainsGenericParameters||(!type.IsSerializable&&!type.IsValueType)||typeof(UnityEngine.Object).IsAssignableFrom(type)||
                 typeof(Delegate).IsAssignableFrom(type)||
                 !type.Assembly.GetName().Name.StartsWith("UnityEngine.",StringComparison.Ordinal)||
                 bindings.ContainsKey(TypeKey(type)))return false;
             var fields=type.GetFields(Instance);
             return fields.Length>0&&fields.All(f=>!f.FieldType.IsPointer&&f.FieldType!=typeof(IntPtr)&&
                 f.FieldType!=typeof(UIntPtr)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),true)));
+        }
+        readonly HashSet<Assembly> precompiled=new HashSet<Assembly>();
+        void RecordLibrary(Assembly assembly,int id)
+        {
+            if(!precompiled.Contains(assembly))return;
+            var name=assembly.GetName();
+            if(!report.managedLibraries.TryGetValue(name.Name,out var info)){
+                using var file=File.OpenRead(assembly.Location);
+                using var sha=System.Security.Cryptography.SHA256.Create();
+                var digest=BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant();
+                info=new JObject {{"version",name.Version.ToString()},{"sha256",digest},{"methods",new JArray()}};
+                report.managedLibraries.Add(name.Name,info);
+            }
+            ((JArray)info["methods"]).Add(id);
         }
         void DiscoverPlayerCode()
         {
@@ -81,6 +122,11 @@ namespace PolySpecs.Editor
                 .Select(t=>t.Assembly).Where(a=>a!=typeof(UnityEngine.UI.Graphic).Assembly)
                 .Select(a=>a.GetName().Name),StringComparer.Ordinal);
             var plugins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var packages=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
+                .Select(p=>Path.GetFullPath(p.resolvedPath).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar)
+                .Distinct(StringComparer.Ordinal).ToArray();
+            var assets=Path.GetFullPath(Application.dataPath)+Path.DirectorySeparatorChar;
+            var libraries=new HashSet<string>(StringComparer.Ordinal);
             bool GamePath(string path)
             {
                 if (path.StartsWith("Assets/", StringComparison.Ordinal)) return true;
@@ -89,21 +135,37 @@ namespace PolySpecs.Editor
                 return !package.StartsWith("com.unity.", StringComparison.Ordinal) &&
                        !package.StartsWith("com.polyspecs.", StringComparison.Ordinal);
             }
-            foreach (var player in CompilationPipeline.GetAssemblies(AssembliesType.Player))
+            foreach (var player in CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies))
             {
+                playerModules.Add(player.name);
                 if (player.sourceFiles.Any(GamePath) || graphicModules.Contains(player.name)) names.Add(player.name);
-                foreach (var reference in player.compiledAssemblyReferences)
-                    if (GamePath(reference) && reference.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                        plugins.Add(Path.GetFileNameWithoutExtension(reference));
+                foreach(var reference in player.compiledAssemblyReferences)
+                    if(reference.EndsWith(".dll",StringComparison.OrdinalIgnoreCase))libraries.Add(reference);
             }
+            // Unity supplies absolute paths for many package DLLs. Select
+            // player references by location, including registered local and
+            // cached packages. A framework-like filename can also identify
+            // ordinary managed IL that the project ships with the player.
+            foreach(var reference in libraries){
+                var path=Path.GetFullPath(reference);
+                if(reference.StartsWith("Packages/",StringComparison.Ordinal)||path.StartsWith(assets,StringComparison.Ordinal)||
+                   packages.Any(root=>path.StartsWith(root,StringComparison.Ordinal)))
+                    plugins.Add(Path.GetFileNameWithoutExtension(path));
+            }
+            foreach(var editor in CompilationPipeline.GetAssemblies(AssembliesType.Editor))
+                if(!playerModules.Contains(editor.name))editorModules.Add(editor.name);
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (assembly.IsDynamic || !PlayerSource(assembly)) continue;
                 var name = assembly.GetName().Name;
                 if (names.Contains(name) || plugins.Contains(name) &&
-                    assembly != typeof(object).Assembly && !name.StartsWith("System.", StringComparison.Ordinal) &&
-                    !name.StartsWith("UnityEditor", StringComparison.Ordinal) && !name.StartsWith("UnityEngine", StringComparison.Ordinal))
+                    assembly!=typeof(object).Assembly&&!assembly.GlobalAssemblyCache&&
+                    !name.StartsWith("UnityEditor.",StringComparison.Ordinal)&&!name.StartsWith("UnityEngine.",StringComparison.Ordinal))
+                {
                     scripts.Add(assembly);
+                    if(plugins.Contains(name)&&!names.Contains(name)&&!string.IsNullOrEmpty(assembly.Location))
+                        precompiled.Add(assembly);
+                }
             }
         }
 
@@ -188,7 +250,7 @@ namespace PolySpecs.Editor
                     EnsureInitializer(type);
                     if(!m.IsStatic)Observe(type);
                     ((JArray)types["$reflection"][key]["methods"]).Add(new JObject{
-                        {"name",m.Name},{"id",Id(m)},{"flags",(m.IsPublic?16:32)|(m.IsStatic?8:4)},
+                        {"name",m.Name},{"id",Id(m)},{"token",m.MetadataToken},{"flags",(m.IsPublic?16:32)|(m.IsStatic?8:4)},
                         {"returns",RuntimeKey(m.ReturnType)},{"args",new JArray(m.GetParameters().Select(p=>RuntimeKey(p.ParameterType)))},
                         {"result",m.ReturnType==typeof(void)?null:ValueShape(m.ReturnType)},
                         {"params",new JArray(m.GetParameters().Select(p=>{
@@ -206,9 +268,27 @@ namespace PolySpecs.Editor
         // MoveNext, mutable iterators and ref receivers reach the same value.
         MethodInfo Constrained(Type type, MethodInfo slot)
         {
-            if(type==null || type.IsAbstract || type.IsInterface || !scripts.Contains(type.Assembly))return null;
+            if(type==null||type.IsAbstract||type.IsInterface||type.ContainsGenericParameters||type.IsArray)return null;
+            // A constrained call can also target a framework value (for
+            // example a BCL awaiter). Its implementation is a host binding
+            // and will never appear in the managed receiver table.
+            if(!Compiles(type)&&!type.IsSealed&&!type.IsValueType)return null;
             type=PlayerType(type);
             var contract=slot.DeclaringType;
+            // constrained. can name System.Object even when a value
+            // overrides the exact virtual slot. Resolve the full signature
+            // so Equals(object) cannot bind to the typed overload.
+            if(type.IsValueType&&contract==typeof(object)&&slot.IsVirtual){
+                var implementation=type.GetMethod(slot.Name,BindingFlags.Instance|BindingFlags.Public|
+                    BindingFlags.DeclaredOnly,null,slot.GetParameters().Select(p=>p.ParameterType).ToArray(),null);
+                if(implementation!=null&&implementation.GetBaseDefinition().DeclaringType==typeof(object)){
+                    if(Compiles(type))return implementation;
+                    if(bindings.TryGetValue(TypeKey(type),out var members)&&members.Split(' ').Contains(slot.Name)){
+                        NoteCall(implementation,"binding");
+                        return implementation;
+                    }
+                }
+            }
             if(!contract.IsInterface || !contract.IsAssignableFrom(type))return null;
             var map=type.GetInterfaceMap(contract);
             for(int i=0;i<map.InterfaceMethods.Length;i++)
@@ -216,9 +296,13 @@ namespace PolySpecs.Editor
                 var method=map.InterfaceMethods[i];
                 if (method.MetadataToken!=slot.MetadataToken || method.Module!=slot.Module)continue;
                 var target=map.TargetMethods[i];
-                if(!scripts.Contains(target.DeclaringType.Assembly))return null;
+                if(target==null)return null;
+                var managed=Compiles(target.DeclaringType);
+                if(!managed&&(!bindings.TryGetValue(TypeKey(target.DeclaringType),out var api)||
+                    !api.Split(' ').Contains(target.Name)))return null;
                 if(target.IsGenericMethodDefinition && slot.IsGenericMethod)target=target.MakeGenericMethod(slot.GetGenericArguments());
-                Observe(type);
+                if(managed)Observe(type);
+                NoteCall(target,managed?"managed":"binding");
                 return target;
             }
             return null;
@@ -276,10 +360,31 @@ namespace PolySpecs.Editor
             return type.FullName+"::"+method.Name+arity+"("+
                 string.Join(",",method.GetParameters().Select(p=>SignatureType(p.ParameterType)))+")"+result;
         }
+        // Instrument the IL instruction before dispatch. This shows that a
+        // call or field access was attempted, including failed calls. Method
+        // entry is recorded separately for virtual calls and delegates.
+        Dictionary<string,int> usageSlots;
+        string UsageSite(MemberInfo member)
+        {
+            if(report.apiUsageSlots==null)return "";
+            if(!declarations.TryGetValue(member,out var key))declarations[member]=key=Declaration(member);
+            if(key==null)return "";
+            usageSlots??=new Dictionary<string,int>(StringComparer.Ordinal);
+            if(!usageSlots.TryGetValue(key,out var index)){
+                usageSlots.Add(key,index=report.apiUsageSlots.Count);
+                report.apiUsageSlots.Add(key);
+            }
+            return "R.apiUsage.reach("+index+");";
+        }
         void NoteDeclaration(MemberInfo member,string state)
         {
             if(!declarations.TryGetValue(member,out var key))declarations[member]=key=Declaration(member);
             if(key==null)return;
+            if(state=="managed"&&member is MethodBase method&&!HostStreamMethod(method)&&ids.TryGetValue(method,out int index)){
+                if(!report.emittedDeclarations.TryGetValue(key,out var indices))
+                    report.emittedDeclarations.Add(key,indices=new List<int>());
+                if(!indices.Contains(index))indices.Add(index);
+            }
             if(report.apiReferences.TryGetValue(key,out var before)&&(state=="seen"||before=="blocked"))return;
             report.apiReferences[key]=state;
         }

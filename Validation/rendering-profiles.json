@@ -6,9 +6,13 @@
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
       "rendererFeatures": [],
-      "warnings": [],
-      "errors": [],
-      "methods": 30,
+      "warnings": [
+        "PS334"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 31,
       "objects": 170
     },
     {
@@ -203,12 +207,13 @@
         "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
       ],
       "warnings": [
+        "PS334",
         "PS329"
       ],
       "errors": [
         "PS304"
       ],
-      "methods": 30,
+      "methods": 31,
       "objects": 170
     },
     {

@@ -1,5 +1,16 @@
 // Plain data here deliberately keeps the simulation executable without Lens globals.
-function polyMath() {
+function polyMath(native=null) {
+    const arcInput=native?.arc?new Float32Array(3):null;
+    const arcOutput=arcInput?new Float32Array(3):null;
+    const inverseInput=arcInput?new Float32Array(6):null;
+    const directInput=arcInput?new Float32Array(4):null;
+    const directOutput=arcInput?new Float32Array(6):null;
+    function nativeArc(kind,value,t){
+        if(!arcInput)return false;
+        arcInput[0]=kind;arcInput[1]=value;arcInput[2]=t;
+        return native.arc(arcInput.buffer,arcOutput.buffer);
+    }
+
     const rad=Math.PI/180, deg=1/rad, axes=['x','y','z','w'];
     // Mathf compares against the lower bound first, even for dynamic
     // intervals whose endpoints have crossed or include an unordered value.
@@ -28,6 +39,7 @@ function polyMath() {
                 return {position:{x:p.x,y:p.y,z:p.z},rotation:{x:r.x,y:r.y,z:r.z,w:r.w}};
             }
         }
+        if(a.$inline)return {...a,$inline:a.$inline.slice()};
         if(a.$fixed)return {...a,zero:copy(a.zero),values:a.values.map(copy)};
         if(a.$struct){
             const fields=Object.create(null);
@@ -81,38 +93,314 @@ function polyMath() {
         return r;
     }
     const f32=Math.fround,aligned=f32(.999999);
+    // Round the same intermediate products as Unity's single-precision
+    // vector math. Cancellation here decides which side of a half turn to
+    // use, and whether a nearly collinear view needs a fallback basis.
+    const mul32=(a,b)=>f32(f32(a)*f32(b));
+    const dot32=(a,b)=>f32(f32(mul32(a.x,b.x)+mul32(a.y,b.y))+mul32(a.z,b.z));
+    const qdot32=(a,b)=>f32(dot32(a,b)+mul32(a.w,b.w));
+    const cross32=(a,b)=>v(f32(mul32(a.y,b.z)-mul32(a.z,b.y)),f32(mul32(a.z,b.x)-mul32(a.x,b.z)),
+        f32(mul32(a.x,b.y)-mul32(a.y,b.x)));
+    function basisRotation(x,y,z){
+        const tr=f32(f32(x.x+y.y)+z.z);
+        if(tr>0){
+            const root=f32(Math.sqrt(f32(tr+1))),d=f32(.5/root);
+            return normalizeRotation(q(mul32(y.z-z.y,d),mul32(z.x-x.z,d),mul32(x.y-y.x,d),root*.5));
+        }
+        const i=x.x>=y.y&&x.x>=z.z?0:y.y>=z.z?1:2,j=(i+1)%3,k=(j+1)%3;
+        const c=[x,y,z],a=['x','y','z'],r=[];
+        const root=f32(Math.sqrt(f32(f32(f32(c[i][a[i]]-c[j][a[j]])-c[k][a[k]])+1)));
+        const d=f32(.5/root);
+        r[i]=root*.5;
+        r[j]=mul32(c[i][a[j]]+c[j][a[i]],d);
+        r[k]=mul32(c[i][a[k]]+c[k][a[i]],d);
+        r[3]=mul32(c[j][a[k]]-c[k][a[j]],d);
+        return normalizeRotation(q(...r));
+    }
+    function lookSingle(fwd,up=v(0,1,0)){
+        if(f32(Math.sqrt(dot32(fwd,fwd)))<f32(1e-5))return q();
+        const z=nativeUnit(fwd),axis=cross32(up,z);
+        if(f32(Math.sqrt(dot32(axis,axis)))>=f32(1e-5)){
+            const x=nativeUnit(axis),y=cross32(z,x);
+            if(Math.abs(1-dot32(y,y))<=1e-6)return basisRotation(x,y,z);
+        }
+        return fromTo(v(0,0,1),fwd);
+    }
+    // Two reciprocal refinements reproduce the scale terms used by
+    // Transform.InverseTransformPoint on the ARM64 reference player.
+    function inverseScale(n){
+        n=f32(n);
+        if(n===1||n===-1)return n;
+        if(Math.abs(n)<1e-30)return 0;
+        const power=Math.sign(n)*Math.pow(2,Math.floor(Math.log2(Math.abs(n))));
+        const bin=(Math.floor(256*n/power)+.5)/256;
+        let r=f32(Math.round(512/bin)/512/power);
+        r=f32(r*f32(2-n*r));
+        return f32(r*f32(2-n*r));
+    }
+    function transformPoint(t,p,inverse,vector,direction){
+        const a=t.q,w=f32(inverse?-a.w:a.w),x=f32(a.x),y=f32(a.y),z=f32(a.z);
+        let u=f32(p.x),b=f32(p.y),c=f32(p.z);
+        if(inverse){
+            if(!vector){u=f32(u-f32(t.p.x));b=f32(b-f32(t.p.y));c=f32(c-f32(t.p.z))}
+        }else if(!direction){
+            u=mul32(u,t.s.x);b=mul32(b,t.s.y);c=mul32(c,t.s.z);
+        }
+        const xx=f32(x*x),yy=f32(y*y),zz=f32(z*z),xy=f32(x*y),xz=f32(x*z),yz=f32(y*z);
+        const xw=f32(x*w),yw=f32(y*w),zw=f32(z*w);
+        // Sum the Y and Z offsets separately from the X offset and
+        // original vector. Folding the identity into the diagonal loses a
+        // different bit at each level of a scaled transform hierarchy.
+        const r=f32(f32(mul32(2*(xy-zw),b)+mul32(2*(xz+yw),c))+f32(u-mul32(2*(yy+zz),u)));
+        const s=f32(f32(mul32(2*(yz-xw),c)-mul32(2*(zz+xx),b))+f32(b+mul32(2*(xy+zw),u)));
+        const d=f32(f32(mul32(2*(yz+xw),b)-mul32(2*(xx+yy),c))+f32(c+mul32(2*(xz-yw),u)));
+        if(inverse&&!direction)return v(f32(r*inverseScale(t.s.x)),f32(s*inverseScale(t.s.y)),f32(d*inverseScale(t.s.z)));
+        if(inverse||vector)return v(r,s,d);
+        return v(f32(r+f32(t.p.x)),f32(s+f32(t.p.y)),f32(d+f32(t.p.z)));
+    }
+    // Quaternion * Vector3 is managed code. Its stored coefficients
+    // have float precision and its final multiply-adds stay on the IL
+    // evaluation stack until the three components are returned.
+    function multiplyVector(a,p){
+        const x=f32(a.x),y=f32(a.y),z=f32(a.z),w=f32(a.w);
+        const u=f32(p.x),b=f32(p.y),c=f32(p.z);
+        const xx=f32(2*x*x),yy=f32(2*y*y),zz=f32(2*z*z),xy=f32(2*x*y),xz=f32(2*x*z),yz=f32(2*y*z);
+        const xw=f32(2*x*w),yw=f32(2*y*w),zw=f32(2*z*w);
+        return v((1-(yy+zz))*u+(xy-zw)*b+(xz+yw)*c,
+            (xy+zw)*u+(1-(xx+zz))*b+(yz-xw)*c,
+            (xz-yw)*u+(yz+xw)*b+(1-(xx+yy))*c);
+    }
+    // Transform stores a SIMD quaternion. Its length uses paired x/y and
+    // z/w sums, while Quaternion.Normalize uses the managed Dot result.
+    function localRotation(a,managed=false){
+        const x=f32(a.x),y=f32(a.y),z=f32(a.z),w=f32(a.w);
+        const d=managed?f32(x*x+y*y+z*z+w*w):f32(f32(f32(x*x)+f32(y*y))+f32(f32(z*z)+f32(w*w)));
+        const m=f32(Math.sqrt(d));
+        return m>0?q(f32(x/m),f32(y/m),f32(z/m),f32(w/m)):q();
+    }
+    function transformProduct(a,b){
+        const x=f32(f32(f32(mul32(a.y,b.z)-mul32(a.z,b.y))+mul32(a.w,b.x))+mul32(a.x,b.w));
+        const y=f32(f32(f32(mul32(a.z,b.x)-mul32(a.x,b.z))+mul32(a.w,b.y))+mul32(a.y,b.w));
+        const z=f32(f32(f32(mul32(a.w,b.z)-mul32(a.y,b.x))+mul32(a.z,b.w))+mul32(a.x,b.y));
+        const w=f32(f32(f32(mul32(a.w,b.w)-mul32(a.x,b.x))-mul32(a.z,b.z))-mul32(a.y,b.y));
+        return q(x,y,z,w);
+    }
+    // Transform composes each local matrix from the child upwards. In a
+    // rotated, non-uniform hierarchy the result can contain shear. Retain
+    // the three columns until the caller asks for a scale or a matrix.
+    function transformBasis(r,s){
+        const x=f32(r.x),y=f32(r.y),z=f32(r.z),w=f32(r.w);
+        const diag=(a,b)=>f32(1-2*f32(f32(a*a)+f32(b*b)));
+        const off=(a,b,c)=>2*f32(f32(a*b)+f32(c*w));
+        const a=s?f32(s.x):1,b=s?f32(s.y):1,c=s?f32(s.z):1;
+        return [v(f32(diag(y,z)*a),f32(off(x,y,z)*a),f32(off(x,z,-y)*a)),
+            v(f32(off(x,y,-z)*b),f32(diag(x,z)*b),f32(off(y,z,x)*b)),
+            v(f32(off(x,z,y)*c),f32(off(y,z,-x)*c),f32(diag(x,y)*c))];
+    }
+    function transformColumn(m,t){
+        const a=m[0],b=m[1],c=m[2];
+        return v(f32(f32(a.x*t.x)+f32(f32(b.x*t.y)+f32(c.x*t.z))),
+            f32(f32(a.y*t.x)+f32(f32(b.y*t.y)+f32(c.y*t.z))),
+            f32(f32(a.z*t.x)+f32(f32(b.z*t.y)+f32(c.z*t.z))));
+    }
+    function localMatrix(t,inverse){
+        const m=transformBasis(t.q,inverse?null:t.s);
+        if(!inverse){m.push(single(t.p));return m}
+        // Use inverse TRS even on a singular transform. A collapsed axis
+        // maps to zero without discarding the other two.
+        const a=inverseScale(t.s.x),b=inverseScale(t.s.y),c=inverseScale(t.s.z);
+        const row=k=>v(f32(m[0][k]*a),f32(m[1][k]*b),f32(m[2][k]*c));
+        const result=[row('x'),row('y'),row('z')];
+        result.push(scale(transformColumn(result,single(t.p)),-1));
+        return result;
+    }
+    function composeMatrix(a,b){
+        return [transformColumn(a,b[0]),transformColumn(a,b[1]),transformColumn(a,b[2]),
+            single(add(a[3],transformColumn(a,b[3])))];
+    }
+    function transformScale(m,r){
+        // The diagonal of inverse world rotation times the world basis.
+        // Matrix4x4.lossyScale instead measures each column's length.
+        const a=transformBasis(r);
+        const axis=(u,w)=>f32(f32(u.x*w.x)+f32(f32(u.y*w.y)+f32(u.z*w.z)));
+        return v(axis(a[0],m[0]),axis(a[1],m[1]),axis(a[2],m[2]));
+    }
+    function matrixScale(a,b,c){
+        const length=u=>f32(Math.sqrt(dot32(u,u)));
+        const sign=dot32(a,cross32(b,c))<0?-1:1;
+        return v(sign*length(a),length(b),length(c));
+    }
+    // Find the closest proper rotation even for sheared or mirrored
+    // matrices. Jacobi rotations orthogonalize the scaled columns without
+    // forming an inverse, so rank-two bases work too.
+    function matrixRotation(a,b,c){
+        const u=[v(a.x,a.y,a.z),v(b.x,b.y,b.z),v(c.x,c.y,c.z)];
+        const r=[v(1),v(0,1),v(0,0,1)];
+        for(let pass=0;pass<10;pass++){
+            let changed=false;
+            for(let i=0;i<2;i++)for(let j=i+1;j<3;j++){
+                const t=dot(u[i],u[j]),p=dot(u[i],u[i]),z=dot(u[j],u[j]);
+                if(Math.abs(t)<=1e-12*Math.sqrt(p*z))continue;
+                const d=(z-p)/(2*t),k=(d<0?-1:1)/(Math.abs(d)+Math.sqrt(1+d*d));
+                const co=1/Math.sqrt(1+k*k),si=k*co;
+                for(const m of [u,r]){
+                    const left=m[i],right=m[j];
+                    m[i]=sub(scale(left,co),scale(right,si));
+                    m[j]=add(scale(right,co),scale(left,si));
+                }
+                changed=true;
+            }
+            if(!changed)break;
+        }
+        // Stable signed permutations leave the right basis proper, and
+        // place the reflection (if any) on the least significant axis.
+        for(let i=0;i<2;i++)for(let j=i+1;j<3;j++)if(dot(u[i],u[i])<dot(u[j],u[j])){
+            for(const m of [u,r]){
+                const left=m[i];m[i]=m[j];m[j]=scale(left,-1);
+            }
+        }
+        const s=len(u[0]),t=len(u[1]);
+        if(!s)return q();
+        const x=scale(u[0],1/s);
+        let y;
+        if(t>s*1e-12)y=scale(u[1],1/t);
+        else{
+            // With only one axis the twist is underdetermined. Complete
+            // Unity's frame at 45 degrees to the horizontal tangent.
+            const h=Math.hypot(x.x,x.y);
+            const a=h?v(x.y/h,-x.x/h,0):v(0,-1,0);
+            y=scale(add(a,cross(a,x)),Math.SQRT1_2);
+        }
+        const z=cross(x,y);
+        const column=k=>single(add(add(scale(x,r[0][k]),scale(y,r[1][k])),scale(z,r[2][k])));
+        return basisRotation(column('x'),column('y'),column('z'));
+    }
+    function perpendicular(n){
+        const p=Math.abs(n.z)>Math.SQRT1_2?v(0,-n.z,n.y):v(-n.y,n.x,0);
+        const magnitude=f32(Math.sqrt(dot32(p,p)));
+        return single(scale(p,f32(1/magnitude)));
+    }
+    function orthoNormalize(normal,tangent,binormal){
+        const valid=p=>f32(Math.sqrt(dot32(p,p)))>f32(1e-5);
+        const project=(p,n)=>single(scale(n,dot32(p,n)));
+        const a=valid(normal)?nativeUnit(normal):v(1);
+        const q=single(sub(single(tangent),project(single(tangent),a)));
+        const b=valid(q)?nativeUnit(q):perpendicular(a);
+        if(!binormal)return [a,b];
+        // Both projections are of the original vector. Sequential
+        // elimination amplifies cancellation when two axes almost align.
+        const z=single(binormal);
+        const c=single(sub(z,single(add(project(z,a),project(z,b)))));
+        return [a,b,valid(c)?nativeUnit(c):cross32(a,b)];
+    }
     function nativeUnit(a){
         const x=f32(a.x),y=f32(a.y),z=f32(a.z||0);
         const r=f32(Math.sqrt(f32(f32(f32(x*x)+f32(y*y))+f32(z*z))));
         return r>1e-12?v(f32(x/r),f32(y/r),f32(z/r)):v();
     }
+    function angleAxisRotation(angle,axis){
+        const length=f32(Math.sqrt(dot32(axis,axis)));
+        if(length<f32(1e-5))return q();
+        const half=mul32(f32(angle)/180,Math.PI)*.5;
+        const local=nativeArc(0,half,0),s=f32((local?arcOutput[0]:f32(Math.sin(half)))/length);
+        return q(mul32(axis.x,s),mul32(axis.y,s),mul32(axis.z,s),local?arcOutput[1]:f32(Math.cos(half)));
+    }
+    function normalizeRotation(r){
+        const d=f32(Math.sqrt(qdot32(r,r)));
+        return d>0?q(f32(r.x/d),f32(r.y/d),f32(r.z/d),f32(r.w/d)):q();
+    }
     function fromTo(from,to){
-        const start=nativeUnit(from),end=nativeUnit(to);
-        const d=f32(f32(f32(start.x*end.x)+f32(start.y*end.y))+f32(start.z*end.z));
-        // Unity returns identity once the normalized dot product is within
-        // one part per million of aligned. Tiny residual corrections bias
-        // iterative chains if they continue to rotate below that threshold.
-        if(d>aligned)return q();
+        const a=nativeUnit(from),b=nativeUnit(to),d=dot32(a,b);
+        if(d>aligned||!dot32(a,a)||!dot32(b,b))return q();
         if(d< -aligned){
-            const axis=Math.abs(start.x)>aligned?v(0,1):v(1);
-            const p=unit(sub(axis,scale(start,dot(start,axis))));
-            return canonicalRotation(q(p.x,p.y,p.z,0));
+            // At a half turn the cross product no longer determines the
+            // rotation plane. Build a stable perpendicular frame.
+            let axis=cross32(v(1),a);
+            if(dot32(axis,axis)<1e-6)axis=cross32(v(0,1),a);
+            const k=f32(1/f32(Math.sqrt(dot32(axis,axis))));
+            const u=single(scale(axis,k)),w=cross32(a,u);
+            const entry=(i,j)=>f32(f32(mul32(w[i],w[j])-mul32(a[i],a[j]))-mul32(u[i],u[j]));
+            const xy=entry('x','y'),xz=entry('x','z'),yz=entry('y','z');
+            return basisRotation(v(entry('x','x'),xy,xz),v(xy,entry('y','y'),yz),v(xz,yz,entry('z','z')));
         }
-        const twice=(x,y,z,w)=>f32(f32(x*y)-f32(z*w));
-        const c=v(twice(start.y,end.z,start.z,end.y),twice(start.z,end.x,start.x,end.z),
-            twice(start.x,end.y,start.y,end.x));
-        const w=d<-.99?dot(c,c)/(1-d):1+d;
-        return canonicalRotation(qnorm(q(c.x,c.y,c.z,w)));
+        // Rodrigues' formula in the normalized pair's basis. Keep the
+        // original dot in the diagonal instead of dividing by 1 + d
+        // near antipodal directions.
+        const c=cross32(a,b),h=f32(f32(1-d)/dot32(c,c));
+        const x=f32(h*c.x),y=f32(h*c.y),z=f32(h*c.z);
+        const xy=f32(x*c.y),xz=f32(x*c.z),yz=f32(z*c.y);
+        return basisRotation(v(f32(d+f32(x*c.x)),f32(xy+c.z),f32(xz-c.y)),
+            v(f32(xy-c.z),f32(d+f32(y*c.y)),f32(yz+c.x)),
+            v(f32(xz+c.y),f32(yz-c.x),f32(d+f32(z*c.z))));
+    }
+    function interpolateRotation(a,b,t,linear,open=false){
+        t=f32(open?t:clamp(t));
+        const d=qdot32(a,b),sign=d<0?-1:1;
+        if(!linear&&Math.abs(d)<f32(.95)){
+            const local=nativeArc(1,Math.abs(d),t);
+            const theta=local?0:f32(Math.acos(Math.abs(d)));
+            const s=local?arcOutput[2]:f32(1/f32(Math.sin(theta)));
+            const u=local?arcOutput[0]:f32(Math.sin(mul32(1-t,theta)));
+            const w=sign*(local?arcOutput[1]:f32(Math.sin(mul32(t,theta))));
+            const mix=(x,y)=>mul32(mul32(x,u)+mul32(y,w),s);
+            return q(mix(a.x,b.x),mix(a.y,b.y),mix(a.z,b.z),mix(a.w,b.w));
+        }
+        const mix=(x,y)=>f32(f32(x)+mul32(t,sign*f32(y)-f32(x)));
+        return normalizeRotation(q(mix(a.x,b.x),mix(a.y,b.y),mix(a.z,b.z),mix(a.w,b.w)));
     }
     function euler(a,y,z) {
         const p=typeof a==='number'?v(a,y,z):a;
         return product(axisAngle(p.y,v(0,1,0)),product(axisAngle(p.x,v(1)),axisAngle(p.z,v(0,0,1))));
     }
+    // Unity's public degree constructors store half-angle inputs,
+    // trigonometric values and the paired products as floats (Z, X, Y).
+    function eulerSingle(p){
+        const f=Math.fround,half=d=>f(f(d)*f(rad))*.5;
+        const x=half(p.x),y=half(p.y),z=half(p.z);
+        let host=false;
+        if(directInput){
+            directInput[0]=4;directInput[1]=x;directInput[2]=y;directInput[3]=z;
+            host=native.arc(directInput.buffer,directOutput.buffer);
+        }
+        const sx=host?directOutput[0]:f(Math.sin(x)),sy=host?directOutput[1]:f(Math.sin(y)),sz=host?directOutput[2]:f(Math.sin(z));
+        const cx=host?directOutput[3]:f(Math.cos(x)),cy=host?directOutput[4]:f(Math.cos(y)),cz=host?directOutput[5]:f(Math.cos(z));
+        const a=f(sx*cy),b=f(cx*sy),c=f(cx*cy),d=f(sx*sy);
+        return q(f(f(a*cz)+f(b*sz)),f(f(b*cz)-f(a*sz)),
+            f(f(c*sz)-f(d*cz)),f(f(c*cz)+f(d*sz)));
+    }
     function angles(a) {
-        const x=Math.asin(clamp(2*(a.w*a.x-a.y*a.z),-1,1));
-        const y=Math.atan2(2*(a.w*a.y+a.z*a.x),1-2*(a.x*a.x+a.y*a.y));
-        const z=Math.atan2(2*(a.w*a.z+a.x*a.y),1-2*(a.x*a.x+a.z*a.z));
-        return v(repeat(x*deg,360),repeat(y*deg,360),repeat(z*deg,360));
+        // Unity normalizes the value before extracting Z-X-Y angles.
+        // The order of float additions matters for nearly vertical views.
+        const f=f32;
+        let x=f(a.x),y=f(a.y),z=f(a.z),w=f(a.w);
+        const length=f(Math.sqrt(f(f(f(f(x*x)+f(y*y))+f(z*z))+f(w*w))));
+        if(length<f(.00001))return v();
+        x=f(x/length);y=f(y/length);z=f(z/length);w=f(w/length);
+        const xx=f(x*x),yy=f(y*y),zz=f(z*z),ww=f(w*w);
+        const xy=f(x*y),xz=f(x*z),yz=f(y*z),wx=f(x*w),wy=f(y*w),wz=f(z*w);
+        const sx=clamp(f(2*(wx-yz)),-1,1);
+        let ny,dy,nz,dz;
+        if(Math.abs(sx)<f(.999998)){
+            ny=f(2*(wy+xz));dy=f(f(f(zz-xx)-yy)+ww);
+            nz=f(2*(wz+xy));dz=f(f(f(yy-zz)-xx)+ww);
+        }else{
+            // Roll becomes underdetermined. Resolve it to zero and
+            // evaluate the combined yaw as a double angle.
+            ny=f(2*(f(xy*wx)+f(wz*yz)));
+            dy=f(f(f(wx*wx)-f(xy*xy))+f(f(wz*wz)-f(yz*yz)));
+            nz=0;dz=1;
+        }
+        const degrees=r=>{
+            const d=f(r*f(deg)),low=f(f(-.0001)*f(deg));
+            return d<low?f(d+360):d>f(360+low)?f(d-360):d;
+        };
+        if(arcInput){
+            inverseInput[0]=3;inverseInput[1]=sx;inverseInput[2]=ny;
+            inverseInput[3]=dy;inverseInput[4]=nz;inverseInput[5]=dz;
+            if(native.arc(inverseInput.buffer,arcOutput.buffer))
+                return v(degrees(arcOutput[0]),degrees(arcOutput[1]),degrees(arcOutput[2]));
+        }
+        return v(degrees(f(Math.asin(sx))),degrees(f(Math.atan2(ny,dy))),degrees(f(Math.atan2(nz,dz))));
     }
     function look(fwd,up=v(0,1,0)) {
         const f=unit(fwd);
@@ -123,7 +411,7 @@ function polyMath() {
         return canonicalRotation(product(a,axisAngle(Math.atan2(-u.x,u.y)*deg,v(0,0,1))));
     }
     function slerp(a,b,t,linear,unclamped=false) {
-        const d=dot(a,b)+a.w*b.w,sign=d<0?-1:1;
+        const d=qdot32(a,b),sign=d<0?-1:1;
         // Unity uses a normalized linear blend for nearly parallel quaternions.
         linear=linear||Math.abs(d)>.95;
         const theta=Math.acos(clamp(Math.abs(d))),k=Math.sin(theta);
@@ -152,42 +440,43 @@ function polyMath() {
     }
     function rotationOp(name,x,args) {
         const [a,b,t]=args;
+        // The managed dot product narrows once on return. Native
+        // interpolation above also rounds its intermediate products.
         const cosine=()=>f32(f32(a.x)*f32(b.x)+f32(a.y)*f32(b.y)+f32(a.z)*f32(b.z)+f32(a.w)*f32(b.w));
         const dist=()=>{
             const cos=Math.abs(cosine());
-            return cos>aligned?0:f32(2*deg*Math.acos(clamp(cos)));
+            return cos>aligned?0:f32(2*f32(deg)*f32(Math.acos(clamp(cos))));
         };
         switch(name) {
             case 'get_identity':return q();
             case 'get_eulerAngles':return angles(x);
-            case 'get_normalized':return qnorm(x);
+            case 'get_normalized':return localRotation(x,true);
             case 'Dot':return cosine();
             case 'Set':return q(...args);
-            case 'set_eulerAngles':return euler(a);
+            case 'set_eulerAngles':return eulerSingle(a);
             case 'SetFromToRotation':return fromTo(a,b);
-            case 'SetLookRotation':return look(...args);
+            case 'SetLookRotation':return lookSingle(...args);
             case 'Equals':return +(a!=null&&x.x===a.x&&x.y===a.y&&x.z===a.z&&x.w===a.w);
             case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(floatHash(x.z)>>2)^(floatHash(x.w)>>1);
-            case 'LerpUnclamped':case 'SlerpUnclamped':return slerp(a,b,t,name==='LerpUnclamped',true);
+            case 'LerpUnclamped':case 'SlerpUnclamped':return interpolateRotation(a,b,t,name==='LerpUnclamped',true);
             case 'Euler':{
                 // Unity converts each supplied degree value to single-precision
                 // radians. At 180 degrees the sign selects the slerp arc.
                 const p=typeof a==='number'?v(a,b,t):a;
-                const radians=x=>Math.fround(Math.fround(rad)*Math.fround(x))*deg;
-                return euler(radians(p.x),radians(p.y),radians(p.z));
+                return eulerSingle(p);
             }
-            case 'LookRotation':return look(...args);
+            case 'LookRotation':return lookSingle(...args);
             case 'FromToRotation':return fromTo(a,b);
-            case 'AngleAxis':return len(b)>1e-12?axisAngle(Math.fround(Math.fround(rad)*Math.fround(a))*deg,b):q();
+            case 'AngleAxis':return angleAxisRotation(a,b);
             case 'Inverse':return inv(a);
-            case 'Normalize':return qnorm(a||x);
-            case 'Lerp':case 'Slerp':return slerp(a,b,t,name==='Lerp');
+            case 'Normalize':return localRotation(a||x,true);
+            case 'Lerp':case 'Slerp':return interpolateRotation(a,b,t,name==='Lerp');
             case 'Angle':return dist();
             case 'RotateTowards':{
                 const angle=dist();
-                return angle===0?copy(b):slerp(a,b,Math.min(1,t/angle),false,true);
+                return angle===0?copy(b):interpolateRotation(a,b,Math.min(1,f32(t)/angle),false,true);
             }
-            case 'op_Multiply':return b.w===undefined?rotate(a,b):product(a,b);
+            case 'op_Multiply':return b.w===undefined?multiplyVector(a,b):product(single(a),single(b));
             case 'op_Equality':return +(cosine()>aligned);
             case 'op_Inequality':return +(cosine()<=aligned);
             default:throw Error('Quaternion.'+name);
@@ -198,23 +487,45 @@ function polyMath() {
     // OrthoNormalize. No quaternion hemisphere flip is involved.
     function turnVector(a,b,step,distance){
         const moving=distance!==undefined;
-        const l=len(a),r=len(b),ab=sub(b,a);
+        step=f32(step);
+        distance=f32(distance);
+        const l=f32(Math.sqrt(dot32(a,a))),r=f32(Math.sqrt(dot32(b,b)));
         const near=()=>{
-            if(!moving)return add(a,scale(ab,step));
-            const d=len(ab);
-            return d<=Math.abs(distance)?copy(b):add(a,scale(ab,distance/d));
+            if(!moving){
+                const blend=(x,y)=>f32(mul32(x,1-step)+mul32(y,step));
+                return v(blend(a.x,b.x),blend(a.y,b.y),blend(a.z,b.z));
+            }
+            const delta=single(sub(b,a)),d=f32(Math.sqrt(dot32(delta,delta)));
+            if(d<=Math.abs(distance))return copy(b);
+            const move=(x,y)=>f32(f32(x)+mul32(y/d,distance));
+            return v(move(a.x,delta.x),move(a.y,delta.y),move(a.z,delta.z));
         };
-        if(l<1e-5||r<1e-5)return near();
-        const start=scale(a,1/l),end=scale(b,1/r);
-        const c=clamp(dot(start,end),-1,1);
-        if(c>1-1e-6)return near();
-        const opposite=c< -1+1e-6;
-        const axis=opposite?unit(Math.abs(start.z)>.70710678?v(0,-start.z,start.y):v(-start.y,start.x,0)):
-            unit(cross(start,end));
-        const angle=opposite?Math.PI:Math.acos(c);
-        const theta=moving?(opposite?step:Math.min(step,angle)):angle*step;
-        const length=moving?(l<r?Math.min(l+distance,r):Math.max(l-distance,r)):mix(l,r,step);
-        return scale(add(scale(start,Math.cos(theta)),scale(cross(axis,start),Math.sin(theta))),length);
+        if(l<f32(1e-5)||r<f32(1e-5))return near();
+        const start=nativeUnit(a),end=nativeUnit(b);
+        // RotateTowards normalizes first. Slerp computes the angle with
+        // the original lengths, which matters close to the arc threshold.
+        const c=moving?dot32(start,end):f32(dot32(a,b)/f32(l*r));
+        const threshold=f32(.99999);
+        if(c>threshold)return near();
+        const opposite=c< -threshold;
+        let axis;
+        if(opposite)axis=perpendicular(start);
+        else axis=nativeUnit(moving?cross32(start,end):cross32(a,b));
+        const angle=opposite?f32(Math.PI):f32(Math.acos(c));
+        const theta=moving?(opposite?step:Math.min(step,angle)):f32(angle*step);
+        const length=moving?(l<r?Math.min(f32(l+distance),r):Math.max(f32(l-distance),r)):
+            f32(mul32(l,1-step)+mul32(r,step));
+        // For a capped turn take acosf on the same platform as sinf.
+        // Rounding JS acos first can move the final direction by one ULP.
+        const local=!opposite&&(!moving||step>angle)
+            ?nativeArc(2,c,moving?1:step):nativeArc(0,theta,0);
+        const {x,y,z}=axis,s=local?arcOutput[0]:f32(Math.sin(theta)),t=local?arcOutput[1]:f32(Math.cos(theta)),u=f32(1-t);
+        const xx=mul32(x*x,u),yy=mul32(y*y,u),zz=mul32(z*z,u);
+        const xy=mul32(x*y,u),xz=mul32(x*z,u),yz=mul32(y*z,u);
+        const sx=f32(s*x),sy=f32(s*y),sz=f32(s*z);
+        return v(mul32(length,dot32(v(xx+t,xy-sz,xz+sy),start)),
+            mul32(length,dot32(v(xy+sz,yy+t,yz-sx),start)),
+            mul32(length,dot32(v(xz-sy,yz+sx,zz+t),start)));
     }
     function vector(type,name,x,args){
         return scalarOrVector(vectorOp(type,name,x,args),name);
@@ -273,8 +584,12 @@ function polyMath() {
                 const d=f32(Math.sqrt(f32(dot(x,x))*f32(dot(y,y))));
                 return d<1e-15?0:f32(Math.acos(clamp(f32(f32(dot(x,y))/d),-1,1))*deg);
             }
-            case 'Project':return scale(b,dot(a,b)/Math.max(dot(b,b),1e-10));
-            case 'ProjectOnPlane':return sub(a,scale(b,dot(a,b)/Math.max(dot(b,b),1e-10)));
+            case 'Project':case 'ProjectOnPlane':{
+                const m=f32(dot(b,b)),d=f32(dot(a,b));
+                if(!m)return name==='Project'?v():a;
+                const p=scale(b,d/m);
+                return name==='Project'?p:sub(a,p);
+            }
             case 'Reflect':return cast(sub(a,scale(b,2*dot(a,b))));
             case 'ToString':return '('+ar(x).map(n=>n.toFixed(2)).join(', ')+')';
             default:throw Error(type+'.'+name);
@@ -359,5 +674,5 @@ function polyMath() {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {rad,deg,axes,round,single,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
+    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
 }

@@ -20,7 +20,7 @@ function view(canvas,s,g){
     const {w,h,ctx,image,color,depth,ink,face}=raster(canvas);
     const layers=[];
     for(const n of s.nodes){
-        if(!n.parts||n.ui)continue;
+        if(!n.parts||n.ui||n.worldText)continue;
         let root=n;
         while(root&&root!==g.board.$node)root=s.map[root.parent];
         if(!root)continue;

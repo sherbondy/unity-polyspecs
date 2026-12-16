@@ -9,8 +9,8 @@ using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
 {
-    // Legacy text labels need metrics only. The separate TextCore pass
-    // collects embeddable faces if the program calls FontEngine.
+    // uGUI and world text share advances, break metrics and face identity.
+    // The separate TextCore pass collects embeddable faces for FontEngine.
     internal sealed partial class SceneCompiler
     {
         readonly List<Font> typefaces=new List<Font>();
@@ -78,12 +78,14 @@ namespace PolySpecs.Editor
 
         void CaptureTypography(JArray nodes)
         {
-            bool active=scripts.UsesTypography;
+            var world=CollectWorldText(nodes);
+            bool active=scripts.UsesTypography||world;
             bool measure=scripts.MeasuresText;
             bool allSizes=scripts.ResizesText;
             bool styles=scripts.RestylesText;
             var sizes=new SortedSet<int>();
-            var chars=new SortedSet<char>();
+            var chars=new SortedSet<char>(worldLetters);
+            if(scripts.Creates("UI.Text"))sizes.Add(14);
             if(scripts.LegacyFont)data["legacyFont"]=Face(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             for(int i=0;i<nodes.Count;i++){
                 var node=(JObject)nodes[i];
@@ -126,6 +128,7 @@ namespace PolySpecs.Editor
                 }
             }
             if(!active&&typefaces.Count==0)return;
+            allSizes|=world&&scripts.ResizesText;
             data["typography"]=true;
             if(allSizes){
                 for(int i=1;i<=64;i++)sizes.Add(i);
@@ -136,14 +139,17 @@ namespace PolySpecs.Editor
             foreach(var font in typefaces){
                 var item=new JObject{{"name",font.name},{"dynamic",font.dynamic},{"lineHeight",font.lineHeight},
                     {"ascent",font.ascent},{"fontSize",font.fontSize}};
-                if(measure){
-                    var desired=font.dynamic?sizes.Append(Math.Max(1,font.fontSize)).Distinct().OrderBy(size=>size).AsEnumerable():
+                bool shape=worldFaces.Contains(font);
+                if(measure||shape){
+                    var choices=shape?sizes.Concat(worldSizes):sizes.AsEnumerable();
+                    var desired=font.dynamic?choices.Append(Math.Max(1,font.fontSize)).Distinct().OrderBy(size=>size).AsEnumerable():
                         new[]{Math.Max(1,font.fontSize)};
-                    item["rows"]=Metrics(font,repertoire,desired,styles);
+                    item["rows"]=Metrics(font,repertoire,desired,styles||shape&&worldStyles);
+                    if(shape)PackWorldFont(font,item,repertoire,desired);
                 }
                 fonts.Add(item);
             }
-            if(measure)data["characters"]=repertoire;
+            if(measure||world)data["characters"]=repertoire;
             data["fonts"]=fonts;
         }
     }

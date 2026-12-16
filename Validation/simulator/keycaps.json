@@ -4,24 +4,67 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.keycaps",
-  "packageSha256": "7ef5e9f89e2f6bbcb3bfc3db98e0a4bd340f5fbe1dd31203c65fb9420ae680c7",
-  "scriptSha256": "2c73053323eff54b25e195d713df839141be0f32ba76333fc68181e4af0af64a",
-  "packageBytes": 362819,
+  "packageSha256": "1e3a12b48b3b918583d085e11c31dc1023401b52431789e14f9044cfd23114fa",
+  "scriptSha256": "115a44bc4e0f4d1a9eb2692e6ec3afb08244432cff470c3ff86055b80e9d1541",
+  "packageBytes": 3136023,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 20,
-  "textures": 1,
-  "nativeBytes": 21792,
+  "textures": 5,
+  "nativeBytes": 465000,
   "objects": 7,
-  "scripts": 2,
-  "methods": 16,
-  "diagnostics": [],
+  "scripts": 4,
+  "methods": 898,
+  "diagnostics": [
+    "PS167",
+    "PS325",
+    "PS325",
+    "PS226",
+    "PS325",
+    "PS324",
+    "PS324",
+    "PS153",
+    "PS333",
+    "PS337",
+    "PS334",
+    "PS336",
+    "PS231",
+    "PS329"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 7 objects | 2 meshes | 16 methods | NDK",
+    "ready | 7 objects | 2 meshes | 898 methods | NDK | 1 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Derived buttons, text selection, icon and pooled events PASS",
-    "60 frames | 7 objects"
-  ]
+    "60 frames | 8 objects"
+  ],
+  "usage": {
+    "id": "f855f3622561862d07597619866b64faa78431021c086ac83220ad4604a21074",
+    "slots": 1166,
+    "methods": 898,
+    "bits": "///3/8f//29E////OmACKMQA8E5gwSH+6/71/9///zPf7/9I//+/CAAEANL/1xD+DwL8AQDg+v/6T+EBAAD84/7//acFyA8RNn3s//kw6/93/4bA7//B//////////8v8j8GQADwD0IanYo/CAACAADxrP5nwIcHsK4AAAARChgGgD+ggwEOEEAAAAAAAADEANh9AC0ADKDz6//3y34nDjDdBITwv67/8+1/EwgFAADw/z84AGD/3wD/QQDw/fffPj0AfgG2+gMALwgOAljs//89AIBfAUHAUXIgAAsAAAAAAAAy8wF7/z8CKObBYAEAAAAAAOAEwR/AAAAAAAAAAHTA",
+    "siteDeclarations": 1166,
+    "reached": 604,
+    "emittedMethods": 898,
+    "entered": 350,
+    "enteredPublicDeclarations": 162
+  },
+  "managed": {
+    "compiled": 751,
+    "entered": 282,
+    "calls": {
+      "TMP_InputField.set_text": 3,
+      "TMP_InputField.get_stringPosition": 2,
+      "TMP_InputField.set_stringPosition": 3
+    },
+    "assembly": "Unity.TextMeshPro",
+    "files": {
+      "Validation/Editor/KeyTrials.cs": "610cf06044e671f8214df742ff69ebd5c0b0a238a04dce48a0af07f667907812",
+      "Validation/Interop/ManagedEntries.js": "33a62109752acd386652790e3c5d950d9f6d544011fec1c067012a96698a1d07",
+      "Validation/Interop/KeyTrace.js": "c1913bdc8121bb17add85bdb1fd8b531c03c060500758a6b513c8b040c4f48ea",
+      "Playground/Assets/BridgeChecks/Runtime/KeyProbe.cs": "e175661911f7acc66331030175ecd7e0a799d4e80fad845be899d4c1871f6e78",
+      "Playground/Assets/BridgeChecks/Runtime/KeyButton.cs": "ec4d86bb3baa86f9b97f89db4610843c0e196c4109dcfd3c8a993f5b087b7154"
+    }
+  }
 }

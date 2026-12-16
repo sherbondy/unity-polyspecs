@@ -106,7 +106,6 @@ function polyChoices(M,S,controls,fade,pictures){
         }
         throw Error('Unknown ToggleGroup operation '+name);
     }
-    const tmp='TMPro.TMP_Dropdown';
     const dataType=c=>c.$type+'+OptionData';
     function option(type,text=null,image=null,ink=null){
         return {$type:type,text,image,color:ink?copy(ink):color()};
@@ -129,7 +128,7 @@ function polyChoices(M,S,controls,fade,pictures){
             c.choice=true;
             return;
         }
-        if(!c.options||c.$type!=='UI.Dropdown'&&c.$type!==tmp)return;
+        if(!c.options)return;
         c.choice=true;
         for(const key of ['template','item','itemText','itemImage','captionImage','placeholder'])c[key]=map(d[key]);
         c.multiple=!!d.multiple;c.fadeSpeed=d.fadeSpeed??.15;
@@ -165,8 +164,8 @@ function polyChoices(M,S,controls,fade,pictures){
         if(icon?.parts){
             const image=entry?.image;
             pictures?.assign(icon,image||null);
-            if(c.$type===tmp)icon.parts[0].color=copy(entry?.color||color());
-            const visible=!!image&&(c.$type!==tmp||icon.parts[0].color.a>0);
+            if(c.$type!=='UI.Dropdown')icon.parts[0].color=copy(entry?.color||color());
+            const visible=!!image&&(c.$type==='UI.Dropdown'||icon.parts[0].color.a>0);
             icon.visible=visible;
             if(icon.components['UI.Image'])icon.components['UI.Image'].$enabled=visible;
         }
@@ -192,7 +191,7 @@ function polyChoices(M,S,controls,fade,pictures){
         const prop=name.slice(4),key=slots[prop],read=name.startsWith('get_');
         if(key){
             if(read)return get(c[key],key==='template'?'RectTransform':key==='placeholder'?'UI.Graphic':
-                key.endsWith('Image')?'UI.Image':c.$type===tmp?'TMPro.TMP_Text':'UI.Text');
+                key.endsWith('Image')?'UI.Image':at(c[key])?.kind||'UI.Text');
             c[key]=a?.$node?.id||0;
             if(key==='template')c.item=0;
             update(c);return;

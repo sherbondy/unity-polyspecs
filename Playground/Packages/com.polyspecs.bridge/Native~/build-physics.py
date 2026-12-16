@@ -1,7 +1,7 @@
 """Build the optional 3D native module from the pinned, CPU-only PhysX SDK.
 
 Run from a writable work directory, outside the package. Prerequisites are
-Git, Python 3, CMake and the SPECS NDK. CPU tests can also run without the NDK.
+Git, curl, Python 3, CMake and the SPECS NDK. CPU tests can also run without the NDK.
 Use --install only in a source checkout when preparing new prebuilt binaries.
 """
 import argparse
@@ -17,6 +17,11 @@ PIN = 'a2c0428acab643e60618c681b501e86f7fd558cc'
 REMOTE = 'https://github.com/NVIDIAGameWorks/PhysX.git'
 NEON = 'physx/source/foundation/include/unix/neon/PsUnixNeonInlineAoS.h'
 PATCHED = '8aab2fd54d7ab631b2f16cc2e90c1906918a76fb67ca78abd48ac88256af172a'
+
+
+SSE_REV = '92f6de174717aef09033ad21568d5bb9e5470404'
+SSE_SHA = '78632498a57bf7e080e84cb8d74c47ce93b204cece77eab79de2908eb8bc92ed'
+SSE_LICENSE = 'e962fe0dfa637c465df35d496fb198982eb52b8afd3046f370083c6e9856b34f'
 
 
 def git(path, *args):
@@ -38,17 +43,70 @@ def prepare(root):
         raise ValueError('Unexpected changes under ' + str(root))
     if (root/'LICENSE.md').read_bytes() != (SRC.parent/'Tools~/physx-LICENSE.txt').read_bytes():
         raise ValueError('Check the PhysX redistribution notice.')
-    path = root/NEON
-    source = path.read_bytes()
-    if hashlib.sha256(source).hexdigest() == PATCHED:
-        return
-    # Clang validates even an unreachable SIMD lane in the template. Select
-    # the existing constant-lane branch for Clang as well as UWP.
-    key = b'V4SplatElement(Vec4V a)\n{\n#if PX_UWP'
-    adjusted = source.replace(key, key + b' || PX_CLANG')
-    if hashlib.sha256(adjusted).hexdigest() != PATCHED:
-        raise ValueError('Unexpected SIMD header revision.')
-    path.write_bytes(adjusted)
+
+
+def prepare_neon(root, work):
+    """Generate CPU sources in the build cache. Leave the checkout intact."""
+    if hashlib.sha256((SRC.parent/'Tools~/sse2neon-LICENSE.txt').read_bytes()).hexdigest() != SSE_LICENSE:
+        raise ValueError('Check the sse2neon redistribution notice.')
+    work.mkdir(parents=True, exist_ok=True)
+    header = work/'sse2neon.h'
+    if not header.exists():
+        url = 'https://raw.githubusercontent.com/DLTcollab/sse2neon/'+SSE_REV+'/sse2neon.h'
+        data = subprocess.check_output(['curl', '--fail', '--silent', '--show-error', '--location',
+                                        '--proto', '=https', '--retry', '2', url])
+        if hashlib.sha256(data).hexdigest() != SSE_SHA:
+            raise ValueError('Unexpected sse2neon header.')
+        header.write_bytes(data)
+    if hashlib.sha256(header.read_bytes()).hexdigest() != SSE_SHA:
+        raise ValueError('Unexpected cached sse2neon header.')
+
+    # The BVH34 queries use a small number of SSE operations directly. Enable
+    # those translation units on NEON without changing platform selection for
+    # the solver, allocator or SDK as a whole.
+    destination = work/'cpu-sdk'
+    if destination == root or destination.is_symlink() or destination in root.parents:
+        raise ValueError('Use a separate SDK checkout and build cache.')
+    def store(path, data):
+        if path.is_symlink():
+            raise ValueError('Unexpected link in SDK cache.')
+        if not path.exists() or path.read_bytes() != data:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    mesh = Path('physx/source/geomutils/src/mesh')
+    store(destination/mesh/'sse2neon.h', header.read_bytes())
+    units = 0
+    for folder in ('physx/include', 'physx/source', 'pxshared/include'):
+        for file in sorted((root/folder).rglob('*')):
+            if not file.is_file():
+                continue
+            path = file.relative_to(root)
+            data = file.read_bytes()
+            if path.as_posix() == 'physx/source/foundation/include/PsVecMath.h':
+                # The SPECS NDK reports AArch64 Linux. Opt in to the same
+                # NEON vector types used by Apple's CPU and Android ARM.
+                key = b'#elif PX_ANDROID && PX_NEON'
+                if data.count(key) != 1:
+                    raise ValueError('Unexpected vector selector.')
+                data = data.replace(key, b'#elif (PX_ANDROID || (PX_LINUX && PX_A64)) && PX_NEON')
+            if path.as_posix() == NEON:
+                # Clang validates an unreachable SIMD lane. Use the upstream
+                # constant-index path for both Clang and UWP.
+                key = b'V4SplatElement(Vec4V a)\n{\n#if PX_UWP'
+                if hashlib.sha256(data).hexdigest() != PATCHED:
+                    data = data.replace(key, key + b' || PX_CLANG')
+                if hashlib.sha256(data).hexdigest() != PATCHED:
+                    raise ValueError('Unexpected SIMD header revision.')
+            if path.parent == mesh and ('BV4' in file.name or file.name == 'GuMidphaseInterface.h'):
+                if b'#if PX_INTEL_FAMILY' in data:
+                    data = data.replace(b'#if PX_INTEL_FAMILY', b'#if (PX_INTEL_FAMILY || PX_ARM_FAMILY)')
+                    if file.suffix == '.cpp':
+                        data = b'#if defined(__aarch64__) || defined(_M_ARM64)\n#include "sse2neon.h"\n#endif\n'+data
+                        units += 1
+            store(destination/path, data)
+    if units != 9:
+        raise ValueError('Unexpected BVH34 source set.')
+    return destination
 
 
 def main():
@@ -69,6 +127,7 @@ def main():
     if args.install and set(targets) != {'host', 'Clang', 'Simulator-macOS'}:
         raise ValueError('Run both target builds and host tests before installing.')
     prepare(root)
+    root = prepare_neon(root, work)
     files = []
     for target in targets:
         out = work/target

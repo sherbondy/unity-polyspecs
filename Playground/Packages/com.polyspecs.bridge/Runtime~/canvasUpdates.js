@@ -31,6 +31,7 @@ function polyCanvasUpdates(M,S){
         return n.ui?.materials?.[i]||n.parts?.[i]?.material||null;
     }
     function texture(n,p){
+        for(const entry of n.ui.secondary||[])if(entry?.key)S.visual.property(p,entry.key,entry.value?.id??null);
         p.transparent=true;
         if(n.ui.texture)p.texture=n.ui.texture.id;
         else if(p.material)p.texture=p.material.texture;
@@ -64,14 +65,27 @@ function polyCanvasUpdates(M,S){
     // A CanvasRenderer owns the submitted mesh. GetMesh keeps the same
     // identity up to the next upload, even if the worker Mesh is cleared.
     // Static quads and cached Image geometry use the actual draw streams.
+    function submitted(n){
+        const u=n.ui,p=n.parts[0];
+        if(!u.submitted)u.submitted={};
+        const snap=u.submitted;
+        if(snap.picture===p.picture&&snap.uv===p.uv&&snap.mesh===p.mesh&&snap.draw&&
+            u.draw?.every((x,i)=>i>3||x===snap.draw[i])&&snap.color&&
+            p.color.r===snap.color.r&&p.color.g===snap.color.g&&p.color.b===snap.color.b&&p.color.a===snap.color.a)return;
+        snap.picture=p.picture;snap.uv=p.uv;snap.mesh=p.mesh;
+        snap.draw=u.draw?.slice();snap.color=copy(p.color);
+    }
     function readback(n){
         const u=n.ui;
         if(u.canvasGeometry)return u.renderMesh;
-        const part=n.parts?.[0];
+        // A culled Graphic does not submit its first mesh. Existing uploads
+        // remain observable until the Graphic rebuilds or the renderer clears.
+        if(u.cull&&!u.submitted)return u.graphicCopy?.mesh||null;
+        const part=u.cull?u.submitted:n.parts?.[0];
         if(!part||n.visible===false||!S.meshes||u.customGraphic&&!part.picture)return null;
         const source=part.picture||part.mesh;
         if(!source)return null;
-        const [sx,sy,x,y]=u.draw||[1,1,0,0];
+        const [sx,sy,x,y]=(u.cull?part.draw:u.draw)||[1,1,0,0];
         const stamp=[source,sx,sy,x,y,part.uv,...M.ar(part.color)];
         if(u.graphicCopy&&stamp.every((v,i)=>v===u.graphicCopy.stamp[i]))return u.graphicCopy.mesh;
         releaseMesh(u);
@@ -94,13 +108,79 @@ function polyCanvasUpdates(M,S){
         u.graphicCopy={stamp,mesh};
         return mesh;
     }
+    // CanvasRenderer's static helpers own the complete attribute lists.
+    // Unity 6 replaces existing entries even in AddUIVertexStream.
+    function vertexStream(name,args){
+        const vertices=args[0],add=name==='AddUIVertexStream';
+        const full=args.length===(add?9:10);
+        const fields=full?['position','color','uv0','uv1','uv2','uv3','normal','tangent']:
+            ['position','color','uv0','uv1','normal','tangent'];
+        const indices=add?null:args[fields.length+1];
+        const replace=a=>{a.length=0;a.$version=(a.$version||0)+1};
+        if(!vertices||!add&&!indices||fields.some((_,i)=>!args[i+1]))throw S.exception('A stream is null','System.ArgumentNullException');
+        if(name==='CreateUIVertexStream'){
+            replace(vertices);
+            for(const j of indices){
+                const p={$type:'UIVertex',$struct:true,uv2:M.q(0,0,0,0),uv3:M.q(0,0,0,0)};
+                for(let i=0;i<fields.length;i++){
+                    const stream=args[i+1];
+                    if(j<0||j>=stream.length||!Number.isInteger(j))invalid('Index is outside vertex stream');
+                    p[fields[i]]=copy(stream[j]);
+                }
+                vertices.push(p);
+            }
+            return;
+        }
+        for(let i=0;i<fields.length;i++){
+            const stream=args[i+1];
+            replace(stream);
+            for(const item of vertices)stream.push(copy(item[fields[i]]));
+        }
+        if(indices){replace(indices);for(let j=0;j<vertices.length;j++)indices.push(j)}
+    }
+    function depth(n,relative){
+        if(!S.active(n)||!n.visible)return -1;
+        const owner=S.canvasSpace.nearest(n,!relative);
+        if(!owner)return -1;
+        let count=0;
+        for(const g of S.nodes){
+            if(g.ui?.ray===undefined||g.ui.order>=n.ui.order||!g.visible||!S.active(g))continue;
+            if(S.canvasSpace.nearest(g,!relative)===owner)count++;
+        }
+        return count;
+    }
+    function secondary(n,name,i,key,value){
+        const u=n.ui,list=u.secondary||(u.secondary=[]);
+        if(name==='GetSecondaryTextureCount')return list.length;
+        if(name==='SetSecondaryTextureCount'){
+            if(i>=0&&Number.isInteger(i)&&i<list.length)
+                for(const field of list.slice(i))if(field?.key)for(const p of n.parts||[])S.visual.property(p,field.key,null);
+            resize(list,i);return;
+        }
+        if(!Number.isInteger(i)||i<0||i>=list.length)invalid('Invalid secondary texture slot');
+        if(name==='SetSecondaryTexture'){
+            const old=list[i];
+            list[i]={key,value};
+            // Secondary textures belong to one renderer. Material assets can
+            // be shared across every canvas in a scene.
+            for(const p of n.parts||[]){
+                if(old?.key&&old.key!==key)S.visual.property(p,old.key,null);
+                if(key)S.visual.property(p,key,value?.id??null);
+            }
+            return;
+        }
+        return name==='GetSecondaryTextureName'?list[i]?.key||'':list[i]?.value||null;
+    }
     function renderer(name,x,args){
+        if(name.endsWith('UIVertexStream')||name==='SplitUIVertexStreams')return vertexStream(name,args);
         const n=x.$node,u=n.ui,[a,b]=args;
+        if(name.startsWith('GetSecondaryTexture')||name.startsWith('SetSecondaryTexture'))return secondary(n,name,...args);
+        if(name==='get_absoluteDepth'||name==='get_relativeDepth')return depth(n,name==='get_relativeDepth');
         const pop=name.includes('Pop')||name.includes('pop');
         const values=pop?(u.popMaterials||(u.popMaterials=[])):(u.materials||(u.materials=[]));
         switch(name){
             case 'Clear':
-                releaseMesh(u);u.texture=null;u.alphaTexture=null;
+                releaseMesh(u);u.submitted=null;u.texture=null;u.alphaTexture=null;
                 u.popMaterials=[];u.materials=[];u.hasPopInstruction=false;
                 update(n);return;
             case 'GetMesh':return readback(n)||null;
@@ -137,6 +217,10 @@ function polyCanvasUpdates(M,S){
                 return;
         }
         throw Error('Unexpected CanvasRenderer method '+name);
+    }
+    let etc;
+    function etcMaterial(){
+        return etc||(etc=S.visual.asset({name:'ETC1 Supported UI Material',color:[1,1,1,1],transparent:true}));
     }
     function defaultMaterial(){
         return white||(white=S.visual.asset({name:'Default UI Material',color:[1,1,1,1],transparent:true}));
@@ -207,6 +291,16 @@ function polyCanvasUpdates(M,S){
         }
         throw Error('Unexpected Graphic method '+name);
     }
+    // The registry is itself a willRenderCanvases listener. A subscriber
+    // added later must see the meshes it just uploaded. An earlier subscriber
+    // can still enqueue work for the same render.
+    let installed=false;
+    function install(){
+        if(installed)return;
+        installed=true;
+        signals.willRenderCanvases=S.combine(signals.willRenderCanvases,
+            {id:{},receiver:null,args:0,$nativeDelegate:performUpdate});
+    }
     function dirty(x,reason){
         if(reason==='OnDisable'){queues[1].delete(x);return}
         if(!enabled(x)||reason==='SetLayoutDirty')return;
@@ -217,12 +311,15 @@ function polyCanvasUpdates(M,S){
             if(flags&1)u.dirty=true;
         }
         if(phase!==1&&(hook(x,'Rebuild')!=null||u?.customGraphic&&
-            (hook(x,'UpdateGeometry')!=null||hook(x,'UpdateMaterial')!=null)))queues[1].add(x);
+            (hook(x,'UpdateGeometry')!=null||hook(x,'UpdateMaterial')!=null))){
+            install();queues[1].add(x);
+        }
     }
     function complete(x,i){
         if(alive(x))invoke(x,i?'GraphicUpdateComplete':'LayoutComplete');
     }
     function registry(name,args){
+        install();
         const [x]=args;
         if(name==='IsRebuildingLayout')return +(phase===0);
         if(name==='IsRebuildingGraphics')return +(phase===1);
@@ -236,10 +333,15 @@ function polyCanvasUpdates(M,S){
     }
     function flush(){
         if(flushing)return;
+        if(S.ui?.clipping)install();
         flushing=true;
         try{
             S.broadcast(signals.preWillRenderCanvases,[]);
             S.broadcast(signals.willRenderCanvases,[]);
+        }finally{flushing=false}
+    }
+    function performUpdate(){
+        try{
             for(let i=0;i<2;i++){
                 phase=i;
                 const list=Array.from(queues[i]).filter(enabled);
@@ -259,8 +361,9 @@ function polyCanvasUpdates(M,S){
                     }
                 }
                 for(const x of list)complete(x,i);
+                if(!i){phase=-1;S.ui?.clipping?.refresh()}
             }
-        }finally{phase=-1;flushing=false}
+        }finally{phase=-1}
     }
     function event(name,x,args){
         if(name.endsWith('_additionalShaderChannels')){
@@ -319,23 +422,31 @@ function polyCanvasUpdates(M,S){
             S.ui.attach(n,raw);
         }
         if(type==='RectTransform')return n.components.Transform;
+        if(S.layout?.supports(type))return S.layout.create(n,type);
         if(n.components[type])return n.components[type];
         const u=n.ui;
-        if(type==='UI.Button'){
-            if(n.control)return null;
-            const c=S.ui.attachControl(n,{type,target:S.component(n,'UI.Graphic')?n.id:0,transition:1,fade:.1});
-            u.control=c.config;
-            S.ui.hydrate(n);
-            S.ui.transition(c,true,true);
-            return c;
-        }
-        if((type==='UI.Image'||type==='UI.RawImage')&&S.component(n,'UI.Graphic'))return null;
+        if(S.ui.controlType(type))return S.ui.createControl(n,type);
+        if((type==='UI.Image'||type==='UI.RawImage'||type==='UI.Text')&&S.component(n,'UI.Graphic'))return null;
         const c=S.attach(n,type);
+        if(type==='UI.RectMask2D'||type==='UI.Mask'){
+            const stencil=type==='UI.Mask';
+            u.mask={enabled:true,rectOnly:stencil,show:true,stencil};
+            S.ui.clipping.attach(n,u,c);
+            S.ui.masks?.attach(n);
+        }
         if(type==='Canvas'){
             u.canvas=true;
             S.ui.masks?.attach(n);
         }
         if(type==='CanvasGroup')u.group={alpha:1,blocks:true,interact:true,ignore:false};
+        if(type==='UI.Text'){
+            if(!n.components.CanvasRenderer)S.attach(n,'CanvasRenderer');
+            n.kind=type;n.visible=true;
+            u.ray=true;u.maskable=true;
+            S.typography.create(n);
+            S.ui.visibility(n,S.active(n));
+            S.layout?.mark(n);
+        }
         if(type==='UI.Image'||type==='UI.RawImage'){
             if(!n.components.CanvasRenderer)S.attach(n,'CanvasRenderer');
             n.kind=type;n.visible=true;
@@ -346,13 +457,7 @@ function polyCanvasUpdates(M,S){
             S.layout?.mark(n);
         }
         // The clone path reads the descriptor before hydrating references.
-        n.raw={...n.raw,kind:n.kind,ui:{...n.raw.ui,canvas:u.canvas,ray:u.ray,group:u.group,control:u.control}};
-        if(type==='UI.LayoutElement'){
-            if(!n.layout)n.layout={};
-            n.layout.element=Object.assign(c,{minWidth:-1,minHeight:-1,preferredWidth:-1,preferredHeight:-1,
-                flexibleWidth:-1,flexibleHeight:-1,layoutPriority:1,ignoreLayout:false});
-            S.layout.mark(n);
-        }
+        n.raw={...n.raw,kind:n.kind,ui:{...n.raw.ui,canvas:u.canvas,ray:u.ray,group:u.group,control:u.control,mask:u.mask?n.raw.ui.mask||{enabled:true,rectOnly:u.mask.rectOnly,show:true,stencil:u.mask.stencil}:undefined}};
         return c;
     }
     function prepare(x){
@@ -387,5 +492,5 @@ function polyCanvasUpdates(M,S){
             else dirty(x,'OnRectTransformDimensionsChange');
         }finally{u.measuring=false}
     }
-    return {renderer,graphic,registry,dirty,notify,flush,cull,event,graphics,dispose,add,prepare,dimensions};
+    return {install,renderer,graphic,registry,dirty,notify,submitted,defaultMaterial,etcMaterial,flush,cull,event,graphics,dispose,add,prepare,dimensions};
 }

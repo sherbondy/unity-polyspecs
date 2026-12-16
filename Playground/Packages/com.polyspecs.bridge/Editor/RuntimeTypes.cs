@@ -17,12 +17,14 @@ namespace PolySpecs.Editor
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
-            "UI.LayoutElement","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.GraphicRaycaster",
+            "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
+            "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
+            "UI.LayoutElement","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","Camera","AudioSource","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
-            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer",
+            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
             "XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController"
         };
@@ -96,8 +98,23 @@ namespace PolySpecs.Editor
 
         internal static readonly string[] GraphicOverrides={
             "OnPopulateMesh","OnRectTransformDimensionsChange","Rebuild","LayoutComplete","GraphicUpdateComplete",
-            "OnCullingChanged","UpdateMaterial","UpdateGeometry","SetMaterialDirty","SetVerticesDirty","SetLayoutDirty","SetAllDirty"
+            "Cull","SetClipRect","SetClipSoftness","RecalculateClipping","RecalculateMasking","OnCullingChanged","UpdateMaterial","UpdateGeometry","SetMaterialDirty","SetVerticesDirty","SetLayoutDirty","SetAllDirty"
         };
+        internal void LinkFieldValidation()
+        {
+            if(types["$validateInput"]!=null)return;
+            // The installed player owns the validation grammar, locale-aware
+            // letter handling and caret rules. A custom delegate takes priority.
+            var method=typeof(UnityEngine.UI.InputField).GetMethod("Validate",BindingFlags.NonPublic|BindingFlags.Instance,
+                null,new[]{typeof(string),typeof(int),typeof(char)},null);
+            if(method?.GetMethodBody()==null)
+                throw new NotSupportedException("InputField.Validate is unavailable in this uGUI version.");
+            var body=PlayerMethod(method);
+            NoteCall(body,"managed");
+            types["$validateInput"]=Id(body);
+            MeasuresText=UsesTypography=UsesSoftInput=true;
+        }
+
         void FactoryType(Type t,bool asset=false)
         {
             if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
@@ -109,7 +126,18 @@ namespace PolySpecs.Editor
             var table=(JObject)types["$factory"];
             if(!asset&&CreatableComponents.Contains(key)){
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
-                if(key is "UI.LayoutElement" or "RectTransform" or "CanvasRenderer" or "Canvas" or "CanvasGroup" or "UI.Image" or "UI.RawImage" or "UI.Button")
+                t=EditorType(t);
+                if(key=="TextMesh")UsesWorldText=UsesTypography=true;
+                if(key=="UI.Text")UsesTypography=UsesGraphicMeshes=UsesMeshes=true;
+                if(key=="UI.InputField")LinkFieldValidation();
+                if(key is "UI.RectMask2D" or "UI.Mask")UsesCanvasClipping=UsesGraphicMeshes=UsesMeshes=true;
+                if(typeof(UnityEngine.UI.ILayoutController).IsAssignableFrom(t)||typeof(UnityEngine.UI.ILayoutElement).IsAssignableFrom(t)){
+                    LayoutQueries();
+                    UsesGraphicMeshes=UsesMeshes=true;
+                    SceneType(t);
+                }
+                if(typeof(UnityEngine.UI.Selectable).IsAssignableFrom(t)||key is "UI.ScrollRect" or "UI.ToggleGroup" or
+                    "UI.LayoutElement" or "RectTransform" or "CanvasRenderer" or "Canvas" or "CanvasGroup" or "UI.Image" or "UI.RawImage" or "UI.Button")
                     UsesGraphicMeshes=UsesMeshes=true;
                 if(typeof(UnityEngine.EventSystems.BaseRaycaster).IsAssignableFrom(t)){
                     UsesRaycasters=true;
@@ -124,6 +152,7 @@ namespace PolySpecs.Editor
                 if(key=="Terrain"||key=="TerrainCollider")UsesTerrain=UsesMeshCooking=UsesMeshes=true;
                 if(key=="CharacterController")UsesCharacters=true;
                 if(key=="LineRenderer")UsesLines=true;
+                if(key=="TrailRenderer")UsesTrails=UsesLines=true;
                 if(key=="AudioSource")UsesVoices=true;
                 if(key=="Camera")UsesTargets=true;
                 if(key=="LODGroup")UsesHost=UsesQuality=UsesLOD=true;
@@ -153,6 +182,16 @@ namespace PolySpecs.Editor
                         RegisterOverrides(t,graphic,GraphicOverrides);
                         entry["graphic"]=TypeKey(graphic);
                         UsesMeshes=UsesGraphicMeshes=true;
+                    }
+                    if(typeof(UnityEngine.UI.Selectable).IsAssignableFrom(t)){
+                        // Preserve compiled subclasses and give the native base
+                        // its usual events, selection state and graphic target.
+                        var parent=t;
+                        while(parent!=null&&scripts.Contains(parent.Assembly))parent=parent.BaseType;
+                        if(parent==null||!CreatableComponents.Contains(TypeKey(parent)))
+                            throw new NotSupportedException("Unsupported selectable base on "+key+".");
+                        FactoryType(parent);
+                        entry["control"]=TypeKey(parent);
                     }
                     int rank=ExecutionOrder(t);
                     if(rank!=0)entry["order"]=rank;
@@ -250,12 +289,23 @@ namespace PolySpecs.Editor
 
         readonly HashSet<Type> factoryBounds=new HashSet<Type>();
         readonly HashSet<Type> componentFactories=new HashSet<Type>();
+        bool dynamicAssetFactory;
+        readonly HashSet<Type> assetFactories=new HashSet<Type>();
         // AddComponent(source.GetType()) has no ldtoken at the call site.
         // Preserve concrete reachable component types through the linker
         // work list, just as for a direct AddComponent<T>. Do not scan
         // unrelated plugins or run project code in the exporter.
         void LinkComponentFactories()
         {
+            if(dynamicAssetFactory){
+                foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(reflectedTypes)
+                    .Select(PlayerType).Where(t=>scripts.Contains(t.Assembly)&&typeof(ScriptableObject).IsAssignableFrom(t)
+                        &&!t.IsAbstract&&!t.IsGenericType).Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                    if(!assetFactories.Add(t)||Creates(TypeKey(t)))continue;
+                    try{FactoryType(t,true);}
+                    catch(NotSupportedException ex){report.Error("PS210",TypeKey(t),ex.Message);}
+                }
+            }
             if(factoryBounds.Count==0)return;
             foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers)
                 .Where(t=>typeof(Component).IsAssignableFrom(t)&&!t.IsAbstract&&!t.ContainsGenericParameters&&
@@ -277,8 +327,15 @@ namespace PolySpecs.Editor
             if((asset&&call.Name=="CreateInstance")||(owner==typeof(GameObject)&&call.Name=="AddComponent")){
                 if(call.IsGenericMethod)return; // TranslateCall also handles forwarded generic calls.
                 else if(call.GetParameters()[0].ParameterType==typeof(Type)){
-                    if(!asset&&(index<2||targets.Contains(il[index].offset)||targets.Contains(il[index-1].offset)||il[index-2].code!="ldtoken"||il[index-2].operand is not Type||
-                       il[index-1].operand is not MethodInfo token||token.DeclaringType!=typeof(Type)||token.Name!="GetTypeFromHandle")){
+                    if(index<2||targets.Contains(il[index].offset)||targets.Contains(il[index-1].offset)||il[index-2].code!="ldtoken"||il[index-2].operand is not Type||
+                       il[index-1].operand is not MethodInfo token||token.DeclaringType!=typeof(Type)||token.Name!="GetTypeFromHandle"){
+                        if(asset){
+                            if(!dynamicAssetFactory)report.Warn("PS343","ScriptableObject.CreateInstance(Type)",
+                                "Dynamic creation retains concrete player assets in scenes, type literals and preserved CLR metadata. Retain additional types before using names from external data.");
+                            dynamicAssetFactory=true;
+                            dynamicTypeLookup=true;
+                            return;
+                        }
                         if(factoryBounds.Count==0)report.Warn("PS335","AddComponent(Type)",
                             "Runtime component creation retains supported native and player components reachable through scenes, component types and typeof expressions. External type names cannot load new code.");
                         factoryBounds.Add(ComponentBound(il,index,ownerMethod,body,targets));
@@ -297,12 +354,22 @@ namespace PolySpecs.Editor
                 // C# emits a Type[] initializer as newarr, then one
                 // dup/index/typeof/stelem.ref sequence per component.
                 int pos=index-1;
-                while(pos>=5&&il[pos].code=="stelem.ref"&&il[pos-4].code=="dup"){
+                while(pos>=5&&il[pos].code=="stelem.ref"&&il[pos-4].code=="dup"&&
+                    il[pos-2].code=="ldtoken"&&il[pos-2].operand is Type&&
+                    il[pos-1].operand is MethodInfo token&&token.DeclaringType==typeof(Type)&&token.Name=="GetTypeFromHandle"){
                     FactoryType(LiteralType(il,pos));
                     pos-=5;
                 }
                 if(pos<0||il[pos].code!="newarr"||il[pos].operand as Type!=typeof(Type))
-                    throw new NotSupportedException("Use inline typeof(T) entries in the GameObject constructor.");
+                {
+                    // params Type[] can be forwarded through helpers, fields,
+                    // branches and managed interface calls. Keep only reachable
+                    // component factories, with the same runtime checks as
+                    // AddComponent(Type) for values arriving from external data.
+                    if(factoryBounds.Count==0)report.Warn("PS335","GameObject(string, Type[])",
+                        "Component lists use the supported types retained by scene references and reachable player code.");
+                    factoryBounds.Add(typeof(Component));
+                }
             }
             if(call.Name=="SendMessage"||call.Name=="SendMessageUpwards"||call.Name=="BroadcastMessage"){
                 var count=call.GetParameters().Length;

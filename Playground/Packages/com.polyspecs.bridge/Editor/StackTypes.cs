@@ -12,10 +12,11 @@ namespace PolySpecs.Editor
         // CLI "div", "rem", "add" and comparison opcodes are shared by integer
         // and floating point operations. A JS typeof check cannot distinguish e.g.
         // 7 / 2 from 7f / 2f. Walk the control-flow graph using CLI stack effects.
-        enum NumberKind { Other, I4, I8, Float }
+        enum NumberKind { Other, I4, I8, Float, Address }
         static NumberKind Kind(Type t)
         {
-            if(t==null||t.IsByRef)return NumberKind.Other;
+            if(t==null)return NumberKind.Other;
+            if(t.IsByRef||t.IsPointer)return NumberKind.Address;
             if(t.IsEnum)t=Enum.GetUnderlyingType(t);
             if(t==typeof(float)||t==typeof(double))return NumberKind.Float;
             if(t==typeof(long)||t==typeof(ulong))return NumberKind.I8;
@@ -26,7 +27,7 @@ namespace PolySpecs.Editor
         {
             string op=i.code;
             if(op=="ldlen"||op=="ceq"||op.StartsWith("clt")||op.StartsWith("cgt"))return NumberKind.I4;
-            if(op=="ldloca"||op=="ldarga"||op=="ldsflda"||op=="ldflda"||op=="ldelema")return NumberKind.Other;
+            if(op=="ldloca"||op=="ldarga"||op=="ldsflda"||op=="ldflda"||op=="ldelema")return NumberKind.Address;
             if(op.StartsWith("ldloc"))return Kind(body.LocalVariables[Slot(i)].LocalType);
             if(op.StartsWith("ldarg"))
             {
@@ -52,11 +53,14 @@ namespace PolySpecs.Editor
             var visited=new HashSet<int>();
             var work=new Queue<(int,List<NumberKind>)>();
             work.Enqueue((0,new List<NumberKind>()));
-            foreach(var c in body.ExceptionHandlingClauses)
-                if(c.Flags==ExceptionHandlingClauseOptions.Clause)
+            foreach(var c in body.ExceptionHandlingClauses){
+                if(c.Flags==ExceptionHandlingClauseOptions.Filter)
+                    work.Enqueue((indices[c.FilterOffset],new List<NumberKind>{NumberKind.Other}));
+                if(c.Flags==ExceptionHandlingClauseOptions.Clause||c.Flags==ExceptionHandlingClauseOptions.Filter)
                     work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>{NumberKind.Other}));
                 else if(c.Flags==ExceptionHandlingClauseOptions.Finally||c.Flags==ExceptionHandlingClauseOptions.Fault)
                     work.Enqueue((indices[c.HandlerOffset],new List<NumberKind>()));
+            }
             while(work.Count>0)
             {
                 var (index,stack)=work.Dequeue();
@@ -65,7 +69,7 @@ namespace PolySpecs.Editor
                 {
                     var i=code[index];
                     i.height=stack.Count;
-                    if(i.code=="ret"||i.code=="throw"||i.code=="endfinally"||i.code=="rethrow")break;
+                    if(i.code=="ret"||i.code=="throw"||i.code=="endfinally"||i.code=="endfilter"||i.code=="rethrow")break;
                     if(i.code=="leave"){stack.Clear();Branch((int)i.operand);break;}
                     if(i.code=="dup"){stack.Add(stack[stack.Count-1]);continue;}
                     var op=i.opcode;
@@ -144,7 +148,7 @@ namespace PolySpecs.Editor
         }
         // Roslyn emits a pointer to a compiler-generated RVA blob for literal
         // arrays. Read only the exact primitive array described by the adjacent IL.
-        static string ArrayLiteral(List<Instruction> il,int index)
+        string ArrayLiteral(List<Instruction> il,int index)
         {
             if(index<3||index+1>=il.Count||il[index-1].code!="dup"||
                 !(il[index].operand is FieldInfo data)||
@@ -170,10 +174,22 @@ namespace PolySpecs.Editor
                 if(length<=0||length>262144/count)throw new NotSupportedException("Array literal exceeds the element limit.");
                 count*=length;
             }
+            // A constant enum array uses the same RVA blob as the underlying
+            // integer storage, including signed and non-Int32 element types.
+            if(element.IsEnum)element=Enum.GetUnderlyingType(element);
             if(count<=0||count>262144||!element.IsPrimitive||element==typeof(IntPtr)||element==typeof(UIntPtr))
                 throw new NotSupportedException("Use a primitive literal array with at most 262144 elements.");
             var values=Array.CreateInstance(element,count);
             System.Runtime.CompilerServices.RuntimeHelpers.InitializeArray(values,data.FieldHandle);
+            // Emit the two 32-bit words directly. A decimal JS literal loses
+            // the low bits of 64-bit lookup tables before the first read.
+            if(element==typeof(ulong)||element==typeof(long)){
+                UsesInt64=true;
+                return "["+string.Join(",",values.Cast<object>().Select(item=>{
+                    var bits=item is ulong u?unchecked((long)u):(long)item;
+                    return "R.i64.make("+unchecked((uint)bits)+","+(bits>>32)+")";
+                }))+"]";
+            }
             return "["+string.Join(",",values.Cast<object>().Select(v=>v is bool b?(b?"1":"0"):v is char c?((int)c).ToString(CultureInfo.InvariantCulture):Constant(v)))+"]";
         }
     }

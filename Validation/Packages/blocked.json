@@ -1,61 +1,17 @@
 {
-  "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
-  "blocked": {
-    "dnpcode": {
-      "sourceSha256": "95604b6185ab4f5533fdff8d26e2c507fc7e595b6a2e3e0f989d1312489170ce",
-      "reportSha256": "6700ebeadfd42c3b1a9da047e9db8127a32e36812d4ecee7afdf7166ea672383",
+  "probeSha256": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
+  "verifierSha256": "4b829491569376c0c9c4e9760afc7102a93230411f22d498288b03146fd4fbf4",
+  "blocked": {},
+  "unavailable": {
+    "root": {
+      "id": "root",
+      "source": "fbbe173309d641e3be3907efcb44d7082b286c60fa98181ab2d7f25fda98af8b",
       "unity": "6000.2.6f2",
-      "errors": {
-        "PS202": 1,
-        "PS210": 139,
-        "PS229": 10
-      }
-    },
-    "dnpui": {
-      "sourceSha256": "69d7262bf7929d322840b8863967c5c1a7e3f9d7d3d2a23ce26c9f4c0838b913",
-      "reportSha256": "402aca2d4951f3613f842060a09f338eba25ebf6e97ca55034fa8ef33e0cc349",
-      "unity": "6000.2.6f2",
-      "errors": {
-        "PS202": 1,
-        "PS210": 173,
-        "PS229": 8
-      }
-    },
-    "dnp2": {
-      "sourceSha256": "393c061f5d0a8368cc82dec6d4d09c59d746cd96da0f126e23f561c6e5a0ac67",
-      "reportSha256": "372d49e7aaa35a1c4894815192cd00919ec5e01d917064b8dad77c272eab3223",
-      "unity": "6000.2.6f2",
-      "errors": {
-        "PS202": 1,
-        "PS210": 173,
-        "PS229": 8
-      }
-    },
-    "dnp3": {
-      "sourceSha256": "35895ae48cfc0434830b40662482f183d86be7dfde18326da8f1a2a305317d67",
-      "reportSha256": "965faa806e274cd62acbe09e4e492de39830e92779a0609759efbfd702ef6545",
-      "unity": "6000.2.6f2",
-      "errors": {
-        "PS202": 1,
-        "PS210": 173,
-        "PS229": 8
-      }
-    },
-    "tmp28": {
-      "sourceSha256": "fa4aa2c8b01d52d0fcbe52a6877397782444efdcf682404c835645e7b6322674",
-      "reportSha256": "e5a8e5bd49496a827d83d1ae7c1716a69a4a3bbb7d926eb6a5e158c2cbdfcead",
-      "unity": "6000.2.6f2",
-      "errors": {
-        "PS200": 5
-      }
-    },
-    "tmpbench": {
-      "sourceSha256": "fcb878e08ccd7df8361b9cb1a0c86fcf9d72547c3904b1d9247bd6bc9d5243d1",
-      "reportSha256": "bfc038b0f0491caf519d8161923fb2b4bc32c5caef82ca5817c8d8b8d4a1e574",
-      "unity": "6000.2.6f2",
-      "errors": {
-        "PS210": 12
-      }
+      "target": "StandaloneOSX",
+      "result": "Failed",
+      "errors": 3,
+      "reason": "RemovedGUILayer",
+      "diagnostics": "2f45f48181860f0c072a30c8241c34d752c889fa0dbeef7e6695eb481940cb06"
     }
   }
 }

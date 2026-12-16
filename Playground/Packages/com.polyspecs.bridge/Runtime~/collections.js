@@ -5,6 +5,7 @@ function polyCollections(M,S) {
     const prefix='System.Collections.Generic.';
     function key(a){
         if(a?.$box)return S.boxes.key(a);
+        if(a?.$type==='Hash128'&&S.hashes)return 'hash128:'+S.hashes.text(a);
         if(a?.$i64)return 'long:'+a.hi+':'+a.lo;
         if(typeof a==='string')return 's:'+a;
         if(!a||typeof a!=='object'||a.$node||a.$asset||a.$type&&!a.$struct)return a;
@@ -19,7 +20,7 @@ function polyCollections(M,S) {
         }
         return a;
     }
-    function equal(a,b){return a===b||(a?.$box||b?.$box?S.boxes.equal(a,b):key(a)===key(b))}
+    function equal(a,b){return a===b||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box?S.boxes.equal(a,b):key(a)===key(b))}
     const pair=(k,v)=>({$type:'System.Collections.Generic.KeyValuePair`2',Key:copy(k),Value:copy(v)});
     const modified=z=>{z.$version=(z.$version||0)+1};
     const assertIndex=(arr,start,count)=>{
@@ -27,10 +28,29 @@ function polyCollections(M,S) {
             throw S.exception('Collection range out of bounds');
     };
     const compare=(a,b)=>a===b?0:a==null||a<b?-1:1;
+    // Use the managed enumerator only for consumers that require items.
+    // Keep the original object when the receiver uses a native collection.
+    function sequence(source,create,step,current){
+        if(!S.overridden(create,source))return source;
+        const invoke=(slot,x)=>S.run(S.method(slot,x),[S.receiver(x)]);
+        return {$sequence(){
+            const cursor=invoke(create,source),values=[];
+            if(cursor==null)S.nullCall();
+            try{
+                const advance=S.overridden(step,cursor)?()=>invoke(step,cursor):()=>S.nextItem(cursor);
+                const read=S.overridden(current,cursor)?()=>invoke(current,cursor):()=>S.currentItem(cursor);
+                while(advance())values.push(copy(read()));
+                return values;
+            }finally{S.release(cursor)}
+        }};
+    }
     function items(x){
         if(x==null)throw S.exception('Null collection');
         if(Array.isArray(x))return x;
         if(typeof x==='string')return Array.from(x,c=>c.charCodeAt(0));
+        if(x.$box&&x.value?.$type==='System.ArraySegment`1')x=x.value;
+        if(x.$type==='System.ArraySegment`1')return S.spans(x.$type,'ToArray',x,[]);
+        if(x.$readOnly)return items(x.source);
         if(x.$view)return Array.from(x.source.map.values(),entry=>entry[x.$view]);
         if(x.map instanceof Map)return Array.from(x.map.values(),entry=>x.isSet?entry.Key:entry);
         if(x.values&&Array.isArray(x.values))return x.stack?x.values.slice().reverse():x.values;
@@ -150,11 +170,30 @@ function polyCollections(M,S) {
         }
         throw Error('Unsupported pool operation '+name);
     }
+    function readOnly(source){
+        if(source==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
+        return {$readOnly:true,source:source.$readOnly?source.source:source};
+    }
     function call(type,name,target,args,defaultValue,param,comparison){
         const keyType=comparison?.[0],cmpIndex=comparison?.[1]??-1,cmp=cmpIndex>=0?args[cmpIndex]:null;
         const same=keyType?(l,r)=>S.comparisons.equal(keyType,cmp,l,r):equal;
         const concurrent=type.startsWith('System.Collections.Concurrent.');
-        const [a,b,c,d]=args,x=S.get(target),kind=concurrent?type.split('.').pop().split('`')[0].slice(10):type.slice(prefix.length).split('`')[0];
+        let x=S.get(target);
+        const [a,b,c,d]=args,kind=concurrent?type.split('.').pop().split('`')[0].slice(10):type.slice(prefix.length).split('`')[0];
+        const receiver=x?.$box?x.value:x;
+        if(receiver?.$enumerator)x=receiver;
+        if(receiver?.$type==='System.ArraySegment`1'||receiver?.$type==='System.ArraySegment`1+Enumerator')
+            return S.spans(receiver.$type,name,receiver,args,keyType);
+        if(name==='AsReadOnly'||name==='.ctor'&&type==='System.Collections.ObjectModel.ReadOnlyCollection`1')
+            return readOnly(name==='AsReadOnly'&&type!=='System.Array'?x:a);
+        const array=Array.isArray(x)&&S.boxes?.name(x)?.endsWith(']');
+        if(name==='get_IsReadOnly'||name==='get_IsFixedSize')return +(!!array||!!x?.$readOnly||x?.$view!=null);
+        if(name==='get_IsSynchronized')return 0;
+        if(name==='get_SyncRoot')return x.source||x;
+        if((x?.$readOnly||x?.$view!=null||array)&&
+            (['Add','Clear','Insert','Remove','RemoveAt'].includes(name)||name==='set_Item'&&!array))
+            throw S.exception('This collection does not support the requested change','System.NotSupportedException');
+        if(x?.$readOnly)x=x.source;
         if(concurrent&&name==='get_IsEmpty')return +(x.values.length===0);
         if(concurrent&&name==='GetEnumerator')return {$enumerator:true,values:items(x).map(copy),index:-1,version:0};
         if(type==='System.Linq.Enumerable')return query(name,args,defaultValue,keyType,cmpIndex,cmp);
@@ -167,14 +206,28 @@ function polyCollections(M,S) {
             if(args.length&&cmpIndex!==0&&a==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
             return create(kind,cmpIndex===0?null:a,false,keyType,cmp);
         }
-        if(name==='GetEnumerator')return {$enumerator:true,values:items(x),source:x.source||x,index:-1,version:(x.source||x).$version||0};
+        // A concrete List<T>.Enumerator (and its peers) is a mutable
+        // value type. Copies have independent indices. An interface
+        // reference shares the one cursor stored inside its box.
+        if(name==='GetEnumerator'){
+            // An IEnumerable<T> call loses the declaring collection type.
+            // Queue and Stack share this storage, including the end state
+            // set by Dispose. Arrays share the strict Current contract only.
+            const finishOnDispose=typeof x?.stack==='boolean';
+            return {$enumerator:true,$struct:defaultValue?.valueType??(type.startsWith(prefix)&&!kind.startsWith('I')),
+                shape:defaultValue?.shape,initial:defaultValue?.initial,finishOnDispose,
+                strict:finishOnDispose||array||type==='System.Array',
+                values:items(x),source:x.source||x,index:-1,
+                objects:type==='System.Array'||type==='System.Collections.IEnumerable',version:(x.source||x).$version||0};
+        }
         if(name==='MoveNext')return S.nextItem(x);
-        if(name==='get_Current')return S.currentItem(x);
+        if(name==='get_Current')return S.currentItem(x,type==='System.Collections.IEnumerator');
         if(name==='Reset'){
             if(x.$next>=0)throw S.exception('Compiled C# iterators cannot be reset');
-            x.index=-1;return;
+            if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
+            x.index=-1;delete x.current;return;
         }
-        if(name==='Dispose')return;
+        if(name==='Dispose'){if(x?.$enumerator)S.release(x);return}
         if(name==='get_Count')return x.map instanceof Map?x.map.size:x.$view?x.source.map.size:Array.isArray(x)?x.length:x.values.length;
         if(name==='ToArray')return items(x).map(copy);
         if(name==='CopyTo'){
@@ -291,6 +344,12 @@ function polyCollections(M,S) {
             case 'Sort':case 'Reverse':{
                 const range=typeof a==='number',start=range?a:0,count=range?b:x.length,fn=range?c:a;
                 assertIndex(x,start,count);
+                if(S.ordering&&name==='Sort'){
+                    const order=keyType&&(cmpIndex>=0||!fn)?(l,r)=>S.comparisons.compare(keyType,cmp,l,r):
+                        fn?(l,r)=>S.broadcast(fn,[copy(l),copy(r)]):compare;
+                    S.ordering.sort(x,null,start,count,order);
+                    modified(x);return;
+                }
                 const values=x.slice(start,start+count);
                 if(name==='Reverse')values.reverse();
                 else if(keyType&&(cmpIndex>=0||!fn))values.sort((l,r)=>S.comparisons.compare(keyType,cmp,l,r));
@@ -343,6 +402,23 @@ function polyCollections(M,S) {
             case 'Range':case 'Repeat':
                 if(b<0||b>1000000||name==='Range'&&a+b-1>2147483647)throw S.exception('Sequence length out of range');
                 return later(()=>Array.from({length:b},(_,i)=>name==='Range'?a+i:copy(a)));
+            case 'SelectMany':{
+                if(a==null||b==null||args.length===3&&c==null)
+                    throw S.exception('Missing sequence or selector','System.ArgumentNullException');
+                return later(()=>{
+                    const result=[];
+                    items(a).forEach((outer,i)=>{
+                        const subset=evaluate(b,outer,i);
+                        if(subset==null)S.nullCall();
+                        for(const inner of items(subset)){
+                            S.step();
+                            if(result.length>=1000000)throw S.exception('Sequence length out of range');
+                            result.push(c?S.broadcast(c,[copy(outer),copy(inner)]):copy(inner));
+                        }
+                    });
+                    return result;
+                });
+            }
             case 'Select':return later(()=>items(a).map((z,i)=>evaluate(b,z,i)));
             case 'Where':return later(()=>items(a).filter((z,i)=>evaluate(b,z,i)));
             case 'Distinct':return later(()=>items(create('HashSet',a,false,keyType,cmp)));
@@ -352,8 +428,31 @@ function polyCollections(M,S) {
             case 'Prepend':return later(()=>[copy(b),...items(a)]);
             case 'Take':return later(()=>items(a).slice(0,Math.max(b,0)));
             case 'Skip':return later(()=>items(a).slice(Math.max(b,0)));
-            case 'OrderBy':case 'OrderByDescending':return later(()=>items(a).map((item,i)=>({item,k:evaluate(b,item,i)}))
-                .sort((l,r)=>(name==='OrderBy'?1:-1)*(keyType?S.comparisons.compare(keyType,cmp,l.k,r.k):compare(l.k,r.k))).map(z=>z.item));
+            case 'OrderBy':case 'OrderByDescending':case 'ThenBy':case 'ThenByDescending':{
+                if(!a||!b)throw S.exception('Expected a source and a key selector','System.ArgumentNullException');
+                const next=name.startsWith('Then');
+                if(next&&!a.$order)throw S.exception('An ordered sequence is required','System.ArgumentException');
+                const source=next?a.$order.source:a;
+                // Do not consume a previous sequence or mutate it. Each
+                // enumeration evaluates each selector exactly once per item,
+                // in criterion order, retaining the source order for ties.
+                const entries=next?a.$order.entries.slice():[];
+                const sign=name.endsWith('Descending')?-1:1;
+                entries.push({select:b,compare:(l,r)=>sign*(keyType?S.comparisons.compare(keyType,cmp,l,r):compare(l,r))});
+                return {$order:{source,entries},$sequence:()=>{
+                    const list=items(source).map(copy);
+                    const keys=entries.map(e=>list.map((item,i)=>evaluate(e.select,item,i)));
+                    const order=list.map((_,i)=>i);
+                    order.sort((i,j)=>{
+                        for(let k=0;k<entries.length;k++){
+                            const cmp=entries[k].compare(keys[k][i],keys[k][j]);
+                            if(cmp)return cmp;
+                        }
+                        return i-j;
+                    });
+                    return order.map(i=>list[i]);
+                }};
+            }
             case 'ToList':case 'ToArray':return items(a).map(copy);
             case 'ToHashSet':return create('HashSet',a,false,keyType,cmp);
         }
@@ -400,5 +499,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,items,equal,key,pool};
+    return {call,create,items,equal,key,pool,readOnly,sequence};
 }

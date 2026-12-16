@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {play,polyMath} from '../tools/runtime.mjs';
+import {verifyPrecision} from '../tools/precision-evidence.mjs';
+
+test('signed Lens preserves Unity curve values, finite differences and vector and matrix stores',()=>{
+    const proof=JSON.parse(readFileSync('Validation/simulator/interpolation.json'));
+    assert.equal(verifyPrecision(proof),0);
+    const {comparison:q}=proof;
+    for(const i of [0,1,24,27,34,45]){
+        const edited=Buffer.from(q.simulator,'base64');
+        edited[i*4]^=1;
+        assert.throws(()=>verifyPrecision({...proof,comparison:{...q,simulator:edited.toString('base64')}}));
+    }
+});
 
 const {ar}=polyMath();
 const {samples,start}=JSON.parse(readFileSync('Validation/Fixtures/curves/reference.json'));
@@ -37,6 +49,6 @@ test('C# creates weighted curves and gradients at runtime and gets value copies 
 test('A loop wraps at the final key, a stepped curve holds the left value until its next key',()=>{
     const {g,s}=fixture();
     assert.equal(s.curves.evaluate(g.curves[0],1),s.curves.evaluate(g.curves[0],0));
-    assert.equal(s.curves.evaluate(g.curves[1],.39),.3);
+    assert.equal(s.curves.evaluate(g.curves[1],.39),Math.fround(.3));
     assert.equal(s.curves.evaluate(g.curves[1],.4),1);
 });

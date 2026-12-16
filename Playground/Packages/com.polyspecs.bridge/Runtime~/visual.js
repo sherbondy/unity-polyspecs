@@ -13,6 +13,7 @@ function polyVisual(M,S){
     function texture(id){
         if(!id)return null;
         if(id.startsWith(':rt:'))return S.targets?.pool[id]||null;
+        if(id.startsWith(':volume:'))return S.compute.images.asset(id);
         if(S.video&&S.video.textures.has(id))return S.video.textures.get(id);
         if(id.startsWith(':pixels:'))return S.pixels?.pool[id]||null;
         if(!textures[id])textures[id]=Object.assign({$type:S.doc.textureInfo?.[id]?.target?'RenderTexture':'Texture2D',id,name:id},S.doc.textureInfo&&S.doc.textureInfo[id]);
@@ -336,18 +337,27 @@ function polyVisual(M,S){
         }
         if(type==='Rect')return rectangle(name,x,a);
         if(type==='Texture'){
-            if(name==='get_texelSize')return v2(1/(x.sourceWidth||x.width),1/(x.sourceHeight||x.height));
-            if(name==='get_width')return x.sourceWidth||x.width;
-            if(name==='get_height')return x.sourceHeight||x.height;
-            if(name==='get_isReadable')return +!!x.data;
+            if(name==='get_texelSize')return v2(1/(x.sourceWidth??x.width),1/(x.sourceHeight??x.height));
+            if(name==='get_width')return x.sourceWidth??x.width;
+            if(name==='get_height')return x.sourceHeight??x.height;
+            if(name==='get_isReadable')return x.$volume?+x.readable:+!!(x.data||x.readable);
+            if(name==='get_updateCount')return x.updateCount||0;
+            if(name==='IncrementUpdateCount'){x.updateCount=((x.updateCount||0)+1)>>>0;return}
+            if(name==='get_mipmapCount')return x.mipmapCount??1;
+            if(name==='get_graphicsFormat')return x.graphicsFormat??0;
+            if(name==='get_isDataSRGB')return +(x.sRGB!==false);
             if(name==='get_dimension')return x.dimension??2;
             if(name==='set_width'||name==='set_height'||name==='set_dimension'){
                 if(!x.target)throw S.exception('Change dimensions only on a released RenderTexture');
                 return S.targets.call('RenderTexture',name,x,args);
             }
-            const key=name.endsWith('filterMode')?'filter':'wrap';
-            if(name.startsWith('get_'))return x[key]??0;
-            if(x.target&&x[key]!==a)x.revision=(x.revision||0)+1;
+            const property=name.slice(4),key=property==='filterMode'?'filter':property.replace('wrapMode','wrap');
+            if(name.startsWith('get_')){
+                if(key==='wrap')return x.wrapU??x.wrap??0;
+                return x[key]??(key.startsWith('wrap')?x.wrap??0:key==='anisoLevel'?1:0);
+            }
+            if(key==='wrap'){delete x.wrapU;delete x.wrapV;delete x.wrapW}
+            if(x[key]!==a)x.revision=(x.revision||0)+1;
             x[key]=a;return;
         }
         if(type==='Sprite'){
@@ -473,5 +483,12 @@ function polyVisual(M,S){
         if(Array.isArray(result))result=color(...result);
         return result!==undefined&&k==='roughness'?1-result:result;
     }
-    return {init,sprite,sprites,asset,texture,call,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
+    function globalParameter(key){
+        for(const kind of ['Float','Integer','Vector','Matrix','FloatArray','VectorArray','MatrixArray']){
+            const slot=kind+':'+key;
+            if(globals.has(slot))return globals.get(slot);
+        }
+        return undefined;
+    }
+    return {globalParameter,init,sprite,sprites,asset,texture,call,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
 }

@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.controlschat",
-  "packageSha256": "f9113a0c6fb4b4d55121c17afd8a164ad74fb562b0853f688873b8fe5a9d21d0",
-  "scriptSha256": "5d8252c11a30750c0f66186d8d08f58dda897c50d3d660d4fac9dd8ca84d0031",
-  "packageBytes": 4495014,
+  "packageSha256": "353860ea2959f42c67b31e914c8733b1b27e5bc624bcb6a9ffaad3f4d5326b9e",
+  "scriptSha256": "e4b1a8197686319bbbd94400bc3f8bb60fa38691e5a5ffb5d363e602a213049f",
+  "packageBytes": 6900623,
   "signatureVerified": true,
   "meshCount": 16,
   "triangles": 147,
-  "textures": 21,
-  "nativeBytes": 463472,
+  "textures": 20,
+  "nativeBytes": 465000,
   "objects": 23,
   "scripts": 8,
-  "methods": 856,
+  "methods": 882,
   "diagnostics": [
     "PS003",
     "PS110",
@@ -43,9 +43,20 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "20 - Input Field with Scrollbar ready | 23 objects | 1 meshes | 856 methods | NDK | 2 runtime objects",
+    "20 - Input Field with Scrollbar ready | 23 objects | 1 meshes | 882 methods | NDK | 2 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 25 objects",
-    "Controls chat | 346/725 text methods entered | TMP_InputField.ActivateInputField=5, TMP_InputField.SendOnValueChanged=4, TMP_InputField.SendOnSubmit=2, TMP_InputField.SendOnEndEdit=2, TextMeshProUGUI.GenerateTextMesh=12 | pointer focus, two synthetic keyboard edits, submits and refocus PASS"
-  ]
+    "Controls chat | 364/748 text methods entered | TMP_InputField.ActivateInputField=5, TMP_InputField.SendOnValueChanged=4, TMP_InputField.SendOnSubmit=2, TMP_InputField.SendOnEndEdit=2, TextMeshProUGUI.GenerateTextMesh=12 | pointer focus, two synthetic keyboard edits, submits and refocus PASS"
+  ],
+  "usage": {
+    "id": "801c6deae5cc5cfba1187c9aa6edef1ed3d346b465b0bd714027038a220912d2",
+    "slots": 1112,
+    "methods": 882,
+    "bits": "/0b0////n/n933d/8s7Tyv//V/+3///7/v/v/P7/P/4DAjzr/zfG/+9//AEA4PX/9T+p8wECAPzj/////wXIP9G+fez/+bj9/7v/R+D3/+D//////////xf5fwMgAPAPQhqdiv8PAAIAgPes/ufchwfwvgAAACIUOAwAf4EOhjhAeAEAAAAAACAGQAG0G7x/7O/fL/+97/vvpiF3+39/0/3f/o8CAAD//x8HANj/v8L/KQD4/v///x8A/yvb/QGAF8OLABf7/38PEMC/oKDgKDkQgP8RADAgMABm9gH7/z/GUMzhYAEAAAIAAOAE4R/ADQAAAAAAAHQAAw==",
+    "siteDeclarations": 1112,
+    "reached": 661,
+    "emittedMethods": 882,
+    "entered": 426,
+    "enteredPublicDeclarations": 201
+  }
 }

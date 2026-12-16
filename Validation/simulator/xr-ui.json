@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.ui",
-  "packageSha256": "59b334cff44d99dd5bb40dcd0f460df993f9057b6e3f595351d4d487db66b841",
-  "scriptSha256": "d2124b25755ba5c6d4768932e526c70763c88012027bfced4205d5e83b443eb0",
-  "packageBytes": 9794051,
+  "packageSha256": "047423bc42418c895bf2f0edbfe873c2cf6c2a2ef69471661339ce4f24ed152a",
+  "scriptSha256": "eec5867eef8a7ba21440f6840d879c285a603122da00538847eee69cb81d870a",
+  "packageBytes": 18081244,
   "signatureVerified": true,
   "meshCount": 88,
   "triangles": 33786,
   "textures": 23,
-  "nativeBytes": 463472,
+  "nativeBytes": 465000,
   "objects": 360,
   "scripts": 64,
-  "methods": 1129,
+  "methods": 1153,
   "diagnostics": [
     "PS421",
     "PS421",
@@ -39,12 +39,13 @@
     "PS334",
     "PS336",
     "PS231",
+    "PS340",
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "DemoScene ready | 360 objects | 13 meshes | 1129 methods | NDK | 77 runtime objects",
+    "DemoScene ready | 360 objects | 13 meshes | 1153 methods | NDK | 77 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 595 objects"
   ]

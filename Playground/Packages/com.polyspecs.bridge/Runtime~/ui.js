@@ -24,7 +24,7 @@ function polyUI(M,S){
     const raycasters=S.doc.uiRays?polyRaycasters(M,S,rayTargets,picturesForRay):null;
     const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
     const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
-    const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local):null;
+    const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local,graphics):null;
     const masks=(S.doc.canvasMasks||S.doc.canvasOrder)&&typeof polyCanvasMasks==='function'?polyCanvasMasks(S):null;
     const pictures=S.doc.pictures&&typeof polyPictures==='function'?polyPictures(M,S):null;
     const choices=S.doc.choices&&typeof polyChoices==='function'?polyChoices(M,S,controls,fade,pictures):null;
@@ -130,12 +130,54 @@ function polyUI(M,S){
         if(u.sprite!==undefined&&u.shape===undefined)image(n,true);
         if(u.control)attachControl(n,u.control);
     }
+    const controlTypes=new Set(['UI.Selectable','UI.Button','UI.Toggle','UI.ToggleGroup',
+        'UI.Slider','UI.Scrollbar','UI.ScrollRect','UI.Dropdown','UI.InputField']);
+    const controlType=type=>controlTypes.has(type);
+    // Use the scene loader's component state for AddComponent too. Only
+    // initialize the new control. Rehydrating the node would reset existing
+    // listeners and remap unrelated runtime references a second time.
+    function createControl(n,type,derived){
+        const u=n.ui,identity=id=>id;
+        if(type==='UI.ToggleGroup'){
+            u.allowOff=false;
+            const g=S.attach(n,type);
+            choices.group(n);
+            return g;
+        }
+        if(type==='UI.ScrollRect'){
+            u.scroll={content:0,viewport:0,bars:[0,0],horizontal:true,vertical:true,
+                movementType:1,elasticity:.1,inertia:true,decelerationRate:.135,scrollSensitivity:1};
+            scrolling.attach(n,u.scroll);
+            scrolling.hydrate(n.scroll,identity);
+            return n.scroll;
+        }
+        if(n.control)return null;
+        const d={type,derived,target:S.component(n,'UI.Graphic')?n.id:0,transition:1,fade:.1};
+        switch(type){
+            case 'UI.Toggle':Object.assign(d,{value:0,graphic:0,group:0,toggleTransition:1});break;
+            case 'UI.Slider':case 'UI.Scrollbar':
+                Object.assign(d,{value:0,min:0,max:1,drive:true,whole:false,handle:0,fill:0,
+                    size:type==='UI.Scrollbar'?.2:0,steps:0,track:n.id});
+                break;
+            case 'UI.Dropdown':Object.assign(d,{options:[],value:0,caption:0,fadeSpeed:.15});break;
+            case 'UI.InputField':
+                d.edit={label:0,placeholder:0,text:'',limit:0,readOnly:false,validation:'None',
+                    line:'SingleLine',layout:'Text',mask:'',selectAll:true};
+                break;
+        }
+        const c=attachControl(n,d);
+        u.control=c.config;
+        navigation?.hydrateControl(c,identity);
+        hydrateControl(n,c,identity);
+        transition(c,true,true);
+        return c;
+    }
     function attachControl(n,d){
         const c=n.control=S.attach(n,d.type);
         c.config={...d};c.rawValue=d.value;c.$enabled=d.enabled!==false;c.interactable=d.interactable!==false;
         c.value=d.value;c.min=d.min;c.max=d.max;c.whole=d.whole;c.direction=d.direction||0;
         c.size=d.size||0;c.events=Object.create(null);c.options=d.options||null;
-        c.onValueChanged={signals:c.events,key:'onValueChanged'};
+        if(d.type==='UI.Toggle')c.onValueChanged={$type:'UI.Toggle+ToggleEvent',signals:c.events,key:'onValueChanged'};
         controls.push(c);
         return c;
     }
@@ -156,7 +198,7 @@ function polyUI(M,S){
         };
         fields(d,u,['ray','hitPadding','maskable','plain','alignment','sprite','shape','fill','fillMethod',
             'fillOrigin','clockwise','fillCenter','aspect','spriteMesh','multiplier','intrinsic','allowOff',
-            'sorting','layerID','layerValue','overrideSorting','pixelPerfect','pixelOverride','referencePixels','distance','scaleFactor','eventCamera']);
+            'sorting','layerID','layerValue','overrideSorting','screen','screenCamera','targetDisplay','vertexGamma','sortingGrid','resizeMode','pixelPerfect','pixelOverride','referencePixels','distance','scaleFactor','eventCamera']);
         if(n.label){
             const {displayColor,...label}=n.label;
             raw.label={...label,color:M.ar(label.color)};
@@ -172,8 +214,8 @@ function polyUI(M,S){
         }
         if(u.canvas)d.enabled=n.components.Canvas.$enabled;
         if(u.group)d.group={...u.group,enabled:n.components.CanvasGroup.$enabled};
-        if(u.allowOff!==undefined)d.groupEnabled=n.components['UI.ToggleGroup'].$enabled;
-        if(u.mask)d.mask={...d.mask,padding:u.mask.padding.slice(),show:u.mask.show,enabled:u.mask.component.$enabled};
+        if(u.allowOff!==undefined){d.allowOff=u.allowOff;d.groupEnabled=n.components['UI.ToggleGroup'].$enabled}
+        if(u.mask)d.mask={...d.mask,padding:u.mask.padding.slice(),softness:u.mask.softness.slice(),show:u.mask.show,enabled:u.mask.component.$enabled};
         if(S.layout){
             d.anchorMin=M.ar(u.anchorMin);d.anchorMax=M.ar(u.anchorMax);
             if(n.layout){
@@ -192,7 +234,8 @@ function polyUI(M,S){
         if(n.scroll){
             const s=n.scroll;
             d.scroll={...s.config,enabled:s.$enabled,bars:s.bars.slice(),spacing:s.spacing.slice(),visibility:s.visibility.slice()};
-            fields(d.scroll,s,['content','viewport','horizontal','vertical','inertia','elasticity',
+            d.scroll.viewport=s.explicitViewport||0;
+            fields(d.scroll,s,['content','horizontal','vertical','inertia','elasticity',
                 'decelerationRate','movementType','scrollSensitivity']);
         }
         if(!c)return;
@@ -218,7 +261,9 @@ function polyUI(M,S){
         if(n.ui?.eventCamera)n.ui.eventCamera=map(n.ui.eventCamera);
         if(navigation)navigation.hydrate(n,map);
         if(n.scroll){listeners(n.scroll,remap);scrolling.hydrate(n.scroll,map)}
-        const c=n.control;if(!c)return;
+        if(n.control)hydrateControl(n,n.control,map,remap);
+    }
+    function hydrateControl(n,c,map,remap){
         for(const key of ['target','track','group','handle','fill','graphic','caption'])c[key]=map(c.config[key]);
         listeners(c,remap);
         if(c.config.derived)c.derived=S.component(n,c.config.derived);
@@ -356,7 +401,7 @@ function polyUI(M,S){
         if(!usable(c))return;
         if(c.edit){
             if(navigation)navigation.select(c);
-            else text.open(c);
+            if(!navigation||c.edit.shouldActivateOnSelect===false)text.open(c);
         }
         else if(c.$type==='UI.Button'){
             // A derived OnPointerClick has already run via EventSystem. Its
@@ -541,9 +586,15 @@ function polyUI(M,S){
         return list;
     }
     function handler(nodes,name,control=false){
-        return nodes.find(n=>control&&n.control||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
+        return nodes.find(n=>control&&n.control||name==='OnDrag'&&n.control?.$type==='UI.InputField'||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
     }
-    function route(n,name,data){if(n&&!n.dead)S.hook(n,name,[data])}
+    function route(n,name,data){
+        if(!n||n.dead)return;
+        if(n.control?.$type==='UI.InputField'&&
+           (name==='OnPointerDown'||name==='OnBeginDrag'||name==='OnDrag'||name==='OnEndDrag'))
+            text.call(n.control,name,data);
+        if(!n.dead)S.hook(n,name,[data]);
+    }
     function hoverPath(p,next){
         const old=p.path||[],data=p.data;
         if(old[0]===next[0])return;
@@ -751,7 +802,7 @@ function polyUI(M,S){
         // The XRI module synthesizes an immediate up after down for eligible
         // click controls. Sliders, scrollbars and drag handlers keep capture.
         const immediate=down&&cfg.clickDown&&p.capture&&
-            ['UI.Button','UI.Toggle','UI.Dropdown','UI.Option','TMPro.TMP_Dropdown','UI.InputField','TMPro.TMP_InputField'].includes(p.capture.$type);
+            (p.capture.edit||p.capture.options||['UI.Button','UI.Toggle','UI.Option'].includes(p.capture.$type));
         const release=immediate||up;
         dispatchPointer(p,index,input,candidate,down,release,ray,near||p.scroll?.direct?tip:null);
         if(release){
@@ -784,7 +835,8 @@ function polyUI(M,S){
         const u=n.ui,group=u?.group,enabled=group&&n.components.CanvasGroup.$enabled;
         const parent=at(n.parent);
         let opacity=hierarchy(parent);
-        if(clipping)n.clipAncestor=parent?.ui?.mask?.component.$enabled?parent:parent?.clipAncestor;
+        if(clipping)n.clipAncestor=u?.overrideSorting?null:parent?.ui?.mask?.component.$enabled?parent:
+            parent?.ui?.overrideSorting?null:parent?.clipAncestor;
         if(opacity<0||u?.canvas&&!n.components.Canvas.$enabled)opacity=-1;
         else if(enabled)opacity=group.ignore?group.alpha:group.alpha*opacity;
         if(opacity>0&&u?.menuAlpha!==undefined)opacity*=u.menuAlpha;
@@ -843,11 +895,14 @@ function polyUI(M,S){
             const d=u.draw||(u.draw=[]);
             d[0]=sx;d[1]=sy;d[2]=r[0]-base[0]*sx+dx;d[3]=r[1]-base[1]*sy+dy;d[4]=alpha;
         }
+        if(u.clipRect&&!u.cull&&!u.canvasGeometry&&S.canvasUpdates&&n.parts?.length)
+            S.canvasUpdates.submitted(n);
         if(clipping&&!clipping.display(n)){
             alpha=0;
             if(u.draw)u.draw[4]=0;
         }
         if(n.label)tintGraphic(n.label,tint,alpha);
+        if(u.editing)tintGraphic(u.editing,tint,alpha);
         if(n.parts)for(const part of n.parts)tintGraphic(part,tint,alpha);
         if(n.parts&&u.effects)S.typography.paint(n,tint,alpha);
     }
@@ -855,9 +910,11 @@ function polyUI(M,S){
         if(choices)choices.refresh();
         if(S.canvasUpdates&&!initial)S.canvasUpdates.flush();
         else if(S.layout)S.layout.flush();
+        if(clipping&&!S.canvasUpdates&&!initial)clipping.refresh();
         if(navigation)navigation.check();
         if(text)text.check();
         if(scrolling)scrolling.layout();
+        if(text)text.selectionMesh();
         for(const c of controls)transition(c);
         for(const n of fades)animateTint(n);
         if(S.graphicMeshes)for(const n of graphics)if(n.ui.customGraphic&&n.visible)S.graphicMeshes.render(n);
@@ -871,6 +928,7 @@ function polyUI(M,S){
     function dispose(n){
         if(S.canvasUpdates)S.canvasUpdates.dispose(n);
         if(choices)choices.dispose(n);
+        if(clipping)clipping.dispose(n);
         if(masks)masks.dispose(n);
         if(navigation)navigation.dispose(n);
         if(raycasters)raycasters.dispose(n);
@@ -887,8 +945,27 @@ function polyUI(M,S){
         graphics.delete(n);rayTargets.delete(n);fades.delete(n);
         const i=interactors.indexOf(n.pointer);if(i!==-1)interactors.splice(i,1);
     }
+    const eventNames={
+        'UI.Button':{onClick:'ButtonClickedEvent'},
+        'UI.Dropdown':{onValueChanged:'DropdownEvent'},
+        'UI.Scrollbar':{onValueChanged:'ScrollEvent'},
+        'UI.ScrollRect':{onValueChanged:'ScrollRectEvent'},
+        'UI.Slider':{onValueChanged:'SliderEvent'},
+        'UI.Toggle':{onValueChanged:'ToggleEvent'},
+        'UI.InputField':{onValueChanged:'OnChangeEvent',onSubmit:'SubmitEvent',onEndEdit:'EndEditEvent'}
+    };
     function call(type,name,x,args){
         const n=x&&x.$node,u=n&&n.ui,c=n&&n.control,a=args[0];
+        if(eventNames[type]&&(name.startsWith('get_on')||name.startsWith('set_on'))){
+            const key=name.endsWith('_onValueChange')?'onValueChanged':name.slice(4);
+            const kind=eventNames[type][key];
+            if(kind){
+                const owner=type==='UI.ScrollRect'?n.scroll:c;
+                if(name.startsWith('set_')){owner[key]=a;return}
+                if(owner[key]===undefined)owner[key]={$type:type+'+'+kind,signals:owner.events,key};
+                return owner[key];
+            }
+        }
         if(type==='UI.ToggleGroup')return choices.groupCall(x,name,args);
         if(type.endsWith('+OptionData')||type.endsWith('+OptionDataList'))return choices.record(type,name,x,args);
         if(c?.choice){
@@ -906,10 +983,7 @@ function polyUI(M,S){
             const tint=u.tint||white;
             switch(name){
                 case 'get_cull':return +!!u.cull;
-                case 'set_cull':if(u.cull!==!!a){
-                    u.cull=!!a;
-                    if(S.canvasUpdates)S.canvasUpdates.cull(n,u.cull);
-                }return;
+                case 'set_cull':u.cull=!!a;return;
                 case 'GetColor':return color(tint[0],tint[1],tint[2],tint[3]);
                 case 'SetColor':u.tint=args.length===4?args.slice():M.ar(a);return;
                 case 'GetAlpha':return tint[3];
@@ -919,7 +993,7 @@ function polyUI(M,S){
             }
         }
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
-            if(name==='RecalculateClipping'||name==='RecalculateMasking'){masks?.mark();return}
+            if(name==='RecalculateClipping'||name==='RecalculateMasking')return clipping?.api(type,name,x,args);
             if(name==='get_canvasRenderer')return n.components.CanvasRenderer||null;
             if(name==='GetPixelAdjustedRect')return S.canvasSpace?S.canvasSpace.pixelRect(n):{x:n.rect[0],y:n.rect[1],width:n.rect[2],height:n.rect[3]};
             if(name==='CrossFadeColor'||name==='CrossFadeAlpha'){
@@ -940,7 +1014,13 @@ function polyUI(M,S){
             if(name==='get_raycastPadding')return u.hitPadding?vec(u.hitPadding):M.q(0,0,0,0);
             if(name==='set_raycastPadding'){u.hitPadding=[a.x,a.y,a.z,a.w];return}
             if(name==='get_maskable')return +(u.maskable!==false);
-            if(name==='set_maskable'){u.maskable=!!a;return}
+            if(name==='set_maskable'){
+                if((u.maskable!==false)!==!!a){
+                    u.maskable=!!a;masks?.mark();
+                    S.canvasUpdates?.dirty(x,'SetMaterialDirty');
+                }
+                return;
+            }
         }
         if(type==='UI.AnimationTriggers'||type==='UI.SpriteState'){
             if(name==='.ctor')return triggers();
@@ -1015,16 +1095,7 @@ function polyUI(M,S){
             image(n);return;
         }
         if(type==='UI.ScrollRect')return scrolling.call(x,name,a);
-        if(type==='UI.RectMask2D'){
-            if(name==='get_padding')return vec(u.mask.padding);
-            u.mask.padding=[a.x,a.y,a.z,a.w];return;
-        }
-        if(type==='UI.Mask'){
-            if(name==='get_graphic')return S.component(n,'UI.Graphic');
-            if(name==='MaskEnabled')return +(x.$enabled&&S.active(n)&&!!S.component(n,'UI.Graphic'));
-            if(name==='get_showMaskGraphic')return +u.mask.show;
-            u.mask.show=!!a;return;
-        }
+        if(type==='UI.RectMask2D'||type==='UI.Mask')return clipping.api(type,name,x,args);
         if(type==='RectTransform'){
             const r=n.rect;
             if(name==='get_rect')return {x:r[0],y:r[1],width:r[2],height:r[3]};
@@ -1043,8 +1114,12 @@ function polyUI(M,S){
             u.group[key]=key==='alpha'?clamp(a):!!a;return;
         }
         if(name==='get_rectTransform')return S.component(n,'Transform');
-        if(navigation&&(name==='Select'||name==='ActivateInputField'))return navigation.select(c);
-        if(c&&c.edit&&(type==='UI.InputField'||type==='TMPro.TMP_InputField'||name==='Select'))return text.call(c,name,a);
+        if(navigation&&(name==='Select'||name==='ActivateInputField')){
+            navigation.select(c);
+            if(name==='ActivateInputField'&&c?.edit?.shouldActivateOnSelect===false)text.open(c);
+            return;
+        }
+        if(c&&c.edit&&(type===c.$type||name==='Select'))return text.call(c,name,a);
         if(name==='Select'){if(text&&c)text.blurExcept(c);return}
         if(name==='get_fillAmount')return u.fill;
         if(name==='set_fillAmount'){u.fill=clamp(a);return}
@@ -1091,5 +1166,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {text,attach,attachControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {text,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

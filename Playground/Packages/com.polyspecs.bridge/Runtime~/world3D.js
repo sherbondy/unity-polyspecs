@@ -4,11 +4,13 @@
 function polyWorld3D(M,S,api) {
     const {v,q,sub,add,scale,rotate,inv,product,qnorm}=M;
     const execute=S.native.openPhysics3D();
-    const reply=new Float32Array(64);
+    const reply=new Float32Array(64),axes=M.axes.slice(0,3);
     const modelIds=new Map(),faceIds=new Map(),pending=new Set(),dynamic=new Map();
     const available=[];
     let nextMesh=1;
-    const turn=[q(),q(0,0,Math.SQRT1_2,Math.SQRT1_2),q(0,-Math.SQRT1_2,0,Math.SQRT1_2)];
+    // PhysX capsules are symmetric along local X. Use the same endpoint
+    // order as Unity for Y and Z, since it breaks GJK support ties.
+    const turn=[q(),q(0,0,Math.SQRT1_2,Math.SQRT1_2),q(0,Math.SQRT1_2,0,Math.SQRT1_2)];
     const reasons=['','invalid values','short reply','invalid geometry','missing handle','allocation failed',
         'unsupported operation','simulation failed','capacity exceeded','internal error'];
     function send(packet,result=reply) {
@@ -73,14 +75,14 @@ function polyWorld3D(M,S,api) {
         // where possible, including across submeshes.
         if(t){
             const order=Array.from({length:t},(_,i)=>i*4).sort((a,b)=>indices[a+3]-indices[b+3]);
-            faceIds.set(id,order.map(i=>indices[i+3]));
+            faceIds.set(id,order);
             for(const i of order){data[k++]=indices[i];data[k++]=indices[i+1];data[k++]=indices[i+2]}
         }
         send(data);
         if(available.length)available.pop();else nextMesh++;
         modelIds.set(key,id);return id;
     }
-    function shape(b,parent=null) {
+    function shape(b,parent=null,own=false) {
         let p=b.center,d=b.rotation||q(),h=b.half,id=0,kind=1;
         if(b.surface) {
             const {model,w}=b.surface;
@@ -89,9 +91,15 @@ function polyWorld3D(M,S,api) {
         }else if(b.round) {
             kind=b.span?3:2;
             h=v(b.r,b.span||0);
-            if(b.span)d=b.source?.capsule===undefined?M.fromTo(v(1),b.dir):product(d,turn[b.source.capsule]);
+            if(b.span)d=b.source?.capsule===undefined?M.fromTo(v(1),b.dir):M.transformProduct(d,turn[b.source.capsule]);
         }
-        if(parent){
+        if(parent&&own){
+            // Compound-free colliders already have an exact local frame.
+            // A world round trip adds tiny off-diagonal terms to the
+            // inertia tensor. A sphere then has an arbitrary lock axis.
+            p=b.surface?v():b.localCenter||M.mul(b.source.center,parent.s);
+            d=b.span?turn[b.source.capsule]:q();
+        }else if(parent){
             const rotation=inv(parent.q);
             p=rotate(rotation,sub(p,parent.p));
             d=qnorm(product(rotation,d));
@@ -106,15 +114,55 @@ function polyWorld3D(M,S,api) {
         }
         return b.round?b.r>0:Math.min(b.half.x,b.half.y,b.half.z)>0;
     }
+    function raycast(b,origin,dir,max){
+        if(!queryable(b))return undefined;
+        if(!(max>=0)||!Number.isFinite(origin.x)||!Number.isFinite(origin.y)||!Number.isFinite(origin.z)||
+            !(Math.abs(M.dot(dir,dir)-1)<.0001))return null;
+        if(Math.max(Math.abs(origin.x),Math.abs(origin.y),Math.abs(origin.z))>1e7)return undefined;
+        // Reject bounds before any geometry is cooked or sent to the host.
+        // Leave room for a float store at each end of the interval.
+        let low=0,high=max;
+        for(const axis of axes){
+            const a=b.min[axis],z=b.max[axis],p=origin[axis],d=dir[axis];
+            const bias=1e-6*Math.max(1,Math.abs(a),Math.abs(z),Math.abs(p));
+            if(!d){
+                if(p<a-bias||p>z+bias)return null;
+                continue;
+            }
+            const enter=(a-p-bias)/d,exit=(z-p+bias)/d;
+            low=Math.max(low,Math.min(enter,exit));high=Math.min(high,Math.max(enter,exit));
+            if(low>high)return null;
+        }
+        const model=b.surface?.model;
+        if(model?.terrain&&!model.grid)return undefined;
+        const target=shape(b);
+        const count=send([8,...target,...xyz(origin),...xyz(dir),Math.min(max,1e8),+!!S.doc.queriesHitBackfaces]);
+        if(!reply[0])return null;
+        if(count!==11)throw Error('Incomplete PhysX raycast');
+        const point=vecAt(reply,2),normal=vecAt(reply,5),distance=reply[1];
+        if(!model||model.convex)return {distance,point,normal};
+        const u=reply[9],t=reply[10],barycentricCoordinate=v(Math.fround(1-Math.fround(u+t)),u,t);
+        if(!model.grid){
+            const slot=faceIds.get(target[11])?.[reply[8]];
+            if(slot===undefined)return undefined;
+            return api.meshHit(b.surface,slot,{distance,point,normal,barycentricCoordinate});
+        }
+        const {w}=b.surface;
+        const local=M.div(rotate(inv(w.q),sub(point,w.p)),w.s);
+        const uv=M.v2(local.x/model.extent.x,local.z/model.extent.z);
+        return {distance,point,normal,barycentricCoordinate,triangleIndex:-1,
+            textureCoord:uv,textureCoord2:M.v2(uv.x,uv.y)};
+    }
     function sweep(a,b,d,max){
         if(!queryable(a)||!queryable(b)||a.surface&&!a.surface.model.convex)return undefined;
         const target=shape(b);
-        const flags=(S.doc.queriesHitBackfaces?1:0)|((target[0]===4||target[0]===6)&&!a.round?2:0);
+        const flags=+!!S.doc.queriesHitBackfaces;
         const count=send([4,...shape(a),...target,d.x,d.y,d.z,Math.min(max,1e8),flags]);
         if(!reply[0])return null;
         if(count!==9)throw Error('Incomplete PhysX sweep');
+        const face=reply[8]<0?undefined:faceIds.get(target[11])?.[reply[8]];
         return {initial:reply[0]===2,distance:reply[1],point:vecAt(reply,2),normal:vecAt(reply,5),
-            triangleIndex:reply[8]<0||b.surface?.model.terrain?-1:faceIds.get(target[11])?.[reply[8]]??-1};
+            slot:b.surface?.model.terrain?undefined:face};
     }
     function overlap(a,b){
         if(!queryable(a)||!queryable(b))return undefined;
@@ -138,7 +186,15 @@ function polyWorld3D(M,S,api) {
         return ids.get(c);
     }
     const actors=new Map(),index=new Map(),shapes=new Map(),byId=new Map(),pairs=new Map();
-    let threshold=-1;
+    let threshold=-1,frictionFlags=0,region=null;
+    function configure(){
+        const improved=settings.flags&16;
+        if(frictionFlags!==improved){send([18,+!!improved]);frictionFlags=improved}
+        if(settings.region&&region!==settings.region){
+            const [min,max,n]=settings.region;
+            send([19,...min,...max,n]);region=settings.region;
+        }
+    }
     let serial=0,nextShape=0,stamp=0,started=false,simulating=false;
     let buffer=new Float32Array(64),contacts=new Float32Array(64);
     const xyz=t=>[t.x,t.y,t.z],xyzw=t=>[t.x,t.y,t.z,t.w];
@@ -156,10 +212,12 @@ function polyWorld3D(M,S,api) {
         const bounce=Math.max(.0001,settings.bounceThreshold);
         if(started){
             if(threshold!==bounce){send([17,bounce]);threshold=bounce}
+            configure();
             return;
         }
         threshold=bounce;
         send([10,...xyz(S.gravity),Math.max(.0001,settings.bounceThreshold??2),settings.flags||0,settings.friction||0]);
+        frictionFlags=settings.flags&16;region=null;configure();
         started=true;
     }
     function syncActor(n) {
@@ -209,7 +267,7 @@ function polyWorld3D(M,S,api) {
         const update=!same(state.props,props);
         const transform=S.world(a.n);
         if(update||state.b!==b||state.transform!==transform){
-            const pose=shape(b,transform);
+            const pose=shape(b,transform,n===a.n&&!b.surface);
             if(update||!same(state.pose,pose,0,1e-6)){
                 send([12,state.id,...props,...pose]);
                 state.pose=pose;state.props=props;
@@ -222,11 +280,25 @@ function polyWorld3D(M,S,api) {
         send([14,item.id]);actors.delete(item.n);index.delete(item.id);
         for(const entry of shapes.values())if(entry.props?.[0]===item.id)entry.props=null;
     }
+    // Reproduce component registration, independently of the hierarchy used
+    // for scene traversal. PhysX partitions constraints by insertion order.
+    // Only new actors need ordering. Existing handles keep their places.
+    const newBodies=[];
     function synchronize(){
         initialize();stamp++;
         S.readSpace(()=>{
-            for(const n of S.physical)if(n.body&&!n.body.d2&&S.active(n))syncActor(n);
-            for(const b of api.all(false))syncCollider(b);
+            newBodies.length=0;
+            for(const n of S.physical)if(n.body&&!n.body.d2&&S.active(n)&&api.owns(n,false)){
+                if(actors.get(n)?.body===n.body)syncActor(n);
+                else newBodies.push(n);
+            }
+            if(newBodies.length>1)newBodies.sort((a,b)=>(a.body.sequence||Infinity)-(b.body.sequence||Infinity));
+            for(const n of newBodies)syncActor(n);
+            newBodies.length=0;
+            const list=api.all(false);
+            if(list.some(b=>b.source.sequence&&!shapes.has(b.source)))
+                list.sort((a,b)=>(a.source.sequence||Infinity)-(b.source.sequence||Infinity));
+            for(const b of list)syncCollider(b);
         });
         for(const [c,item] of shapes)if(item.stamp!==stamp){
             send([13,item.id]);shapes.delete(c);byId.delete(item.id);
@@ -270,14 +342,16 @@ function polyWorld3D(M,S,api) {
         for(let i=0;i<8;i++)if(flags&(64<<i))data.push(...xyz(b.forces[i]));
         b.motionPosition=b.motionRotation=b.forces=b.sleepChange=null;
     }
-    function receive(data){
+    let publication=0;
+    function receive(data,publish){
+        publication++;
         // The native registry does not promise hierarchy order. A child's
         // local transform must be computed against the parent's new pose.
         for(let i=0,k=3;i<data[0];i++,k+=25)index.get(data[k]).offset=k;
         for(let i=0,k=3;i<data[0];i++,k+=25)pull(index.get(data[k]));
         function pull(a){
-            if(a.received===stamp)return;
-            a.received=stamp;
+            if(a.received===publication)return;
+            a.received=publication;
             const n=a.n,b=a.body,k=a.offset;
             for(let p=S.map[n.parent];p;p=S.map[p.parent])if(p.body&&!p.body.d2){
                 const parent=actors.get(p);
@@ -285,10 +359,13 @@ function polyWorld3D(M,S,api) {
                 break;
             }
             const p=vecAt(data,k+1),r=rotAt(data,k+4);
-            if(!samePose(S.world(n),{p,q:r})){S.move(n,p);S.turn(n,r)}
+            if(n.dead||!api.owns(n,false)||n.body!==b)return;
+            if(!publish){api.assign(n,'p',p);api.assign(n,'q',r)}
+            else if(!samePose(S.world(n),{p,q:r})){S.move(n,p);S.turn(n,r)}
             b.velocity=vecAt(data,k+8);b.angular=vecAt(data,k+11);b.sleeping=!!data[k+14];
-            if(!b.customCom)b.com=vecAt(data,k+15);
-            if(!b.customInertia){b.inertia=vecAt(data,k+18);b.inertiaRotation=rotAt(data,k+21)}
+            if(!b.kinematic)b.massDirty=false;
+            if(!b.kinematic&&!b.customCom)b.com=vecAt(data,k+15);
+            if(!b.kinematic&&!b.customInertia){b.inertia=vecAt(data,k+18);b.inertiaRotation=rotAt(data,k+21)}
             a.transform=S.world(n);a.linear={...b.velocity};a.angular={...b.angular};
         }
     }
@@ -338,29 +415,49 @@ function polyWorld3D(M,S,api) {
             pairs.set(key,event);
         }
     }
-    function step(dt) {
-        if(simulating||!(dt>0)||dt>1||!Number.isFinite(dt))return false;
-        if(!started){
+    // RunSimulationStages may separate native simulation from transform
+    // publication. Keep that scene's result packet until publication, and
+    // expose the new Rigidbody pose and velocity immediately after Run.
+    let prepared=false,unpublished=false,lastDelta=0;
+    function run(dt){
+        const data=[20,dt,...xyz(S.gravity),0];
+        let count=0;
+        for(const actor of actors.values())if(actor.body){
+            count++;
+            apply(data,actor,actor.body);
+        }
+        const size=3+25*count;
+        if(buffer.length<size)buffer=new Float32Array(size*2);
+        if(send(data,buffer)!==size||buffer[0]!==count)throw Error('Incomplete PhysX actor stream');
+        prepared=false;
+        lastDelta=dt;
+        unpublished=true;
+    }
+    function step(dt,stages=7,options=3) {
+        if(simulating||(stages&2&&(!(dt>0)||dt>1||!Number.isFinite(dt))))return false;
+        if(!started&&options&2){
             let activeBody=false;
-            for(const n of S.physical)if(!n.body?.d2&&(n.body||n.character)&&S.active(n)){activeBody=true;break}
+            for(const n of S.physical)if(!n.body?.d2&&(n.body||n.character)&&S.active(n)&&api.owns(n,false)){activeBody=true;break}
             if(!activeBody)return true;
         }
         simulating=true;
         try{
-            synchronize();
-            const data=[20,dt,...xyz(S.gravity),0];
-            let count=0;
-            for(const actor of actors.values())if(actor.body){
-                count++;
-                apply(data,actor,actor.body);
+            if(stages&1){
+                if(unpublished)return false;
+                synchronize();prepared=true;
             }
-            const size=3+25*count;
-            if(buffer.length<size)buffer=new Float32Array(size*2);
-            if(send(data,buffer)!==size||buffer[0]!==count)throw Error('Incomplete PhysX actor stream');
-            receive(buffer);
-            api.remember(false);
-            if(api.joints3D)api.joints3D.results(send);
-            flush(buffer[1],buffer[2]);
+            if(stages&2){
+                if(!prepared||unpublished)return false;
+                run(dt);
+                if(!(stages&4))receive(buffer,false);
+            }
+            if(stages&4&&unpublished){
+                unpublished=false;
+                receive(buffer,true);
+                api.remember(false);
+                if(api.joints3D)api.joints3D.results(send);
+                flush(buffer[1],buffer[2]);
+            }
             return true;
         }finally{simulating=false}
     }
@@ -371,7 +468,7 @@ function polyWorld3D(M,S,api) {
         body.forces[i]=add(body.forces[i]||v(),vector);
     }
     function mass(n){
-        if(simulating||!S.active(n))return;
+        if(simulating||prepared||unpublished||!S.active(n))return;
         synchronize();
         const item=actors.get(n),body=n.body;
         if(!item||!body)return;
@@ -384,7 +481,7 @@ function polyWorld3D(M,S,api) {
     }
     function close() {
         send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
-        started=false;
+        started=prepared=unpublished=false;
     }
-    return {penetration,closest,sweep,overlap,step,force,settings,ignore,mass,retire,close};
+    return {delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,close};
 }

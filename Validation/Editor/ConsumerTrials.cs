@@ -60,12 +60,21 @@ void TrackCourse(string path){
 }
 
 void Export(string label,string extension=null){
-    bool desk=label=="kit-desk";
-    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=!desk};
+    // Keep every unexpected diagnostic fatal. Also verify that strict
+    // export refuses both documented host limitations before signing.
+    string expected=label=="kit-desk"?"PS146":label=="kit-beacon"?"PS334":null;
+    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
+    if(expected!=null){
+        var strict=LensBuild.Analyze(options);
+        if(!strict.Failed||!strict.issues.Select(i=>i.severity+" "+i.code)
+            .SequenceEqual(new[]{"warning "+expected,"error PS304"}))
+            throw new InvalidDataException("Expected strict analysis to reject "+expected+". "+strict.ToJson());
+        options.warningsAsErrors=false;
+    }
     var result=LensBuild.Build(Path.Combine(root,label),options);
-    if(desk&&!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning PS146"}))
-        throw new InvalidDataException("Expected only the measured UXML layout notice. "+result.ToJson());
+    if(expected!=null&&!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning "+expected}))
+        throw new InvalidDataException("Expected only the documented "+expected+" notice. "+result.ToJson());
     if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
         throw new InvalidDataException(result.ToJson());
     if(label=="kit-pulse"){

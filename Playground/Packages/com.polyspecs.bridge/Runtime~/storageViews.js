@@ -1,0 +1,82 @@
+// Borrow a typed Unity.Collections view over shared bytes. Access through
+// DataView also handles packed fields at non-aligned offsets. Each access
+// observes writes made through any other view of the same underlying data.
+function polyStorageViews(S){
+    const scalars={
+        Byte:['Uint8',1],SByte:['Int8',1],Int16:['Int16',2],UInt16:['Uint16',2],
+        Int32:['Int32',4],UInt32:['Uint32',4],Int64:['Int64',8],UInt64:['UInt64',8],
+        Single:['Float32',4],Double:['Float64',8]
+    };
+    function codec(layout){
+        if(typeof layout!=='string'){
+            const [size,type,fields]=layout;
+            if(layout[3])return {size,read(view,pos){
+                const bytes=new Uint8Array(view.buffer,view.byteOffset+pos,size);
+                return {$type:type,$struct:true,$inline:bytes.slice()};
+            },write(view,pos,v){
+                const bytes=new Uint8Array(view.buffer,view.byteOffset+pos,size);
+                if(v?.$inline)bytes.set(v.$inline);else bytes.fill(0);
+            }};
+            const members=fields.map(([k,at,kind])=>[k,at,codec(kind)]);
+            return {size,read(view,pos){
+                const result={$type:type,$struct:true};
+                for(const [key,offset,item] of members)result[key]=item.read(view,pos+offset);
+                return result;
+            },write(view,pos,value){
+                for(const [key,offset,item] of members)item.write(view,pos+offset,value?.[key]);
+            }};
+        }
+        if(!scalars[layout])throw S.exception('Unsupported storage element '+layout);
+        const [code,size]=scalars[layout];
+        if(code.endsWith('Int64')){
+            return {size,read(d,o){return S.i64.make(d.getUint32(o,true),d.getInt32(o+4,true))},
+                write(d,o,x){
+                    d.setUint32(o,x?.$i64?x.lo:x,true);
+                    d.setInt32(o+4,x?.$i64?x.hi:Math.floor(x/4294967296),true);
+                }};
+        }
+        return {size,read:(d,o)=>d['get'+code](o,true),write:(d,o,x)=>d['set'+code](o,x??0,true)};
+    }
+    function borrow(t,range,layout){
+        const kind=codec(layout),stride=kind.size;
+        if(!stride||range.length%stride)throw S.exception('Pixel byte length is not a multiple of element size');
+        if(!t.views)t.views=new Map();
+        const key=range.offset+':'+range.length+':'+JSON.stringify(layout);
+        let view=t.views.get(key);
+        if(!view){
+            const pos=i=>range.offset+i*stride;
+            const data=layout==='Byte'?t.data.subarray(range.offset,range.offset+range.length):{
+                length:range.length/stride,
+                loadItem(i){return kind.read(t.view,pos(i))},
+                storeItem(i,v){kind.write(t.view,pos(i),v)}
+            };
+            view=S.buffers.borrow(data,stride);
+            t.views.set(key,view);
+        }
+        return Object.assign({},view);
+    }
+    function release(t){
+        if(t.views)for(const value of t.views.values()){
+            value.block.live=false;value.block.data=null;
+        }
+        t.views=null;
+    }
+    function write(t,range,layout,source,start){
+        const kind=codec(layout);
+        if(source==null)throw S.exception('Missing pixel buffer');
+        const native=!!source.$buffer,count=native?S.buffers.count(source):source.length;
+        if(!Number.isInteger(start)||start<0||start>count||range.length>(count-start)*kind.size)
+            throw S.exception('Pixel buffer is too short for this mip level');
+        if(native)S.buffers.check(source);
+        if(layout==='Byte'&&!native){
+            const sub=source.subarray?source.subarray(start,start+range.length):source.slice(start,start+range.length);
+            t.data.set(sub,range.offset);return;
+        }
+        const bytes=new Uint8Array(Math.ceil(range.length/kind.size)*kind.size);
+        const view=new DataView(bytes.buffer);
+        for(let i=0;i<bytes.length/kind.size;i++)
+            kind.write(view,i*kind.size,native?S.buffers.get(source,start+i):source[start+i]);
+        t.data.set(bytes.subarray(0,range.length),range.offset);
+    }
+    return {borrow,release,write,codec};
+}

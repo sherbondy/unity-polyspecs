@@ -47,6 +47,7 @@ namespace PolySpecs.Checks.Editor
                 pair.featureLookupFlags=(FontFeatureLookupFlags)value;
                 CollectionAssert.AreEqual(expected,SceneCompiler.PairMetrics(pair).Select(x=>(double)x).ToArray());
                 Assert.AreEqual(value==0||value==4||value==256||value==260,SceneCompiler.ValidPairFlags(pair.featureLookupFlags));
+                Assert.AreEqual(value&260,(int)SceneCompiler.DefinedPairFlags(pair.featureLookupFlags));
             }
         }
 

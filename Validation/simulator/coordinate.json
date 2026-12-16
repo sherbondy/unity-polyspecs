@@ -1,0 +1,49 @@
+{
+  "label": "coordinate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.coordinate",
+  "packageSha256": "7be412c6352357b4716688b84348afec9af76f54f0f8c03062dc50c7e3927c38",
+  "scriptSha256": "9a872dab17a3095975651811886c91b8e284091a6e2525f8bd71c3ca34a00c7b",
+  "packageBytes": 489686,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 23320,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 6 methods | NDK",
+    "60 frames | 2 objects",
+    "Coordinate | 3974 checks, 60 measurements PASS"
+  ],
+  "usage": {
+    "id": "13ad597a0bf4d1dd43f28c01eb4a3e510de2c3d14cef4aba104234ca5dd47fc5",
+    "slots": 39,
+    "methods": 6,
+    "bits": "/////98f",
+    "siteDeclarations": 39,
+    "reached": 38,
+    "emittedMethods": 6,
+    "entered": 6,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/CoordinateTrial.cs": "21f15793c1cbd302768984452cbfbc4fff640e2e5bf8f98c09108d4a08c662b2",
+      "Editor/CoordinateTrials.cs": "43b35887836dc4873df21830929954423f5aceae23f0ee4e707e9e1f292bb9be",
+      "PlayMode/CoordinateChecks.cs": "05a175fbe8b7e8100f21d71467e5ac5211a521f452005e584a2b94e519950be1",
+      "Interop/CoordinateTrace.js": "15d4b2456fe41ac9ebcacc2ecc510b0685f176bab61e583b2b4b1f0c89a9f1de"
+    },
+    "checks": 3974,
+    "count": 60,
+    "reference": "AACgwAAAQEAAAJhBAABQQQAAoMAAAEBAAABgQQAAgEEAAHhDAACYQQAAakMAAGRDACDYxAAAgEMAAABCAACgwAAAQEAAAJjBAABQQQAAwMEAAEBAAACgwAAAgEEAAHhDAACYQQAAakMAAGRDAObCxgAAgEMAAABCAACgwAAAQEAAAJhBAABQwQAAoMAAACDBAABgQQAAQEAAAHhDAACYQQAAakMAAGRDADgDRgAAgEMAAABCAACgwAAAQEAAAJjBAABQwQAAwMEAACDBAACgwAAAQEAAAHhDAACYQQAAakMAAGRDAJBnxgAAgEMAAABC",
+    "simulator": "AACgwAAAQEAAAJhBAABQQQAAoMAAAEBAAABgQQAAgEEAAHhDAACYQQAAakMAAGRDACDYxAAAgEMAAABCAACgwAAAQEAAAJjBAABQQQAAwMEAAEBAAACgwAAAgEEAAHhDAACYQQAAakMAAGRDAObCxgAAgEMAAABCAACgwAAAQEAAAJhBAABQwQAAoMAAACDBAABgQQAAQEAAAHhDAACYQQAAakMAAGRDADgDRgAAgEMAAABCAACgwAAAQEAAAJjBAABQwQAAwMEAACDBAACgwAAAQEAAAHhDAACYQQAAakMAAGRDAJBnxgAAgEMAAABC"
+  }
+}

@@ -53,3 +53,33 @@ test('a failed iterator terminates once while another behaviour continues its up
     assert.deepEqual(reports.map(x=>x.phase),['MoveNext']);
     assert.equal(counter.frames,2);
 });
+
+test('a host TypeError raised inside the runtime realm cannot satisfy a managed catch',()=>{
+    const {state:s}=run(()=>{});
+    // The host functions execute in their own realm. Cross-realm instanceof
+    // alone can give a false sense of safety here.
+    let error;
+    try{s.project(null,{})}catch(e){error=e}
+    assert.equal(error?.name,'TypeError');
+    assert.equal(s.catchable(error),false);
+    assert.equal(s.catches(error,'System.Exception'),false);
+    assert.equal(s.catchable(new Error('Division by zero')),false);
+    assert.throws(()=>s.length(null),e=>s.catches(e,'System.NullReferenceException'));
+    assert.throws(()=>s.array(-1,null),e=>s.catches(e,'System.OverflowException'));
+    assert.throws(()=>s.array(1_000_001,null),e=>!s.catchable(e));
+});
+test('a scene attached after time zero inherits the partial interval before the first fixed tick',()=>{
+    function elapsed(start,fixed){
+        const phases=[];
+        const s=polyScene({v:1,dt:.02,types:{Probe:{FixedUpdate:0}},
+            nodes:[{id:1,scripts:[{type:'Probe',fields:{}}]}]},[s=>phases.push(s.time.fixedTime)]);
+        s.time.time=s.time.unscaledTime=start;
+        s.time.fixedTime=s.time.fixedUnscaledTime=fixed;
+        s.tick(1/60);
+        return phases;
+    }
+    assert.deepEqual(elapsed(0,0),[0]);
+    assert.deepEqual(elapsed(1/60,0),[.02]);
+    assert.deepEqual(elapsed(.001,0),[]);
+    assert.deepEqual(elapsed(.037,.02),[.04]);
+});

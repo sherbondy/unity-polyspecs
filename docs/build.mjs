@@ -4,8 +4,9 @@ import {readFileSync,writeFileSync,mkdirSync,copyFileSync,lstatSync} from 'node:
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
+import {runInNewContext} from 'node:vm';
 import {scoreboard} from './benchmark.mjs';
-import {packageResults,references,trialNote} from './package-results.mjs';
+import {clients,packageResults,references,trialNote} from './package-results.mjs';
 import {archive} from './archive.mjs';
 import {stageManual} from './output.mjs';
 import {panelDemo} from './panel.mjs';
@@ -82,7 +83,7 @@ index('How it works','Overview','/#how-it-works','How PolySpecs translates gamep
 const parity=JSON.parse(read('Validation/parity.json'));
 const projects=JSON.parse(read('Validation/package-survey.json'));
 const inventory=JSON.parse(read('Validation/api-surface.json'));
-if(projects.version!==kit.version)throw Error('Refresh the package comparison for this SDK');
+if(projects.schema!==2||projects.version!==kit.version)throw Error('Refresh the package comparison for this SDK');
 if(parity.version!==kit.version)throw Error('Update Validation/parity.json for the current release');
 archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
@@ -90,6 +91,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/benchmark/')body=body.replace('<h2>Compare releases</h2>',()=>'<h2>Compare releases</h2>'+scoreboard(parity))
         .replace('<h2>Package comparisons</h2>',()=>'<h2>Package comparisons</h2>'+trialNote(projects));
     if(path==='/packages/')body=body
+        .replace(/(<h2>What ran in the Simulator<\/h2>\s*<p>.*?<\/p>)/s,match=>match+clients(projects))
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
@@ -125,7 +127,7 @@ for(const [name,path] of Object.entries(manual)){
             return [backend==='NDK'?'Simulator · NDK':'Preview · portable',items.length,span(items,'holdFrames'),span(items,'refractionFrames')];
         });
         body=body.replace(/(<p><strong>First interaction\.<\/strong>.*?<\/p>)/s,
-            m=>m+table(['Renderer','Swipes','Hold frames','Refraction frames'],visible));
+            m=>m+table(['Renderer','Swipes','Hold batches','Refraction batches'],visible));
     }
     if(path==='/projects/')body=body.replace(/(<h2>Compare movement step by step<\/h2>\s*<p>.*?<\/p>)/s,match=>match+courier());
     if(path==='/compute/')body=body.replace(/(<h2>Replay a path job<\/h2>\s*<p>.*?<\/p>)/s,match=>match+motion());
@@ -161,8 +163,15 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','stride','simulator/stride-motion','simulator/kit-stride',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+    'simulator/imports','simulator/ranges','simulator/views',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
-    ...['pkg-async','pkg-timeline','pkg-reach','pkg-letter','pkg-numbers','controls-chat','controls-menu',
+    'sample-imports','package-imports','house-reference','simulator/house',
+    'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
+    ...projects.clients.map(({id})=>{
+        if(!/^[a-z]+$/.test(id)||!projects.receipts['pkg-'+id])throw Error('Invalid package test record');
+        return 'simulator/pkg-'+id;
+    }),
+    ...['fileio','folders','binaryio','chario','linq','digest','forms','cooperation','exception','guideexamples','tasks','kernel','transition','coordinate','readback','uploads','memoryviews','stepper','mass','controls-chat','controls-menu',
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
@@ -176,7 +185,7 @@ for(const name of ['parity','workflows','stride','simulator/stride-motion','simu
     ...['optics','targets','aperture','commands','shift','batch','stack','looking','mosaic','paletteinfo','pipeline','kit-photo'].map(name=>'simulator/'+name),
     'navigation-motion',
     ...['nav','walk','bake','sources','crossing','islands','kit-brook'].map(name=>'simulator/'+name),
-    ...['graph','clocks','clips','overrides','machine','director','layers','tracks','mix','lever','pose','palette','rail-play','kit-rail'].map(name=>'simulator/'+name),
+    ...['graph','clocks','clips','loop','overrides','machine','director','layers','tracks','mix','lever','pose','palette','rail-play','kit-rail'].map(name=>'simulator/'+name),
     ...['entry','manifest','metro','desk-trace','kit-desk'].map(name=>'simulator/'+name),
     'painting','simulator/sky-trace','simulator/kit-sky','simulator/paint','simulator/views',
     'simulator/buffers','simulator/jobs','simulator/numeric','simulator/path','path-motion','numerics',
@@ -205,18 +214,31 @@ write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Expl
 // sample itself is unchanged. Mirror the compiler's per-scene flags for
 // the browser-safe helpers, keeping native and host APIs out of the site.
 const browserHelpers=new Map(Object.entries({
-    i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
+    exceptionFilters:'exceptionFilters',i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
-    graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks'
+    graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',
+    mutableMeshes:'procedural',groundFeet:'groundFeet',characters:'characters',
+    typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
+    panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats'
 }));
 function browserRuntime(modules,...scenes){
     const selected=new Set(modules);
-    for(const text of scenes){
+    for(const [text] of scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
+        if(doc.characters||doc.sweeps)selected.add('sweeps');
+        if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
         if(doc.types?.$reflection)selected.add('typeInfo');
     }
-    return [...selected].map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
+    const source=[...selected].map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
+    // Start the exact reduced bundle for each embedded game. Running tests
+    // against the full host runtime can mask a missing browser dependency.
+    for(const [text,code] of scenes){
+        const name=JSON.parse(text).name;
+        const smoke=source+'\nconst state=polyScene('+text+','+code+', {bytes:s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))});\nstate.tick(1/60); state.tick(1/60);';
+        runInNewContext(smoke,{atob},{filename:name+'.js',timeout:5000,contextCodeGeneration:{strings:false,wasm:false}});
+    }
+    return source;
 }
 await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
@@ -236,7 +258,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
                 'interaction','cameras','renderTargets','environment','levels','display','engine'];
             const trace='function rehearsal(print){\n'+read('Validation/Interop/UpdraftTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read('Examples/updraft/scene.json'),program=read('Examples/updraft/methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:breakwater$/},()=>({path:'breakwater',namespace:'harbor'}));
@@ -245,7 +267,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
                 'interaction','xrPaths','xrManipulation','xrRig','values','cameras','renderTargets','environment','levels','display','engine'];
             const trace='function rehearsal(print){\n'+read('Validation/Interop/BreakwaterTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read('Examples/breakwater/scene.json'),program=read('Examples/breakwater/methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:fieldnotes$/},()=>({path:'field-notes',namespace:'habitat'}));
@@ -255,7 +277,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
                 'ui','pictures','navigation','clipping','scroll','spatial','interaction','tracking','display','renderTargets','layout','canvasSpace'];
             const trace='function rehearsal(print){\n'+read('Validation/Interop/FieldNotesTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScreenMapping,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:brook$/},()=>({path:'glowbrook',namespace:'pond'}));
@@ -265,7 +287,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
                 'ui','pictures','navigation','clipping','scroll','spatial','interaction','tracking','lines','curves','navTopology','navAgents','navmesh'];
             const trace='function rehearsal(print){\n'+read('Validation/Interop/GlowbrookTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:stride$/},()=>({path:'stride-sync',namespace:'stride'}));
@@ -281,7 +303,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
             const trace='function rehearsal(print){\nconst strideReference='+JSON.stringify(positions)+';\n'+
                 read('Validation/Interop/StrideTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyMath,polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:rail$/},()=>({path:'pocket-rail',namespace:'railway'}));
@@ -291,7 +313,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
                 'ui','pictures','navigation','clipping','scroll','spatial','interaction','tracking','animator','playables','clipPlayables'];
             const trace='function rehearsal(print){\n'+read('Validation/Interop/RailTrace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,polyDecode,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:(sky|desk)$/},({path})=>({path:path==='polyspecs:desk'?'ferry-desk':'sky-dial',namespace:'observatory'}));
@@ -302,7 +324,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
             if(desk)modules.push('textInput','textFields','panelStyles','panelMotion','panelScrollers','listViews');
             const trace='function rehearsal(print){\n'+read('Validation/Interop/'+(desk?'FerryDesk':'SkyDial')+'Trace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,polyScreenMapping,doc,program,rehearsal};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:picker$/},()=>({path:'actions',namespace:'control'}));
@@ -311,7 +333,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
             const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','typography','collections',
                 'spatial','touches','touchActions','actionPipeline','actionDevices','actionPhases','guids','actionBindings','rebinding','input'];
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
-            const runtime=browserRuntime(modules,scene);
+            const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,doc,program};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:canvas$/},()=>({path:'canvas',namespace:'drag'}));
@@ -321,7 +343,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
             const deck='Validation/Fixtures/deck/';
             const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','layout','canvasSpace','ui','navigation',
                 'collections','clipping','procedural','queries2D','graphicMeshes','raycasters'];
-            const runtime=browserRuntime(modules,scene,read(deck+'scene.json'));
+            const runtime=browserRuntime(modules,[scene,methods],[read(deck+'scene.json'),read(deck+'methods.js')]);
             return {contents:runtime+'\nconst doc='+scene+';\nconst methods='+methods+';\nconst deckDoc='+read(deck+'scene.json')+';\nconst deckCode='+read(deck+'methods.js')+';\nexport {polyScene,doc,methods,deckDoc,deckCode};',loader:'js'};
         });
         ctx.onResolve({filter:/^polyspecs:orbit$/},()=>({path:'example',namespace:'sample'}));
@@ -331,7 +353,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
             const modules=['math','tracking','codec','forward','geometry','physics','visual','curves',
                 'bindings','spatial','xrGrabs','interaction','cameras','sounds','engine'];
             const scene=read('Examples/orbit-foundry/scene.json'),methods=read('Examples/orbit-foundry/methods.js');
-            const runtimeSource=browserRuntime(modules,scene);
+            const runtimeSource=browserRuntime(modules,[scene,methods]);
             return {contents:runtimeSource+'\nconst doc='+scene+';\nconst methods='+methods+';\nexport {polyScene,polyDecode,doc,methods};',loader:'js'};
         });
     }}]});

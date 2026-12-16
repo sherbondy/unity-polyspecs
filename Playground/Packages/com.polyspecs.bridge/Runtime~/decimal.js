@@ -249,5 +249,9 @@ function polyDecimal(S){
         if(name.startsWith('To'))return cast(a,result);
         fail('Unsupported Decimal operation '+name,'NotSupportedException');
     }
-    return {call,constant,format,compare};
+    function store(value,bytes){
+        const parts=bits(value);
+        for(let i=0;i<16;i++)bytes[i]=(parts[i>>>2]>>>(i%4*8))&255;
+    }
+    return {call,constant,format,compare,store};
 }

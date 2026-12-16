@@ -86,7 +86,12 @@
 .call-hash{color:var(--mute);font:450 .9rem/1 var(--mono);padding:.51rem .36rem}
 .call-row:target{padding-left:.42rem;background:color-mix(in srgb,var(--yellow) 7%,var(--bg));box-shadow:-3px 0 var(--link)}
 .call-row:target>:first-child{color:var(--link)}
-.call-row .il-names,.use-il .call-label{display:none}
+.call-row .il-names,.use-il .call-label,.method-counts{display:none}
+.ns-evidence{font-size:.91rem;color:var(--dim)}
+.show-evidence .call-row{flex-wrap:wrap;row-gap:0}
+.show-evidence .method-counts{display:grid;gap:.13rem;flex:1 0 100%;font:435 .835rem/1.52 var(--font);color:var(--dim);letter-spacing:normal;font-variant-numeric:tabular-nums}
+.show-evidence p.method-counts{background:var(--subtle);padding:.6rem .75rem;border-radius:.42rem;margin:.35rem 0 .7rem}
+.show-evidence .call-row .method-counts{margin:0 0 .55rem;overflow-wrap:anywhere}
 .use-il .il-names{display:inline}
 .use-il .call-row small{display:none}
 .ns-foot{margin-top:1.7rem;color:var(--blue)}

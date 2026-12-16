@@ -8,6 +8,58 @@
 
 namespace ps {
 using Bytes = std::span<uint8_t>;
+// Use the platform's single-precision libm at the same boundaries as
+// native animation math. A one-ulp change in a joint's interpolation can
+// affect a subsequent equality test. The JS path has the same formula.
+inline bool arc(Bytes input,Bytes output) {
+    if(input.size()==24&&output.size()>=12) {
+        // Inverse ZXY. JS supplies the five operands, including its
+        // selected pole branch. Only evaluate the float transcendentals.
+        float a[6];
+        std::memcpy(a,input.data(),24);
+        for(float x:a)if(!std::isfinite(x))return false;
+        if(a[0]!=3||std::abs(a[1])>1)return false;
+        const float result[]={std::asin(a[1]),std::atan2(a[2],a[3]),std::atan2(a[4],a[5])};
+        std::memcpy(output.data(),result,12);
+        return true;
+    }
+    if(input.size()==16&&output.size()>=24) {
+        float a[4],result[6];
+        std::memcpy(a,input.data(),16);
+        if(a[0]!=4)return false;
+        for(unsigned i=0;i<3;++i) {
+            if(!std::isfinite(a[i+1]))return false;
+            result[i]=std::sin(a[i+1]);
+            result[i+3]=std::cos(a[i+1]);
+        }
+        std::memcpy(output.data(),result,24);
+        return true;
+    }
+    if(input.size()!=12 || output.size()<12)return false;
+    float args[3],result[3]={};
+    std::memcpy(args,input.data(),12);
+    const auto [kind,value,t]=args;
+    if(!std::isfinite(value)||!std::isfinite(t))return false;
+    if(kind==0) {
+        result[0]=std::sin(value);
+        result[1]=std::cos(value);
+    } else if(kind==1) {
+        if(value<0||value>=1)return false;
+        const float angle=std::acos(value);
+        result[0]=std::sin((1-t)*angle);
+        result[1]=std::sin(t*angle);
+        result[2]=1/std::sin(angle);
+    } else if(kind==2) {
+        if(value< -1||value>1)return false;
+        const float angle=t*std::acos(value);
+        result[0]=std::sin(angle);
+        result[1]=std::cos(angle);
+    } else return false;
+    for(const float v:result)if(!std::isfinite(v))return false;
+    std::memcpy(output.data(),result,12);
+    return true;
+}
+
 // Little-endian, independent of float alignment. The first 40 bytes encode
 // XYZUV minima and spans. Vertex records contain 3xU16, 3xI8, pad, 2xU16.
 inline bool unpack(Bytes input, Bytes output) {

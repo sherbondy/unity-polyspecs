@@ -131,6 +131,22 @@ namespace PolySpecs.Editor
                 {"label",label?Id(label.transform):0},{"placeholder",placeholder?Id(placeholder.transform):0},
                 {"text",secret?"":value??""},{"limit",limit},{"readOnly",readOnly},{"validation",validation},{"line",line},
                 {"layout",layout},{"mask",secret?mask.ToString():""},{"selectAll",selectAll}};
+            if(field is InputField input){
+                if(Standalone)scripts.LinkFieldValidation();
+                var edit=(JObject)control["edit"];
+                edit["contentType"]=(int)input.contentType;
+                edit["inputType"]=(int)input.inputType;
+                edit["keyboardType"]=(int)input.keyboardType;
+                edit["asteriskChar"]=(int)input.asteriskChar;
+                edit["caretWidth"]=input.caretWidth;
+                edit["caretBlinkRate"]=input.caretBlinkRate;
+                edit["customCaretColor"]=input.customCaretColor;
+                var caret=new SerializedObject(input).FindProperty("m_CaretColor");
+                if(caret!=null)edit["caretColor"]=V(caret.colorValue);
+                edit["selectionColor"]=V(input.selectionColor);
+                edit["shouldActivateOnSelect"]=input.shouldActivateOnSelect;
+                edit["shouldHideMobileInput"]=input.shouldHideMobileInput;
+            }
             events["onValueChanged"]=Callbacks(path,changed,field,"m_OnValueChanged");
             events["onSubmit"]=Callbacks(path,submitted,field,"m_OnSubmit");
             events["onEndEdit"]=Callbacks(path,ended,field,field is InputField?"m_OnDidEndEdit":"m_OnEndEdit");
@@ -205,7 +221,11 @@ namespace PolySpecs.Editor
 
         bool CustomGeometry(Graphic graphic)
         {
-            if(Standalone && scripts.Compiles(graphic.GetType()))return true;
+            if(Standalone){
+                if(scripts.Compiles(graphic.GetType()))return true;
+                if(graphic.GetType().Assembly!=typeof(Graphic).Assembly)
+                    throw new NotSupportedException("Include the managed player assembly for "+graphic.GetType().FullName+" to export its geometry and behaviour.");
+            }
             if(graphic is Image or RawImage or Text or TMP_Text)return false;
             var assembly=graphic.GetType().Assembly;
             return assembly!=typeof(Graphic).Assembly&&assembly!=typeof(TMP_Text).Assembly;
@@ -262,6 +282,9 @@ namespace PolySpecs.Editor
                 if(canvas.planeDistance!=100)ui["distance"]=canvas.planeDistance;
                 if(canvas.overrideSorting)ui["overrideSorting"]=true;
                 if(canvas.targetDisplay!=0)ui["targetDisplay"]=canvas.targetDisplay;
+                if(canvas.vertexColorAlwaysGammaSpace)ui["vertexGamma"]=true;
+                if(canvas.normalizedSortingGridSize!=.1f)ui["sortingGrid"]=canvas.normalizedSortingGridSize;
+                if((int)canvas.updateRectTransformForStandalone!=0)ui["resizeMode"]=(int)canvas.updateRectTransformForStandalone;
             }
             if(go.TryGetComponent<CanvasGroup>(out var group))
             {
@@ -332,7 +355,7 @@ namespace PolySpecs.Editor
                     var owner=label.GetComponentInParent<InputField>(true);
                     if(!label.supportRichText||owner&&owner.textComponent==label)ui["plain"]=true;
                 }
-                if(graphic is TextMeshProUGUI tmp){
+                if(!Standalone&&graphic is TextMeshProUGUI tmp){
                     var owner=tmp.GetComponentInParent<TMP_InputField>(true);
                     if(!tmp.richText||owner&&owner.textComponent==tmp)ui["plain"]=true;
                     string anchor=tmp.alignment.ToString();
@@ -395,29 +418,11 @@ namespace PolySpecs.Editor
                             input.inputType==InputField.InputType.Password,input.asteriskChar,true,
                             input.onValueChanged,input.onSubmit,input.onEndEdit);
                         break;
-                    case TMP_InputField tmpInput:
-                        TextField(path,control,events,tmpInput,tmpInput.textComponent,tmpInput.placeholder,tmpInput.text,tmpInput.characterLimit,
-                            tmpInput.readOnly,tmpInput.characterValidation.ToString(),tmpInput.lineType.ToString(),tmpInput.keyboardType,
-                            tmpInput.inputType==TMP_InputField.InputType.Password,tmpInput.asteriskChar,tmpInput.onFocusSelectAll,
-                            tmpInput.onValueChanged,tmpInput.onSubmit,tmpInput.onEndEdit);
-                        if(tmpInput.shouldHideSoftKeyboard)control["edit"]["hideKeyboard"]=true;
-                        if(!tmpInput.resetOnDeActivation)control["edit"]["reset"]=false;
-                        events["onSelect"]=Callbacks(path,tmpInput.onSelect,tmpInput,"m_OnSelect");
-                        events["onDeselect"]=Callbacks(path,tmpInput.onDeselect,tmpInput,"m_OnDeselect");
-                        break;
                     case Dropdown dropdown:
                         control["value"]=dropdown.value;control["caption"]=Key(dropdown.captionText);
                         Choices(control,dropdown.template,dropdown.captionImage,dropdown.itemText,dropdown.itemImage,
                             dropdown.alphaFadeSpeed,dropdown.options.Select(o=>Option(o.text,o.image,null)));
                         events["onValueChanged"]=Callbacks(path,dropdown.onValueChanged,dropdown,"m_OnValueChanged");
-                        break;
-                    case TMP_Dropdown tmpDropdown:
-                        control["value"]=tmpDropdown.value;control["caption"]=Key(tmpDropdown.captionText);
-                        Choices(control,tmpDropdown.template,tmpDropdown.captionImage,tmpDropdown.itemText,tmpDropdown.itemImage,
-                            tmpDropdown.alphaFadeSpeed,tmpDropdown.options.Select(o=>Option(o.text,o.image,o.color)));
-                        if(tmpDropdown.MultiSelect)control["multiple"]=true;
-                        if(tmpDropdown.placeholder)control["placeholder"]=Key(tmpDropdown.placeholder);
-                        events["onValueChanged"]=Callbacks(path,tmpDropdown.onValueChanged,tmpDropdown,"m_OnValueChanged");
                         break;
                     default:
                         report.Warn("PS221",path,selectable.GetType().Name+" is static in standalone. Use Play to Lens for its events.");
@@ -430,12 +435,13 @@ namespace PolySpecs.Editor
             }
             if(go.TryGetComponent<RectMask2D>(out var clip))
             {
-                var p=clip.padding;
-                ui["mask"]=new JObject{{"enabled",clip.enabled},{"padding",new JArray(p.x,p.y,p.z,p.w)}};
+                var p=clip.padding;var softness=clip.softness;
+                ui["mask"]=new JObject{{"enabled",clip.enabled},{"padding",new JArray(p.x,p.y,p.z,p.w)},
+                    {"softness",new JArray(softness.x,softness.y)}};
                 if(go.GetComponentInChildren<Text>(true)||go.GetComponentInChildren<TextMeshProUGUI>(true)){
                     ui["mask"]["stencil"]=true;data["canvasMasks"]=true;
                 }
-                if(clip.softness!=Vector2Int.zero)report.Warn("PS222",path,"RectMask2D uses a hard edge in Lens Studio.");
+                if(softness!=Vector2Int.zero)report.Warn("PS222",path,"Soft masks use vertex alpha on UI meshes. Native Lens text uses the rectangular edge.");
                 data["clip"]=true;
             }
             if(go.TryGetComponent<Mask>(out var mask))
@@ -462,7 +468,7 @@ namespace PolySpecs.Editor
                         report.Warn("PS225",path,"Viewport expansion requires the viewport and both scrollbars to be direct children of the ScrollRect.");
                     data["layout"]=true;
                     ui["scroll"]=new JObject{
-                        {"enabled",scroll.enabled},{"content",Key(scroll.content)},{"viewport",Key(view)},
+                        {"enabled",scroll.enabled},{"content",Key(scroll.content)},{"viewport",Key(scroll.viewport)},
                         {"horizontal",scroll.horizontal},{"vertical",scroll.vertical},{"bars",new JArray(Key(scroll.horizontalScrollbar),Key(scroll.verticalScrollbar))},
                         {"visibility",new JArray((int)scroll.horizontalScrollbarVisibility,(int)scroll.verticalScrollbarVisibility)},
                         {"spacing",new JArray(scroll.horizontalScrollbarSpacing,scroll.verticalScrollbarSpacing)},
@@ -472,8 +478,7 @@ namespace PolySpecs.Editor
                     data["scroll"]=true;
                 }
             }
-            if(Standalone&&(!(go.GetComponent<TextMeshPro>())||ui["meshGraphic"]!=null))
-                CaptureLayout(ui,rect,path);
+            if(Standalone)CaptureLayout(ui,rect,path);
             if(ui.HasValues||rect.GetComponentInParent<Canvas>(true))
             {
                 ui["anchor"]=V(rect.anchoredPosition);ui["size"]=V(rect.sizeDelta);ui["pivot"]=V(rect.pivot);

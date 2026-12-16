@@ -66,7 +66,7 @@ test('Rigidbody2D flags freeze X, Y and rotation independently. No 3D bit assump
         s.map[1].body.angular=v(0,0,1);
         s.tick(.01);
         const n=s.map[1];
-        assert.equal(n.p.x,mask&1?0:.04);assert.equal(n.p.y,mask&2?0:.06);
+        assert.equal(n.p.x,mask&1?0:Math.fround(.04));assert.equal(n.p.y,mask&2?0:Math.fround(.06));
         assert.equal(n.body.angular.z,mask&4?0:1);
     }
 });
@@ -78,7 +78,7 @@ test('A moving body remains in the trigger list through its last overlapping pre
         {id:2,body:{gravity:0},p:[0,.54,0],shapes:[{size:[.1,.1,.1]}]}
     ]},['enter','exit'].map(p=>s=>phases.push([p,s.time.fixedTime,s.map[2].p.y])));
     s.map[2].body.velocity=v(0,1);s.tick(.01);
-    assert.deepEqual(phases,[['enter',0,.56]]);
+    assert.deepEqual(phases,[['enter',0,Math.fround(.56)]]);
     s.tick(.01);
     assert.equal(phases[1][0],'exit');assert.equal(phases[1][1],.02);
 });

@@ -5,7 +5,7 @@ function polyStorage(M,S){
     const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     const memory=new Map();
     const store=S.adapter.store||{
-        has:k=>memory.has(k),getString:k=>memory.get(k),
+        has:k=>memory.has(k),getString:k=>memory.get(k),getAllKeys:()=>Array.from(memory.keys()),
         putString:(k,v)=>memory.set(k,v),remove:k=>memory.delete(k)
     };
     // Cache files live only for this Lens session. StreamingAssets are
@@ -21,6 +21,7 @@ function polyStorage(M,S){
     function readonly(){throw S.exception('StreamingAssets is read-only')}
     const volume=k=>k.startsWith('cache/')?cache:k.startsWith('stream/')?stream:store;
     function fileKey(path){
+        if(S.volumes&&typeof path==='string'&&!path.startsWith('/'))path=S.volumes.relative(path);
         if(typeof path!=='string'||/[\u0000-\u001f\\:]/.test(path)||path.endsWith('/'))
             throw S.exception('Invalid game file path');
         const base=path.startsWith('/cache/')?'/cache':path.startsWith('/data/StreamingAssets/')?'/data/StreamingAssets':root;
@@ -65,6 +66,13 @@ function polyStorage(M,S){
     const storeBytes=value=>marker+codec.base64(value);
     const storeText=value=>value.startsWith(marker)||value.includes('\x00')?storeBytes(codec.encode(value)):value;
     function file(name,args){
+        if(S.fileStreams)return S.fileStreams.file(name,args);
+        return rawFile(name,args);
+    }
+    function rawFile(name,args){
+        return S.volumes?S.volumes.file(name,args,basicFile):basicFile(name,args);
+    }
+    function basicFile(name,args){
         const [a,b,c]=args;
         if(name==='Exists'){try{const k=fileKey(a);return +volume(k).has(k)}catch(_){return 0}}
         const k=fileKey(a),store=volume(k);
@@ -174,5 +182,37 @@ function polyStorage(M,S){
         const result=transfer(key,input,false,over?value:null);
         if(!over)return result;
     }
-    return {root,prefix,call,file,fileKey,bytes:path=>readBytes(read(fileKey(path)))};
+    // Enumerate only our game-file namespace. The metadata record has
+    // its own key, outside File access and outside the PlayerPrefs space.
+    function paths(){
+        const result=[];
+        for(const key of store.getAllKeys?.()||[])if(key.startsWith(prefix))result.push(root+'/'+key.slice(prefix.length));
+        for(const key of temporary.keys())result.push('/cache/'+key.slice(6));
+        for(const key of files.keys())result.push('/data/StreamingAssets/'+key);
+        return result;
+    }
+    function catalogue(source){
+        const key='PolySpecs.FileIndex';
+        if(source===undefined)return store.has(key)?store.getString(key):'';
+        if(source)return write(key,source);
+        if(store.has(key))store.remove(key);
+    }
+    // Keep the previous encoded values alive until a multi-file operation
+    // has committed. Rollback removes new keys before restoring old data.
+    function transaction(names,action){
+        const before=new Map();
+        for(const path of names){
+            const k=fileKey(path),v=volume(k);
+            if(v===stream)readonly();
+            before.set(k,v.has(k)?v.getString(k):null);
+        }
+        try{return action(basicFile);}
+        catch(e){
+            for(const k of before.keys())volume(k).remove(k);
+            for(const [k,old] of before)if(old!==null)write(k,old);
+            throw e;
+        }
+    }
+    return {root,prefix,call,file,rawFile,fileKey,paths,catalogue,transaction,
+        bytes:path=>readBytes(read(fileKey(path)))};
 }

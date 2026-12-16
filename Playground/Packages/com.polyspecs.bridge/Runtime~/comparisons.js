@@ -58,6 +58,7 @@ function polyComparisons(M,S){
         const id=S.boxes.override(value,'GetHashCode');
         if(Number.isInteger(id))return S.run(id,[value.$struct?S.ref([M.copy(value)],0):value])|0;
         if(typeof value==='number'&&type==='System.Single')return M.floatHash(value);
+        if(value.$type==='Hash128'&&S.hashes)return S.hashes.code(value);
         if(value.$i64)return value.lo^value.hi;
         if(value.$struct)return S.boxes.hash(S.boxes.valueKey(value));
         return S.boxes.hash(S.collections.key(value));
@@ -70,6 +71,7 @@ function polyComparisons(M,S){
         const result=left('compare',slots[type]?.compareTo,a,b);
         if(result!=null)return result;
         if(a===b)return 0;
+        if(a.$type==='Hash128'&&b.$type==='Hash128'&&!a.$box&&!b.$box&&S.hashes)return S.hashes.compare(a,b);
         if(a.$i64||b.$i64)return S.i64.compare(a,b,type==='System.UInt64');
         if(S.civil&&a.$type===b.$type&&(a.$type==='System.DateTime'||a.$type==='System.DateTimeOffset'))
             return S.i64.compare(S.civil.key(a),S.civil.key(b));

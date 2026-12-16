@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.31.0",
+  "release": "0.32.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -12,9 +12,10 @@
       "objects": 136,
       "methods": 33,
       "errors": 0,
-      "warnings": 1,
+      "warnings": 2,
       "diagnostics": {
-        "PS329": 1
+        "PS329": 1,
+        "PS340": 1
       }
     },
     {
@@ -22,9 +23,9 @@
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 730,
+      "methods": 744,
       "errors": 0,
-      "warnings": 85,
+      "warnings": 86,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
@@ -32,7 +33,8 @@
         "PS226": 1,
         "PS324": 1,
         "PS325": 3,
-        "PS329": 1
+        "PS329": 1,
+        "PS340": 1
       }
     },
     {
@@ -40,9 +42,9 @@
       "scene": "Starter Assets",
       "missing": 0,
       "objects": 523,
-      "methods": 840,
+      "methods": 854,
       "errors": 0,
-      "warnings": 12,
+      "warnings": 13,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
@@ -51,6 +53,7 @@
         "PS325": 3,
         "PS329": 1,
         "PS335": 1,
+        "PS340": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -60,9 +63,9 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 926,
-      "methods": 1000,
+      "methods": 1014,
       "errors": 0,
-      "warnings": 24,
+      "warnings": 26,
       "diagnostics": {
         "PS105": 9,
         "PS152": 1,
@@ -75,6 +78,8 @@
         "PS325": 3,
         "PS329": 1,
         "PS335": 1,
+        "PS340": 1,
+        "PS345": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -84,9 +89,9 @@
       "scene": "World Space UI",
       "missing": 0,
       "objects": 360,
-      "methods": 1129,
+      "methods": 1153,
       "errors": 0,
-      "warnings": 24,
+      "warnings": 25,
       "diagnostics": {
         "PS146": 6,
         "PS153": 1,
@@ -101,6 +106,7 @@
         "PS335": 1,
         "PS336": 1,
         "PS337": 1,
+        "PS340": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -110,9 +116,9 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 968,
-      "methods": 1235,
+      "methods": 1259,
       "errors": 0,
-      "warnings": 19,
+      "warnings": 20,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
@@ -127,6 +133,7 @@
         "PS334": 1,
         "PS336": 1,
         "PS337": 1,
+        "PS340": 1,
         "PS421": 2,
         "PS437": 1
       }
@@ -173,7 +180,7 @@
       "scene": "Level1",
       "missing": 0,
       "objects": 81,
-      "methods": 164,
+      "methods": 169,
       "errors": 1,
       "warnings": 17,
       "diagnostics": {
@@ -189,7 +196,7 @@
       "scene": "Level2",
       "missing": 0,
       "objects": 76,
-      "methods": 155,
+      "methods": 160,
       "errors": 1,
       "warnings": 14,
       "diagnostics": {
@@ -205,7 +212,7 @@
       "scene": "Level3",
       "missing": 0,
       "objects": 72,
-      "methods": 144,
+      "methods": 149,
       "errors": 1,
       "warnings": 11,
       "diagnostics": {
@@ -271,7 +278,7 @@
       "scene": "House_Interior",
       "missing": 0,
       "objects": 503,
-      "methods": 184,
+      "methods": 183,
       "errors": 0,
       "warnings": 14,
       "diagnostics": {

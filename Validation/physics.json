@@ -32,7 +32,7 @@
       "matches": 396,
       "hits": 128,
       "maxDepthErrorMm": 0.0227,
-      "maxAngleErrorDegrees": 0.1807,
+      "maxAngleErrorDegrees": 0.1808,
       "within2mmAnd3deg": 128
     },
     "box": {
@@ -92,7 +92,7 @@
       "matches": 360,
       "hits": 258,
       "distancesWithin1mm": 258,
-      "maxDistanceErrorMm": 0.0121,
+      "maxDistanceErrorMm": 0.0122,
       "pointsWithin5mm": 256,
       "normalsWithin3deg": 256,
       "centresWithin3mm": 258

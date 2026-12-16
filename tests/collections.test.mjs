@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {play,polyMath} from '../tools/runtime.mjs';
+import {play,polyMath,polyScene} from '../tools/runtime.mjs';
 
 const {v}=polyMath();
 const reference=JSON.parse(readFileSync('Validation/Fixtures/collections/reference.json'));
@@ -37,4 +37,94 @@ test('A list can append itself without unbounded growth, including independent v
     const list=[v(1,2),v(2,3)];
     s.call(cls+'List`1','AddRange',list,[list]);
     assert.equal(list.length,4);list[0].x=10;assert.equal(list[2].x,1);
+});
+
+test('generic collection enumerators preserve element shape and independent struct positions through boxing',()=>{
+    const s=polyScene({v:1,types:{},nodes:[],collections:true,valueContracts:true},[]);
+    const list=cls+'List`1',cursor=list+'+Enumerator',nonGeneric='System.Collections.IEnumerator';
+    const values=s.call(list,'.ctor',null,[]);
+    for(const n of [0,3,8])s.call(list,'Add',values,[n]);
+    const shape={valueType:true,initial:0,shape:['System.Single',1]};
+    const local=s.call(list,'GetEnumerator',values,[],shape);
+    const move=x=>s.call(cursor,'MoveNext',x,[]);
+    const current=x=>s.call(cursor,'get_Current',x,[]);
+    const boxed=x=>s.call(nonGeneric,'get_Current',x,[]);
+    const invalid=e=>e.$type==='System.InvalidOperationException';
+    assert.equal(current(local),0);
+    assert.throws(()=>boxed(local),invalid);
+    assert.equal(move(local),1);
+    const copy=s.val(local),box=s.boxes.wrap(cursor,local);
+    assert.notEqual(copy,local);
+    assert.equal(copy.source,values);
+    assert.equal(boxed(box).$type,'System.Single');
+    assert.equal(boxed(box).value,0);
+    assert.equal(s.call(nonGeneric,'MoveNext',box,[]),1);
+    assert.equal(boxed(box).value,3);
+    assert.equal(current(local),0);
+    assert.equal(current(copy),0);
+    assert.equal(move(copy),1);
+    assert.equal(move(copy),1);
+    assert.equal(current(copy),8);
+    assert.equal(move(copy),0);
+    assert.equal(current(copy),0);
+    assert.throws(()=>boxed(copy),invalid);
+    s.call(nonGeneric,'Reset',box,[]);
+    assert.throws(()=>boxed(box),invalid);
+    assert.equal(move(box),1);
+    assert.equal(current(local),0);
+    s.call(list,'Add',values,[13]);
+    assert.throws(()=>move(local),invalid);
+    assert.throws(()=>s.call(nonGeneric,'Reset',box,[]),invalid);
+    assert.throws(()=>move(copy),invalid);
+});
+
+test('interface aliases share iteration state and strict queue enumerators reject invalid Current',()=>{
+    const s=polyScene({v:1,types:{},nodes:[],collections:true,valueContracts:true},[]);
+    const q=cls+'Queue`1',it=cls+'IEnumerable`1',en=cls+'IEnumerator`1';
+    const values=s.call(q,'.ctor',null,[]);
+    s.call(q,'Enqueue',values,[12]);
+    s.call(q,'Enqueue',values,[17]);
+    const local=s.call(q,'GetEnumerator',values,[],{initial:0,valueType:true});
+    const alias=s.call(it,'GetEnumerator',values,[],{initial:0,valueType:false});
+    assert.equal(alias,s.val(alias));
+    const current=x=>s.call(en,'get_Current',x,[]);
+    assert.throws(()=>current(local),/outside the collection/);
+    assert(s.nextItem(local));
+    assert(s.nextItem(alias));
+    assert(s.nextItem(s.val(alias)));
+    assert.equal(current(local),12);
+    assert.equal(current(alias),17);
+    s.release(alias);
+    assert.throws(()=>current(alias),/outside the collection/);
+    assert(!s.nextItem(alias));
+    s.call('System.Collections.IEnumerator','Reset',alias,[]);
+    assert(s.nextItem(alias));
+    assert.equal(current(alias),12);
+    assert(s.nextItem(local));
+    assert(!s.nextItem(local));
+    assert.throws(()=>current(local),/outside the collection/);
+});
+
+test('dispose in Unity ends Queue and Stack cursors but leaves array, List and HashSet cursors in place',()=>{
+    const s=polyScene({v:1,types:{},nodes:[],collections:true,valueContracts:true},[]);
+    for(const [name,first,second,strict,finish] of [
+        ['Queue',1,2,true,true],['Stack',2,1,true,true],['List',1,2,false,false],
+        ['HashSet',1,2,false,false],['Array',1,2,true,false]
+    ]){
+        const source=name==='Array'?s.boxes.tag([1,2],'System.Int32[]'):s.call(cls+name+'`1','.ctor',null,[[1,2]]);
+        const raw=s.call(cls+'IEnumerable`1','GetEnumerator',source,[],{initial:0,valueType:false});
+        const current=()=>s.currentItem(raw);
+        if(strict)assert.throws(current,/outside the collection/,name);
+        else assert.equal(current(),0,name);
+        assert(s.nextItem(raw));
+        assert.equal(current(),first,name);
+        s.release(raw);
+        if(finish)assert.throws(current,/outside the collection/,name);
+        else assert.equal(current(),first,name);
+        assert.equal(!!s.nextItem(raw),!finish,name);
+        if(!finish)assert.equal(current(),second,name);
+        s.call('System.Collections.IEnumerator','Reset',raw,[]);
+        assert(s.nextItem(raw));
+        assert.equal(current(),first,name);
+    }
 });

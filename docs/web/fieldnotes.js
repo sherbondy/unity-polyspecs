@@ -14,7 +14,7 @@ function camera(canvas,s,g){
     const sky=color.slice(),hills=depth.slice();
     let cached='';
     for(const n of s.nodes){
-        if(n.layer!==28||!n.parts)continue;
+        if(n.layer!==28||!n.parts||n.worldText)continue;
         for(const part of n.parts){
             const {vertices,indices}=polyDecode(doc.meshes[part.mesh],decode);
             const points=[],paint=ink(part.color);

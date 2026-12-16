@@ -12,27 +12,47 @@ Start with your existing Unity project. Keep the package source, assembly defini
 
 ## What ran in the Simulator
 
-Five test clients use the installed implementations directly. The same C# entry point runs in Unity Play Mode and the signed Lens. Each row describes the measured path. No result certifies an entire library.
+The same C# tests use installed libraries in Unity Play Mode and a signed standalone Lens. Choose a library to see the client source and recorded results. **Entered / built** counts methods in that library that ran at least once and the total included in that build. **Checks** count assertions and **values** count recorded observations. The size link opens the Simulator report.
 
-| Dependency | Exercise | Results |
+| Package | Example to start with | What to compare |
 | --- | --- | --- |
-| UniTask | Frame and timed waits, cancellation, WhenAll, WhenAny, a successful HTTPS request and a typed 404 exception | [Async trace](https://polyspecs.dev/reports/pkg-async.json) |
-| DOTween | Managed DLL, sequence callbacks, easing, paused updates, manual stepping, Update and LateUpdate | [Timeline trace](https://polyspecs.dev/reports/pkg-timeline.json) |
-| Final IK | FABRIK and CCD, target trajectories, rotations and reach errors | [Reach trace](https://polyspecs.dev/reports/pkg-reach.json) |
-| Damage Numbers Pro | 3D and canvas number prefabs, motion, opacity, lifecycle and reuse | [Numbers trace](https://polyspecs.dev/reports/pkg-numbers.json) |
-| TextMesh Pro | Preferred bounds, line counts, per-character vertex animation and two 256 × 64 text images | [Letter trace](https://polyspecs.dev/reports/pkg-letter.json) |
+| UniTask | [Widgets](https://polyspecs.dev/reports/pkg-widgets.json) | Create controls at runtime and await UI events. Check both delivery and cancellation. |
+| DOTween | [Timeline](https://polyspecs.dev/reports/pkg-timeline.json) | Pause, seek and restart a sequence. Inspect values and callbacks at each step. |
+| Final IK | [Detail](https://polyspecs.dev/reports/pkg-detail.json) | Move the camera and target. Check VRIK poses as visibility and distance change. |
+| Damage Numbers Pro | [Numbers](https://polyspecs.dev/reports/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
+| TextMesh Pro | [Focus](https://polyspecs.dev/reports/pkg-focus.json) | Open a dropdown twice, change the selection and edit or cancel an input. |
 
 The [chat](https://polyspecs.dev/reports/controls-chat.json) and [dropdown](https://polyspecs.dev/reports/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
 
+### Verify the library inputs
+
+The [source report](https://polyspecs.dev/reports/package-imports.json) compares the installed files with the original releases. All 608 C# files matched, including package, example and Editor scripts. The three DOTween DLLs also matched. The count includes files the games never call.
+
+| Dependency | Comparison |
+| --- | --- |
+| UniTask 2.5.10 | All 156 scripts matched the [locked Git revision](https://github.com/Cysharp/UniTask/tree/73a63b7f672b88f7e9992f6917eb458a8cbb6fa9/src/UniTask/Assets/Plugins/UniTask). Unity adds a cache fingerprint to the package manifest. |
+| DOTween | All 23 archive files matched, including the runtime DLL and two Editor DLLs. |
+| Final IK | All 509 archive files matched, including 65 scenes. The scene comparison below covers 48 of them. |
+| Damage Numbers Pro | All 41 scripts and six scenes matched. Seven materials differed. |
+| TextMesh Pro | All 61 runtime scripts and 55 Editor scripts matched Unity’s uGUI 2.0.0 package. The examples matched on 34 scripts and 31 scenes. Four materials and four serialized assets differed. |
+
+Check the project’s render pipeline after importing a package. Source identity, script behavior and visual fidelity each need a separate check. See the [reproduction steps](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#verify-original-library-files).
+
 ## Compare the scenes
 
-The [original scene survey](https://polyspecs.dev/reports/package-survey.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. It adds an observer outside the game code.
+The [original scene survey](https://polyspecs.dev/reports/package-survey.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. An external observer records the run. Switch between a Unity macOS player using Metal and the Unity Editor in Play Mode. Each reference uses its own signed Lens build.
+
+Choose the standalone player for shipped behavior, including player-only code and rendering callbacks. Play Mode can run Editor branches and use different font atlas state. **No reference** means Unity could not build the original player scene. **Build blocked** means the Lens exporter found an error. Both outcomes count toward the survey total.
 
 **Motion** compares active objects at frames 1, 15, 30, 45 and 60. Each world position must be within 1 mm, rotation within 0.25° and scale within 0.001 of Unity. Unmatched objects count as differences. The comparison uses hierarchy paths with an occurrence number for duplicate names.
 
 **Meshes** also checks every submitted world and canvas mesh in the TextMesh Pro set. It compares positions rounded to 1/1,024 local unit, UVs to 1/65,536, packed colors and triangle indices in order. A different path on a generated child can prevent a match even when its text looks similar. Differences remain visible in the results.
 
+**Execution** shows how many compiled method bodies ran in the Lens and how many tracked call or field signatures the scene reached. These counts include the observer and other game code. Expand a row to inspect its trace. Use a [local recording](Usage.md#record-calls-in-a-running-lens) to isolate a package in your own game.
+
 **Limits** include the fixed 60-frame window, one seed, no device input and no full-scene pixel comparison. A matching motion trace can coexist with a different material, screen layout or sound. Missing dependencies and unsupported rendering operations remain in the denominator. Inspect each [build diagnostic](https://polyspecs.dev/diagnostics/) before choosing a project.
+
+**Render pipeline** matters when you reproduce a scene. For the HDRP examples, use a separate Unity project with the High Definition Render Pipeline installed. Set its pipeline asset in Graphics and on the active Quality level. The [HDRP text example](https://polyspecs.dev/packages/#player-sample-tmp28) uses this configuration. A mesh match covers shape, UVs, vertex colors and topology. Check [PS103](https://polyspecs.dev/diagnostics/#PS103) for shader reductions before assessing lighting in the Simulator.
 
 ## Inspect a build
 
@@ -44,6 +64,8 @@ Open `report.json` in your export directory. These fields answer different quest
 | `managedMethods` | Method bodies included from each assembly. Check that the dependency you expect appears here. |
 | `callSites` | Signatures found in the code reachable from your scene, including overloads. |
 | `apiReferences` | Public declarations used by the translated build. Generic instances are grouped under the declaration. |
+| `apiUsageSlots` | The entries in a [runtime usage snapshot](Usage.md#record-calls-in-a-running-lens) for this instrumented build. |
+| `apiUsageAssemblies` | The compiled method indices associated with each source assembly and DLL. |
 | `issues` | Member and scene diagnostics. Look for the first unsupported call before changing the scene. |
 
 An assembly may contain code your game never calls. A method may also be reachable without executing during a test. The [API inventory](https://polyspecs.dev/reports/api-surface.json) separates these counts. For an unknown dependency, inspect the [Unity bindings](https://polyspecs.dev/bindings/) and test its actual entry points. Keep build logs private if they include customer paths or implementation details.
@@ -54,16 +76,18 @@ A managed exception can end a callback while the rest of the scene continues. A 
 
 ## Check dependency coverage
 
-The inventory reads public methods and fields in the installed player assemblies. It matches signatures, including overloads, against public Unity and .NET declarations used by each library. The client and scene columns report signature overlap across each whole test group, including calls made by other libraries. The columns can overlap. **In neither** is the number of dependencies outside both test groups. A reference in either group still needs runtime verification. Differences in player target and library version can change the counts.
+**Required** counts the distinct public Unity and .NET method and field declarations used by that library’s installed player code. **Compiled** counts those also present in a test client or scene. **Clients** and **Scenes** count declarations observed at runtime in each group. **Observed** combines those groups without counting the same declaration twice. **Unseen** shows the remaining dependencies.
+
+A library can reference optional paths your game never uses. Another test can exercise the same declaration through a different library. Only the client method counts above are restricted to code in the named dependency. A call alone says nothing about return values or rendering. Check the action you need before relying on a library in production.
 
 Read the [inventory](https://polyspecs.dev/reports/api-surface.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
 
 ## Plan for platform differences
 
 - **Managed code.** Closed generics, virtual dispatch and startup callbacks work for tested paths. Runtime assembly loading, emitting IL and general multithreaded execution are outside the player. Test reflection with the exact type names and overloads used at runtime.
-- **Async.** The UniTask tests exercise that library’s own builders and player loop. Standalone builds do not yet support standard `Task`, `ValueTask` or `async void` method builders. Check conversions to and from .NET tasks before export.
-- **Rendering.** The Lens supplies a different shader and rendering environment. [URP effects](RendererFeatures.md) and [Humanoid motion](Humanoid.md) have their own comparisons. Legacy post-processing that uses compute dispatch and stereo camera buffers can block export.
-- **Native plugins.** A managed DLL can still call native functions. Unity player binaries, Burst output and arbitrary native plugins cannot be loaded by the standalone runtime. The optional native modules are built specifically for Lens Studio and SPECS.
+- **Async.** The [async guide](Async.md) describes `Task`, `ValueTask`, Unity `Awaitable`, async iterators and cancellation. UniTask runs its own builders and player loop. Thread-pool work shares the script thread. Check code that depends on parallel progress.
+- **Rendering.** The Lens supplies a different shader and rendering environment. [URP effects](RendererFeatures.md) and [Humanoid motion](Humanoid.md) have their own comparisons. Check [compute kernels and readback](GPU.md) separately. Some camera buffers, render passes and shader features can block export.
+- **Native plugins.** A managed DLL can call a [portable C ABI](NativePlugins.md) through `DllImport`. Supply C or C++ source, or matching static libraries for the NDK targets. Check native calls separately from the managed code.
 - **Distribution.** Keep your installed libraries and their assets in your project. The [test clients](https://github.com/sherbondy/unity-polyspecs/tree/main/Validation/Packages) contain no redistributable copies of those packages.
 
 If a package fails, report the version, exact operation, Unity and Simulator outcomes, and a small reproduction you can share. Include the diagnostic and failing signature. That helps identify the shared engine, compiler or platform behavior to fix.

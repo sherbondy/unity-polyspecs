@@ -373,8 +373,7 @@ function polyQueries2D(M,S){
         return output(buffer,scan(src,v2(),null,0,f),flags);
     }
     function handles(type,name,args){
-        if(type==='PhysicsScene2D'||type==='PhysicsSceneExtensions2D'||type==='Physics2D'&&
-            (name==='get_defaultPhysicsScene'||name.startsWith('GetRayIntersection')))return true;
+        if(type==='Physics2D'&&name.startsWith('GetRayIntersection'))return true;
         if(type==='ContactFilter2D'||type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide'))return true;
         if(type!=='Rigidbody2D'&&type!=='Collider2D'&&type!=='Physics2D')return false;
         if(name.startsWith('IsTouching')||name==='Distance'||name==='Cast'||name==='GetContacts'||name==='OverlapCollider'||name==='Overlap')return true;
@@ -386,25 +385,7 @@ function polyQueries2D(M,S){
     }
     function call(type,name,target,args,flags){
         const obj=S.get(target),[a,b,c]=args;
-        if(type==='PhysicsSceneExtensions2D'||type==='Physics2D'&&name==='get_defaultPhysicsScene')
-            return S.zero('PhysicsScene2D');
-        if(type==='PhysicsScene2D'){
-            // Standalone additive scenes share one physics world.
-            switch(name){
-                case 'get_subStepCount':return P.simulation.subStepCount;
-                case 'get_subStepLostTime':return P.simulation.subStepLostTime;
-                case 'ToString':return '(0)';
-                case 'GetHashCode':case 'op_Inequality':return 0;
-                case 'IsValid':case 'op_Equality':return 1;
-                case 'Equals':return +(a?.$type==='PhysicsScene2D');
-                case 'IsEmpty':
-                    for(const n of S.physical)if(S.active(n)&&(n.body?.d2||n.shapes?.some(s=>s.d2&&s.enabled)))return 0;
-                    return 1;
-                case 'Simulate':return P.simulate(a,b);
-                case 'OverlapCollider':return overlapCollider(args,flags);
-                default:return query(name,args,flags,true);
-            }
-        }
+        if(type==='PhysicsScene2D')return name==='OverlapCollider'?overlapCollider(args,flags):query(name,args,flags,true);
         if(type==='ContactFilter2D')return filterCall(obj,name,a,b);
         if(type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide')){
             if(name==='.ctor'){

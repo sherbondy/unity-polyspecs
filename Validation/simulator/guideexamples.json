@@ -1,0 +1,52 @@
+{
+  "label": "guideexamples",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.guideexamples",
+  "packageSha256": "6f2f07cb6340e53730bc470e482ba102104533db36c8d62ada7ff16b5a9ba2de",
+  "scriptSha256": "6de6049dd8fb7d55ae323d50ed45eee670e39a22a30d5ec07d5936fbd5436645",
+  "packageBytes": 782081,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 69760,
+  "objects": 5,
+  "scripts": 4,
+  "methods": 9,
+  "diagnostics": [
+    "PS153",
+    "PS347"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 9 methods | NDK",
+    "60 frames | 4 objects",
+    "Guide | 25 points, GPU total 72, cancelled 0 PASS"
+  ],
+  "usage": {
+    "id": "4bf61980d348ae8660644b786871a3107e51261c07864630fcf722e10c89b3db",
+    "slots": 58,
+    "methods": 9,
+    "bits": "////7+////4H",
+    "siteDeclarations": 58,
+    "reached": 55,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "RoundGate.cs": "0d0a3d604d4908c65a7977bc65db70427cc92bd979816c14490aac89a53f109d",
+      "BufferScore.cs": "2b2aee141becf96064abd08d8135733005446e5c25d5687820acb341b8a2c179",
+      "Score.compute": "95b3b2827d71dfa4a9519d5181b0161498d847768b1777c9e46a36eca5f59c7f",
+      "CancelRound.cs": "a0bc89799e41b8381a347fa9e775473afcfbaa9222655a2700bfed402fa20691",
+      "GuideChecks.cs": "e653c20fe7700dbb3789b5302315c33abce4612be6b8f046ce990bc53dd9f4e8",
+      "GuideTrace.js": "4c4914d73a238c0391d451ac04bf5579903845be5d121bbf7c79100703341fc3",
+      "GuideTrials.cs": "4143556026da064bb17559c87448a165d57d27c4623e3daf1352aa30f42e6f4b"
+    },
+    "playMode": "RunGuideScripts"
+  }
+}

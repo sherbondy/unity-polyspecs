@@ -10,13 +10,22 @@ function polyGeometry(M,S){
     const at=(a,d,t)=>add(a,scale(d,t));
     function build(w,source,bodyRotation){
         if(source.bodyPaths)w={p:w.p,q:w.q,s:v(1,1,1)};
-        const d2=!!source.d2,rot=qnorm(d2?q(0,0,w.q.z,w.q.w):w.q);
+        const d2=!!source.d2;
+        // A valid native orientation is already unit length to float
+        // precision. Renormalizing in double can change a sweep's simplex.
+        const rot=d2?qnorm(q(0,0,w.q.z,w.q.w)):Math.abs(dot(w.q,w.q)+w.q.w*w.q.w-1)<1e-5?w.q:qnorm(w.q);
         const axis=basis.map(b=>rotate(rot,b));
         const half=abs(scale(mul(source.size,w.s),.5));
         // TilemapCollider2D applies the offset in physics body space. Static
         // maps without an attached Rigidbody2D use world axes.
+        // Unity sizes primitives using lossyScale, but the center passes
+        // through the entire sheared hierarchy. Keep its offset in body
+        // space for pose overrides and rigidbody motion between syncs.
+        const offset=w.shear&&!d2?M.transformColumn(w.shear.m,source.center):null;
+        const localCenter=offset?rotate(M.inv(w.shear.q),offset):null;
         const center=source.bodyPaths?M.copy(w.p):add(w.p,source.tileChanges?
-            (bodyRotation?rotate(bodyRotation,source.center):source.center):rotate(rot,mul(source.center,w.s)));
+            (bodyRotation?rotate(bodyRotation,source.center):source.center):
+            offset&&w.q===w.shear.q?offset:rotate(rot,localCenter||mul(source.center,w.s)));
         if(d2){center.z=0;half.z=0}
         if(source.paths)return polygons.build(w,source,axis,center);
         let h,r=0,span=0,a=center,b=center,dir=null;
@@ -36,7 +45,7 @@ function polyGeometry(M,S){
         }
         if(d2&&!round&&source.edge){h.x+=source.edge;h.y+=source.edge}
         if(d2)h.z=1;
-        const bnd={source,d2,rotation:rot,axis,half,center,h,round,r,span,a,b,dir,min:sub(center,h),max:add(center,h)};
+        const bnd={source,d2,localCenter,rotation:rot,axis,half,center,h,round,r,span,a,b,dir,min:sub(center,h),max:add(center,h)};
         return source.surface===undefined?bnd:surfaces.bind(bnd,w);
     }
     function sphere(center,r,d2=false){

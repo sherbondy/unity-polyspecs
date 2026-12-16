@@ -101,6 +101,10 @@ function polyNavTopology(M,S){
         const {indices,vertices,areas}=raw;
         if(!Array.isArray(vertices)||vertices.length%3||indices.length!==areas.length*3||areas.length>131072)
             fail('invalid bake arrays');
+        // The conjugate is an inverse only for a unit quaternion. Do the
+        // normalization in query precision before repeated local/world
+        // projections, even when a Transform store rounds each component.
+        mesh.rotation=M.qnorm(mesh.rotation);
         mesh.inverse=inv(mesh.rotation);mesh.cells=[];
         const points=[],lines=new Map();
         for(let i=0;i<vertices.length;i+=3){

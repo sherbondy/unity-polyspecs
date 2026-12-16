@@ -18,7 +18,7 @@ namespace PolySpecs.Editor
 
         void CapturePanelShader(Renderer renderer,JObject node,string path)
         {
-            if(!(renderer is SpriteRenderer||renderer is TilemapRenderer||renderer is ParticleSystemRenderer||renderer is LineRenderer))
+            if(!(renderer is SpriteRenderer||renderer is TilemapRenderer||renderer is ParticleSystemRenderer||renderer is LineRenderer||renderer is TrailRenderer))
                 return;
             var mat=renderer.sharedMaterial;
             if(!mat||!mat.shader)return;

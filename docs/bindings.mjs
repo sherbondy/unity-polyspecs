@@ -33,6 +33,20 @@ export const bindingPath=key=>namespacePath(namespace(key))+'#'+keySlug(key);
 const count=Object.keys(bindings).length;
 const total=namespaces.reduce((s,n)=>s+n.count,0);
 
+// Unity publishes these implementation types in the matching 6000.2
+// reference source without separate pages in the scripting index.
+const unitySource={
+    'Awaitable+Awaiter':'Awaitable.Awaiter',
+    'Awaitable\x601+Awaiter':'AwaitableT',
+    'Awaitable+AwaitableAsyncMethodBuilder':'Awaitable.AsyncMethodBuilder',
+    'Awaitable+AwaitableAsyncMethodBuilder\x601':'Awaitable.AsyncMethodBuilderT',
+    'AsyncOperationAwaitableExtensions':'Awaitable.AsyncOperation',
+    'AsyncInstantiateOperation\x601+Awaiter':'AsyncInstantiateOperation.bindings',
+    'MainThreadAwaitable':'Awaitable.Threading',
+    'BackgroundThreadAwaitable':'Awaitable.Threading'
+};
+const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/ca26f60ea4a5ecf1c47f8d6fb16cad16ad921263/';
+
 // URLs are constructed only from the selected official index entries. No fallback
 // to an invented member page when Unity documents a type but omits a member.
 export function reference(key,name){
@@ -53,6 +67,10 @@ export function reference(key,name){
     }
     if(!name&&key==='LowLevel.PlayerLoopSystem+UpdateFunction')
         return ['updateDelegate',reference('LowLevel.PlayerLoopSystem','updateDelegate')[1]];
+    if(!name&&Object.hasOwn(unitySource,key))
+        return ['Unity C# reference',sourceRoot+'Runtime/Export/Scripting/'+unitySource[key]+'.cs'];
+    if(key==='IntegrationInfo'||key==='Physics'&&name==='GetCurrentIntegrationInfo')
+        return ['Unity C# reference',sourceRoot+'Modules/Physics/ScriptBindings/Physics.bindings.cs'];
     if(key==='UISystemProfilerApi'&&(!name||name==='AddMarker'))
         return ['Unity C# reference','https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs'];
     if(!name&&key==='UnityException')return ['Exception base',reference('System.Exception')[1]];
@@ -73,6 +91,7 @@ function browser(all){
     return `<div class="bindings-controls" data-browser="${all?'all':'local'}" hidden>
     <div class="filterbar">${icon('search')}<input type="search" aria-label="${title}" placeholder="${all?'Search all bindings':title}" autocomplete="off" spellcheck="false" data-binding-search><output aria-live="polite"></output></div>
     ${all?'':`<div class="bindings-options"><label><input type="checkbox" data-il> Compiler names</label>
+    <label><input type="checkbox" data-evidence> Runtime evidence</label>
     <button type="button" data-disclose>Expand all</button></div>`}
     <p class="empty" data-no-results hidden>No matching bindings. Try another name or <button type="button" data-clear>clear the search</button>.</p></div>`;
 }
@@ -118,7 +137,7 @@ function overview(page,index){
         <p>Open a blue member name to read its API reference. Use <strong>#</strong> to link to the same row in PolySpecs. Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older package references carry the version that still documents the type.</p></div>`);
 }
 
-function memberRow(key,id,name,keys){
+function memberRow(key,id,name,keys,usage){
     const target=reference(key,name);
     const label=esc(memberLabel(key,name));
     const access=keys.map(k=>({get:'read',set:'write',add:'add',remove:'remove'})[k.split('_')[0]]).filter(Boolean);
@@ -128,7 +147,8 @@ function memberRow(key,id,name,keys){
     const chip=swatch?`<span class="palette-color" style="--ink:${swatch.hex}" aria-hidden="true"></span>`+
         copyText(name+' hex '+swatch.hex,swatch.hex,swatch.hex):'';
     const extra=swatch?` data-swatch="${swatch.hex}" data-family="${esc(swatch.family)}"`:'';
-    return `<div class="call-row" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
+    const counts=keys.map(k=>Object.hasOwn(usage?.members||{},k)?usage.members[k].join(','):'-').join('|');
+    return `<div class="call-row" data-measured="${counts}" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
 }
 // Keep deep links stable when a large type gains new calls. Categories
 // only change disclosure and filtering, never the type or member id.
@@ -208,8 +228,8 @@ const memberTopics={
         ['Sampling and output',/./]
     ]
 };
-function calls(key,id,ordered){
-    const row=([name,keys])=>memberRow(key,id,name,keys);
+function calls(key,id,ordered,usage){
+    const row=([name,keys])=>memberRow(key,id,name,keys,usage);
     const topics=Object.hasOwn(memberTopics,key)?memberTopics[key]:null;
     if(!topics&&key!=='Color'&&!key.startsWith('Unity.Mathematics.'))return ordered.map(row).join('');
     const panels=new Map();
@@ -234,7 +254,7 @@ function calls(key,id,ordered){
     return intro+single.map(row).join('')+Array.from(panels).sort(([a],[b])=>a.localeCompare(b,'en')).map(([label,entries])=>
         `<details class="call-group"><summary><span>${label}</span><small>${entries.length}</small></summary>${entries.map(row).join('')}</details>`).join('');
 }
-function typeView({key,label,members},index){
+function typeView({key,label,members,usage},index){
     const id=keySlug(key),path=bindingPath(key);
     index(namespace(key)+'.'+label,'Standalone binding',path,key+' '+members.join(' ').replaceAll('_',' '));
     const byName=new Map();
@@ -254,7 +274,11 @@ function typeView({key,label,members},index){
         key==='LODGroup'?'See <a href="/performance/#change-detail-with-distance">how a view selects a level</a> and which transitions need adaptation.':
         key==='Gizmos'?'Enable <a href="/performance/#inspect-a-collider-or-ray">Draw gizmos</a> when exporting a development preview.':
         key==='Unity.Profiling.ProfilerMarker'||key==='Profiling.Profiler'||key==='FrameTimingManager'?'Check <a href="/performance/#read-the-frame-meter">what the frame meter measures</a> before comparing platforms.':
-        key==='UnityException'?'Catch a standalone throw with <code>catch (System.Exception)</code>. Typed catch filters are unavailable.':
+        key==='UnityException'?'Check <a href="/async/#verify-a-package">filtered catches and cleanup order</a>.':
+        key.startsWith('Networking.UnityWebRequest')?'<a href="/requests/">Set web origins</a> and check the <a href="/requests/#handle-additional-methods">direct HTTP methods and redirects</a>.':
+        key.startsWith('Rendering.AsyncGPUReadback')||key==='ComputeShader'||key==='ComputeBuffer'||key==='GraphicsBuffer'?'<a href="/gpu/">Run a compute kernel</a> and check <a href="/gpu/#keep-a-readback-valid">readback lifetimes</a>.':
+        key==='IntegrationInfo'?'Read the selected physics backend with <a href="'+bindingPath('Physics')+'--GetCurrentIntegrationInfo">Physics.GetCurrentIntegrationInfo</a>.':
+        Object.hasOwn(unitySource,key)||key.startsWith('Awaitable')||key.startsWith('System.Threading.Tasks.')?'Check <a href="/async/">awaits, cancellation and scheduling</a> on the Lens thread.':
         key==='Playables.PlayableHandle'||key==='Playables.PlayableOutputHandle'?'Unity documents the owning struct. Use its methods to check validity before reading this handle.':
         key==='UISystemProfilerApi'?'Unity publishes AddMarker in its Canvas bindings. Recording markers requires a profiler on the host.':
         key==='LowLevel.PlayerLoopSystem+UpdateFunction'?'Assign a managed callback to updateDelegate to run it in the selected phase.':
@@ -269,8 +293,8 @@ function typeView({key,label,members},index){
     const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
     return `<section class="bound-type" id="${id}" data-type="${esc(key)}">
         <details><summary><span>${esc(label)}</span><small>${words(byName.size,'member')}</small></summary>
-        <div class="type-body"><div class="type-handle"><a class="type-link" href="#${id}" title="${esc(label)}" aria-label="Link to ${esc(label)}"># ${esc(label)}</a>${link}${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
-        ${hint?`<p>${hint}</p>`:''}${calls(key,id,ordered)}</div></details>${link}</section>`;
+        <div class="type-body" data-methods="${usage?.totals.join(',')||'-'}"><div class="type-handle"><a class="type-link" href="#${id}" title="${esc(label)}" aria-label="Link to ${esc(label)}"># ${esc(label)}</a>${link}${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
+        ${hint?`<p>${hint}</p>`:''}${calls(key,id,ordered,usage)}</div></details>${link}</section>`;
 }
 
 // Give long lists a second level. Keep every type in its real namespace and
@@ -323,7 +347,9 @@ const topics={
     UnityEngine:[
         ['Objects and scripts',/^(Object|GameObject|Transform|MonoBehaviour|Behaviour|Component|ScriptableObject|ExposedReference<.+>|IExposedPropertyTable|PropertyName|Debug|UnityException|LayerMask|ISubsystem|SubsystemManager)$/],
         ['Quality and diagnostics',/^(QualitySettings|SystemInfo|Gizmos|FrameTimingManager|LOD|LODGroup)$/],
-        ['Time and application',/^(Time|Wait|Async|Application|Json|PlayerPrefs|Resources|Screen|Resolution|Display|RefreshRate)/],
+        ['Async operations',/^(Awaitable|Async|BackgroundThreadAwaitable|MainThreadAwaitable)/],
+        ['Asset bundles and caching',/^(AssetBundle|Caching|Cache$|CachedAssetBundle|BuildCompression)/],
+        ['Time and application',/^(Time|Wait|Application|Json|PlayerPrefs|Resources|Screen|Resolution|Display|RefreshRate)/],
         ['Math and geometry',/^(Mathf|Bounds|Color|Vector|Matrix|Quaternion|Gradient|Rect$|RectInt|Plane|Ray$|Random|Pose)/],
         ['Input and UI',/^(Canvas|Cursor|Touch|Event|GUI|RectOffset|RectTransform|Input|Font|TextMesh)/],
         ['Animation and sound',/^(Anim|RuntimeAnimator|Motion|Keyframe|AvatarMask|Audio)/],
@@ -332,7 +358,7 @@ const topics={
         ['Sprites and grids',/^(Sprite|Grid)/],
         ['2D physics',/^(?!Texture).*2D/],
         ['Terrain and heightmaps',/^Terrain/],
-        ['3D physics',/Collider|Collision|Physics|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
+        ['3D physics',/Collider|Collision|Physics|IntegrationInfo|Rigidbody|CharacterController|ControllerColliderHit|ContactPoint|RaycastHit/],
         ['Meshes and materials',/Mesh|Material|Shader|^Renderer$/],
         ['Cameras and rendering',/./]
     ],
@@ -393,7 +419,8 @@ function sections(name,types,index){
     return buckets.map((rows,i)=>rows.length?'<details data-initial class="ns-topic"><summary><h2>'+parts[i][0]+'</h2><small>'+words(rows.length,'type')+'</small></summary>'+
         rows.map(t=>typeView(t,index)).join('')+'</details>':'').join('');
 }
-export function bindingPages(page,index){
+export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Validation/api-surface.json','utf8')).bindingUsage){
+    if(!evidence)throw Error('Missing API usage inventory');
     overview(page,index);
     const uses=new Map();
     for(const [call,,,ids] of JSON.parse(readFileSync('Validation/usage.json','utf8')).members){
@@ -444,7 +471,8 @@ export function bindingPages(page,index){
         const external=source?` · <a data-namespace-doc href="${esc(source[1])}">${esc(source[0])} ↗</a>`:'';
         const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}${external}${samples}</p>
         <p class="ns-tip">${warning}</p>${browser(false)}
-        <div class="ns-types">${sections(name,types,index)}</div>
+        <p class="ns-evidence" hidden><strong>Runtime evidence</strong> counts public declarations in the Unity player assemblies, references in the compiled tests and overloads seen running. A call can run and still return a different result. <a href="/usage/#read-runtime-evidence">How to read the counts</a></p>
+        <div class="ns-types">${sections(name,types.map(t=>({...t,usage:evidence[t.key]})),index)}</div>
         <div class="ns-foot"><a href="/bindings/#group-${id}">Browse ${title}</a><a href="/bindings/#reading-the-reference">Reading the reference</a></div>`;
         page(path,name,summary,title,body);
     }

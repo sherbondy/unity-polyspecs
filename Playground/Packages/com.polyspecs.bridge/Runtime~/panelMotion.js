@@ -8,41 +8,7 @@ function polyPanelMotion(M,S,read,dirty){
     const isColor=k=>k==='color'||k.endsWith('Color');
     const defaults=k=>isColor(k)?color(0,0,0,0):0;
     const outQuad={builtin:[exp+'Easing','OutQuad'],args:1};
-    function bounce(t){
-        const k=2.75;
-        if(t<1/k)return 7.5625*t*t;
-        const d=t<2/k?t-1.5/k:t<2.5/k?t-2.25/k:t-2.625/k;
-        return 7.5625*d*d+(t<2/k?.75:t<2.5/k?.9375:.984375);
-    }
-    function inward(mode,t,extra){
-        switch(mode){
-            case 'Sine':return 1-Math.cos(t*Math.PI*.5);
-            case 'Quad':return t*t;
-            case 'Cubic':return t*t*t;
-            case 'Power':return Math.pow(t,extra);
-            case 'Back':{
-                const n=extra??1.70158;
-                return t*t*((n+1)*t-n);
-            }
-            case 'Elastic':
-                if(t===0||t===1)return t;
-                return Math.pow(2,10*(t-1))*Math.cos((t-1)*Math.PI*2/.3);
-            case 'Bounce':return 1-bounce(1-t);
-            case 'Circ':return 1-Math.sqrt(1-t*t);
-        }
-        fail(mode);
-    }
-    function ease(name,t,extra){
-        if(name==='Linear')return t;
-        if(name==='Step')return +(t>=.5);
-        if(name==='InOutSine')return (1-Math.cos(Math.PI*t))*.5;
-        if(name.startsWith('InOut')){
-            const mode=name.slice(5);
-            return t<.5?.5*inward(mode,t*2,extra):1-.5*inward(mode,2-t*2,extra);
-        }
-        if(name==='OutSine')return Math.sin(Math.PI*t*.5);
-        return name.startsWith('Out')?1-inward(name.slice(3),1-t,extra):inward(name.slice(2),t,extra);
-    }
+    const ease=polyPanelEasing(S);
     function blend(a,b,t){
         const f=(x,y)=>Math.fround(x+(y-x)*t);
         if(typeof b==='number')return f(a,b);

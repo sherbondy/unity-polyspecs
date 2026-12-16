@@ -11,6 +11,27 @@ namespace PolySpecs.Editor
     internal sealed partial class SceneCompiler
     {
         const string PlanarLight="UnityEngine.Rendering.Universal.Light2D";
+        readonly HashSet<Behaviour> previewGlobals=new HashSet<Behaviour>();
+
+        // URP registers global lights across preview scenes. A light from
+        // level A must not collide with level B merely because we compile
+        // both levels in one pass. Detach only globals in our own disposable
+        // copies after the whole level has loaded. Duplicate globals within
+        // a level still go through URP's own validation on load.
+        void IsolatePreviewGlobals(GameObject[] roots)
+        {
+            foreach(var root in roots)
+            foreach(var light in root.GetComponentsInChildren<Behaviour>())
+            {
+                if(!light||!light.isActiveAndEnabled||light.GetType().FullName!=PlanarLight||
+                   PropertyOrField(light,"lightType")?.ToString()!="Global")continue;
+                if(!previewScenes.Contains(light.gameObject.scene))
+                    throw new InvalidOperationException("Expected a private scene copy.");
+                previewGlobals.Add(light);
+                light.enabled=false;
+            }
+        }
+
         readonly HashSet<string> planarWarnings=new HashSet<string>();
         readonly SortedSet<int> lightStyles=new SortedSet<int>();
         readonly HashSet<int> normalStyles=new HashSet<int>();
@@ -96,7 +117,7 @@ namespace PolySpecs.Editor
             if(light.GetType().FullName!=PlanarLight)return false;
             if(!Standalone)return true;
             var type=Convert.ToInt32(PropertyOrField(light,"lightType"));
-            var record=new JObject{{"enabled",light.enabled},{"lightType",type},
+            var record=new JObject{{"enabled",light.enabled||previewGlobals.Contains(light)},{"lightType",type},
                 {"blendStyleIndex",ReadMember(light,"blendStyleIndex",0)},
                 {"lightOrder",ReadMember(light,"lightOrder",0)},
                 {"color",V(ReadMember(light,"color",Color.white))},

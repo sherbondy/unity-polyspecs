@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgmusclepilot",
-  "packageSha256": "158912ad3ffbb646c943f93064bed4417e758f7e7cdfa828f4597080d623654d",
-  "scriptSha256": "3d5353440d50f4b0139c180672e0a16b7c9d9163cc255336c750d966d132477a",
-  "packageBytes": 506643,
+  "packageSha256": "559fe83cb5af452a2f3014bd51def5513c6e45a40c74ccd18d38ec8c8d14bcb7",
+  "scriptSha256": "36ab5e6762e282f07ffa77f5976b4b27f0fbbd828d0e9da709aa32a326c6ae4c",
+  "packageBytes": 573341,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 768,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 75,
   "scripts": 1,
-  "methods": 8,
+  "methods": 10,
   "diagnostics": [
     "PS331",
     "PS329"
@@ -22,29 +22,40 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "MusclePilot ready | 75 objects | 1 meshes | 8 methods | NDK",
+    "MusclePilot ready | 75 objects | 1 meshes | 10 methods | NDK",
     "60 frames | 75 objects",
     "Package MuscleTrial | 233 checks, 6298 measurements sampled"
   ],
+  "usage": {
+    "id": "03f559063cf0cf98053eea3a03781bd70c4e535ec94328b2887c9ded28ad02b2",
+    "slots": 65,
+    "methods": 10,
+    "bits": "////////5//uBw==",
+    "siteDeclarations": 65,
+    "reached": 62,
+    "emittedMethods": 10,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
   "muscles": {
-    "client": "27fdce26f7f58c3eecd0abdee1c2af8e9c06890533718d9102b8118b3871085b",
+    "client": "b678417f73fffb3f546aa7bf198434c6536a09515eab0942e4a91852039ed568",
     "frames": 12,
     "checks": 233,
     "reference": "3efbe5411220228a93bb3a2ef3aa17172f1ff774013f63542d5a7cf1cf3cbb45",
-    "observed": "f66617754d3faad3b307880225ab0fadb5bd03473a131c54908f675d6d4482b5",
+    "observed": "b9ee5e017c65d431fbe06eea6dd0f01b3a410a2f68dc0ad8572b2c4cd5a211c4",
     "measurements": 6298,
     "metrics": {
       "bones": {
         "tested": 648,
         "within": 648,
-        "position": 0.000017294017350370683,
-        "degrees": 0.002263051665380213
+        "position": 0.000017243553940522654,
+        "degrees": 0.0022664016050523944
       },
       "body": {
         "tested": 12,
         "within": 12,
-        "position": 0.00003759613466263882,
-        "degrees": 0.00001976628896181796
+        "position": 0.00003759584231208797,
+        "degrees": 0.000019014441926092303
       },
       "goals": {
         "tested": 48,

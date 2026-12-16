@@ -3,7 +3,7 @@
 // checks and feedback paths as uGUI. Pixels are local to the panel.
 function polyToolkit(M,S){
     const {v,v2,q,copy,ar,vec,scale,add,sub,rotate,clamp,color}=M;
-    const panels=new Set(),scheduled=new Set(),animations=new Set();
+    const panels=new Set(),scheduled=new Set();
     const api='UIElements.',unit=S.doc.toolkit.graphic;
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
     const painter=S.doc.painter?polyPainter(M,S,unit):null;
@@ -17,7 +17,8 @@ function polyToolkit(M,S){
     const dirty=e=>{if(e?.panel)e.panel.dirty=true};
     const input=polyPanelEvents(M,S,enabled,dirty,bounds);
     const {emit,pointer}=input;
-    const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled):null;
+    const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
+    const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions):null;
     const motion=S.doc.panelMotion?polyPanelMotion(M,S,read,dirty):null;
     const fields=S.doc.editFields?polyTextFields(M,S,input,dirty,enabled,unit):null;
     const lists=S.doc.lists?polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit):null;
@@ -116,7 +117,7 @@ function polyToolkit(M,S){
         if(!panel)return;
         panels.delete(panel);
         for(const item of scheduled)if(item.e.panel===panel)scheduled.delete(item);
-        for(const item of animations)if(item.e.panel===panel)animations.delete(item);
+        visit(panel.root,transitions.detach);
         visit(panel.root,e=>{input.detach(e);if(motion)motion.release(e);if(e.list)lists.detach(e);if(scrollers)scrollers.detach(e);if(S.panelData)S.panelData.detach(e);e.panel=null});
         if(panel.draw)S.dispose(panel.draw);
     }
@@ -129,6 +130,7 @@ function polyToolkit(M,S){
         parent.children.splice(index,1);
         dirty(parent);
         if(e.node)S.dispose(e.node);
+        visit(e,transitions.detach);
         visit(e,z=>{input.detach(z);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
         e.parent=null;e.removing=false;
     }
@@ -477,6 +479,7 @@ function polyToolkit(M,S){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
             const hidden=(style.display??raw.display)===1||(style.visibility??raw.visibility)===1;
             if(hidden){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
+            if(e.appliedFrame==null)e.appliedFrame=S.time.frameCount;
             const adjust=e.adjust||zeros;
             const w=e.row?pw-(e.row.view.scrolling?.gutter||0):Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
             const h=e.row?e.row.height:Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
@@ -578,20 +581,7 @@ function polyToolkit(M,S){
         if(k==='flexDirection')return raw.direction||0;
         return raw[k]??0;
     }
-    function write(e,k,value){
-        const old=read(e,k),t=e.raw.transition;
-        if(value?.keyword===1){delete e.style[k];dirty(e);return}
-        if(t&&typeof old==='number'&&typeof value==='number'&&old!==value){
-            const index=t.keys.findIndex(p=>p===k||p==='all');
-            const duration=t.times[index%t.times.length]||0;
-            if(index>=0&&duration>0){
-                for(const item of animations)if(item.e===e&&item.k===k)animations.delete(item);
-                animations.add({e,k,old,value,start:S.time.unscaledTime+(t.delays[index%t.delays.length]||0),duration,easing:t.easing[index%t.easing.length]});
-                return;
-            }
-        }
-        e.style[k]=value;if(k.startsWith('padding'))e.repaint=true;dirty(e);
-    }
+    const write=transitions.write;
     function schedule(e,fn){
         const item={e,fn,at:S.time.unscaledTime,active:true};scheduled.add(item);return item;
     }
@@ -607,13 +597,7 @@ function polyToolkit(M,S){
             S.broadcast(item.fn,[{$type:api+'TimerState',now:stamp,deltaTime:stamp-(item.previous??stamp)}]);
             item.previous=stamp;
         }
-        for(const item of Array.from(animations)){
-            const {e,k,old,value,start,duration,easing}=item,progress=clamp((now-start)/duration);
-            const t=easing==='EaseIn'?progress**2:easing==='EaseOut'?1-(1-progress)**2:
-                easing==='Linear'?progress:progress*progress*(3-2*progress);
-            e.style[k]=M.mix(old,value,t);dirty(e);
-            if(progress>=1){animations.delete(item);emit(e,'TransitionEnd',{stylePropertyNames:[k],elapsedTime:duration},true)}
-        }
+        transitions.tick();
         refresh();
     }
     // A plain UIDocument has no authored hand rig. Show an aim ring on
@@ -791,11 +775,7 @@ function polyToolkit(M,S){
         }
         if(kind==='IStyle'||kind==='IResolvedStyle'){
             const owner=x.$owner;
-            if(get){
-                const value=read(owner,k);
-                if(kind==='IResolvedStyle')return copy(value);
-                return {$style:true,value:copy(value),keyword:value?.keyword||0};
-            }
+            if(get)return transitions.style(owner,k,kind==='IResolvedStyle');
             return write(owner,k,a?.$style?a.keyword?{keyword:a.keyword}:a.value:a);
         }
         if(kind==='Length'){
@@ -809,8 +789,7 @@ function polyToolkit(M,S){
             return copy(x[k]);
         }
         if(kind==='Background')return get?x[k]:{[name==='FromSprite'?'sprite':'texture']:a};
-        if(kind==='StylePropertyName')return name==='ToString'?String(x):
-            name.startsWith('op_')&&name!=='op_Implicit'?+((a===b)===(name==='op_Equality')):set(a);
+        if(transitions.types.has(kind))return transitions.call(kind,name,x,a,b,param,set);
         if(kind.startsWith('Style')){
             if(name==='.ctor'||name==='op_Implicit'){
                 const keyword=param===api+'StyleKeyword';
@@ -870,7 +849,7 @@ function polyToolkit(M,S){
         if(x?.entry&&name!=='.ctor'&&(fields.handles(kind)||['ITextSelection','ITextEdition','TextInputBaseField`1',
             'TextValueField`1','INotifyValueChanged`1','BaseField`1'].includes(kind)))
             return fields.call(x,name,args);
-        if(kind==='ChangeEvent`1'||kind==='TransitionEventBase`1'){
+        if(kind==='ChangeEvent`1'){
             if(get)return x[k];
             x.stopped=true;x.immediate=name==='StopImmediatePropagation';return;
         }

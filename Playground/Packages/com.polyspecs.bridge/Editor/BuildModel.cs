@@ -61,6 +61,8 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Optional project-relative folders with trusted, portable C/C++ sources, separated by semicolons. Empty discovers reachable Plugins libraries.</summary>
+        public string nativePluginRoots = "";
         /// <summary>Platform identity used by runtime Application.platform checks.</summary>
         public PlayerProfile playerProfile = PlayerProfile.Mobile;
         /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
@@ -83,12 +85,16 @@ namespace PolySpecs.Editor
         public bool bluetoothGamepad;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>
         public bool includeBuildScenes;
+        /// <summary>Run a temporary desktop player build before exporting saved scenes. Unity runs the project's normal build callbacks. Off by default.</summary>
+        public bool runUnityBuild;
         /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
         public string[] additionalScenes=Array.Empty<string>();
         /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
         public bool liveTextInput;
         /// <summary>Show delivery rate, bridge tick time and script work in a private standalone preview.</summary>
         public bool profileFrames;
+        /// <summary>Record public IL sites and managed method entries. Print a summary at this standalone frame. Zero disables collection, -1 enables snapshots from a local extension only.</summary>
+        public int apiUsageFrame;
         /// <summary>Render Debug lines and supported Gizmos callbacks in a private standalone build.</summary>
         public bool drawGizmos;
         public bool warningsAsErrors;
@@ -119,6 +125,7 @@ namespace PolySpecs.Editor
         public string screenKeys = "";
         internal string[] PanelKeys=>(screenKeys??"").ToLowerInvariant()
             .Split(new[]{' ',',','\t'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
+        [NonSerialized] internal PlayerAssetState preparedAssets;
         internal BuildOptions Copy()=>(BuildOptions)MemberwiseClone();
         internal long Budget => Math.Min(MaximumBytes, Math.Max(1,budgetBytes));
     }
@@ -136,6 +143,13 @@ namespace PolySpecs.Editor
         public string scene, mode, unity, packageId, sha256, signingKeySha256;
         /// <summary>Unity target used for player script compilation. The SPECS export never includes the Unity player.</summary>
         public string playerTarget;
+        /// <summary>True after Unity successfully ran a temporary player build before capture.</summary>
+        public bool playerPrepared;
+        /// <summary>Number of authored scripts matched to the serialized player for equal-priority callback ordering.</summary>
+        public int playerRankedScripts,playerRankedPhysics;
+        /// <summary>Reachable C ABI entry points and device library digest. Zero imports can still require the native Marshal heap.</summary>
+        public int nativeImports;
+        public string pluginSha256;
         /// <summary>Whether the generated project includes the native PhysX solver.</summary>
         public bool physX;
         public bool debug, signatureVerified;
@@ -148,13 +162,36 @@ namespace PolySpecs.Editor
         public readonly List<string> rendererFeatures = new List<string>();
         /// <summary>Managed method bodies reached by the standalone compiler, grouped by assembly. Includes game code.</summary>
         public readonly SortedDictionary<string,int> managedMethods = new SortedDictionary<string,int>(StringComparer.Ordinal);
+        /// <summary>Hashes, versions and method indices of reachable precompiled player libraries. No host paths.</summary>
+        public readonly SortedDictionary<string,JObject> managedLibraries = new SortedDictionary<string,JObject>(StringComparer.Ordinal);
+        /// <summary>Emitted method indices for each public CLR declaration, before runtime call counting.</summary>
+        public readonly SortedDictionary<string,string> uninhabitedSlots = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        public readonly SortedDictionary<string,List<int>> emittedDeclarations = new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
         /// <summary>Distinct call signatures encountered in reachable IL, including overloads. Translation does not imply execution.</summary>
         public readonly SortedDictionary<string,string> callSites = new SortedDictionary<string,string>(StringComparer.Ordinal);
         /// <summary>Public declarations referenced by this player, with generic instances folded to their definitions. Excludes literals. A reference is not proof of runtime behavior.</summary>
         public readonly SortedDictionary<string,string> apiReferences = new SortedDictionary<string,string>(StringComparer.Ordinal);
+        /// <summary>Usage map identity for an instrumented standalone build. Absent for production builds.</summary>
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public string apiUsageId;
+        /// <summary>Public declarations in usage bit order. Method entry bits follow in emitted method order.</summary>
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public List<string> apiUsageSlots;
+        /// <summary>Assembly membership for every program entry in an instrumented build, including source assemblies.</summary>
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)]
+        public SortedDictionary<string,List<int>> apiUsageAssemblies;
         public readonly List<Issue> issues = new List<Issue>();
         public readonly SortedDictionary<string,long> assets = new SortedDictionary<string,long>();
         [JsonIgnore] public bool Failed => issues.Any(x=>x.severity=="error");
+        // Preparation happens once. Preserve its diagnostics for strict
+        // mode and budget retries, without inheriting a prior attempt's
+        // texture warnings, counters, byte totals or acceptance state.
+        internal BuildReport BeginAttempt(int number)
+        {
+            var next=new BuildReport{
+                attempts=number,playerPrepared=playerPrepared,playerTarget=playerTarget
+            };
+            foreach(var issue in issues)next.Add(issue.severity,issue.code,issue.path,issue.message);
+            return next;
+        }
         internal void Error(string code,string path,string message) => Add("error",code,path,message);
         internal void Warn(string code,string path,string message) => Add("warning",code,path,message);
         readonly HashSet<string> unique = new HashSet<string>();
@@ -190,12 +227,28 @@ namespace PolySpecs.Editor
             if(!t.IsGenericType||t.IsGenericTypeDefinition)return t.FullName??t.Name;
             return t.GetGenericTypeDefinition().FullName+"<"+string.Join(",",t.GetGenericArguments().Select(TypeArgument))+">";
         }
+        // The CLR ships ordinary IL for the sequential LINQ operators and
+        // their iterators. Preserve generic identity for each closed cursor,
+        // including when it is consumed through a non-generic interface.
+        public static bool FrameworkSequence(Type type)=>type.Assembly==typeof(Enumerable).Assembly&&
+            (type.Namespace=="System.Linq"&&!type.Name.Contains("Parallel")&&!type.Name.Contains("Queryable")||
+             type.Namespace=="System.Collections.Generic"&&type.Name is "ArrayBuilder`1" or "LargeArrayBuilder`1" or
+                 "SparseArrayBuilder`1" or "EnumerableHelpers" or "CopyPosition" or "Marker")||
+            type.Assembly==typeof(Stream).Assembly&&type.Namespace=="System.IO"&&
+            type.IsGenericType&&type.GetGenericTypeDefinition().FullName=="System.IO.Iterator`1";
+        // Distinct closed tuples have different component layouts, equality
+        // comparers and interface maps, including the nested Rest value.
+        public static bool FrameworkTuple(Type t)=>t.Assembly==typeof(ValueTuple).Assembly&&
+            (t.Namespace=="System"&&(t.Name.StartsWith("ValueTuple`",StringComparison.Ordinal)||
+                t.Name.StartsWith("Tuple`",StringComparison.Ordinal)||t.Name is "Tuple" or "ValueTuple" or
+                "TupleExtensions" or "IValueTupleInternal" or "ITupleInternal")||
+             t.FullName is "System.Runtime.CompilerServices.ITuple" or "System.Numerics.Hashing.HashHelpers");
         public static string TypeKey(Type t)
         {
             if(t.IsByRef)return TypeKey(t.GetElementType());
             if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
             if(t.IsGenericType&&!t.ContainsGenericParameters&&compiled!=null&&
-                (compiled.Contains(t.Assembly)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
+                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkTuple(t)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
                  t.GetGenericTypeDefinition()==typeof(LinkedListNode<>)||t.GetGenericTypeDefinition()==typeof(LinkedList<>.Enumerator)))
                 return TypeArgument(t);
             if(t.IsGenericType)t=t.GetGenericTypeDefinition();

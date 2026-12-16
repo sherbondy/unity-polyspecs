@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.controlsmenu",
-  "packageSha256": "42944ed0245ac852edc5f47ae7a6579d6d36ceb6b609cbf5ff6bb4c1e565fb78",
-  "scriptSha256": "13945c5e548f1e60e09e3033b6ed13ef3ed1b92cafaf22d2dfd64f7cbdd36725",
-  "packageBytes": 4293203,
+  "packageSha256": "5adc49fab8a5f91c3b273290a3a0b2ba4075c1d46b226e7b3821b0c77e2ec146",
+  "scriptSha256": "7126dc51a3da2a139fc47933791489a47c6dca24a00b2da56bf5c91113ef1484",
+  "packageBytes": 6721793,
   "signatureVerified": true,
   "meshCount": 20,
   "triangles": 149,
-  "textures": 22,
-  "nativeBytes": 463472,
+  "textures": 21,
+  "nativeBytes": 465000,
   "objects": 33,
   "scripts": 10,
-  "methods": 755,
+  "methods": 771,
   "diagnostics": [
     "PS003",
     "PS110",
@@ -39,9 +39,20 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "26 - Dropdown Placeholder Example ready | 33 objects | 0 meshes | 755 methods | NDK",
+    "26 - Dropdown Placeholder Example ready | 33 objects | 0 meshes | 771 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 56 objects",
-    "Controls menu | 310/634 text methods entered | TMP_Dropdown.Show=2, TMP_Dropdown.CreateItem=6, TMP_Dropdown.OnSelectItem=1, TMP_Dropdown.Hide=2, TextMeshProUGUI.GenerateTextMesh=18 | four pointer clicks, selection, caption and dismiss PASS"
-  ]
+    "Controls menu | 310/647 text methods entered | TMP_Dropdown.Show=2, TMP_Dropdown.CreateItem=6, TMP_Dropdown.OnSelectItem=1, TMP_Dropdown.Hide=2, TextMeshProUGUI.GenerateTextMesh=18 | four pointer clicks, selection, caption and dismiss PASS"
+  ],
+  "usage": {
+    "id": "19f150fdead3d72ad6e4f8fe3362e8992d2c9bdbf241079d4983bea463c7b662",
+    "slots": 982,
+    "methods": 771,
+    "bits": "L/8f0v//3v///+8d9//////9//8Ijv8JAED9+vX6////f+7/H/b/X4D8HyMc22f/P39w9///7r8PAv/+P/j//////////4v8v/n6/o8c0uihog8CgAAAYDzr/7//OffDA5zAARChkGEA8C/QgAEO9gUQAAAAAAAAZADQ6QH0/339H/7f94n/zv///9ABAPv//vv9399//+3/B8A/yvb+AMALBgcCWOz/37/vX2BQcJQcCEACAAAAABgAM//5gL3/475iPgwWAAAAAAAA/iEI/nhhAAAAAAAAADqAAQ==",
+    "siteDeclarations": 982,
+    "reached": 598,
+    "emittedMethods": 771,
+    "entered": 370,
+    "enteredPublicDeclarations": 162
+  }
 }

@@ -160,6 +160,12 @@ foreach (var output in director.playableAsset.outputs)
 
 For a clip with an `ExposedReference<T>`, set the corresponding name with `SetReferenceValue` and resolve the reference against the graph’s resolver. Assign defaults for missing references. A custom track can create a `ScriptPlayable<T>` mixer in `CreateTrackMixer`. Read each connected input’s weight, apply the contribution once per frame and restore any value you kept when playback stops. Compare [Unity’s PlayableDirector](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Playables.PlayableDirector.html) with [the standalone director](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playabledirector) and [Timeline bindings](https://polyspecs.dev/bindings/unityengine-timeline/).
 
+## Check an action that locks input
+
+A tool swing can temporarily disable movement. If you use an Animator controller, put the lock and release callbacks on the same clip. Test the slowest update rate you expect as well as normal play. With a zero-duration exit, a clip that reaches its end can send the release event without starting another loop. A state skipped entirely on its first update can send neither callback.
+
+Also test an interruption before the release marker. Make your cancel and disable paths restore control if the action still owns it. The [event comparison](https://polyspecs.dev/reports/loop.json) records both callbacks and the resulting control state for six actors.
+
 ## Check the result
 
 ![The initial Pocket Rail position in Lens Studio Preview. The gold and blue tracks separate just ahead of the engine.](../docs/public/images/rail-preview.jpg)

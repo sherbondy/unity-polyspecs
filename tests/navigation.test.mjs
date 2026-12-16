@@ -13,7 +13,7 @@ const fixture=()=>{
     return {...app,g,s,call,event};
 };
 
-test('Compiled C# matches Unity selection, deselection, navigation and TMP events',()=>{
+test('Archived input records preserve selection, deselection, navigation and change events',()=>{
     const {g,tick,event}=fixture();
     tick(3);
     for(const k of ['focused','clear','first','unchanged','automatic','explicitLink','wrap','restored','filtered'])

@@ -20,22 +20,25 @@ function invoke(options){
         {encoding:'utf8',timeout:Math.max(92000,(options.maxWindowMs||0)+65000),maxBuffer:8*1024*1024}));
 }
 const runs=[];
-for(let cycle=1;cycle<=+cycles;cycle++){
-    for(const previewName of ['Preview 1','Simulator']){
+// Launching the NDK simulator also restarts the editor preview. Finish
+// the portable group first so a refresh cannot cancel the previous
+// preview's in-flight texture decodes when the simulator closes.
+for(const previewName of ['Preview 1','Simulator']){
+    for(let cycle=1;cycle<=+cycles;cycle++){
         let result;
         try{
             // The game still fails after 36 seconds of its clock. Allow
             // extra wall time for Lens Studio to reload a private project.
-            result=invoke({previewName,mode:'refresh',maxWindowMs:82000,untilText:'blocks PASS'});
+            result=invoke({previewName,mode:'refresh',maxWindowMs:195000,untilText:'blocks PASS'});
             assert.equal(result.previewName,previewName);
             const progress=result.prints.map(x=>/\[PolySpecs\] Board step (\d+) frame (\d+) ms (\d+)/.exec(x))
                 .filter(Boolean).map(m=>m.slice(1).map(Number));
             const last=progress[progress.length-1];
             const load=result.prints.some(x=>x.includes('ready | '+proof.objects+' objects'));
             const errorCount=result.errors.filter(line=>!line.startsWith('W ')).length;
-            const failed=result.prints.some(x=>/FAULT|FAIL|Exception/.test(x));
+            const failed=result.prints.find(x=>/FAULT|FAIL|Exception/.test(x));
             assert.equal(result.status,'success','Cycle '+cycle+' '+previewName+' '+result.status+
-                ' loaded='+load+' last step/frame/ms='+(last?last.join('/'):'none')+' errors='+errorCount+' failed='+failed);
+                ' loaded='+load+' last step/frame/ms='+(last?last.join('/'):'none')+' errors='+errorCount+' failed='+(failed||'none').replace(/\/Users\/\S+/g,'<local path>').slice(0,240));
             assert(result.untilTextSeen&&!result.truncated&&!result.errorsCapped&&!result.printsCapped);
             const errors=result.errors.filter(line=>!line.startsWith('W '));
             if(errors.length)throw Error('Cycle '+cycle+' '+previewName+' reported '+errors.length+

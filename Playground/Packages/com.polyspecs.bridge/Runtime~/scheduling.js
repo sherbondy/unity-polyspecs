@@ -10,10 +10,57 @@ function polyScheduling(S){
     const main={$type:threading+'Thread',name:'Main Thread',id:1};
     const context=()=>({$type:threading+'SynchronizationContext',operations:0});
     let current=context(),suppressed=false,serial=0,work=[],closed=false;
+    // AsyncLocal data belongs to an execution context, not a thread or
+    // a script component. Copy on write so pending continuations retain
+    // the values that were current at the time they suspended.
+    const asyncType=threading+'AsyncLocal`1',valueChange=threading+'AsyncLocalValueChangedArgs`1';
+    let locals=null;
+    const capture=()=>suppressed?null:locals;
+    const localValue=(values,key)=>values?.has(key)?values.get(key):key.blank;
+    function changed(key,before,after,flow){
+        if(!key.notify||before===after)return;
+        S.broadcast(key.notify,[{$type:valueChange,$struct:true,previous:S.val(before),
+            value:S.val(after),flow:+flow}]);
+    }
+    function switchValues(next){
+        if(next===locals)return;
+        const prev=locals;locals=next;
+        if(prev)for(const [key,before] of prev)changed(key,before,localValue(next,key),true);
+        if(next)for(const [key,after] of next)if(!prev?.has(key))changed(key,key.blank,after,true);
+    }
+    function runIn(flow,fn,ctx=current){
+        const prev=locals,sync=current,saved=suppressed;
+        current=ctx;suppressed=false;
+        try{switchValues(flow);return fn()}
+        finally{current=sync;suppressed=saved;switchValues(prev)}
+    }
+    function machine(id,receiver){
+        const before=locals,sync=current,saved=suppressed;
+        try{return S.run(id,[receiver])}
+        finally{current=sync;suppressed=saved;switchValues(before)}
+    }
+    function continuation(id,receiver,keepContext){
+        const flow=capture(),ctx=current;
+        return {id,receiver,args:0,$type:'System.Action',
+            $nativeDelegate:()=>runIn(flow,()=>S.run(id,[receiver]),keepContext?ctx:current)};
+    }
+    function asyncLocal(type,name,x,a,blank){
+        if(type===valueChange){
+            if(name==='get_CurrentValue')return S.val(x.value);
+            if(name==='get_PreviousValue')return S.val(x.previous);
+            return x.flow;
+        }
+        if(name==='.ctor')return {$type:type,notify:a,blank};
+        if(name==='get_Value')return S.val(localValue(locals,x));
+        const before=localValue(locals,x);
+        locals=new Map(locals);
+        locals.set(x,S.val(a));
+        changed(x,before,a,false);
+    }
     const now=()=>S.time.realtimeSinceStartup;
     const timestamp=()=>Math.round(now()*10000000);
     const source=()=>({$type:sourceType,serial:++serial,canceled:false,disposed:false,callbacks:new Map(),links:[]});
-    const exit=source(),always=source();
+    const exit=source(),always=source(),never=source();
     always.canceled=true;
     const token=owner=>({$type:tokenType,$struct:true,owner});
     const slot=(owner,id=0)=>({$type:regType,$struct:true,owner,id});
@@ -39,6 +86,7 @@ function polyScheduling(S){
         if(o.disposed)fail('Cancellation source disposed','ObjectDisposedException');
         if(o.canceled)return;
         o.canceled=true;timers.delete(o);
+        if(o.handle)S.workQueue?.wake(o.handle);
         let failure;
         for(const [id,fn] of Array.from(o.callbacks.entries()).reverse()){
             if(!o.callbacks.delete(id))continue;
@@ -51,6 +99,7 @@ function polyScheduling(S){
     }
     const unreg=x=>+(x?.owner?.callbacks.delete(x.id)||false);
     function dispose(x){
+        if(S.workQueue?.owns(x?.$type))return S.workQueue.dispose(x);
         if(x?.$type===regType){unreg(x);return}
         if(x?.$type===threading+'AsyncFlowControl')return restore(x);
         if(x?.$type!==sourceType||x.disposed)return;
@@ -67,7 +116,7 @@ function polyScheduling(S){
     function close(){
         if(closed)return;
         closed=true;
-        try{cancel(exit)}finally{work.length=0;timers.clear();locks.clear()}
+        try{cancel(exit)}finally{S.workQueue?.close();locals=null;S.readbacks?.close();S.tasks?.close();S.awaits?.close();work.length=0;timers.clear();locks.clear()}
     }
     function restore(x){
         if(!suppressed||x?.done)fail('Execution context flow is already enabled');
@@ -98,6 +147,11 @@ function polyScheduling(S){
             switch(name){
                 case '.ctor':{const t=token(a?always:null);if(target?.$ref)S.write(target,t);return t}
                 case 'get_None':return token(null);
+                case 'get_WaitHandle':{
+                    const owner=x?.owner||never;
+                    if(owner.disposed)fail('Cancellation source disposed','ObjectDisposedException');
+                    return S.workQueue.observer(owner);
+                }
                 case 'get_CanBeCanceled':return +!!x?.owner;
                 case 'get_IsCancellationRequested':return +!!x?.owner?.canceled;
                 case 'ThrowIfCancellationRequested':
@@ -109,7 +163,9 @@ function polyScheduling(S){
                 case 'Register':{
                     if(!a)fail('Expected a cancellation callback','ArgumentNullException');
                     const state=sig?.includes('System.Object')||args.length>2;
-                    return register(x?.owner,()=>S.broadcast(a,state?[b]:[]));
+                    const flow=capture(),ctx=current;
+                    const useSync=state?c:b;
+                    return register(x?.owner,()=>runIn(flow,()=>S.broadcast(a,state?[b]:[]),useSync?ctx:current));
                 }
             }
         }
@@ -243,6 +299,8 @@ function polyScheduling(S){
         if(name==='TimeUpdate'){
             phaseStart=0;
             for(const o of Array.from(timers))if(now()>=o.due)cancel(o);
+            S.tasks?.advance();
+            S.workQueue?.advance();
         }
         const index=stages.findIndex(stage=>stage.type===type);
         if(index<0){body?.();if(name==='Update')drain();return}
@@ -264,10 +322,16 @@ function polyScheduling(S){
     }
     function drain(){
         const queue=work;work=[];
-        for(const [callback,state] of queue)S.broadcast(callback,[state]);
+        for(const [callback,state] of queue){
+            try{if(typeof callback==='function')callback();else S.broadcast(callback,[state])}
+            catch(e){S.reportCallback(e,'SynchronizationContext.Post')}
+        }
     }
     function call(type,name,target,args,param,sig){
         const x=S.get(target),[a,b,c]=args;
+        if(type===asyncType||type===valueChange)return asyncLocal(type,name,x,a,sig);
+        if(S.workQueue&&(S.workQueue.owns(type)||type===threading+'ThreadPool'||type===threading+'RegisteredWaitHandle'))
+            return S.workQueue.call(type,name,x,args,sig);
         if(type===tokenType||type===sourceType||type===regType)return cancellation(type,name,target,x,args,sig);
         if(type==='MonoBehaviour'&&name==='get_destroyCancellationToken')return ownerToken(x);
         if(type==='Application'&&name==='get_exitCancellationToken')return token(exit);
@@ -316,12 +380,16 @@ function polyScheduling(S){
                 case 'SuppressFlow':
                     if(suppressed)fail('Context flow is already suppressed');
                     suppressed=true;return {$type:threading+'AsyncFlowControl',$struct:true,done:false};
-                case 'Capture':case 'CreateCopy':return suppressed?null:{$type:type,current};
+                case 'Capture':return suppressed?null:{$type:type,current,flow:locals};
+                case 'CreateCopy':
+                    if(x.used)fail('Execution context has been consumed');
+                    return {$type:type,current:x.current,flow:x.flow};
                 case 'RestoreFlow':case 'Undo':case 'Dispose':if(x?.$type!==threading+'ExecutionContext')restore(x);return;
                 case 'Equals':return +(a?.done===x.done);
                 case 'Run':{
-                    const previous=current;
-                    try{current=a.current;return S.broadcast(b,[c])}finally{current=previous}
+                    if(!a||a.used)fail('An execution context can run only once');
+                    a.used=true;
+                    return runIn(a.flow,()=>S.broadcast(b,[c]),a.current);
                 }
             }
         }
@@ -333,6 +401,7 @@ function polyScheduling(S){
         if(type===loopType&&name==='ToString')return x.type?.split(/[.+]/).pop()||'null';
         fail('Unavailable scheduling call '+type+'.'+name,'NotSupportedException');
     }
-    function owns(type){return type===sourceType||type===regType||type===threading+'AsyncFlowControl'||type===threading+'ExecutionContext'}
-    return {call,phase,close,release,dispose,owns,span,blank,drain};
+    function owns(type){return S.workQueue?.owns(type)||type===sourceType||type===regType||type===threading+'AsyncFlowControl'||type===threading+'ExecutionContext'}
+    return {call,phase,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
+        context:()=>current,post:cb=>{if(!closed)work.push([cb,null])}};
 }

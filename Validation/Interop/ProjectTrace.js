@@ -56,24 +56,50 @@ function submittedCanvas(s,n){
     if(!n.components.CanvasRenderer||!s.canvasUpdates)return null;
     return s.call('CanvasRenderer','GetMesh',n.components.CanvasRenderer,[]);
 }
+// Unity enumerates the scene roots, then each Transform's children in
+// sibling order. Creation order differs after SetSiblingIndex, parenting
+// and instantiation. The order disambiguates otherwise identical paths.
+function activeHierarchy(s){
+    const seen=new Set(),ordered=[],pending=[];
+    for(let i=s.nodes.length-1;i>=0;i--)if(!s.nodes[i].parent)pending.push(s.nodes[i]);
+    while(pending.length){
+        const n=pending.pop();
+        if(n.dead||!s.active(n))continue;
+        if(seen.has(n))throw Error('Duplicate active transform');
+        seen.add(n);ordered.push(n);
+        const children=s.childNodes(n);
+        for(let i=children.length-1;i>=0;i--){
+            if(children[i].parent!==n.id)throw Error('Stale hierarchy link');
+            pending.push(children[i]);
+        }
+    }
+    for(const n of s.nodes)if(!n.dead&&s.active(n)&&!seen.has(n))throw Error('Unreachable active transform');
+    return ordered;
+}
 function polyExtension(){}
 polyExtension.beforeTick=(function(){
     const geometry=false/*MeshStreams*/;
     const epoch=0/*UnityClock*/;
+    const wall=[]/*UnityWall*/;
     let frame=0;
     return function(s){
         if(frame===0){
+            if(wall.length)s.time.realtimeSinceStartup=wall[0];
             s.time.loadedAt=s.time.time=s.time.unscaledTime=epoch;
             s.time.fixedTime=s.time.fixedUnscaledTime=0/*UnityFixed*/;
             s.time.captureDeltaTime=1/60;
             if(s.doc.sceneRandom)s.call('Random','InitState',null,[123456789]);
         }
         const step=frame++;
-        if(step!==1&&(!step||step>60||step%15!==0))return;
+        if(wall.length&&step>0&&step<=wall.length&&Math.abs(s.time.realtimeSinceStartup-wall[step-1])>1e-7)
+            throw Error('Wall clock diverged at '+step);
+        // Replay frame input. No draw, mesh, transform or control data
+        // from the reference is available to the client.
+        const next=step<wall.length?{frameDelta:step?wall[step]-wall[step-1]:0}:undefined;
+        if(step!==1&&(!step||step>60||step%15!==0))return next;
         const rows=[],seen=Object.create(null);
         let running=0,drawing=0,ambiguous=0,presentation=0;
-        for(const n of s.nodes){
-            if(!s.active(n)||n.dead)continue;
+        for(const n of activeHierarchy(s)){
             if(n.generated){presentation++;continue}
             let path=n.name,ancestor=s.map[n.parent];
             while(ancestor){path=ancestor.name+'/'+path;ancestor=s.map[ancestor.parent]}
@@ -107,8 +133,12 @@ polyExtension.beforeTick=(function(){
         }
         for(let i=0;i<raw.length;i+=384)
             print('[PolySpecs] Pose data '+step+' '+i+' '+Base64.encode(raw.slice(i,i+384)));
-        if(step!==60)return;
+        if(step!==60)return next;
+        if(wall.length)print('[PolySpecs] Clock '+wall.length+' wall samples replayed');
         if(!rows.length||!running)throw Error('No running scene');
+        // Sample the same endpoint as the final pose and mesh comparison.
+        // Only slot occupancy is exported. No argument or library names.
+        s.apiUsage.emit(line=>print('[PolySpecs] '+line));
         print('[PolySpecs] Project '+rows.length+' active, '+running+' scripts, '+drawing+' renderers, '+ambiguous+' duplicate paths, '+presentation+' generated, '+(s.time.time-epoch).toFixed(4)+'s sampled');
     };
 })();

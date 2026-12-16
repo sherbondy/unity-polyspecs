@@ -5,10 +5,12 @@ import {runInNewContext} from 'node:vm';
 import {play} from '../tools/runtime.mjs';
 
 const fixture='../Validation/Fixtures/choices';
-const source=readFileSync('Validation/Interop/ChoiceTrace.js','utf8');
+// Archived exports exercise the portable controls. The managed package
+// client has a separate signed comparison in managed-controls.test.mjs.
+const source=readFileSync('Validation/Fixtures/choices/observer.js','utf8');
 const call=(s,c,key,...args)=>s.call(c.$type,key,c,args);
 
-test('C# authored options, ToggleGroup signals and multi-select dropdowns survive hand replays at five rates',()=>{
+test('Portable dropdown records, ToggleGroup signals and option flags survive five hand replay rates',()=>{
     for(const hz of [15,30,60,90,120]){
         const app=play(fixture),s=app.state,p=app.script('ChoiceProbe'),messages=[];
         const step=runInNewContext(source+';polyExtension.beforeTick',{print:m=>messages.push(m)});

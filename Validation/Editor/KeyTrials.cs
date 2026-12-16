@@ -19,10 +19,13 @@ var dir=Path.GetFullPath("Builds/Tests/keycaps-"+Guid.NewGuid().ToString("N"));
 Sprite normal=null,selected=null;
 var texture=new Texture2D(8,4,TextureFormat.RGBA32,false);
 var clip=new AnimationClip();
+var observer=Path.GetTempFileName();
 try{
+    File.WriteAllText(observer,File.ReadAllText("../Validation/Interop/ManagedEntries.js")+"\n"+
+        File.ReadAllText("../Validation/Interop/KeyTrace.js"));
     var cam=new GameObject("Main Camera").AddComponent<Camera>();
     cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
-    var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.keycaps",includeAudio=false};
+    var opts=new PolySpecs.Editor.BuildOptions{apiUsageFrame=56,packageId="dev.polyspecs.tests.keycaps",includeAudio=false};
     var root=new GameObject("Keyboard",typeof(RectTransform),typeof(Canvas),typeof(KeyProbe));
     root.GetComponent<Canvas>().renderMode=RenderMode.WorldSpace;
     root.transform.localScale=Vector3.one*.002f;
@@ -64,12 +67,13 @@ try{
     dial.AddClip(clip,clip.name);dial.clip=clip;
     dial.playAutomatically=false;
     Canvas.ForceUpdateCanvases();
-    opts.extension=Path.GetFullPath("../Validation/Interop/KeyTrace.js");
+    opts.extension=observer;
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.Failed,errors=report.issues.Where(i=>i.severity=="error").Take(8).ToList()};
     File.WriteAllText("Builds/latest-keycaps.txt",dir);
     return new{dir,report.Failed,report.methods,report.issues};
 }finally{
+    File.Delete(observer);
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(trial,true);
     foreach(var item in new UnityEngine.Object[]{normal,selected,texture,clip})

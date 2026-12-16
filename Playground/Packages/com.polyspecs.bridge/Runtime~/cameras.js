@@ -193,6 +193,14 @@ function polyCameras(M,S){
         const det=a*d-b*c;
         return det?v((d*u-b*w)/det,(a*w-c*u)/det,-z):v();
     }
+    function matchesBasis(l,w){
+        const k=l.rayBasis;
+        if(!k||l.ortho||l.physical||l.customProjection||l.customView)return false;
+        const same=(a,b)=>Math.fround(a)===Math.fround(b),p=w.p,q=w.q;
+        return same(p.x,k[0])&&same(p.y,k[1])&&same(p.z,k[2])&&
+            Math.abs(q.x*k[3]+q.y*k[4]+q.z*k[5]+q.w*k[6])>.9999999&&
+            same(l.fov,k[7])&&same(l.aspect,k[8])&&same(l.near,k[9])&&same(l.far,k[10]);
+    }
     function coordinates(n,name,a){
         const l=n.projection,r=pixels(l),screen=name.includes('Screen');
         if(name==='ScreenToViewportPoint')return v((a.x-r.x)/r.width,(a.y-r.y)/r.height,a.z);
@@ -219,6 +227,12 @@ function polyCameras(M,S){
         }
         const x=2*((screen?a.x:r.x+a.x*r.width)-box.x)/width-1;
         const y=2*((screen?a.y:r.y+a.y*r.height)-box.y)/height-1;
+        if(matchesBasis(l,w)){
+            const k=l.rayBasis,dx=k[11]+x*k[13]+y*k[15],dy=k[12]+x*k[14]+y*k[16];
+            const forward=rotate(w.q,v(dx,dy,1));
+            if(name.endsWith('Ray'))return {origin:add(w.p,scale(forward,l.near)),direction:unit(forward)};
+            return add(w.p,scale(forward,a.z));
+        }
         const back=l.customView?inverse(l.customView):null;
         const world=p=>back?position(back,p):add(w.p,rotate(w.q,v(p.x,p.y,-p.z)));
         if(name.endsWith('Ray')){
@@ -371,7 +385,8 @@ function polyCameras(M,S){
             case 'scaledPixelWidth':case 'scaledPixelHeight':{
                 const rect=raster(pixels(l)),size=k==='scaledPixelWidth'?rect.width:rect.height;
                 const ratio=S.doc.display&&!l.target&&S.host?S.host.scale():1;
-                return Math.max(1,Math.round(size*ratio));
+                const dynamic=l.allowDynamicResolution&&(l.target?S.visual.texture(l.target)?.useDynamicScale:true);
+                return Math.max(1,Math.round(size*ratio*(dynamic?(k==='scaledPixelWidth'?scales.width:scales.height):1)));
             }
             case 'pixelWidth':return raster(pixels(l)).width;
             case 'pixelHeight':return raster(pixels(l)).height;
@@ -382,10 +397,60 @@ function polyCameras(M,S){
             }
         }
     }
+    // A Unity target camera and the physical Lens viewer are distinct.
+    // Unity uses an inactive XR profile for the former. A stereo override
+    // belongs to that camera, never to either eye of the physical viewer.
+    const eyes=new WeakMap();
+    const scales={width:1,height:1};
+    function stereo(n,name,a,b){
+        if(!eyes.has(n))eyes.set(n,{projection:[],view:[],nonJittered:[]});
+        const pair=eyes.get(n);
+        const values=name.includes('View')?pair.view:name.includes('NonJittered')?pair.nonJittered:pair.projection;
+        const read=i=>values[i]?copy(values[i]):matrix('get_identity',null);
+        if(name.startsWith('Reset')){
+            // Unity resets the overrides to the device on the next XR
+            // update. With no XR display, the cached values stay readable.
+            if(n.projection.stereoEnabled)values.length=0;
+            return;
+        }
+        if(name.endsWith('Matrices')){
+            if(name.startsWith('Get'))return [read(0),read(1)];
+            values[0]=copy(a);values[1]=copy(b);return;
+        }
+        if(a!==0&&a!==1)throw S.exception('Invalid stereo eye','System.ArgumentException');
+        if(name==='CopyStereoDeviceProjectionMatrixToNonJittered'){
+            pair.nonJittered[a]=pair.projection[a]?copy(pair.projection[a]):matrix('get_identity',null);return;
+        }
+        if(name.startsWith('Get'))return read(a);
+        values[a]=copy(b);
+    }
+    function scaleCall(name,a,b){
+        if(name==='get_widthScaleFactor')return scales.width;
+        if(name==='get_heightScaleFactor')return scales.height;
+        if(!(a>0&&b>0))throw S.exception('Invalid resolution scale','System.ArgumentException');
+        scales.width=Math.min(a,1);scales.height=Math.min(b,1);
+    }
+    function xr(name){
+        const profile=S.doc.xrDisplay;
+        if(!profile)throw S.exception('No virtual XR display profile','System.NotSupportedException');
+        if(name==='get_eyeTextureDesc')return Object.assign(S.targets.describe({}),profile.eyeTextureDesc);
+        if(name==='get_supportedDevices')return ['None'];
+        if(name==='LoadDeviceByName')throw S.exception('The virtual camera cannot load XR devices','System.NotSupportedException');
+        if(name.startsWith('set_'))throw S.exception('There is no Unity XR display subsystem','System.NotSupportedException');
+        if(!Object.prototype.hasOwnProperty.call(profile,name.slice(4)))throw Error('Unknown XR display query '+name);
+        return profile[name.slice(4)];
+    }
     function call(name,n,args){
         const [a,b,c,d,e,f,g]=args;
         switch(name){
             case 'get_main':return main();
+            case 'get_actualRenderingPath':return n.projection.renderingPath>=0?n.projection.renderingPath:n.projection.actualRenderingPath??1;
+            case 'get_stereoActiveEye':return 2;
+            case 'GetStereoNonJitteredProjectionMatrix':case 'CopyStereoDeviceProjectionMatrixToNonJittered':
+            case 'GetStereoViewMatrix':case 'SetStereoViewMatrix':case 'GetStereoProjectionMatrix':case 'SetStereoProjectionMatrix':
+            case 'ResetStereoProjectionMatrices':case 'ResetStereoViewMatrices':
+            case 'SetStereoViewMatrices':case 'SetStereoProjectionMatrices':case 'GetStereoViewMatrices':case 'GetStereoProjectionMatrices':
+                return stereo(n,name,a,b);
             case 'get_current':return current;
             case 'TryGetCullingParameters':return S.features.parameters(n,args[args.length-1]);
             case 'SetupCurrent':current=a;return;
@@ -442,5 +507,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {call,init,enabled,obscurance,prepareViews,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

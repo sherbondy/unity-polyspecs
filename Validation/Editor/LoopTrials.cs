@@ -21,24 +21,33 @@ AssetDatabase.CreateFolder("Assets","LoopTrial-"+suffix);
 try{
     var cam=new GameObject("Main Camera").AddComponent<Camera>();
     cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
-    var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.loop",includeAudio=false};
-    const float duration=20f/60f;
-    var clip=new AnimationClip{name="Swing",frameRate=60};
-    AssetDatabase.CreateAsset(clip,temp+"/Swing.anim");
+    var opts=new PolySpecs.Editor.BuildOptions{
+        packageId="dev.polyspecs.tests.loop",includeAudio=false,
+        extension=Path.GetFullPath("../Validation/Interop/LoopTrace.js")
+    };
     var key=EditorCurveBinding.FloatCurve("Marker",typeof(Transform),"m_LocalPosition.x");
-    AnimationUtility.SetEditorCurve(clip,key,AnimationCurve.Linear(0,0,duration,.2f));
-    var settings=AnimationUtility.GetAnimationClipSettings(clip);
-    settings.loopTime=true;settings.stopTime=duration;
-    AnimationUtility.SetAnimationClipSettings(clip,settings);
-    AnimationUtility.SetAnimationEvents(clip,new[]{
-        new AnimationEvent{functionName="BeginAction",time=0},
-        new AnimationEvent{functionName="FinishAction",time=duration}
-    });
+    AnimationClip CreateSwing(string name,float duration,bool loop)
+    {
+        var clip=new AnimationClip{name=name,frameRate=60};
+        AssetDatabase.CreateAsset(clip,temp+"/"+name+".anim");
+        AnimationUtility.SetEditorCurve(clip,key,AnimationCurve.Linear(0,0,duration,.2f));
+        var settings=AnimationUtility.GetAnimationClipSettings(clip);
+        settings.loopTime=loop;settings.stopTime=duration;
+        AnimationUtility.SetAnimationClipSettings(clip,settings);
+        AnimationUtility.SetAnimationEvents(clip,new[]{
+            new AnimationEvent{functionName="BeginAction",time=0},
+            new AnimationEvent{functionName="FinishAction",time=duration}
+        });
+        return clip;
+    }
+    var shortSwing=CreateSwing("Swing",20f/60f,true);
+    var loopSwing=CreateSwing("Repeat",40f/60f,true);
+    var onceSwing=CreateSwing("Once",40f/60f,false);
     var idle=new AnimationClip{name="Idle",frameRate=60};
     AssetDatabase.CreateAsset(idle,temp+"/Idle.anim");
     AnimationUtility.SetEditorCurve(idle,key,AnimationCurve.Linear(0,0,1,0));
     var trials=new List<LoopProbe>();
-    foreach(float limit in new[]{1f,2f,-1f}){
+    foreach(var (clip,limit) in new[]{(shortSwing,1f),(shortSwing,2f),(shortSwing,-1f),(loopSwing,1f),(onceSwing,1f),(onceSwing,.25f)}){
         var actor=new GameObject("Actor "+trials.Count);
         var label=new GameObject("Marker");
         label.transform.SetParent(actor.transform,false);
@@ -56,8 +65,9 @@ try{
     }
     AssetDatabase.SaveAssets();
     var report=LensBuild.Build(dir,opts);
+    if(report.Failed)return new{dir,report.Failed,report.issues};
     var results=new List<object>();
-    foreach(float dt in new[]{1f/60,.05f,.08f}){
+    foreach(float dt in new[]{1f/60,.05f,.08f,1f/6,1f/3}){
         foreach(var probe in trials){
             var animator=probe.GetComponent<Animator>();animator.Rebind();
             probe.begins=probe.ends=0;probe.busy=false;

@@ -17,7 +17,10 @@ var test=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Addit
 SceneManager.SetActiveScene(test);
 var dir=Path.GetFullPath("Builds/Tests/choices-"+Guid.NewGuid().ToString("N"));
 var ink=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,2,2),Vector2.one*.5f);
+var observer=Path.GetTempFileName();
 try{
+    File.WriteAllText(observer,File.ReadAllText("../Validation/Interop/ManagedEntries.js")+"\n"+
+        File.ReadAllText("../Validation/Interop/ChoiceTrace.js"));
     var cam=new GameObject("Main Camera").AddComponent<Camera>();
     cam.tag="MainCamera";cam.transform.position=Vector3.back*2;
     var rig=new GameObject("UI hands");
@@ -35,13 +38,14 @@ try{
     XrSetup.PrepareCanvas(canvas);
     probe.trace=true;
     var options=new PolySpecs.Editor.BuildOptions{
-        packageId="dev.polyspecs.tests.choices",includeAudio=false,
-        extension=Path.GetFullPath("../Validation/Interop/ChoiceTrace.js")
+        apiUsageFrame=245,packageId="dev.polyspecs.tests.choices",includeAudio=false,
+        extension=observer
     };
     var report=LensBuild.Build(dir,options);
     if(!report.Failed)File.WriteAllText("Builds/latest-choices.txt",dir);
     return new{dir,report.Failed,report.issues};
 }finally{
+    File.Delete(observer);
     Selection.activeObject=selected;
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(test,true);

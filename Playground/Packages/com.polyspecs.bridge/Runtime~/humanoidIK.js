@@ -61,8 +61,8 @@ function polyHumanoidIK(M,S){
             const distance=clamp(len(ray),Math.max(1e-7,Math.abs(u-l)),u+l);
             let normal=cross(upperAxis,lowerAxis);
             if(len(normal)<1e-6){
-                const hint=sub(state.hint,a.p);
-                normal=cross(hw?hint:rotate(root.q,v(0,0,index<2?1:-1)),upperAxis);
+                const hint=hw?sub(state.hint,a.p):rotate(root.q,v(0,0,index<2?1:-1));
+                normal=cross(hint,upperAxis);
                 if(len(normal)<1e-6)normal=cross(Math.abs(axis.y)<.9?v(0,1,0):v(1),upperAxis);
             }
             const flex=state.flex,preferred=flex&&len(flex)>.5&&len(flex)<2;

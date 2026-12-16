@@ -57,6 +57,66 @@ namespace PolySpecs.Editor
             if(missing)report.Warn("PS195",path,"This Editor does not expose UXML inline declarations. Check the priority of runtime styles.");
         }
 
+        static JObject PanelPropertyIds()
+        {
+            // Property IDs are Unity-version-specific. Use the installed
+            // public style surface and include USS shorthands.
+            var ids=new JObject();
+            var names=typeof(UIE.IStyle).GetProperties(BindingFlags.Instance|BindingFlags.Public)
+                .Select(p=>string.Concat(p.Name.Select(c=>char.IsUpper(c)?"-"+char.ToLowerInvariant(c):c.ToString())))
+                .Select(k=>k.StartsWith("unity-",StringComparison.Ordinal)?"-"+k:k)
+                .Concat(new[]{"all","margin","padding","border-color","border-radius","border-width","flex",
+                    "transition","background-position","-unity-text-outline","-unity-font-style","-unity-text-overflow-position"});
+            foreach(var name in names.Distinct().OrderBy(n=>n,StringComparer.Ordinal)){
+                var property=new UIE.StylePropertyName(name);
+                if(!UIE.StylePropertyName.IsNullOrEmpty(property))ids[name]=property.GetHashCode();
+            }
+            return ids;
+        }
+
+        // Read the imported dimensions and comma delimiters, keeping both
+        // the serialized units and the order of the longhand lists.
+        static bool TransitionProperty(string name,JToken[] tokens,JObject output)
+        {
+            var keys=new JArray();var times=new JArray();var delays=new JArray();var easing=new JArray();
+            if(tokens.Length==0||tokens.Any(t=>t==null))return false;
+            int begin=0;
+            for(int end=0;end<=tokens.Length;end++){
+                if(end<tokens.Length&&tokens[end].Type!=JTokenType.Null)continue;
+                if(begin==end||name!="transition"&&end-begin!=1)return false;
+                string key=null,curve=null;
+                JObject first=null,second=null;
+                for(int i=begin;i<end;i++){
+                    var value=tokens[i];
+                    if(value is JObject time&&time["time"]!=null){
+                        if(first==null)first=time;
+                        else if(second==null)second=time;
+                        else return false;
+                    }else if(value.Type==JTokenType.String){
+                        string word=(string)value;
+                        if(Enum.TryParse<UIE.EasingMode>(word.Replace("-",""),true,out var mode)&&Enum.IsDefined(typeof(UIE.EasingMode),mode)){
+                            if(curve!=null)return false;
+                            curve=mode.ToString();
+                        }else if(key==null)key=word;
+                        else return false;
+                    }else return false;
+                }
+                if(name=="transition-property"&&key==null||name=="transition-timing-function"&&curve==null||
+                    (name=="transition-duration"||name=="transition-delay")&&first==null)return false;
+                keys.Add(key??"all");
+                times.Add(first??new JObject{{"time",0},{"unit",0}});
+                delays.Add((name=="transition-delay"?first:second)??new JObject{{"time",0},{"unit",0}});
+                easing.Add(curve??"Ease");
+                begin=end+1;
+            }
+            if(name=="transition"||name=="transition-property")output["transitionProperty"]=keys;
+            if(name=="transition"||name=="transition-duration")output["transitionDuration"]=times;
+            if(name=="transition"||name=="transition-delay")output["transitionDelay"]=delays;
+            if(name=="transition"||name=="transition-timing-function")output["transitionTimingFunction"]=easing;
+            return name is "transition" or "transition-property" or "transition-duration" or
+                "transition-delay" or "transition-timing-function";
+        }
+
         static string SheetKey(string name)
         {
             var words=name.TrimStart('-').Split('-');
@@ -153,6 +213,7 @@ namespace PolySpecs.Editor
             {
                 int index=value.FindPropertyRelative("valueIndex").intValue;
                 switch(value.FindPropertyRelative("m_ValueType").intValue){
+                    case 11:return JValue.CreateNull();
                     case 1:return index==6?new JValue("none"):null;
                     case 2:return floats.GetArrayElementAtIndex(index).floatValue;
                     case 3:
@@ -161,6 +222,7 @@ namespace PolySpecs.Editor
                         switch(dimension.FindPropertyRelative("unit").intValue){
                             case 0:case 1:case 5:return size;
                             case 2:return new JObject{{"unit",1},{"value",size}};
+                            case 3:case 4:return new JObject{{"time",size},{"unit",dimension.FindPropertyRelative("unit").intValue-3}};
                             case 6:return size*.9f;
                             case 7:return size*Mathf.Rad2Deg;
                             case 8:return size*360;
@@ -178,6 +240,13 @@ namespace PolySpecs.Editor
                 foreach(var p in Items(rule.FindPropertyRelative("m_Properties"))){
                     var name=p.FindPropertyRelative("m_Name").stringValue;
                     var values=Items(p.FindPropertyRelative("m_Values")).Select(Decode).ToArray();
+                    if(name=="transition"||name.StartsWith("transition-",StringComparison.Ordinal)){
+                        if(!TransitionProperty(name,values,properties))warnings.Add(name);
+                        continue;
+                    }
+                    if(values.Any(v=>v!=null&&(v.Type==JTokenType.Null||v is JObject obj&&obj["time"]!=null))){
+                        warnings.Add(name);continue;
+                    }
                     var words=values.Select(v=>v?.Type==JTokenType.String?v.ToString():null).ToArray();
                     if(!StyleProperty(name,words,values,properties))warnings.Add(name);
                 }

@@ -1,6 +1,6 @@
 # Inspect API usage
 
-Find the Unity methods and accessors a project uses before trying a standalone build. Explore the public samples or open a local report. The list helps choose the next scene or API to test.
+Use the public survey or [scan a project](#scan-a-local-project) to find API calls before export. After building, [record a Lens run](#record-calls-in-a-running-lens) to see which overloads and library methods executed.
 
 ## Explore member names
 
@@ -22,7 +22,58 @@ The public [survey](https://polyspecs.dev/reports/usage.json) contains 4,222 C# 
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The public report matches **2,905 of 3,536** distinct names and **55,564 of 57,125** recorded uses. A name can cover several overloads with different behavior. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The bindings list matches **2,939 of 3,536** distinct names and **55,413 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+
+## Read runtime evidence
+
+Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1) and turn on **Runtime evidence**. Expand a type and search for the operation you need. A name can represent several overloads. Property reads and writes have separate counts.
+
+| Count | Question it answers |
+| --- | --- |
+| Public | How many current public method declarations were found for that name on the declaring type? |
+| Compiled | How many appeared in accepted test programs, including code that may never run? |
+| Observed | How many appeared at executed call sites or in method bodies entered by the instrumented programs? |
+
+The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
+
+These counters combine the instrumented [test clients and scenes](Packages.md) across this release. They do not measure the proportion of correct results. For example, an HTTP call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
+
+## Record calls in a running Lens
+
+Use this check when a game builds but a feature appears inactive. For example, check whether tapping **Save** enters your persistence library and reaches the `File.WriteAllBytes` overload you expect.
+
+1. In **Tools / PolySpecs / Build and Preview**, choose **Standalone game**. Set **Log API use at frame** to a frame after the action, such as `600`. A batch export accepts `-polyApiUsageFrame 600`. This adds code and measurement overhead to that build.
+2. Build the Lens. Keep its `report.json` and open its project in Lens Studio. Start a fresh Simulator run and perform the action before the selected frame.
+3. Copy the whole block from `[PolySpecs] API map` through `[PolySpecs] API end` into a local text file called `preview.log`. Keep one run per file. If a row is missing, capture again from the full Lens Studio log.
+4. With Node.js installed, run the decoder in the **Bridge** package’s `Tools~` directory. This example assumes an embedded package and a build in `Builds/Orbits-1`.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/api-usage.mjs \
+  Builds/Orbits-1/report.json preview.log > activity.json
+```
+
+For an installed package, open its folder from Unity’s Project window and use the full path to [api-usage.mjs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs). Set **Log API use at frame** back to `0` for performance tests and release builds.
+
+| Field in activity.json | What it tells you |
+| --- | --- |
+| `reached` | The Lens reached at least one translated call or field instruction for this public declaration. A call that throws can appear here. |
+| `untouched` | No recorded instruction for the declaration ran before the snapshot. Check the input path and try the action again. |
+| `entered` | A program function for this public declaration executed. Delegate and virtual dispatch can reach a different body from the one named by a call. A native API may have no managed body. |
+| `assemblies` | Emitted and entered method counts per assembly, including private code. Look for the game, the library and any optional modules it uses. |
+| `libraries` | The same counts restricted to precompiled libraries. |
+
+The snapshot records one bit per entry. Repeating an action leaves the bit set. To isolate a button press, compare two runs with the same build, one idle and one with the action. Then check the saved bytes and reload them. Reaching an API alone cannot confirm the result. The log omits names, argument values and return values. Treat the local report and expanded JSON as private project data.
+
+### Compare a library with the test suite
+
+Start with [third-party packages](Packages.md#check-dependency-coverage). The [inventory JSON](https://polyspecs.dev/reports/api-surface.json) groups declarations by type, assembly family and library dependency. Use the same assembly version as your game when checking a signature.
+
+- `features` counts public declarations per type. Check `exercised` for the instrumented clients, `observedScenes` for scene runs and `observedTogether` for the union. `observedMatchedPlayers` restricts the scene count to matching standalone player comparisons.
+- `families` splits methods and fields. For example, compare `observedClientMethods` with `observedCombinedMethods` to see what the original projects add.
+- `platformDependencies` follows a library’s references into Unity and .NET. `outsideObserved` counts requirements with no observed call or method entry anywhere in the package comparisons.
+- `requests` and `readback` isolate their own tests. Calls from unrelated scenes cannot increase those results.
+
+These counts answer which declarations ran. To test their behavior, compare the [request results](Requests.md) or [GPU data](GPU.md) with Unity and include a failure case.
 
 ## Scan a local project
 

@@ -69,6 +69,33 @@ Yield the [ResourceRequest](https://docs.unity3d.com/6000.2/Documentation/Script
 
 [TextAsset](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/TextAsset.html) preserves the text Unity imported. Use `bytes` for binary data and `dataSize` for its byte count. Each `bytes` call returns a copy. Read it once and reuse it. Keep credentials and private data out of shipped files.
 
+## Save and read files
+
+Use Unity’s application paths. They point to a private game filesystem in a Lens. Portable filenames work in both the Unity player and Lens Studio. Build paths with `Path.Combine` and keep names free of directory traversal or drive letters.
+
+| Root | Lifetime | Typical use |
+| --- | --- | --- |
+| `Application.streamingAssetsPath` | Read-only SPK content | A packaged configuration file or small bundle. Files add to the signed download size. |
+| `Application.persistentDataPath` | Lens storage | A small save, settings or a versioned cache. Handle quota errors and keep a recoverable previous version. |
+| `Application.temporaryCachePath` | Current session | A disposable download or intermediate result. Recreate it on the next launch. |
+
+For a save slot, create its directory first. This method can run in a game script with `using System.IO;`, `using System.Threading.Tasks;` and `using UnityEngine;`.
+
+```csharp
+public async Task<string> SaveRound(string content)
+{
+    var directory = Path.Combine(Application.persistentDataPath, "rounds");
+    Directory.CreateDirectory(directory);
+    var file = Path.Combine(directory, "current.json");
+    await File.WriteAllTextAsync(file, content);
+    return await File.ReadAllTextAsync(file);
+}
+```
+
+Compare the returned string, relaunch the Lens and load the file again. A successful write to the session cache does not establish persistence. Test a missing file, a quota failure and recovery from a bad save before shipping. An open game file is limited to 16 MiB. Encoded data, directory records and other stored values also consume the Lens quota, which can be much smaller.
+
+The [file replay](https://polyspecs.dev/reports/fileio.json) checks append, seek, sharing and async text operations. The [directory replay](https://polyspecs.dev/reports/folders.json) checks traversal, patterns, moves and removal. Use [web requests](Requests.md) for a remote source. A `file:` URI in the Lens cannot read the development machine.
+
 ## Resolve a missing asset
 
 | Message | What to check |
@@ -77,6 +104,6 @@ Yield the [ResourceRequest](https://docs.unity3d.com/6000.2/Documentation/Script
 | PS199 | Check the spelling, catalog settings and active address. A missing entry produces a failed handle. |
 | PS226 | Check the Resources path and requested type. A missing resource returns null or an empty array. |
 
-The local loader covers single main assets, unique keys, coroutines, selected callbacks and reference counting. Remote catalogs, AssetBundles, subobjects, multi-asset labels and async tasks are outside this path. Use [HTTPS reads](Requests.md) for small public responses. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
+The local loader covers single main assets, unique keys, coroutines, selected callbacks and reference counting. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, Addressables subobjects and multi-asset labels require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
 
 The [validation results](https://polyspecs.dev/validation/) include two loads of a shared prefab, a separately loaded texture, release and reload, plus text and binary files. The checks compare Unity Play Mode with Lens Studio and offline replays.

@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -7,10 +8,10 @@ import {verifyProject,compareWorld} from '../tools/project-traces.mjs';
 import {compareSurfaces,referenceSurface,verifySurfaces} from '../tools/surface-traces.mjs';
 import {verifyAvatar} from '../tools/avatar-traces.mjs';
 import {verifyMuscles} from '../tools/muscle-traces.mjs';
-import {catalog,survey} from '../tools/package-survey.mjs';
+import {catalog,survey,referenceFailure} from '../tools/package-survey.mjs';
 import {projectPrints} from '../tools/preview-lines.mjs';
 const proof=label=>JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
-const keys=['async','timeline','numbers','reach','letter'];
+const keys=['catalog','channels','detail','focus','widgets','panels','dispatch','pipeline','gait','ticker','signals','prism','hops','badges','async','asyncflow','streams','buffers','batch','timeline','curves','ribbons','numbers','reach','letter'];
 function corrupt(data,inspect,mutations){
     for(const mutate of mutations){
         const row=structuredClone(data);
@@ -27,16 +28,21 @@ const baseMutations=[
 
 test('game assemblies use public Unity and managed contracts, with vendor namespaces confined to validation',()=>{
     const base='Playground/Packages/com.polyspecs.bridge/';
-    for(const path of ['Editor','Runtime~']){
+    for(const path of ['Editor','Runtime','Runtime~','Native~']){
         for(const name of readdirSync(base+path,{recursive:true})){
-            if(!/\.(cs|js|json)$/.test(name))continue;
+            if(!/\.(cs|js|mjs|json|cpp|c|h|hpp|mm)$/.test(name))continue;
             const source=readFileSync(base+path+'/'+name,'utf8');
-            assert(!/\b(?:Cysharp\.Threading|UniTask|DG\.Tweening|DOTween|RootMotion\.FinalIK|DamageNumbersPro)\b/.test(source),name);
+            assert(!/\b(?:Cysharp\.Threading|UniTask|DG\.Tweening|DOTween|RootMotion\.FinalIK|DamageNumbersPro)\b/i.test(source),name);
+            // Inspector capture, password redaction and the Editor's live
+            // preview can inspect TMP components. Standalone method dispatch,
+            // native execution and the C# linker must not replace their code.
+            if(path!=='Editor'||!['CanvasCompiler.cs','SceneCompiler.cs','LiveKeyboard.cs','PlayToLens.cs'].includes(name))
+                assert(!/\b(?:TMPro|TextMeshPro|TMP_(?:InputField|Text|Dropdown))\b/i.test(source),name);
         }
     }
 });
 
-test('five focused clients have independent player methods and numeric observations',()=>{
+test('focused clients have independent player methods and numeric observations',()=>{
     const packages=new Set();
     for(const id of keys){
         const client=proof('pkg-'+id);
@@ -45,6 +51,8 @@ test('five focused clients have independent player methods and numeric observati
         assert.deepEqual(measured,client.comparison.metrics);
         packages.add(client.packageSha256);
         corrupt(client,check,[...baseMutations,
+            q=>q.usage.entered--,q=>delete q.usage,q=>q.comparison.dependencyIds.pop(),
+            q=>q.comparison.dependencyIds[0]=-1,q=>q.usage.bits=q.usage.bits.slice(4),
             q=>q.comparison.dependencyMethods=0,q=>q.comparison.owner='StandIn',
             q=>q.comparison.checks--,q=>q.comparison.clientSha256='changed',
             q=>q.comparison.playMode=q.comparison.playMode.slice(4),
@@ -55,7 +63,57 @@ test('five focused clients have independent player methods and numeric observati
     }
     assert.equal(packages.size,keys.length);
 });
+test('a missing standalone reference requires evidence of a failed build of the identical Unity scene',()=>{
+    const failures=JSON.parse(readFileSync('Validation/Packages/blocked.json')).unavailable;
+    assert(Object.keys(failures).length);
+    for(const [id,report] of Object.entries(failures)){
+        const verify=r=>referenceFailure(r,id,proof('source-'+id).playback.sourceSha256,proof('source-'+id).unity);
+        assert(verify(report).length>20);
+        corrupt(report,verify,[r=>r.source='0'.repeat(64),r=>r.id+='x',r=>r.result='Succeeded',
+            r=>r.target='iOS',r=>r.errors=0,r=>r.reason='unknown',r=>r.unity+='1',
+            r=>delete r.diagnostics,r=>r.extra='project-specific log']);
+    }
+});
+test('both TMP surface shader scenes match all nine physics objects despite duplicate root names',()=>{
+    for(const key of ['render-tmp24','render-tmp24urp']){
+        const run=proof(key);
+        assert.equal(run.playback.lens.duplicates,10);
+        assert.equal(run.playback.lens.playerRankedPhysics,9);
+        assert(!run.diagnostics.includes('PS350'));
+        assert.deepEqual(verifyProject(run),{transforms:true,geometry:true});
+    }
+});
+
+test('scene observers identify duplicate paths in transform order and reject broken hierarchy links',()=>{
+    const visit=runInNewContext(readFileSync('Validation/Interop/ProjectTrace.js','utf8')+'\nactiveHierarchy');
+    const root={id:1},first={name:'child',id:2,parent:1},second={name:'child',id:3,parent:1};
+    const leaf={id:4,parent:3},off={id:5,parent:1,inactive:true},last={id:6};
+    let children=[second,off,first];
+    const s={nodes:[root,first,second,leaf,off,last],active:n=>!n.inactive,
+        childNodes:n=>n===root?children:n===second?[leaf]:[]};
+    assert.deepEqual(Array.from(visit(s),n=>n.id),[1,3,4,2,6]);
+    children=[first,second];
+    assert.deepEqual(Array.from(visit(s),n=>n.id),[1,2,3,4,6]);
+    children=[first,first,second];
+    assert.throws(()=>visit(s),/Duplicate/);
+    children=[first,leaf,second];
+    assert.throws(()=>visit(s),/Stale/);
+    children=[first];
+    assert.throws(()=>visit(s),/Unreachable/);
+});
+
 test('pose thresholds cover all five frames, detect omitted objects and treat opposite quaternion signs as one rotation',()=>{
+    const prepared=proof('render-spider');
+    assert.deepEqual(verifyProject(prepared),{transforms:true,geometry:null});
+    assert.equal(prepared.playback.lens.playerRankedScripts,79);
+    const ragdoll=proof('render-doll');
+    assert.equal(ragdoll.playback.lens.playerRankedPhysics,105);
+    assert.deepEqual(verifyProject(ragdoll),{transforms:true,geometry:null});
+    assert(ragdoll.playback.timeline.every(x=>x.unity===371&&x.withinTolerance===371));
+    corrupt(ragdoll,verifyProject,[q=>q.playback.lens.playerRankedPhysics--,q=>delete q.playback.lens.playerRankedPhysics]);
+    assert.equal(prepared.playback.timeline.length,5);
+    assert(prepared.playback.timeline.every(t=>t.withinTolerance===32&&t.unmatchedLens===0&&t.unmatchedUnity===0));
+    corrupt(prepared,verifyProject,[q=>q.playback.lens.playerRankedScripts--,q=>q.playback.lens.playerPrepared=false]);
     const project=proof('source-ccd');
     assert.deepEqual(verifyProject(project),{transforms:true,geometry:null});
     corrupt(project,verifyProject,[...baseMutations,q=>q.playback.timeline.shift(),q=>q.playback.timeline[0].withinTolerance--,
@@ -100,14 +158,14 @@ test('every submitted vertex, UV, packed color and triangle participates in the 
 });
 
 test('truncated previews can only recover the MCP-selected Simulator run and its single completion marker',()=>{
-    const lines=['ready | 2 objects','1','2','done'].map(x=>'[Simulator 7] [Bridge.js:20] [PolySpecs] '+x);
+    const lines=['ready | 2 objects','XR tracking ready | 2 hands','2','done'].map(x=>'[Simulator 7] [Bridge.js:20] [PolySpecs] '+x);
     const result={prints:lines.slice(0,2).map(x=>'I 01:33:12.541 '+x),status:'success',untilTextSeen:true,
         printsCapped:true,byteOffset:500,newBytes:2048};
     const read=q=>projectPrints(q,'done',(_,id)=>{assert.equal(id,'7');return lines});
     assert.deepEqual(read(result),lines);
     corrupt(result,read,[q=>q.rotated=true,q=>q.errorsCapped=true,q=>q.untilTextSeen=false,q=>q.newBytes=8e6,
         q=>q.prints[1]=q.prints[1].replace('Simulator 7','Simulator 8')]);
-    for(const tail of [[],['unexpected error'],[lines[3],lines[3]],[lines[3].replace('Simulator 7','Simulator 3')]])
+    for(const tail of [[],['unexpected error'],[lines[0],lines[3]],[lines[3],lines[3]],[lines[3].replace('Simulator 7','Simulator 3')]])
         assert.throws(()=>projectPrints(result,'done',()=>[...lines.slice(0,3),...tail]));
 });
 
@@ -130,8 +188,28 @@ test('the measured catalog keeps compile blockers and motion or geometry drift i
     assert.equal(data.totals.ran+data.totals.blocked,84);
     assert.equal(data.totals.matched,data.rows.filter(x=>!x.blocked&&x.motionMatched&&x.meshesMatched!==false).length);
     assert.equal(data.totals.percent,Math.round(data.totals.matched*1000/84)/10);
-    assert.equal(data.totals.clients,5);
-    assert.equal(data.totals.observations,4680);
+    assert.equal(data.totals.clients,keys.length);
+    assert.equal(data.totals.observations,19263);
+    assert.equal(data.totals.checks,2145);
+    const {totals,rows}=data.player;
+    assert.equal(totals.total,84);
+    assert.equal(totals.ran+totals.blocked+totals.unavailable,84);
+    assert.deepEqual(rows.map(x=>x.id),data.rows.map(x=>x.id));
+    assert.deepEqual(rows.map(x=>x.sourceSha256),data.rows.map(x=>x.sourceSha256));
+    assert.equal(totals.matched,rows.filter(r=>r.frames&&r.motionMatched&&r.meshesMatched!==false).length);
+    assert.equal(totals.percent,Math.round(totals.matched*1000/84)/10);
+    for(const r of rows.filter(x=>x.frames)){
+        const p=proof('render-'+r.id),q=proof('source-'+r.id);
+        assert.equal(p.playback.unity.runner,'Player');
+        assert.equal(q.playback.unity.runner,'Play Mode');
+        assert(p.playback.unity.endFrames>=60);
+        assert.equal(p.playback.unity.graphics,'Metal');
+        assert.notEqual(p.packageSha256,q.packageSha256);
+    }
+    corrupt(proof('render-tmp16'),verifyProject,[q=>q.playback.lens.playerPrepared=false,q=>q.playback.unity.endFrames=0,
+        q=>q.playback.unity.runner='Play Mode',q=>q.playback.unity.graphics='Null',
+        q=>q.playback.sourceSha256='0'.repeat(64),q=>q.label='source-tmp16',q=>delete q.usage,
+        q=>q.usage.entered--,q=>q.usage.reached--,q=>q.usage.bits=q.usage.bits.slice(4)]);
     execFileSync('python3',['-B','tools/api-audit.py']);
     execFileSync('python3',['-B','tools/http-evidence.py']);
 });

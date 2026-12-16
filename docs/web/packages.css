@@ -1,4 +1,18 @@
 .trial-browser{margin:1.6rem 0 1.9rem;font-size:.92rem;line-height:1.52;container-type:inline-size}
+.trial-clients{container-type:inline-size;margin:1rem 0 1.7rem}
+.trial-clients>p{color:var(--dim);font-variant-numeric:tabular-nums}
+.trial-client summary span{font-size:.86rem;font-weight:450;color:var(--dim);margin-left:.55rem}
+.trial-client table{font-variant-numeric:tabular-nums}
+.trial-client td:first-child{min-width:12rem}
+.trial-client td:not(:first-child){white-space:nowrap}
+.trial-switch{margin:0 0 1.2rem;padding:0;display:flex;gap:.55rem;border:0;flex-wrap:wrap;min-inline-size:0}
+.trial-switch legend{font-weight:550;padding:0 0 .4rem}
+.trial-switch label{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:2.65rem;cursor:pointer;border-radius:.48rem;color:var(--body);border:1px solid var(--strong);background:var(--subtle);padding:.48rem .85rem}
+.trial-switch label:has(:checked){border-color:var(--link);background:color-mix(in srgb,var(--link) 7%,var(--subtle));color:var(--text)}
+.trial-switch label:has(:focus-visible){outline:2px solid var(--link);outline-offset:3px}
+.trial-switch input{accent-color:var(--link);margin:0;width:1rem;height:1rem}
+.trial-environment{font:480 .9rem/1.5 var(--font);color:var(--dim);margin:.65rem 0 .38rem}
+.trial-reference+.trial-rows{margin:.75rem 0 1.8rem}
 .trial-browser [hidden]{display:none}
 .trial-balance{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;border-top:1px solid var(--strong);padding:1.26rem 0 .88rem}
 .trial-balance>div:first-child{display:grid;gap:.28rem}
@@ -15,6 +29,7 @@
 .trial-key [data-clear],.trial-detail a{font:inherit;color:var(--link);text-decoration:underline;text-underline-offset:.23em;text-decoration-color:color-mix(in srgb,var(--link) 56%,transparent)}
 .trial-key [data-clear]{margin-left:auto}
 .trial-rows{max-height:min(67svh,40rem);border-block:1px solid var(--strong);overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--strong) transparent;scrollbar-width:thin}
+.trial-rows[data-single]{max-height:none;overflow:visible}
 .trial-rows [data-empty]{padding:1rem 0}
 .trial{margin:0;border-bottom:1px solid var(--bound)}
 .trial:last-of-type{border:0}
@@ -29,7 +44,7 @@
 .trial-spark i{height:.72rem;border-radius:2px;background:var(--mint)}
 .trial-spark .difference{background:var(--link);transform:scaleY(.6)}
 .trial-outcome{text-align:right;color:var(--link);font-size:.86rem}
-.trial[data-result=blocked] .trial-outcome{color:var(--dim)}
+.trial[data-result=unavailable] .trial-outcome,.trial[data-result=blocked] .trial-outcome{color:var(--dim)}
 .trial[data-result=matched] .trial-outcome{color:var(--mint)}
 .trial-detail{padding:.1rem .4rem 1.25rem 1.87rem;font-size:.85rem;color:var(--body)}
 .trial-detail dl{margin:.85rem 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.27rem .75rem}
@@ -44,6 +59,20 @@
 .trial-detail .icon{width:.94em;height:.94em;vertical-align:-.12em}
 .trial-browser :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .trial summary:focus-visible{outline-offset:-2px}
+@container (max-width:38rem){
+    .trial-client .table-wrap table{min-width:0}
+    .trial-client thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+    .trial-client tbody{display:block;border-top:0}
+    .trial-client tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem 1rem;padding:.95rem 1rem}
+    .trial-client td,.trial-client td:first-child{min-width:0;padding:0}
+    .trial-client td:first-child{grid-column:1/-1}
+    .trial-client td:not(:first-child){font-size:.94rem;white-space:normal}
+    .trial-client td:before{display:block;font:470 .81rem/1.4 var(--font);color:var(--dim)}
+    .trial-client td:nth-child(2):before{content:"Entered / built"}
+    .trial-client td:nth-child(3):before{content:"Checks"}
+    .trial-client td:nth-child(4):before{content:"Values"}
+    .trial-client td:nth-child(5):before{content:"Lens report"}
+}
 @container (max-width:34rem){
     .trial-balance{align-items:start;flex-direction:column;gap:.9rem}
     .trial-groups{width:100%}
@@ -59,6 +88,7 @@
     .trial-filter{grid-template-columns:minmax(0,1fr)}
     .trial summary{grid-template-columns:1rem minmax(0,1fr)}
     .trial-outcome{text-align:left;grid-column:2}
+    .trial-switch label{width:100%;justify-content:flex-start}
     .trial-detail dl{display:block}
     .trial-detail dd{text-align:left;margin-bottom:.43rem}
 }

@@ -24,7 +24,7 @@ function valley(canvas,s){
         let root=n;
         while(s.map[root.parent])root=s.map[root.parent];
         if(root.name!=='Updraft')continue;
-        if(n.label)labels.push(n);
+        if(n.label){labels.push(n);continue}
         for(const part of n.parts||[]){
             const {vertices,indices}=polyDecode(doc.meshes[part.mesh],bytes);
             const points=[],normal=[],inkBase=ink(part.color);

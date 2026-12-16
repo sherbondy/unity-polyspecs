@@ -26,10 +26,11 @@ namespace PolySpecs.Editor
             finally{
                 ReleaseLayouts();
                 // Never change the user's active scene or close a scene they
-                // opened. Preview scenes are isolated read-only source copies.
+                // opened. Changes in the private copies are never saved.
                 for(int i=previewScenes.Count-1;i>=0;i--)
                     if(previewScenes[i].IsValid())EditorSceneManager.ClosePreviewScene(previewScenes[i]);
                 previewScenes.Clear();
+                previewGlobals.Clear();
             }
         }
         void CollectScenes(Scene active)
@@ -66,6 +67,7 @@ namespace PolySpecs.Editor
                 int index=paths.IndexOf(path);
                 sceneIndices[scene]=index<0?next++:index;
                 var roots=scene.GetRootGameObjects();
+                IsolatePreviewGlobals(roots);
                 foreach(var root in roots)Visit(root.transform);
                 var cameras=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Where(c=>c.isActiveAndEnabled)
                     .OrderByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth);

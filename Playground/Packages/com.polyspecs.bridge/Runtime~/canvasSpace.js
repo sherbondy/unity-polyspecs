@@ -16,7 +16,8 @@ function polyCanvasSpace(M,S){
     // A ScreenSpaceOverlay has a logical, pixel-sized world transform
     // independent of its physical XR display. Only script-facing queries
     // cross this boundary. Physics, ray hits and drawing use the panel.
-    if(S.doc.viewportWidth){
+    if(S.doc.viewportWidth||S.doc.canvasApi){
+        const {unityWorld,unityProject,unityMove}=S;
         function rootOf(n){
             for(let t=n;t;t=parent(t))if(t.raw.overlay&&t.ui?.screen&&t.components.Canvas?.$enabled)return t;
             return null;
@@ -28,16 +29,20 @@ function polyCanvasSpace(M,S){
         }
         function pose(n){
             const root=rootOf(n);
-            if(!root)return S.viewWorld(n);
+            if(!root)return unityWorld(n);
             const axes=grid(root);
             if(n===root)return axes;
             const w=S.world(n),panel=S.world(root);
             return {p:toScreen(root,w.p),q:M.qnorm(M.product(M.inv(panel.q),w.q)),
                 s:M.mul(axes.s,M.div(w.s,panel.s))};
         }
-        function project(n,p,inverse=false,vector=false){
+        function project(n,p,inverse=false,vector=false,direction=false){
             const root=rootOf(n);
-            if(!root)return S.viewProject(n,p,inverse,vector);
+            if(!root)return unityProject(n,p,inverse,vector,direction);
+            if(direction){
+                const r=pose(n).q;
+                return rotate(inverse?M.inv(r):r,p);
+            }
             const axes=grid(root);
             if(inverse){
                 const local=M.div(vector?p:sub(p,axes.p),axes.s);
@@ -56,7 +61,7 @@ function polyCanvasSpace(M,S){
         }
         function move(n,p){
             const root=rootOf(n);
-            if(!root)return S.viewMove(n,p);
+            if(!root)return unityMove(n,p);
             if(n!==root)n.p=project(parent(n),p,true);
         }
         function turn(n,q){
@@ -66,13 +71,57 @@ function polyCanvasSpace(M,S){
             const w=pose(parent(n));
             n.q=M.qnorm(S.relativeRotation(w.s,M.product(M.inv(w.q),q)));
         }
-        Object.assign(S,{unityWorld:pose,unityLocal:local,unityProject:project,unityMove:move,unityTurn:turn});
+        Object.assign(S,{canvasRoot:rootOf,unityWorld:pose,unityLocal:local,unityProject:project,unityMove:move,unityTurn:turn});
     }
     function eventCamera(n){
         const root=nearest(n,true);
         if(root?.ui.screen&&(!root.ui.screenCamera||!root.ui.eventCamera))return null;
         if(root?.ui.eventCamera)return cam(S.map[root.ui.eventCamera]);
         return cam(S.map[S.doc.camera]);
+    }
+    function resizeScreen(n){
+        if(!n.ui.screen||nearest(n,true)!==n)return;
+        const u=n.ui,view=size(),scaleFactor=u.scaleFactor>0?u.scaleFactor:1;
+        const dims=v2(view.x/scaleFactor,view.y/scaleFactor);
+        n.raw={...n.raw,overlay:!u.screenCamera||!u.eventCamera,screenCanvas:[dims.x,dims.y]};
+        u.dynamicScreen=true;S.screens.add(n);
+        const rect=n.components.Transform;
+        if(S.layout){
+            S.layout.call('RectTransform','SetSizeWithCurrentAnchors',rect,[0,dims.x]);
+            S.layout.call('RectTransform','SetSizeWithCurrentAnchors',rect,[1,dims.y]);
+        }
+        S.alignScreens();
+    }
+    function renderMode(n,value){
+        if(value!==0&&value!==1&&value!==2)throw S.exception('Invalid canvas mode','System.ArgumentOutOfRangeException');
+        const u=n.ui,screen=value!==2;
+        if(screen===!!u.screen&&!!u.screenCamera===(value===1))return;
+        // Preserve the current logical pose when leaving a virtual screen.
+        const pose=u.screen&&!screen?S.unityLocal(n):null;
+        u.screen=screen;u.screenCamera=value===1;
+        if(screen)resizeScreen(n);
+        else{
+            S.screens.delete(n);
+            n.raw={...n.raw,screenCanvas:null,overlay:false};
+            if(pose){n.p=pose.p;n.q=pose.q;n.s=pose.s}
+        }
+        S.layout?.mark(n);
+        S.ui.masks?.mark();
+    }
+    function canvasOrder(n){
+        if(!S.active(n)||!n.components.Canvas.$enabled)return -1;
+        const all=[];
+        const visit=t=>{
+            if(!S.active(t))return;
+            if(t.ui?.canvas&&t.components.Canvas.$enabled)all.push(t);
+            for(const c of S.childNodes(t))visit(c);
+        };
+        const roots=S.nodes.filter(t=>!t.parent&&!t.dead&&!t.prefab&&!t.generated);
+        for(const t of roots)visit(t);
+        const order=t=>nearest(t,true)?.ui||t.ui;
+        all.sort((a,b)=>(order(a).layerValue||0)-(order(b).layerValue||0)||
+            (order(a).sorting||0)-(order(b).sorting||0));
+        return all.indexOf(n);
     }
     function canvas(n,name,value){
         const root=nearest(n,true)||n,u=root.ui;
@@ -87,9 +136,31 @@ function polyCanvasSpace(M,S){
         switch(name){
             case 'get_rootCanvas':return root.components.Canvas;
             case 'get_isRootCanvas':return +(root===n);
-            case 'get_renderMode':return u.screen?u.screenCamera?1:0:2;
+            case 'get_renderMode':return u.screen?u.screenCamera&&u.eventCamera?1:0:2;
+            case 'set_renderMode':return renderMode(n,value);
+            case 'get_renderOrder':return canvasOrder(n);
+            case 'get_cachedSortingLayerValue':return local.layerValue||0;
+            case 'set_targetDisplay':u.targetDisplay=value|0;return;
+            case 'set_scaleFactor':
+                u.scaleFactor=value;
+                if(u.screen)resizeScreen(root);
+                return;
+            case 'set_referencePixelsPerUnit':
+                u.referencePixels=value;
+                for(const t of S.nodes)if(t.ui?.sprite!==undefined&&nearest(t,true)===root){
+                    t.ui.rebuild=true;S.layout?.mark(t);
+                }
+                return;
+            case 'set_pixelPerfect':local.pixelPerfect=!!value;return;
+            case 'set_overridePixelPerfect':local.pixelOverride=!!value;return;
+            case 'set_vertexColorAlwaysGammaSpace':local.vertexGamma=!!value;return;
+            case 'get_vertexColorAlwaysGammaSpace':return +!!local.vertexGamma;
+            case 'set_normalizedSortingGridSize':local.sortingGrid=value;return;
+            case 'get_normalizedSortingGridSize':return local.sortingGrid??.1;
+            case 'set_updateRectTransformForStandalone':local.resizeMode=value;return;
+            case 'get_updateRectTransformForStandalone':return local.resizeMode||0;
             case 'get_worldCamera':return cam(S.map[local.eventCamera]);
-            case 'set_worldCamera':local.eventCamera=value?.$node?.id||0;S.alignScreens();return;
+            case 'set_worldCamera':local.eventCamera=value?.$node?.id||0;if(local.screen)resizeScreen(n);return;
             case 'get_targetDisplay':return u.targetDisplay||0;
             case 'get_pixelRect':{
                 const view=size();
@@ -105,7 +176,9 @@ function polyCanvasSpace(M,S){
             case 'get_overrideSorting':return +!!local.overrideSorting;
             case 'get_sortingOrder':return local.sorting||0;
             case 'set_sortingOrder':local.sorting=(value<<16)>>16;return resort();
-            case 'set_overrideSorting':local.overrideSorting=!!value;return resort();
+            case 'set_overrideSorting':
+                local.overrideSorting=!!value;
+                S.ui.clipping?.notify(n.components.Canvas,false);return resort();
             case 'get_sortingLayerID':return local.layerID||0;
             case 'get_sortingLayerName':return S.sorting?.lookup('IDToName',null,local.layerID||0)||'Default';
             case 'set_sortingLayerName':case 'set_sortingLayerID':{

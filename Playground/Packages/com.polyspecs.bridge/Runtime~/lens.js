@@ -31,8 +31,8 @@ function polyTouchRouter(dispatch){
 }
 
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
-function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary) {
-    let bakeNavigation=null,openFace=null;
+function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary) {
+    let bakeNavigation=null,openFace=null,compute=null,archive=null;
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
     const {v,q,vec,ar,add,sub,scale,inv,rotate,unit}=M;
     const xyz=p=>new vec3(p.x,p.y,-p.z);
@@ -44,7 +44,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     white.control.setPixels(0,0,1,1,new Uint8Array([255,255,255,255]));
     let display=null,lightPass=null,forward=null,comfort=null,panelShader=null,canvasStencil=null;
     let stage,root,entries,meshes,textures,world,bridge,native=null,disposed=false,reset=false,failed=false,lastPoint={x:.5,y:.5};
-    let layoutOnly=false;
+    let layoutOnly=false,openPlugins=null;
     const log=value=>print('[PolySpecs] '+value);
     const pad=typeof polyBluetooth==='function'?polyBluetooth(log):null;
     function haptic(side,amplitude,duration,frequency){
@@ -61,7 +61,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     function vertices(doc,id,uv,plain=false,derive=false){
         const mesh=doc.meshes[id];
-        const unpacked=polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,s=>Base64.decode(s),native);
+        const unpacked=mesh.runtime?{vertices:mesh.runtime.vertices.slice(),indices:mesh.runtime.indices.slice()}:polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,s=>Base64.decode(s),native);
         if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
         if(uv)for(let p=6;p<unpacked.vertices.length;p+=8){
             unpacked.vertices[p]=unpacked.vertices[p]*uv[0]+uv[2];
@@ -194,10 +194,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     function upload(t,bytes){
         if(!bytes){delete textures[t.id];return}
-        const asset=(textures[t.id]?.procedural&&textures[t.id].asset)||ProceduralTextureProvider.createWithFormat(t.width,t.height,TextureFormat.RGBA8Unorm);
+        const prior=textures[t.id];
+        let asset=prior?.procedural&&prior.asset;
+        if(!asset||asset.getWidth()!==t.width||asset.getHeight()!==t.height)
+            asset=ProceduralTextureProvider.createWithFormat(t.width,t.height,TextureFormat.RGBA8Unorm);
         asset.control.setPixels(0,0,t.width,t.height,bytes);
-        const entry=textures[t.id]||(textures[t.id]={waiting:new Set()});
-        entry.asset=asset;entry.procedural=true;
+        // Supersede an asynchronous atlas decode. Its callback still owns a
+        // warm-up slot but must never overwrite an Apply or Reinitialize.
+        const entry=textures[t.id]={asset,procedural:true,waiting:prior?.waiting||new Set()};
         for(const item of entry.waiting)
             assignTexture(item,t.id,asset);
         entry.waiting.clear();
@@ -211,10 +215,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         let asset;
         if(source.target){
             if(!display||!source.created||!world?.doc.textureInfo?.[id]?.target)return null;
-            asset=display.target(world.doc,id);
+            asset=textures[id]?.asset||display.target(world.doc,id);
         }else{
-            if(!world?.doc.textures?.[id])return null;
             asset=textures[id]?.asset;
+            if(!asset&&!world?.doc.textures?.[world.doc.textureInfo?.[id]?.image||id])return null;
             if(!asset&&!textures[id])decodeAtlas(world.doc,id);
         }
         if(!asset||source.width*source.height>1048576)return null;
@@ -237,8 +241,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     function decodeAtlas(doc,id,done){
         const pending=textures[id]={waiting:new Set()};
+        let completed=false;
         const finish=asset=>{
-            if(disposed||textures[id]!==pending)return;
+            if(completed)return;
+            completed=true;
+            if(disposed||textures[id]!==pending){
+                pending.waiting.clear();
+                if(done)done();
+                return;
+            }
             pending.asset=asset;
             // Check what each material still needs. It may have changed
             // texture or variant while this asset was being decoded.
@@ -253,7 +264,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             pending.waiting.clear();
             if(done)done();
         };
-        try{Base64.decodeTextureAsync(doc.textures[id],finish,()=>finish(null))}
+        try{Base64.decodeTextureAsync(doc.textures[doc.textureInfo?.[id]?.image||id],finish,()=>finish(null))}
         catch(err){finish(null)}
         return pending;
     }
@@ -263,10 +274,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(!id)return;
         if(id.startsWith('movie')&&tracks[id]){pass[key]=tracks[id];return}
         const dynamic=id.startsWith(':pixels:')||!!world?.pixels?.pool[id],meta=doc.textureInfo?.[id];
-        const info=dynamic?world?.pixels?.pool[id]:meta?.target?world?.visual.texture(id)||meta:meta;
+        const info=dynamic?world?.pixels?.pool[id]:world?.visual?.texture(id)||meta;
         if(info&&pass.samplers&&pass.samplers[key]){
             const sampler=pass.samplers[key];
-            sampler.wrap=info.wrap===0?WrapMode.Repeat:info.wrap===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
+            const wrap=info.wrapU??info.wrap;
+            sampler.wrap=wrap===0?WrapMode.Repeat:wrap===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
             sampler.filtering=info.filter===0?FilteringMode.Nearest:FilteringMode.Bilinear;
         }
         if(display&&info?.target){
@@ -461,7 +473,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(custom)panelShader(state,item,n,n.sprite,buffer?.maps,display?.backdrop(),swap);
         else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
         const revision=part.texture?(state.pixels?.pool[part.texture]?.revision||
-            (doc.textureInfo?.[part.texture]?.target?state.visual.texture(part.texture)?.revision||0:0)):0;
+            (doc.textureInfo?.[part.texture]?state.visual.texture(part.texture)?.revision||0:0)):0;
         if(swap||item.tex!==part.texture||revision!==(item.textureRevision||0)){
             item.tex=part.texture;item.textureRevision=revision;
             if(variant!=='flat')texture(doc,part.texture,item);
@@ -579,7 +591,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         planes=planes||noPlanes;
         const old=item.clip;
         const changed=!old||old.mesh!==part.mesh||old.uv!==part.uv||old.picture!==part.picture;
-        if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6))
+        if(!changed&&old.planes.length===planes.length&&old.planes.every((x,i)=>Math.abs(x-planes[i])<1e-6&&
+            old.planes.feather?.[i]===planes.feather?.[i]))
             return old.visible;
         const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
         if(volume&&changed&&source.tangent){
@@ -587,13 +600,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             source.stride=12;
         }
         const clipped=planes.length?polyClipMesh(source,planes,volume):source;
-        const info=item.clip={source,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
-            builder:old&&old.source.stride===source.stride?old.builder:null,visible:!!clipped?.indices.length};
+        const stride=clipped?.stride||8;
+        const info=item.clip={source,stride,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
+            builder:old&&old.stride===stride?old.builder:null,visible:!!clipped?.indices.length};
         if(!info.visible)return false;
         if(!info.builder){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
-            if(source.stride>=12)layout.push({name:volume?'tangent':'color',components:4});
-            if(source.stride===14)layout.push({name:'texture1',components:2});
+            if(stride>=12)layout.push({name:volume?'tangent':'color',components:4});
+            if(stride===14)layout.push({name:'texture1',components:2});
             info.builder=new MeshBuilder(layout);
         }
         const b=info.builder;
@@ -701,6 +715,29 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(topology)item.visual.mesh=b.getMesh();
         }
     }
+    function createLabel(n,e){
+        const label=child(e.obj,'Label');
+        e.text=label.createComponent('Component.Text');
+        const alignment=n.raw.ui&&n.raw.ui.alignment!==undefined?n.raw.ui.alignment:4;
+        const col=alignment%3,row=Math.floor(alignment/3);
+        e.text.horizontalAlignment=[HorizontalAlignment.Left,HorizontalAlignment.Center,HorizontalAlignment.Right][col];
+        e.text.verticalAlignment=[VerticalAlignment.Top,VerticalAlignment.Center,VerticalAlignment.Bottom][row];
+        if(drawOrder(n))e.text.setRenderOrder(drawOrder(n)+1);
+        e.text.size=32;
+        e.text.twoSided=true;
+        e.text.depthTest=!n.ui?.toolkit;
+        e.text.enableRichText=!n.ui?.plain;
+        const k=Math.max(1e-6,n.label.size*43.886/32);
+        if(n.raw.ui&&n.rect){
+            const r=n.rect;
+            e.text.horizontalOverflow=HorizontalOverflow.Overflow;
+            e.text.verticalOverflow=VerticalOverflow.Overflow;
+            e.text.layoutRect=Rect.create(r[0]/k,(r[0]+r[2])/k,r[1]/k,(r[1]+r[3])/k);
+            e.factor=k;
+        }
+        label.getTransform().setLocalScale(new vec3(k,k,k));
+        e.labelTransform=label.getTransform();
+    }
     function create(n,doc){
         const obj=child(root,n.name),e={obj,t:obj.getTransform(),visuals:[],parent:null,last:[]};
         entries[n.id]=e;
@@ -711,28 +748,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             const visual=surface.createComponent('Component.RenderMeshVisual');
             e.visuals.push({materials:Object.create(null),visual,last:[],t:n.raw.ui?surface.getTransform():null});
         }
-        if(n.label){
-            const label=child(obj,'Label');
-            e.text=label.createComponent('Component.Text');
-            const alignment=n.raw.ui&&n.raw.ui.alignment!==undefined?n.raw.ui.alignment:4;
-            const col=alignment%3,row=Math.floor(alignment/3);
-            e.text.horizontalAlignment=[HorizontalAlignment.Left,HorizontalAlignment.Center,HorizontalAlignment.Right][col];
-            e.text.verticalAlignment=[VerticalAlignment.Top,VerticalAlignment.Center,VerticalAlignment.Bottom][row];
-            if(drawOrder(n))e.text.setRenderOrder(drawOrder(n)+1);
-            e.text.size=32;
-            e.text.twoSided=true;
-            e.text.depthTest=!n.ui?.toolkit;
-            e.text.enableRichText=!n.ui?.plain;
-            const k=Math.max(1e-6,n.label.size*43.886/32);
-            if(n.raw.ui&&n.rect){
-                const r=n.rect;
-                e.text.horizontalOverflow=HorizontalOverflow.Overflow;
-                e.text.verticalOverflow=VerticalOverflow.Overflow;
-                e.text.layoutRect=Rect.create(r[0]/k,(r[0]+r[2])/k,r[1]/k,(r[1]+r[3])/k);
-                e.factor=k;
-            }
-            label.getTransform().setLocalScale(new vec3(k,k,k));
-        }
+        if(n.label&&(!n.worldText||n.worldText.fallback))createLabel(n,e);
         if(n.light){
             e.light=obj.createComponent('Component.LightSource');
             e.light.lightType=LightType[n.light.type]===undefined?LightType.Point:LightType[n.light.type];
@@ -824,13 +840,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             item.visual.setRenderOrder(drawOrder(n));
         }
         const draws=n.drawMesh?state.meshes.draws(n):null;
-        const required=draws?draws.length:n.line?1:n.ui?.canvasGeometry?n.parts.length:0;
+        const editing=n.ui?.editing,index=n.parts?.length||0;
+        const required=draws?draws.length:n.line?1:editing?index+1:n.ui?.canvasGeometry?index:0;
         while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
-            const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:i===0&&n.ui?.art?n.ui.art:n.parts[i];
+            const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:editing&&i===index?editing:i===0&&n.ui?.art?n.ui.art:n.parts?.[i];
             if(!part||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
-            applySurface(state,item,part,part.picture?.stride>=12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
+            applySurface(state,item,part,!!n.ui?.planes?.feather||part.picture?.stride>=12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             const flags=n.renderFlags||n.raw.renderFlags;
             if(flags&&typeof MeshShadowMode!=='undefined'){
                 const mode=flags[0]?(flags[1]?MeshShadowMode.Both:MeshShadowMode.Caster):
@@ -854,7 +871,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=part.mesh;
             }
             surfaceOrder(item,n,part,order,i);
-            if(item.t&&n.ui&&n.ui.draw){
+            if(part===editing){
+                item.visual.enabled=visible&&(part.displayColor||part.color).a>0&&clipGraphic(doc,item,part,n.ui.planes);
+            }else if(item.t&&n.ui&&n.ui.draw){
                 const d=n.ui.draw;
                 if(item.last[4]!==d[0]||item.last[5]!==d[1]){
                     item.t.setLocalScale(new vec3(d[0],d[1],1));
@@ -880,7 +899,19 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
         if(canvasStencil&&n.ui)canvasStencil.update(e,n,doc,textures);
-        if(e.text){
+        if(n.worldText?.fallback&&!e.text)createLabel(n,e);
+        if(e.text&&(!n.label||n.worldText&&!n.worldText.fallback)){
+            e.text.enabled=false;l[15]=false;
+        }else if(e.text){
+            if(n.worldText){
+                const cfg=n.worldText.settings,k=Math.max(1e-6,n.label.size*43.886/32);
+                const [x,y,z]=n.bounds.center;
+                if(e.labelSize!==k){e.labelTransform.setLocalScale(new vec3(k,k,k));e.labelSize=k}
+                e.labelTransform.setLocalPosition(new vec3(x,y,-z));
+                e.text.horizontalAlignment=[HorizontalAlignment.Left,HorizontalAlignment.Center,HorizontalAlignment.Right][cfg.alignment];
+                e.text.weight=(cfg.fontStyle&1)?700:400;e.text.italic=!!(cfg.fontStyle&2);
+                e.text.lineSpacing=Math.max(.01,cfg.lineSpacing);e.text.enableRichText=!!cfg.richText;
+            }
             const ink=n.label.displayColor||n.label.color;
             const readable=n.visible&&ink.a>0&&(!n.ui?.legacy||!!n.ui.face&&n.label.size>0);
             if(changed(l,15,readable))e.text.enabled=readable;
@@ -911,8 +942,25 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(changed(l,12,caption))e.text.text=caption;
             if(colorChanged(e.color||(e.color=[]),ink))e.text.textFill.color=rgba(ink);
         }
+        if(n.light&&!e.light)e.light=e.obj.createComponent('Component.LightSource');
         if(e.light) {
             const c=n.light.color;
+            if(n.light.type==='Spot'){
+                if(e.outer!==n.light.angle)e.light.outerConeAngleDegrees=(e.outer=n.light.angle)/2;
+                if(e.inner!==n.light.inner)e.light.innerConeAngleDegrees=(e.inner=n.light.inner)/2;
+            }
+            if(typeof ShadowType!=='undefined'){
+                const mode=state.shadowSource===n?n.light.shadows:0;
+                if(e.shadow!==mode){
+                    e.shadow=mode;
+                    e.light.shadowType=mode?ShadowType.ShadowMap:ShadowType.None;
+                    if(mode)e.light.shadowBlurRadius=mode===2?1.5:0;
+                }
+                if(mode&&e.strength!==n.light.shadowStrength)
+                    e.light.shadowDensity=e.strength=n.light.shadowStrength;
+                if(mode&&e.near!==n.light.shadowNearPlane)
+                    e.light.shadowFrustumNearClipPlane=(e.near=n.light.shadowNearPlane)*doc.scale;
+            }
             if(e.lightKind!==n.light.type){
                 e.lightKind=n.light.type;e.light.lightType=LightType[n.light.type]??LightType.Point;
             }
@@ -944,6 +992,20 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     let warmup=null,previousDrawCount=0;
     function sync(state){
+        if(state.lamps){
+            let choice=null;
+            for(const n of state.lamps){
+                const l=n.light;
+                if(n.dead||n.prefab||!l.enabled||!l.shadows||!l.shadowStrength||!state.active(n))continue;
+                if(l.type==='Directional'){choice=n;break}
+                if(!choice&&l.type==='Spot')choice=n;
+            }
+            if(state.shadowSource!==choice&&typeof ShadowType!=='undefined'){
+                const old=state.shadowSource&&entries[state.shadowSource.id];
+                if(old?.light&&!isNull(old.light)){old.light.shadowType=ShadowType.None;old.shadow=0}
+            }
+            state.shadowSource=choice;
+        }
         if(display&&!state.levels)display.update(state);
         if(state.visibility)state.visibility.prepare();
         if(state.sorting)state.sorting.update();
@@ -1061,8 +1123,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(world?.scheduling)world.scheduling.close();
         world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
+        try{world?.fileStreams?.shutdown()}catch(error){log('Closing file streams failed '+error)}
         if(world?.video)world.video.close();
-        if(world?.physics?.world3D)world.physics.world3D.close();
+        world?.physics?.close();
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);previousDrawCount=0;
@@ -1119,7 +1182,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,openFace,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1245,8 +1308,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(world?.scheduling)world.scheduling.close();
         world?.adapter?.links?.close();
         if(world?.requests)world.requests.close();
+        try{world?.fileStreams?.shutdown()}catch(error){log('Closing file streams failed '+error)}
         if(world?.video)world.video.close();
-        if(world?.physics?.world3D)world.physics.world3D.close();
+        world?.physics?.close();
         if(stage&&!isNull(stage))stage.destroy();
     });
     let frames=0,placementFrames=0;
@@ -1280,8 +1344,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 // Local export extensions can replay a test through the same
                 // physical pointer projection as tracked hands, after tracking.
                 if(pad)pad.tick(world.actions);
-                if(extension&&extension.beforeTick)extension.beforeTick(world,submit,entries,comfort?.mesh(),display?.output());
-                world.tick(getDeltaTime());
+                const frame=extension?.beforeTick?.(world,submit,entries,comfort?.mesh(),display?.output());
+                // A recorded input stream can supply its original interval.
+                // Game-time capture and timeScale remain owned by Time.
+                const dt=frame?.frameDelta??getDeltaTime();
+                if(!Number.isFinite(dt)||dt<0)throw Error('Invalid frame interval');
+                world.tick(dt);
+                if(world.apiUsage?.frame===world.time.frameCount)world.apiUsage.emit(log);
                 if(reset){reset=false;mount(config.data,config.program)}
                 if(++frames===60)log('60 frames | '+world.nodes.length+' objects');
             }
@@ -1295,7 +1364,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function startScene(){
         const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
         const missingText=!!config.data?.fontEngine?.native&&!openFace;
-        if(missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
+        const missingPlugin=!!config.data?.plugins?.native&&!openPlugins;
+        const missingArchive=!!config.data?.archive&&!archive;
+        if(missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
             const banner=child(script.getSceneObject(),'PolySpecs native status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
@@ -1303,15 +1374,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text=missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
-                log('FAULT '+(missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
+                message.text=missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for '+(missingText?'fonts':missingNav?'navigation':'physics');
+            message.text='Layout only   /   Run Simulator for '+(missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1320,6 +1391,57 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }
     function ready(){
+        if(!archiveLibrary){loadPlugins();return}
+        archiveLibrary.load().then(module=>{
+            if(module.version===1){
+                const ops={};
+                for(const op of ['hash','crc','lz4','lzma','pack']){
+                    ops[op]=(source,destination)=>{
+                        // CoreJS receives whole buffers. Do not expose any
+                        // bytes outside the requested slice of the archive.
+                        const src=source.byteOffset||source.byteLength!==source.buffer.byteLength?new Uint8Array(source):source;
+                        const dst=destination.byteOffset||destination.byteLength!==destination.buffer.byteLength?
+                            new Uint8Array(destination):destination;
+                        const count=module[op](src.buffer,dst.buffer);
+                        if(count>0&&dst!==destination)destination.set(dst.subarray(0,count));
+                        return count;
+                    };
+                }
+                archive=ops;
+            }
+            loadPlugins();
+        },e=>{log('Archive module unavailable: '+e);loadPlugins()});
+    }
+    function loadPlugins(){
+        if(!pluginLibrary){loadCompute();return}
+        pluginLibrary.load().then(module=>{
+            if(module.version===1&&typeof module.openPlugins==='function')openPlugins=()=>module.openPlugins();
+            loadCompute();
+        },e=>{log('Native plugin unavailable: '+e);loadCompute()});
+    }
+    function loadCompute(){
+        if(!computeLibrary){loadFonts();return}
+        computeLibrary.load().then(module=>{
+            if(module.version===1){
+                const dispatch=module.openCompute();
+                compute={metal:!!module.metal,run(...views){
+                    // CoreJS consumes whole ArrayBuffers. Keep byte offsets
+                    // and sizes exact for subranges such as constant blocks.
+                    const windows=[];
+                    const buffers=views.map(v=>{
+                        if(v.byteOffset===0&&v.byteLength===v.buffer.byteLength)return v.buffer;
+                        const tmp=new Uint8Array(v);
+                        windows.push([v,tmp]);return tmp.buffer;
+                    });
+                    const error=dispatch(...buffers);
+                    if(!error)for(const [view,tmp] of windows)view.set(tmp);
+                    return error;
+                }};
+            }
+            loadFonts();
+        },e=>{log('Compute module unavailable: '+e);loadFonts()});
+    }
+    function loadFonts(){
         if(!fontLibrary){loadNavigation();return}
         fontLibrary.load().then(module=>{
             if(module.version===1)openFace=()=>module.openFace();

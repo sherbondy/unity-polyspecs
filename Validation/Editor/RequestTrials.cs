@@ -20,7 +20,7 @@ try
     var camera = new GameObject("Camera").AddComponent<Camera>();
     camera.tag = "MainCamera";
     new GameObject("Catalog").AddComponent<RequestTrial>();
-    var options = new PolySpecs.Editor.BuildOptions {
+    var options = new PolySpecs.Editor.BuildOptions { apiUsageFrame=-1,
         packageId = "dev.polyspecs.tests.requests", extension=Path.GetFullPath("Inputs/RequestTrace.js")
     };
     foreach(var bad in new[]{"","http://polyspecs.dev","https://polyspecs.dev/path","https://*.polyspecs.dev",

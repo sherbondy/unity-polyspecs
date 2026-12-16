@@ -1,12 +1,21 @@
 # Current release
 
-PolySpecs 0.31.0 includes the Unity bridge, XR integration and 19 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.32.0 includes the Unity bridge, XR integration and 19 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-**77.5% of the [fixed benchmark v1](Benchmark.md)** · 31 of 40 scenarios met. The color and neighborhood filter check passes. The Happy Harvest replay reaches the crop harvest but throws script exceptions, so it remains open.
+## Compatibility at a glance
 
-**66.7% of the [original package scenes](Packages.md#compare-the-scenes)** · 56 of 84 matched their measured Unity behavior. Another 22 ran with differences and 6 stopped at export. Five separate tests exercised installed library code across 4,680 measurements. These results describe the tested scenarios. The fraction of Unity games that will run unchanged remains unknown.
+**77.5% of the [fixed benchmark v1](Benchmark.md)** · 31 of 40 scenarios met. 9 remain open. This score measures the listed workflows.
 
-The main gaps are full-body and contact motion, generated text meshes, legacy rendering and complete game playthroughs. Hardware checks still include sustained frame times, text composition, anchors and Wi-Fi recovery.
+Top priorities include [2D physics](https://polyspecs.dev/benchmark/#check-box) · [Happy Harvest](https://polyspecs.dev/benchmark/#check-farm) · [On-device frame times](https://polyspecs.dev/benchmark/#check-sustained).
+
+The [original package scenes](Packages.md#compare-the-scenes) have a separate score for each Unity reference. Both counts include every scene in the catalog.
+
+| Unity reference | Matched | Differed | Export blocked | No reference |
+| --- | --- | --- | --- | --- |
+| macOS player (Metal) | 83 / 84 (98.8%) | 0 | 0 | 1 |
+| Editor Play Mode | 69 / 84 (82.1%) | 15 | 0 | 0 |
+
+The [focused clients](Packages.md#what-ran-in-the-simulator) ran 2,145 checks across 25 programs and 19,263 measurements. A matching trace covers only the tested actions.
 
 ## Choose a download
 
@@ -16,12 +25,10 @@ The main gaps are full-body and contact motion, generated text meshes, legacy re
 
 ## Explore this release
 
-- [Inspect a package](Packages.md) through its player assemblies. Compare UniTask, DOTween, Final IK, Damage Numbers Pro and TextMesh Pro results.
-- [Send web requests](Requests.md) with uploads, headers, files, handlers and per-origin settings. See how to handle HEAD, OPTIONS and redirects on a server you control.
-- [Edit Humanoid poses](Humanoid.md#move-a-character-at-runtime) and [schedule list-dependent work](Compute.md#schedule-bounded-work).
-- [Apply Harbor Grade](RendererFeatures.md#try-harbor-grade) to a game camera. Animate the effect from C#.
-- [Compare the pixels](https://polyspecs.dev/renderer-features/#compare-the-colors) in Unity and Lens Studio. Switch between the centers and edges of the same swatches in three captured frames.
-- [Adapt a custom shader](RendererFeatures.md#map-a-color-shader) with a color curve or a fixed 3 × 3 filter.
+- [Run an existing dependency](Packages.md) and check the [exact API usage](Usage.md#read-runtime-evidence) of compiled and executed code.
+- [Send web requests](Requests.md), upload data and [load AssetBundles](AssetBundles.md). Use the same-origin endpoint when you need HEAD, OPTIONS or per-hop redirect handling.
+- [Await the next round](Async.md), [run a compute kernel](GPU.md) or [call a portable native plugin](NativePlugins.md).
+- [Build controls at runtime](Text.md#build-controls-at-runtime) and [inspect Humanoid poses](Humanoid.md#move-a-character-at-runtime).
 
 Use the [Unity binding directory](https://polyspecs.dev/bindings/) to find a type by namespace. Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

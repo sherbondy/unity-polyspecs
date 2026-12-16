@@ -42,9 +42,11 @@ test('FixedUpdate, Update, LateUpdate and pause distinguish the unscaled clock f
     assert.equal(s.time.unscaledDeltaTime,.2);
     assert.equal(s.time.time,.175);
     assert.equal(s.time.unscaledTime,1.25);
-    assert.equal(s.call('Time','get_fixedUnscaledDeltaTime',null,[]),.01);
+    assert.equal(s.call('Time','get_fixedUnscaledDeltaTime',null,[]),Math.fround(.01));
     s.call('Time','set_maximumParticleDeltaTime',null,[.015]);
-    assert.equal(s.call('Time','get_maximumParticleDeltaTime',null,[]),.015);
+    assert.equal(s.call('Time','get_maximumParticleDeltaTime',null,[]),Math.fround(.015));
+    assert.equal(s.call('Time','get_timeSinceLevelLoad',null,[]),Math.fround(.175));
+    assert.equal(s.call('Time','get_timeSinceLevelLoadAsDouble',null,[]),.175);
     assert.throws(()=>s.call('Time','set_maximumDeltaTime',null,[-1]));
 });
 

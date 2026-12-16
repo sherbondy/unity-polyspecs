@@ -55,7 +55,7 @@ function geometry(id){
     return shape;
 }
 for(const n of state.nodes){
-    if(!n.parts)continue;
+    if(!n.parts||n.worldText)continue;
     let b=n;
     while(b&&typeof b.parent==='number'&&b.parent!==4&&b.parent!==0)b=state.map[b.parent];
     if(!b||b.parent!==4||/^(Show paths|Reset|V sign progress)$/.test(b.name))continue;

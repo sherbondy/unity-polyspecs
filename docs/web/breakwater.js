@@ -46,7 +46,7 @@ async function harbor(canvas,s){
         let root=n;
         while(s.map[root.parent])root=s.map[root.parent];
         if(root.name!=='Breakwater')continue;
-        if(n.label)signs.push(n);
+        if(n.label){signs.push(n);continue}
         const fixed=['Breakwater quay','Harbor sign','Bay','Panel'].includes(n.name);
         for(const part of n.parts||[]){
             // The game changes heights in place. Hold the original array

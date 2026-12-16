@@ -104,7 +104,12 @@ function polyWebValues(S,codec){
     function uri(name,x,args){
         const [a,b,c]=args;
         switch(name){
-            case '.ctor':return makeUri(a,b)??fail('Invalid HTTP(S) or file URI');
+            case '.ctor':{
+                if(a==null)throw S.exception('Expected a URI','System.ArgumentNullException');
+                const result=makeUri(a,b);
+                if(!result)throw S.exception('Invalid HTTP(S) or file URI','System.UriFormatException');
+                return result;
+            }
             case 'TryCreate':{
                 const found=makeUri(a,b);
                 S.write(c,found);return +!!found;

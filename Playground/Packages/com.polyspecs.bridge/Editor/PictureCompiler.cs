@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
@@ -15,18 +14,14 @@ namespace PolySpecs.Editor
         // classes. Export the public representation used by the bindings.
         JObject ChoiceValue(object dataValue,string path,int depth)
         {
-            if(dataValue is not (Dropdown.OptionData or TMP_Dropdown.OptionData or Dropdown.OptionDataList or
-                TMP_Dropdown.OptionDataList or SpriteState or ColorBlock or AnimationTriggers or Navigation))return null;
+            if(dataValue is not (Dropdown.OptionData or Dropdown.OptionDataList or SpriteState or ColorBlock or AnimationTriggers or Navigation))return null;
             var fields=new JObject{{"$type",TypeKey(dataValue.GetType())}};
             if(dataValue.GetType().IsValueType)fields["$struct"]=true;
             void Add(string name,object value)=>fields[name]=Value(value,path+"."+name,depth+1);
             switch(dataValue){
                 case Dropdown.OptionData row:
                     Add("text",row.text);Add("image",row.image);break;
-                case TMP_Dropdown.OptionData tmp:
-                    Add("text",tmp.text);Add("image",tmp.image);Add("color",tmp.color);break;
                 case Dropdown.OptionDataList rows:Add("options",rows.options);break;
-                case TMP_Dropdown.OptionDataList labels:Add("options",labels.options);break;
                 case SpriteState sprite:
                     Add("highlightedSprite",sprite.highlightedSprite);Add("pressedSprite",sprite.pressedSprite);
                     Add("selectedSprite",sprite.selectedSprite);Add("disabledSprite",sprite.disabledSprite);break;

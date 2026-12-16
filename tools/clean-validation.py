@@ -15,7 +15,8 @@ import shutil
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-LABS = ('.work/SampleLab', '.work/CompatLab', '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
+HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
+LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing',
@@ -196,6 +197,86 @@ def protected(path, pointers):
     return any(p == path or path in p.parents or p in path.parents for p in pointers)
 
 
+def compact_scenes(root, apply=False, keep=(), minutes=15, verbose=False):
+    """Remove only verified scene exports with a separate byte-identical audit report.
+
+    The original Unity trace, the private compiler inventory, the scene and
+    its public Simulator receipt remain available after this operation.
+    """
+    total = Counter()
+    for lab in ('.work/CompatLab', HDRP_LAB):
+        total.update(compact_lab(root, lab, apply, keep, minutes, verbose))
+    return total
+
+
+def compact_lab(root, lab, apply, keep, minutes, verbose):
+    if lab not in ('.work/CompatLab', HDRP_LAB):
+        raise ValueError('Unknown original-scene lab')
+    base = root / lab / 'Builds'
+    counts = Counter()
+    if not direct(base) or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
+        return counts
+    if apply and not shutil.rmtree.avoids_symlink_attacks:
+        raise RuntimeError('This Python cannot safely remove validation directories.')
+    known = metadata(root / 'Validation/Packages/scenes.json')
+    catalog = {key: name for group in known.values() for key, name in group.items()}
+    if lab == HDRP_LAB:
+        profiles = metadata(root / 'Validation/Packages/environments.json')
+        if profiles.get('package') != 'com.unity.render-pipelines.high-definition':
+            return counts
+        # Additional pairs are stored outside the fixed scene denominator.
+        for item in metadata(root / 'Validation/package-survey.json').get('supplemental', []):
+            entry = item.get('player', {})
+            if isinstance(entry.get('id'), str) and isinstance(entry.get('name'), str):
+                catalog[entry['id']] = entry['name']
+        names = {row.get('id') for row in profiles.get('scenes', [])}
+        catalog = {k: v for k, v in catalog.items() if k in names}
+    proofs = receipts(root)
+    cutoff = time.time() - minutes * 60
+    for mode, folder in [('source', 'PackageAudit'), ('render', 'PlayerAudit')]:
+        for key, name in catalog.items():
+            if not re.fullmatch('[a-z0-9]{1,32}', key):
+                continue
+            stamp = mode + key
+            pointer = base / ('latest-' + stamp + '.txt')
+            if not pointer.is_file() or not direct(pointer) or pointer.stat().st_size > 16384:
+                continue
+            path = Path(pointer.read_text().strip())
+            if path.parent != base or not re.fullmatch('Integration-[a-f0-9]{32}', path.name):
+                continue
+            if not generated(path, 'Integration') or path.is_mount() or protected(path, keep):
+                continue
+            def complete():
+                audit = base / folder
+                report = metadata(path/'report.json')
+                archive = audit/(key+'.json')
+                summary = metadata(audit/(key+'.summary'))
+                trace = metadata(audit/(key+'.play'))
+                proof = metadata(root/'Validation/simulator'/(mode+'-'+key+'.json'))
+                return (report.get('packageId') == 'dev.polyspecs.tests.'+stamp == proof.get('packageId')
+                        and report.get('sha256') == proof.get('packageSha256')
+                        and direct(archive) and archive.is_file() and archive.read_bytes() == (path/'report.json').read_bytes()
+                        and summary.get('id') == key and summary.get('scene') == name
+                        and summary.get('accepted') is True and summary.get('signatureVerified') is True
+                        and trace.get('frames') == 60 and trace.get('runner') == ('Player' if mode == 'render' else 'Play Mode')
+                        and trace.get('source') == summary.get('source') == proof.get('playback', {}).get('sourceSha256')
+                        and re.fullmatch('[a-f0-9]{64}', summary.get('source') or '')
+                        and recorded(path, proofs) and finished_links(path, base) == {pointer})
+            info = inventory(path, cutoff)
+            if not info or not complete():
+                continue
+            if verbose:
+                print(mode+'-'+key, *info)
+            if apply:
+                if (not direct(path) or path.is_mount() or inventory(path, cutoff) != info or not complete()):
+                    continue
+                shutil.rmtree(path)
+                if direct(pointer) and Path(pointer.read_text().strip()) == path:
+                    pointer.unlink()
+            counts.update(runs=1, files=info[0], bytes=info[1])
+    return counts
+
+
 def clean(root, apply=False, playground=False, keep=(), minutes=15, verbose=False, finish=False):
     if apply and not shutil.rmtree.avoids_symlink_attacks:
         raise RuntimeError('This Python cannot safely remove validation directories.')
@@ -266,9 +347,17 @@ if __name__ == '__main__':
     parser.add_argument('--minutes', type=int, default=15, help='Skip anything changed in the last N minutes.')
     parser.add_argument('--verbose', action='store_true')
     parser.add_argument('--finish', action='store_true', help='Also retire latest lab runs with matching published package and script hashes.')
+    parser.add_argument('--compact-scenes', action='store_true',
+                        help='Only retire signed original-scene runs with separate reports and matching Simulator evidence.')
     opts = parser.parse_args()
     if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
         parser.error('Check the retention period and every --keep path.')
-    result = clean(ROOT, opts.apply, opts.playground, [p.resolve() for p in opts.keep], opts.minutes, opts.verbose, opts.finish)
+    keep = [p.resolve() for p in opts.keep]
+    if opts.compact_scenes:
+        if opts.finish or opts.playground:
+            parser.error('Use --compact-scenes by itself.')
+        result = compact_scenes(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    else:
+        result = clean(ROOT, opts.apply, opts.playground, keep, opts.minutes, opts.verbose, opts.finish)
     print('Removed' if opts.apply else 'Would remove', result['runs'], 'runs,', result['files'],
           'files,', result['bytes'], 'bytes')

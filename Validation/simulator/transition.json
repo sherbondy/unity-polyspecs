@@ -1,0 +1,53 @@
+{
+  "label": "transition",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.transition",
+  "packageSha256": "7600df11b77499a5c20e50dbb6be9e25dfa56265d83910bdfde8599b0b2fadd7",
+  "scriptSha256": "cec31b95d6355339224372f6347133adad2f7366c422eaf6875224a88da535f0",
+  "packageBytes": 722425,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 0,
+  "nativeBytes": 23320,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 13,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 1 meshes | 13 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Transition | 66 checks, 21 measurements PASS"
+  ],
+  "usage": {
+    "id": "7a8607c2423203c3bd210d502ee5eb1062552aad2eef4fa4917210d833753eb0",
+    "slots": 89,
+    "methods": 13,
+    "bits": "/////////7//////Pw==",
+    "siteDeclarations": 89,
+    "reached": 88,
+    "emittedMethods": 13,
+    "entered": 13,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/TransitionTrial.cs": "faef28cfce76db6a1f6b747c808246f0766efa799a097a381add435985a453d0",
+      "Editor/StyleTransitionTrials.cs": "8498a70bea6564f070e8117ab47723ef02205678f70bf515495029c63917b569",
+      "PlayMode/TransitionChecks.cs": "770ca2273280c921001b0f94b8120765a86bfdfac450a91823f296eeb1fdf2e7",
+      "Interop/StyleTransitionTrace.js": "d661f9b737a6a3a4235f3e0fce7fd7d8fe5840b20d7458909126750da69764b3",
+      "Runtime/Transition.uss": "6ae45702d456187c207b26e0049844867ff374486dd54171165753677515e26b"
+    },
+    "checks": 66,
+    "count": 21,
+    "reference": "AACAPwAAAAAAAIA/AAAAAAAAgD8AAAA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIBAAACAPwAAAEAAAEBAAACAPwAAAEAAAIBAAACAPwAAAEAAAIBA",
+    "simulator": "AACAPwAAAAAAAIA/AAAAAAAAgD8AAAA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIBAAACAPwAAAEAAAEBAAACAPwAAAEAAAIBAAACAPwAAAEAAAIBA"
+  }
+}

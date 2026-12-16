@@ -1,0 +1,39 @@
+{
+  "label": "house",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.house",
+  "packageSha256": "5ecc74d2d25459437949d117381e5841f917e41308b350a0d8f5d37cd1049e80",
+  "scriptSha256": "f0e93562ce2d154d2a8b6c570303b307ce20b7793c5ec6a7a9f753eee2be2887",
+  "packageBytes": 540809,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 2,
+  "nativeBytes": 23320,
+  "objects": 19,
+  "scripts": 2,
+  "methods": 11,
+  "diagnostics": [
+    "PS160"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PolySpecsHouseProbe ready | 19 objects | 0 meshes | 11 methods | NDK",
+    "House probe | 2d6a21cd70e6ee761f0285548b4d1cefbb66fe8b75127e5d61febe87d61b1b38 bfba2370b942ba38edffaf954abd88792514162f2e7729eaeaa08381af2a0e0c null null null ok PASS",
+    "60 frames | 19 objects"
+  ],
+  "usage": {
+    "id": "289f71d451e9800af7192fea97f0c2f66fad374fbecee1e6c304f01c91c1bd52",
+    "slots": 58,
+    "methods": 11,
+    "bits": "88D/7x8YAJQH",
+    "siteDeclarations": 58,
+    "reached": 30,
+    "emittedMethods": 11,
+    "entered": 6,
+    "enteredPublicDeclarations": 3
+  }
+}

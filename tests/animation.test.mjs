@@ -1,7 +1,8 @@
 import test from 'node:test';
+import {compareLoop} from '../tools/loop-evidence.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {play,polyScene,polyMath} from '../tools/runtime.mjs';
+import {play,loadExample,polyScene,polyMath} from '../tools/runtime.mjs';
 
 test('Animator hashes match Unity for state paths and Unicode',()=>{
     const c=polyScene({v:1,nodes:[],animation:true},[]);
@@ -49,6 +50,42 @@ test('Legacy flipbook advances discrete sprite keys and handles manual stop and 
     assert.equal(child.sprite.name,'right');assert.equal(s.map[2].sprite.name,'left');
 });
 
+test('A clip cut one float below exit time still delivers its terminal event once',()=>{
+    for(const looping of [false,true])for(const hz of [3,6,12,30,60,90]){
+        const {doc,program}=loadExample('../Validation/Fixtures/loop');
+        const actor=doc.nodes.find(n=>n.name==='Actor 0');
+        const clip=actor.animator.clips[0];
+        doc.maxDt=1/3;
+        clip.loop=looping;
+        clip.time=clip.events.at(-1).time=0.6666667;
+        const s=polyScene(doc,program),n=s.find('Actor 0');
+        const handler=n.scripts.find(c=>c.$type.endsWith('.LoopProbe'));
+        const label=hz+' Hz, loop='+looping;
+        for(let i=0;i<hz;i++){
+            s.tick(1/hz);
+            const idle=n.animator.layers[0].current.state.name==='Idle';
+            assert.deepEqual([handler.begins,handler.ends,!!handler.busy],[1,+idle,!idle],label+' frame '+i);
+        }
+        assert.equal(handler.ends,1,label);
+    }
+});
+
+test('The signed 6 Hz Animator run matches each Unity activation and release',()=>{
+    const proof=JSON.parse(readFileSync('Validation/simulator/loop.json','utf8'));
+    const values=proof.comparison.readings;
+    assert.equal(values.length,120);
+    assert.deepEqual(compareLoop(proof,values),proof.comparison);
+    assert(proof.checkpoints.includes('Loop | 6 actors, 120 values compared with Unity PASS'));
+    const missingEnd=[...values];
+    const finish=(3*6+3)*4+1;
+    assert.equal(values[finish],1);
+    missingEnd[finish]=0;
+    assert.throws(()=>compareLoop(proof,missingEnd));
+    assert.throws(()=>compareLoop({...proof,signatureVerified:false},values));
+    assert.throws(()=>compareLoop({...proof,packageId:'dev.polyspecs.tests.other'},values));
+    assert.throws(()=>compareLoop(proof,values.slice(1)));
+});
+
 test('Events at loop boundaries release tool control when Unity exits and repeat when it stays',()=>{
     const frames=JSON.parse(readFileSync('Validation/Fixtures/loop/reference.json','utf8'));
     let app;
@@ -61,7 +98,7 @@ test('Events at loop boundaries release tool control when Unity exits and repeat
         assert.deepEqual([handler.begins,handler.ends,!!handler.busy,idle],
             [frame.begins,frame.ends,frame.busy,frame.idle],JSON.stringify(frame));
     }
-    assert.equal(frames.length,234);
+    assert.equal(frames.length,516);
 });
 
 test('Transition metadata follows Unity during authored, Any State, normalized and fixed fades',()=>{

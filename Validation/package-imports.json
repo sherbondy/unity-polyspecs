@@ -1,0 +1,82 @@
+{
+  "packages": {
+    "DOTween": {
+      "archives": [
+        "ff022f083cd370a3b615d767969996eb8b76dbb7126c1a62e3f80642d9e22f24"
+      ],
+      "changed": {},
+      "exact": 23,
+      "files": 23,
+      "importedSha256": "fca4fa80b1c753ce10e90940e3ec06eddf5944cbbdeb37d11ed02e12e9194f02",
+      "matched": {
+        ".cs": 8,
+        ".dll": 3
+      }
+    },
+    "Damage Numbers Pro": {
+      "archives": [
+        "81b402baca3d348ef41cb69bce1d77fb67da5abec843e418165d0014192b4262"
+      ],
+      "changed": {
+        ".mat": 7
+      },
+      "exact": 249,
+      "files": 256,
+      "importedSha256": "3e5113d18e1380df230b062920a7f87150f6401a0f8a329b3dea7f1443ce977e",
+      "matched": {
+        ".asmdef": 1,
+        ".cs": 41,
+        ".prefab": 62,
+        ".unity": 6
+      }
+    },
+    "Final IK": {
+      "archives": [
+        "76dfbc5b1438057f956b91dedad7a40e7b8d161bbfd81e520ec330404d28c441"
+      ],
+      "changed": {},
+      "exact": 509,
+      "files": 509,
+      "importedSha256": "5e502462dd776ce01cd344d72e3e7fa6169053cf5bea36660cd3a7db69691cac",
+      "matched": {
+        ".cs": 253,
+        ".prefab": 5,
+        ".unity": 65
+      }
+    },
+    "TextMesh Pro": {
+      "archives": [
+        "58564ec64cef8a8cea3d0b8ffb5e6fecf4176d544a2f6a29a2b43a0a33256431",
+        "d4091e271f4e93f1cf42bad0ad92d9d347f4cb603200daafdcd484a83f6c2df0"
+      ],
+      "changed": {
+        ".asset": 4,
+        ".mat": 4
+      },
+      "exact": 165,
+      "files": 173,
+      "importedSha256": "2d9cf865d64545323aa23d62341f18a799c7906faa13e969f9247a4916772e6e",
+      "matched": {
+        ".cs": 34,
+        ".prefab": 3,
+        ".unity": 31
+      },
+      "package": {
+        "editorScripts": 55,
+        "files": 242,
+        "runtimeScripts": 61,
+        "treeSha256": "0d8dd4d4a4f0e8b17ce406df3b7574a4fd1cfa9a9aaf05aa68c7f6d47976b72b",
+        "version": "2.0.0"
+      }
+    },
+    "UniTask": {
+      "commit": "73a63b7f672b88f7e9992f6917eb458a8cbb6fa9",
+      "files": 357,
+      "manifest": "Compared JSON before Unity cache fingerprint and formatting",
+      "scripts": 156,
+      "treeSha256": "ec7f39fc051d7a73ab46afc31e461bcf90115128829d80fe1e231c190e2a58cf",
+      "version": "2.5.10"
+    }
+  },
+  "verifier": "303d0ba05c6536ffcc703dcaa9a672f25e64a8a3d28c96cbee237eea7fff962d"
+}

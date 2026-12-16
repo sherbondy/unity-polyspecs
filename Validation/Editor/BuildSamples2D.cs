@@ -35,9 +35,22 @@ try{
     var clips=((JObject)data["graphs"]).Properties().Select(p=>p.Value["clip"] as JObject).ToArray();
     var textures=(JObject)data["textures"];
     int expected=start=="Init"?23:31;
-    bool Available(JToken id)=>id?.Type==JTokenType.String&&textures[(string)id]!=null;
+    // Distinct Texture2D objects can share the same PNG. Resolve the
+    // texture's image key exactly as the Lens loader does for both sheets.
+    var metadata=(JObject)data["textureInfo"];
+    bool Available(JToken id){
+        if(id?.Type!=JTokenType.String||!(metadata[(string)id] is JObject info)||
+           (int?)info["width"]<=0||(int?)info["height"]<=0)return false;
+        string image=(string)info["image"]??(string)id;
+        if(string.IsNullOrEmpty(image)||textures[image]?.Type!=JTokenType.String)return false;
+        var bytes=Convert.FromBase64String((string)textures[image]);
+        int ReadInt(int offset)=>bytes[offset]<<24|bytes[offset+1]<<16|bytes[offset+2]<<8|bytes[offset+3];
+        return bytes.Length>=33&&ReadInt(0)==unchecked((int)0x89504e47)&&ReadInt(4)==0x0d0a1a0a&&
+               ReadInt(8)==13&&ReadInt(12)==0x49484452&&ReadInt(16)==(int?)info["width"]&&ReadInt(20)==(int?)info["height"];
+    }
     int baked=clips.Count(c=>c!=null&&Available(c["texture"])&&c["frames"] is JArray frames&&frames.Count>0);
-    int flows=clips.Count(c=>c!=null&&Available(c["flow"]));
+    int flows=clips.Count(c=>c?["flow"]?.Type==JTokenType.String&&Available(c["flow"]));
+    if(clips.Any(c=>c?["flow"]?.Type==JTokenType.String&&!Available(c["flow"])))throw new InvalidDataException("An effect flow map is missing or invalid.");
     if(r.issues.Any(i=>i.code=="PS154")||clips.Length!=expected||baked!=expected||flows!=(start=="Init"?11:0))
         throw new InvalidDataException($"Expected all graph frames and flow maps. Found {baked}/{expected} graphs and {flows} flows. Run BakeSamples2D and wait for completion.");
     File.WriteAllText(trace?"Builds/latest-trace.txt":"Builds/latest-full.txt",root);

@@ -1,0 +1,15 @@
+.status-chip {
+    width: 136px;
+    height: 48px;
+    opacity: 1;
+    background-color: rgb(12, 119, 88);
+    transition: opacity 300ms linear 50ms, background-color 0.25s ease-in-out;
+}
+.status-chip.warning {
+    opacity: 0.5;
+    background-color: rgb(250, 112, 24);
+}
+.status-chip.immediate {
+    transition-duration: 0s, 0s;
+    transition-delay: 0s;
+}

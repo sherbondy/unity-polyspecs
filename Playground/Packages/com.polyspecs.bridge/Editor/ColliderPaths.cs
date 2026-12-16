@@ -13,15 +13,33 @@ namespace PolySpecs.Editor
         readonly Dictionary<Rigidbody2D,Dictionary<Collider2D,int>> attachmentOrder=
             new Dictionary<Rigidbody2D,Dictionary<Collider2D,int>>();
 
+        // A background scene is deserialized into a temporary physics
+        // world. Its contact list can be registered in a different order on
+        // each open. Keep the membership Unity reports (including composite
+        // contributors) and assign a reproducible hierarchy/component rank.
+        internal static Dictionary<Collider2D,int> PreviewAttachments(Rigidbody2D body,List<Collider2D> attached)
+        {
+            var members=new HashSet<Collider2D>(attached);
+            var result=new Dictionary<Collider2D,int>();
+            foreach(var shape in body.GetComponentsInChildren<Collider2D>(true))
+                if(members.Remove(shape))result.Add(shape,result.Count);
+            if(members.Count!=0)throw new InvalidOperationException("Attached 2D collider outside the body hierarchy.");
+            return result;
+        }
+
         int Attachment2D(Collider2D c)
         {
             var body=c.attachedRigidbody;
             if(!attachmentOrder.TryGetValue(body,out var order))
             {
-                order=attachmentOrder[body]=new Dictionary<Collider2D,int>();
                 var colliders=new List<Collider2D>();
                 body.GetAttachedColliders(colliders);
-                for(int i=0;i<colliders.Count;i++)order[colliders[i]]=i;
+                if(previewScenes.Contains(body.gameObject.scene))order=PreviewAttachments(body,colliders);
+                else{
+                    order=new Dictionary<Collider2D,int>();
+                    for(int i=0;i<colliders.Count;i++)order[colliders[i]]=i;
+                }
+                attachmentOrder.Add(body,order);
             }
             return order.TryGetValue(c,out int rank)?rank:-1;
         }

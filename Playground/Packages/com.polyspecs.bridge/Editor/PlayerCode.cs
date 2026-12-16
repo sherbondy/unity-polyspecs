@@ -16,6 +16,10 @@ namespace PolySpecs.Editor
         readonly Dictionary<Assembly,Assembly> playerCopies = new Dictionary<Assembly,Assembly>();
         readonly Dictionary<MethodBase,MethodBase> playerMethods = new Dictionary<MethodBase,MethodBase>();
         readonly HashSet<string> sourceNames = new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> playerModules = new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> editorModules = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<string,byte[]> deferred = new Dictionary<string,byte[]>(StringComparer.Ordinal);
+        bool playerReady;
         static readonly Dictionary<string,Assembly> images = new Dictionary<string,Assembly>(StringComparer.Ordinal);
         static readonly HashSet<Assembly> loadedImages = new HashSet<Assembly>();
         static string imageKey;
@@ -26,11 +30,12 @@ namespace PolySpecs.Editor
         internal void PreparePlayerCode()
         {
             var sources = scripts.Where(a=>sourceNames.Contains(a.GetName().Name)).OrderBy(a=>a.FullName,StringComparer.Ordinal).ToArray();
-            if (sources.Length==0) return;
+            if(playerModules.Count==0)return;
             var target = EditorUserBuildSettings.activeBuildTarget;
             var group = BuildPipeline.GetBuildTargetGroup(target);
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
             var key = target + ":" + PlayerSettings.GetScriptingDefineSymbols(named) + ":" +
+                string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +
                 string.Join(";",sources.Select(a=>a.ManifestModule.ModuleVersionId.ToString("N")));
             if (key!=imageKey)
             {
@@ -43,19 +48,18 @@ namespace PolySpecs.Editor
                     },dir);
                     if (result.assemblies==null || result.assemblies.Count==0)
                         throw new InvalidOperationException("Unity did not produce player assemblies. Inspect compiler errors for the active build target.");
-                    images.Clear();
-                    foreach (var source in sources)
-                    {
-                        var name=source.GetName().Name;
+                    // Some package assemblies first become reachable while
+                    // capturing a scene, nested prefab or ScriptableObject.
+                    // Retain the current player bytes in memory for those
+                    // late roots, without loading or rooting entire packages.
+                    var candidates=new Dictionary<string,byte[]>(StringComparer.Ordinal);
+                    foreach(var name in playerModules){
                         var file=Path.Combine(dir,name+".dll");
-                        if(!File.Exists(file))continue;
-                        // Use the compiled bytes for reflection and IL decoding.
-                        // Do not install the DLL, load symbols, invoke methods
-                        // from it or copy a managed assembly to the Lens.
-                        var copy=Assembly.Load(File.ReadAllBytes(file));
-                        loadedImages.Add(copy);
-                        images.Add(name,copy);
+                        if(File.Exists(file))candidates.Add(name,File.ReadAllBytes(file));
                     }
+                    images.Clear();
+                    deferred.Clear();
+                    foreach(var pair in candidates)deferred.Add(pair.Key,pair.Value);
                     imageKey=key;
                 }
                 finally
@@ -63,13 +67,48 @@ namespace PolySpecs.Editor
                     if(Directory.Exists(dir))Directory.Delete(dir,true);
                 }
             }
-            foreach (var source in sources)
-                if (images.TryGetValue(source.GetName().Name,out var player))
-                {
-                    playerCopies[source]=player;
-                    scripts.Add(player);
-                }
+            playerReady=true;
+            foreach(var source in sources)IncludeModule(source);
+            // uGUI is built from package source. Its ordinary managed helpers
+            // must follow player defines too, without reclassifying component
+            // types that already have an engine implementation.
+            IncludeModule(typeof(UnityEngine.UI.Graphic).Assembly,false);
             report.playerTarget=target.ToString();
+        }
+
+        void IncludeModule(Assembly source,bool gameCode=true)
+        {
+            if(!playerReady||!PlayerSource(source)||playerCopies.ContainsKey(source))return;
+            var name=source.GetName().Name;
+            if(editorModules.Contains(name))
+                throw new NotSupportedException(name+" is Editor-only. Move the runtime component into a player assembly.");
+            if(!playerModules.Contains(name))return; // Precompiled player plug-in.
+            if(!images.TryGetValue(name,out var copy)){
+                if(!deferred.TryGetValue(name,out var bytes))
+                    throw new NotSupportedException("Unity did not emit a player image for "+name+". Check platform filters and define constraints.");
+                // Inspect IL without installing a DLL in the project or
+                // shipping the assembly to the Lens.
+                copy=Assembly.Load(bytes);
+                if(copy.GetName().Name!=name)throw new InvalidDataException("Unexpected player assembly identity for "+name);
+                loadedImages.Add(copy);
+                images.Add(name,copy);
+                // MarshalAsAttribute on Mono does not distinguish an absent
+                // LPArray size argument from an explicit argument zero.
+                // Keep this generation's image available for metadata reads.
+            }
+            playerCopies.Add(source,copy);
+            if(!gameCode)return;
+            scripts.Add(source);
+            scripts.Add(copy);
+        }
+
+        internal static Stream MetadataStream(Module module)
+        {
+            var asm=module.Assembly;
+            var name=asm.GetName().Name;
+            if(images.TryGetValue(name,out var image)&&image==asm&&deferred.TryGetValue(name,out var bytes))
+                return new MemoryStream(bytes,false);
+            return File.OpenRead(module.FullyQualifiedName);
         }
 
         static bool PlayerSource(Assembly asm) => !loadedImages.Contains(asm);
@@ -103,6 +142,10 @@ namespace PolySpecs.Editor
         MethodBase PlayerMethod(MethodBase method)
         {
             if (method.DeclaringType==null || !playerCopies.ContainsKey(method.DeclaringType.Assembly))return method;
+            // An engine binding is keyed by its original CLR type. Only
+            // remap methods that will actually execute as managed code.
+            if(!scripts.Contains(method.DeclaringType.Assembly)&&!Compiles(method.DeclaringType)&&!GraphicBody(method))
+                return method;
             if (playerMethods.TryGetValue(method,out var retained))return retained;
             var type=PlayerType(method.DeclaringType);
             const BindingFlags flags=BindingFlags.DeclaredOnly|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;

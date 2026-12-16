@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEditor;
 using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
@@ -56,12 +57,26 @@ namespace PolySpecs.Editor
             // The live getter masks locked axes with zero. Preserve the
             // authored moments so a script can unfreeze them at runtime.
             var inertia=b.inertiaTensor;
-            if(!b.automaticInertiaTensor&&(b.constraints&RigidbodyConstraints.FreezeRotation)!=0)
+            using(var source=new UnityEditor.SerializedObject(b))
             {
-                using var source=new UnityEditor.SerializedObject(b);
                 var saved=source.FindProperty("m_InertiaTensor");
                 if(saved!=null&&saved.propertyType==UnityEditor.SerializedPropertyType.Vector3)
-                    inertia=saved.vector3Value;
+                {
+                    if(!b.automaticInertiaTensor&&(b.constraints&RigidbodyConstraints.FreezeRotation)!=0)
+                        inertia=saved.vector3Value;
+                    if(!saved.vector3Value.Equals(b.automaticInertiaTensor?Vector3.one:inertia))
+                        result["savedInertia"]=V(saved.vector3Value);
+                }
+                // These inspector values can differ from the live mass
+                // frame until a script turns automatic calculation off.
+                var center=source.FindProperty("m_CenterOfMass");
+                if(center!=null&&center.propertyType==UnityEditor.SerializedPropertyType.Vector3&&
+                   !center.vector3Value.Equals(b.automaticCenterOfMass?Vector3.zero:b.centerOfMass))
+                    result["savedCenter"]=V(center.vector3Value);
+                var rotation=source.FindProperty("m_InertiaRotation");
+                if(rotation!=null&&rotation.propertyType==UnityEditor.SerializedPropertyType.Quaternion&&
+                   !rotation.quaternionValue.Equals(b.automaticInertiaTensor?Quaternion.identity:b.inertiaTensorRotation))
+                    result["savedInertiaRotation"]=V(rotation.quaternionValue);
             }
             if(inertia!=Vector3.zero||!b.automaticInertiaTensor)result["inertia"]=V(inertia);
             if(b.inertiaTensorRotation!=Quaternion.identity)result["inertiaRotation"]=V(b.inertiaTensorRotation);
@@ -71,15 +86,48 @@ namespace PolySpecs.Editor
             return result;
         }
 
+        // Unity exposes these through the Physics project settings UI.
+        // Read the serialized properties without opening or saving the asset.
+        void ConfigureSolver(JObject world)
+        {
+            int flags=Physics.improvedPatchFriction?16:0;
+            world["invokeCollisionCallbacks"]=Physics.invokeCollisionCallbacks;
+            world["reuseCollisionCallbacks"]=Physics.reuseCollisionCallbacks;
+            world["integrationId"]=Physics.GetCurrentIntegrationInfo().id;
+            var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/DynamicsManager.asset");
+            if(settings.Length>0&&settings[0]){
+                using var so=new SerializedObject(settings[0]);
+                bool Enabled(string key)=>so.FindProperty(key)?.boolValue??false;
+                int Number(string key)=>so.FindProperty(key)?.intValue??0;
+                if(Enabled("m_EnableEnhancedDeterminism"))flags|=1;
+                if(Enabled("m_EnableAdaptiveForce"))flags|=2;
+                if(Number("m_SolverType")==1)flags|=8;
+                flags|=(Number("m_ContactPairsMode")&3)<<5;
+                world["friction"]=Mathf.Clamp(Number("m_FrictionType"),0,2);
+                int mode=Number("m_BroadphaseType");
+                if(mode==0)flags|=128;
+                if(mode==1){
+                    var region=so.FindProperty("m_WorldBounds")?.boundsValue??new Bounds(Vector3.zero,Vector3.one*500);
+                    if(region.size.x<=0||region.size.y<=0||region.size.z<=0)
+                        report.Error("PS349","Physics","Multibox pruning requires positive Physics world bounds.");
+                    flags|=256;
+                    world["region"]=new JArray(V(region.min),V(region.max),Mathf.Clamp(Number("m_WorldSubdivisions"),1,16));
+                }
+            }
+            world["flags"]=flags;
+        }
+
         void SelectSolver3D()
         {
-            bool precise=data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
-                program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\""));
+            bool spatialScene=scripts.UsesSpatialScene||program.Contains("\"PhysicsScene\"")||program.Contains("\"PhysicsSceneExtensions\"");
+            bool precise=spatialScene||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
+                program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\"")||program.Contains("\"RebuildBroadphaseRegions\"")||program.Contains("\"GetCurrentIntegrationInfo\""));
             bool joints=joints3D||scripts.CreatesEnding("Joint")||program.Contains("Joint\"")&&
                 (program.Contains("\"Joint\"")||program.Contains("\"HingeJoint\"")||program.Contains("\"FixedJoint\"")||
                  program.Contains("\"SpringJoint\"")||program.Contains("\"ConfigurableJoint\"")||program.Contains("\"CharacterJoint\""));
             if(!options.native||options.physics3D==PhysicsBackend3D.Compact)
             {
+                if(spatialScene)report.Error("PS349","Physics","PhysicsScene requires native libraries and Adaptive or PhysX under 3D physics.");
                 if(joints)report.Error("PS316","Build","3D joints require native libraries and Adaptive or PhysX under 3D physics.");
                 return;
             }
@@ -87,12 +135,13 @@ namespace PolySpecs.Editor
             if(options.physics3D!=PhysicsBackend3D.PhysX&&!joints&&!movable3D&&!precise)return;
             report.physX=true;
             data["world3D"]=new JObject{
-                {"required",joints||options.physics3D==PhysicsBackend3D.PhysX},{"flags",Physics.improvedPatchFriction?16:0},
+                {"required",spatialScene||joints||options.physics3D==PhysicsBackend3D.PhysX},
                 {"autoSyncTransforms",Physics.autoSyncTransforms},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},
                 {"velocityIterations",Physics.defaultSolverVelocityIterations},{"bounceThreshold",Physics.bounceThreshold},
                 {"depenetration",Physics.defaultMaxDepenetrationVelocity},{"maxAngularVelocity",Physics.defaultMaxAngularSpeed}
             };
+            ConfigureSolver((JObject)data["world3D"]);
         }
     }
 }

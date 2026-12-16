@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgavatardummy",
-  "packageSha256": "ce914d7d331036a919dcf85f92c14c5771d69a6ef01638e212b0ce5cb2198ca1",
-  "scriptSha256": "755a7d4fde633f564058c6f63a28693fc931487c8d8f09af5853e3006885f7e3",
-  "packageBytes": 2977815,
+  "packageSha256": "02ae32eae957b131ae8dab6809f9315e06a6061ce346d1dbe22f74ed971667e6",
+  "scriptSha256": "3492cc18a5eda3054124dd8a478a933aeff9026609fa2e6c2c1c4a1eb3987d47",
+  "packageBytes": 1448191,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 768,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 70,
   "scripts": 1,
-  "methods": 12,
+  "methods": 14,
   "diagnostics": [
     "PS328",
     "PS329"
@@ -22,14 +22,25 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "AvatarDummy ready | 70 objects | 1 meshes | 12 methods | NDK",
+    "AvatarDummy ready | 70 objects | 1 meshes | 14 methods | NDK",
     "60 frames | 70 objects",
     "Package AvatarTrial | 578 checks, 4672 measurements sampled"
   ],
+  "usage": {
+    "id": "420dda8de580a0e03638165ee2457aae10f61505ff165bc3be4b746a90d52ee8",
+    "slots": 58,
+    "methods": 14,
+    "bits": "///////P//3/",
+    "siteDeclarations": 58,
+    "reached": 55,
+    "emittedMethods": 14,
+    "entered": 14,
+    "enteredPublicDeclarations": 1
+  },
   "avatar": {
-    "client": "91d4dbd787f9979b593eb64f94343924555cda5f682648de1f59a81f6149f283",
+    "client": "cf5597827a418706bf70aaf1e607551cbd4b2e7722001f02e540ae44ea62fcda",
     "reference": "1d0ab95b2c361e54a427bc24f4d4703d48e4a76d854267adc020a5f6e58b6446",
-    "observed": "8d193eba64daad1cc01ec872c14f6473dabbb744ae1990dbe4fa793f2bc824c1",
+    "observed": "635b310772e934465a2a95e8b6b1e8e3b41552ee70c1d63de96837daa26a72c4",
     "frames": 32,
     "checks": 578,
     "measurements": 4672,
@@ -37,65 +48,65 @@
       "input": {
         "tested": 320,
         "within": 320,
-        "metres": 0.000024144061375649478,
-        "degrees": 0.00381729978719828
+        "metres": 0.00002422417387882765,
+        "degrees": 0.0029806195444974895
       },
       "baseline": {
         "tested": 48,
         "within": 48,
-        "metres": 0.000028458892892072797,
-        "degrees": 0.00375404883914458
+        "metres": 0.000027363287573687864,
+        "degrees": 0.002823177848742405
       },
       "endpoints": {
         "tested": 40,
         "within": 40,
-        "metres": 0.000025044964598478518,
+        "metres": 0.00002518111072594522,
         "degrees": 0
       },
       "oriented": {
         "tested": 16,
         "within": 16,
-        "metres": 0.000028458892892072797,
-        "degrees": 0.0038106128245872467
+        "metres": 0.000027363287573687864,
+        "degrees": 0.0029849948700787225
       },
       "hints": {
         "tested": 40,
         "within": 40,
-        "metres": 0.00006564584936491735,
-        "degrees": 0.06929678031173545
+        "metres": 0.00006573167975708817,
+        "degrees": 0.0691780419972212
       },
       "partial": {
         "tested": 32,
         "within": 32,
-        "metres": 0.00007698713093772803,
+        "metres": 0.00007700791506424289,
         "degrees": 0
       },
       "gaze": {
         "tested": 4,
         "within": 4,
-        "metres": 0.000012385726953302211,
-        "degrees": 0.001492351397526752
+        "metres": 0.000011055737775575714,
+        "degrees": 0.0015158173440682438
       },
       "upper": {
         "tested": 128,
         "within": 82,
-        "metres": 0.00001263422524862967,
-        "degrees": 1.8270454276418573
+        "metres": 0.000012258901940699292,
+        "degrees": 1.8272951186113677
       },
       "lower": {
         "tested": 128,
         "within": 128,
-        "metres": 0.00006564584936491735,
-        "degrees": 0.2225455153436387
+        "metres": 0.00006607473377128446,
+        "degrees": 0.2233832054838157
       },
       "allBones": {
         "tested": 416,
         "within": 370,
-        "metres": 0.00007698713093772803,
-        "degrees": 1.8270454276418573
+        "metres": 0.00007700791506424289,
+        "degrees": 1.8272951186113677
       }
     },
     "pivotWeight": 0,
-    "reachDelta": 0.0000026166612769884523
+    "reachDelta": 0.000002505970570609861
   }
 }

@@ -10,12 +10,12 @@ Each check is worth 2.5 percentage points. **Met** requires evidence for the ent
 
 ## Package comparisons
 
-Use the [third-party scene results](Packages.md#compare-the-scenes) to check the original project cases for this release. They retain build blockers, first-frame differences and unmatched objects. The [API inventory](Packages.md#check-dependency-coverage) counts exact method and field references. Both measurements stay separate from the 40 historical scenarios.
+Use the [third-party scene results](Packages.md#compare-the-scenes) to check the original project cases for this release. They retain build blockers, first-frame differences and unmatched objects. The [API inventory](Packages.md#check-dependency-coverage) distinguishes references to specific overloads and fields from calls observed during execution. Both measurements stay separate from the 40 historical scenarios.
 
 ## Highest impact work
 
-- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. Happy Harvest still reports unhandled player exceptions in the house. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
-- **Close library gaps.** Compare contact, full-body motion and [muscle channels](Humanoid.md#move-a-character-at-runtime). Verify generated text meshes, runtime component creation and shaders. Check async cancellation and tween timelines in complete games.
+- **Complete more original projects.** The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with longer offline runs and audio excluded. Happy Harvest throws on three empty light references. The [scene setup](Projects.md#set-up-the-house-lights) lets you play through with the same game code. Only the original project counts here. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. Complete 3D goals include a checkpoint, respawn and level transition in 3D Game Kit and an entire Boat Attack race.
+- **Close library gaps.** Compare contact, full-body motion and [muscle channels](Humanoid.md#move-a-character-at-runtime). Check text and material appearance as fonts, layouts and shaders change. Check async cancellation and tween timelines in complete games.
 - **Keep gameplay intact.** [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. [Camera effects](RendererFeatures.md#compare-the-colors) cover one color curve and a fixed neighborhood. Cloth motion around moving colliders still needs a Unity comparison. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md) has 50 of 54 dynamic 2D scenes consistently within tolerance.
 - **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
 

@@ -122,6 +122,7 @@ function polyLive(config,mount,log,send) {
                 p.mapVersion=(p.mapVersion||0)+1;
             }
             if(row[22]&&node.light){
+                if(row[22].length>=10)Object.assign(node.light,{shadows:row[22][7],shadowStrength:row[22][8],shadowNearPlane:row[22][9]});
                 const [type,range,angle,inner,mask,useTemperature,temperature]=row[22];
                 Object.assign(node.light,{type,range,angle,inner,mask,useTemperature,temperature});
             }

@@ -1,0 +1,176 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using static PolySpecs.Editor.Format;
+
+namespace PolySpecs.Editor
+{
+    internal sealed partial class ScriptCompiler
+    {
+        internal bool UsesFileStreams {get;private set;}
+        static bool FileMethod(MethodBase m)
+        {
+            if(m.DeclaringType!=typeof(File)||!m.IsStatic)return false;
+            var name=m.Name;
+            return name.StartsWith("Open",StringComparison.Ordinal)||name.StartsWith("Create",StringComparison.Ordinal)||
+                name.Contains("Lines")||name=="AppendText"||name.EndsWith("Async",StringComparison.Ordinal)||
+                name.Contains("Text")&&m.GetParameters().Any(p=>p.ParameterType==typeof(Encoding))||
+                !m.IsPublic&&m.GetMethodBody()!=null;
+        }
+
+        static bool HostStreamMethod(MethodBase m)=>
+            m.DeclaringType==typeof(FileStream)&&!m.IsStatic||
+            m.DeclaringType==typeof(Stream)&&m.Name is "BeginEndReadAsync" or "BeginEndWriteAsync" or
+                "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite";
+
+        string FileBody(MethodBase m)
+        {
+            if(m.DeclaringType!=typeof(FileStream)||m.IsStatic)return null;
+            Storage??=new Newtonsoft.Json.Linq.JObject();
+            UsesFileStreams=UsesInt64=true;
+            var pars=m.GetParameters().Select(p=>p.ParameterType).ToArray();
+            var name=m.Name;
+            // The profile uses two internal constructors to control path
+            // disclosure. Neither form passes an operating-system handle.
+            if(m.IsConstructor&&pars.Length==7&&pars[0]==typeof(string)&&pars[1]==typeof(FileMode)&&
+                pars[2]==typeof(FileAccess)&&pars[3]==typeof(FileShare)&&pars[4]==typeof(int)&&
+                pars[5]==typeof(bool)&&(pars[6]==typeof(bool)||pars[6]==typeof(FileOptions))){
+                var flag=pars[6]==typeof(bool)?"true":"false";
+                var values=pars[6]==typeof(bool)?"a.slice(0,7)":"a.slice(0,6).concat(a[7])";
+                return "function(R,a){R.step();return R.fileStreams.call('.ctor',"+values+","+flag+");}";
+            }
+            if(m.IsConstructor&&(pars.Length<2||pars[0]!=typeof(string)||pars.Length>6||
+                pars.Length>=3&&pars[2]!=typeof(FileAccess)||pars.Length==6&&pars[5]!=typeof(FileOptions)&&pars[5]!=typeof(bool))||
+                name is "get_Handle" or "get_SafeFileHandle")
+                throw new NotSupportedException("Use game file paths. Lens storage has no OS file handles or file security descriptors.");
+            if(name is "BeginRead" or "BeginWrite" or "EndRead" or "EndWrite" or "FlushAsync" or "ReadAsync" or "WriteAsync"){
+                // Stream's default asynchronous path reaches the same virtual
+                // byte I/O operations, including overrides in derived types.
+                var method=typeof(Stream).GetMethod(name,pars);
+                if(method!=null)return "function(R,a){R.step();return R.run("+Id(method)+",a);}";
+            }
+            if(!m.IsConstructor&&name is not ("get_CanRead" or "get_CanWrite" or "get_CanSeek" or "get_IsAsync" or
+                "get_Name" or "get_Length" or "get_Position" or "set_Position" or "ReadByte" or "WriteByte" or "Read" or
+                "Write" or "Seek" or "SetLength" or "Flush" or "Lock" or "Unlock" or "Dispose"))
+                throw new NotSupportedException("Unsupported file stream operation "+name);
+            return "function(R,a){R.step();return R.fileStreams.call("+Quote(name)+",a,"+
+                (pars.Length==6&&pars[5]==typeof(bool)?"true":"false")+");}";
+        }
+
+        internal bool UsesTextConversion {get;private set;}
+        void TaskEnvironment()=>UsesScheduling=UsesTasks=UsesCollections=true;
+
+        // The framework's default Stream APM implementation queues work on
+        // the CLR thread pool. Supply that boundary cooperatively. Method
+        // slots still resolve Begin/End and Read/Write on the actual stream.
+        string StreamScheduler(MethodBase method)
+        {
+            if(method.DeclaringType!=typeof(Stream))return null;
+            var name=method.Name;
+            if(name is not ("BeginEndReadAsync" or "BeginEndWriteAsync" or "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite"))
+                return null;
+            TaskEnvironment();
+            var op=name.Contains("Read")?"Read":"Write";
+            string slots="";
+            if(name.EndsWith("Async",StringComparison.Ordinal)){
+                var begin=typeof(Stream).GetMethod("Begin"+op);
+                var end=typeof(Stream).GetMethod("End"+op);
+                slots=","+VirtualSlot(begin)+","+VirtualSlot(end);
+            }else if(name.StartsWith("Begin",StringComparison.Ordinal))
+                slots=","+VirtualSlot(typeof(Stream).GetMethod(op,new[]{typeof(byte[]),typeof(int),typeof(int)}));
+            return "function(R,a){R.step();return R.tasks.io("+Quote(name)+",a"+slots+");}";
+        }
+
+        string SystemIOCall(MethodBase m,Type t,string name,string self,string[] args,bool ctor)
+        {
+            var input="["+string.Join(",",args)+"]";
+            if(FileMethod(m)){
+                if(m.GetParameters().Any(p=>p.ParameterType.FullName is "System.Security.AccessControl.FileSecurity" or "System.Security.AccessControl.FileSystemRights"))
+                    throw new NotSupportedException("Lens files have no OS file security descriptors.");
+                return "R.run("+Id(m)+","+input+")";
+            }
+            if((t.FullName=="System.Text.EncodingHelper"&&name=="get_UTF8Unmarked"||
+                t==typeof(StreamWriter)&&name=="get_UTF8NoBOM")&&t.Assembly==typeof(object).Assembly){
+                UsesTextConversion=UsesValueContracts=true;
+                return "R.textConversion(\"UTF8Encoding\",\".ctor\",null,[false,true])";
+            }
+            if(t==typeof(MarshalByRefObject)&&name==".ctor"&&!ctor)return "void 0";
+            if(t==typeof(Environment)&&name=="GetResourceString"){
+                if(m.GetParameters().Last().ParameterType!=typeof(object[]))return args[0];
+                UsesManagedText=true;
+                return "R.call(\"System.String\",\"Format\",null,"+input+")";
+            }
+            if(t==typeof(decimal)&&name=="GetBytes"){
+                UsesDecimal=UsesInt64=true;
+                return "R.decimal.store(R.get("+args[0]+"),"+args[1]+")";
+            }
+            if(t==typeof(Buffer)&&name is "BlockCopy" or "InternalBlockCopy" or "ByteLength" or "_ByteLength" or "GetByte" or "SetByte" or "MemoryCopy"){
+                EnableAddresses();
+                pinArrays=UsesValueContracts=true;
+                return "R.pointers.buffer("+Quote(name)+","+input+")";
+            }
+            if(t==typeof(SemaphoreSlim)&&
+                (m.IsPublic||name=="Dispose")){
+                TaskEnvironment();
+                if(name=="get_AvailableWaitHandle")UsesWorkQueue=true;
+                if(m.GetParameters().Any(p=>p.ParameterType==typeof(TimeSpan)))UsesInt64=true;
+                return "R.tasks.semaphore("+Quote(name)+","+(ctor?"null":self)+","+input+")";
+            }
+            if(t==typeof(LazyInitializer)&&name=="EnsureInitialized"){
+                TaskEnvironment();
+                var pars=m.GetParameters();
+                var value=m.GetGenericArguments()[0];
+                bool factory=!pars.Last().ParameterType.IsByRef;
+                bool flag=pars.Length>=3&&pars[1].ParameterType==typeof(bool).MakeByRefType();
+                string init;
+                if(factory)init="R.broadcast("+args.Last()+",[])";
+                else if(value.IsValueType)init=Default(value);
+                else {
+                    var construct=value.GetConstructor(Type.EmptyTypes);
+                    if(construct==null)throw new NotSupportedException("No default constructor for "+value);
+                    init=TranslateCall(construct,true,"null",Array.Empty<string>());
+                }
+                return "R.tasks.lazy("+input+","+(flag?"true":"false")+",()=>"+init+")";
+            }
+            if(t.Assembly==typeof(Task).Assembly&&t.FullName=="System.Threading.Tasks.TaskToApm"&&name is "Begin" or "End"){
+                TaskEnvironment();
+                return "R.tasks.io("+Quote(name)+","+input+")";
+            }
+            if(t==typeof(Task)&&name=="FromCancellation"){
+                TaskEnvironment();
+                return "R.tasks.cancelled("+(m.IsGenericMethod?"true":"false")+","+args[0]+")";
+            }
+            bool encoding=t==typeof(Encoding)||t==typeof(UTF8Encoding)||t==typeof(UnicodeEncoding)||
+                t==typeof(UTF32Encoding)||t==typeof(ASCIIEncoding)||t.FullName=="System.Text.Latin1Encoding";
+            bool converter=t==typeof(Decoder)||t==typeof(Encoder)||t.FullName is "System.Text.EncoderNLS" or "System.Text.DecoderNLS";
+            bool fallback=t==typeof(EncoderFallback)||t==typeof(DecoderFallback)||t==typeof(DecoderExceptionFallback)||
+                t==typeof(EncoderExceptionFallback)||t==typeof(DecoderReplacementFallback)||t==typeof(EncoderReplacementFallback);
+            if(!encoding&&!converter&&!fallback)return null;
+            var key=TypeKey(t);
+            if(!bindings.TryGetValue(key,out var members)||!members.Split(' ').Contains(name)){
+                if(!encoding||!bindings["System.Text.Encoding"].Split(' ').Contains(name))return null;
+            }
+            UsesTextConversion=UsesValueContracts=true;
+            // Cached encodings are returned through Encoding's static members,
+            // but array stores, type tests and overloads see the concrete type.
+            if(encoding){
+                foreach(var source in new[]{typeof(UTF8Encoding),typeof(UnicodeEncoding),typeof(UTF32Encoding),typeof(ASCIIEncoding),
+                    typeof(Encoding).Assembly.GetType("System.Text.Latin1Encoding")})
+                    if(source!=null)runtimeSources.Add(source);
+            }
+            runtimeSources.Add(t);
+            var parameters=m.GetParameters();
+            bool pointer=parameters.Any(p=>p.ParameterType.IsPointer);
+            bool span=parameters.Any(p=>p.ParameterType.IsByRefLike)||m is MethodInfo mi&&mi.ReturnType.IsByRefLike;
+            if(pointer)EnableAddresses();
+            if(span)UsesSpans=true;
+            var mode=pointer?"pointer":span?"span":"array";
+            return "R.textConversion("+Quote(t.Name)+","+Quote(name)+","+
+                (ctor||m.IsStatic?"null":self)+","+input+","+Quote(mode)+")";
+        }
+    }
+}

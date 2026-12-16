@@ -66,12 +66,10 @@ namespace PolySpecs.Editor
         // once for each imported face, not once per point size or text node.
         bool warnedFeatureFlags;
 
-        internal static bool ValidPairFlags(FontFeatureLookupFlags flags)
-        {
-            const FontFeatureLookupFlags known=FontFeatureLookupFlags.IgnoreLigatures|
-                FontFeatureLookupFlags.IgnoreSpacingAdjustments;
-            return (flags & ~known)==0;
-        }
+        internal static FontFeatureLookupFlags DefinedPairFlags(FontFeatureLookupFlags flags)=>
+            flags&(FontFeatureLookupFlags.IgnoreLigatures|FontFeatureLookupFlags.IgnoreSpacingAdjustments);
+
+        internal static bool ValidPairFlags(FontFeatureLookupFlags flags)=>flags==DefinedPairFlags(flags);
 
         // Raw OpenType face queries supply two adjustments. Their Unity-only
         // lookup overrides can contain different, undefined bits on every read.

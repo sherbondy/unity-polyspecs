@@ -4,23 +4,36 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.localfiles",
-  "packageSha256": "0c1b13c619fd85e7114ba73d7da04f2ee05637b6178a4012ac85704643e9314f",
-  "scriptSha256": "be6e6c9dcc99b53abac88779d0f0c2b42b48624978aaceff596390a9a6c99952",
-  "packageBytes": 497547,
+  "packageSha256": "41c6977f18107c1aea4fc26ab0fa4a5b1b22acaa2820393084c847f0f151b4b7",
+  "scriptSha256": "1c1806b43adcd5791d6f3b6889fa649c825a3fa3b6b930fed1230e6b87a8b3ca",
+  "packageBytes": 740494,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 2,
   "scripts": 1,
-  "methods": 11,
-  "diagnostics": [],
+  "methods": 72,
+  "diagnostics": [
+    "PS337"
+  ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 11 methods | NDK",
+    "ready | 2 objects | 0 meshes | 72 methods | NDK",
     "60 frames | 2 objects",
     "Local files | 5 transfers, 12 checks, no InternetModule PASS"
-  ]
+  ],
+  "usage": {
+    "id": "8e7fc2b40af5ecdf29889f65c35d6c1706cc177ed17dc87b47de574ed8df6fb7",
+    "slots": 122,
+    "methods": 72,
+    "bits": "/9///3/3H/7927094J8O/P3//3///7lEAA==",
+    "siteDeclarations": 122,
+    "reached": 93,
+    "emittedMethods": 72,
+    "entered": 59,
+    "enteredPublicDeclarations": 26
+  }
 }

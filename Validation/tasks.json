@@ -1,0 +1,31 @@
+{
+  "source": {
+    "Runtime/TaskTrial.cs": "1fe5db2a095eb2793ca0be209962df0299ff03d0fe637f76087773400bbfd424",
+    "Runtime/TaskPlayer.cs": "bc7b6d4f87ab3cb20832a47efa651be106c199ec6c624b50a3cfc75792de566e",
+    "Interop/TaskTrace.js": "244429bbd3a927c54215f7bfba3451fb49c35429b82b2b92dc6769f231a590f2",
+    "Editor/TaskReference.cs": "a731de94daa0371c1f594dab70aefe900a15043ae9094a5c6b512d42f45e8737",
+    "Editor/TaskTrials.cs": "735cbca6bded76e6da7919a2fabe58b71a93970898a1922148d7694e7cde341f"
+  },
+  "player": "macOS",
+  "unity": "6000.2.6f2",
+  "checks": 106,
+  "runs": [
+    {
+      "renderer": "Metal",
+      "checks": 106,
+      "status": "passed"
+    },
+    {
+      "renderer": "Metal",
+      "checks": 106,
+      "status": "passed"
+    },
+    {
+      "renderer": "Metal",
+      "checks": 106,
+      "status": "passed"
+    }
+  ],
+  "packageSha256": "f43b56e96f65879a5bfba2f1cd79a7c6bf5b13e1853f3ef5bf9f0ac0cf2c3f5d",
+  "scriptSha256": "5752e757aa03a9f4c274ef70d52a1554b47b7359401eec59e248b7f378da79bf"
+}

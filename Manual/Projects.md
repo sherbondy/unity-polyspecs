@@ -164,6 +164,10 @@ Start with the two scripts that move the follower and particles. This isolates j
 
 This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
 
+## Check the original 2D projects
+
+The [source comparison](https://polyspecs.dev/reports/sample-imports.json) covers the installed Asset Store downloads for the next two guides. All 105 original scripts, 10 scenes and 143 prefabs matched the archives byte for byte. Twelve materials and five settings assets differed. Check the render pipeline, UI panels and build scene list after import.
+
 ## Gem Hunter Match
 
 Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/templates/packs/gem-hunter-match-2d-sample-project-278941) separately. Keep the original scripts, prefabs and scenes. In Build Profiles, verify that the Level1 entry points to the imported scene. The test project needed that reference restored. Review Unity’s material and pipeline conversions for both 2D samples.
@@ -173,16 +177,16 @@ Get [Gem Hunter Match from Unity](https://assetstore.unity.com/packages/template
 - Start the first board, pinch a piece and move it toward an adjacent match. Check the board contents, remaining moves and goal counters after the cascade. Try replay after a win.
 - The [simulator](https://polyspecs.dev/reports/gem-swipe.json) opened the first board, found 85 cells and spent a move by ray swipe. Compare the hold effect and lettering, especially any custom USS rules flagged by PS195.
 
-The [offline gameplay test](https://polyspecs.dev/reports/board.json) used ray input at 15, 30, 60, 90 and 120 Hz. All 20 runs reached a result and replayed the level. These are input schedules without rendering.
+The [offline gameplay test](https://polyspecs.dev/reports/board.json) used ray input at 15, 30, 60, 90 and 120 Hz. All 20 runs reached a result and replayed the level. These are input schedules without rendering. Six additional launch tests introduce delays of up to three seconds around the initial menu fade. Each checks that all three level buttons appear and the game waits for a selection.
 
 | Swipe choice | Trials | Wins | Out of moves |
 | --- | --- | --- | --- |
 | Follow the game’s hints on all three levels | 15 | 8 | Level 2 at each rate, plus level 1 at 90 and 120 Hz |
 | Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 90 Hz |
 
-The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 264 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](https://polyspecs.dev/reports/gem-scenes.json) included 269 translated methods. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. Both appeared in [12 recorded swipes](https://polyspecs.dev/reports/gem-effects.json) across Preview and Simulator. The counts below show visible frames during each scripted move.
+**First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. The renderer reported both effects in [12 recorded swipes](https://polyspecs.dev/reports/gem-effects.json) across Preview and Simulator. The test counts each visible effect batch on every update. Several can appear in one frame. Inspect the final pixels separately.
 
 ## Happy Harvest
 
@@ -190,10 +194,25 @@ Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/p
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
-- **The comparison failed.** The original house scene has three unassigned lights. Its player code writes to them without the Editor’s null guards. Unity reports empty references for `AmbientLight`, `SunRimLight` and `MoonRimLight` on the day cycle component. Check these assignments in the scene before shipping.
-- The [simulator trace](https://polyspecs.dev/reports/harvest-walk.json) recorded 61 exceptions and still reached the farm and harvested two items. The [offline test](https://polyspecs.dev/reports/farm.json) also checked reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. Measure frame rate separately on the device.
 
-The [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) included 318 translated methods, five translated shader programs and 31 baked effect entries with 30 distinct PS155 notices. An additional terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest measured vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles. The weather graph’s audio event is outside this silent test.
+### Set up the house lights
+
+The unmodified [four-scene build](https://polyspecs.dev/reports/harvest-scenes.json) leaves three references empty on `DayCycleHandler_House`. The Editor skips those calls. An [isolated test](https://polyspecs.dev/reports/house-reference.json) reproduces the null reference in the Unity macOS player and [Simulator](https://polyspecs.dev/reports/house.json). The [unmodified game trace](https://polyspecs.dev/reports/harvest-walk.json) reaches the harvest with callback errors, so the benchmark keeps this case open.
+
+To test the complete route, work in a copy of the project.
+
+1. Open **Farm_Outdoor** and copy `DayLightRim` and `NightLightRim` from the day cycle’s lights root. Keep their Light 2D settings and local transforms.
+2. Open **House_Interior**. Paste the lights under the transform assigned to **Lights Root** on `DayCycleHandler_House`. Use the same local transforms as in the farm.
+3. Assign the existing **Light Global** to **Ambient Light**. Assign the two new lights to **Sun Rim Light** and **Moon Rim Light** respectively. Keep the original day and night lights. All five references should point to distinct, enabled lights in this scene.
+4. Save, reopen **MainMenu**, bake the effects and build with all four scenes. Use the same route to check harvest and inventory.
+
+The [signed control](https://polyspecs.dev/reports/assigned-scenes.json) uses the same 318 compiled game methods. Its [Simulator run](https://polyspecs.dev/reports/assigned-walk.json) harvested two items with no callback exceptions. The [offline comparison](https://polyspecs.dev/reports/farm-assigned.json) also checked save, reload and inventory at 60, 30 and 10 simulation steps per second and with variable timing. All 16 checkpoints landed on the same frames as in the [original run](https://polyspecs.dev/reports/farm.json).
+
+To reproduce a slow load, run `node tools/farm.mjs "$HARVEST" --assigned-lights --cold-start` on the exported project. The [stress tests](https://polyspecs.dev/reports/farm-stress.json) cover a 2.15-second pause on the first outdoor frame and seven steady rates from 3 to 10 updates per second. Each run must harvest two items and reload inventory without an exception. These tests set the game clock. Measure frame rate separately on a device.
+
+### Check appearance
+
+The build includes five translated shader programs and 31 baked effect entries. A separate terrain check removed and restored a tile. The four restored paths matched Unity’s vertex counts. The largest vertex-to-edge distance was 0.000128 Unity units. Compare animated water, vegetation, lamps, particle noise and object order behind obstacles against Unity. Audio is off in both runs.
 
 ## Record the evidence
 

@@ -2,6 +2,7 @@
 // physical viewer, an AR camera image, or the system compositor.
 function polyRenderTargets(M,S){
     const {v2,copy,clamp}=M,profile=S.doc.targets||{};
+    const attachments=typeof polyAttachments==='function'?polyAttachments(M,S):null;
     const pool=Object.create(null),manual=new Map();
     let serial=0,allocated=0,active=null,invert=false,writeSRGB=!!profile.linear;
     const maximum=4194304;
@@ -30,13 +31,22 @@ function polyRenderTargets(M,S){
             msaaSamples:t.antiAliasing||1,depthStencilFormat:t.depthStencilFormat??0,sRGB:!!t.sRGB,
             volumeDepth:t.volumeDepth??1,dimension:t.dimension??2,useMipMap:!!t.useMipMap,
             autoGenerateMips:!!(t.autoGenerateMips??true),mipCount:t.mipCount??-1,bindMS:!!t.bindTextureMS,
-            enableRandomWrite:!!t.enableRandomWrite,useDynamicScale:!!t.useDynamicScale};
+            enableRandomWrite:!!t.enableRandomWrite,useDynamicScale:!!t.useDynamicScale,
+            stencilFormat:t.stencilFormat||0,shadowSamplingMode:t.shadowSamplingMode??2,
+            vrUsage:t.vrUsage||0,memoryless:t.memoryless||0,useDynamicScaleExplicit:!!t.useDynamicScaleExplicit,
+            enableShadingRate:!!t.enableShadingRate,baseFlags:t.target?160:128};
     }
-    function descriptor(args,isTexture=false,temp=false){
+    function flags(d){
+        return (d.baseFlags||0)|(d.useMipMap?1:0)|(d.autoGenerateMips?2:0)|(d.sRGB?4:0)|
+            (d.enableRandomWrite?16:0)|(d.useDynamicScale?1024:0)|(d.bindMS?2048:0)|
+            (d.enableShadingRate?16384:0)|(d.useDynamicScaleExplicit?131072:0);
+    }
+    function descriptor(args,isTexture=false,temp=false,signature=''){
         const [a,b,c,d,e,f]=args;
         if(a?.$type==='RenderTextureDescriptor')return copy(a);
         if(a?.target)return describe(a);
         const t=describe({width:a||0,height:b||0});
+        if(S.formats&&signature)return S.formats.describe(t,args,signature,isTexture,temp);
         const readWrite=isTexture?(e||0):1;
         colorMode(t,isTexture?d??7:c??7,readWrite===2||!readWrite&&profile.linear);
         depthMode(t,(isTexture?c:d)||0);
@@ -49,10 +59,19 @@ function polyRenderTargets(M,S){
         t.width=d.width;t.height=d.height;t.depth=d.depthBufferBits;t.format=d.colorFormat;
         t.antiAliasing=d.msaaSamples;t.bindTextureMS=d.bindMS;
         for(const key of ['sRGB','graphicsFormat','dimension','volumeDepth','depthStencilFormat','useMipMap',
-            'mipCount','autoGenerateMips','enableRandomWrite','useDynamicScale'])t[key]=d[key];
+            'mipCount','autoGenerateMips','enableRandomWrite','useDynamicScale','useDynamicScaleExplicit',
+            'vrUsage','memoryless','stencilFormat','shadowSamplingMode','enableShadingRate'])t[key]=d[key];
         if(t.sourceWidth!==undefined){t.sourceWidth=t.width;t.sourceHeight=t.height}
     }
     function field(d,key,a){
+        if(S.formats){
+            const fmt=S.formats;
+            if(key==='colorFormat')return fmt.setColor(d,a,d.sRGB?2:1);
+            if(key==='graphicsFormat')return fmt.color(d,a);
+            if(key==='sRGB')return fmt.color(d,fmt.graphic(a?'GetSRGBFormat':'GetLinearFormat',d.graphicsFormat||0));
+            if(key==='depthStencilFormat')return fmt.attachDepth(d,a);
+            if(key==='depthBufferBits')return fmt.attachDepth(d,fmt.depth(a,d.shadowSamplingMode===0?0:undefined));
+        }
         if(key==='depthBufferBits')depthMode(d,a);
         else if(key==='colorFormat')colorMode(d,a,d.sRGB);
         else if(key==='sRGB')colorMode(d,d.colorFormat,a);
@@ -66,11 +85,12 @@ function polyRenderTargets(M,S){
             d.depthStencilFormat=a;d.depthBufferBits=info[1];
         }else d[key]=a;
     }
-    function make(args,temp){
-        const d=descriptor(args,true,temp);
+    function make(args,temp,sig){
+        const d=descriptor(args,true,temp,sig);
         const id=':rt:'+(++serial);
         const texture={$type:'RenderTexture',target:true,id,name:'',created:false,filter:1,wrap:1,temp,revision:0};
-        configure(texture,d);pool[id]=texture;
+        configure(texture,d);
+        pool[id]=texture;
         if(!S.doc.textureInfo)S.doc.textureInfo=Object.create(null);
         S.doc.textureInfo[id]=texture;
         return texture;
@@ -82,10 +102,17 @@ function polyRenderTargets(M,S){
     function create(t){
         requireTarget(t);
         if(t.created)return 1;
-        if((t.dimension??2)!==2||(t.volumeDepth??1)!==1||t.enableRandomWrite)
+        const volume=(t.dimension??2)!==2;
+        if(t.enableRandomWrite){
+            if(!S.compute?.supported()||!S.compute.images.supports(t.graphicsFormat))
+                fail('A writable render target requires native compute support for its format');
+            if(volume&&(t.dimension!==3&&t.dimension!==5||t.volumeDepth<1||t.volumeDepth>256))
+                fail('Expected a 2D, 3D or array kernel image');
+            if(t.width>1024||t.height>1024)fail('Compute target exceeds 1024 per edge');
+        }else if(volume||(t.volumeDepth??1)!==1)
             fail('Render targets require a 2D color texture with random write disabled');
         const sz=shape(t.width,t.height);
-        const cost=sz.width*sz.height;
+        const cost=sz.width*sz.height*(t.volumeDepth||1);
         if(allocated+cost>maximum)fail('Render targets exceed the 4 megapixel shared budget. Release unused textures.');
         allocated+=cost;t.sizeInPixels=cost;t.created=true;
         return 1;
@@ -94,7 +121,7 @@ function polyRenderTargets(M,S){
         if(!t||t.$dead)return;
         if(t.created)allocated-=t.sizeInPixels;
         t.created=false;t.sizeInPixels=0;
-        t.cpu=null;t.revision=(t.revision||0)+1;
+        t.cpu=null;t.computePixels=null;t.revision=(t.revision||0)+1;
         if(active===t)active=null;
         S.video?.outputs.delete(t.id);
         manual.delete(t.id);
@@ -258,13 +285,13 @@ function polyRenderTargets(M,S){
         for(const entry of list){
             const t=S.visual.texture(entry.info.target);
             create(t);
-            if(t.cpu){t.cpu=null;t.revision++;S.adapter.upload?.(t,null)}
+            if(t.cpu||t.computePixels){t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
         }
         return list;
     }
     function uploaded(t,rgba){
         create(t);manual.delete(t.id);
-        t.cpu=rgba;t.revision=(t.revision||0)+1;
+        t.computePixels=null;t.cpu=rgba;t.revision=(t.revision||0)+1;
         S.adapter.upload?.(t,rgba);
     }
     function cpuSize(t){
@@ -280,6 +307,7 @@ function polyRenderTargets(M,S){
             if(!src.created)fail('The render target has not been drawn');
         }
         if(src.snapshot)return src.snapshot;
+        if(S.readbacks&&!src.target&&(src.gpuLayout||src.readable&&src.byteCount>0))return S.readbacks.rgba(src);
         const bytes=S.adapter.readTexture?.(src);
         if(!bytes||bytes.length!==src.width*src.height*4)fail('Texture has no completed render or upload. Try again after the next frame.');
         return bytes;
@@ -288,31 +316,80 @@ function polyRenderTargets(M,S){
         if(!t?.data)fail('ReadPixels needs a readable runtime Texture2D');
         const src=requireTarget(active),w=Math.trunc(r.width),h=Math.trunc(r.height);
         const sx=Math.trunc(r.x),sy=Math.trunc(r.y);
-        if(Math.min(sx,sy,x,y,w,h)<0||sx+w>src.width||sy+h>src.height||x+w>t.width||y+h>t.height)
+        const l=t.levels[0];
+        if(Math.min(sx,sy,x,y,w,h)<0||sx+w>src.width||sy+h>src.height||x+w>l.width||y+h>l.height)
             fail('ReadPixels rectangle is outside a texture');
+        if(S.compute?.images.readTarget(src,t,sx,sy,x,y,w,h))return;
         const input=data(src);
         for(let j=0;j<h;j++){
-            const start=((sy+j)*src.width+sx)*4,out=((y+j)*t.width+x)*4;
-            if(t.float)for(let k=0;k<w*4;k++)t.data[out+k]=input[start+k]/255;
-            else{
-                t.data.set(input.subarray(start,start+w*4),out);
-                if(t.format===3)for(let k=3;k<w*4;k+=4)t.data[out+k]=255;
-            }
+            const start=((sy+j)*src.width+sx)*4;
+            S.pixels.row(t,(y+j)*l.width+x,input.subarray(start,start+w*4));
         }
+    }
+    function transfer(args,resolve=x=>x){
+        const n=args.length,second=n===2?1:n===4?2:n===6?3:7;
+        if(![2,4,6,12].includes(n))fail('Unexpected CopyTexture signature');
+        const src=resolve(args[0]),dest=resolve(args[second]);
+        if(!src||!dest||src.$dead||dest.$dead)fail('CopyTexture requires live textures');
+        if((src.$volume||dest.$volume)&&!src.target&&!dest.target){
+            if(!S.pixels)fail('Texture storage is not configured');
+            S.pixels.copyPixels(dest,[src,...args.slice(1,second),...args.slice(second+1)],true);
+            if(dest.$volume){
+                dest.uploaded=dest.readable?dest.data.slice():dest.data;
+                dest.updateCount=(dest.updateCount||0)+1;
+            }else S.pixels.apply(dest,false,false);
+            return;
+        }
+        if(n!==2&&(args[1]!==0||args[second+1]!==0))fail('CopyTexture requires element zero of 2D textures');
+        const from=n>=6?args[2]:0,to=n>=6?args[second+2]:0;
+        const box=n===12?[...args.slice(3,7),args[10],args[11]]:null;
+        if(!src.target&&!dest.target&&S.pixels?.readable(src)&&S.pixels.readable(dest)){
+            const levels=n<6?src.mipmapCount||1:1;
+            if(n<6&&levels!==(dest.mipmapCount||1))fail('Mipmap counts do not match');
+            for(let i=0;i<levels;i++)S.pixels.copyStorage(src,dest,from+i,to+i,box);
+            if(to===0)S.pixels.apply(dest,false,false);
+            else if(S.compute){
+                if(!dest.uploaded)dest.uploaded=new Uint8Array(dest.data.length);
+                dest.uploadLevels=dest.levels;
+                const l=dest.levels[to];
+                dest.uploaded.set(dest.data.subarray(l.offset,l.offset+l.length),l.offset);
+            }
+            return;
+        }
+        if(from||to)fail('Only readable Texture2D assets can copy mip levels above zero');
+        if(!box)return blit(src,dest,undefined,undefined,true);
+        const [x,y,w,h,u,v]=box;
+        if(dest.target)cpuSize(dest);
+        else if(S.pixels)S.pixels.prepare(dest);
+        else fail('Expected a writable destination');
+        if(Math.min(...box)<0||x+w>src.width||y+h>src.height||u+w>dest.width||v+h>dest.height)
+            fail('CopyTexture region exceeds a texture');
+        const source=data(src);
+        const bytes=!dest.target?null:dest.created?data(dest).slice():new Uint8Array(dest.width*dest.height*4);
+        for(let j=0;j<h;j++){
+            const i=((y+j)*src.width+x)*4,k=(v+j)*dest.width+u;
+            const row=source.subarray(i,i+w*4);
+            if(bytes)bytes.set(row,k*4);
+            else S.pixels.row(dest,k,row);
+        }
+        if(bytes)uploaded(dest,bytes);
+        else S.pixels.apply(dest,false,false);
     }
     function blit(src,dest,scale=v2(1,1),offset=v2(),exact=false){
         if(!dest||src===dest)fail('Specify a separate destination texture');
-        const w=dest.width,h=dest.height;
-        if(exact&&(src.width!==w||src.height!==h))fail('CopyTexture requires equal dimensions');
         if(dest.target)cpuSize(dest);
-        else if(!exact||!dest.data)fail('Expected a writable texture');
+        else if(exact&&S.pixels)S.pixels.prepare(dest);
+        else fail('Expected a writable texture');
+        const w=dest.levels?.[0].width??dest.width,h=dest.levels?.[0].height??dest.height;
+        const original=S.readbacks&&!src.target&&(src.gpuLayout||src.readable&&src.byteCount>0);
+        const sw=original?src.sourceWidth??src.width:src.width,sh=original?src.sourceHeight??src.height:src.height;
+        if(exact&&(sw!==w||sh!==h))fail('CopyTexture requires equal dimensions');
         if(w*h>1048576)fail('Limit pixel copies to one megapixel');
         const input=data(src);
         let bytes;
-        if(src.width===w&&src.height===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y)bytes=input.slice();
+        if(sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y)bytes=input.slice();
         else{
             bytes=new Uint8Array(w*h*4);
-            const sw=src.width,sh=src.height;
             const at=(i,size)=>src.wrap===0?(i%size+size)%size:clamp(i,0,size-1);
             for(let j=0;j<h;j++)for(let i=0;i<w;i++){
                 const x=((i+.5)/w*scale.x+offset.x)*sw-.5,y=((j+.5)/h*scale.y+offset.y)*sh-.5;
@@ -332,9 +409,8 @@ function polyRenderTargets(M,S){
             uploaded(dest,bytes);
             if(!exact)select(dest);
         }else{
-            if(dest.float)for(let i=0;i<bytes.length;i++)dest.data[i]=bytes[i]/255;
-            else dest.data.set(bytes);
-            dest.snapshot=bytes;S.adapter.upload?.(dest,bytes);
+            S.pixels.row(dest,0,bytes);
+            S.pixels.apply(dest,false,false);
         }
     }
     // GL and command buffers supply clear colors in working space.
@@ -358,7 +434,7 @@ function polyRenderTargets(M,S){
         }
         return m;
     }
-    function call(type,name,target,args){
+    function call(type,name,target,args,sig){
         const x=S.get(target),[a,b,c,d]=args,key=name.slice(4);
         if(type==='Camera'){
             if(name==='Render')return render(x.$node);
@@ -369,9 +445,13 @@ function polyRenderTargets(M,S){
                 if(c?.$type==='Material'||!b&&imageSource)return composite(a,b,c,d);
                 return blit(a,b,c??undefined,d);
             }
-            if(name==='CopyTexture')return blit(a,b,undefined,undefined,true);
-            if(name==='SetRenderTarget')return select(a);
+            if(name==='CopyTexture')return transfer(args);
+            if(name==='SetRenderTarget')return attachments.bind(args,sig);
+            if(name==='get_activeColorBuffer'||name==='get_activeDepthBuffer')
+                return attachments.buffer(active,name==='get_activeDepthBuffer');
         }
+        if(type==='RenderTargetSetup'||type==='Rendering.RenderTargetBinding')
+            return attachments.call(type,name,target,args);
         if(type==='GL'){
             if(name==='GetGPUProjectionMatrix')return gpu(a,b);
             if(name==='Clear')return clear(a,b,c);
@@ -382,20 +462,28 @@ function polyRenderTargets(M,S){
         }
         if(type==='RenderTextureDescriptor'){
             if(name==='.ctor'){
-                const value=descriptor(args);
+                const value=descriptor(args,false,false,sig);
                 if(target?.$ref)S.write(target,value);
                 else if(x)Object.assign(x,value);
                 return value;
             }
+            if(name==='get_flags')return flags(x);
+            if(name==='get_colorFormat'&&!x.graphicsFormat&&x.colorFormat===undefined)return x.shadowSamplingMode?1:3;
             if(name.startsWith('get_'))return typeof x[key]==='boolean'?+x[key]:x[key]??0;
             return field(x,key,a);
         }
         switch(name){
-            case '.ctor':case 'GetTemporary':return make(args,name==='GetTemporary');
+            case '.ctor':case 'GetTemporary':return make(args,name==='GetTemporary',sig);
             case 'ReleaseTemporary':
                 if(a&&!a.temp)fail('ReleaseTemporary requires a temporary texture');
                 return release(a,true);
             case 'get_active':return active;
+            case 'get_colorBuffer':case 'get_depthBuffer':
+                create(x);return attachments.buffer(x,name==='get_depthBuffer');
+            case 'SupportsStencil':return +(S.formats?S.formats.graphic('IsStencilFormat',a.depthStencilFormat||0):
+                [92,94,95].includes(a.depthStencilFormat));
+            case 'SetGlobalShaderProperty':return S.visual.shaderValue('SetGlobalTexture',a,x);
+            case 'get_memorylessMode':return x.memoryless||0;
             case 'set_active':return select(a);
             case 'Create':return create(x);
             case 'Release':return release(x);
@@ -410,11 +498,11 @@ function polyRenderTargets(M,S){
         if(name.startsWith('set_')){
             if(x.created&&key!=='autoGenerateMips')fail('Release before changing '+key);
             const d=describe(x);
-            field(d,({depth:'depthBufferBits',format:'colorFormat',antiAliasing:'msaaSamples',bindTextureMS:'bindMS'})[key]||key,a);
+            field(d,({depth:'depthBufferBits',format:'colorFormat',antiAliasing:'msaaSamples',bindTextureMS:'bindMS',memorylessMode:'memoryless'})[key]||key,a);
             configure(x,d);return;
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {call,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

@@ -9,8 +9,8 @@ function polyValueContracts(M,S){
     const native=key=>own(aliases,key)?aliases[key]:key;
     const invalid=(value,type)=>{throw S.exception('Cannot cast '+name(value)+' to '+type,'System.InvalidCastException')};
     const isEnum=key=>!!types.$enums&&own(types.$enums,key);
-    function tag(value,type){
-        if(value&&typeof value==='object')tags.set(value,type);
+    function tag(value,type,preserve=false){
+        if(value&&typeof value==='object'&&(!preserve||!tags.has(value)))tags.set(value,type);
         return value;
     }
     function override(obj,method){
@@ -75,7 +75,7 @@ function polyValueContracts(M,S){
         return null;
     }
     function checkStore(arr,value){
-        const shape=types.$elements?.[tags.get(arr)];
+        const shape=(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape);
         if(shape&&shape[1]===0&&shape[0]!=='System.Object'&&
             !(shape[0]==='System.Type'&&typeof value==='string')&&test(value,shape[0])==null)
             throw S.exception('Array element must be assignable to '+shape[0],'System.ArrayTypeMismatchException');
@@ -92,9 +92,9 @@ function polyValueContracts(M,S){
     function inherit(src,dst){
         if(tags.has(src))tags.set(dst,tags.get(src));
     }
-    function load(arr,value){return toObject(value,types.$elements?.[tags.get(arr)])}
+    function load(arr,value){return toObject(value,(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape))}
     function store(arr,obj,zero){
-        const shape=types.$elements?.[tags.get(arr)];
+        const shape=(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape);
         return shape?fromObject(obj,shape,zero):obj?.$box?M.copy(obj.value):obj;
     }
     function identity(obj){
@@ -115,6 +115,9 @@ function polyValueContracts(M,S){
     function key(a){return 'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
         if(a===b)return true;
+        if(a?.$type==='Hash128'&&S.hashes)return !!S.hashes.call('Equals',a.$box?a.value:a,[b]);
+        if(a?.$type==='System.Guid'&&S.guids)return !!S.guids.call('Equals',a.$box?a.value:a,[b]);
+        if(S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient'))return !!S.curves.call(a.$type,'Equals',a,[b]);
         const id=direct?null:override(a,'Equals');
         if(Number.isInteger(id))return !!S.run(id,[S.receiver(a),b]);
         if(!a?.$box||!b?.$box||name(a)!==name(b))return false;
@@ -122,6 +125,9 @@ function polyValueContracts(M,S){
     }
     function hash(obj,direct=false){
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        if(obj.$type==='Hash128'&&S.hashes)return S.hashes.code(obj.$box?obj.value:obj);
+        if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
+        if(S.curves&&(obj.$type==='AnimationCurve'||obj.$type==='Gradient'))return S.curves.call(obj.$type,'GetHashCode',obj,[]);
         const id=direct?null:override(obj,'GetHashCode');
         if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
         if(typeof obj==='number')return Number.isInteger(obj)?obj|0:M.floatHash(obj);
@@ -154,6 +160,8 @@ function polyValueContracts(M,S){
         const id=direct?null:override(obj,'ToString');
         if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
         if(isEnum(type))return S.enumName(type,value);
+        if(type==='Hash128'&&S.hashes)return S.hashes.text(value);
+        if(type==='System.Guid'&&S.guids)return S.guids.format(value,style);
         if(type==='System.Char')return String.fromCharCode(value);
         if(type==='System.Boolean')return value?'True':'False';
         if(type==='System.UInt64'||type==='System.Int64')return S.i64.string(value,type==='System.UInt64',style);

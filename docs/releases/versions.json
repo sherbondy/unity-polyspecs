@@ -146,9 +146,14 @@
   },
   "0.30.0": {
     "title": "Humanoid animation, root motion and Stride Sync",
-    "source": "793ecd007b4f6b5ec2a399f28548ac4e962fa0d8"
+    "source": "793ecd007b4f6b5ec2a399f28548ac4e962fa0d8",
+    "archive": "5a2bb10b44d21307faa1497795b3aaeaea1e0408"
   },
   "0.31.0": {
-    "title": "Managed libraries, web requests and URP filters"
+    "title": "Managed libraries, web requests and URP filters",
+    "source": "5a2bb10b44d21307faa1497795b3aaeaea1e0408"
+  },
+  "0.32.0": {
+    "title": "C# tasks, Unity awaitables and package workflows"
   }
 }

@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.hands",
-  "packageSha256": "601654f358cdb886d7016260103d935fa95a8cd83ab13f0d2614dcd85ec990dd",
-  "scriptSha256": "4d04127cdc3cb056500f75267661bfdb7547fd011075ab393d85614e9874ffa5",
-  "packageBytes": 15439962,
+  "packageSha256": "396821644e190a54ce0624a9bfa5575e5be3d83859e54857372eaf5f5af09f48",
+  "scriptSha256": "e078d991d08ee9f39339bfb405c204bab9f7918a3a8575578f5a47e7986a521c",
+  "packageBytes": 19399134,
   "signatureVerified": true,
   "meshCount": 145,
   "triangles": 116758,
   "textures": 29,
-  "nativeBytes": 2792640,
+  "nativeBytes": 2642432,
   "objects": 926,
   "scripts": 167,
-  "methods": 1000,
+  "methods": 1014,
   "diagnostics": [
     "PS152",
     "PS105",
@@ -38,12 +38,15 @@
     "PS324",
     "PS153",
     "PS178",
-    "PS329"
+    "PS340",
+    "PS345",
+    "PS329",
+    "PS309"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "HandsDemoScene ready | 926 objects | 59 meshes | 1000 methods | NDK | PhysX 4.1.2 | 1 runtime objects",
+    "HandsDemoScene ready | 926 objects | 59 meshes | 1014 methods | NDK | PhysX 4.1.2 | 1 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 1085 objects"
   ]

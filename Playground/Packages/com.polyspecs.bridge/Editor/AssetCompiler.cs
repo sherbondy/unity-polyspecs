@@ -33,6 +33,7 @@ namespace PolySpecs.Editor
         readonly int limit;
         internal int Limit=>limit;
         readonly bool includeAudio;
+        internal PlayerAssetState prepared;
         internal AssetCompiler(BuildReport report,int limit,bool includeAudio=true)
         {this.report=report;this.limit=Mathf.Clamp(limit,32,2048);this.includeAudio=includeAudio;}
 
@@ -226,7 +227,7 @@ namespace PolySpecs.Editor
         // author, shader path or the component supplying the vertex stream.
         internal static bool DistanceField(Material mat)=>mat&&mat.shader&&mat.HasProperty("_MainTex")&&
             mat.HasProperty("_GradientScale")&&mat.HasProperty("_FaceColor")&&mat.HasProperty("_FaceDilate");
-        public JObject Surface(Material mat,string path,bool line=false)
+        public JObject Surface(Material mat,string path,bool line=false,bool glyphs=false)
         {
             Color color=Color.white;
             bool lit=false,legacy=false;
@@ -241,7 +242,7 @@ namespace PolySpecs.Editor
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
                 if(line&&shader=="Legacy Shaders/Particles/Alpha Blended Premultiply")legacy=legacyLines=true;
-                if(!lit&&!hand&&!rim&&!legacy&&!DistanceField(mat)&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
+                if(!glyphs&&!lit&&!hand&&!rim&&!legacy&&!DistanceField(mat)&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     reduced.Add((mat,path,shader));
                 if(mat.HasProperty("_BaseColor"))color=mat.GetColor("_BaseColor");
                 else if(mat.HasProperty("_Color"))color=mat.GetColor("_Color");
@@ -303,7 +304,7 @@ namespace PolySpecs.Editor
                     texture=null;
                 }
             }
-            if(texture && texture!=Texture2D.whiteTexture)
+            if(!glyphs&&texture&&texture!=Texture2D.whiteTexture)
             {
                 r["texture"]=TextureId(texture);
                 string prop=mat.HasProperty("_BaseMap")?"_BaseMap":"_MainTex";
@@ -333,6 +334,8 @@ namespace PolySpecs.Editor
         }
         string TextureId(Texture t,bool linearMask)
         {
+            bool empty=false;
+            if(prepared!=null&&t is Texture2D input)t=prepared.Source(input,out empty);
             var cache=linearMask?linearMasks:textureCache;
             if(cache.TryGetValue(t,out string key))return key;
             if(t is RenderTexture rt){
@@ -369,15 +372,34 @@ namespace PolySpecs.Editor
                     copy.Apply(false);
                 }
                 byte[] bytes=copy.EncodeToPNG();
-                key=Hash(bytes).Substring(0,24);
-                if(textures[key]==null)
+                // Share compressed images, never mutable Unity object identity.
+                // Two initially empty atlases may receive completely different
+                // contents after Awake. Sampler state is per texture as well.
+                string imageKey=Hash(bytes).Substring(0,24);
+                key=textureInfo[imageKey]==null?imageKey:imageKey+"-"+textureInfo.Count;
+                if(textures[imageKey]==null)
                 {
-                    textures[key]=Convert.ToBase64String(bytes);
-                    textureInfo[key]=new JObject{{"name",t.name},{"width",w},{"height",h},
-                        {"sourceWidth",t.width},{"sourceHeight",t.height},{"wrap",(int)t.wrapMode},{"filter",linearMask?0:(int)t.filterMode}};
-                    if(t is Texture2D image)textureInfo[key]["format"]=(int)image.format;
-                    report.assets["texture/"+t.name+"/"+key.Substring(0,8)]=bytes.Length;
+                    textures[imageKey]=Convert.ToBase64String(bytes);
+                    report.assets["texture/"+t.name+"/"+imageKey.Substring(0,8)]=bytes.Length;
                     report.textures++;
+                }
+                var info=new JObject{{"name",t.name},{"width",w},{"height",h},
+                    {"sourceWidth",t.width},{"sourceHeight",t.height},{"wrap",(int)t.wrapMode},{"filter",linearMask?0:(int)t.filterMode}};
+                textureInfo[key]=info;
+                if(key!=imageKey)info["image"]=imageKey;
+                if(empty){info["sourceWidth"]=0;info["sourceHeight"]=0;}
+                if(t is Texture2D image){
+                    info["format"]=(int)image.format;
+                    info["mipmapCount"]=image.mipmapCount;
+                    info["sRGB"]=image.isDataSRGB;
+                    info["graphicsFormat"]=(int)image.graphicsFormat;
+                    if(image.isReadable)info["readable"]=true;
+                    if(image.wrapModeU!=image.wrapMode)info["wrapU"]=(int)image.wrapModeU;
+                    if(image.wrapModeV!=image.wrapMode)info["wrapV"]=(int)image.wrapModeV;
+                    if(image.wrapModeW!=image.wrapMode)info["wrapW"]=(int)image.wrapModeW;
+                    if(image.anisoLevel!=1)info["anisoLevel"]=image.anisoLevel;
+                    if(image.mipMapBias!=0)info["mipMapBias"]=image.mipMapBias;
+                    if(image.alphaIsTransparency)info["alphaIsTransparency"]=true;
                 }
                 cache.Add(t,key);return key;
             }

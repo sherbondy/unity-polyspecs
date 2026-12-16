@@ -128,6 +128,55 @@ function directory(controls,input,report){
     return render;
 }
 
+// Counts are tied to exact signatures in the exporter's inventory. Unmatched
+// names have no denominator, so keep them visibly separate from a zero.
+function evidenceMode(controls,items){
+    const box=controls.querySelector('[data-evidence]');
+    const host=document.querySelector('.ns-types'),summary=document.querySelector('.ns-evidence');
+    box.checked=new URL(location.href).searchParams.get('evidence')==='1';
+    const counts=value=>{
+        if(value==='-')return 'No matching public declaration';
+        const [all,compiled,seen]=value.split(',');
+        return all+' public · '+compiled+' compiled · '+seen+' observed';
+    };
+    const access={get:'Read',set:'Write',add:'Add',remove:'Remove'};
+    function attach(){
+        for(const {el,rows} of items){
+            const type=el.querySelector('.type-body');
+            const caption=document.createElement('p');
+            caption.className='method-counts';
+            caption.textContent='Declared on this type · '+counts(type.dataset.methods);
+            type.querySelector('.type-handle').after(caption);
+            for(const {row} of rows){
+                const keys=row.dataset.calls.split(' '),data=row.dataset.measured.split('|');
+                const label=document.createElement('span');
+                label.className='method-counts';
+                for(const [i,k] of keys.entries()){
+                    const item=document.createElement('span');
+                    const tag=access[k.split('_')[0]];
+                    item.textContent=(keys.length>1?(tag||k)+' · ':'')+counts(data[i]);
+                    label.append(item);
+                }
+                row.append(label);
+            }
+        }
+    }
+    let built=false;
+    function update(){
+        if(box.checked&&!built){attach();built=true}
+        summary.hidden=!box.checked;
+        host.classList.toggle('show-evidence',box.checked);
+    }
+    update();
+    box.addEventListener('change',()=>{
+        update();
+        const url=new URL(location.href);
+        if(box.checked)url.searchParams.set('evidence','1');
+        else url.searchParams.delete('evidence');
+        history.replaceState(history.state,'',url);
+    });
+}
+
 function local(controls,input,report){
     const buckets=all('.ns-topic'),subgroups=all('.call-group');
     const items=all('.bound-type').map(el=>{
@@ -136,6 +185,7 @@ function local(controls,input,report){
             rows:all('.call-row',el).map(row=>({row,text:key([row.dataset.calls,row.querySelector('.call-label').textContent,row.dataset.swatch,row.dataset.family,
                 row.closest('.call-group')?.querySelector('summary span')?.textContent].join(' '))}))};
     });
+    evidenceMode(controls,items);
     const toggle=controls.querySelector('[data-disclose]'),il=controls.querySelector('[data-il]');
     const open=()=>buckets.every(g=>g.hidden||g.open)&&items.every(i=>i.el.hidden||i.details.open)&&subgroups.every(g=>g.hidden||g.open);
     const caption=()=>{toggle.textContent=open()?'Collapse all':'Expand all'};

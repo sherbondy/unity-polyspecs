@@ -6,6 +6,7 @@ polyExtension.beforeTick=(function(){
         const sample=s.find('Transfer').scripts[0];
         if(!sample.complete||sample.failure||sample.checks!==215)
             throw Error('Request constructors '+sample.checks+' '+sample.failure);
+        s.apiUsage.emit(value=>print('[PolySpecs] '+value));
         print('[PolySpecs] Transfer contracts | 215 checks, requests, handlers, native data, encoding and multipart PASS');
     };
 })();

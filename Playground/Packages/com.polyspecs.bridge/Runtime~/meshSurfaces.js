@@ -149,18 +149,25 @@ function polyMeshSurfaces(M,S,linePair){
             best.barycentricCoordinate=((m.grid?first:k[first+3])&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
             return best;
         }
-        function texture(uv,bary){
+        if(m.convex){best.barycentricCoordinate=v(1);return best}
+        // Unity reports the cooked face's winding. A mirrored mesh swaps
+        // the final two vertices, including for a later barycentric write.
+        if(s.parity<0)best.barycentricCoordinate=v(b.x,b.z,b.y);
+        return meshHit(s,first,best);
+    }
+    function meshHit(s,first,hit){
+        const m=s.model,k=m.indices;
+        hit.triangleIndex=k[first+3];
+        const i=k[first]*2,j=k[first+(s.parity<0?2:1)]*2,h=k[first+(s.parity<0?1:2)]*2;
+        hit.uvAt=(weights,second)=>{
+            const uv=second?m.uv2||m.uv:m.uv;
             if(!uv)return v2();
-            const get=i=>uv[k[first]*2+i]*bary.x+uv[k[first+1]*2+i]*bary.y+uv[k[first+2]*2+i]*bary.z;
-            return v2(get(0),get(1));
-        }
-        best.textureCoord=texture(m.uv,b);best.textureCoord2=texture(m.uv2||m.uv,b);
-        if(!m.convex)best.uvAt=(weights,second)=>texture(second?m.uv2||m.uv:m.uv,weights);
-        // Unity preserves authored normals on a back-face hit. Its cooked
-        // mirrored triangle reverses vertices 1 and 2 after UV lookup.
-        if(m.convex)best.barycentricCoordinate=v(1);
-        else if(s.parity<0)best.barycentricCoordinate=v(b.x,b.z,b.y);
-        return best;
+            const coord=n=>uv[i+n]*weights.x+uv[j+n]*weights.y+uv[h+n]*weights.z;
+            return v2(coord(0),coord(1));
+        };
+        hit.textureCoord=hit.uvAt(hit.barycentricCoordinate,false);
+        hit.textureCoord2=hit.uvAt(hit.barycentricCoordinate,true);
+        return hit;
     }
     // Voronoi regions of a nondegenerate triangle, including its boundary.
     function closestTriangle(p,{a,b,c}){
@@ -550,5 +557,5 @@ function polyMeshSurfaces(M,S,linePair){
         const depth=len(delta);
         return depth<1e-5?contact(a,b,0,true):{penetration:depth,normal:scale(delta,(flip?-1:1)/depth)};
     }
-    return {bind,ray,closest,clearance,contact,penetration,polyhedron,triangleBody,visitNear,projection,closestTriangle};
+    return {bind,ray,meshHit,closest,clearance,contact,penetration,polyhedron,triangleBody,visitNear,projection,closestTriangle};
 }

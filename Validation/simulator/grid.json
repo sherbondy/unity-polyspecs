@@ -4,22 +4,22 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.grid",
-  "packageSha256": "9c99c82f304a2c813d98ef9ba7440a9d39646cd27b6e5eed3e4e78f9060d03ae",
-  "scriptSha256": "4b00439e504a1b60c731f1d514085fbee83f868bff327f3c6f2ff41ef2bd07e1",
-  "packageBytes": 197173,
+  "packageSha256": "4d01c2ca306406fc8b3130b14c5facb447e0197c284de29bee3121ac749545c4",
+  "scriptSha256": "16df3e092f37e8ddbcfc3609944354aa536b36ea991c288e875edeb4746bc916",
+  "packageBytes": 467713,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 5,
   "scripts": 2,
-  "methods": 2,
+  "methods": 4,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 5 objects | 0 meshes | 2 methods | NDK",
+    "ready | 5 objects | 0 meshes | 4 methods | NDK",
     "60 frames | 6 objects"
   ]
 }

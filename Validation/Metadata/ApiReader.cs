@@ -18,7 +18,15 @@ static class ApiReader
         if(!m.HasCustomAttributes)return true;
         foreach(var a in m.CustomAttributes){
             if(a.AttributeType.FullName!="System.ObsoleteAttribute")continue;
-            if(a.ConstructorArguments.Count>1 && (bool)a.ConstructorArguments[1].Value)return false;
+            if(a.ConstructorArguments.Count<2||!(bool)a.ConstructorArguments[1].Value)continue;
+            // Older C# compilers do not understand ref-like values. The
+            // compatibility marker on ref structs does not remove their
+            // public surface from a compiler which supports them.
+            if(m is TypeDefinition && m.CustomAttributes.Any(marker=>
+                marker.AttributeType.FullName=="System.Runtime.CompilerServices.IsByRefLikeAttribute") &&
+                a.ConstructorArguments[0].Value as string=="Types with embedded references are not supported in this version of your compiler.")
+                continue;
+            return false;
         }
         return true;
     }

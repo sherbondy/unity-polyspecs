@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
                 throw new InvalidDataException("SPK signing key, signature or digest mismatch. Use the original Lens Studio output.");
             return result.Result;
         }
-        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null,bool? needsFont=null)
+        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null,bool? needsFont=null,bool? needsCompute=null,bool? needsPlugins=null,bool? needsArchive=null)
         {
             using var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
             report.packageBytes=input.Length;
@@ -85,18 +85,30 @@ namespace PolySpecs.Editor
             var native=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecs.so");
             var nav=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsnav.so");
             var face=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecstext.so");
-            var count=(options.native?2:1)+(nav!=null?1:0)+(face!=null?1:0);
-            if((native!=null)!=options.native||inner.Entries.Count!=count||(nav!=null||face!=null)&&!options.native||
+            var compute=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecscompute.so");
+            var archive=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsarchive.so");
+            var plugins=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsplugins.so");
+            var count=(options.native?2:1)+(archive!=null?1:0)+(plugins!=null?1:0)+(compute!=null?1:0)+(nav!=null?1:0)+(face!=null?1:0);
+            if((native!=null)!=options.native||inner.Entries.Count!=count||(nav!=null||face!=null||compute!=null||plugins!=null||archive!=null)&&!options.native||
+                needsArchive.HasValue&&needsArchive.Value!=(archive!=null)||
+                needsPlugins.HasValue&&needsPlugins.Value!=(plugins!=null)||
+                needsCompute.HasValue&&needsCompute.Value!=(compute!=null)||
                 needsFont.HasValue&&needsFont.Value!=(face!=null)||
                 needsNavigation.HasValue&&needsNavigation.Value!=(nav!=null))
-                throw new InvalidDataException("Unexpected native module layout. Check the native, font and navigation settings.");
-            foreach(var module in new[]{native,nav,face})
+                throw new InvalidDataException("Unexpected native module layout. Check the native, archive, plugin, compute, font and navigation settings.");
+            foreach(var module in new[]{native,nav,face,compute,plugins,archive})
             {
                 if(module==null)continue;
                 var bytes=Read(inner,module.FullName,(int)BuildOptions.MaximumBytes);
                 if(bytes.Length<64||bytes[0]!=127||bytes[1]!=69||bytes[2]!=76||bytes[3]!=70||
                    bytes[4]!=2||bytes[5]!=1||bytes[16]!=3||bytes[18]!=183||bytes[19]!=0)
                     throw new InvalidDataException("Expected an ARM64 ELF shared library in the device payload.");
+                if(module==plugins){
+                    string digest=Hash(bytes);
+                    if(!string.IsNullOrEmpty(report.pluginSha256)&&report.pluginSha256!=digest)
+                        throw new InvalidDataException("Packaged plugin code differs from the NDK build.");
+                    report.pluginSha256=digest;
+                }
                 report.nativeBytes+=bytes.Length;
             }
             input.Position=0;

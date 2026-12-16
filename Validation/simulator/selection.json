@@ -1,0 +1,70 @@
+{
+  "label": "selection",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.selection",
+  "packageSha256": "f35bb673dd26ba7f381f6a4f3a8dfe23a775a871dc94c5bf4dee7db2c8e56a86",
+  "scriptSha256": "1c611283db2d66a7d475cba30d1b09694cf7231efdf2b5f39de99942b214505b",
+  "packageBytes": 3087219,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 4,
+  "nativeBytes": 465000,
+  "objects": 8,
+  "scripts": 3,
+  "methods": 883,
+  "diagnostics": [
+    "PS167",
+    "PS325",
+    "PS325",
+    "PS226",
+    "PS325",
+    "PS324",
+    "PS324",
+    "PS153",
+    "PS333",
+    "PS337",
+    "PS334",
+    "PS336",
+    "PS231",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 1 meshes | 883 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "Navigation, selection events and silent field updates PASS",
+    "60 frames | 8 objects"
+  ],
+  "usage": {
+    "id": "b2fbd36a41d9fcd5d1516d78ec697b3c8668f3e0219255cfe3279f052237b0e7",
+    "slots": 1143,
+    "methods": 883,
+    "bits": "//8FAAAAYCIYEAgCAAAAANAgACAAgP/////zAAAIAAAAAAAAAAAAAACA/wMABAAAAAAYgAYAAgAAwB8AAAAAAAAgEAAgBAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALAHAADAAACBvwAEgEAAAAAQQAD4TAAAAAoAAAD49wcEAAAAAxAAAACA7T0AAAAAAAAAAAAAAAAAAAAAAAAAAABAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM=",
+    "siteDeclarations": 1143,
+    "reached": 112,
+    "emittedMethods": 883,
+    "entered": 65,
+    "enteredPublicDeclarations": 36
+  },
+  "managed": {
+    "compiled": 747,
+    "entered": 57,
+    "calls": {
+      "TMP_InputField.set_text": 1,
+      "TMP_InputField.SetTextWithoutNotify": 1,
+      "TMP_InputField.get_text": 4
+    },
+    "assembly": "Unity.TextMeshPro",
+    "files": {
+      "Validation/Editor/SelectionTrials.cs": "13e76fb2bc8f3a77fb64d4ac78bb151b43aa00b2d1e2027a3cafb974de6529e3",
+      "Validation/Interop/ManagedEntries.js": "33a62109752acd386652790e3c5d950d9f6d544011fec1c067012a96698a1d07",
+      "Validation/Interop/SelectionTrace.js": "945d5cb6fc1db2beb604a2be634e7d63f252f94ce171cc69f0b0bfdaa7f902d9",
+      "Playground/Assets/BridgeChecks/Runtime/SelectionProbe.cs": "e6a66f5cfba658f49510252ef00f3370f85d3470ed9d69e64182124325056296",
+      "Playground/Assets/BridgeChecks/Runtime/SelectionFixture.cs": "15a128e84f0e95e96148bf50477f38ccd1fc7a091b161dee990b35e2e552ff90"
+    }
+  }
+}

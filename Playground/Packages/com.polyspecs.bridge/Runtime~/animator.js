@@ -284,7 +284,10 @@ function polyAnimation(M,S){
         // A loop can end with an authored event at exactly clip.length and
         // another at zero. A cut at that boundary only owns the outgoing
         // event. The next loop's zero must never relock a released action.
-        to=Math.min(to,exit);
+        // transition() accepts a single-precision crossing just before
+        // the threshold. Sample through the accepted cut exactly, so the
+        // last callback fires even when the stored phase is 0.99999994.
+        if(exit!==Infinity)to=exit;
         if(!c.fireEvents||!k.events.length||k.time<=0)return;
         if(to<from){
             const start=loop?Math.floor(from):0,last=loop?Math.max(start-8,Math.floor(to)):0;
@@ -332,9 +335,12 @@ function polyAnimation(M,S){
         if(state.write)for(const p of l.props)if(pose[p.id]===undefined)pose[p.id]=p.rest;
         if(main&&main.clip.events.length){
             const offset=data.phase+main.offset;
-            const tr=data.loop&&item===l.current&&!l.blend?transition(c,l,{from,to:item.t,data}):null;
+            const tr=item===l.current&&!l.blend?transition(c,l,{from,to:item.t,data}):null;
             const exit=tr&&tr.duration<=1e-7&&tr.threshold>0?tr.threshold+offset:Infinity;
-            events(c,main.clip,from+offset,t+main.offset,data.loop,item.first,exit);
+            // A zero-length cut on the first evaluation skips the source
+            // clip entirely. Unity sends no callbacks for that unseen state.
+            if(!item.first||exit===Infinity)
+                events(c,main.clip,from+offset,t+main.offset,data.loop,item.first,exit);
         }
         item.first=false;
         return {pose,from,to:item.t,data,delta};

@@ -44,7 +44,22 @@ function polyForward(M,settings,vector){
         pool.set(n,entry);
         return entry;
     }
+    let fogPlane,fogColor,fogTerms,fogVersion=0,lastFog=[];
+    function updateFog(state){
+        const fog=state.fog;
+        if(!fog)return;
+        const node=state.cameras.main()?.$node||state.map[state.doc.camera];
+        const camera=node&&state.cameras.motion(node),p=camera?.p||v(),z=camera?rotate(camera.q,v(0,0,1)):v(0,0,1);
+        const tint=fog.color;
+        const values=[z.x,z.y,z.z,-dot(z,p),tint.r,tint.g,tint.b,fog.start,fog.end,fog.density,fog.enabled?fog.mode:0];
+        if(values.every((x,i)=>x===lastFog[i]))return;
+        lastFog=values;fogVersion++;
+        fogPlane=vector(z.x,z.y,z.z,values[3]);
+        fogColor=vector(channel(tint.r,1),channel(tint.g,1),channel(tint.b,1),1);
+        fogTerms=vector(fog.start,fog.end,fog.density,values[10]);
+    }
     function begin(state,inverse){
+        updateFog(state);
         const a=inverse.column0,b=inverse.column1,c=inverse.column2,d=inverse.column3;
         let changed=false;
         for(let i=0;i<3;i++){
@@ -66,6 +81,10 @@ function polyForward(M,settings,vector){
         if(pool.size>(state.lamps?.size||0))for(const n of pool.keys())if(n.dead)pool.delete(n);
     }
     function apply(state,item,pass,n,swap){
+        if(fogVersion&&(swap||item.fogVersion!==fogVersion)){
+            pass.hazeColor=fogColor;pass.hazePlane=fogPlane;pass.hazeTerms=fogTerms;
+            item.fogVersion=fogVersion;
+        }
         if(swap||!item.probe){
             for(let i=0;i<sky.length;i++)pass['sky'+i]=sky[i];
             item.probe=true;

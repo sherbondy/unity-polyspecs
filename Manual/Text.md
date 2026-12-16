@@ -11,6 +11,8 @@ Build a world-space station directory with a scrollable list, a call sign field 
 
 ![The Beacon Atlas world-space station chart in the Unity Editor](../docs/public/images/beacon-unity.png)
 
+When you export this scene, PS334 flags the host keyboard. Text and selection callbacks work, but SPECS controls keyboard placement, appearance and suggestions. Keep the field visible without relying on a keyboard rectangle. Players can also select a station to enter its code.
+
 ## Set up the scroll area
 
 Start with a [registered world-space Canvas](UI.md#register-a-canvas). Attach a `ScrollRect` to the panel and keep an Image with **Raycast Target** on behind the list. Dragging a gap then works just like dragging a row.
@@ -111,6 +113,16 @@ public sealed class StationEntry : MonoBehaviour
 ```
 
 The standalone bridge also accepts a `TMP_InputField` with an assigned text component. Use `onValueChanged` for validation, `onSubmit` for Return and `onEndEdit` for cleanup. Ending an edit can mean focus moved elsewhere. Avoid sending a second copy of the code from `onEndEdit`.
+
+## Build controls at runtime
+
+Use the same factories as in Unity. For uGUI, create a field with `DefaultControls.CreateInputField(resources)`. For a TMP dropdown, use `TMP_DefaultControls.CreateDropdown(resources)`. Parent the returned object under a Canvas with `SetParent(canvas.transform, false)`. Keep an active EventSystem in the scene and give every field a font and text component. Assign the resources needed for frames, handles and checks.
+
+- **Initialize without an event.** Call `SetTextWithoutNotify` before selecting a saved entry. Listen for user changes with `onValueChanged`.
+- **Validate the whole edit.** Test a preset, then a custom validator. Try deleting the selection, cancelling, entering a value over the character limit and pasting over selected text. Check the stored value as well as the displayed label.
+- **Check selection and focus.** Open a list, select an item, dismiss it and open it again. Make sure focus moves with the visible selection and a hidden popup no longer intercepts input.
+
+The [uGUI edit test](https://polyspecs.dev/reports/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](https://polyspecs.dev/reports/pkg-panels.json) creates the controls in code. The [focus test](https://polyspecs.dev/reports/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
 
 ## Check the SPECS keyboard
 

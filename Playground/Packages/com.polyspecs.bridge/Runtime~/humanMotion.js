@@ -4,6 +4,7 @@
 function polyHumanMotion(M,S){
     const {v,q,add,sub,mul,scale,mix,copy,rotate,product,inv,qnorm,slerp,clamp}=M;
     const {rigs,clips}=S.doc.humanoid;
+    const feet=S.doc.groundFeet?polyGroundFeet(M,S,key):null;
     const ik=S.doc.humanoidIK?polyHumanoidIK(M,S):null;
     const identity=()=>({p:v(),q:q()});
     const concat=(a,b)=>({p:add(a.p,rotate(a.q,b.p)),q:qnorm(product(a.q,b.q))});
@@ -82,12 +83,14 @@ function polyHumanMotion(M,S){
         const at=t=>({p:key(tracks.p,t,false),q:key(tracks.q,t,true)});
         const i=loop?Math.floor(from):0,j=loop?Math.floor(to):0;
         const a=at(clamp(from-i)),t=clamp(to-j);
-        let b=at(t);
+        const sampled=at(t);
+        let b=sampled;
         // Multiply transforms across a wrap. Adding a translation per
         // cycle would move a turning walk along a straight line.
         if(i!==j)b=concat(cycles(concat(at(1),inverse(at(0))),j-i),b);
         const delta=concat(inverse(a),b);
         delta.gravity=tracks.gravity??0;
+        if(tracks.feet)delta.feet=feet.read(tracks.feet,t,sampled.q);
         if(tracks.goals)delta.goals=tracks.goals.map(g=>({axes:g.axes&&M.vec(g.axes),
             flex:g.flex&&key(g.flex,t,false),p:key(g.p,t,false),q:key(g.q,t,true),
             hint:key(g.hint,t,false),w:key(g.w,t,false)}));
@@ -105,6 +108,7 @@ function polyHumanMotion(M,S){
         const left=a||identity(),right=b||identity();
         const mixV=(x,y)=>add(x,scale(sub(y,x),t));
         return {p:mixV(left.p,right.p),q:slerp(left.q,right.q,t),gravity:mix(left.gravity||0,right.gravity||0,t),
+            feet:feet?.blend(a?.feet,b?.feet,t),
             goals:a?.goals&&b?.goals?a.goals.map((x,i)=>{
                 const y=b.goals[i];
                 return {axes:x.axes||y.axes,flex:x.flex&&y.flex?mixV(x.flex,y.flex):x.flex||y.flex,
@@ -158,6 +162,7 @@ function polyHumanMotion(M,S){
         if(!culled)solve(c);
     }
     function solve(c){
+        if(c.human?.previous?.feet&&!c.$dead&&!c.$node.dead)feet.solve(c,c.human,c.human.previous.feet);
         if(ik&&!c.$dead&&!c.$node.dead)for(const l of c.layers)
             if(l.layer.ikPass&&l.weight>0)ik.evaluate(c,l.index);
     }

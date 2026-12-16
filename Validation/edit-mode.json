@@ -175,6 +175,54 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.DelegateAliases",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"HRESULT\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"badEntry\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"badPath\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"classes\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"multidimensional\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"notC\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"overlap\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.InvalidSignaturesAreBuildErrors(\"returnsArray\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.LayoutAndAliases",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.LengthMetadata",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.NativeImportChecks.MissingSourceIsABuildError",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PanelShaderChecks.BothSpriteOutputLayoutsBindTypedProperties(\"SurfaceDescription.BaseColor\")",
       "result": "Passed"
     },
@@ -188,6 +236,26 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PanelShaderChecks.RejectsUnsupportedReachableOperationsAndCycles",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.BackgroundLevelsKeepAttachedShapeMembershipInHierarchyOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.PhysicsWithoutAPlayerFollowsHierarchyEvenWhenInstancesWereCreatedInReverse",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.PlayerRanksFollowReferencesEvenWithRepeatedNamesAndAReversedObjectTable",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.RepeatedPlayerRootNamesRequireAnExactBijection",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnreadablePlayerTableStaysVisibleToStrictBuildsAndTextureRetries",
       "result": "Passed"
     }
   ]

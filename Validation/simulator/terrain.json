@@ -4,24 +4,25 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.terrain",
-  "packageSha256": "eff6b728aa945f1a1da61bb2d2d485a4c8e0b453e4259e819cd3ee9396f06544",
-  "scriptSha256": "3338e1afa2c0af9f6f8aed44b55d957ca74bbbe4482242795e76887747911dca",
-  "packageBytes": 359119,
+  "packageSha256": "d917999d9f95572ab84f71f3a81b0baea61bc2dfdd8719bb9bddc02dc4a1e98f",
+  "scriptSha256": "cb14d5d283d3fbd33a06921c988b0013da6633379b3d2ee9da2301ba844ecadf",
+  "packageBytes": 640072,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 5,
   "textures": 2,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 10,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [
-    "PS003"
+    "PS003",
+    "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 10 objects | 0 meshes | 3 methods | NDK",
+    "ready | 10 objects | 0 meshes | 5 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Tile terrain 1120 queries PASS",
     "60 frames | 10 objects"

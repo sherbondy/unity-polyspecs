@@ -6,6 +6,39 @@ using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
 {
+    internal sealed partial class ScriptCompiler
+    {
+        internal bool UsesLayoutCallbacks {get;private set;}
+        // Ask the same component query machinery used by GameObject for
+        // ordering and assignability. Marker interfaces have no method slot.
+        internal void LayoutQueries()
+        {
+            RequestQuery(typeof(ILayoutElement));
+            RequestQuery(typeof(ILayoutIgnorer));
+            RequestQuery(typeof(ILayoutGroup));
+            RequestQuery(typeof(ILayoutController));
+            RequestContract(typeof(ILayoutSelfController));
+        }
+        void RegisterLayout(Type type,JObject hooks)
+        {
+            if(type.IsInterface||!typeof(Component).IsAssignableFrom(type))return;
+            var methods=new JObject();
+            foreach(var contract in new[]{typeof(ILayoutElement),typeof(ILayoutIgnorer),typeof(ILayoutController)}){
+                if(!contract.IsAssignableFrom(type))continue;
+                var map=type.GetInterfaceMap(contract);
+                for(int i=0;i<map.TargetMethods.Length;i++){
+                    var target=map.TargetMethods[i];
+                    if(scripts.Contains(target.DeclaringType.Assembly))
+                        methods[map.InterfaceMethods[i].Name]=Id(target);
+                }
+            }
+            if(!methods.HasValues)return;
+            hooks["$layout"]=methods;
+            LayoutQueries();
+            UsesLayoutCallbacks=MeasuresLayout=true;
+        }
+    }
+
     internal sealed partial class SceneCompiler
     {
         // Preserve the measured geometry as the initial state. The runtime
@@ -62,7 +95,8 @@ namespace PolySpecs.Editor
                 layout["aspect"]=new JObject{{"enabled",ratio.enabled},{"aspectMode",(int)ratio.aspectMode},{"aspectRatio",ratio.aspectRatio}};
             // A LayoutElement may only override one axis. Store the graphic's
             // own values separately for the other axis and for disabled overrides.
-            if(rect.TryGetComponent<Graphic>(out var graphic)&&graphic is ILayoutElement intrinsic)
+            if(rect.TryGetComponent<Graphic>(out var graphic)&&graphic is ILayoutElement intrinsic&&
+                !scripts.Compiles(graphic.GetType()))
             {
                 try{
                     ui["intrinsic"]=new JArray(intrinsic.minWidth,intrinsic.preferredWidth,intrinsic.flexibleWidth,
@@ -73,6 +107,7 @@ namespace PolySpecs.Editor
                 }
             }
             if(!layout.HasValues)return;
+            scripts.LayoutQueries();
             ui["layout"]=layout;
             data["layout"]=true;
         }

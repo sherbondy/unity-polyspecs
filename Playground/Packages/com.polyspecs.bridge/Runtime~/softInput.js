@@ -38,7 +38,8 @@ function polySoftInput(M,S){
         if(dismiss)driver?.close?.();
     }
     function sync(o){
-        if(owner===o)o.driver?.update?.(o.value,o.start,o.end);
+        if(owner===o||field===o)o.driver?.update?.(o.value,o.start,o.end);
+        if(field===o)o.apply();
     }
     function selection(o,anchor,focus){
         o.start=index(o.value,anchor??o.value.length);
@@ -46,33 +47,60 @@ function polySoftInput(M,S){
     }
     function requestField(spec){
         if(owner)finish(owner,lost);
-        const entry=field={text:spec.text};
+        const entry=field={$type:kind,state:visible,type:spec.type??0,secure:!!spec.secure,
+            limit:Math.max(0,spec.limit|0),multiline:!!spec.multiline,value:spec.text,targetDisplay:0};
+        selection(entry,spec.anchor,spec.focus);
         composition='';
         const live=()=>entry===field;
-        let driver,retired=false;
+        let driver;
+        function release(state,close){
+            if(!live())return;
+            field=null;composition='';
+            entry.state=state;
+            entry.driver=entry.apply=entry.deactivate=null;
+            if(close)driver?.close?.();
+        }
         const options={...spec,
             change(value,a,b){
                 if(!live())return;
-                typed(entry.text,value,spec.secure);
-                entry.text=value;spec.change(value,a,b);
+                typed(entry.value,value,spec.secure);
+                entry.value=value;selection(entry,a,b);
+                spec.change(value,a,b);
+            },
+            selection(a,b){
+                if(!live())return;
+                selection(entry,a,b);spec.selection(a,b);
             },
             compose(value){if(live()&&!spec.secure)composition=value},
+            submit(){
+                if(!live())return;
+                if(!entry.multiline)entry.state=done;
+                spec.submit();
+            },
             dismiss(){
                 if(!live())return;
-                field=null;composition='';spec.dismiss();
+                const submitted=entry.state===done;
+                release(submitted?done:canceled,submitted);
+                if(!submitted)spec.dismiss();
+            },
+            error(){
+                if(!live())return;
+                release(lost,true);spec.error();
             }
         };
-        try{driver=S.adapter.keyboard(options)}
-        catch(e){if(live())field=null;throw e}
+        entry.apply=()=>spec.change(entry.value,entry.start,entry.end);
+        entry.deactivate=()=>{release(done,true);spec.dismiss(true)};
+        try{
+            driver=S.adapter.keyboard(options);
+            if(live())entry.driver=driver;
+        }catch(e){release(lost,false);throw e}
         return {
+            keyboard:entry,
             update(value,a,b){
                 if(!live())return;
-                entry.text=value;driver?.update?.(value,a,b);
+                entry.value=value;selection(entry,a,b);driver?.update?.(value,a,b);
             },
-            close(){
-                if(retired||field&&!live()||owner)return;
-                retired=true;field=null;composition='';driver?.close?.();
-            }
+            close(){release(done,true)}
         };
     }
     function start(o){
@@ -140,8 +168,10 @@ function polySoftInput(M,S){
             case 'get_wasCanceled':return +(x.state===canceled);
             case 'get_done':return +(x.state!==visible);
             case 'get_status':return x.state;
-            case 'get_active':return +(owner===x);
-            case 'set_active':if(a)start(x);else finish(x,done);return;
+            case 'get_active':return +(owner===x||field===x);
+            case 'set_active':
+                if(field===x){if(!a)x.deactivate();return}
+                if(a)start(x);else finish(x,done);return;
             case 'get_visible':return +!!(field||owner);
             case 'get_isSupported':return +supported();
             // TextInputSystem sends complete text and selection updates. It
@@ -155,8 +185,8 @@ function polySoftInput(M,S){
             case 'set_targetDisplay':
                 if(a!==0)fail('Only the primary display has a keyboard','NotSupportedException');
                 x.targetDisplay=a;return;
-            case 'get_canGetSelection':return +(owner===x);
-            case 'get_canSetSelection':return +(owner===x&&!!x.driver?.update);
+            case 'get_canGetSelection':return +(owner===x||field===x);
+            case 'get_canSetSelection':return +((owner===x||field===x)&&!!x.driver?.update);
             case 'get_selection':return range(Math.min(x.start,x.end),Math.abs(x.end-x.start));
             case 'set_selection':
                 if(a.start<0||a.length<0||a.start+a.length>x.value.length)fail('Selection outside the text');

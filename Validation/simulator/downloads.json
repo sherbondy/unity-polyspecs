@@ -1,0 +1,109 @@
+{
+  "label": "downloads",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.downloads",
+  "packageSha256": "0086a4caec72c7e5359ff2d427779bad276b1145e077f59b441514fc7cef7a62",
+  "scriptSha256": "f8444e656c60c1d7f714293909031649a1d22ba0c90822649dbd40be9c6371d0",
+  "packageBytes": 989084,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 87432,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 104,
+  "diagnostics": [
+    "PS355",
+    "PS153",
+    "PS337"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 104 methods | NDK",
+    "60 frames | 2 objects",
+    "Downloads | 139 checks, 150 measurements PASS"
+  ],
+  "usage": {
+    "id": "aa59c0c55f7388dcb425e4d493a6729daa5406d66074c0287b03a224f48f6213",
+    "slots": 186,
+    "methods": 104,
+    "bits": "z/////////////91/////9/8bg8AAAB8///n/////38BAAAAAA==",
+    "siteDeclarations": 186,
+    "reached": 145,
+    "emittedMethods": 104,
+    "entered": 67,
+    "enteredPublicDeclarations": 47
+  },
+  "handlers": {
+    ".ctor-UInt32-2": 5,
+    "get_autoLoadAssetBundle": 30,
+    "get_isDownloadComplete": 45,
+    "set_autoLoadAssetBundle": 15,
+    "GetContent": 15,
+    "get_assetBundle": 15,
+    ".ctor-UInt32-3": 3,
+    ".ctor-Hash128-3": 3,
+    ".ctor-CachedAssetBundle-3": 3,
+    ".ctor-String-4": 1
+  },
+  "factories": {
+    "System.String": [
+      45,
+      1
+    ],
+    "System.String,System.UInt32": [
+      47,
+      2
+    ],
+    "System.String,System.UInt32,System.UInt32": [
+      49,
+      1
+    ],
+    "System.String,UnityEngine.CachedAssetBundle,System.UInt32": [
+      53,
+      1
+    ],
+    "System.String,UnityEngine.Hash128,System.UInt32": [
+      51,
+      1
+    ],
+    "System.Uri": [
+      46,
+      1
+    ],
+    "System.Uri,System.UInt32": [
+      48,
+      2
+    ],
+    "System.Uri,System.UInt32,System.UInt32": [
+      50,
+      1
+    ],
+    "System.Uri,UnityEngine.CachedAssetBundle,System.UInt32": [
+      54,
+      1
+    ],
+    "System.Uri,UnityEngine.Hash128,System.UInt32": [
+      52,
+      1
+    ]
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/DownloadsTrial.cs": "c368e3f579d60db8da282fbf062d9d89c0c0ad5643c753a93fd33c0b1cfaba20",
+      "Editor/DownloadsTrials.cs": "86cc0bdc9e00e6192c503669dc08107f7ec1f269dffe8f0f37d8a066fa11b7fe",
+      "PlayMode/DownloadsChecks.cs": "f90a1f5dad7ad76bf4c8d706811a603ff7b81e87c76f7d1290ee5141aac002a0",
+      "Interop/DownloadsTrace.js": "399608f07befbac4ee5d6003e4945c0e6c9b989647c05342dabec1bb83e8e48e",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"
+    },
+    "checks": 139,
+    "count": 150,
+    "reference": "AAAAAAAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAAEIAAABDAAAAAAAAgD8AAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAAHxCAADCQgAAAAAAAABAAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAAC8QgAAhEIAAAAAAABAQAAAgD8AAIA/AACAPwAAoEAAAOBBIBCASAAA+kIAAAxCAAAAAAAAgEAAAIA/AACAPwAAAAAAAKBAAADgQSAQgEgAABxDAACAQAAAgD8AAKBAAACAPwAAgD8AAIA/AACgQAAA4EEgEIBIAAA7QwAAZUMAAIA/AADAQAAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAWkMAAEZDAACAPwAA4EAAAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAAHlDAAAnQwAAgD8AAABBAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAADAQQAACEMAAIA/AAAQQQAAgD8AAIA/AACAPwAAoEAAAOBBIBCASAAAXEIAANJCAACAPwAAIEEAAIA/AACAPwAAAAAAAKBAAADgQSAQgEgAAKxCAACUQgAAAAAAADBBAACAPwAAgD8AAIA/AACgQAAA4EEgEIBIAADqQgAALEIAAIA/AABAQQAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAFEMAAEBBAACAPwAAUEEAAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAADNDAABtQwAAgD8AAGBBAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAABSQwAATkMAAIA/",
+    "simulator": "AAAAAAAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAAEIAAABDAAAAAAAAgD8AAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAAHxCAADCQgAAAAAAAABAAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAAC8QgAAhEIAAAAAAABAQAAAgD8AAIA/AACAPwAAoEAAAOBBIBCASAAA+kIAAAxCAAAAAAAAgEAAAIA/AACAPwAAAAAAAKBAAADgQSAQgEgAABxDAACAQAAAgD8AAKBAAACAPwAAgD8AAIA/AACgQAAA4EEgEIBIAAA7QwAAZUMAAIA/AADAQAAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAWkMAAEZDAACAPwAA4EAAAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAAHlDAAAnQwAAgD8AAABBAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAADAQQAACEMAAIA/AAAQQQAAgD8AAIA/AACAPwAAoEAAAOBBIBCASAAAXEIAANJCAACAPwAAIEEAAIA/AACAPwAAAAAAAKBAAADgQSAQgEgAAKxCAACUQgAAAAAAADBBAACAPwAAgD8AAIA/AACgQAAA4EEgEIBIAADqQgAALEIAAIA/AABAQQAAgD8AAIA/AAAAAAAAoEAAAOBBIBCASAAAFEMAAEBBAACAPwAAUEEAAIA/AACAPwAAgD8AAKBAAADgQSAQgEgAADNDAABtQwAAgD8AAGBBAACAPwAAgD8AAAAAAACgQAAA4EEgEIBIAABSQwAATkMAAIA/"
+  }
+}

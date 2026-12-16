@@ -4,7 +4,7 @@ The [MIT license](LICENSE) covers the PolySpecs code and original samples. It do
 
 ## 3D physics
 
-The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.2](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc). The [BSD 3-Clause notice](Playground/Packages/com.polyspecs.bridge/Tools~/physx-LICENSE.txt) accompanies the binaries. The build script selects the existing constant-index NEON implementation for Clang. GPU and debugger support are disabled.
+The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.2](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc). The [BSD 3-Clause notice](Playground/Packages/com.polyspecs.bridge/Tools~/physx-LICENSE.txt) accompanies the binaries. The build script selects the constant-index NEON implementation for Clang and compiles the BVH34 mesh queries on ARM with [sse2neon 1.9.1](https://github.com/DLTcollab/sse2neon/tree/92f6de174717aef09033ad21568d5bb9e5470404). The package includes its [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/sse2neon-LICENSE.txt). GPU and debugger support are disabled.
 
 The bridge writes `Licenses.txt` alongside the Lens and includes the notice text in generated scripts as `polyNotices`. Include the notices in the materials that accompany a distributed build.
 
@@ -30,6 +30,14 @@ The bridge includes the following components in its local relay and development 
 - [ws](https://github.com/websockets/ws) · [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/ws-LICENSE.txt)
 - [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) · [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/noble-ciphers-LICENSE.txt)
 - [@noble/hashes](https://github.com/paulmillr/noble-hashes) · [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/noble-hashes-LICENSE.txt)
+
+## AssetBundles and Hash128
+
+The optional archive module uses [LZ4 1.10.0](https://github.com/lz4/lz4/tree/v1.10.0) under the [BSD 2-Clause license](Playground/Packages/com.polyspecs.bridge/Tools~/lz4-LICENSE.txt), Igor Pavlov’s public-domain [7-Zip 25.01 LZMA decoder](https://github.com/ip7z/7zip/blob/25.01/C/LzmaDec.c), and Bob Jenkins’s public-domain [SpookyHash V2](https://burtleburtle.net/bob/hash/spooky.html). The [build script](Playground/Packages/com.polyspecs.bridge/Native~/build-archive.py) verifies source checksums and selects aligned reads.
+
+## Compute shader tools
+
+The macOS editor helper links [SPIRV-Cross, Vulkan SDK 1.4.321.0](https://github.com/KhronosGroup/SPIRV-Cross/tree/vulkan-sdk-1.4.321.0) under the [MIT license](Playground/Packages/com.polyspecs.bridge/Tools~/spirv-cross-LICENSE.txt). The build uses the [DirectX Shader Compiler headers v1.8.2505.1](https://github.com/microsoft/DirectXShaderCompiler/tree/v1.8.2505.1) with their [license notices](Playground/Packages/com.polyspecs.bridge/Tools~/dxc-headers-LICENSE.txt). It loads the compiler library from the installed Unity editor. The package contains no copy of that library. [Build instructions and pinned source checksums](Playground/Packages/com.polyspecs.bridge/Native~/build-compute.py) are included.
 
 ## Authoring environments
 

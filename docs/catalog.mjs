@@ -1,5 +1,6 @@
 import {bindingPages,bindingPath} from './bindings.mjs';
 import {apiGroups,apiPath,catalog,diagnosticIds} from './reference.mjs';
+import {verifyAssigned} from '../tools/assigned-lights.mjs';
 import {samples} from './content.mjs';
 import {fixes} from './diagnostics.mjs';
 import {esc,icon,figure,samplePath,sampleTile,resultsFilter,pill} from './design.mjs';
@@ -180,6 +181,7 @@ export function catalogPages(page,index,kit){
     }
 }
 function trialResults(){
+    verifyAssigned();
     const rows=[
         ['XR Hands · HandVisualizer','xr-visualizer','Tracked mesh launch'],
         ['XR Hands · Gestures','xr-gestures','Full scene startup'],
@@ -219,7 +221,7 @@ export function validation(){
     const results=[
         ['Setup and Unity tests',[
             ['SDK installation','3 local packages','A separate Unity project built 14 samples from the downloadable packages. The <a href="/reports/kit-install.json">Orbit Foundry</a> and <a href="/reports/kit-desk.json">Ferry Desk</a> results include signatures and simulator checks.'],
-            ['Starter project',samples.length+' scenes','The <a href="/reports/starter.json">clean import</a> found no missing scripts or broken component references. Ferry Desk reports one measured-layout warning, PS146. Orbit Foundry passed the export and simulator checks.'],
+            ['Starter project',samples.length+' scenes','The <a href="/reports/starter.json">clean import</a> found no missing scripts or broken component references. Review the layout in Ferry Desk (PS146) and the host keyboard in Beacon Atlas (PS334). The PC renderer reports an ambient occlusion approximation (PS329). Orbit Foundry passed the export and simulator checks.'],
             ['Unity Edit Mode',edit.checks.filter(t=>t.result==='Passed').length+' of '+edit.checks.length+' passed','Build budget, camera options, effect capture, graph compilation and event diagnostics. <a href="/reports/edit-mode.json">Test names</a>'],
             ['Unity Play Mode',mode.checks.filter(t=>t.result==='Passed').length+' of '+mode.checks.length+' passed','Scripted tests with the installed XRI, XR Hands and uGUI packages.'],
             ['API usage','41 pinned sources','The <a href="/usage/">usage explorer</a> reports resolved names in 4,222 scripts and counts files with unresolved code separately.']
@@ -326,6 +328,7 @@ export function validation(){
         <h2>Original Unity projects</h2><p>Each title opens the signed package record for a 60-frame Lens Studio run without injected input. Linked actions use a separate build with a simulator driver. All eight trials excluded audio. Sizes include the native library and packaged assets.</p>`+
         trialResults()+
         `<p>Offline replays ran the JavaScript from the original signed builds without rendering. <a href="/reports/board.json">Gem Hunter Match</a> replayed ${board.rows.filter(r=>r.replay).length} runs at ${board.rates.length} input rates. The hint strategy won ${board.rows.filter(r=>r.result==='won').length} runs and ran out of moves in ${board.rows.filter(r=>r.result==='out of moves').length}. The checks covered ${format(board.rows.reduce((n,r)=>n+r.frames,0))} frames. A second strategy used the same ray controls and won level 2 in ${board.objective.filter(r=>r.result==='won').length} of ${board.objective.length} trials. <a href="/reports/farm.json">Happy Harvest</a> exercised four timing schedules over ${format(farm.rows.reduce((n,r)=>n+r.frames,0))} frames, including inventory reload. The game continued after ${format(farm.errors)} null-reference exceptions in the house. These failures keep the benchmark case open. A separate terrain edit restored four paths across ${format(farm.terrain.collidingCells)} colliding cells. Neither game has a physical playthrough here.</p>
+        <p><strong>Happy Harvest with lights assigned.</strong> <a href="/projects/#set-up-the-house-lights">Set three light references</a> in a copy of the house. The <a href="/reports/assigned-scenes.json">signed build</a> uses the same compiled game methods. The <a href="/reports/assigned-walk.json">Simulator harvest</a> and <a href="/reports/farm-assigned.json">four offline replays</a> completed with zero callback errors. This scene change is separate from the original-project score.</p>
         <p>Follow <a href="/projects/">the project guide</a> for exact settings or try the <a href="/rigs/">XRI interaction checks</a>. Check cold starts separately, along with input bindings, effects, materials, lighting, audio and device performance.</p>
         <h2>Rendering and motion checks</h2><p>Open a report to inspect a single behavior.</p>`+
         inlineList([['native-physics','Native 3D comparison'],['rigid','Rigidbodies'],['hinges','3D joints'],['volume','Randomized casts'],['depth','Randomized contacts'],['port-trace','Port Shift input'],['rally-trace','Dusk Rally input'],['rally-motion','Brake timings'],['road','Wheels and seams'],['impact','Contact impulses'],['planes','Depth planes'],['substep','Manual steps'],['physics','Portable physics comparison'],['surfaces','3D mesh contacts'],['sweeps','Rigidbody sweeps'],['slides','Planar motion'],['joints','2D joints'],['effectors','2D effectors'],['meshes','Editable meshes'],['tiling','Collider tiling'],['immediate','OnGUI and poke'],['inputs','Action values and phases'],['rays','XRI curves'],['follow','Menus and stabilization'],['manipulation','Grab manipulation'],['terrain','1,120 terrain queries'],['stencil','70 stencil samples'],['layout','uGUI layout'],['morphs','Blend shapes'],

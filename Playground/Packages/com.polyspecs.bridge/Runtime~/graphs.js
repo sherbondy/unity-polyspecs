@@ -90,7 +90,7 @@ function polyGraphWarmup(doc,backdrop,start,resident){
         const ids=Array.from(new Set(sources)),bytes=[];
         for(const id of ids){
             const m=doc.textureInfo?.[id];
-            if(!m||!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<1||m.height<1||!doc.textures?.[id])break;
+            if(!m||!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<1||m.height<1||!doc.textures?.[m.image||id])break;
             bytes.push(m.width*m.height*4);
         }
         if(bytes.length!==ids.length)continue;

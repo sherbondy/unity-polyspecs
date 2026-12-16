@@ -5,7 +5,7 @@ function polyCharacters(M,S){
     const eps=1e-5;
     function obstacles(c){
         const n=c.$node,mask=S.doc.matrix?.[n.layer]??-1;
-        return S.physics.all(false,mask).filter(b=>b.n!==n&&!b.source.trigger&&b.source.detectCollisions!==false);
+        return S.physics.all(false,mask,S.physics.domain(n,false)).filter(b=>b.n!==n&&!b.source.trigger&&b.source.detectCollisions!==false);
     }
     function near(a,b,move,margin=eps){
         for(const k of ['x','y','z'])

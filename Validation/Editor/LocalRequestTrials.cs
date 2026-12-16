@@ -14,7 +14,7 @@ try{
     new GameObject("Viewer").AddComponent<Camera>().tag="MainCamera";
     new GameObject("Archive").AddComponent<LocalRequestTrial>();
     var dir=Path.GetFullPath("Builds/Http-"+Guid.NewGuid().ToString("N"));
-    var opts=new PolySpecs.Editor.BuildOptions { packageId="dev.polyspecs.tests.localfiles",
+    var opts=new PolySpecs.Editor.BuildOptions { apiUsageFrame=-1, packageId="dev.polyspecs.tests.localfiles",
         extension=Path.GetFullPath("Inputs/LocalRequestTrace.js") };
     var report=LensBuild.Build(dir,opts);
     if(!report.accepted||!report.signatureVerified)return new{report.issues};

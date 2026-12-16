@@ -51,6 +51,15 @@ namespace PolySpecs.Editor
         static bool ClosedFamily(Type type,Type open)=>type.IsGenericType&&type.GetGenericTypeDefinition()==open;
         string ComparisonCall(Type owner,string name,string receiver,string args)
         {
+            // The framework's structural tuple contracts erase the entry
+            // type. DispatchCompiler still selects a user implementation
+            // when the receiver supplies an explicit interface method.
+            if(owner==typeof(System.Collections.IEqualityComparer)||owner==typeof(System.Collections.IComparer)){
+                var order=owner==typeof(System.Collections.IComparer);
+                ComparisonSlots(typeof(object),order,false);
+                return "R.comparisons.call("+Quote(RuntimeKey(typeof(object)))+","+Quote(order?"order":"equality")+
+                    ","+Quote(name)+","+receiver+","+args+")";
+            }
             var ordering=ClosedFamily(owner,typeof(IComparer<>))||ClosedFamily(owner,typeof(Comparer<>));
             if(!ordering&&owner!=typeof(StringComparer)&&!ClosedFamily(owner,typeof(IEqualityComparer<>))&&
                 !ClosedFamily(owner,typeof(EqualityComparer<>)))return null;
@@ -67,13 +76,13 @@ namespace PolySpecs.Editor
         {
             var index=Array.FindIndex(parameters,p=>ClosedFamily(p.ParameterType,typeof(IEqualityComparer<>))||
                 ClosedFamily(p.ParameterType,typeof(IComparer<>)));
-            var order=name=="Sort"||name=="BinarySearch"||name=="OrderBy"||name=="OrderByDescending";
+            var order=name=="Sort"||name=="BinarySearch"||name=="OrderBy"||name=="OrderByDescending"||name=="ThenBy"||name=="ThenByDescending";
             if(index<0&&!order&&!(name==".ctor"&&(ClosedFamily(owner,typeof(Dictionary<,>))||ClosedFamily(owner,typeof(HashSet<>))))&&
                 name!="Contains"&&name!="ContainsValue"&&name!="Remove"&&name!="IndexOf"&&name!="LastIndexOf"&&name!="SequenceEqual"&&
                 name!="ToHashSet"&&name!="ToDictionary"&&name!="Distinct"&&name!="get_Comparer")return null;
             var types=method.IsGenericMethod?method.GetGenericArguments():owner.GetGenericArguments();
             if(types.Length==0)return null;
-            int key=types.Length>1&&(name=="ToDictionary"||name=="ContainsValue"||name.StartsWith("OrderBy",StringComparison.Ordinal))?1:0;
+            int key=types.Length>1&&(name=="ToDictionary"||name=="ContainsValue"||name.StartsWith("OrderBy",StringComparison.Ordinal)||name.StartsWith("ThenBy",StringComparison.Ordinal))?1:0;
             var entry=index<0?types[key]:parameters[index].ParameterType.GetGenericArguments()[0];
             ComparisonSlots(entry,order,index>=0);
             return ",["+Quote(RuntimeKey(entry))+","+index+"]";

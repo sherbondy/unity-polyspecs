@@ -22,9 +22,10 @@ function polyLines(M,S){
         n.line={points:d.points.map(p=>v(p[0],p[1],p[2])),colors:d.colors.map(a=>color(a[0],a[1],a[2],a[3])),widths:d.widths.slice(),
             world:!!d.world,loop:!!d.loop,width:d.width,localZ:!!d.localZ,mapping:d.mapping??(d.tile?1:0),
             texScale:d.texScale?d.texScale.slice():[1,1],caps:d.caps||0,corners:d.corners||0,
-            activeColor:d.activeColor!==false,lighting:!!d.lighting,revision:1};
+            shadowBias:d.shadowBias??.5,activeColor:d.activeColor!==false,lighting:!!d.lighting,revision:1};
         profile(n.line,d);
         n.line.samples=d.samples||0;
+        if(d.trail)S.trails.attach(n,d);
     }
     // Point animation does not invalidate sampled width or color keys.
     // Do not retain disposed lines or serialize per-render caches.
@@ -78,6 +79,10 @@ function polyLines(M,S){
         if(l.ramp)return S.curves.gradient(l.ramp,t);
         return sample(l.colors,t,(a,b,u)=>color(M.mix(a.r,b.r,u),M.mix(a.g,b.g,u),M.mix(a.b,b.b,u),M.mix(a.a,b.a,u)));
     }
+    // LineRenderer and TrailRenderer expose packed RGBA8 endpoints.
+    // A Gradient itself retains floating point keys, including HDR values.
+    const channel=x=>Math.fround(Math.round(Math.fround(clamp(x)*255))/255);
+    const endpoint=c=>color(channel(c.r),channel(c.g),channel(c.b),channel(c.a));
     const width=(l,t)=>l.curve?S.curves.evaluate(l.curve,t):sample(l.widths,t,M.mix);
     const times=(a,i)=>i/Math.max(1,a.length-1);
     function editableCurve(l){
@@ -97,6 +102,9 @@ function polyLines(M,S){
         }
         const points=l.points,first=name.includes('start'),t=first?0:1;
         switch(name){
+            case 'BakeMesh':return S.bakeRibbon(n,args);
+            case 'get_shadowBias':return l.shadowBias;
+            case 'set_shadowBias':l.shadowBias=a;break;
             case 'get_useWorldSpace':return +l.world;
             case 'set_useWorldSpace':l.world=!!a;break;
             case 'get_loop':return +l.loop;
@@ -112,12 +120,14 @@ function polyLines(M,S){
                 keys[first?0:keys.length-1].value=l.width?a/l.width:a;
                 l.widths=[width(l,0),width(l,1)];break;
             }
-            case 'get_startColor':case 'get_endColor':return tint(l,t);
+            case 'get_startColor':case 'get_endColor':return endpoint(tint(l,t));
             case 'set_startColor':case 'set_endColor':{
+                const next=endpoint(a),old=endpoint(tint(l,t));
+                if(next.r===old.r&&next.g===old.g&&next.b===old.b&&next.a===old.a)return;
                 endpoints.delete(l);
                 const g=editableRamp(l);
-                g.colorKeys[first?0:g.colorKeys.length-1].color=color(a.r,a.g,a.b);
-                g.alphaKeys[first?0:g.alphaKeys.length-1].alpha=a.a;
+                g.colorKeys[first?0:g.colorKeys.length-1].color=color(next.r,next.g,next.b);
+                g.alphaKeys[first?0:g.alphaKeys.length-1].alpha=next.a;
                 l.colors=[tint(l,0),tint(l,1)];break;
             }
             case 'get_widthCurve':return cloneCurve(editableCurve(l));
@@ -148,7 +158,7 @@ function polyLines(M,S){
                 while(points.length<a)points.push(v());
                 points.length=a;break;
             case 'SetPosition':case 'GetPosition':
-                if(!Number.isInteger(a)||a<0||a>=points.length)throw Error('LineRenderer point outside range');
+                if(!Number.isInteger(a)||a<0||a>=points.length)throw S.exception('LineRenderer point outside range','System.IndexOutOfRangeException');
                 if(name==='GetPosition')return copy(points[a]);
                 if(points[a].x===b.x&&points[a].y===b.y&&points[a].z===b.z)return;
                 points[a]=copy(b);break;
@@ -213,15 +223,15 @@ function polyLines(M,S){
         }
         return {vertices,indices:[0,2,1,1,2,3]};
     }
-    function geometry(n,back,uv,pose){
+    function geometry(n,back,uv,pose,baking=false){
         const l=n.line;
-        if(l.points.length<2||!l.width)return null;
+        if(l.points.length<2||!l.width&&!baking)return null;
         const w=pose||S.world(n),qinv=inv(w.q);
         const toLocal=p=>div(rotate(qinv,sub(p,w.p)),w.s);
         const world=p=>add(w.p,rotate(w.q,mul(w.s,p)));
         const view=l.localZ?v(0,0,-1):back;
         const normal=l.localZ?view:unit(mul(rotate(qinv,view),w.s));
-        if(l.points.length===2&&!l.loop&&!l.caps&&!(l.samples>2))
+        if(l.points.length===2&&!l.loop&&!l.caps&&!(l.samples>2)&&!n.trail&&!baking)
             return segment(l,normal,view,toLocal,world,uv);
         let source=l.points;
         // XRI can attach a many-stop profile to a two-point ray.
@@ -235,7 +245,10 @@ function polyLines(M,S){
             if(!Number.isFinite(p.x+p.y+p.z))throw Error('Invalid line point');
             if(points.length){
                 const delta=sub(p,points[points.length-1]),length=len(delta);
-                if(length<1e-7)return;
+                if(length<1e-7){
+                    if(!n.trail)return;
+                    sides.push(null);distance.push(total);points.push(p);return;
+                }
                 let side=cross(delta,view);
                 if(len(side)<1e-7*length)side=sides[sides.length-1]||cross(delta,Math.abs(delta.y)<.98*length?v(0,1):v(1));
                 sides.push(unit(side));
@@ -245,6 +258,13 @@ function polyLines(M,S){
         }
         for(const p of source)append(l.localZ?(l.world?toLocal(p):p):(l.world?p:world(p)));
         if(points.length<2)return null;
+        if(n.trail){
+            // The head may deliberately coincide with the newest sample.
+            // Preserve its separate width/visibility and its vertex indices.
+            const first=sides.find(side=>side);
+            if(!first&&!baking)return null;
+            for(let i=0;i<sides.length;i++)if(!sides[i])sides[i]=sides[i-1]||first||v();
+        }
         if(l.loop)append(points[0]);
         const vertices=[],indices=[],last=points.length-1;
         const caps=l.loop?0:clamp(l.caps|0,0,256);
@@ -274,11 +294,11 @@ function polyLines(M,S){
         }
         for(let i=0;i<=last;i++){
             const p=points[i];
-            const t=l.mapping===2||l.mapping===3?i/last:distance[i]/total;
+            const t=l.mapping===2||l.mapping===3?i/last:distance[i]/(total||1);
             u=(l.mapping===1||l.mapping===4?distance[i]:l.mapping===3?i:t)*uvX+offsetX;
             const ink=tint(l,t);
             r=channel(ink.r);g=channel(ink.g);b=channel(ink.b);a=unorm(ink.a);
-            const half=Math.max(0,l.width*width(l,t))*.5;
+            const half=l.visibility&&!l.visibility[i]?0:Math.max(0,l.width*width(l,t))*.5;
             if(half>0)visible=true;
             const left=i?sides[i-1]:l.loop?sides[last-1]:sides[0];
             const right=i<last?sides[i]:l.loop?sides[0]:sides[last-1];
@@ -287,7 +307,10 @@ function polyLines(M,S){
             const mid=len(sum)>1e-6?unit(sum):left;
             const tip=scale(mid,half/Math.max(1/3,dot(mid,left)));
             const k=vertices.length/12;
-            if(i){tri(k-2,k-1,k);tri(k-1,k+1,k)}
+            if(i){
+                tri(k-2,k-1,k);
+                tri(k-1,k+1,k);
+            }
             if(!corners||!l.loop&&(i===0||i===last)){
                 vertex(sub(p,tip),1);vertex(add(p,tip),0);
             }else{
@@ -311,7 +334,7 @@ function polyLines(M,S){
             }
             if(caps&&i===last)cap(p,left,half,false);
         }
-        return visible?{vertices,indices}:null;
+        return visible||baking?{vertices,indices}:null;
     }
     return {load,serialize,profile,add:addLine,call,geometry,tint};
 }

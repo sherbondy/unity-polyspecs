@@ -51,6 +51,56 @@ Vec sphere(float id,float owner,float r,float trigger=0) {
     return {12,id,owner,trigger, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
         2,0,0,0,0,0,0,1,r,0,0,0};
 }
+void settings(){
+    for(int mode=0;mode<4;++mode)for(int other:{0,2}){
+        Driver a;
+        CHECK(a.run({10,0,0,0,2,float(128|(mode<<5)),0})==0);
+        CHECK(a.run(actor(1,2,1.5f))==0&&a.run(actor(2,float(other),0))==0);
+        CHECK(a.run(sphere(1,1,.5f))==0&&a.run(sphere(2,2,.5f))==0);
+        CHECK(a.run({18,1})==0&&a.run({18,0})==0&&a.run({18,2})<0);
+        for(float y:{.7f,.6f})
+            CHECK(a.run({20,.02f,0,0,0,1,1,8,0,y,0,0,0,0,1})>0);
+        CHECK((a.out[1]>0)==bool(mode&(other?1:2)));
+    }
+    Driver grid;
+    CHECK(grid.run({10,0,-9.81f,0,2,256,0})==0);
+    CHECK(grid.run({19,-5,-5,-5,5,5,5,4})==0);
+    CHECK(grid.run(actor(1,1,.8f))==0&&grid.run(actor(2,0,0))==0);
+    CHECK(grid.run(sphere(1,1,.5f))==0&&grid.run(sphere(2,2,.5f))==0);
+    CHECK(grid.run({20,.02f,0,-9.81f,0,0})>0&&grid.out[1]>0);
+    CHECK(grid.run({19,-2,-2,-2,2,2,2,17})<0);
+    CHECK(grid.run({19,1,1,1,1,1,1,1})<0);
+    CHECK(grid.run({19,-2,-2,-2,2,2,2,2})==0);
+    CHECK(grid.run({20,.02f,0,-9.81f,0,0})>0&&grid.out[1]>0);
+}
+void constrainedContact(){
+    // Unity 6000.2, 15 fixed steps. A non-slipping capsule in contact
+    // with a rotating box, with the axes locked before or after attachment.
+    for(int late=0;late<2;++late){
+        Driver d;
+        CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+        Vec body=actor(1,1,0);
+        if(!late)body[10]=112;
+        CHECK(d.run(body)==0);
+        CHECK(d.run(actor(2,2,-.1f))==0);
+        CHECK(d.run({12,1,1,0,0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+                     3,0,.9f,0,0,0,.7071068f,.7071068f,.3f,.6f,0,0})==0);
+        CHECK(d.run({12,2,2,0,0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+                     1,0,0,0,0,0,0,1,1,.1f,1,0})==0);
+        if(late){body[10]=112;CHECK(d.run(body)==0);}
+        constexpr float half=.00872664626f;
+        for(int i=1;i<=15;++i){
+            const float k=std::sin(i*half)/std::sin(half);
+            CHECK(d.run({20,.02f,0,-9.81f,0,1,2,8,0,-.1f,0,
+                         -.0016421f*k,-.0069979f*k,.0049483f*k,std::cos(i*half)})==53);
+        }
+        const int k=d.out[3]==1?3:28;
+        CHECK(d.out[k]==1);
+        CHECK(std::abs(d.out[k+1]+.0165622f)<.00001f);
+        CHECK(std::abs(d.out[k+2]-.0023848f)<.00001f);
+        CHECK(std::abs(d.out[k+3]+.0023362f)<.00001f);
+    }
+}
 void editedSurfaces(){
     Driver d;
     const Vec tri={1,12,4,3,1, -1,0,-1, 0,0,1, 1,0,-1, 0,1,2};
@@ -87,6 +137,12 @@ void terrain() {
     set(4,9,1000);set(5,9,2000);set(4,10,2500);set(5,10,3000);
     set(10,5,0x8000);
     CHECK(d.run(tile)==0 && d.run(tile)<0);
+    Vec ray={8,6,0,0,0,0,0,0,1,32,32.766f,32,10, 4.25f,5,9.75f, 0,-1,0,10,0};
+    CHECK(d.run(ray)==11&&d.out[0]==1&&std::abs(d.out[1]-2.75f)<.00001f);
+    CHECK(d.out[8]==-1&&d.out[6]>.5f&&d.out[9]>=0&&d.out[10]>=0);
+    ray[13]=10.25f;ray[15]=5.25f;CHECK(d.run(ray)==1&&d.out[0]==0);
+    ray[17]=-2;CHECK(d.run(ray)<0);
+    ray.resize(19);CHECK(d.run(ray)<0);
     Vec cast={4,2, 4.25f,5,9.75f,0,0,0,1,.01f,0,0,0, 6,0,0,0,0,0,0,1,32,32.766f,32,10, 0,-1,0,10,0};
     CHECK(d.run(cast)==9 && d.out[0]==1);
     // Diagonal [4,9] to [5,10]. y = 1 + .75*1.5 + .25*.5.
@@ -179,7 +235,7 @@ void sweeps(){
 }
 }
 int main() {
-    editedSurfaces();terrain();
+    editedSurfaces();terrain();constrainedContact();settings();
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

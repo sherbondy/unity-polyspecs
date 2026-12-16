@@ -8,8 +8,17 @@ function polyJoints3D(M,S){
     const angular=['angularXMotion','angularYMotion','angularZMotion'];
     const motion=['xMotion','yMotion','zMotion',...angular];
     const drives=['xDrive','yDrive','zDrive','angularYZDrive','angularXDrive','slerpDrive'];
-    const byId=new Map(),live=new Set();
-    let next=0,stream=new Float32Array(90);
+    const live=new Set();
+    let next=0,ordered=true;
+    function registrations(){
+        if(!ordered){
+            const sorted=Array.from(live).sort((a,b)=>(a.$joint3D.sequence||Infinity)-(b.$joint3D.sequence||Infinity));
+            live.clear();
+            for(const c of sorted)live.add(c);
+            ordered=true;
+        }
+        return live;
+    }
     const limit=(limit=0)=>({...S.zero('SoftJointLimit'),limit});
     const spring=()=>S.zero('SoftJointLimitSpring');
     function defaults(kind){
@@ -45,6 +54,7 @@ function polyJoints3D(M,S){
         }
         const c={$node:n,$type:j.kind,$joint3D:j,id:++next,dirty:true};
         (n.joints3D||(n.joints3D=[])).push(c);
+        if(j.sequence)ordered=false;
         live.add(c);
         return c;
     }
@@ -84,6 +94,7 @@ function polyJoints3D(M,S){
         return n.joints3D.filter(c=>!c.$dead).map(c=>{
             const j=c.$joint3D,raw={...j,connectedBody:j.connectedBody?{$id:j.connectedBody.$node.id,kind:'Rigidbody'}:null};
             for(const k of fields)if(j[k])raw[k]=ar(j[k]);
+            delete raw.sequence;
             delete raw.angle;delete raw.velocity;delete raw.currentForce;delete raw.currentTorque;
             return raw;
         });
@@ -113,7 +124,10 @@ function polyJoints3D(M,S){
     const cone=f=>clamp(Math.abs(f*rad),.0001,Math.PI-.0001);
     const packDrive=d=>d?[positive(d.positionSpring),positive(d.positionDamper),force(d.maximumForce),+!!d.useAcceleration]:[0,0,0,0];
     function parameters(l,s,factor=rad,automatic=0){
-        const contact=positive(l.contactDistance)*factor||((s?.spring||s?.damper)?0:automatic);
+        // Angular restitution resolves at the stop, even with a nonzero
+        // serialized contact distance. An early constraint bounces too soon.
+        const contact=factor===rad&&l.bounciness>0?0:
+            positive(l.contactDistance)*factor||((s?.spring||s?.damper)?0:automatic);
         return [clamp(l.bounciness),factor===1?2:.5,positive(s?.spring),positive(s?.damper),contact];
     }
     function basis(axis,up){
@@ -172,8 +186,13 @@ function polyJoints3D(M,S){
         data.push(...(linear?[clamp(linear.limit,.000001,1e8),...parameters(linear,j.linearLimitSpring,1,.01)]:[1,0,2,0,0,0]));
         data.push(angle(low.limit),angle(Math.max(high.limit,low.limit)),...parameters(high,j.angularXLimitSpring||j.twistLimitSpring,rad,
             clamp((high.limit-low.limit)*rad*.49,0,.1)));
-        data.push(cone(y.limit),cone(z.limit),...parameters(y,j.angularYZLimitSpring||j.swingLimitSpring,rad,
-            Math.min(cone(y.limit)*.49,cone(z.limit)*.49,.1)));
+        // PhysX has one material for the cone. CharacterJoint uses the
+        // second swing's restitution, ConfigurableJoint the Y limit's.
+        data.push(cone(y.limit),cone(z.limit),...parameters(character?z:y,j.angularYZLimitSpring||j.swingLimitSpring,rad,
+            // A locked axis has no angular stop. Including it would shrink
+            // the remaining swing's contact distance almost to zero and let
+            // fast limbs cross that limit before a constraint is generated.
+            Math.min(modes[4]===1?cone(y.limit)*.49:.1,modes[5]===1?cone(z.limit)*.49:.1,.1)));
         for(const k of drives)data.push(...packDrive(k==='slerpDrive'?!j.rotationDriveMode?null:j[k]:
             k.startsWith('angular')&&j.rotationDriveMode?null:j[k]));
         data.push(...ar(j.targetPosition||v()),...ar(qnorm(j.targetRotation||q())),...ar(j.targetVelocity||v()),...ar(j.targetAngularVelocity||v()));
@@ -181,51 +200,58 @@ function polyJoints3D(M,S){
     }
     const equal=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.z===b.z;
     const one=v(1,1,1);
-    function synchronize(send,actors){
-        for(const c of live){
-            const j=c.$joint3D,n=c.$node;
-            if(j.connectedBody?.$dead||j.connectedBody?.$node.dead){
-                j.connectedAnchor=c.lastAnchor||j.connectedAnchor;
-                j.connectedBody=null;calibrate(c,false,true);
+    // Each native scene has its own actor and constraint IDs. A joint
+    // can move between scenes without changing its managed identity.
+    function solver(){
+        const byId=new Map();
+        let stream=new Float32Array(90);
+        function synchronize(send,actors){
+            for(const c of registrations()){
+                const j=c.$joint3D,n=c.$node;
+                if(j.connectedBody?.$dead||j.connectedBody?.$node.dead){
+                    j.connectedAnchor=c.lastAnchor||j.connectedAnchor;
+                    j.connectedBody=null;calibrate(c,false,true);
+                }
+                const m=j.connectedBody?.$node,left=actors.get(n),right=m&&actors.get(m);
+                if(!left?.body||m&&!right?.body||n===m){
+                    if(c.attached===byId)c.attached=null;
+                    continue;
+                }
+                const a=left.id,b=right?.id||0,sa=S.world(n).s,sb=m?S.world(m).s:one;
+                if(m)c.lastAnchor=point(m,j.connectedAnchor);
+                if(c.attached===byId&&!c.dirty&&a===c.a&&b===c.b&&equal(sa,c.sa)&&equal(sb,c.sb))continue;
+                send(packet(c,a,b,sa,sb));
+                c.a=a;c.b=b;c.sa=copy(sa);c.sb=copy(sb);c.dirty=false;c.attached=byId;
+                byId.set(c.id,c);
             }
-            const m=j.connectedBody?.$node,left=actors.get(n),right=m&&actors.get(m);
-            if(!left?.body||m&&!right?.body||n===m){
-                c.attached=false;
-                continue;
-            }
-            const a=left.id,b=right?.id||0,sa=S.world(n).s,sb=m?S.world(m).s:one;
-            if(m)c.lastAnchor=point(m,j.connectedAnchor);
-            if(c.attached&&!c.dirty&&a===c.a&&b===c.b&&equal(sa,c.sa)&&equal(sb,c.sb))continue;
-            send(packet(c,a,b,sa,sb));
-            c.a=a;c.b=b;c.sa=copy(sa);c.sb=copy(sb);c.dirty=false;c.attached=true;
-            byId.set(c.id,c);
-        }
-        for(const [id,c] of byId)if(!c.attached||c.$dead){
-            send([31,id]);byId.delete(id);
-        }
-    }
-    function results(send){
-        if(!byId.size)return;
-        const count=byId.size*9;
-        if(stream.length<count)stream=new Float32Array(count*2);
-        if(send([32],stream)!==count)throw Error('Incomplete PhysX joint results');
-        for(let i=0;i<count;i+=9){
-            const c=byId.get(stream[i]),j=c.$joint3D;
-            j.currentForce=v(stream[i+1],stream[i+2],stream[i+3]);
-            j.currentTorque=v(stream[i+4],stream[i+5],stream[i+6]);
-            if(j.kind==='HingeJoint'){
-                j.angle=-stream[i+7]*deg;
-                if(!j.extendedLimits)j.angle=(j.angle+540)%360-180;
-                j.velocity=-stream[i+8]*deg;
+            for(const [id,c] of byId)if(c.attached!==byId||c.$dead){
+                send([31,id]);byId.delete(id);
             }
         }
+        function results(send){
+            if(!byId.size)return;
+            const count=byId.size*9;
+            if(stream.length<count)stream=new Float32Array(count*2);
+            if(send([32],stream)!==count)throw Error('Incomplete PhysX joint results');
+            for(let i=0;i<count;i+=9){
+                const c=byId.get(stream[i]),j=c.$joint3D;
+                j.currentForce=v(stream[i+1],stream[i+2],stream[i+3]);
+                j.currentTorque=v(stream[i+4],stream[i+5],stream[i+6]);
+                if(j.kind==='HingeJoint'){
+                    j.angle=-stream[i+7]*deg;
+                    if(!j.extendedLimits)j.angle=(j.angle+540)%360-180;
+                    j.velocity=-stream[i+8]*deg;
+                }
+            }
+        }
+        function broken(id){
+            const c=byId.get(id);
+            if(!c||c.$dead||c.$node.dead)return;
+            const j=c.$joint3D;
+            S.hook(c.$node,'OnJointBreak',[Math.min(j.breakForce,j.breakTorque)]);
+            remove(c);
+        }
+        return {synchronize,results,broken};
     }
-    function broken(id){
-        const c=byId.get(id);
-        if(!c||c.$dead||c.$node.dead)return;
-        const j=c.$joint3D;
-        S.hook(c.$node,'OnJointBreak',[Math.min(j.breakForce,j.breakTorque)]);
-        remove(c);
-    }
-    return {matches,call,calibrate,add:addJoint,attach,hydrate,snapshot,remove,synchronize,results,broken};
+    return {matches,call,calibrate,add:addJoint,attach,hydrate,snapshot,remove,solver};
 }

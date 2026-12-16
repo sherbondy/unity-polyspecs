@@ -1,0 +1,58 @@
+#pragma kernel Transform
+#pragma kernel Collect
+#pragma kernel Paint
+#pragma kernel Volume
+#pragma multi_compile_local _ REFLECT_SAMPLE
+
+struct Element { float3 coords; uint index; };
+StructuredBuffer<Element> _Input;
+RWStructuredBuffer<float4> _Output;
+float4x4 _Model;
+float4 _Offset;
+uint _Count;
+float _Gain;
+float4 _Weights[2];
+
+[numthreads(8,1,1)]
+void Transform(uint i : SV_DispatchThreadID)
+{
+    if(i>=_Count)return;
+    Element e=_Input[i];
+    float4 value=mul(_Model,float4(e.coords,1)) + _Offset;
+    value.xyz*=_Gain;
+#if defined(REFLECT_SAMPLE)
+    value.x=-value.x;
+#endif
+    _Output[i]=value+_Weights[e.index%2];
+}
+
+AppendStructuredBuffer<uint> _Selection;
+
+[numthreads(8,1,1)]
+void Collect(uint i : SV_DispatchThreadID)
+{
+    if(i<_Count&&i%3==1)_Selection.Append(i);
+}
+
+Texture2D<float4> _Colors;
+SamplerState sampler_Colors;
+RWTexture2D<float4> _Image;
+float4 _Measure;
+
+[numthreads(4,4,1)]
+void Paint(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv=(float2(id.xy)+.5)*_Measure.xy;
+    float4 c=_Colors.SampleLevel(sampler_Colors,uv,0);
+    _Image[id.xy]=float4(1-c.g,c.b,c.r,1);
+}
+
+Texture3D<float4> _Volume;
+Texture2DArray<float4> _Layers;
+
+[numthreads(4,1,1)]
+void Volume(uint i : SV_DispatchThreadID)
+{
+    uint3 p=uint3(i&1,(i/2)&1,i/4);
+    _Output[i]=_Volume.Load(int4(p,0))+_Layers.Load(int4(p,0))*2;
+}

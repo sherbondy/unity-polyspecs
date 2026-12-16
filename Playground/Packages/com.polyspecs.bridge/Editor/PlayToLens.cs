@@ -445,6 +445,7 @@ namespace PolySpecs.Editor
             readonly Behaviour spriteDriver;
             bool deform;
             readonly LineRenderer line;
+            readonly TrailRenderer trail;
             JObject lineState;
             readonly ParticleSystem particles;
             readonly ParticleSystem.Particle[] particleBuffer;
@@ -490,7 +491,7 @@ namespace PolySpecs.Editor
             readonly List<Color> colors=new List<Color>();
             LiveSurface[] surfaces;
             MaterialPropertyBlock globalBlock,indexedBlock;
-            (LightType,float,float,float,int,bool,float) lightState;
+            (LightType,float,float,float,int,bool,float,LightShadows,float,float) lightState;
             internal bool Rebuild {get;private set;}
             Vector3 p,s;Quaternion q;bool on,visible,fx,fy,lit;
             string label; Color tint,lightColor;float intensity;
@@ -515,7 +516,7 @@ namespace PolySpecs.Editor
                 clip=t.GetComponent<RectMask2D>();mask=t.GetComponent<Mask>();
                 this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
-                line=renderer as LineRenderer;
+                line=renderer as LineRenderer;trail=renderer as TrailRenderer;
                 particles=t.GetComponent<ParticleSystem>();
                 if(particles)particleBuffer=new ParticleSystem.Particle[Math.Min(256,particles.main.maxParticles)];
                 sprite=renderer as SpriteRenderer;
@@ -630,18 +631,18 @@ namespace PolySpecs.Editor
                     }
                 }
                 if(light){
-                    var photometry=(light.type,light.range,light.spotAngle,light.innerSpotAngle,light.cullingMask,light.useColorTemperature,light.colorTemperature);
+                    var photometry=(light.type,light.range,light.spotAngle,light.innerSpotAngle,light.cullingMask,light.useColorTemperature,light.colorTemperature,light.shadows,light.shadowStrength,light.shadowNearPlane);
                     if(photometry!=lightState){
                         lightState=photometry;
                         lightChange=new JArray(light.type.ToString(),light.range,light.spotAngle,light.innerSpotAngle,
-                            light.cullingMask,light.useColorTemperature,light.colorTemperature);
+                            light.cullingMask,light.useColorTemperature,light.colorTemperature,(int)light.shadows,light.shadowStrength,light.shadowNearPlane);
                         dirty=true;
                     }
                 }
                 if(light&&(lightColor!=light.color||intensity!=light.intensity||lit!=light.enabled))
                 {lightColor=light.color;intensity=light.intensity;lit=light.enabled;dirty=true;}
-                if(line){
-                    var nextLine=SceneCompiler.LineState(line);
+                if(line||trail){
+                    var nextLine=line?SceneCompiler.LineState(line):SceneCompiler.TrailState(trail,true);
                     if(!JToken.DeepEquals(lineState,nextLine)){lineState=nextLine;dirty=true;}
                 }
                 if(particles){

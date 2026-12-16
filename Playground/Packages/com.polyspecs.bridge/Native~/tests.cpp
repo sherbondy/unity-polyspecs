@@ -7,6 +7,33 @@
 #define CHECK(x) do { if(!(x)){std::cerr<<"Failed at "<<__LINE__<<" "<<#x<<'\n'; return 1;} }while(false)
 int main() {
     uint8_t vertex[54]={},out[32]={};
+    float arc[3]={1,0,.5f},response[3]={};
+    std::memcpy(vertex,arc,12);
+    CHECK(ps::arc({vertex,12},out));
+    std::memcpy(response,out,12);
+    CHECK(std::abs(response[0]-.70710678f)<1e-6f&&response[0]==response[1]&&response[2]==1);
+    CHECK(!ps::arc({vertex,11},out)&&!ps::arc({vertex,12},{out,11}));
+    for(float bad:{-1.f,1.f,NAN,INFINITY}){
+        arc[1]=bad;std::memcpy(vertex,arc,12);
+        CHECK(!ps::arc({vertex,12},out));
+    }
+    float angles[6]={3,1,1,0,0,1};
+    std::memcpy(vertex,angles,24);
+    CHECK(ps::arc({vertex,24},out));
+    std::memcpy(response,out,12);
+    // libm may round asin(1) and atan2(1,0) differently.
+    volatile float one=1.f;
+    CHECK(response[0]==std::asin(one)&&response[1]==std::atan2(one,0.f)&&response[2]==0);
+    CHECK(!ps::arc({vertex,24},{out,11})&&!ps::arc({vertex,16},out));
+    angles[1]=1.01f;std::memcpy(vertex,angles,24);
+    CHECK(!ps::arc({vertex,24},out));
+    angles[0]=4;angles[1]=0;std::memcpy(vertex,angles,16);
+    CHECK(ps::arc({vertex,16},out)&&!ps::arc({vertex,16},{out,23}));
+    std::memcpy(angles,out,24);
+    CHECK(angles[0]==0&&angles[3]==1&&angles[1]==std::sin(1.f)&&angles[4]==std::cos(1.f));
+    angles[0]=4;angles[3]=INFINITY;std::memcpy(vertex,angles,16);
+    CHECK(!ps::arc({vertex,16},out));
+    std::memset(vertex,0,54);
     float limits[]={1,2,3,0,0,1,2,3,1,1};
     std::memcpy(vertex,limits,40);
     vertex[40]=vertex[41]=255;vertex[48]=127;vertex[52]=vertex[53]=255;

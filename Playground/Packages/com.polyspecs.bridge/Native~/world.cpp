@@ -99,9 +99,8 @@ struct Service {
         foundation.reset(checked(PxCreateFoundation(PX_PHYSICS_VERSION,allocator,errors)));
         physics.reset(checked(PxCreatePhysics(PX_PHYSICS_VERSION,*foundation,PxTolerancesScale(),false,nullptr)));
         PxCookingParams params(physics->getTolerancesScale());
-        // The upstream 4.1.2 BVH34 midphase requires Intel SIMD. Use the
-        // portable R-tree midphase on both ARM64 targets and in host tests.
-        params.midphaseDesc.setToDefault(PxMeshMidPhase::eBVH33);
+        // Match the BVH34 sweep and seam rules on both SPECS and Simulator.
+        params.midphaseDesc.setToDefault(PxMeshMidPhase::eBVH34);
         cooking.reset(checked(PxCreateCooking(PX_PHYSICS_VERSION,*foundation,params)));
     }
 };
@@ -208,6 +207,7 @@ std::uint64_t pairId(PxU32 a,PxU32 b) {
     return (std::uint64_t(std::min(a,b))<<32)|std::max(a,b);
 }
 struct Filter {
+    PxU32 contactPairs=0;
     struct Rule {PxU32 include,exclude;int priority;};
     std::unordered_set<std::uint64_t> ignored;
     std::unordered_map<PxU32,Rule> rules;
@@ -239,9 +239,9 @@ PxFilterFlags filter(PxFilterObjectAttributes a,PxFilterData fa,PxFilterObjectAt
     }
     const bool staticA=PxGetFilterObjectType(a)==PxFilterObjectType::eRIGID_STATIC;
     const bool staticB=PxGetFilterObjectType(b)==PxFilterObjectType::eRIGID_STATIC;
-    if((staticA||PxFilterObjectIsKinematic(a))&&(staticB||PxFilterObjectIsKinematic(b)))
-        return PxFilterFlag::eSUPPRESS;
-    pair=PxPairFlag::eCONTACT_DEFAULT|PxPairFlag::eNOTIFY_TOUCH_FOUND|PxPairFlag::eNOTIFY_TOUCH_PERSISTS|
+    const bool passive=(staticA||PxFilterObjectIsKinematic(a))&&(staticB||PxFilterObjectIsKinematic(b));
+    if(passive&&!(rules->contactPairs&(staticA||staticB?2u:1u)))return PxFilterFlag::eSUPPRESS;
+    pair=(passive?PxPairFlag::eDETECT_DISCRETE_CONTACT:PxPairFlag::eCONTACT_DEFAULT)|PxPairFlag::eNOTIFY_TOUCH_FOUND|PxPairFlag::eNOTIFY_TOUCH_PERSISTS|
         PxPairFlag::eNOTIFY_TOUCH_LOST|PxPairFlag::eNOTIFY_CONTACT_POINTS;
     if((staticA&&fb.word2)||(staticB&&fa.word2)||(fa.word2==2&&fb.word2)||(fb.word2==2&&fa.word2))
         pair|=PxPairFlag::eDETECT_CCD_CONTACT|PxPairFlag::eNOTIFY_TOUCH_CCD;
@@ -251,7 +251,7 @@ PxFilterFlags filter(PxFilterObjectAttributes a,PxFilterData fa,PxFilterObjectAt
 struct Actor {
     Handle<PxRigidActor> actor;
     PxRigidDynamic* body=nullptr;
-    bool kinematic=false,dirty=true;
+    bool kinematic=false,dirty=true,constrained=false;
     std::uint64_t updated=0;
     float mass=1;
     PxU32 customization=0,rotationLocks=0;
@@ -432,6 +432,32 @@ struct World::State {
         w.number(hit?depth:0.f);
         w.vector(hit?normal:PxVec3(0.f));
     }
+    void raycast(Reader& r,Writer& w) {
+        const auto target=geometry(r);
+        const auto origin=r.vector(),direction=r.vector(-1.001f,1.001f);
+        const auto distance=r.number(0,1e8f);
+        const auto flags=r.index(1);
+        r.end();w.room(11);
+        require(direction.isNormalized());
+        PxHitFlags query=PxHitFlag::eDEFAULT|PxHitFlag::eUV;
+        if(flags&1)query|=PxHitFlag::eMESH_BOTH_SIDES;
+        PxRaycastHit hit;
+        if(!PxGeometryQuery::raycast(origin,direction,target.geometry.any(),target.pose,distance,query,1,&hit)||
+            hit.distance<=0||hit.distance>distance){
+            w.number(0);return;
+        }
+        float face=-1;
+        if(target.geometry.getType()==PxGeometryType::eTRIANGLEMESH){
+            auto* mesh=target.geometry.triangleMesh().triangleMesh;
+            if(hit.faceIndex<mesh->getNbTriangles()){
+                const auto* remap=mesh->getTrianglesRemap();
+                face=float(remap?remap[hit.faceIndex]:hit.faceIndex);
+            }
+        }
+        w.number(1);w.number(hit.distance);w.vector(hit.position);w.vector(hit.normal);w.number(face);
+        w.number(hit.flags.isSet(PxHitFlag::eUV)?hit.u:0);
+        w.number(hit.flags.isSet(PxHitFlag::eUV)?hit.v:0);
+    }
     void sweep(Reader& r,Writer& w) {
         const auto a=geometry(r),b=geometry(r);
         const auto direction=r.vector(-1.001f,1.001f);
@@ -443,11 +469,37 @@ struct World::State {
         PxHitFlags query=PxHitFlag::eDEFAULT;
         if(flags&1)query|=PxHitFlag::eMESH_BOTH_SIDES;
         if(flags&2)query|=PxHitFlag::ePRECISE_SWEEP;
+        // Scene queries shorten the narrow phase to the segment crossing
+        // the combined bounds. GJK uses the full displacement as a vector,
+        // so its convergence depends on this length even for the same ray.
+        // Match the 4.1 scene pruner's two margins and approach distance.
+        const PxBounds3 moving=PxGeometryQuery::getWorldBounds(a.geometry.any(),a.pose,1.01f);
+        const PxBounds3 fixed=PxGeometryQuery::getWorldBounds(b.geometry.any(),b.pose,1.f);
+        const PxVec3 width=(moving.getExtents()+fixed.getExtents())*1.01f+PxVec3(1.e-5f);
+        const PxVec3 origin=moving.getCenter()-fixed.getCenter();
+        float enter=0,exit=distance;
+        for(unsigned i=0;i<3;++i){
+            const float speed=direction[i];
+            if(!speed){
+                if(PxAbs(origin[i])>width[i]){w.number(0);return;}
+                continue;
+            }
+            const float inv=1.f/std::copysign(PxMax(PxAbs(speed),1.e-9f),speed);
+            const float low=(-width[i]-origin[i])*inv, high=(width[i]-origin[i])*inv;
+            enter=PxMax(enter,PxMin(low,high));
+            exit=PxMin(exit,PxMax(low,high));
+        }
+        if(enter>exit){w.number(0);return;}
+        const float approach=PxMax(0.f,enter-10.f);
+        const PxVec3 delta=direction*approach;
+        const PxTransform target(b.pose.p-delta,b.pose.q);
         PxSweepHit hit;
-        if(!PxGeometryQuery::sweep(direction,distance,a.geometry.any(),a.pose,b.geometry.any(),b.pose,hit,query)){
+        if(!PxGeometryQuery::sweep(direction,exit-approach,a.geometry.any(),a.pose,b.geometry.any(),target,hit,query)){
             w.number(0);return;
         }
+        hit.distance+=approach;
         const bool initial=hit.hadInitialOverlap();
+        if(!initial)hit.position+=delta;
         float face=-1;
         if(b.geometry.getType()==PxGeometryType::eTRIANGLEMESH){
             auto* mesh=b.geometry.triangleMesh().triangleMesh;
@@ -488,6 +540,38 @@ struct World::State {
     bool improvedFriction=false;
     std::uint64_t batch=0;
 
+    std::vector<PxU32> regions;
+    void rebuildRegions(Reader& r){
+        const auto lo=r.vector(),hi=r.vector();
+        const PxU32 count=r.index(16,1);
+        r.end();
+        require(scene&&hi.x>lo.x&&hi.y>lo.y&&hi.z>lo.z);
+        if(scene->getBroadPhaseType()!=PxBroadPhaseType::eMBP)return;
+        for(auto id:regions)require(scene->removeBroadPhaseRegion(id),BadShape);
+        regions.clear();
+        regions.reserve(count*count);
+        const float dx=(hi.x-lo.x)/count,dz=(hi.z-lo.z)/count;
+        for(PxU32 z=0;z<count;++z)for(PxU32 x=0;x<count;++x){
+            PxBroadPhaseRegion region;
+            region.bounds=PxBounds3(PxVec3(lo.x+dx*x,lo.y,lo.z+dz*z),
+                PxVec3(x+1<count?lo.x+dx*(x+1):hi.x,hi.y,z+1<count?lo.z+dz*(z+1):hi.z));
+            region.userData=nullptr;
+            auto id=scene->addBroadPhaseRegion(region,true);
+            require(id!=0xffffffffu,Limit);
+            regions.push_back(id);
+        }
+    }
+    void patchFriction(Reader& r){
+        const bool improved=r.index(1)!=0;r.end();
+        require(scene!=nullptr);
+        if(improved==improvedFriction)return;
+        for(auto& [_,c]:colliders){
+            PxMaterial* material=nullptr;
+            require(c.sample->getMaterials(&material,1)==1&&material,BadShape);
+            material->setFlag(PxMaterialFlag::eIMPROVED_PATCH_FRICTION,improved);
+        }
+        improvedFriction=improved;
+    }
     void initialize(Reader& r){
         require(!scene);
         PxSceneDesc desc(service->physics->getTolerancesScale());
@@ -495,8 +579,11 @@ struct World::State {
         desc.simulationEventCallback=&listener;
         desc.gravity=r.vector();
         desc.bounceThresholdVelocity=r.number(.0001f,1e6f);
-        const auto flags=r.index(63),friction=r.index(2);
+        const auto flags=r.index(383),friction=r.index(2);
         r.end();
+        filters.contactPairs=(flags>>5)&3;
+        if(flags&128)desc.broadPhaseType=PxBroadPhaseType::eSAP;
+        if(flags&256)desc.broadPhaseType=PxBroadPhaseType::eMBP;
         const Filter* rules=&filters;
         desc.filterShader=filter;
         desc.filterShaderData=&rules;
@@ -562,6 +649,18 @@ struct World::State {
             body->setActorFlag(PxActorFlag::eDISABLE_GRAVITY,!gravity);
             body->setRigidDynamicLockFlags(PxRigidDynamicLockFlags(PxU8((constraints&14)>>1)));
             a.rotationLocks=constraints&112;
+            // A constrained Rigidbody still uses static and dynamic friction,
+            // but Unity does not carry its patch anchors across solver ticks.
+            // Shape materials are private, so updates also cover compounds
+            // without changing the behavior of a shared Unity asset.
+            if(a.constrained!=(constraints!=0)){
+                a.constrained=constraints!=0;
+                for(auto& [_,c]:colliders)if(c.parent==id){
+                    PxMaterial* material=nullptr;
+                    require(c.sample->getMaterials(&material,1)==1&&material,BadShape);
+                    material->setFlag(PxMaterialFlag::eDISABLE_STRONG_FRICTION,a.constrained);
+                }
+            }
             body->setLinearDamping(drag);
             body->setAngularDamping(spinDrag);
             body->setMaxLinearVelocity(maxVelocity);
@@ -615,6 +714,7 @@ struct World::State {
         mat->setFrictionCombineMode(mix[mixFriction]);
         mat->setRestitutionCombineMode(mix[mixBounce]);
         mat->setFlag(PxMaterialFlag::eIMPROVED_PATCH_FRICTION,improvedFriction);
+        mat->setFlag(PxMaterialFlag::eDISABLE_STRONG_FRICTION,a.constrained);
         const auto mode=trigger?PxShapeFlag::eTRIGGER_SHAPE:PxShapeFlag::eSIMULATION_SHAPE;
         Handle<PxShape> shape(checked(service->physics->createShape(g.geometry.any(),*mat,true,mode|PxShapeFlag::eSCENE_QUERY_SHAPE)));
         shape->userData=handle(id);
@@ -782,6 +882,7 @@ struct World::State {
             case 5:overlap(r,w);break;
             case 6:retireMesh(r,w);break;
             case 7:uploadHeightField(r);break;
+            case 8:raycast(r,w);break;
             case 10:initialize(r);break;
             case 11:setActor(r);break;
             case 12:setShape(r);break;
@@ -794,6 +895,8 @@ struct World::State {
                 r.end();require(scene!=nullptr);
                 scene->setBounceThresholdVelocity(threshold);break;
             }
+            case 18:patchFriction(r);break;
+            case 19:rebuildRegions(r);break;
             case 20:step(r,w);break;
             case 21:contacts(r,w);break;
             case 30:joint(r);break;

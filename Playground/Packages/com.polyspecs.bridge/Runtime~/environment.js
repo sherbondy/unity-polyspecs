@@ -62,12 +62,22 @@ function polyEnvironment(M,S){
     const info={graphicsDeviceName:'Lens Studio',operatingSystem:'Snap OS',operatingSystemFamily:0,
         processorType:'n/a',deviceModel:'SPECS',graphicsDeviceType:4,graphicsDeviceVersion:'n/a',
         processorCount:0,systemMemorySize:0,deviceName:'n/a',graphicsMemorySize:0,processorFrequency:0,
+        supportsAsyncCompute:0,maxComputeBufferInputsCompute:30,maxComputeWorkGroupSize:1024,
+        maxComputeWorkGroupSizeX:1024,maxComputeWorkGroupSizeY:1024,maxComputeWorkGroupSizeZ:64,
         supportsAsyncGPUReadback:0,supportsInstancing:1,supportsComputeShaders:0,supports2DArrayTextures:0,
+        supports3DRenderTextures:0,usesLoadStoreActions:0,copyTextureSupport:25,
+        supportsCompressed3DTextures:0,supportsSparseTextures:0,maxTexture3DSize:0,maxTextureArraySlices:0,
         supports3DTextures:0,supportsCubemapArrayTextures:0,supportsRenderTextures:1,maxTextureSize:1024,
         maxCubemapSize:0,supportedRenderTargetCount:1,graphicsMultiThreaded:0,graphicsUVStartsAtTop:0,
         usesReversedZBuffer:0,supportsShadows:0,supportsMotionVectors:0,supportsMultisampledTextures:0,
         deviceType:0,graphicsShaderLevel:0,unsupportedIdentifier:'n/a'};
     function device(name,a){
+        if(name==='get_supportsAsyncGPUReadback')return +!!S.readbacks;
+        if(S.compute){
+            if(name==='get_supportsComputeShaders'||name==='get_supports3DRenderTextures')return +S.compute.supported();
+            if(name==='get_supports3DTextures'||name==='get_supports2DArrayTextures')return 1;
+            if(name==='get_maxTexture3DSize'||name==='get_maxTextureArraySlices')return 256;
+        }
         if(name==='SupportsRenderTextureFormat')return +(a===0||a===7||a===20);
         if(name==='SupportsTextureFormat')return +[3,4,5].includes(a);
         const value=info[name.slice(4)];

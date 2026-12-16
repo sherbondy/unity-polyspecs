@@ -10,6 +10,7 @@ import {bindingPath,reference} from './bindings.mjs';
 import {memberName,splitCall,namespace,namespaceReference,unityReference} from './symbols.mjs';
 import {samples} from './content.mjs';
 import {recordedFilters} from '../tools/compare-filters.mjs';
+import {checkSummary} from '../tools/release-summary.mjs';
 import {checkManual} from './check-manual.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
@@ -73,16 +74,31 @@ for(const type of catalog.types){
 for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
 const projectEvidence=json('/reports/package-survey.json');
 assert.deepEqual(projectEvidence,JSON.parse(readFileSync('Validation/package-survey.json','utf8')));
-assert.equal(projectEvidence.rows.length,84);
+assert.equal(projectEvidence.schema,2);
 const dependencyPage=get('/packages/index.html');
-assert.equal((dependencyPage.match(/<details class="trial"/g)||[]).length,84);
-for(const row of projectEvidence.rows){
-    assert(routes.get('/packages/').has('sample-'+row.id));
-    if(row.blocked)continue;
-    assert.deepEqual(row.frames.map(x=>x.frame),[1,15,30,45,60]);
-    assert(row.frames.every(x=>x.differences===0&&!x.surfaces)===row.matched);
+assert.equal((dependencyPage.match(/<details class="trial"/g)||[]).length,168);
+for(const [run,prefix] of [[projectEvidence,''],[projectEvidence.player,'player-']]){
+    assert.equal(run.rows.length,84);
+    for(const row of run.rows){
+        assert(routes.get('/packages/').has(prefix+'sample-'+row.id));
+        if(row.blocked||row.unavailable)continue;
+        assert.deepEqual(row.frames.map(x=>x.frame),[1,15,30,45,60]);
+        assert(row.frames.every(x=>x.differences===0&&!x.surfaces)===row.matched);
+        assert(row.executed.entered>0&&row.executed.entered<=row.methods);
+        assert(row.executed.reached>0&&row.executed.reached<=row.executed.sites);
+        assert(dependencyPage.includes('Validation/simulator/'+(prefix?'render-':'source-')+row.id+'.json'));
+    }
+    assert(get('/benchmark/index.html').includes(run.totals.matched+' of 84 scenes'));
 }
-assert(get('/benchmark/index.html').includes(projectEvidence.totals.matched+' of 84 scenes'));
+assert.equal((dependencyPage.match(/<details class="trial-client"/g)||[]).length,5);
+for(const client of projectEvidence.clients){
+    const id='pkg-'+client.id,path='/reports/'+id+'.json',p=json(path);
+    assert(dependencyPage.includes('href="'+path+'"'));
+    assert.equal(p.label,id);
+    assert.equal(createHash('sha256').update(get(path)).digest('hex'),projectEvidence.receipts[id]);
+    assert.equal(p.comparison.metrics.dependencyEntered,client.metrics.dependencyEntered);
+    assert(p.comparison.metrics.dependencyEntered>0&&client.metrics.dependencyEntered<=client.dependencyMethods);
+}
 for(const key of ['webOrigins','webAdapterOrigins','allowInsecureWeb','webResponseBytes','playerProfile'])
     assert(routes.get('/api/buildoptions/').has(key),key);
 for(const key of ['apiReferences','managedMethods','playerTarget','callSites'])
@@ -345,9 +361,16 @@ for(const [name,count] of [['gem-scenes',23],['gem-swipe',23],['harvest-scenes',
 const effects=json('/reports/gem-effects.json');
 assert.equal(effects.scriptSha256,json('/reports/gem-swipe.json').scriptSha256);
 assert.equal(effects.packageSha256,json('/reports/gem-swipe.json').packageSha256);
-assert(effects.runs.length>=12&&effects.runs.length===effects.cycles*2);
-assert(effects.runs.every(r=>r.holdFrames>0&&r.refractionFrames>0));
+assert(Number.isSafeInteger(effects.cycles)&&effects.cycles>=6);
+assert.equal(effects.runs.length,effects.cycles*2);
+assert.equal(effects.successfulSwipes,effects.runs.length);
+for(const backend of ['portable','NDK'])
+    assert.deepEqual(effects.runs.filter(r=>r.backend===backend).map(row=>row.cycle),
+        Array.from({length:effects.cycles},(_,i)=>i+1));
+assert(effects.runs.every(r=>[r.holdFrames,r.refractionFrames].every(n=>Number.isSafeInteger(n)&&n>0)));
 for(const {progress} of effects.runs){
+    assert.deepEqual(progress[0],[0,0,0]);
+    assert(progress.every(([step],i)=>!i||step>=progress[i-1][0]));
     assert.deepEqual([...new Set(progress.map(row=>row[0]))],[0,1,2,3,4,5,6,7]);
     assert(progress.every(([step,frame,ms],i)=>[step,frame,ms].every(Number.isInteger)&&ms>=0&&ms<36000&&
         (!i||frame>progress[i-1][1]&&ms>=progress[i-1][2])));
@@ -633,6 +656,8 @@ assert(get('bindings/unityengine-playables/index.html').includes('Build a graph'
 assert(get('bindings/unityengine-timeline/index.html').includes('Signals and markers'));
 assert.equal(new Set(namespaces.map(n=>n.path)).size,namespaces.length);
 const urls=new Set(search.map(row=>row[2]));
+const bindingUsage=json('/reports/api-surface.json').bindingUsage;
+assert(bindingUsage&&Object.keys(bindingUsage).length>1000);
 const undocumented=new Set(['XR.Hands.Analytics.XRHandAnalyticsData','XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility\x601']);
 for(const [key,slug,methods] of listing){
     const target=bindingPath(key),html=published.get(key);
@@ -645,6 +670,13 @@ for(const [key,slug,methods] of listing){
     const memberList=methods.split(' ');
     const body=html.split('data-type="'+key+'">')[1]?.split('</section>')[0];
     assert(body,key);
+    const measured=bindingUsage[key];
+    assert(body.includes('data-methods="'+(measured?.totals.join(',')||'-')+'"'),key);
+    assert(html.includes('data-evidence> Runtime evidence'),key);
+    for(const [,stats,names] of body.matchAll(/data-measured="([^"]+)" id="[^"]+" data-calls="([^"]+)"/g)){
+        const wanted=names.split(' ').map(k=>Object.hasOwn(measured?.members||{},k)?measured.members[k].join(','):'-');
+        assert.deepEqual(stats.split('|'),wanted,key+' '+names);
+    }
     const raw=[...body.matchAll(/data-calls="([^"]+)"/g)].flatMap(m=>m[1].split(' '));
     assert.deepEqual(raw.sort(),memberList.sort(),key);
     const ref=reference(key);
@@ -753,7 +785,7 @@ for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
-        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(quality==='PC'?['PS329']:[])];
+        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(quality==='PC'?['PS329']:[])];
         assert.deepEqual(row.warnings,expected);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);
         assert(row.methods>0&&row.objects>0);
@@ -811,11 +843,10 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
     const note=get('/releases/index.html');
     assert(note.includes('<strong>'+now.score+'% of the <a href="/benchmark/">fixed benchmark '+report.benchmark+'</a></strong>'));
     assert(note.includes(now.passed.length+' of '+report.total+' scenarios met'));
-    const {matched,total,percent,ran,blocked,observations}=projectEvidence.totals;
-    assert(note.includes('<strong>'+percent+'% of the <a href="/packages/#compare-the-scenes">original package scenes</a></strong>'));
-    assert(note.includes(matched+' of '+total+' matched their measured Unity behavior'));
-    assert(note.includes((ran-matched)+' ran with differences and '+blocked+' stopped at export'));
-    assert(note.includes(observations.toLocaleString('en-US')+' measurements'));
+    checkSummary();
+    for(const t of [projectEvidence.totals,projectEvidence.player.totals])
+        assert(note.includes(t.matched+' / '+t.total+' ('+t.percent+'%)'));
+    assert(note.includes(projectEvidence.totals.observations.toLocaleString('en-US')+' measurements'));
     assert.deepEqual(releases.slice().reverse(),history.map(r=>r.version));
     const known=new Set(Object.values(report.groups).flat().map(row=>row.id));
     assert.equal(known.size,report.total);

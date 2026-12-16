@@ -1,0 +1,63 @@
+{
+  "label": "freight",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.freight",
+  "packageSha256": "df9bd8774cd195eaee917a17bfffe115859dbdee6758ade814abda19ba5abd85",
+  "scriptSha256": "e8e63bef47c948548c0c9af0e61baeece95a5dddfa4c5ab50ef8c655f2c4b162",
+  "packageBytes": 901983,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 87432,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 83,
+  "diagnostics": [
+    "PS319",
+    "PS355",
+    "PS153",
+    "PS337",
+    "PS320"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 83 methods | NDK",
+    "60 frames | 2 objects",
+    "Freight | 82 checks, 110 measurements PASS"
+  ],
+  "usage": {
+    "id": "c962200825696ef33976cb1df64dc4c84b215108189484eca41ba7d27947e659",
+    "slots": 138,
+    "methods": 83,
+    "bits": "z////////7//9rf37wkAAAB85/////8LAAAAAA==",
+    "siteDeclarations": 138,
+    "reached": 97,
+    "emittedMethods": 83,
+    "entered": 46,
+    "enteredPublicDeclarations": 24
+  },
+  "transport": {
+    "tools/bundle-server.mjs": "06009c94d83dfebd94af8ef66fa69e38549cb43667d63304e1d84814aaa47e50",
+    "tools/http-lab.mjs": "f91c67f675c0fe555b879c6b57e29b61a5541e9250d5803292297ab041225f0e",
+    "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "76900fd46b9b4c73b49cd6597d1b208bb6d737574ccb1a6c99cdddb478a3dfc1",
+    "Validation/simulator/bundle.json": "1700d76cf0c3e5735a1e0c21ccd1302c8d75467ffcc59e320d137712bd87c596"
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/FreightTrial.cs": "1acdd99d3135a7c41f99bbddc0cc221092685beb61ac0edc5227a485b94be9cc",
+      "Editor/FreightTrials.cs": "a3c19ee8fb70ad3d302d25e6e9253f59dddf393c4cc038c95a170c4259ed7b31",
+      "PlayMode/FreightChecks.cs": "a7a45f77db2f532627333dd4a25d4b8cf12047498a0fa57914ee069f499c7d2e",
+      "Interop/FreightTrace.js": "0eb71a8b9866eb0323a20534e0e1829ec3a8ce9ed7c2e269fae98b0feca0bfb5",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"
+    },
+    "checks": 82,
+    "count": 110,
+    "reference": "AAAAAAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAIA/AACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAAEAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAABAQAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAIBAAACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAAAAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAACAPwAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAABAAACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAQEAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAACAQAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0M=",
+    "simulator": "AAAAAAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAIA/AACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAAEAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAABAQAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAIBAAACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAAAAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAACAPwAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0MAAABAAACAPwAAgEEAAABBAACOQgAAOEMAAFVDAAB/QyAQgEgAAABDAAALQwAAQEAAAIA/AACAQQAAAEEAAI5CAAA4QwAAVUMAAH9DIBCASAAAAEMAAAtDAACAQAAAgD8AAIBBAAAAQQAAjkIAADhDAABVQwAAf0MgEIBIAAAAQwAAC0M="
+  }
+}

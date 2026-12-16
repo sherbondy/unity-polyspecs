@@ -57,7 +57,12 @@ test('Removing an assigned scrollbar or viewport refreshes layout and detaches i
     call('set_content',content);s.ui.refresh();
     assert.equal(call('IsActive'),1);
     call('set_viewport',null);
-    assert.equal(call('get_viewport').$node,c.$node);
+    assert.equal(call('get_viewport'),null);
+    assert.equal(c.viewport,c.$node.id);
+    assert.equal(call('IsActive'),1);
+    const copy=s.duplicate(c.$node,[]).scroll;
+    assert.equal(s.call('UI.ScrollRect','get_viewport',copy,[]),null);
+    assert.equal(copy.viewport,copy.$node.id);
     call('set_viewport',viewport);s.ui.refresh();
     assert.equal(call('get_viewport'),viewport);
 });

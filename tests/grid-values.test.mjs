@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {play,polyMath} from '../tools/runtime.mjs';
+import {verifyCoordinate} from '../tools/coordinate-evidence.mjs';
+
+test('signed grid loops preserve negative extents, wraparound and typed collection semantics',()=>{
+    const proof=JSON.parse(readFileSync('Validation/simulator/coordinate.json'));
+    assert.equal(verifyCoordinate(proof),0);
+    const data=Buffer.from(proof.comparison.simulator,'base64');
+    data.writeFloatLE(19,18*4);
+    proof.comparison.simulator=data.toString('base64');
+    assert.throws(()=>verifyCoordinate(proof));
+    // Matching traces with the same incorrect width must fail as well.
+    proof.comparison.reference=proof.comparison.simulator;
+    assert.throws(()=>verifyCoordinate(proof));
+});
 
 const {ar,v,q}=polyMath();
 const reference=JSON.parse(readFileSync('Validation/Fixtures/grid/reference.json'));

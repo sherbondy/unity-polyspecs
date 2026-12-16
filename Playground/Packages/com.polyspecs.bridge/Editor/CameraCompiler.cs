@@ -8,6 +8,25 @@ namespace PolySpecs.Editor
     {
         // Resolve the author's graphics conventions once. This is the
         // script-visible format, separate from Lens' render attachment.
+        static JObject VirtualDisplay()
+        {
+            // Only the virtual game camera is programmable by a Unity
+            // script. Do not expose desktop headset settings to a Lens.
+            var d=UnityEngine.XR.XRSettings.isDeviceActive?
+                new RenderTextureDescriptor(256,256,RenderTextureFormat.ARGB32,24):
+                UnityEngine.XR.XRSettings.eyeTextureDesc;
+            return new JObject{
+                {"enabled",0},{"isDeviceActive",0},{"showDeviceView",0},{"loadedDeviceName",""},
+                {"eyeTextureWidth",0},{"eyeTextureHeight",0},{"eyeTextureResolutionScale",0},
+                {"renderViewportScale",0},{"occlusionMaskScale",0},{"useOcclusionMesh",0},
+                {"deviceEyeTextureDimension",0},{"gameViewRenderMode",0},{"stereoRenderingMode",0},
+                {"eyeTextureDesc",new JObject{{"width",d.width},{"height",d.height},{"depthBufferBits",d.depthBufferBits},
+                    {"depthStencilFormat",(int)d.depthStencilFormat},{"graphicsFormat",(int)d.graphicsFormat},
+                    {"colorFormat",(int)d.colorFormat},{"dimension",(int)d.dimension},{"msaaSamples",d.msaaSamples},
+                    {"volumeDepth",d.volumeDepth},{"sRGB",d.sRGB},{"mipCount",d.mipCount},
+                    {"shadowSamplingMode",(int)d.shadowSamplingMode}}}};
+        }
+
         static JObject TargetProfile()
         {
             var formats=new JObject();
@@ -98,8 +117,34 @@ namespace PolySpecs.Editor
             }
             data["compositors"][shader.name]=config;
         }
+        // Native projection and analytic tan(fov/2) can diverge measurably
+        // far from the world origin. Capture the camera's ray basis in its
+        // own coordinate frame. A runtime change invalidates these samples.
+        static JArray RayBasis(Camera camera)
+        {
+            if(camera.orthographic||camera.stereoEnabled||camera.usePhysicalProperties||
+                camera.pixelWidth==0||camera.pixelHeight==0||camera.rect!=new Rect(0,0,1,1))return null;
+            var origin=camera.transform.position;
+            var orientation=camera.transform.rotation;
+            var inverse=Quaternion.Inverse(orientation);
+            Vector2 Unit(float x,float y)
+            {
+                var local=inverse*camera.ViewportPointToRay(new Vector3(x,y,0)).direction;
+                return new Vector2(local.x,local.y)/local.z;
+            }
+            var center=Unit(.5f,.5f);
+            var horizontal=Unit(.75f,.5f)-Unit(.25f,.5f);
+            var vertical=Unit(.5f,.75f)-Unit(.5f,.25f);
+            if(!(horizontal.x>0&&vertical.y>0)||!float.IsFinite(center.sqrMagnitude+
+                horizontal.sqrMagnitude+vertical.sqrMagnitude))return null;
+            return new JArray(origin.x,origin.y,origin.z,orientation.x,orientation.y,orientation.z,orientation.w,
+                camera.fieldOfView,camera.aspect,camera.nearClipPlane,camera.farClipPlane,
+                center.x,center.y,horizontal.x,horizontal.y,vertical.x,vertical.y);
+        }
+
         static void CameraSettings(Camera cam,JObject settings)
         {
+            if(RayBasis(cam) is JArray basis)settings["rayBasis"]=basis;
             var region=cam.rect;
             if(region!=new Rect(0,0,1,1))settings["rect"]=new JArray(region.x,region.y,region.width,region.height);
             // A target can change at runtime. Retain an explicit author ratio
@@ -107,6 +152,8 @@ namespace PolySpecs.Editor
             if(cam.pixelRect.height>0&&Mathf.Abs(cam.aspect-cam.pixelRect.width/cam.pixelRect.height)>.0001f)
                 settings["fixedAspect"]=true;
             settings["depth"]=cam.depth;
+            settings["actualRenderingPath"]=(int)cam.actualRenderingPath;
+            if(cam.renderingPath!=RenderingPath.UsePlayerSettings)settings["renderingPath"]=(int)cam.renderingPath;
             settings["clearFlags"]=(int)cam.clearFlags;
             if(cam.targetDisplay!=0)settings["targetDisplay"]=cam.targetDisplay;
             if(cam.cameraType!=CameraType.Game)settings["cameraType"]=(int)cam.cameraType;

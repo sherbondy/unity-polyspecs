@@ -26,6 +26,12 @@ The exporter compiles scripts for the active Unity player target. It reads the r
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
 
+### Use Unity build callbacks
+
+Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
+
+Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. The counts identify how many components could be matched to the player's serialized scenes. PS350 means some ordering information was unavailable. Resolve duplicate root names and check whether a build callback changes the hierarchy. For unmatched components and builds without this step, physics uses hierarchy order. Scripts at equal priority use Editor instance order. Set **Script Execution Order** when one script must run first.
+
 ## Reduce the largest contributions
 
 1. Exclude tooling, disabled alternatives and debug art you do not need. Use PolyIgnore on an entire branch. Check references from retained scripts.
@@ -95,6 +101,8 @@ The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build ma
 Add `-polyStrict` for a warning-free gate. In a linear project, use `-polyLinearTransparency true` to [composite selected translucent surfaces in linear light](Rendering.md#blend-transparent-layers). Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
 
 For 3D, pass `-polyPhysics3D` with `Adaptive`, `PhysX` or `Compact`. Check `report.physX` after a standalone build. Leave `-polyNative true` for dynamic bodies and joints. For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
+
+To check which APIs a scene uses, [record one run](Usage.md#record-calls-in-a-running-lens) with `-polyApiUsageFrame 600`. Leave the setting at its default of `0` for a release.
 
 ## Platform resources
 

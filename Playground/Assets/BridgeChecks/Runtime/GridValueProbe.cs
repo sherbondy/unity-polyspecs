@@ -11,7 +11,7 @@ namespace PolySpecs.Checks
         public RectInt cells;
         public Bounds bounds;
         public BoundsInt volume;
-        public Plane plane;
+        public Vector3 surfaceNormal, surfacePoint;
         public Matrix4x4 local;
         public Vector4 tint;
         public int checksum,total,twod;
@@ -48,6 +48,9 @@ namespace PolySpecs.Checks
             var temp=bounds;
             temp.Encapsulate(new Vector3(4,8,6));temp.Expand(1);
             nearest=temp.ClosestPoint(new Vector3(-10,9,4));
+            // Plane is a runtime struct. Unity persists the inputs on a
+            // scene component and constructs the plane during play.
+            var plane=new Plane(surfaceNormal,surfacePoint);
             var ray=new Ray(Vector3.up*7,Vector3.down);
             crossing=plane.Raycast(ray,out distance);
             var r=clip;r.xMin=5;r.yMax=50;

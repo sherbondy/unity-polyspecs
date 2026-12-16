@@ -40,6 +40,7 @@ try
         var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter"});
         var expected=new List<string>();
         if(desk)expected.Add("warning PS146");
+        if(scene.name=="Beacon Atlas")expected.Add("warning PS334");
         if(report.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",System.StringComparison.Ordinal)))
             expected.Add("warning PS329");
         if(!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))

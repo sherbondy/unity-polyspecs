@@ -98,6 +98,7 @@ namespace PolySpecs.Editor
                         }
                         if(modes.Count==0)continue;
                         var tracks=new JObject();
+                        if(modes.Any(flags=>(flags&1)!=0))data["groundFeet"]=true;
                         foreach(int flags in modes)
                             tracks[flags.ToString()]=copy.Bake(job.clip,flags,scripts.UsesFootPivot,scripts.SetsLimbTargets);
                         clips[j][i.ToString()]=tracks;
@@ -236,12 +237,12 @@ namespace PolySpecs.Editor
                 Vector3 before;
                 Quaternion b;
                 float sweep;
-                public Flexion(Animator owner,HumanBodyBones end,int steps)
+                public Flexion(Animator owner,HumanBodyBones end,float[] times)
                 {
                     upper=owner.GetBoneTransform(end-4);
                     lower=owner.GetBoneTransform(end-2);
                     tip=owner.GetBoneTransform(end);
-                    hinge=new PoseTrack(steps);
+                    hinge=new PoseTrack(times);
                 }
                 public Vector3 Prepare()
                 {
@@ -275,15 +276,25 @@ namespace PolySpecs.Editor
             public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion)
             {
                 if(!float.IsFinite(clip.length)||clip.length<0)throw new InvalidOperationException("Invalid duration of "+clip.name);
-                int steps=Mathf.Clamp(Mathf.CeilToInt(clip.length*60),1,7200);
-                var pose=bones.Select(_=>new PoseTrack(steps)).ToArray();
-                var motion=new PoseTrack(steps);
-                var body=new PoseTrack(steps);
-                var pivot=readPivot?new PoseTrack(steps):null;
-                var pivotWeight=readPivot?new PoseTrack(steps):null;
-                var goals=target.readGoals?Ends.Select(id=>(bone:player.GetBoneTransform(id),offset:new PoseTrack(steps),
-                    hint:new PoseTrack(steps),weights:new PoseTrack(steps))).ToArray():null;
-                var flex=flexion?Ends.Select(id=>new Flexion(player,id,steps)).ToArray():null;
+                // Preserve the 60 Hz timeline, resolving the faster changes
+                // of foot placement half way between ticks. A fractional
+                // last frame only changes the tail, never the earlier keys.
+                float interval=Mathf.Max((flags&1)!=0?1f/120:1f/60,clip.length/7200f);
+                float frames=clip.length/interval;
+                if(Mathf.Approximately(frames,Mathf.Round(frames)))frames=Mathf.Round(frames);
+                int steps=Mathf.Clamp(Mathf.CeilToInt(frames),1,7200);
+                var times=new float[steps+1];
+                for(int i=1;i<steps;i++)times[i]=(float)((double)i*interval/clip.length);
+                times[steps]=1;
+                float tail=Mathf.Max(0,(float)(clip.length-(double)(steps-1)*interval));
+                var pose=bones.Select(_=>new PoseTrack(times)).ToArray();
+                var motion=new PoseTrack(times);
+                var body=new PoseTrack(times);
+                var pivot=readPivot?new PoseTrack(times):null;
+                var pivotWeight=readPivot?new PoseTrack(times):null;
+                var goals=target.readGoals?Ends.Select(id=>(bone:player.GetBoneTransform(id),offset:new PoseTrack(times),
+                    hint:new PoseTrack(times),weights:new PoseTrack(times))).ToArray():null;
+                var flex=flexion?Ends.Select(id=>new Flexion(player,id,times)).ToArray():null;
                 var controller=new AnimatorController{name="PolySpecs Sample",hideFlags=HideFlags.HideAndDontSave};
                 AnimatorStateMachine machine=null;
                 AnimatorState state=null;
@@ -320,7 +331,7 @@ namespace PolySpecs.Editor
                     }
                     for(int frame=0;frame<=steps;frame++){
                         target.sampled=false;
-                        player.Update(frame==0?0:clip.length/steps);
+                        player.Update(frame==0?0:frame==steps?tail:interval);
                         if(!player.isInitialized)throw new InvalidOperationException("Could not initialize "+clip.name);
                         for(int k=0;k<bones.Count;k++)pose[k].Add(bones[k].localPosition,bones[k].localRotation);
                         var rootTransform=root.transform;
@@ -350,18 +361,19 @@ namespace PolySpecs.Editor
                         }
                     }
                     var channels=new JArray();
+                    var mapped=new HashSet<int>(links.Values<int>());
                     for(int k=0;k<bones.Count;k++){
-                        // Restore bind-length channels even when the source
-                        // clip never translates an IK bone. Otherwise one
-                        // stretched pose would lengthen the next one.
-                        if(pose[k].Moved(positions[k])||flex!=null&&Ends.Any(id=>
-                            player.GetBoneTransform(id)==bones[k]||player.GetBoneTransform(id-2)==bones[k]))
+                        // The humanoid stream rewrites mapped joint positions
+                        // each evaluation, even if the local offset is constant.
+                        // A late procedural pose must not stretch the next frame.
+                        if(mapped.Contains(k)||pose[k].Moved(positions[k]))
                             channels.Add(new JArray(k,0,pose[k].Position()));
                         channels.Add(new JArray(k,1,pose[k].Rotation()));
                     }
                     var result=new JObject{{"channels",channels},{"p",motion.Position()},{"q",motion.Rotation()},
                         {"gravity",player.gravityWeight},
                         {"bodyP",body.Position()},{"bodyQ",body.Rotation()}};
+                    if((flags&1)!=0)result["feet"]=GroundResponse(times,interval,tail);
                     if(goals!=null)result["goals"]=new JArray(goals.Select((g,index)=>new JObject{
                         {"axes",goalAxes[index]},
                         {"p",g.offset.Position()},{"q",g.offset.Rotation()},{"hint",g.hint.Position()},{"w",g.weights.Position()}}));
@@ -392,7 +404,11 @@ namespace PolySpecs.Editor
             readonly Vector3[] p;
             readonly Quaternion[] q;
             int count;
-            public PoseTrack(int frames){p=new Vector3[frames+1];q=new Quaternion[frames+1];}
+            readonly float[] times;
+            public PoseTrack(float[] times){
+                this.times=times;
+                p=new Vector3[times.Length];q=new Quaternion[times.Length];
+            }
             public void Add(Vector3 position,Quaternion rotation)
             {
                 if(!float.IsFinite(position.sqrMagnitude)||!float.IsFinite(Quaternion.Dot(rotation,rotation))||
@@ -414,7 +430,7 @@ namespace PolySpecs.Editor
             {
                 var values=new JArray();
                 void Write(int i,bool timed){
-                    if(timed)values.Add((float)i/(count-1));
+                    if(timed)values.Add(times[i]);
                     for(int k=0;k<(rotation?4:3);k++)values.Add((float)Math.Round(rotation?q[i][k]:p[i][k],7));
                 }
                 bool fixedValue=true;
@@ -430,7 +446,7 @@ namespace PolySpecs.Editor
                     float peak=rotation?4e-10f:squaredError;
                     int split=-1;
                     for(int i=first+1;i<last;i++){
-                        float t=(float)(i-first)/(last-first);
+                        float t=(times[i]-times[first])/(times[last]-times[first]);
                         float error=rotation?Difference(Quaternion.Slerp(q[first],q[last],t),q[i]):
                             (Vector3.Lerp(p[first],p[last],t)-p[i]).sqrMagnitude;
                         if(error>peak){peak=error;split=i;}

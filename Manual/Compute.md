@@ -2,6 +2,8 @@
 
 Use familiar Unity data structures to build a mesh, move objects along a curve or change particles in a standalone Lens. The exporter includes the supporting code when it encounters a call that needs it.
 
+For [compute shaders and GPU readback](GPU.md) use a native module. For continuations and timers see [tasks and async code](Async.md).
+
 For a small game example, [generate a field from a seed](Generation.md) and inspect a label’s UTF-8 byte budget. To compare two third-party components, [replay a path follower and a 2D controller](Projects.md#compare-movement-step-by-step).
 
 ## Replay a path job
@@ -65,13 +67,19 @@ public sealed class TriangleStrip : MonoBehaviour
 
 [See the guide script run in the Simulator](https://polyspecs.dev/reports/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](https://polyspecs.dev/reports/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
 
+## Query a collection
+
+The compiler can include the sequential LINQ implementation from Unity’s .NET player profile. Keep predicates, selectors and comparers in the player build. When checking a deferred query, change the source after constructing the query and enumerate it twice. Also test empty input, duplicate keys, cancellation of a surrounding task and disposal after an early exit.
+
+The [query comparison](https://polyspecs.dev/reports/linq.json) checks method entries for the installed `System.Linq.Enumerable` overloads alongside 422 recorded values. This covers sequential queries. Check custom providers and expression trees separately.
+
 ## Share a buffer
 
 Use a rectangular array for a grid with a fixed rank. The standalone runtime stores elements in row-major order and checks every dimension. For a board declared as `int[rows, columns]`, read `GetLength(0)` for the height and `GetLength(1)` for the width. A write at `[0, columns]` is invalid even if the next row has space.
 
 - Rank 2 through 8 uses zero-based dimensions. `Clone` keeps the shape, and `Array.Copy` handles overlapping regions. Source and destination need matching ranks. Use a one-dimensional array for a flat input buffer.
 - A `Span<T>` slice of an array shares its storage. Filling the slice changes the original array. `ToArray()` produces an independent copy. Check `TryCopyTo` before continuing with a possibly shorter destination.
-- Use `ReadOnlySpan<T>` for read-only consumers. String slices use a managed UTF-16 buffer. Keep spans local to a method. Pointer-based construction, unsafe memory, zero-allocation guarantees and `stackalloc` are outside this path.
+- Use `ReadOnlySpan<T>` for read-only consumers. String slices use a managed UTF-16 buffer. Keep spans local to a method. Bounded `stackalloc`, fixed buffers, pinning and selected `MemoryMarshal` operations can share byte storage. Keep the owning allocation live and never retain a stack address. The bridge can allocate when Unity uses a view.
 - Unity’s Inspector has its own serialization rules. A runtime-created rectangular array does not give a field a custom Inspector or save it in a Unity scene.
 
 The [grid test](https://polyspecs.dev/reports/matrixboard.json) compares 39 values including mutable vector cells, reads, writes, clones and overlapping copies. The [span test](https://polyspecs.dev/reports/sketch.json) compares 22 values and renders line geometry from a sliced buffer. Browse the [System bindings](https://polyspecs.dev/bindings/system/) or [draw a debug guide](Performance.md#inspect-a-collider-or-ray).
@@ -82,7 +90,7 @@ The [grid test](https://polyspecs.dev/reports/matrixboard.json) compares 39 valu
 | --- | --- | --- |
 | [NativeArray](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativearray-1) | Yes when allocated by its constructor | A fixed number of elements. Use `Copy` to populate a range. |
 | [NativeList](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativelist-1) | Yes | A variable number of elements. Reserve capacity if you know the size in advance. |
-| [NativeSlice](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativeslice-1) | No | A bounded view of a contiguous range. Index zero is the first element in that view. |
+| [NativeSlice](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativeslice-1) | No | A bounded view of a range or a field within a repeated record. Index zero is its first element. |
 | [NativeReference](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativereference-1) | Yes | One shared value, such as a reduction result from a job. |
 
 Assigning a container to a second variable copies the handle. Writes affect the same allocation. `AsArray`, `AsReadOnly` and `GetSubArray` also share data. After resizing a list, take a fresh view. To keep an independent copy, allocate another array and use `CopyFrom`.
@@ -91,7 +99,13 @@ Allocate containers in `Awake`, `Start` or a method that owns the work. A runnin
 
 Use `Allocator.Temp` for a single call or frame. The portable runtime expires these allocations after the frame. Dispose `TempJob` storage promptly and dispose persistent containers in their owner’s teardown. A copied handle may still report `IsCreated` after a different copy releases the storage. Track the owner and dispose it once.
 
-The Lens uses bounds-checked storage and copies value-type elements on read. Array lengths are limited to one million. A device can run out of memory much earlier. Only contiguous slices are supported. Unsafe pointers, reinterpretation, custom allocators and native memory layout are outside this path.
+The Lens uses bounds-checked storage and copies value-type elements on read. Array lengths are limited to one million. A device can run out of memory much earlier. The runtime checks byte ranges when reinterpreting storage. Verify sizes and alignment when moving data to a [native function](NativePlugins.md). Use the standard allocator choices. Pointers to arbitrary process memory and custom allocators are unavailable.
+
+### Read a field from every record
+
+With a sequential structure that contains an `int key` followed by a `float weight`, `new NativeSlice<Entry>(entries).SliceWithStride<float>(4)` accesses only the weights. The byte offset is four and the stride is eight. Write one value, then check the owning record and its neighbors. A slice borrows the allocation. Dispose the owner once.
+
+`entries.Reinterpret<byte>(8)` exposes all eight bytes of each record, including the key. The size parameter describes the original element. A changed structure can invalidate that size. See the [C# view tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ViewsTrial.cs) and [Simulator measurements](https://polyspecs.dev/reports/memoryviews.json) for equal-width reinterpretation, byte access and strided fields. For asynchronous transfers, [wait for the destination](GPU.md#keep-a-readback-valid) before reading any alias.
 
 ## Use the correct math type
 

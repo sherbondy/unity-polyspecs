@@ -35,7 +35,11 @@ function polyWebHandlers(S,codec){
             S.buffers.check(a);
             if(transfer&&!a.owns)fail('Cannot transfer ownership of a borrowed byte buffer');
             h.native={...a};h.transfer=!!transfer;
-        }else if(a?.length)h.bytes=new Uint8Array(a);
+            if(transfer)h.m_Payload=h.native;
+        }else if(a?.length){
+            h.bytes=new Uint8Array(a);
+            if(S.buffers)h.m_Payload={...S.buffers.borrow(h.bytes,1),owns:true};
+        }
         return h;
     }
     function payload(h){
@@ -45,16 +49,27 @@ function polyWebHandlers(S,codec){
         if(h.native)return new Uint8Array(S.buffers.toArray(h.native));
         return h.bytes;
     }
+    // DisposeNativeArray invalidates borrowed data without freeing the
+    // caller's buffer. A NativeArray value copy shares this lifetime.
+    function releaseData(slot){
+        const value=S.get(slot);
+        if(value?.block){
+            value.block.live=false;
+            value.block.data=null;
+            S.write(slot,{$type:value.$type,$struct:true,$buffer:true,start:0,size:0,block:null});
+        }
+    }
     function releaseView(h){
         if(!h.view)return;
-        h.view.block.live=false;h.view.block.data=null;h.view=null;
+        h.view.block.live=false;h.view.block.data=null;h.m_NativeData=h.view=null;
     }
     function dispose(h){
         if(!h||h.disposed)return;
         h.disposed=true;
+        if(h.kind===ns+'DownloadHandlerAssetBundle')h.parsed=h.bundle=null;
         if(h.transfer&&h.native?.block?.live)S.buffers.dispose(h.native);
         releaseView(h);
-        h.native=h.bytes=h.text=h.preallocated=null;
+        h.m_Payload=h.native=h.bytes=h.text=h.preallocated=null;
     }
     function begin(h){
         if(h?.kind===fileType){
@@ -127,14 +142,25 @@ function polyWebHandlers(S,codec){
         const {w,height,rgba}=packet,rows=packet.h??height;
         if(h.disposed||!Number.isInteger(w)||!Number.isInteger(rows)||rgba?.length!==4*w*rows)
             fail('Invalid decoded image');
-        const tex=S.pixels.call('.ctor',null,[w,rows,4]);
+        const levels=h.options.flags&2?(h.options.mipmapCount>0?h.options.mipmapCount:-1):1;
+        const tex=S.pixels.call('.ctor',null,[w,rows,4,levels,!!(h.options.flags&4)],null,'levels');
         try{
             tex.data.set(rgba);
             tex.linear=!!(h.options.flags&4);
-            tex.mipmapCount=h.options.flags&2?(h.options.mipmapCount>0?h.options.mipmapCount:1+Math.floor(Math.log2(Math.max(w,rows)))):1;
             S.pixels.call('Apply',tex,[!!(h.options.flags&2),!(h.options.flags&1)]);
             h.texture=tex;
         }catch(e){S.pixels.destroy(tex);throw e}
+    }
+    function nativeData(x){
+        const id=hooks(x).GetNativeData;
+        return id==null?null:S.run(id,[x]);
+    }
+    function scriptContents(x,text){
+        // GetData and GetText both dispatch through GetNativeData. An
+        // override of one does not change the base behaviour of the other.
+        const data=nativeData(x);
+        const bytes=data?.block?S.buffers.toArray(data):null;
+        return text?readText({bytes,charset:x.charset}):bytes;
     }
     function call(type,name,x,args,param){
         const [a,b]=args,k=name.slice(4);
@@ -163,7 +189,7 @@ function polyWebHandlers(S,codec){
             x[k]=+!!a;return;
         }
         if(name==='get_data'||name==='get_text'||name==='get_nativeData'){
-            if(x.kind===fileType||x.kind===clipType&&name==='get_text')fail('This handler does not expose '+k);
+            if(x.kind===fileType||x.kind===ns+'DownloadHandlerAssetBundle'||x.kind===clipType&&name==='get_text')fail('This handler does not expose '+k);
             if(x.$upload){
                 // Unity exposes a managed copy only when the handler owns
                 // the source. A borrowed native view still uploads its bytes.
@@ -172,29 +198,31 @@ function polyWebHandlers(S,codec){
                 return bytes?.length?Array.from(bytes):null;
             }
             if(x.scripted){
-                const id=hooks(x)[name==='get_data'?'GetData':name==='get_text'?'GetText':'GetNativeData'];
-                if(id!=null){
-                    const v=S.run(id,[x]);
-                    return name==='get_nativeData'?S.buffers.call('Unity.Collections.NativeArray'+String.fromCharCode(96)+'1','AsReadOnly',v,[]):v;
+                if(name==='get_nativeData'){
+                    const data=nativeData(x);
+                    return {...data,$type:'Unity.Collections.NativeArray`1+ReadOnly',$buffer:true,$struct:true,
+                        readOnly:true,block:data?.block??null,size:data?.size??0,start:data?.start??0};
                 }
-                if(name==='get_text'&&hooks(x).GetData!=null)return codec.decode(S.run(hooks(x).GetData,[x])||[]);
-                if(name!=='get_nativeData')return name==='get_text'?'':null;
+                const text=name==='get_text',id=hooks(x)[text?'GetText':'GetData'];
+                return id==null?scriptContents(x,text):S.run(id,[x]);
             }
             if(name==='get_data')return x.bytes?Array.from(x.bytes):null;
             if(name==='get_text')return readText(x);
             const reader='Unity.Collections.NativeArray'+String.fromCharCode(96)+'1+ReadOnly';
             if(!x.bytes)return {$type:reader,$buffer:true,$struct:true,block:null,start:0,size:0,readOnly:true};
-            if(!x.view)x.view=S.buffers.borrow(x.bytes,1);
+            if(!x.view)x.m_NativeData=x.view=S.buffers.borrow(x.bytes,1);
             return {...x.view,$type:reader,readOnly:true};
         }
         // Base calls from a DownloadHandlerScript override.
         if(name==='ReceiveData')return 1;
         if(name==='GetProgress')return 0;
+        if(name==='ReceiveContentLengthHeader'&&hooks(x).ReceiveContentLength!=null)
+            return S.run(hooks(x).ReceiveContentLength,[x,a?.$i64?a.lo|0:a|0]);
         if(name==='CompleteContent'||name.startsWith('ReceiveContentLength'))return;
-        if(name==='GetData'||name==='GetNativeData')return null;
-        if(name==='GetText')return '';
+        if(name==='GetNativeData')return {$type:'Unity.Collections.NativeArray`1',$buffer:true,$struct:true,block:null,start:0,size:0};
+        if(name==='GetData'||name==='GetText')return scriptContents(x,name==='GetText');
         if(name.startsWith('get_')&&Object.prototype.hasOwnProperty.call(x,k))return x[k];
         fail('Unsupported transfer handler operation '+name);
     }
-    return {call,download,upload,payload,begin,abort,receive,scriptChunk,image,dispose,textureType,clipType};
+    return {call,download,upload,payload,begin,abort,receive,scriptChunk,image,dispose,releaseData,textureType,clipType};
 }

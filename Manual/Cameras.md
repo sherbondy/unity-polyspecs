@@ -84,7 +84,7 @@ Here `marker` is the button’s RectTransform. This assumes a full-image UV rect
 | Allocated game targets | 4,194,304 color pixels per scene runtime | Count simultaneously created textures, including temporaries. Four 1,024 × 1,024 surfaces fill the pool. Explicitly release unused textures. |
 | Active views | Eight, counting base, overlays, target cameras and custom draw destinations | Reuse a view or disable a feed. Extra internal screen resolve passes also cost GPU time. |
 | Precision | RGBA8 color and one sampled mip | HDR, MSAA, stencil, depth format and sRGB settings can differ from Unity. Shader format queries do not imply a matching attachment. |
-| Readback | A completed, explicit game color target | `ReadPixels` and copies may wait for GPU work and transfer a full texture. Avoid continuous CPU readback. |
+| Readback | A completed, explicit game color target | `ReadPixels` and copies may wait for GPU work and transfer a full texture. For callbacks and region requests see [asynchronous readback](GPU.md#keep-a-readback-valid). Avoid continuous CPU readback. |
 | Signed Lens | 25,000,000 bytes, including scripts and bundled assets | Runtime render targets consume memory after launch. Lowering their resolution does not remove an oversized source asset from the SPK. |
 
 Field Notes starts with 230,400 color pixels. Its three prints add 110,592 pixels. Together they need about 1.3 MiB of raw RGBA8 color storage before depth, copies and other overhead. Reset returns the count to 230,400. See [Package and sign](Build.md) for the separate artifact limit.

@@ -57,6 +57,37 @@ function results(key){
     });
 }
 
+// A texture ID models a Unity object. The exporter stores one PNG per
+// image, so identical sheets can also be referenced via textureInfo.image.
+export function verifyBakedEffects(scene,expected,flowCount){
+    const sheets=Object.values(scene.graphs).map(entry=>entry.clip);
+    assert.equal(sheets.length,expected);
+    let flows=0;
+    function check(id){
+        assert.equal(typeof id,'string');
+        const info=scene.textureInfo[id];
+        assert(info&&Number.isSafeInteger(info.width)&&info.width>0&&Number.isSafeInteger(info.height)&&info.height>0);
+        const png=scene.textures[info.image??id];
+        assert(typeof png==='string','Missing texture image');
+        const data=Buffer.from(png,'base64');
+        assert(data.length>=33&&data.toString('hex',0,16)==='89504e470d0a1a0a0000000d49484452','Invalid effect PNG');
+        assert.equal(data.readUInt32BE(16),info.width);
+        assert.equal(data.readUInt32BE(20),info.height);
+        return info;
+    }
+    for(const clip of sheets){
+        assert(clip&&Array.isArray(clip.frames)&&clip.frames.length>0,'Missing effect frames');
+        const color=check(clip.texture);
+        if(clip.flow!=null&&clip.flow!==false){
+            const field=check(clip.flow);
+            assert.equal(field.width,color.width);
+            assert.equal(field.height,color.height);
+            flows++;
+        }
+    }
+    assert.equal(flows,flowCount,'Unexpected number of refraction maps');
+}
+
 function snapshot(project,key){
     const inputs=xr[key]?['xr-'+key,'xr-'+key+'+']:['full','trace'];
     const builds=realpathSync(join(project,'Builds'));
@@ -67,6 +98,8 @@ function snapshot(project,key){
     });
     assert.notEqual(dirs[0],dirs[1]);
     const records=results(key);
+    if(puzzles[key])verifyBakedEffects(JSON.parse(read(join(dirs[0],'scene.json'))),
+        key==='gem'?23:31,key==='gem'?11:0);
     const scripts=dirs.map((dir,i)=>{
         const report=JSON.parse(read(join(dir,'report.json')));
         const expected=records[i];

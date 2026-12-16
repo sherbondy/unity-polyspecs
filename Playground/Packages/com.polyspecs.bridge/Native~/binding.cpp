@@ -31,6 +31,7 @@ void CoreJsOnLoad(CoreJsAbiRuntime* runtime,CoreJsAbiObject* module,void**) {
                 });
         }));
 #endif
+    exports.setProperty(rt,"arc",rt.createFunction(&buffers<ps::arc>));
     exports.setProperty(rt,"unpack",rt.createFunction(&buffers<ps::unpack>));
     exports.setProperty(rt,"pairs",rt.createFunction(&buffers<ps::pairs>));
 }

@@ -3,11 +3,13 @@
 // project and the macOS native sibling, never the SPK's ARM64 library.
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {projectPrints} from './preview-lines.mjs';
+import {verifyReceiptTarget} from './simulator-receipt.mjs';
+import {hasRuntimeFailure,projectPrints} from './preview-lines.mjs';
+import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
 
 const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
 const windowMs=Number(windowArg||(waitFor?55000:15000));
@@ -34,7 +36,7 @@ const result=logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 fr
 try{
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
-    const source=label.startsWith('source-')&&report.packageId==='dev.polyspecs.tests.source'+label.slice(7);
+    const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
     const prints=source?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
@@ -54,7 +56,12 @@ try{
         objects:report.objects,scripts:report.scripts,methods:report.methods,
         diagnostics:report.issues.map(d=>d.code),warningCount:warnings.length,errors:errors.length,
         // Keep machine paths, connection details and user print messages out of reports.
-        checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$|^Project .*s sampled$|^Package .* measurements sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+        checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+    if(report.apiUsageId){
+        const {snapshot,detail}=readUsage(report,lines);
+        assert(detail.totals.reached>0&&detail.totals.entered>0,'No managed API activity');
+        proof.usage={...snapshot,...detail.totals};
+    }
     // A diagnostic run may retain the evidence of a failure. It must
     // still fail this command and must never be counted as a passing run.
     const exceptions=lines.filter(l=>l.startsWith('ManagedException '));
@@ -67,10 +74,12 @@ try{
         proof.exceptionTypes=[...new Set(exceptions.map(l=>l.split(' ')[1])
             .map(t=>/^System\.\w*Exception$/.test(t)?t:'ManagedException'))].sort();
         mkdirSync('Validation/simulator',{recursive:true});
-        writeFileSync('Validation/simulator/'+label+'.json',JSON.stringify(proof,null,2)+'\n');
+        const target='Validation/simulator/'+label+'.json';
+    if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
+    writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
         throw Error('Recorded failed comparison with '+proof.errors+' managed exceptions');
     }
-    assert(!lines.some(l=>/FAULT|FAIL|Exception/.test(l)),JSON.stringify(diagnostic));
+    assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':undefined)),JSON.stringify(diagnostic));
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
     if(label.startsWith('urp-')&&proof.packageId==='dev.polyspecs.tests.'+label.slice(4)){
@@ -81,6 +90,14 @@ try{
         const {capturePackage}=await import('./package-traces.mjs');
         capturePackage(lines,proof,parent,report);
     }
+    if(label==='loop'){
+        const {captureLoop}=await import('./loop-evidence.mjs');
+        captureLoop(proof,lines,parent);
+    }
+    if(label.startsWith('slope-')&&proof.packageId==='dev.polyspecs.tests.pkgslope'+label.slice(6)){
+        const {captureSlope}=await import('./slope-traces.mjs');
+        captureSlope(lines,proof,parent);
+    }
     if(label.startsWith('muscle-')&&proof.packageId==='dev.polyspecs.tests.pkgmuscle'+label.slice(7)){
         const {captureMuscles}=await import('./muscle-traces.mjs');
         captureMuscles(lines,proof,parent);
@@ -89,9 +106,209 @@ try{
         const {captureAvatar}=await import('./avatar-traces.mjs');
         captureAvatar(lines,proof,parent);
     }
-    if(label.startsWith('source-')&&proof.packageId==='dev.polyspecs.tests.source'+label.slice(7)){
+    if(source){
         const {captureProject}=await import('./project-traces.mjs');
         captureProject(lines,proof,parent,report);
+    }
+    if(['selection','choices','keycaps'].includes(label)){
+        const {captureControls}=await import('./managed-controls.mjs');
+        captureControls(lines,proof,parent,report);
+    }
+    if(label==='texels'){
+        const {captureTexture}=await import('./texture-evidence.mjs');
+        captureTexture(lines,proof,folder);
+    }
+    if(label==='framework'){
+        const {captureFramework}=await import('./framework-evidence.mjs');
+        captureFramework(lines,proof,folder);
+    }
+    if(label==='metadata'){
+        const {captureMetadata}=await import('./metadata-evidence.mjs');
+        captureMetadata(lines,proof,folder);
+    }
+    if(label==='graphicsprofile'){
+        const {captureGraphics}=await import('./graphics-evidence.mjs');
+        captureGraphics(lines,proof,folder);
+    }
+    if(label==='surface'){
+        const {captureSurface}=await import('./surface-evidence.mjs');
+        captureSurface(lines,proof,folder);
+    }
+    if(label==='transition'){
+        const {captureTransition}=await import('./transition-evidence.mjs');
+        captureTransition(lines,proof,folder);
+    }
+    if(label==='coordinate'){
+        const {captureCoordinate}=await import('./coordinate-evidence.mjs');
+        captureCoordinate(lines,proof,folder);
+    }
+    if(label==='kernel'){
+        const {captureKernel}=await import('./kernel-evidence.mjs');
+        captureKernel(lines,proof,folder);
+    }
+    if(label==='ordering'){
+        const {captureOrdering}=await import('./ordering-evidence.mjs');
+        captureOrdering(lines,proof,folder);
+    }
+    if(label==='phases'){
+        const {capturePhases}=await import('./phases-evidence.mjs');
+        capturePhases(lines,proof,folder);
+    }
+    if(label==='timers'){
+        const {captureTimers}=await import('./timers-evidence.mjs');
+        captureTimers(lines,proof,folder);
+    }
+    if(label==='texelvolumes'){
+        const {captureVolume}=await import('./volume-evidence.mjs');
+        captureVolume(lines,proof,folder);
+    }
+    if(label==='interpolation'){
+        const {capturePrecision}=await import('./precision-evidence.mjs');
+        capturePrecision(lines,proof,folder);
+    }
+    if(label==='contacts'){
+        const {captureContacts}=await import('./contacts-evidence.mjs');
+        captureContacts(lines,proof,folder);
+    }
+    if(label==='physicsworlds'){
+        const {captureIslands}=await import('./islands-evidence.mjs');
+        captureIslands(lines,proof,folder);
+    }
+    if(label==='affine'){
+        const {captureAffine}=await import('./affine-evidence.mjs');
+        captureAffine(lines,proof,folder);
+    }
+    if(label==='raysurfaces'){
+        const {captureRays}=await import('./rays-evidence.mjs');
+        captureRays(lines,proof,folder);
+    }
+    if(label==='swing'){
+        const {captureSwing}=await import('./swing-evidence.mjs');
+        captureSwing(lines,proof,folder);
+    }
+    if(label==='sweep'){
+        const {captureSweep}=await import('./sweep-evidence.mjs');
+        captureSweep(lines,proof,folder);
+    }
+    if(label==='scale'){
+        const {captureScale}=await import('./scale-evidence.mjs');
+        captureScale(lines,proof,folder);
+    }
+    if(label==='copies'){
+        const {captureCopies}=await import('./copies-evidence.mjs');
+        captureCopies(lines,proof,folder);
+    }
+    if(label==='imports'){
+        const {captureImport}=await import('./import-evidence.mjs');
+        captureImport(lines,proof,folder);
+    }
+    if(label==='ranges'){
+        const {captureRange}=await import('./range-evidence.mjs');
+        captureRange(lines,proof,folder);
+    }
+    if(label==='memoryviews'){
+        const {captureViews}=await import('./views-evidence.mjs');
+        captureViews(lines,proof,folder);
+    }
+    if(label==='digest'){
+        const {captureDigest}=await import('./digest-evidence.mjs');
+        captureDigest(lines,proof,folder);
+    }
+    if(label==='binaryio'){
+        const {captureBinaryIO}=await import('./binaryio-evidence.mjs');
+        captureBinaryIO(lines,proof,folder);
+    }
+    if(label==='fileio'){
+        const {captureFileIO}=await import('./fileio-evidence.mjs');
+        captureFileIO(lines,proof,folder);
+    }
+    if(label==='chario'){
+        const {captureCharIO}=await import('./chario-evidence.mjs');
+        captureCharIO(lines,proof,folder);
+    }
+    if(label==='linq'){
+        const {captureLinq}=await import('./linq-evidence.mjs');
+        captureLinq(lines,proof,folder);
+    }
+    if(label==='ownership'){
+        const {captureOwnership}=await import('./ownership-evidence.mjs');
+        captureOwnership(lines,proof,folder);
+    }
+    if(label==='hashing'){
+        const {captureHashing}=await import('./hashing-evidence.mjs');
+        captureHashing(lines,proof,folder);
+    }
+    if(label==='bundle'){
+        const {captureBundle}=await import('./bundle-evidence.mjs');
+        captureBundle(lines,proof,folder);
+    }
+    if(label==='downloads'){
+        const {captureDownloads}=await import('./downloads-evidence.mjs');
+        captureDownloads(lines,proof,folder);
+    }
+    if(label==='freight'){
+        const {captureFreight}=await import('./freight-evidence.mjs');
+        captureFreight(lines,proof,folder);
+    }
+    if(label==='folders'){
+        const {captureFolders}=await import('./folders-evidence.mjs');
+        captureFolders(lines,proof,folder);
+    }
+    if(label==='tuples'){
+        const {captureTuples}=await import('./tuples-evidence.mjs');
+        captureTuples(lines,proof,folder);
+    }
+    if(label==='versions'){
+        const {captureVersions}=await import('./versions-evidence.mjs');
+        captureVersions(lines,proof,folder);
+    }
+    if(label==='headers'){
+        const {captureHeaders}=await import('./headers-evidence.mjs');
+        captureHeaders(lines,proof,folder);
+    }
+    if(label==='stepper'){
+        const {captureStepper}=await import('./stepper-evidence.mjs');
+        captureStepper(lines,proof,folder);
+    }
+    if(label==='mass'){
+        const {captureMass}=await import('./mass-evidence.mjs');
+        captureMass(lines,proof,folder);
+    }
+    if(label==='readback'){
+        const {captureReadback}=await import('./readback-evidence.mjs');
+        captureReadback(lines,proof,folder);
+    }
+    if(label==='uploads'){
+        const {captureUploads}=await import('./uploads-evidence.mjs');
+        captureUploads(lines,proof,folder);
+    }
+    if(label==='cooperation'){
+        const {captureCooperation}=await import('./cooperation-evidence.mjs');
+        captureCooperation(lines,proof,folder);
+    }
+    if(label==='guideexamples'){
+        const {captureGuide}=await import('./guide-examples.mjs');
+        captureGuide(lines,proof,folder);
+    }
+    if(label==='exception'){
+        const {captureException}=await import('./exception-evidence.mjs');
+        captureException(lines,proof,folder);
+    }
+    if(label==='forms'){
+        const {captureForms}=await import('./forms-evidence.mjs');
+        captureForms(lines,proof,folder);
+    }
+    if(label==='layoutgroups'){
+        const {captureLayout}=await import('./layout-evidence.mjs');
+        captureLayout(lines,proof,folder);
+    }
+    if(label==='masks'){
+        const {captureMask}=await import('./mask-evidence.mjs');
+        captureMask(lines,proof,folder);
+    }
+    if(label==='worldtext'){
+        const {captureWorldText}=await import('./world-text.mjs');
+        captureWorldText(lines,proof,folder);
     }
     if(label==='sheets'&&proof.packageId==='dev.polyspecs.tests.sheets'){
         const {captureSheets}=await import('./compare-sheets.mjs');

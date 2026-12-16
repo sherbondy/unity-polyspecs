@@ -26,7 +26,11 @@ function dive(dt=1/60){
 for(const hz of [24,60,90])test('Tidepool at '+hz+' Hz alternates both hand rays and touch, pauses, wins and resets',()=>{
     const {s,g,click,advance,messages,doc}=dive(1/hz);
     assert.equal(doc.sprites.length,13);
-    assert.equal(Object.keys(doc.textures).length,2);
+    const sheets=[...new Set(doc.sprites.map(sprite=>sprite.texture))];
+    assert.deepEqual(sheets.map(id=>doc.textureInfo[id].name).sort(),['Lagoon','Swimmers']);
+    const glyphs=doc.fonts[0].world.material.texture;
+    assert(!sheets.includes(glyphs)&&doc.fonts[0].world.glyphs.length>0);
+    assert.deepEqual(Object.keys(doc.textures).sort(),[...sheets,glyphs].sort());
     const route=[1,2,3,4,5,0];
     for(const [i,id] of route.entries()){
         click(g.pearls[id],i%3);

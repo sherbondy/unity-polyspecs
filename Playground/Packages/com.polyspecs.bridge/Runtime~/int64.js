@@ -1,6 +1,6 @@
 // ES2019 has no guaranteed BigInt. Preserve all CLI i8 bits in two words
 // outside the exact integer range and use small numbers for common counters.
-function polyInt64(){
+function polyInt64(exception=(message)=>Error(message)){
     const radix=4294967296;
     const lo=x=>typeof x==='number'?x>>>0:x.lo;
     const hi=x=>typeof x==='number'?Math.floor(x/radix)|0:x.hi;
@@ -36,9 +36,9 @@ function polyInt64(){
         return n<32?make(l>>>n|h<<(32-n),signed?h>>n:h>>>n):make(signed?h>>(n-32):h>>>(n-32),sign);
     }
     function divide(a,b,u,rem){
-        if(!b)throw Error('Division by zero');
+        if(!b)throw exception('Division by zero','System.DivideByZeroException');
         const negative=!u&&hi(a)<0,flip=!u&&hi(b)<0;
-        if(negative&&lo(a)===0&&hi(a)===-2147483648&&b===-1)throw Error('Integer overflow');
+        if(negative&&lo(a)===0&&hi(a)===-2147483648&&b===-1)throw exception('Integer overflow','System.OverflowException');
         if(negative)a=neg(a);if(flip)b=neg(b);
         if(typeof a==='number'&&typeof b==='number'&&a>=0&&b>=0){
             const result=rem?a%b:Math.trunc(a/b);
@@ -77,12 +77,12 @@ function polyInt64(){
     function convert(type,x,source){
         const fromU=type.endsWith('.un'),toU=type.startsWith('u'),bits=8*(Number(type[1])||4);
         if(source==='I8'&&bits===64){
-            if(fromU!==toU&&hi(x)<0)throw Error('Integer overflow');
+            if(fromU!==toU&&hi(x)<0)throw exception('Integer overflow','System.OverflowException');
             return x;
         }
         const n=source==='I4'?(fromU?x>>>0:x|0):source==='I8'?value(x,fromU):Math.trunc(x);
         const bound=2**(bits-(toU?0:1));
-        if(!Number.isFinite(n)||n>=bound||n<(toU?0:-bound))throw Error('Integer overflow');
+        if(!Number.isFinite(n)||n>=bound||n<(toU?0:-bound))throw exception('Integer overflow','System.OverflowException');
         return bits===64?from(n):n;
     }
     function checked(op,a,b,u){
@@ -91,12 +91,12 @@ function polyInt64(){
             if(!a||!b)return 0;
             const max=u?-1:negA!==negB?make(0,-2147483648):make(-1,2147483647);
             if(compare(!u&&negA?neg(a):a,divide(max,!u&&negB?neg(b):b,true,false),true)>0)
-                throw Error('Integer overflow');
+                throw exception('Integer overflow','System.OverflowException');
             return mul(a,b);
         }
         const sum=op==='add',result=add(a,sum?b:neg(b));
         if(u?(sum?compare(result,a,true)<0:compare(a,b,true)<0):
-            (negA===negB)===sum&&negA!==(hi(result)<0))throw Error('Integer overflow');
+            (negA===negB)===sum&&negA!==(hi(result)<0))throw exception('Integer overflow','System.OverflowException');
         return result;
     }
     function op(token,a,b){

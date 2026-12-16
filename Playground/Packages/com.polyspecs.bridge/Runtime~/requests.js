@@ -6,7 +6,7 @@ function polyRequests(S){
     const codec=polyByteText(S),urls=polyWebValues(S,codec),forms=polyWebForms(S,codec,urls),handlers=polyWebHandlers(S,codec);
     const completed=[],pending=new Set(),origins=new Set(S.doc.webOrigins),adapters=new Set(S.doc.webAdapterOrigins);
     const maxBytes=Math.max(0,S.doc.webResponseBytes||0);
-    const fail=msg=>{throw S.exception(msg)};
+    const fail=(msg,type='InvalidOperationException')=>{throw S.exception(msg,'System.'+type)};
     const bad='Request must use an enabled HTTPS origin or an explicit private HTTP origin';
     const token=/^[!#$%&'*+.^_|\x60~0-9a-zA-Z-]+$/;
     const controlled=/^(?:host|connection|content-length|transfer-encoding|keep-alive|upgrade|trailer|te|expect|proxy-.*|sec-.*)$/i;
@@ -56,8 +56,8 @@ function polyRequests(S){
         return name.toUpperCase();
     }
     function header(r,key,value){
-        if(typeof key!=='string'||!token.test(key)||typeof value!=='string'||/[\0-\x08\x0a-\x1f\x7f]/.test(value))
-            fail('Invalid request header');
+        if(!key||typeof value!=='string')fail('Invalid request header','ArgumentException');
+        if(typeof key!=='string'||!token.test(key)||/[^\x20-\x7e]/.test(value))fail('Invalid request header');
         if(controlled.test(key))fail('The transport owns this HTTP header');
         r.headers.set(key.toLowerCase(),value);
     }
@@ -99,14 +99,24 @@ function polyRequests(S){
     }
     function dispose(x){
         if(!x||x.disposed)return;
-        if(x.$type!==requestType)return handlers.dispose(x);
-        cancel(x,'Request aborted');
+        if(x.$type!==requestType&&!x.$request)return handlers.dispose(x);
         if(x.disposeDownloadHandlerOnDispose)dispose(x.downloadHandler);
         if(x.disposeUploadHandlerOnDispose)dispose(x.uploadHandler);
+        destroy(x);
+    }
+    function destroy(x){
+        if(!x||x.disposed)return;
+        cancel(x,'Request aborted');
         x.headers.clear();x.response=null;x.disposed=true;
     }
     function dispatch(r){
         const t=ticket(r),{uri,method,body,headers}=r.hop;
+        if(S.bundles&&!r.redirects&&method==='GET'&&!headers.has('range')&&
+            (uri?.IsFile||allowed(uri))&&r.downloadHandler?.kind===S.bundles.handler){
+            if(uri.IsFile)S.storage.fileKey(decodeURIComponent(uri.AbsolutePath));
+            const bytes=S.bundles.cached(r.downloadHandler);
+            if(bytes)return t.finish({url:uri.AbsoluteUri,status:200,bytes,fromCache:true});
+        }
         if(uri?.IsFile){
             if(!S.storage||r.redirects)return t.finish({error:bad});
             if(method!=='GET')return t.finish({error:'Invalid HTTP Method'});
@@ -120,6 +130,7 @@ function polyRequests(S){
             const bytes=S.storage.bytes(path);
             return t.finish({url:uri.AbsoluteUri,status:200,bytes});
         }
+        if(!token.test(method))return t.finish({error:'Invalid HTTP Method'});
         if(!allowed(uri))return t.finish({error:bad});
         if(!S.adapter.webRead)return t.finish({error:'No InternetModule in this host'});
         const adapter=adapters.has(uri.origin);
@@ -224,6 +235,10 @@ function polyRequests(S){
         r.downloadedBytes=bytes.length;
         if(p.excess||maxBytes&&bytes.length>maxBytes)return settle(r,4,'Response exceeds the configured byte limit');
         handlers.receive(h,bytes,r.response);
+        if(code<400&&S.bundles&&h?.kind===S.bundles.handler){
+            S.bundles.receive(h,bytes,p.fromCache);
+            return done(r);
+        }
         if(h?.scripted){
             r.phase='script';
             if(!handlers.scriptChunk(r))return;
@@ -269,13 +284,78 @@ function polyRequests(S){
         for(const r of pending){r.operation.completed=null;dispose(r)}
         pending.clear();cookies.clear();
     }
+    // Unity's public wrappers and validation run as managed methods. Keep
+    // host work limited to the request state and native transfer boundary.
+    let nextHandle=0;
+    const methods=['GET','POST','PUT','HEAD'];
+    function clearCookies(host,path){
+        if(!host){cookies.clear();return;}
+        for(const [origin,jar] of cookies){
+            if(urls.parse(origin)?.Host!==host)continue;
+            if(!path){cookies.delete(origin);continue;}
+            for(const [key,c] of jar)if(c.path===path)jar.delete(key);
+            if(!jar.size)cookies.delete(origin);
+        }
+    }
+    function redirectLimit(r,value){
+        if(!r.isModifiable)fail('Request already sent');
+        if(value>128)throw S.exception('Cannot set a redirect limit higher than 128 redirects','System.ArgumentException');
+        r.redirectLimit=Math.max(-1,value|0);
+    }
+    function boundary(name,x,args){
+        const [a,b]=args;
+        if(x?.disposed)fail('Web request is disposed','ObjectDisposedException');
+        switch(name){
+            case 'Create':return ++nextHandle;
+            case 'InternalSetDefaults':{
+                const type=x.$type;
+                Object.assign(x,create(),{$type:type,$request:true});
+                return;
+            }
+            case 'BeginWebRequest':return send(x);
+            case 'GetMethod':{
+                const n=methods.indexOf(x.method);
+                return n===-1?methods.length:n;
+            }
+            case 'GetCustomMethod':return x.method;
+            case 'SetMethod':x.method=methods[a];return 0;
+            case 'SetCustomMethod':x.method=a;return 0;
+            case 'GetUrl':return x.url;
+            case 'SetUrl':x.url=a;return 0;
+            case 'SetRedirectLimitFromScripting':return redirectLimit(x,a);
+            case 'GetRedirectLimit':return x.redirectLimit;
+            case 'GetChunked':return x.chunkedTransfer;
+            case 'SetChunked':x.chunkedTransfer=+!!a;return 0;
+            case 'get_use100Continue':return x.useHttpContinue;
+            case 'set_use100Continue':x.useHttpContinue=+!!a;return;
+            case 'SetTimeoutMsec':
+                if(a<0)fail('Invalid timeout');
+                x.timeout=a/1000;return 0;
+            case 'GetTimeoutMsec':return Math.round(x.timeout*1000);
+            case 'GetResponseHeaderKeys':return x.response?Array.from(x.response.keys()):null;
+            case 'InternalSetRequestHeader':header(x,a,b);return 0;
+            case 'ClearCookieCache':return clearCookies(a,b);
+            case 'SetDownloadHandler':case 'SetUploadHandler':case 'SetCertificateHandler':{
+                // Enforce the same ownership rules on both factory-created
+                // requests and handlers assigned later through a base class.
+                const member=name[3].toLowerCase()+name.slice(4);
+                call(requestType,'set_'+member,x,args);return 0;
+            }
+            case 'GetDownloadProgress':return x.downloadProgress;
+            case 'GetUploadProgress':return x.uploadProgress;
+            case 'IsExecuting':return +!!(x.operation&&!x.isDone);
+            case 'GetWebErrorString':return 'Web request failed ('+a+')';
+        }
+        fail('Unsupported native web operation '+name);
+    }
     function call(type,name,x,args,param,signature){
         const [a,b,c,d]=args,k=name.slice(4);
         if(type==='System.Uri'||x?.$type==='System.Uri'&&type==='System.Object')return urls.uri(name,x,args);
         if(type==='System.Text.Encoding'||type==='System.Convert')return urls.convert(name,x,args,signature);
         if(type==='WWWForm'||type.includes('MultipartForm'))return forms.call(type,name,x,args,signature);
         if(name==='Dispose')return dispose(x);
-        if(x?.disposed)fail('Web request or transfer handler is disposed');
+        if(x?.disposed&&!/^get_(?:dispose.*OnDispose|downloadHandler|uploadHandler|certificateHandler)$/.test(name))
+            fail('Web request or transfer handler is disposed');
         if(type===operationType){
             if(name==='.ctor')return {$type:operationType,webRequest:null,isDone:0,progress:0,priority:0,allowSceneActivation:1};
             return x.webRequest;
@@ -289,7 +369,11 @@ function polyRequests(S){
         if(x&&!x.isModifiable&&(name.startsWith('set_')&&!name.startsWith('set_dispose')||name==='SetRequestHeader'))
             fail('Request already sent');
         switch(name){
-            case '.ctor':return create(a,b,c,d);
+            case '.ctor':{
+                const request=create(a,b,c,d);
+                if(x)return Object.assign(x,request,{$type:x.$type,$request:true});
+                return request;
+            }
             case 'Get':return create(a,'GET',handlers.download());
             case 'Head':return create(a,'HEAD');
             case 'Delete':return create(a,'DELETE');
@@ -305,12 +389,15 @@ function polyRequests(S){
             case 'SerializeFormSections':return forms.multipart(a,b);
             case 'EscapeURL':return urls.escape(a,b);
             case 'UnEscapeURL':return urls.unescape(a,b);
-            case 'ClearCookieCache':if(!a)cookies.clear();else cookies.delete(urls.parse(a)?.origin);return;
+            case 'ClearCookieCache':{
+                const uri=a?urls.parse(a):null;
+                return clearCookies(uri?.Host,uri?.AbsolutePath==='/'?null:uri?.AbsolutePath);
+            }
             case 'Send':case 'SendWebRequest':return send(x);
             case 'Abort':return cancel(x,'Request aborted');
             case 'SetRequestHeader':return header(x,a,b);
-            case 'GetRequestHeader':return x.headers.get(a.toLowerCase())??null;
-            case 'GetResponseHeader':return x.response?.get(a.toLowerCase())??null;
+            case 'GetRequestHeader':return x.headers.get(a?.toLowerCase())??null;
+            case 'GetResponseHeader':return x.response?.get(a?.toLowerCase())??null;
             case 'GetResponseHeaders':return x.response?.size?forms.dict(x.response,true):null;
             case 'get_isNetworkError':return +(x.result===2);
             case 'get_isHttpError':return +(x.result===3);
@@ -320,7 +407,7 @@ function polyRequests(S){
                 x.certificateHandler=null;return;
             case 'set_method':x.method=verb(a);return;
             case 'set_timeout':x.timeout=Math.max(0,a|0);return;
-            case 'set_redirectLimit':x.redirectLimit=Math.max(-1,a|0);return;
+            case 'set_redirectLimit':return redirectLimit(x,a);
             case 'set_downloadHandler':case 'set_uploadHandler':
                 if(a&&(a.disposed||!(k==='downloadHandler'?a.$download:a.$upload)))fail('Expected a live '+k);
                 x[k]=a;return;
@@ -338,9 +425,9 @@ function polyRequests(S){
     function matches(obj,type){
         return obj.$download&&(type==='Networking.DownloadHandler'||type==='System.IDisposable')||
             obj.$upload&&(type==='Networking.UploadHandler'||type==='System.IDisposable')||
-            obj.$type===requestType&&type==='System.IDisposable'||
+            (obj.$type===requestType||obj.$request)&&(type==='System.IDisposable'||type===requestType)||
             obj.$type===operationType&&type==='AsyncOperation'||
             (obj.$type==='Networking.MultipartFormDataSection'||obj.$type==='Networking.MultipartFormFileSection')&&type==='Networking.IMultipartFormSection';
     }
-    return {call,tick,notify,close,dispose,matches};
+    return {call,boundary,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches};
 }

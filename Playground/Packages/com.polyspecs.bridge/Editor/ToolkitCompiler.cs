@@ -300,7 +300,7 @@ namespace PolySpecs.Editor
                     CapturePanelBindings(element,node,path,warnings);
                     if(s.visibility==UIE.Visibility.Hidden)node["visibility"]=1;
                     if(s.opacity<1)node["opacity"]=s.opacity;
-                    if(s.transitionDuration!=null&&s.transitionDuration.Any(d=>d.value>0)){
+                    if(s.transitionDuration!=null&&(s.transitionDuration.Any(d=>d.value>0)||s.transitionDelay.Any(d=>d.value>0))){
                         float Seconds(UIE.TimeValue t)=>t.value*(t.unit==UIE.TimeUnit.Millisecond?.001f:1f);
                         node["transition"]=new JObject{{"keys",new JArray(s.transitionProperty.Select(t=>t.ToString()))},
                             {"times",new JArray(s.transitionDuration.Select(Seconds))},

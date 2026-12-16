@@ -13,6 +13,7 @@ polyExtension.beforeTick=(function(){
         if(!trial.complete||frame<65)return;
         const n=trial.extended?65:21,count=trial.extended?662:202;
         if(trial.transfers!==n||trial.callbacks!==n||trial.checks!==count)throw Error('Missing HTTP checks');
+        s.apiUsage.emit(value=>print('[PolySpecs] '+value));
         done=true;
         print('[PolySpecs] HTTP '+(trial.extended?'adapter':'direct')+' | '+trial.transfers+' transfers, '+trial.callbacks+
             ' callbacks, '+trial.checks+' checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS');

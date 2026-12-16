@@ -1,7 +1,7 @@
 // Runtime USS. A scope adds its sheets to the parent cascade. Script
 // assignments live on the style object, above the computed declarations.
 // UXML inline properties stay on the measured element and block a rule.
-function polyPanelStyles(M,S,dirty,enabled){
+function polyPanelStyles(M,S,dirty,enabled,transitions){
     const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight'];
     const slots=S.ui.slots;
     const sheetType='UIElements.VisualElementStyleSheetSet';
@@ -149,7 +149,9 @@ function polyPanelStyles(M,S,dirty,enabled){
         for(const scope of cascade)for(const sheet of scope.sheets)include(sheet,scope);
     }
     function tree(e){
+        const before=e.appliedFrame==null?null:{...e.skin};
         apply(e);
+        transitions.cascade(e,before);
         for(const child of e.children)tree(child);
     }
     return {init,call,pointers,tree};

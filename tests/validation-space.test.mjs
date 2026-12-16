@@ -281,3 +281,78 @@ for other in (name,'Packages/other.js','Assets/Example.asset'):
         raise AssertionError(other)
 `]);
 });
+
+test('compact scene exports only after verifying the archived report, source identity and exact Simulator bytes',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+import json,runpy
+compact=runpy.run_path('tools/clean-validation.py')['compact_scenes']
+with TemporaryDirectory() as d:
+    root=Path(d).resolve()
+    base=root/'.work/CompatLab/Builds'
+    settings=base.parent/'ProjectSettings'
+    settings.mkdir(parents=True)
+    (settings/'ProjectVersion.txt').write_text('test')
+    public=root/'Validation'
+    (public/'Packages').mkdir(parents=True)
+    (public/'Packages/scenes.json').write_text('{"G":{"sky":"Sky"}}')
+    (public/'simulator').mkdir()
+    run=base/('Integration-'+'a'*32)
+    script=run/'Project/Assets/Bridge.js'
+    script.parent.mkdir(parents=True)
+    script.write_bytes(b'script')
+    (run/'Project/PolySpecs.esproj').write_text('test')
+    (run/'PolySpecs.spk').write_bytes(b'content')
+    pointer=base/'latest-rendersky.txt'
+    pointer.write_text(str(run))
+    report=dict(packageId='dev.polyspecs.tests.rendersky',accepted=True,mode='Standalone',unity='test',
+                signatureVerified=True,objects=1,sourceBytes=42,issues=[],sha256=sha256(b'content').hexdigest())
+    (run/'report.json').write_text(json.dumps(report))
+    asset='b'*64
+    proof=dict(packageId=report['packageId'],mode='Standalone',signatureVerified=True,errors=0,
+               label='render-sky',runner='Lens Studio Simulator',checkpoints=['60 frames'],
+               scriptSha256=sha256(b'script').hexdigest(),packageSha256=report['sha256'],playback=dict(sourceSha256=asset))
+    (public/'simulator/render-sky.json').write_text(json.dumps(proof))
+    audit=base/'PlayerAudit'
+    audit.mkdir()
+    (audit/'sky.summary').write_text(json.dumps(dict(id='sky',scene='Sky',source=asset,accepted=True,signatureVerified=True)))
+    trace=audit/'sky.play'
+    trace.write_text(json.dumps(dict(runner='Player',frames=60,source=asset)))
+    def kept():
+        assert compact(root,apply=True,minutes=0)['runs']==0 and pointer.exists() and run.exists()
+    kept()
+    (audit/'sky.json').write_text(json.dumps(dict(report,objects=2)))
+    kept()
+    (audit/'sky.json').write_text(json.dumps(report))
+    script.write_bytes(b'changed')
+    kept()
+    script.write_bytes(b'script')
+    note=run/'notes.txt'
+    note.touch()
+    kept()
+    note.unlink()
+    other=base/'latest-game.txt'
+    other.write_text(str(run))
+    kept()
+    other.unlink()
+    assert compact(root,apply=True,keep=[script],minutes=0)['runs']==0
+    assert compact(root,minutes=0)['runs']==1 and run.exists()
+    import shutil
+    secondary=root/'.work/HighDefinition/.work/CompatLab'
+    shutil.copytree(base.parent,secondary)
+    copied=secondary/'Builds'/run.name
+    link=copied.parent/pointer.name
+    link.write_text(str(copied))
+    # A second lab requires a declared environment for this exact id.
+    assert compact(root,minutes=0)['runs']==1
+    env=public/'Packages/environments.json'
+    env.write_text(json.dumps({'package':'com.unity.render-pipelines.high-definition','scenes':[{'id':'sky'}]}))
+    assert compact(root,minutes=0)['runs']==2
+    assert compact(root,apply=True,keep=[script],minutes=0)['runs']==1
+    assert not copied.exists() and not link.exists() and run.exists()
+    assert compact(root,apply=True,minutes=0)['runs']==1
+    assert not pointer.exists() and not run.exists() and (audit/'sky.json').is_file() and trace.is_file()
+`]);
+});

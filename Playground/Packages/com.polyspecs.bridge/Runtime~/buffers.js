@@ -10,7 +10,7 @@ function polyBuffers(M,S){
         return n;
     };
     const span=(size,start,n)=>{
-        if(!Number.isInteger(start)||start<0||start+length(n)>size)bad('range outside the collection');
+        if(!Number.isInteger(start)||start<0||!Number.isInteger(n)||n<0||start+n>size)bad('range outside the collection');
     };
     function reserve(count,stride){
         const n=Math.max(count,Math.floor(64/stride),1);
@@ -18,7 +18,7 @@ function polyBuffers(M,S){
     }
     const temporary=new Set();
     function drop(b){
-        b.live=false;b.data=null;
+        b.free?.();b.live=false;b.data=null;
         temporary.delete(b);
     }
     function endFrame(){
@@ -27,7 +27,9 @@ function polyBuffers(M,S){
     function check(x,write=false){
         const b=x?.block;
         if(!b?.live)bad('unallocated or disposed storage');
+        if(b.readback)throw S.exception('Storage is locked by an unfinished GPU readback','System.InvalidOperationException');
         if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
+        if(b.origin)S.pointers.check(b.origin,0,write);
         if(write&&x.readOnly)bad('cannot modify a read-only view');
         if(write)b.dirty=true;
         return b;
@@ -43,7 +45,7 @@ function polyBuffers(M,S){
         const dynamic=type===list;
         // The allocation record is a reference. Never deep-copy it when the
         // compiler copies a value, including values stored inside game structs.
-        const block={$type:'$storage',live:true,zero,stride,version:0,
+        const block={$type:'$storage',live:true,zero,stride,allocator,version:0,
             capacity:dynamic?reserve(capacity,stride):capacity,
             data:dynamic?[]:S.array(capacity,zero)};
         if(allocator===2)temporary.add(block);
@@ -53,7 +55,7 @@ function polyBuffers(M,S){
         const block=check(x);
         span(count(x),start,n);
         return {$type:type,$struct:true,$buffer:true,block,start:x.start+start,size:n,version:block.version,
-            readOnly:type===reader||type===reference+'+ReadOnly'};
+            readOnly:!!x.readOnly||type===reader||type===reference+'+ReadOnly'};
     }
     function dispose(x){
         if(!x?.block)return;
@@ -68,15 +70,17 @@ function polyBuffers(M,S){
         if(!Number.isInteger(i)||i<0||i>=count(x))bad('index '+i+' outside the collection');
         return (x.start||0)+i;
     }
-    function get(x,i){return copy(data(x)[index(x,i)])}
-    function put(x,i,value){data(x,true)[index(x,i)]=copy(value)}
+    function load(a,i){return a.loadItem?a.loadItem(i):copy(a[i])}
+    function store(a,i,v){if(a.storeItem)a.storeItem(i,v);else a[i]=copy(v)}
+    function get(x,i){return load(data(x),index(x,i))}
+    function put(x,i,value){store(data(x,true),index(x,i),value)}
     function transfer(src,from,dst,to,n){
         const a=data(src),b=data(dst,true);
         span(count(src),from,n);span(count(dst),to,n);
         const i=(src.start||0)+from,j=(dst.start||0)+to;
         if(a===b&&i<j){
-            for(let k=n-1;k>=0;k--)b[j+k]=copy(a[i+k]);
-        }else for(let k=0;k<n;k++)b[j+k]=copy(a[i+k]);
+            for(let k=n-1;k>=0;k--)store(b,j+k,load(a,i+k));
+        }else for(let k=0;k<n;k++)store(b,j+k,load(a,i+k));
     }
     function copyAll(src,dst){
         if(count(src)!==count(dst))bad('source and destination lengths differ');
@@ -105,6 +109,11 @@ function polyBuffers(M,S){
     function same(a,b){
         if(!a||!b||a.$type!==b.$type)return false;
         if(a.$type===reference)return equal(get(a,0),get(b,0));
+        if(a.block?.origin&&b.block?.origin){
+            const lhs=S.pointers.add(a.block.origin,a.start*a.block.stride);
+            const rhs=S.pointers.add(b.block.origin,b.start*b.block.stride);
+            return S.pointers.compare('===',lhs,rhs)&&a.block.stride===b.block.stride&&count(a)===count(b);
+        }
         return a.block===b.block&&(a.start||0)===(b.start||0)&&count(a)===count(b);
     }
     function resize(b,n,noResize=false){

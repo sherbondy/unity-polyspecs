@@ -46,7 +46,8 @@ test('Line profiles survive live frame replacement, duplication and detached key
     s.lines.call(second,'set_colorGradient',[ramp]);s.lines.call(second,'set_widthCurve',[curve]);
     ramp.alphaKeys[0].alpha=.4;curve.keys[0].value=1;
     close(s.lines.call(second,'get_startWidth',[]),0);
-    close(s.lines.call(second,'get_startColor',[]).a,.3);
+    close(s.lines.call(second,'get_startColor',[]).a,77/255);
+    close(s.lines.call(second,'get_colorGradient',[]).alphaKeys[0].alpha,.3);
     assert.deepEqual(s.lines.geometry(n,back),original);
     s.lines.call(second,'set_maskInteraction',[2]);
     assert.equal(s.lines.call(second,'get_maskInteraction',[]),2);
@@ -126,4 +127,23 @@ test('Cached straight segments react to endpoint, profile and material-space cha
     s.lines.load(other,JSON.parse(JSON.stringify(s.lines.serialize(n))));
     assert.deepEqual(s.lines.geometry(other,back),s.lines.geometry(n,back));
     assert(!JSON.stringify(s.lines.serialize(n)).includes('endpoints'));
+});
+
+test('line endpoints read RGBA8 without quantizing a Gradient copied into the renderer',()=>{
+    const s=fixture().state,n=s.find('Path 0');
+    const call=(name,...args)=>s.lines.call(n,name,args);
+    const gradient=call('get_colorGradient');
+    gradient.colorKeys[0].color=polyMath().color(.5,.2,.67434,1);
+    gradient.alphaKeys[0].alpha=.5399;
+    call('set_colorGradient',gradient);
+    const read=call('get_startColor');
+    for(const [channel,n] of Object.entries({r:128,g:51,b:172,a:138}))close(read[channel],n/255);
+    close(call('get_colorGradient').colorKeys[0].color.b,.67434);
+    close(call('get_colorGradient').alphaKeys[0].alpha,.5399);
+    call('set_startColor',polyMath().color(2,-.2,.3,.5));
+    const captured=call('get_colorGradient'),key=captured.colorKeys[0].color;
+    close(key.r,1);close(key.g,0);close(key.b,77/255);close(captured.alphaKeys[0].alpha,128/255);
+    call('set_endColor',polyMath().color(2.5/255,1.5/255,.01,.1));
+    const end=call('get_endColor');
+    close(end.r,3/255);close(end.g,2/255);close(end.b,3/255);close(end.a,26/255);
 });

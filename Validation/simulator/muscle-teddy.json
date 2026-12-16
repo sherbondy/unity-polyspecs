@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgmuscleteddy",
-  "packageSha256": "96ed5478b6619a2f621c6fbeab6f2bea9a7bd9541b3ca02191fdc4406c046c9d",
-  "scriptSha256": "cbf000fe15226d12db10caa3a4d86e1ca5d73dabe14f54f1343cd5408c60c096",
-  "packageBytes": 496845,
+  "packageSha256": "15c34123fea3d80a38fdbc3fab6432cb615fb13ddc2ab8dbffe51fd0ed4f92ab",
+  "scriptSha256": "fd55a8e2114c6434d3f0ee88f834b0835cfada4da90f4ba5d8d083e8c7ad7112",
+  "packageBytes": 567543,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 768,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 50,
   "scripts": 1,
-  "methods": 8,
+  "methods": 10,
   "diagnostics": [
     "PS331",
     "PS329"
@@ -22,29 +22,40 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "MuscleTeddy ready | 50 objects | 1 meshes | 8 methods | NDK",
+    "MuscleTeddy ready | 50 objects | 1 meshes | 10 methods | NDK",
     "60 frames | 50 objects",
     "Package MuscleTrial | 233 checks, 3274 measurements sampled"
   ],
+  "usage": {
+    "id": "ac0dca1b88500d3ed422d869e8b2ff891e41250591d4c727bbf2852e81fb82b3",
+    "slots": 65,
+    "methods": 10,
+    "bits": "////////5//uBw==",
+    "siteDeclarations": 65,
+    "reached": 62,
+    "emittedMethods": 10,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
   "muscles": {
-    "client": "27fdce26f7f58c3eecd0abdee1c2af8e9c06890533718d9102b8118b3871085b",
+    "client": "b678417f73fffb3f546aa7bf198434c6536a09515eab0942e4a91852039ed568",
     "frames": 12,
     "checks": 233,
     "reference": "618731124ab360a893e043501c2d2721120104f01240f951afd5609d237a9274",
-    "observed": "2b97cca7a2699d4452a258f4cba276a4b31a650927e6f56a11058732025aaa89",
+    "observed": "cf2f9a35989ea255d30e009db63f07b58b7a40ad03d1917095fd00fe56455c1c",
     "measurements": 3274,
     "metrics": {
       "bones": {
         "tested": 216,
         "within": 216,
-        "position": 0.0000023300934506325296,
-        "degrees": 0.0001980460432716022
+        "position": 0.0000022870734046416094,
+        "degrees": 0.00020442129752287904
       },
       "body": {
         "tested": 12,
         "within": 12,
         "position": 0.00003214241261807068,
-        "degrees": 0.000041826195783037686
+        "degrees": 0.00003897549167036039
       },
       "goals": {
         "tested": 48,

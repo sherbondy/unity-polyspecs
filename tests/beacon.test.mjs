@@ -167,19 +167,19 @@ test('Split triangles retain UVs and winding on all four viewport edges',()=>{
     assert.equal(source.vertices.length,32);
 });
 
-test('TMP field differentiates typed edits and programmatic assignment and preserves paired Unicode',()=>{
+test('portable uGUI field applies character limits to assignments and typing, preserving paired Unicode',()=>{
     let keyboard;
     const events=[],names=['onSelect','onValueChanged','onSubmit','onEndEdit','onDeselect'];
     const callbacks=Object.fromEntries(names.map((name,method)=>[name,[{method,args:1,target:null}]]));
     const s=polyScene({v:1,ui:true,keyboard:true,nodes:[
-        {id:1,ui:{control:{type:'TMPro.TMP_InputField',interactable:true,
+        {id:1,ui:{control:{type:'UI.InputField',interactable:true,
             edit:{text:'',label:2,mask:'*',limit:3,validation:'None',selectAll:true},events:callbacks}}},
-        {id:2,parent:1,kind:'TMPro.TMP_Text',label:{text:'',size:20,color:[1,1,1,1]},ui:{ray:false}}
+        {id:2,parent:1,kind:'UI.Text',label:{text:'',size:20,color:[1,1,1,1]},ui:{ray:false}}
     ]},names.map(name=>(S,args)=>events.push([name,args[0]])),{keyboard:k=>{keyboard=k}});
     const field=s.map[1].control;
     const call=(n,...args)=>s.call(field.$type,n,field,args);
-    call('SetTextWithoutNotify','abcd');assert.equal(call('get_text'),'abcd');
-    call('ActivateInputField');assert.equal(keyboard.secure,true);assert.equal(keyboard.focus,4);
+    call('SetTextWithoutNotify','abcd');assert.equal(call('get_text'),'abc');
+    call('ActivateInputField');assert.equal(keyboard.secure,true);assert.equal(keyboard.focus,3);
     keyboard.change('wx🚀',4,4);s.tick(.03);
     assert.equal(field.value,'wx');
     keyboard.change('a🚀');s.tick(.03);assert.equal(field.value,'a🚀');

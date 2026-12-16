@@ -30,7 +30,7 @@ function polyResourceFiles(S){
         if(name==='get_asset')return x.asset;
         const r=x.record;
         if(name==='get_text'||name==='ToString')return r.text;
-        if(name==='get_bytes')return r.raw?raw(r.raw):polyUtf8(r.source??r.text);
+        if(name==='get_bytes')return r.bytes?Array.from(r.bytes):r.raw?raw(r.raw):polyUtf8(r.source??r.text);
         if(name==='get_dataSize')return r.size;
         throw S.exception('Unsupported file operation '+name);
     }
@@ -56,5 +56,5 @@ function polyResourceFiles(S){
         result.name=original.name+'(Clone)';
         return result;
     };
-    return {call,files,clone,request,tick};
+    return {call,asset,files,clone,request,tick};
 }

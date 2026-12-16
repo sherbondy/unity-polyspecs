@@ -161,7 +161,7 @@ function polyMeshCooking(M,S){
         const model=shape.cooked;
         if(!model)return;
         model.users.delete(shape);
-        if(!model.users.size)S.physics.world3D?.retire(model);
+        if(!model.users.size)S.physics.retire(model);
         delete shape.cooked;delete shape.surface;
     }
     function use(shape,model){

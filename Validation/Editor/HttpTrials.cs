@@ -27,7 +27,7 @@ try
         var dir = Path.GetFullPath("Builds/Http-" + Guid.NewGuid().ToString("N"));
         trial.extended = extended;
         trial.origin = "http://127.0.0.1:" + ports[extended ? 1 : 0];
-        var options = new PolySpecs.Editor.BuildOptions {
+        var options = new PolySpecs.Editor.BuildOptions { apiUsageFrame=-1,
             packageId = "dev.polyspecs.tests." + id.Replace("-", ""),
             extension = Path.GetFullPath("Inputs/HttpTrace.js"),
             allowInsecureWeb = true, webOrigins = trial.origin,

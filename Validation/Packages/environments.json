@@ -1,0 +1,23 @@
+{
+  "unity": "6000.2.6f2",
+  "package": "com.unity.render-pipelines.high-definition",
+  "version": "17.2.0",
+  "asset": "UnityEngine.Rendering.HighDefinition.HDRenderPipelineAsset",
+  "scenes": [
+    {
+      "id": "tmp28",
+      "source": "fa4aa2c8b01d52d0fcbe52a6877397782444efdcf682404c835645e7b6322674",
+      "components": 45,
+      "missing": 0,
+      "pipelineComponents": 5
+    },
+    {
+      "id": "dnphdrp",
+      "source": "150ecb00f5b4f6398260ce606b733c035eb019836b51c9a3e97621d1b119ec8d",
+      "components": 539,
+      "missing": 0,
+      "pipelineComponents": 5
+    }
+  ],
+  "probeSha256": "4f8b7017d5f4fbf52e0376e6b06f3613542b897888569f59ac8f2c8dc2abfd87"
+}

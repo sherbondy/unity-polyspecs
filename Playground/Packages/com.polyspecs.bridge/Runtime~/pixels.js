@@ -1,116 +1,291 @@
-// Runtime-created Texture2D data. Preserve floating-point lookup maps on the
-// CPU. The Lens procedural surface takes RGBA8 on the render thread at Apply.
+// Imported and constructed textures use the same CPU storage. A scaled PNG
+// is only a display resource. Decompress serialized CPU bytes on first use.
 function polyPixels(M,S){
     const pool=Object.create(null);
-    const {clamp,color}=M;
+    const {color,clamp,mix}=M;
+    const fmt=polyPixelFormat(M,S),views=polyStorageViews(S);
+    const limit=16777216;
     let next=0,used=0;
-    function make(args){
-        const [w,h,format=4]=args,size=w*h*4;
-        const float=format===17||format===20;
-        const bytes=size*(float?4:1);
-        if(w<1||h<1||w>4096||h>4096||bytes+used>16777216)throw S.exception('Texture2D allocation exceeds the 16 MiB working set');
-        if(![1,3,4,5,14,17,20].includes(format))throw S.exception('Unsupported procedural pixel format '+format);
-        const id=':pixels:'+(++next);
-        const t={$type:'Texture2D',id,name:'',width:w,height:h,format,wrap:0,filter:1,float,
-            data:float?new Float32Array(size):new Uint8Array(size),bytes};
-        used+=bytes;pool[id]=t;
-        if(format===3)for(let i=3;i<size;i+=4)t.data[i]=255;
+    const fail=(message,type='UnityException')=>{throw S.exception(message,type)};
+    function allocation(bytes,prior=0){
+        if(bytes-prior+used>limit)fail('Texture2D allocation exceeds the 16 MiB working set');
+    }
+    function attach(t,plan,data){
+        Object.assign(t,plan,{data,view:new DataView(data.buffer,data.byteOffset,data.byteLength),readable:true});
+        used+=plan.bytes;
         return t;
+    }
+    function settings(args,mode,prior=null){
+        const [w,h,arg=prior?.format??4,choice,extra]=args;
+        let f=arg,srgb=prior?.sRGB??true,count;
+        if(mode==='graphics'||mode==='default'){
+            const graphics=mode==='default'?S.doc.defaultFormats?.[arg]:arg;
+            [f,srgb]=fmt.formatOf(graphics);
+            if(prior)count=choice?-1:1;
+            else{
+                const flags=(args.length===4?choice:extra)||0;
+                if(flags&~3077)fail('Unsupported TextureCreationFlags '+flags);
+                count=(flags&1)?(args.length===4?-1:choice):1;
+            }
+        }else{
+            count=mode==='levels'?choice:choice===undefined?(!prior||prior.mipmapCount>1?-1:1):choice?-1:1;
+            if(!prior)srgb=!extra;
+        }
+        return fmt.plan(w,h,f,count,srgb);
+    }
+    function make(args,mode){
+        const [width,height]=args,plan=settings(args,mode);
+        allocation(plan.bytes);
+        const id=':pixels:'+(++next);
+        const t={$type:'Texture2D',id,name:'',width,height,wrap:0,filter:1};
+        pool[id]=attach(t,plan,new Uint8Array(plan.bytes));
+        return t;
+    }
+    function readable(t){
+        return !!(t&&!t.$dead&&(t.data||t.readable));
+    }
+    function unpack(t,size){
+        if(size!==t.byteCount||size>limit)fail('Texture byte count does not match the exported mip layout');
+        let data;
+        if(t.block){
+            const packed=S.doc.pixelBlocks?.[t.block];
+            if(!packed)fail('Missing serialized pixel block');
+            const bytes=new Uint8Array(S.adapter.bytes(packed));
+            data=bytes.length===size?bytes:polyInflate(bytes,size);
+        }else data=new Uint8Array(size).fill(t.fill||0);
+        return data;
+    }
+    function prepare(t){
+        if(!readable(t))fail('Pixel access requires a readable Texture2D. Enable Read/Write on the source texture.');
+        if(t.data)return t;
+        const w=t.sourceWidth??t.width,h=t.sourceHeight??t.height;
+        if(!w||!h)fail('Reinitialize the empty texture before accessing its pixels');
+        const plan=fmt.plan(w,h,t.format??4,t.mipmapCount??1,t.sRGB!==false);
+        allocation(plan.bytes);
+        const data=unpack(t,plan.bytes);
+        if(S.doc.readback&&!t.uploaded){t.uploaded=data.slice();t.uploadLevels=plan.levels}
+        return attach(t,plan,data);
+    }
+    function free(t){
+        views.release(t);
+        if(t.data)used-=t.bytes;
+        t.data=t.view=t.encoded=null;t.whiteAlpha=false;t.readable=false;
     }
     function destroy(t){
         if(!t||pool[t.id]!==t)return;
-        used-=t.bytes;t.$dead=true;t.data=null;t.encoded=null;t.snapshot=null;delete pool[t.id];
-        if(S.adapter.upload)S.adapter.upload(t,null);
+        free(t);t.$dead=true;t.snapshot=t.uploaded=t.uploadLevels=null;delete pool[t.id];
+        S.adapter.upload?.(t,null);
     }
-    function index(z,n,wrap){
-        if(wrap===1)return clamp(z,0,n-1);
-        if(wrap===2||wrap===3){
-            const i=((z%(2*n))+2*n)%(2*n);
-            return i<n?i:2*n-i-1;
-        }
-        return (z%n+n)%n;
-    }
-    function read(t,x,y,raw){
-        const i=(index(y,t.height,t.wrap)*t.width+index(x,t.width,t.wrap))*4,d=t.data;
-        const k=t.float?1:1/255;
-        if(raw)return color(...[0,1,2,3].map(j=>Math.round(clamp(d[i+j]*k)*255)));
-        return color(d[i]*k,d[i+1]*k,d[i+2]*k,d[i+3]*k);
-    }
-    function write(t,i,c,raw){
-        const d=t.data;
-        if(!c)throw S.exception('Missing pixel');
-        if(t.float){
-            const k=raw?1/255:1;
-            d[i]=c.r*k;d[i+1]=c.g*k;d[i+2]=c.b*k;d[i+3]=c.a*k;
-        }else{
-            const k=raw?1:255;
-            d[i]=t.format===1?255:Math.round(clamp(c.r*k,0,255));
-            d[i+1]=t.format===1?255:Math.round(clamp(c.g*k,0,255));
-            d[i+2]=t.format===1?255:Math.round(clamp(c.b*k,0,255));
-            d[i+3]=t.format===3?255:Math.round(clamp(c.a*k,0,255));
-        }
-    }
-    function resize(t,args){
-        const [w,h,format=t.format??4]=args;
-        if(t.$dead||t.target||t.builtin||!(w>0&&h>0)||t.bytes&&!t.data)return 0;
-        const prior=t.bytes||0;
-        used-=prior;
-        let next;
-        try{next=make([w,h,format])}
-        catch(e){used+=prior;if(e.managed)return 0;throw e}
-        delete pool[next.id];
-        if(S.adapter.upload&&prior)S.adapter.upload(t,null);
-        const revision=(t.revision||0)+1;
-        const old={id:t.id,name:t.name,filter:t.filter,wrap:t.wrap};
-        Object.assign(t,next,old,{revision,sourceWidth:w,sourceHeight:h,snapshot:null,encoded:null});
-        pool[t.id]=t;
+    function resize(t,args,mode){
+        if(t.$dead||t.target||t.builtin)return 0;
+        if(!readable(t))fail('Reinitialize requires a readable Texture2D');
+        let plan;
+        try{
+            plan=settings(args,mode,t);
+            allocation(plan.bytes,t.data?t.bytes:0);
+        }catch(e){if(e.managed)return 0;throw e}
+        const data=new Uint8Array(plan.bytes);
+        free(t);
+        S.adapter.upload?.(t,null);
+        t.width=t.sourceWidth=args[0];t.height=t.sourceHeight=args[1];
+        t.snapshot=t.uploaded=t.uploadLevels=t.gpuLayout=null;t.revision=(t.revision||0)+1;
+        pool[t.id]=attach(t,plan,data);
         return 1;
     }
-    function call(name,t,args){
-        if(name==='.ctor')return make(args);
+    function level(t,n=0){
+        const info=t.levels[n];
+        if(!info)fail('Invalid mip level '+n);
+        return info;
+    }
+    function index(t,l,x,y){
+        const w=l.width,h=l.height;
+        // Unity's CPU sampler repeats only Repeat. Other wrap modes clamp.
+        const u=(t.wrapU??t.wrap)===0?(x%w+w)%w:clamp(x,0,w-1);
+        const v=(t.wrapV??t.wrap)===0?(y%h+h)%h:clamp(y,0,h-1);
+        return v*w+u;
+    }
+    // Unity's bulk Color32 conversion has channel expansion rules that
+    // differ from the Color sampler for a few packed formats.
+    function asBytes(t,c){
+        if(t.format===1)return color(0,0,0,fmt.q8(c.a));
+        if(t.format===9)return color(fmt.q8(c.r),fmt.q8(c.r),fmt.q8(c.r),255);
+        if(t.format===7){
+            const r=Math.round(c.r*31),g=Math.round(c.g*63),b=Math.round(c.b*31);
+            return color((r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2),255);
+        }
+        return color(fmt.q8(c.r),fmt.q8(c.g),fmt.q8(c.b),fmt.q8(c.a));
+    }
+    function bilinear(t,l,x,y){
+        const i=Math.floor(x),j=Math.floor(y);
+        const a=fmt.read(t,l,index(t,l,i,j)),b=fmt.read(t,l,index(t,l,i+1,j));
+        const c=fmt.read(t,l,index(t,l,i,j+1)),d=fmt.read(t,l,index(t,l,i+1,j+1));
+        const channel=k=>mix(mix(a[k],b[k],x-i),mix(c[k],d[k],x-i),y-j);
+        return color(channel('r'),channel('g'),channel('b'),channel('a'));
+    }
+    function buildMips(t){
+        if(t.mipmapCount<2||fmt.compressed(t.format))return;
+        for(let m=1;m<t.levels.length;m++){
+            const src=t.levels[m-1],dst=t.levels[m];
+            const u=src.width/dst.width,v=src.height/dst.height;
+            const plain=t.format===1||t.format===3||t.format===4||t.format===5||t.format===14||t.format===62||t.format===63;
+            if(plain&&(u===2||u===1)&&(v===2||v===1)){
+                const row=src.width*t.stride,xStep=(u-1)*t.stride,yStep=(v-1)*row;
+                const b=t.data;
+                let out=dst.offset;
+                for(let y=0;y<dst.height;y++)for(let x=0;x<dst.width;x++){
+                    const at=src.offset+y*v*row+x*u*t.stride;
+                    for(let k=at;k<at+t.stride;k++)
+                        b[out++]=(((b[k]+b[k+xStep])>>1)+((b[k+yStep]+b[k+xStep+yStep])>>1))>>1;
+                }
+                continue;
+            }
+            for(let y=0;y<dst.height;y++)for(let x=0;x<dst.width;x++){
+                const p=bilinear(t,src,(x+.5)*u-.5,(y+.5)*v-.5);
+                const q=f=>plain?Math.floor(f*255+1e-8)/255:f;
+                fmt.write(t,dst,y*dst.width+x,q(p.r),q(p.g),q(p.b),q(p.a));
+            }
+        }
+    }
+    function rgba(t){
+        const l=t.levels[0],n=l.width*l.height;
+        if(t.format===4)return t.data.subarray(0,l.length);
+        if(n>4194304)fail('RGBA8 upload exceeds 16 MiB');
+        const result=t.encoded||(t.encoded=new Uint8Array(n*4));
+        if(t.format===1){
+            if(!t.whiteAlpha){result.fill(255);t.whiteAlpha=true}
+            for(let i=0;i<n;i++)result[i*4+3]=t.data[i];
+        }else{
+            for(let i=0,j=0;i<n;i++){
+                const p=fmt.read(t,l,i);
+                result[j++]=fmt.q8(p.r);result[j++]=fmt.q8(p.g);result[j++]=fmt.q8(p.b);result[j++]=fmt.q8(p.a);
+            }
+        }
+        return result;
+    }
+    // Copy identical storage without converting through Color32. That
+    // preserves float/half payloads, block-compressed rows and authored mips.
+    // Mip bounds refer to the actual level. A volume shrinks in depth,
+    // while a 2D array preserves the number of slices at every level.
+    function slice(t,m,index){
+        const info=level(t,m),depth=info.depth||1;
+        if(!Number.isInteger(index)||index<0||index>=depth)fail('Texture element is out of range','System.ArgumentException');
+        const length=info.length/depth;
+        return {...info,offset:info.offset+index*length,length,depth:1};
+    }
+    function copyPixels(dst,args,graphics=false){
+        const src=args[0],n=args.length;
+        if(!src||src.$dead||!dst||dst.$dead)fail('A live source and destination are required','System.ArgumentNullException');
+        if(![1,3,5,11].includes(n))fail('Invalid pixel copy signature','System.ArgumentException');
+        if(!graphics&&(!readable(src)||!readable(dst)||src.$volume&&!src.readable||dst.$volume&&!dst.readable))
+            fail('Both textures must be readable');
+        prepare(src);prepare(dst);
+        const all=n===1;
+        const from=n>=5?args[2]:0,to=n===11?args[8]:n===5?args[4]:0;
+        const box=n===11?[...args.slice(3,7),args[9],args[10]]:null;
+        if(box&&fmt.compressed(src.format)&&!graphics)fail('Compressed CopyPixels requires a full level','System.ArgumentException');
+        const levels=n>=5?1:src.mipmapCount;
+        if(n<5&&levels!==dst.mipmapCount)fail('Mipmap counts must match','System.ArgumentException');
+        for(let i=0;i<levels;i++){
+            const a=level(src,from+i),b=level(dst,to+i);
+            const count=all?a.depth||1:1;
+            if(all&&count!==(b.depth||1))fail('Texture depths must match','System.ArgumentException');
+            for(let z=0;z<count;z++){
+                const sa=all?z:args[1],sb=all?z:n===3?args[2]:n===5?args[3]:args[7];
+                copyStorage(src,dst,from+i,to+i,box,sa,sb);
+            }
+        }
+    }
+    function copyStorage(src,dst,from,to,box,sourceSlice=0,destSlice=0){
+        prepare(src);prepare(dst);
+        if(src.format!==dst.format)fail('CopyTexture needs matching texture formats');
+        const block=fmt.compressed(src.format)?4:1;
+        const a=slice(src,from,sourceSlice),b=slice(dst,to,destSlice);
+        const [x,y,w,h,u,v]=box||[0,0,a.width,a.height,0,0];
+        if(!box&&(a.width!==b.width||a.height!==b.height))fail('Mipmap sizes do not match');
+        if(Math.min(x,y,w,h,u,v)<0||x+w>a.width||y+h>a.height||u+w>b.width||v+h>b.height)
+            fail('CopyTexture region exceeds a texture');
+        if(box&&block>1&&(x%block||y%block||u%block||v%block||w%block||h%block))
+            fail('Compressed texture regions require whole blocks');
+        const stride=src.stride,sw=Math.ceil(a.width/block)*stride,dw=Math.ceil(b.width/block)*stride;
+        const rows=Math.ceil(h/block),bytes=Math.ceil(w/block)*stride;
+        let i=a.offset+(x*stride+y*sw)/block,j=b.offset+(u*stride+v*dw)/block;
+        const delta=src===dst&&from===to&&i<j?-1:1;
+        if(delta<0){i+=sw*(rows-1);j+=dw*(rows-1)}
+        for(let k=0;k<rows;k++,i+=delta*sw,j+=delta*dw)
+            dst.data.set(src.data.subarray(i,i+bytes),j);
+    }
+    function row(t,at,bytes){
+        if(t.format===4)t.data.set(bytes,at*4);
+        else for(let i=0;i<bytes.length;i+=4)
+            fmt.write(t,t.levels[0],at++,bytes[i]/255,bytes[i+1]/255,bytes[i+2]/255,bytes[i+3]/255);
+    }
+    function apply(t,mips,discard){
+        if(mips)buildMips(t);
+        const l=t.levels[0];
+        if(!pool[t.id]){
+            // Rebind materials that sampled the original compressed image.
+            t.width=l.width;t.height=l.height;
+            pool[t.id]=t;t.revision=(t.revision||0)+1;
+        }
+        if(S.compute){t.uploaded=t.data.slice();t.uploadLevels=t.levels}
+        if(S.adapter.upload||S.doc.targets){
+            const bytes=rgba(t);
+            if(S.doc.targets)t.snapshot=bytes.slice();
+            S.adapter.upload?.(t,bytes);
+        }
+        if(discard)free(t);
+    }
+    function call(name,t,args,generic,mode){
+        if(name==='.ctor')return make(args,mode);
+        if(name==='CopyPixels'){
+            // Texture2D has no destination element parameter.
+            const p=args.length===4?3:args.length===10?7:-1;
+            return copyPixels(t,p<0?args:[...args.slice(0,p),0,...args.slice(p)]);
+        }
         if(name==='get_format')return t.format??4;
-        if(name==='Reinitialize')return resize(t,args);
-        if(!t.data)throw S.exception('Pixel access requires a readable runtime-created Texture2D');
+        if(name==='get_isReadable')return +readable(t);
+        if(name==='get_alphaIsTransparency')return +!!t.alphaIsTransparency;
+        if(name==='set_alphaIsTransparency'){t.alphaIsTransparency=!!args[0];return}
+        if(name==='Reinitialize')return resize(t,args,mode);
+        prepare(t);
         const [a,b,c,d,e,f]=args;
         if(name==='ReadPixels')return S.targets.read(t,a,b,c);
-        if(name==='Apply'){
-            if(S.adapter.upload||S.doc.targets){
-                let rgba=t.data;
-                if(t.float){
-                    rgba=t.encoded||(t.encoded=new Uint8Array(t.data.length));
-                    for(let i=0;i<rgba.length;i++)rgba[i]=Math.round(clamp(t.data[i])*255);
-                }
-                if(S.doc.targets)t.snapshot=rgba.slice();
-                S.adapter.upload?.(t,rgba);
-            }
-            if(b){t.data=null;t.encoded=null}
-            return;
+        if(name==='Apply')return apply(t,a===undefined||!!a,b);
+        if(name==='GetRawTextureData')return generic?views.borrow(t,{offset:0,length:t.bytes},mode):Array.from(t.data);
+        if(name==='LoadRawTextureData'&&mode==='pointer'){
+            if(!a||b<=0)return;
+            if(b<t.bytes)throw S.exception('Insufficient bytes to load texture data');
+            t.data.set(S.pointers.bytes(a,t.bytes));return;
         }
+        if(name==='LoadRawTextureData')return views.write(t,{offset:0,length:t.bytes},mode||'Byte',a,0);
+        if(name==='GetPixelData')return views.borrow(t,level(t,a),mode);
+        if(name==='SetPixelData')return views.write(t,level(t,b),mode,a,c??0);
         if(name==='SetPixel'||name==='GetPixel'||name==='GetPixelBilinear'){
-            if((name==='SetPixel'?d:c)||0)throw S.exception('Only mip level zero is accessible');
-            if(name==='SetPixel'){
-                if(a>=0&&b>=0&&a<t.width&&b<t.height)write(t,(b*t.width+a)*4,c,false);
-                return;
-            }
-            if(name==='GetPixel')return read(t,a,b,false);
-            const x=a*t.width,y=b*t.height,i=Math.floor(x),j=Math.floor(y);
-            const line=row=>{
-                const p=read(t,i,row,false),q=read(t,i+1,row,false);
-                return ['r','g','b','a'].map(key=>M.mix(p[key],q[key],x-i));
-            };
-            const below=line(j),above=line(j+1);
-            return color(...below.map((v,k)=>M.mix(v,above[k],y-j)));
+            const l=level(t,name==='SetPixel'?d:c);
+            if(name==='GetPixelBilinear')return bilinear(t,l,a*l.width,b*l.height);
+            const i=index(t,l,a,b);
+            if(name==='SetPixel')return fmt.write(t,l,i,c.r,c.g,c.b,c.a);
+            return fmt.read(t,l,i);
         }
-        const region=args.length>=4,x=region?a:0,y=region?b:0,w=region?c:t.width,h=region?d:t.height;
-        const set=name.startsWith('Set'),raw=name.endsWith('32'),pixels=set?(region?e:a):[];
-        if((region?(set?f:e):(set?b:a))||0)throw S.exception('Only mip level zero is accessible');
-        if(x<0||y<0||w<0||h<0||x+w>t.width||y+h>t.height||set&&pixels.length<w*h)
-            throw S.exception('Invalid pixel rectangle or buffer length');
-        for(let row=0;row<h;row++)for(let col=0;col<w;col++){
-            if(set)write(t,((row+y)*t.width+x+col)*4,pixels[row*w+col],raw);
-            else pixels.push(read(t,col+x,row+y,raw));
+        if(name!=='GetPixels'&&name!=='SetPixels'&&name!=='GetPixels32'&&name!=='SetPixels32')fail('Unsupported Texture2D method '+name);
+        const region=args.length>=4,set=name.startsWith('Set'),raw=name.endsWith('32');
+        const l=level(t,region?(set?f:e):(set?b:a));
+        const x=region?a:0,y=region?b:0,w=region?c:l.width,h=region?d:l.height;
+        const pixels=set?(region?e:a):[];
+        if(x<0||y<0||w<0||h<0||x+w>l.width||y+h>l.height||set&&(!pixels||pixels.length<w*h))
+            fail('Invalid pixel rectangle or buffer length');
+        for(let j=0;j<h;j++)for(let col=0;col<w;col++){
+            const i=(y+j)*l.width+x+col;
+            if(set){
+                const p=pixels[j*w+col],k=raw?1/255:1;
+                if(!p)fail('Missing pixel');
+                fmt.write(t,l,i,p.r*k,p.g*k,p.b*k,p.a*k);
+            }else{
+                const p=fmt.read(t,l,i);
+                pixels.push(raw?asBytes(t,p):p);
+            }
         }
         return pixels;
     }
-    return {pool,call,destroy};
+    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,copyStorage,copyPixels};
 }

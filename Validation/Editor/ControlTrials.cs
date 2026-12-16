@@ -34,7 +34,7 @@ foreach(var entry in File.ReadAllLines("Inputs/package-controls.txt")){
         var extension="Builds/PackageAudit/"+kind+"-taps.js";
         File.WriteAllText(extension,File.ReadAllText("Inputs/ControlTrace.js").Replace("null/*InputRecording*/",
             recording.ToString(Newtonsoft.Json.Formatting.None)));
-        var opts=new PolySpecs.Editor.BuildOptions {packageId="dev.polyspecs.tests.controls"+kind,
+        var opts=new PolySpecs.Editor.BuildOptions {apiUsageFrame=88,packageId="dev.polyspecs.tests.controls"+kind,
             includeAudio=false,extension=Path.GetFullPath(extension)};
         var folder=Path.GetFullPath("Builds/Integration-"+Guid.NewGuid().ToString("N"));
         var report=LensBuild.Build(folder,opts);

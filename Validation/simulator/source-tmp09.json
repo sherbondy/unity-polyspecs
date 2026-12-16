@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmp09",
-  "packageSha256": "ecb40378231a7427cc76ff2de2f1b0fd5557782229f38122c01e79733088782c",
-  "scriptSha256": "41d0344d874fdd82ccd931c4e5e6f98576b1b7ace0bcd82043356a1e6b1f9010",
-  "packageBytes": 4291959,
+  "packageSha256": "c65a5cd8c9295bb114c274d26f0b28e3f1e110ed6b7d7765b6d43d7cfd00df0c",
+  "scriptSha256": "0d942a8da37953b6b8c74a5a450b24d203006dc95c96f5e6e0ec835c5567ad21",
+  "packageBytes": 6694196,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
-  "textures": 17,
-  "nativeBytes": 463472,
+  "textures": 16,
+  "nativeBytes": 465000,
   "objects": 7,
   "scripts": 3,
-  "methods": 731,
+  "methods": 754,
   "diagnostics": [
     "PS003",
     "PS110",
@@ -38,24 +38,35 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "09 - Margin Tag Example ready | 7 objects | 0 meshes | 731 methods | NDK",
+    "09 - Margin Tag Example ready | 7 objects | 0 meshes | 754 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 7 objects",
     "Project 6 active, 2 scripts, 0 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
+  "usage": {
+    "id": "5e5ff9bb55a543af7feb02504680084480d3140a4e8d0dcbeb6b1bceaaeec515",
+    "slots": 927,
+    "methods": 754,
+    "bits": "A+b+I+////9H6P8/EBj+AwAAr3jnr/6n//9//v9fgPw/IwyiP/b/8wfu/v/f//994N//B/7//////////yL/HwP+B4c0+lQcgL8BQAAA8Gb9//c/mfvhf5z8AgAgQoHDAADwDwgYYIADQIAAAAAAAACEAYD/O/9+ACDweLv6hvj//5ABAPb+a8D3+////wPgf0WW/QGAFzC8HwCL/f//HvgXFBSOkgMBGIBfBAAMyAyAyX8+x973Hynm4WABAAAgAAAA/xAE5wEMAAAAAAAAAHEAAA==",
+    "siteDeclarations": 927,
+    "reached": 507,
+    "emittedMethods": 754,
+    "entered": 328,
+    "enteredPublicDeclarations": 162
+  },
   "playback": {
     "sample": "09 - Margin Tag Example",
     "timeline": [
       {
         "frame": 1,
-        "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed",
+        "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0",
         "unity": 6,
         "lens": 6,
         "compared": 6,
         "withinTolerance": 6,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000003814697265625,
+        "maxPosition": 0,
         "maxDegrees": 0,
         "maxScale": 0,
         "geometry": {
@@ -83,14 +94,14 @@
       },
       {
         "frame": 15,
-        "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed",
+        "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0",
         "unity": 6,
         "lens": 6,
         "compared": 6,
         "withinTolerance": 6,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000003814697265625,
+        "maxPosition": 0,
         "maxDegrees": 0,
         "maxScale": 0,
         "geometry": {
@@ -118,14 +129,14 @@
       },
       {
         "frame": 30,
-        "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed",
+        "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0",
         "unity": 6,
         "lens": 6,
         "compared": 6,
         "withinTolerance": 6,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000003814697265625,
+        "maxPosition": 0,
         "maxDegrees": 0,
         "maxScale": 0,
         "geometry": {
@@ -153,14 +164,14 @@
       },
       {
         "frame": 45,
-        "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed",
+        "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0",
         "unity": 6,
         "lens": 6,
         "compared": 6,
         "withinTolerance": 6,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000003814697265625,
+        "maxPosition": 0,
         "maxDegrees": 0,
         "maxScale": 0,
         "geometry": {
@@ -188,14 +199,14 @@
       },
       {
         "frame": 60,
-        "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed",
+        "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0",
         "unity": 6,
         "lens": 6,
         "compared": 6,
         "withinTolerance": 6,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000003814697265625,
+        "maxPosition": 0,
         "maxDegrees": 0,
         "maxScale": 0,
         "geometry": {
@@ -224,15 +235,22 @@
     ],
     "seed": 123456789,
     "sourceSha256": "ec6ab2d9e38290113e795c1b86735b64fe6d775200a3ef9092e9a745ad6b3bf0",
-    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "probeSha256": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
     "frames": 60,
     "unity": {
-      "initial": 5.327902578495845,
+      "runner": "Play Mode",
+      "boundary": "PostLateUpdate",
+      "graphics": "Metal",
+      "width": 640,
+      "height": 480,
+      "endFrames": 0,
+      "renderFrames": 60,
+      "initial": 1.2774433239606975,
       "rendered": 60,
       "active": 6,
       "scripts": 8,
       "renderers": 0,
-      "sha256": "f393d13ac1158fa5780b5989e9bc72591ef2aabf236efd14033f5bd697f40f16"
+      "sha256": "1ecd4dd7d4954b135eca4f633754dbb626fc0ef3bb8be1b963eeffff51a44088"
     },
     "lens": {
       "active": 6,
@@ -240,16 +258,24 @@
       "renderers": 0,
       "duplicates": 0,
       "presentation": 0,
-      "sha256": "2cec6f5b59775e389eff5eaa8f300fffdb2b0f89a55b27d3ff2f3ed88bd982ed"
+      "playerPrepared": false,
+      "playerRankedScripts": 0,
+      "playerRankedPhysics": 0,
+      "sha256": "0123c7f9c38fcc3053a2a8eab18b8e281ca223e18c5c1efcfe05974dfb34efd0"
     },
     "compared": 6,
     "withinTolerance": 6,
     "unmatchedUnity": 0,
     "unmatchedLens": 0,
-    "maxPosition": 0.000003814697265625,
+    "maxPosition": 0,
     "maxDegrees": 0,
     "maxScale": 0,
+    "clock": {
+      "samples": 60,
+      "seconds": 0.10706079099327326,
+      "sha256": "1b4f7a3329dd911306c5d86000c15fca4c7d2e4c921ac5b740722f3f6de31290"
+    },
     "geometry": true,
-    "traceSha256": "5f38c5d801fa4e04a4957de29838cca7e993c75f9bdc34f98e6f94646bca1245"
+    "traceSha256": "e75a8ae6356de461629f65cd204a42637b0d32f2a8c9bccecd48f56960363c60"
   }
 }

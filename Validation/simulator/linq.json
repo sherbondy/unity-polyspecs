@@ -1,0 +1,1147 @@
+{
+  "label": "linq",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.linq",
+  "packageSha256": "2fde394e5f5fc80e9cad7a032478970d4c73624077e20bfcb2a05ad8d00e9ab9",
+  "scriptSha256": "3bb389243e20f1e35920d2964ec99c2a6923092c474902c6742b7b63bac0c8d1",
+  "packageBytes": 812674,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 23320,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1298,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 1298 methods | NDK",
+    "60 frames | 2 objects",
+    "Linq | 46 checks, 422 measurements PASS"
+  ],
+  "usage": {
+    "id": "256b4cd29345b8adc2c78ed3c554c05107eee26027107e02c21aa478f438e5a5",
+    "slots": 286,
+    "methods": 1298,
+    "bits": "B///////////////////////////////////d//t//te//7+//////////////+//////////////////////////////////////////wDvH/IGwPYX8X8G+gx+/48CAAAA8MBXAKI/cOFHj34AAAAAAICHY7wCAAD9APgXAAUA/P//////Noi3Bz4B/////w8AAABcAPIXUw8vAPj/fwAAmPv9/4/7PwAAAAAAAAAAAAAAAAAA4MY+/Hi+3fofQO4C+v+H",
+    "siteDeclarations": 286,
+    "reached": 271,
+    "emittedMethods": 1298,
+    "entered": 756,
+    "enteredPublicDeclarations": 187
+  },
+  "overloads": {
+    "System.Linq.Enumerable::Aggregate#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,!!0,!!0>)->!!0": [
+      [
+        86,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Aggregate#2(System.Collections.Generic.IEnumerable`1<!!0>,!!1,System.Func`3<!!1,!!0,!!1>)->!!1": [
+      [
+        88,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Aggregate#3(System.Collections.Generic.IEnumerable`1<!!0>,!!1,System.Func`3<!!1,!!0,!!1>,System.Func`2<!!1,!!2>)->!!2": [
+      [
+        91,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::All#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Boolean": [
+      [
+        22,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Any#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Boolean": [
+      [
+        18,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Any#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Boolean": [
+      [
+        20,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Append#1(System.Collections.Generic.IEnumerable`1<!!0>,!!0)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        66,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::AsEnumerable#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        52,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Decimal>)->System.Decimal": [
+      [
+        315,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Double>)->System.Double": [
+      [
+        291,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int32>)->System.Double": [
+      [
+        219,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int64>)->System.Double": [
+      [
+        243,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        327,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        303,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Double>": [
+      [
+        231,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Double>": [
+      [
+        255,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        279,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Single>)->System.Single": [
+      [
+        267,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Decimal>)->System.Decimal": [
+      [
+        313,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Double>)->System.Double": [
+      [
+        289,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Int32>)->System.Double": [
+      [
+        217,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Int64>)->System.Double": [
+      [
+        241,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        325,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        301,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Double>": [
+      [
+        229,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Double>": [
+      [
+        253,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        277,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Average(System.Collections.Generic.IEnumerable`1<System.Single>)->System.Single": [
+      [
+        265,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Cast#1(System.Collections.IEnumerable)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        82,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Concat#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        65,
+        4
+      ]
+    ],
+    "System.Linq.Enumerable::Contains#1(System.Collections.Generic.IEnumerable`1<!!0>,!!0)->System.Boolean": [
+      [
+        92,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Contains#1(System.Collections.Generic.IEnumerable`1<!!0>,!!0,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Boolean": [
+      [
+        133,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Count#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Int32": [
+      [
+        25,
+        18
+      ]
+    ],
+    "System.Linq.Enumerable::Count#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Int32": [
+      [
+        27,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::DefaultIfEmpty#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        69,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::DefaultIfEmpty#1(System.Collections.Generic.IEnumerable`1<!!0>,!!0)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        68,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Distinct#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        114,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Distinct#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        126,
+        3
+      ]
+    ],
+    "System.Linq.Enumerable::ElementAt#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->!!0": [
+      [
+        31,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ElementAtOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->!!0": [
+      [
+        32,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Empty#1()->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        46,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Except#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        131,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Except#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        132,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::First#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        17,
+        9
+      ]
+    ],
+    "System.Linq.Enumerable::First#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        40,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::FirstOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        24,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::FirstOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        42,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Collections.Generic.IEnumerable`1<System.Linq.IGrouping`2<!!1,!!0>>": [
+      [
+        110,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.IEnumerable`1<System.Linq.IGrouping`2<!!1,!!0>>": [
+      [
+        169,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>)->System.Collections.Generic.IEnumerable`1<System.Linq.IGrouping`2<!!1,!!2>>": [
+      [
+        173,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.IEnumerable`1<System.Linq.IGrouping`2<!!1,!!2>>": [
+      [
+        177,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`3<!!1,System.Collections.Generic.IEnumerable`1<!!0>,!!2>)->System.Collections.Generic.IEnumerable`1<!!2>": [
+      [
+        181,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`3<!!1,System.Collections.Generic.IEnumerable`1<!!0>,!!2>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.IEnumerable`1<!!2>": [
+      [
+        184,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>,System.Func`3<!!1,System.Collections.Generic.IEnumerable`1<!!2>,!!3>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        188,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupBy#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>,System.Func`3<!!1,System.Collections.Generic.IEnumerable`1<!!2>,!!3>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        192,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupJoin#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!1>,System.Func`2<!!0,!!2>,System.Func`2<!!1,!!2>,System.Func`3<!!0,System.Collections.Generic.IEnumerable`1<!!1>,!!3>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        160,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::GroupJoin#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!1>,System.Func`2<!!0,!!2>,System.Func`2<!!1,!!2>,System.Func`3<!!0,System.Collections.Generic.IEnumerable`1<!!1>,!!3>,System.Collections.Generic.IEqualityComparer`1<!!2>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        164,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Intersect#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        129,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Intersect#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        130,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Join#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!1>,System.Func`2<!!0,!!2>,System.Func`2<!!1,!!2>,System.Func`3<!!0,!!1,!!3>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        152,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Join#4(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!1>,System.Func`2<!!0,!!2>,System.Func`2<!!1,!!2>,System.Func`3<!!0,!!1,!!3>,System.Collections.Generic.IEqualityComparer`1<!!2>)->System.Collections.Generic.IEnumerable`1<!!3>": [
+      [
+        156,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Last#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        33,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Last#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        35,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::LastOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        36,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::LastOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        38,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::LongCount#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Int64": [
+      [
+        28,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::LongCount#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Int64": [
+      [
+        30,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        335,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Decimal>)->System.Decimal": [
+      [
+        321,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Double>)->System.Double": [
+      [
+        297,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int32>)->System.Int32": [
+      [
+        225,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int64>)->System.Int64": [
+      [
+        249,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        333,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        309,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        237,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        261,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        285,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Single>)->System.Single": [
+      [
+        273,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->!!1": [
+      [
+        339,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Decimal>)->System.Decimal": [
+      [
+        319,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Double>)->System.Double": [
+      [
+        295,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Int32>)->System.Int32": [
+      [
+        223,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Int64>)->System.Int64": [
+      [
+        247,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        331,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        307,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        235,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        259,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        283,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Max(System.Collections.Generic.IEnumerable`1<System.Single>)->System.Single": [
+      [
+        271,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        334,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Decimal>)->System.Decimal": [
+      [
+        318,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Double>)->System.Double": [
+      [
+        294,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int32>)->System.Int32": [
+      [
+        222,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int64>)->System.Int64": [
+      [
+        246,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        330,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        306,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        234,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        258,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        282,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Single>)->System.Single": [
+      [
+        270,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->!!1": [
+      [
+        337,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Decimal>)->System.Decimal": [
+      [
+        316,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Double>)->System.Double": [
+      [
+        292,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Int32>)->System.Int32": [
+      [
+        220,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Int64>)->System.Int64": [
+      [
+        244,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        328,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        304,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        232,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        256,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        280,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Min(System.Collections.Generic.IEnumerable`1<System.Single>)->System.Single": [
+      [
+        268,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::OfType#1(System.Collections.IEnumerable)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        81,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::OrderBy#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        117,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::OrderBy#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IComparer`1<!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        138,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::OrderByDescending#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        142,
+        4
+      ]
+    ],
+    "System.Linq.Enumerable::OrderByDescending#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IComparer`1<!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        146,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Prepend#1(System.Collections.Generic.IEnumerable`1<!!0>,!!0)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        67,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Range(System.Int32,System.Int32)->System.Collections.Generic.IEnumerable`1<System.Int32>": [
+      [
+        50,
+        4
+      ]
+    ],
+    "System.Linq.Enumerable::Repeat#1(!!0,System.Int32)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        445,
+        11
+      ]
+    ],
+    "System.Linq.Enumerable::Reverse#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        72,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Select#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Collections.Generic.IEnumerable`1<!!1>": [
+      [
+        99,
+        8
+      ],
+      [
+        167,
+        4
+      ]
+    ],
+    "System.Linq.Enumerable::Select#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,!!1>)->System.Collections.Generic.IEnumerable`1<!!1>": [
+      [
+        13,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SelectMany#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Collections.Generic.IEnumerable`1<!!1>>)->System.Collections.Generic.IEnumerable`1<!!1>": [
+      [
+        71,
+        1
+      ],
+      [
+        112,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SelectMany#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,System.Collections.Generic.IEnumerable`1<!!1>>)->System.Collections.Generic.IEnumerable`1<!!1>": [
+      [
+        74,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SelectMany#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Collections.Generic.IEnumerable`1<!!1>>,System.Func`3<!!0,!!1,!!2>)->System.Collections.Generic.IEnumerable`1<!!2>": [
+      [
+        77,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SelectMany#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,System.Collections.Generic.IEnumerable`1<!!1>>,System.Func`3<!!0,!!1,!!2>)->System.Collections.Generic.IEnumerable`1<!!2>": [
+      [
+        80,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SequenceEqual#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>)->System.Boolean": [
+      [
+        93,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SequenceEqual#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Boolean": [
+      [
+        134,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Single#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        43,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Single#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        45,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SingleOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0": [
+      [
+        47,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SingleOrDefault#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->!!0": [
+      [
+        49,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Skip#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        23,
+        4
+      ]
+    ],
+    "System.Linq.Enumerable::SkipLast#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        64,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SkipWhile#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        56,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::SkipWhile#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        60,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Decimal>)->System.Decimal": [
+      [
+        312,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Double>)->System.Double": [
+      [
+        288,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int32>)->System.Int32": [
+      [
+        216,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Int64>)->System.Int64": [
+      [
+        240,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        324,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        300,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        228,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        252,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        276,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Single>)->System.Single": [
+      [
+        264,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Decimal>)->System.Decimal": [
+      [
+        310,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Double>)->System.Double": [
+      [
+        286,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Int32>)->System.Int32": [
+      [
+        214,
+        36
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Int64>)->System.Int64": [
+      [
+        238,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Decimal>>)->System.Nullable`1<System.Decimal>": [
+      [
+        322,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Double>>)->System.Nullable`1<System.Double>": [
+      [
+        298,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int32>>)->System.Nullable`1<System.Int32>": [
+      [
+        226,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Int64>>)->System.Nullable`1<System.Int64>": [
+      [
+        250,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Nullable`1<System.Single>>)->System.Nullable`1<System.Single>": [
+      [
+        274,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Sum(System.Collections.Generic.IEnumerable`1<System.Single>)->System.Single": [
+      [
+        262,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Take#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        15,
+        8
+      ]
+    ],
+    "System.Linq.Enumerable::TakeLast#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Int32)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        63,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::TakeWhile#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        58,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::TakeWhile#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        62,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ThenBy#2(System.Linq.IOrderedEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        140,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ThenBy#2(System.Linq.IOrderedEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IComparer`1<!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        144,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ThenByDescending#2(System.Linq.IOrderedEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        119,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::ThenByDescending#2(System.Linq.IOrderedEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IComparer`1<!!1>)->System.Linq.IOrderedEnumerable`1<!!0>": [
+      [
+        148,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ToArray#1(System.Collections.Generic.IEnumerable`1<!!0>)->!!0[]": [
+      [
+        51,
+        6
+      ]
+    ],
+    "System.Linq.Enumerable::ToDictionary#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Collections.Generic.Dictionary`2<!!1,!!0>": [
+      [
+        204,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ToDictionary#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.Dictionary`2<!!1,!!0>": [
+      [
+        206,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::ToDictionary#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>)->System.Collections.Generic.Dictionary`2<!!1,!!2>": [
+      [
+        209,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ToDictionary#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Collections.Generic.Dictionary`2<!!1,!!2>": [
+      [
+        212,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::ToHashSet#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.HashSet`1<!!0>": [
+      [
+        115,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::ToHashSet#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Collections.Generic.HashSet`1<!!0>": [
+      [
+        213,
+        3
+      ]
+    ],
+    "System.Linq.Enumerable::ToList#1(System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.List`1<!!0>": [
+      [
+        101,
+        6
+      ]
+    ],
+    "System.Linq.Enumerable::ToLookup#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>)->System.Linq.ILookup`2<!!1,!!0>": [
+      [
+        196,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ToLookup#2(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Linq.ILookup`2<!!1,!!0>": [
+      [
+        194,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::ToLookup#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>)->System.Linq.ILookup`2<!!1,!!2>": [
+      [
+        199,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::ToLookup#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,!!1>,System.Func`2<!!0,!!2>,System.Collections.Generic.IEqualityComparer`1<!!1>)->System.Linq.ILookup`2<!!1,!!2>": [
+      [
+        202,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Union#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        127,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Union#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEqualityComparer`1<!!0>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        128,
+        2
+      ]
+    ],
+    "System.Linq.Enumerable::Where#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`2<!!0,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        11,
+        6
+      ]
+    ],
+    "System.Linq.Enumerable::Where#1(System.Collections.Generic.IEnumerable`1<!!0>,System.Func`3<!!0,System.Int32,System.Boolean>)->System.Collections.Generic.IEnumerable`1<!!0>": [
+      [
+        54,
+        1
+      ]
+    ],
+    "System.Linq.Enumerable::Zip#3(System.Collections.Generic.IEnumerable`1<!!0>,System.Collections.Generic.IEnumerable`1<!!1>,System.Func`3<!!0,!!1,!!2>)->System.Collections.Generic.IEnumerable`1<!!2>": [
+      [
+        84,
+        2
+      ]
+    ]
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/LinqTrial.cs": "bcae6ffdb4cfa00820b14e4f125775e6f7d70eb8dde1d2aa3994718fb517dbee",
+      "Editor/LinqTrials.cs": "c81ab85b77105c02f849d99e9b34b9bac4f401baf1281219966491e9bb85a7ae",
+      "PlayMode/LinqChecks.cs": "04d5163033d1e50b61f003648486fefaeed5ad3f9334e7ae1f405cd4b8442681",
+      "Interop/LinqTrace.js": "f585ebf425a3b9d2e25337017cf0c41f987252a22a1aaabfefd11a4952356658",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"
+    },
+    "checks": 46,
+    "count": 422,
+    "reference": "AAAAQAAA4EAAAEBBAABAQAAAYEEAAIhBAACgQQAAQEAAAEBBAABQQQAAYEEAAHBBAACAQAAAiEEAALBBAADYQQAAAEIAAIBAAABAwAAAkEEAAJhBAACgQQAAIEEAADBBAABAQQAA4EAAAABBAABAQQAAAAAAAABAAACgQQAAoEEAAJhBAACYQQAAkEEAAJBBAACIQQAA4EAAACBBAAAAAAAAMEEAAIA/AABAQQAAoEAAAMhCAABIQgAA8kIAAFxCAACAQAAAAAAAACBBAAAAAAAAIEEAAAAAAAAgQQAAwEAAAIhBAABAQAAAqEEAAEBAAACAQAAAAEEAAMDAAABAQAAAAAAAADBBAADAQQAAHEIAAIBAAADQQQAAD0MAAIA/AACAQAAAEEEAAIBBAADIQQAAoEAAAIA/AACAQAAAAAAAAIA/AAAAQAAAQEAAABBBAACAQQAAyEEAAAAAAABAQAAAwEAAABBBAABAQQAAYEEAAAAAAABAQAAAwEAAABBBAACAQAAAIEIAACBBAACAQQAAyEEAABBCAABEQgAAgEAAABBBAACAPwAAcMEAAEBAAAAAwAAAgL8AAMhBAACAQQAAEEEAAIBAAACAPwAA4EAAAMBAAACgQAAAgEAAAEBAAAAAQAAAgD8AAAAAAABwQQAAwEAAAEBAAAAAAAAA4EAAAIBAAACAPwAAAEEAAKBAAAAAQAAAEEEAADBBAADAQAAAgD8AAIBBAADgQAAAAEAAAIhBAADgQAAAAAAAADBBAADAQAAAgD8AAIBBAADgQAAAwEAAAIBBAADIQQAAEEIAAERCAACAQgAAokIAAMhCAADyQgAAAEEAAOxCAACIQQAAQMAAAIA/AACAvwAAAEAAABBBAAAAwAAAgEAAAOBAAABAwAAAgD8AAABAAAAQQQAAgEAAAKBAAABAwAAAgD8AAIC/AAAAQAAAEEEAAADAAACAQAAAQEAAAOBAAAAQQQAAQMAAAIA/AAAAQAAAEEEAAIBAAADgQAAAwEAAAIA/AAAAQAAAgEAAAEBAAABAwAAAgD8AAABAAACAQAAAgEAAAEDAAACAvwAAEEEAAADAAACAQAAAEEEAAIA/AABAwAAAQMAAAADAAACAvwAAgD8AAIA/AAAAQAAAgEAAABBBAAAQQQAAgL8AAIA/AACAPwAAAMAAAABAAABAwAAAQMAAAIBAAAAQQQAAEEEAABBBAACAQAAAAEAAAIA/AACAPwAAgL8AAADAAABAwAAAQMAAABBBAAAQQQAAgEAAAEDAAABAwAAAAEAAAADAAACAPwAAgL8AAIA/AAAQQQAAAEAAAIBAAAAAQQAAAEAAAIBAAAAAAAAAAEAAAAAAAACAQAAAAAAAAAAAAAAAQQAAAEAAAABBAABAQAAA4EAAAKBAAABAQAAAQEAAAKBAAACgQAAA4EAAAKBAAACAQAAAgEAAAKBAAADAwAAAAEAAAIC/AAAAQAAAEEEAAADAAACAQAAA4EAAAMDAAACAPwAAAAAAABBBAACAQAAAoEAAAADAAAAAQAAAAAAAAEBAAAAgQQAAgL8AAKBAAADgQAAAgMAAAIBAAAAAQAAAIEEAAKBAAACgQAAAkEEAAABAAACAPwAAgEAAAKJCAACAQAAAgEEAAOBAAACQQQAAgD8AAAAAAACiQgAAgEEAAKBAAABAQQAAgEAAAAAAAADAQAAAtEIAAABAAACgQQAA4EAAAEBBAACAQAAAgEAAALRCAACgQQAAoEAAAIA/AACAvwAAgD8AAEBAAACAPwAAgD8AAABAAAAAAAAAAAAAAABAAACAvwAAgL8AAABAAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEE=",
+    "simulator": "AAAAQAAA4EAAAEBBAABAQAAAYEEAAIhBAACgQQAAQEAAAEBBAABQQQAAYEEAAHBBAACAQAAAiEEAALBBAADYQQAAAEIAAIBAAABAwAAAkEEAAJhBAACgQQAAIEEAADBBAABAQQAA4EAAAABBAABAQQAAAAAAAABAAACgQQAAoEEAAJhBAACYQQAAkEEAAJBBAACIQQAA4EAAACBBAAAAAAAAMEEAAIA/AABAQQAAoEAAAMhCAABIQgAA8kIAAFxCAACAQAAAAAAAACBBAAAAAAAAIEEAAAAAAAAgQQAAwEAAAIhBAABAQAAAqEEAAEBAAACAQAAAAEEAAMDAAABAQAAAAAAAADBBAADAQQAAHEIAAIBAAADQQQAAD0MAAIA/AACAQAAAEEEAAIBBAADIQQAAoEAAAIA/AACAQAAAAAAAAIA/AAAAQAAAQEAAABBBAACAQQAAyEEAAAAAAABAQAAAwEAAABBBAABAQQAAYEEAAAAAAABAQAAAwEAAABBBAACAQAAAIEIAACBBAACAQQAAyEEAABBCAABEQgAAgEAAABBBAACAPwAAcMEAAEBAAAAAwAAAgL8AAMhBAACAQQAAEEEAAIBAAACAPwAA4EAAAMBAAACgQAAAgEAAAEBAAAAAQAAAgD8AAAAAAABwQQAAwEAAAEBAAAAAAAAA4EAAAIBAAACAPwAAAEEAAKBAAAAAQAAAEEEAADBBAADAQAAAgD8AAIBBAADgQAAAAEAAAIhBAADgQAAAAAAAADBBAADAQAAAgD8AAIBBAADgQAAAwEAAAIBBAADIQQAAEEIAAERCAACAQgAAokIAAMhCAADyQgAAAEEAAOxCAACIQQAAQMAAAIA/AACAvwAAAEAAABBBAAAAwAAAgEAAAOBAAABAwAAAgD8AAABAAAAQQQAAgEAAAKBAAABAwAAAgD8AAIC/AAAAQAAAEEEAAADAAACAQAAAQEAAAOBAAAAQQQAAQMAAAIA/AAAAQAAAEEEAAIBAAADgQAAAwEAAAIA/AAAAQAAAgEAAAEBAAABAwAAAgD8AAABAAACAQAAAgEAAAEDAAACAvwAAEEEAAADAAACAQAAAEEEAAIA/AABAwAAAQMAAAADAAACAvwAAgD8AAIA/AAAAQAAAgEAAABBBAAAQQQAAgL8AAIA/AACAPwAAAMAAAABAAABAwAAAQMAAAIBAAAAQQQAAEEEAABBBAACAQAAAAEAAAIA/AACAPwAAgL8AAADAAABAwAAAQMAAABBBAAAQQQAAgEAAAEDAAABAwAAAAEAAAADAAACAPwAAgL8AAIA/AAAQQQAAAEAAAIBAAAAAQQAAAEAAAIBAAAAAAAAAAEAAAAAAAACAQAAAAAAAAAAAAAAAQQAAAEAAAABBAABAQAAA4EAAAKBAAABAQAAAQEAAAKBAAACgQAAA4EAAAKBAAACAQAAAgEAAAKBAAADAwAAAAEAAAIC/AAAAQAAAEEEAAADAAACAQAAA4EAAAMDAAACAPwAAAAAAABBBAACAQAAAoEAAAADAAAAAQAAAAAAAAEBAAAAgQQAAgL8AAKBAAADgQAAAgMAAAIBAAAAAQAAAIEEAAKBAAACgQAAAkEEAAABAAACAPwAAgEAAAKJCAACAQAAAgEEAAOBAAACQQQAAgD8AAAAAAACiQgAAgEEAAKBAAABAQQAAgEAAAAAAAADAQAAAtEIAAABAAACgQQAA4EAAAEBBAACAQAAAgEAAALRCAACgQQAAoEAAAIA/AACAvwAAgD8AAEBAAACAPwAAgD8AAABAAAAAAAAAAAAAAABAAACAvwAAgL8AAABAAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEEAAIBBAACAQc3MTEDNzExAAACAvwAAgL8AAABBAAAAQQAAgEEAAIBBzcxMQM3MTEAAAIC/AACAvwAAAEEAAABBAACAQQAAgEHNzExAzcxMQAAAgL8AAIC/AAAAQQAAAEE="
+  }
+}

@@ -1,0 +1,70 @@
+using UnityEngine.UI;
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+var active=SceneManager.GetActiveScene();
+if(!Application.isBatchMode||Application.isPlaying||active.isDirty||SceneManager.sceneCount!=1||
+    active.path!="Assets/Compatibility/Stage.unity"||!Application.dataPath.EndsWith("/.work/CompatLab/Assets"))
+    throw new Exception("Use the clean compatibility lab.");
+var path="Assets/Compatibility/Prism.unity";
+if(File.Exists(path))return "Scene already exists";
+var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+try{
+    SceneManager.SetActiveScene(scene);
+    var camera=new GameObject("Viewer").AddComponent<Camera>();
+    camera.tag="MainCamera";
+    camera.transform.position=new Vector3(0,0,-2);
+    camera.orthographic=true;
+    var trial=new GameObject("Client").AddComponent<PrismTrial>();
+    trial.eye=camera;
+    var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    cube.name="Banner";
+    cube.transform.localPosition=new Vector3(-.4f,0,0);
+    cube.transform.localScale=new Vector3(.45f,.35f,.08f);
+    trial.surface=cube.GetComponent<Renderer>();
+    trial.icon=new GameObject("Signal").AddComponent<SpriteRenderer>();
+    trial.icon.transform.position=new Vector3(.4f,0,0);
+    trial.icon.sprite=AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+    if(!trial.icon.sprite)throw new Exception("Missing Unity editor sprite");
+    trial.icon.drawMode=SpriteDrawMode.Sliced;
+    trial.icon.size=new Vector2(.34f,.37f);
+    trial.stripe=new GameObject("Stripe").AddComponent<LineRenderer>();
+    trial.stripe.sharedMaterial=AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+    trial.stripe.startWidth=.02f;trial.stripe.endWidth=.04f;
+    trial.stripe.SetPositions(new[]{new Vector3(-.44f,-.2f,0),new Vector3(.44f,-.2f,0)});
+    trial.silent=new GameObject("Levels").AddComponent<AudioSource>();
+    trial.silent.playOnAwake=false;
+    var root=new GameObject("Palette",typeof(RectTransform),typeof(Canvas));
+    var layout=root.GetComponent<Canvas>();
+    layout.renderMode=RenderMode.WorldSpace;
+    layout.worldCamera=camera;
+    var canvas=(RectTransform)root.transform;
+    canvas.sizeDelta=new Vector2(320,180);
+    canvas.localScale=Vector3.one*.004f;
+    canvas.position=new Vector3(0,.36f,0);
+    var scroll=new GameObject("Scroll",typeof(RectTransform),typeof(ScrollRect),typeof(RectMask2D));
+    var bounds=(RectTransform)scroll.transform;
+    bounds.SetParent(canvas,false);
+    bounds.sizeDelta=new Vector2(160,64);
+    trial.window=scroll.GetComponent<ScrollRect>();
+    trial.window.inertia=false;
+    trial.window.movementType=ScrollRect.MovementType.Clamped;
+    var tile=new GameObject("Tile",typeof(RectTransform),typeof(Image),typeof(UnityEngine.UI.Outline));
+    var content=(RectTransform)tile.transform;
+    content.SetParent(bounds,false);
+    content.sizeDelta=new Vector2(310,144);
+    trial.window.content=content;
+    trial.border=tile.GetComponent<UnityEngine.UI.Outline>();
+    var patch=new GameObject("Ink",typeof(RectTransform),typeof(Image));
+    patch.transform.SetParent(content,false);
+    patch.GetComponent<Image>().color=Color.blue;
+    if(!EditorSceneManager.SaveScene(scene,path))throw new Exception("Scene save");
+    return path;
+}finally{
+    SceneManager.SetActiveScene(active);
+    EditorSceneManager.CloseScene(scene,true);
+}

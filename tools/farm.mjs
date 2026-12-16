@@ -1,5 +1,5 @@
-// Play the unmodified private farm build through ordinary hand rays. Run
-// only with trusted local exports. No Unity assets or save data are copied.
+// Run only with trusted local exports. The default run is always the
+// original game. A scene-wiring control has a separate ID and evidence.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -8,9 +8,18 @@ import {runInNewContext} from 'node:vm';
 import {fromProject,polyMath,polyScreenMapping} from './runtime.mjs';
 
 const base=process.argv[2];
-if(!base)throw Error('Usage: node tools/farm.mjs <private project> [--write]');
-const folder=readFileSync(join(base,'Builds/latest-full.txt'),'utf8').trim();
+if(!base)throw Error('Usage: node tools/farm.mjs <private project> [--assigned-lights] [--write | --cold-start | --low-rate | --write-stress]');
+const assigned=process.argv.includes('--assigned-lights');
+const delay=process.argv.includes('--cold-start');
+const stress=process.argv.includes('--write-stress');
+const slow=process.argv.includes('--low-rate');
+assert(!delay||!slow,'Run each stress case separately');
+assert(!stress||(assigned&&!delay&&!slow),'Use --assigned-lights --write-stress on its own');
+assert(!(delay||slow||stress)||!process.argv.includes('--write'),'Stress checks cannot replace the baseline');
+assert(!slow||assigned,'Use the assigned lighting control for the low-rate stress test');
+const folder=readFileSync(join(base,assigned?'Builds/latest-assigned.txt':'Builds/latest-full.txt'),'utf8').trim();
 const report=JSON.parse(readFileSync(join(folder,'report.json'),'utf8'));
+assert.equal(report.packageId,assigned?'dev.polyspecs.trial.houseassigned':'dev.polyspecs.trial.mainmenu');
 assert(report.accepted&&report.signatureVerified&&report.packageBytes<=25000000);
 assert(!report.issues.some(i=>i.code==='PS154'),'Bake visual effects after import');
 assert.equal(report.issues.filter(i=>i.code==='PS155').length,30,'Complete set of baked planar effects');
@@ -57,7 +66,9 @@ function terrainCheck(s){
     return {collidingCells:cells.length,original:counts(old),edited:counts(edited),restored:counts(restored),maxVertexToEdge};
 }
 let terrain;
-for(const hz of [60,30,10,'variable']){
+const lowRates=[3,4,5,6,7,8,10];
+for(const hz of (stress?[30,...lowRates]:slow?lowRates:delay?[30]:[60,30,10,'variable'])){
+    const cold=delay||stress&&hz===30;
     const errors=new Map();
     const {state:s,tick,logs,audio,storage}=fromProject(join(folder,'Project'),{
         unhandled:({phase,type,frame})=>{
@@ -86,10 +97,16 @@ for(const hz of [60,30,10,'variable']){
         s.spatial.update(data);
     }
     const frameTimes=[.024,.047,.016,.083,.042,.06,.025];
+    let stallFrame=0,seconds=0;
     while(milestones.length<4&&s.time.unscaledTime<63){
         phases.add(s.doc.name);
         run(s,submit);
-        const dt=hz==='variable'?frameTimes[frames%frameTimes.length]:1/hz;
+        // A slow scene load can consume a whole swipe before the
+        // first frame with active input actions. Delay only the clock.
+        const stall=cold&&!stallFrame&&s.doc.name==='Farm_Outdoor';
+        const dt=stall?2.15:hz==='variable'?frameTimes[frames%frameTimes.length]:1/hz;
+        if(stall)stallFrame=frames+1;
+        seconds+=dt;
         tick(1,dt);frames++;
         if(frames%15===0){
             s.sorting.update();
@@ -100,21 +117,33 @@ for(const hz of [60,30,10,'variable']){
         peakLights=Math.max(peakLights,s.light2D.entries.size);
         peakNodes=Math.max(peakNodes,s.nodes.length);peakBlocks=Math.max(peakBlocks,s.lastWork);
     }
+    if(cold)assert(stallFrame>0);
     const result={hz,frames,phases:[...phases],peakNodes,peakBlocks,peakSprites,peakLights,milestones,errors:s.exceptionCount,exceptions:[...errors.values()]};
+    if(stress)Object.assign(result,{seconds,stallFrame,stallSeconds:stallFrame?2.15:0});
     assert.equal(result.errors,result.exceptions.reduce((n,item)=>n+item.count,0));
     console.log(JSON.stringify(result));
     assert.equal(milestones.length,4);
     assert.match(milestones[2].event,/Harvested [1-9]/);
     assert.match(milestones[3].event,/Reload and inventory/);
+    if(slow||stress)assert.match(milestones[2].event,/^Harvested 2 items through dual-hand input PASS$/);
     assert(storage.has('PolySpecs.File/save.sav'));
     assert.equal(logs.length,0);
     assert(audio.every(([,clip])=>clip==null));
     assert.equal(M.len(s.panel.axis),0);
-    if(hz===30)terrain=terrainCheck(s);
+    if(hz===30&&!stress)terrain=terrainCheck(s);
     rows.push(result);
 }
 const summary={sample:'Happy Harvest',runner:'Generated Bridge.js, offline hand input, in-memory store',unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,textureLimit:report.textureLimit,
     audio:false,signatureVerified:report.signatureVerified,terrain,errors:rows.reduce((n,row)=>n+row.errors,0),rows};
-if(process.argv.includes('--write'))writeFileSync('Validation/farm.json',JSON.stringify(summary,null,2)+'\n');
+if(assigned&&!delay){
+    const {captureAssigned}=await import('./assigned-lights.mjs');
+    summary.control=captureAssigned(base,folder);
+}
+if(stress){
+    const {verifyStress}=await import('./assigned-lights.mjs');
+    verifyStress(summary);
+    writeFileSync('Validation/farm-stress.json',JSON.stringify(summary,null,2)+'\n');
+}
+if(process.argv.includes('--write'))writeFileSync(assigned?'Validation/farm-assigned.json':'Validation/farm.json',JSON.stringify(summary,null,2)+'\n');
 assert.equal(summary.errors,0,'Unhandled managed exceptions in the player. The replay is diagnostic only.');

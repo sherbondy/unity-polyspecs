@@ -23,6 +23,7 @@ namespace PolySpecs.Editor
                     {"enableCollision",j.enableCollision},{"enablePreprocessing",j.enablePreprocessing},
                     {"massScale",j.massScale},{"connectedMassScale",j.connectedMassScale}
                 };
+                scenePhysics.Add((j.GetInstanceID(),j.gameObject.scene,item));
                 if(j.connectedArticulationBody)
                     report.Error("PS316",path,"A joint connected to an ArticulationBody needs a reduced-coordinate solver. Connect it to a Rigidbody.");
                 if(float.IsFinite(j.breakForce))item["breakForce"]=j.breakForce;

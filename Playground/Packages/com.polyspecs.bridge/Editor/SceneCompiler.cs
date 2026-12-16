@@ -17,11 +17,13 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
-        readonly List<(int instance,JObject row)> sceneScripts=new List<(int,JObject)>();
+        readonly List<(int instance,Scene scene,JObject row)> scenePhysics=new List<(int,Scene,JObject)>();
+        readonly List<(int instance,Scene scene,JObject row)> sceneScripts=new List<(int,Scene,JObject)>();
         readonly Dictionary<Type,int> execution=new Dictionary<Type,int>();
         readonly BuildOptions options;
         readonly BuildReport report;
         internal readonly ScriptCompiler scripts;
+        internal NativePluginBuild plugin;
         readonly ISceneAdapter[] adapters;
         readonly IViewAdapter[] views;
         internal readonly HashSet<int> liveCarriers=new HashSet<int>();
@@ -44,6 +46,10 @@ namespace PolySpecs.Editor
             options=opts;
             live=opts.mode==BuildMode.Live;
             report=result;
+            if(opts.apiUsageFrame!=0&&opts.mode==BuildMode.Standalone){
+                report.apiUsageSlots=new List<string>();
+                report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
+            }
             scripts=new ScriptCompiler(report){IncludeGizmos=opts.drawGizmos};
             inputs=new ActionCatalog(report);
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
@@ -58,7 +64,7 @@ namespace PolySpecs.Editor
             camera=Object.FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID)
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
                 .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
-            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live);
+            assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets};
         }
         // XRI pools attach transforms while users select, release and switch
         // hands. Empty leaves have no render or input state in Play to Lens.
@@ -77,6 +83,41 @@ namespace PolySpecs.Editor
             for(int i=0;i<t.childCount;i++)Visit(t.GetChild(i));
         }
         internal int Id(Transform t)=>t && ids.TryGetValue(t,out var id)?id:0;
+        // Explicit execution order takes precedence over this tie-break.
+        // Physics records already follow scene, hierarchy and component
+        // traversal. Editor instance IDs can change even after a simple
+        // scene reload, which would otherwise reorder the solver. Keep
+        // script ties consistent with Play Mode. Within each scene only
+        // replace slots with an unambiguous serialized player rank.
+        void RegistrationSequence()
+        {
+            var prepared=options.preparedAssets;
+            var resolved=new Dictionary<Scene,Dictionary<int,long>>();
+            void Rank(List<(int instance,Scene scene,JObject row)> records,bool physics)
+            {
+                var slots=physics?records.ToArray():records.OrderBy(x=>x.instance).ToArray();
+                if(prepared!=null){
+                    foreach(var group in Enumerable.Range(0,slots.Length).GroupBy(i=>slots[i].scene)){
+                        if(!resolved.TryGetValue(group.Key,out var ranks))
+                            resolved[group.Key]=ranks=prepared.Order.Resolve(group.Key);
+                        if(ranks==null)continue;
+                        var matched=group.Where(i=>ranks.ContainsKey(slots[i].instance)).ToArray();
+                        var ordered=matched.Select(i=>slots[i]).OrderBy(item=>ranks[item.instance]).ToArray();
+                        for(int i=0;i<matched.Length;i++)slots[matched[i]]=ordered[i];
+                        if(physics)report.playerRankedPhysics+=matched.Length;
+                        else report.playerRankedScripts+=matched.Length;
+                        if(matched.Length!=group.Count())
+                            report.Warn("PS350",group.Key.path,"Matched "+matched.Length+" of "+group.Count()+
+                                (physics?" physics components":" scripts")+" to the player scene. Check for duplicate root names or build-time hierarchy changes. "+
+                                (physics?"Unmatched physics components retain hierarchy order.":"Unmatched scripts retain editor order."));
+                    }
+                }
+                for(int i=0;i<slots.Length;i++)slots[i].row["sequence"]=i+1;
+            }
+            Rank(sceneScripts,false);
+            Rank(scenePhysics,true);
+        }
+
         void CaptureLoaded()
         {
             var scene=SceneManager.GetActiveScene();
@@ -153,13 +194,33 @@ namespace PolySpecs.Editor
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 program=scripts.Compile();
-                // Among scripts with equal priority Unity registers a loaded
-                // scene in object creation order. Preserve only the relative
-                // ranks. Clones and components added at runtime get new slots.
-                // An explicit script execution order still takes precedence.
-                int sequence=0;
-                foreach(var item in sceneScripts.OrderBy(x=>x.instance))
-                    item.row["sequence"]=++sequence;
+                if(report.apiUsageSlots!=null){
+                    // Tie the map to this exact emitted program and slot order.
+                    report.apiUsageId=Hash(System.Text.Encoding.UTF8.GetBytes(
+                        report.packageId+"\n"+report.scene+"\n"+Guid.NewGuid().ToString("N")+"\n"+
+                        Newtonsoft.Json.JsonConvert.SerializeObject(report.apiUsageSlots)+"\n"+
+                        Newtonsoft.Json.JsonConvert.SerializeObject(report.apiUsageAssemblies)+"\n"+program));
+                    data["apiUsage"]=new JObject{{"id",report.apiUsageId},{"slots",report.apiUsageSlots.Count},
+                        {"frame",options.apiUsageFrame}};
+                }
+                if(scripts.UsesManagedResources){
+                    try{data["managedResources"]=scripts.EmbeddedResources();}
+                    catch(Exception e){report.Error("PS353","Embedded resources",e.Message);}
+                }
+                if(scripts.UsesAddresses)data["pointers"]=scripts.AddressLayouts();
+                if(scripts.constantBlobs.Count!=0)data["constantBlobs"]=scripts.constantBlobs;
+                if(scripts.UsesMemoryViews)data["memoryViews"]=true;
+                if(scripts.imports!=null){
+                    var api=scripts.imports;
+                    report.nativeImports=api.calls.Count;
+                    data["plugins"]=new JObject{{"calls",api.calls},{"native",api.required}};
+                    scripts.MarshalLayouts((JObject)data["plugins"]);
+                    if(api.required&&!report.Failed){
+                        try{plugin=new NativePluginBuild(api,options);}
+                        catch(Exception e){report.Error("PS351","Native plugins",e.Message);}
+                    }
+                }
+                RegistrationSequence();
                 BakeHumanoids();
                 ExportAvatars();
                 EnvironmentProfile();
@@ -175,9 +236,20 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesClipPlayables)data["clipPlayables"]=true;
                 if(scripts.UsesLines)Lines();
+                if(scripts.UsesTrails)data["trails"]=true;
+                if(scripts.BakesRibbons)data["ribbonMesh"]=true;
                 if(scripts.UsesPlayables)data["playables"]=true;
                 if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
+                if(scripts.UsesHashes)data["hashes"]=true;
+                if(scripts.UsesBundles){
+                    data["bundles"]=true;
+                    report.Warn("PS355",scene.name,"UnityFS uses a 32 MiB unpacked archive limit. Check target schemas, reachable asset types, scripts and disk-cache policy in Preview.");
+                }
+                if(scripts.UsesArchive){
+                    if(!options.native)report.Error("PS354","Archive codecs","Enable the native backend for AssetBundles and Hash128 computation.");
+                    data["archive"]=true;
+                }
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesTextFields)EnablePanelFields();
                 if(scripts.UsesLists)EnableLists();
@@ -185,17 +257,29 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVoices)EnableVoices();
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
+                if(scripts.UsesStyleNames)Toolkit()["propertyIds"]=PanelPropertyIds();
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
                 if(scripts.UsesPixels){
                     data["pixels"]=true;
-                    report.Warn("PS153",scene.name,"Texture2D CPU pixels require a runtime-created map and mip level zero. Float lookups retain their values on the CPU. Apply uploads an RGBA8 surface.");
+                    report.Warn("PS153",scene.name,"Readable textures keep their CPU bytes and mip levels within a 16 MiB working set. Apply uploads the base level as RGBA8. Check filtering and high dynamic range in Preview.");
                 }
                 if(scripts.Storage!=null)data["storage"]=scripts.Storage;
+                if(scripts.UsesVolumes){
+                    data["volumes"]=true;
+                    report.Warn("PS356",scene.name,"File APIs use virtual Lens paths. Persistent files and directory metadata share the Lens storage quota. Temporary files expire when the Lens closes.");
+                }
                 if(scripts.ReadsStreamingAssets)CaptureStreamingAssets();
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
+                if(scripts.UsesCanvasClipping)data["clip"]=true;
+                if(scripts.Creates("UI.Mask")||scripts.Creates("UI.RectMask2D"))data["canvasMasks"]=true;
+                if(scripts.Creates("EventSystems.EventSystem"))data["ui"]=true;
+                if(scripts.Creates("UI.ScrollRect"))data["scroll"]=true;
+                if(scripts.Creates("UI.Toggle")||scripts.Creates("UI.ToggleGroup")||scripts.Creates("UI.Dropdown"))
+                    data["choices"]=true;
+                if(scripts.Creates("UI.InputField"))data["keyboard"]=true;
                 if(scripts.UsesGraphicMeshes){
                     data["graphicMeshes"]=data["layout"]=data["canvasApi"]=data["ui"]=true;
                 }
@@ -220,6 +304,14 @@ namespace PolySpecs.Editor
                 if(scripts.UsesDecimal)data["decimal"]=true;
                 if(scripts.UsesFontEngine)CaptureFontEngine();
                 if(scripts.UsesScheduling)data["scheduling"]=true;
+                if(scripts.UsesWorkQueue)data["workQueue"]=true;
+                if(scripts.UsesExceptionFilters)data["exceptionFilters"]=true;
+                if(scripts.UsesFileStreams)data["fileStreams"]=true;
+                if(scripts.UsesTextConversion)data["textConversion"]=true;
+                if(scripts.UsesTasks)data["tasks"]=true;
+                if(scripts.UsesAwaitables)data["awaitables"]=true;
+                if(scripts.UsesReadback)data["readback"]=true;
+                if(scripts.UsesSpawn)data["spawn"]=true;
                 if(scripts.UsesCivilTime)data["civilTime"]=scripts.DatePatterns();
                 if(scripts.UsesNumbers)data["numbers"]=true;
                 if(scripts.UsesRegex){
@@ -249,6 +341,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesNumericText)data["numericText"]=true;
                 if(scripts.NumericHashes.Count>0)data["numericHashes"]=scripts.NumericHashes;
                 if(scripts.UsesQueries2D)data["queries2D"]=true;
+                if(scripts.UsesLocalPhysics)data["scenePhysics"]=true;
                 if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
                     data["polygons"]=true;
                     data["shapes2D"]=true;
@@ -258,6 +351,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesValues)data["values"]=true;
                 if(scripts.UsesSpans)data["spans"]=true;
                 if(scripts.UsesRectArrays)data["rectArrays"]=true;
+                if(scripts.UsesOrdering)data["ordering"]=true;
                 if(scripts.UsesReaders)data["readers"]=true;
                 if(scripts.UsesFeedback)data["feedback"]=true;
                 if(scripts.UsesReactive)data["reactive"]=true;
@@ -268,10 +362,15 @@ namespace PolySpecs.Editor
                     data["features"]=true;
                     if(scripts.Compatibility)data["renderCompatibility"]=true;
                 }
+                if(scripts.UsesFormats)data["graphicsFormats"]=scripts.FormatProfile();
+                if(scripts.UsesXRDisplay){
+                    data["xrDisplay"]=VirtualDisplay();
+                    report.Warn("PS344",scene.name,"XRSettings describes the virtual Unity camera without an XR display. SPECS controls the physical viewer and stereo projection.");
+                }
                 if(scripts.UsesGraphPasses)data["graphPasses"]=true;
                 if(scripts.UsesCommands){
                     data["commands"]=true;
-                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Pipeline attachments, indirect draws and multi-pass materials are unavailable.");
+                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
                 }
                 if(scripts.UsesTargets){
                     data["hasDisplay"]=true;
@@ -307,7 +406,8 @@ namespace PolySpecs.Editor
                     program.Contains("\"GetPixelAdjustedRect\"")){
                     data["canvasApi"]=true;data["layout"]=true;data["ui"]=true;
                 }
-                if(program.Contains("\"RectTransform\"")||program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
+                if(scripts.UsesLayoutCallbacks||scripts.MeasuresLayout||program.Contains("\"RectTransform\"")||
+                    program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
                     data["layout"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
@@ -370,7 +470,7 @@ namespace PolySpecs.Editor
                     if(scripts.UsesKeyEvents){
                         var table=new JObject();
                         foreach(var key in Enum.GetNames(typeof(KeyCode)).Concat(new[]{"page up","page down","pgup","pgdown","up","down","left","right",
-                            "[enter]","[+]","[-]","[/]","[*]","[=]","[.]"}).Concat(Enumerable.Range(0,10).Select(i=>"["+i+"]"))){
+                            "[enter]","[+]","[-]","[/]","[=]","[equals]","[esc]","[.]"}).Concat(Enumerable.Range(0,10).Select(i=>"["+i+"]"))){
                             var name=key.ToLowerInvariant();
                             var ev=UnityEngine.Event.KeyboardEvent(name);
                             table[name]=new JArray((int)ev.keyCode,(int)ev.character,(int)ev.modifiers);
@@ -452,7 +552,13 @@ namespace PolySpecs.Editor
                     assets.VariantInputs(data,switches,info,program.Contains("\"Find\""),values,textures,checksum);
                 }
             }
-            if(Standalone&&(program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
+            var shadows=nodes.Where(n=>((int?)n["light"]?["shadows"]??0)!=0).ToArray();
+            bool canShadow=shadows.Length!=0||program.Contains("set_shadows");
+            if(canShadow){
+                data["sceneShadows"]=true;
+                report.Warn("PS340","Lighting","The Lens uses one directional or spot shadow source. Verify shadow strength on receivers. Point shadows, bias, resolution and Unity cascade settings need review.");
+            }
+            if(Standalone&&(canShadow||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
                 program.Contains("allowOcclusionWhenDynamic")||program.Contains("ProbeUsage"))){
                 for(int i=0;i<nodes.Count;i++)if(objects[i]&&objects[i].TryGetComponent<Renderer>(out var r))
                     nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,r.allowOcclusionWhenDynamic,
@@ -468,6 +574,8 @@ namespace PolySpecs.Editor
                 (assets.meshes.Count>0||objects.Any(t=>t&&t.TryGetComponent<Renderer>(out _))||
                  program.Contains("\"DrawMesh")||program.Contains("\"RenderMesh")||program.Contains("\"CreatePrimitive\"")))
                 report.Warn("PS329",scene.name,"URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview.");
+            if(Standalone)FinishKernels();
+            if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
             if(assets.textureInfo.Count>0)data["textureInfo"]=assets.textureInfo;
@@ -594,7 +702,29 @@ namespace PolySpecs.Editor
 #if UNITY_6000_2_OR_NEWER
                 {"activeColor",line.applyActiveColorSpace},
 #endif
-                {"lighting",line.generateLightingData}};
+                {"lighting",line.generateLightingData},{"shadowBias",line.shadowBias}};
+        }
+        internal static JObject TrailState(TrailRenderer trail,bool capture=false)
+        {
+            var curve=trail.widthCurve;var ramp=trail.colorGradient;
+            var points=new Vector3[capture?Math.Min(16384,trail.positionCount):0];
+            if(points.Length>0)trail.GetPositions(points);
+            return new JObject{
+                {"points",new JArray(points.Select(V))},{"width",trail.widthMultiplier},
+                {"widths",new JArray(curve.Evaluate(0),curve.Evaluate(1))},
+                {"colors",new JArray(V(ramp.Evaluate(0)),V(ramp.Evaluate(1)))},
+                {"localZ",trail.alignment==LineAlignment.TransformZ},{"world",true},
+                {"mapping",(int)trail.textureMode},{"texScale",V(trail.textureScale)},
+                {"curve",CurveData.Curve(curve)},{"ramp",CurveData.Ramp(ramp)},
+                {"corners",trail.numCornerVertices},{"caps",trail.numCapVertices},
+                {"shadowBias",trail.shadowBias},{"lighting",trail.generateLightingData},
+#if UNITY_6000_2_OR_NEWER
+                {"activeColor",trail.applyActiveColorSpace},
+#endif
+                {"trail",new JObject{{"time",trail.time},{"emitting",trail.emitting},
+                    {"minVertexDistance",trail.minVertexDistance},{"autodestruct",trail.autodestruct},
+                    {"stream",capture}}}
+            };
         }
         internal JObject Node(Transform t)
         {
@@ -658,7 +788,7 @@ namespace PolySpecs.Editor
             }
             if(go.TryGetComponent<TextMesh>(out var txt))
                 Label(n,txt.text,txt.color,txt.characterSize*(txt.fontSize>0?txt.fontSize:14)*.1f,"TextMesh");
-            else if(go.TryGetComponent<TMP_Text>(out var tmp)&&!CustomGeometry(tmp))
+            else if(!Standalone&&go.TryGetComponent<TMP_Text>(out var tmp)&&!CustomGeometry(tmp))
                 Label(n,tmp.text,tmp.color,tmp.fontSize*(tmp is TextMeshPro?.1f:1f),"TMPro.TMP_Text");
             else if(go.TryGetComponent<Text>(out var ui))
                 Label(n,ui.text,ui.color,ui.fontSize,"UI.Text");
@@ -733,6 +863,17 @@ namespace PolySpecs.Editor
                 }
                 else n["parts"]=assets.MeshParts(mf.sharedMesh,mr.sharedMaterials,path);
             }
+            else if(renderer is TrailRenderer trail)
+            {
+                n["kind"]="TrailRenderer";n["line"]=TrailState(trail,live);
+                n["parts"]=new JArray(assets.Surface(trail.sharedMaterial,path,true));
+                Lines();data["trails"]=true;
+                if(trail.maskInteraction!=SpriteMaskInteraction.None){
+                    n["maskInteraction"]=(int)trail.maskInteraction;data["spriteMasks"]=true;
+                }
+                if(trail.numCornerVertices>256||trail.numCapVertices>256||trail.sharedMaterials.Length>1||trail.generateLightingData)
+                    report.Warn("PS113",path,"Trails use the first material. Test lighting and motion. Each strip has a 65,535 vertex limit.");
+            }
             else if(renderer is LineRenderer line)
             {
                 if(line.positionCount>16384)
@@ -765,7 +906,10 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Light>(out var light))
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
                     {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
-                    {"mask",light.cullingMask},{"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
+                    {"mask",light.cullingMask},{"shadows",(int)light.shadows},{"shadowStrength",light.shadowStrength},
+                    {"shadowNearPlane",light.shadowNearPlane},{"shadowBias",light.shadowBias},{"shadowNormalBias",light.shadowNormalBias},
+                    {"shadowResolution",(int)light.shadowResolution},{"shadowCustomResolution",light.shadowCustomResolution},
+                    {"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
             if(go.TryGetComponent<AudioSource>(out _))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");
@@ -846,9 +990,9 @@ namespace PolySpecs.Editor
                 // EventSystem overrides). The uGUI layer owns the base state.
                 var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
                 if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyScreen||c is PolyImagePass||c is PolyIgnore||
-                    c is UnityEngine.EventSystems.UIBehaviour&&!customButton||c is TMP_Text)continue;
+                    c is UnityEngine.EventSystems.UIBehaviour&&!customButton&&(!Standalone||!scripts.Compiles(type)))continue;
                 var assembly=type.Assembly.GetName().Name;
-                if(assembly.StartsWith("Unity.RenderPipelines.")||assembly=="Unity.TextMeshPro")continue;
+                if(assembly.StartsWith("Unity.RenderPipelines.",StringComparison.Ordinal)&&!scripts.Compiles(type))continue;
                 if(live)
                 {
                     // Prefetch serialized animation frames for Play to Lens. Only
@@ -894,7 +1038,7 @@ namespace PolySpecs.Editor
             }
             if(order!=0)item["order"]=order;
             if(Standalone&&behaviour.GetInstanceID()>0&&!string.IsNullOrEmpty(behaviour.gameObject.scene.path))
-                sceneScripts.Add((behaviour.GetInstanceID(),item));
+                sceneScripts.Add((behaviour.GetInstanceID(),behaviour.gameObject.scene,item));
             list.Add(item);
             if(node["scripts"]==null)node["scripts"]=list;
             report.scripts++;
@@ -908,7 +1052,10 @@ namespace PolySpecs.Editor
             if(go.TryGetComponent<Rigidbody>(out var b))
             {
                 n["body"]=Body3D(b);
-                if(Standalone)CaptureJoints(n,b,path);
+                if(Standalone){
+                    scenePhysics.Add((b.GetInstanceID(),go.scene,(JObject)n["body"]));
+                    CaptureJoints(n,b,path);
+                }
             }
             else if(go.TryGetComponent<Rigidbody2D>(out var b2))
             {
@@ -933,6 +1080,7 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
+                if(Standalone)scenePhysics.Add((c.GetInstanceID(),go.scene,shape));
                 SurfaceSettings(shape,c);
                 if(c is MeshCollider surface){
                     if(surface.sharedMesh)MeshSurface(shape,surface,path);
@@ -1024,6 +1172,8 @@ namespace PolySpecs.Editor
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
+            if(Standalone&&o is ComputeShader compute)return ComputeReference(compute);
+            if(Standalone&&(o is Texture3D||o is Texture2DArray))return VolumeReference((Texture)o);
             if(o is Texture2D texture)return new JObject{{"$texture",assets.TextureId(texture)}};
             if(o is PhysicsMaterial contact)return ContactMaterial(contact);
             if(o is PhysicsMaterial2D physicsMaterial)return ContactMaterial(physicsMaterial);
@@ -1159,9 +1309,9 @@ namespace PolySpecs.Editor
             if(value is UnityEngine.TextCore.LowLevel.FontFeatureLookupFlags flags && !ValidPairFlags(flags)){
                 if(!warnedFeatureFlags){
                     warnedFeatureFlags=true;
-                    report.Warn("PS327",path,"The font contains undefined glyph pair flags. Invalid overrides use None. Verify character spacing in the exported text.");
+                    report.Warn("PS327",path,"The font contains undefined glyph pair bits. Only the saved spacing and ligature flags are retained. Verify character spacing in Preview.");
                 }
-                return 0;
+                return (int)DefinedPairFlags(flags);
             }
             if(value.GetType().IsEnum){
                 var underlying=Enum.GetUnderlyingType(value.GetType());

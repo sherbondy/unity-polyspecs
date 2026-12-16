@@ -138,9 +138,9 @@ function polyFontEngine(S){
         return box(x+d,y+d,w,h);
     }
     function ensure(t){
-        if(t?.data)return true;
-        if(!t||!t.width||!t.height||!S.pixels)return false;
-        return !!S.pixels.call('Reinitialize',t,[t.width,t.height,t.format||1]);
+        if(!t||!S.pixels?.readable(t)||!(t.sourceWidth??t.width)||!(t.sourceHeight??t.height))return false;
+        S.pixels.prepare(t);
+        return true;
     }
     function paint(g,t,padding,mode){
         const [x,y,w,h]=rect(g.m_GlyphRect);
@@ -155,20 +155,22 @@ function polyFontEngine(S){
         }
         if(code)return false;
         const [left,top,bw,bh,channels]=Array.from(words.slice(6,11));
-        const pixels=new Uint8Array(out,64),dest=t.data,scale=t.float?1/255:1;
+        const pixels=new Uint8Array(out,64),dest=t.data,{width,height}=t.levels[0];
+        if(t.format!==1&&t.format!==4)return false;
         const ox=x+left-Math.floor(g.m_Metrics.m_HorizontalBearingX);
         const oy=y+h+top-Math.ceil(g.m_Metrics.m_HorizontalBearingY);
         for(let row=0;row<bh;row++){
             const py=oy-1-row;
-            if(py<0||py>=t.height)continue;
+            if(py<0||py>=height)continue;
             for(let col=0;col<bw;col++){
                 const px=ox+col;
-                if(px<0||px>=t.width)continue;
-                const j=(py*t.width+px)*4,i=(row*bw+col)*channels;
-                if(channels===4)for(let c=0;c<4;c++)dest[j+c]=pixels[i+c]*scale;
+                if(px<0||px>=width)continue;
+                const p=py*width+px,j=p*4,i=(row*bw+col)*channels;
+                if(t.format===1)dest[p]=pixels[i+channels-1];
+                else if(channels===4)for(let c=0;c<4;c++)dest[j+c]=pixels[i+c];
                 else{
-                    dest[j]=dest[j+1]=dest[j+2]=255*scale;
-                    dest[j+3]=pixels[i]*scale;
+                    dest[j]=dest[j+1]=dest[j+2]=255;
+                    dest[j+3]=pixels[i];
                 }
             }
         }

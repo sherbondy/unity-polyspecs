@@ -2,6 +2,7 @@
 // active object. Compare only unique paths, report omissions and mismatches,
 // and never publish assets, hierarchy names, transforms or vendor source.
 import assert from 'node:assert/strict';
+import {verifyUsage} from './usage-evidence.mjs';
 import {requireComparison} from './simulator-receipt.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -11,7 +12,8 @@ import {compareSurfaces,verifySurfaces} from './surface-traces.mjs';
 const directory=fileURLToPath(new URL('../Validation/simulator/',import.meta.url));
 const digest=data=>createHash('sha256').update(data).digest('hex');
 export function projectProbeDigest(){
-    const files=['Editor/PackageProjects.cs','Packages/PlayMode/ProjectChecks.cs','Interop/ProjectTrace.js'];
+    const files=['Editor/PackageProjects.cs','Packages/PlayMode/ProjectChecks.cs','Interop/ProjectTrace.js',
+        'Editor/ProjectReference.cs','Packages/Runtime/ProjectPlayer.cs','Packages/Runtime/ProjectObservation.cs'];
     return digest(Buffer.concat(files.map(name=>readFileSync(new URL('../Validation/'+name,import.meta.url)))));
 }
 function unique(items){
@@ -47,11 +49,42 @@ export function compareWorld(reference,observed){
 export function captureProject(lines,proof,parent,report){
     const id=proof.label.slice(7);
     assert(/^[a-z0-9]{1,32}$/.test(id));
-    const base=resolve(parent,'../PackageAudit');
+    const player=proof.label.startsWith('render-');
+    const base=resolve(parent,player?'../PlayerAudit':'../PackageAudit');
     const get=ext=>readFileSync(join(base,id+'.'+ext));
     const summary=JSON.parse(get('summary')),reference=get('play'),play=JSON.parse(reference);
     assert.equal(summary.id,id);
     assert.equal(summary.source,play.source);
+    assert.equal(report.playerPrepared,player);
+    assert.equal(summary.playerPrepared,player);
+    assert.equal(play.runner,player?'Player':'Play Mode');
+    assert.equal(play.boundary,'PostLateUpdate');
+    assert(play.width>0&&play.height>0&&Number.isSafeInteger(play.endFrames));
+    if(player)assert(play.endFrames>=60&&play.graphics==='Metal','Expected actual rendered frame ends');
+    const clock=play.wallClock;
+    assert.equal(clock.length,60);
+    assert(clock.every((x,i)=>Number.isFinite(x)&&x>=0&&(!i||x>=clock[i-1])));
+    assert(clock[59]>clock[0]);
+    assert.equal(lines.filter(s=>s==='Clock 60 wall samples replayed').length,1);
+    const bridge=readFileSync(join(parent,'Project/Assets/Bridge.js'),'utf8');
+    assert(bridge.includes(getSource()),'Project observer or reference clock changed');
+    function getSource(){
+        const observer=readFileSync(new URL('../Validation/Interop/ProjectTrace.js',import.meta.url),'utf8');
+        const sample=readFileSync(join(base,id+'-observer.js'),'utf8');
+        const expected=observer.replace('false/*MeshStreams*/',String(play.geometry));
+        const stamp=/const wall=(\[[0-9.Ee+,\-]+\]);/.exec(sample);
+        assert(stamp,'Missing replay intervals');
+        assert.deepEqual(JSON.parse(stamp[1]),clock);
+        let input=sample.replace(stamp[0],'const wall=[]/*UnityWall*/;');
+        for(const [token,expected] of [['UnityFixed',play.fixedEpoch],['UnityClock',play.initial]]){
+            const parts=token==='UnityFixed'?/s\.time\.fixedTime=s\.time\.fixedUnscaledTime=([0-9.eE+-]+);/:/const epoch=([0-9.eE+-]+);/;
+            const match=parts.exec(input);
+            assert(match&&Number(match[1])===expected,'Wrong '+token+' value');
+            input=input.replace(match[0],match[0].replace('='+match[1], '=0/*'+token+'*/'));
+        }
+        assert.equal(input,expected);
+        return sample;
+    }
     assert.equal(summary.packageBytes,report.packageBytes);
     assert.equal(summary.methods,report.methods);
     assert.equal(summary.errors,0);
@@ -61,6 +94,7 @@ export function captureProject(lines,proof,parent,report){
     assert.equal(report.sha256,proof.packageSha256);
     assert.equal(play.unity,report.unity);
     assert.equal(play.frames,60);
+    assert.equal(play.renderFrames,60);
     assert(play.rendered>=60&&Number.isFinite(play.initial)&&play.initial>=0);
     assert(Math.abs(play.seconds-1)<.001);
     const meta=lines.find(x=>x.startsWith('Project '))?.match(/^Project (\d+) active, (\d+) scripts, (\d+) renderers, (\d+) duplicate paths, (\d+) generated, ([\d.]+)s sampled$/);
@@ -94,26 +128,48 @@ export function captureProject(lines,proof,parent,report){
     assert.equal(timeline.at(-1).lens,active);
     assert.equal(timeline.at(-1).unity,play.poses.length);
     proof.playback={sample:summary.scene,timeline,seed:play.seed,sourceSha256:summary.source,probeSha256:projectProbeDigest(),frames:60,
-        unity:{initial:play.initial,rendered:play.rendered,active:play.poses.length,scripts:play.scripts,renderers:play.renderers,sha256:digest(reference)},
-        lens:{active,scripts,renderers,duplicates,presentation,sha256:digest(raw)},...result.summary};
+        unity:{runner:play.runner,boundary:play.boundary,graphics:play.graphics,width:play.width,height:play.height,endFrames:play.endFrames,renderFrames:play.renderFrames,
+            initial:play.initial,rendered:play.rendered,active:play.poses.length,scripts:play.scripts,renderers:play.renderers,sha256:digest(reference)},
+        lens:{active,scripts,renderers,duplicates,presentation,playerPrepared:report.playerPrepared,
+            playerRankedScripts:report.playerRankedScripts,playerRankedPhysics:report.playerRankedPhysics,sha256:digest(raw)},...result.summary};
     // Private numeric differences for debugging. No licensed output in CI.
     writeFileSync(join(base,id+'.diff'),JSON.stringify(result.rows));
+    proof.playback.clock={samples:clock.length,seconds:clock[59]-clock[0],sha256:digest(JSON.stringify(clock))};
     proof.playback.geometry=play.geometry;
     proof.playback.traceSha256=traceDigest(proof);
     verifyProject(proof);
 }
 function traceDigest(proof){
     const {traceSha256,...playback}=proof.playback;
-    return digest(JSON.stringify([proof.packageSha256,proof.scriptSha256,proof.diagnostics,playback]));
+    return digest(JSON.stringify([proof.packageSha256,proof.scriptSha256,proof.diagnostics,proof.usage,playback]));
 }
 export function verifyProject(proof){
     const t=proof.playback;
-    assert.match(proof.label,/^source-[a-z0-9]{1,32}$/);
-    requireComparison(proof,proof.label,'source'+proof.label.slice(7));
+    assert.match(proof.label,/^(?:source|render)-[a-z0-9]{1,32}$/);
+    requireComparison(proof,proof.label,proof.label.replace('-',''));
+    verifyUsage(proof);
+    const player=proof.label.startsWith('render-');
+    assert.equal(t.lens.playerPrepared,player);
+    const ranked=t.lens.playerRankedScripts;
+    assert(Number.isSafeInteger(ranked)&&ranked>=0&&ranked<=proof.scripts);
+    const physics=t.lens.playerRankedPhysics;
+    assert(Number.isSafeInteger(physics)&&physics>=0);
+    if(!player){
+        assert.equal(ranked,0);
+        assert.equal(physics,0);
+    }
+    assert.equal(t.unity.runner,player?'Player':'Play Mode');
+    assert.equal(t.unity.boundary,'PostLateUpdate');
+    assert(t.unity.width>0&&t.unity.height>0&&Number.isSafeInteger(t.unity.endFrames));
+    if(player)assert(t.unity.endFrames>=60&&t.unity.graphics==='Metal');
     assert.equal(t.traceSha256,traceDigest(proof),'Project evidence changed');
+    assert.equal(t.clock.samples,t.frames);
+    assert(Number.isFinite(t.clock.seconds)&&t.clock.seconds>0);
+    assert.match(t.clock.sha256,/^[0-9a-f]{64}$/);
     assert.equal(typeof t.geometry,'boolean');
     assert.equal(t.probeSha256,projectProbeDigest());
     assert.equal(t.frames,60);
+    assert.equal(t.unity.renderFrames,60);
     assert.equal(t.seed,123456789);
     assert.deepEqual(t.timeline.map(x=>x.frame),[1,15,30,45,60]);
     for(const row of t.timeline){

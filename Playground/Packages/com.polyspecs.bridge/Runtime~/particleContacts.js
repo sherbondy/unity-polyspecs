@@ -16,7 +16,7 @@ function polyParticleContacts(M,S,value){
         if(!c?.enabled||!f.items.length)return null;
         let colliders;
         if(c.world){
-            colliders=S.physics.all(false,c.mask).filter(b=>!b.source.trigger&&(c.dynamic||!b.owner));
+            colliders=S.physics.all(false,c.mask,S.physics.domain(f.n,false)).filter(b=>!b.source.trigger&&(c.dynamic||!b.owner));
         }else{
             colliders=[];
             for(const id of c.planes||[]){

@@ -14,6 +14,8 @@ Open **Tools / PolySpecs / Build and Preview**. For a standalone Lens, leave the
 
 Pass `-polyPhysics3D PhysX` on the [command line](Build.md) or set `BuildOptions.physics3D` to `PhysicsBackend3D.PhysX`. Disabling native code leaves Adaptive with compact contacts. PS315 blocks a forced native selection without the module. PS316 identifies unsupported joint setups. PS317 flags a hinge with preprocessing enabled on a body that also locks rotation. In Lens Studio’s regular preview pane, a joint scene or a forced PhysX build can show **Layout only**. Launch the **Simulator** to run gameplay with the macOS library. ARM64 builds still need a check on glasses.
 
+If stacked bodies or joint chains drift from a desktop build, compare the same fixed timestep and initial poses first. Then enable [Unity build callbacks](Build.md#use-unity-build-callbacks). Physics registration order can affect how the solver resolves simultaneous contacts. Compare the first step that diverges.
+
 ## Time a crane release
 
 Open [Port Shift](Arcade.md) from the starter project. Aim at **Drop** and pinch, or touch the button with your index finger. The trolley moves along the rail. Its hinge lets the hook swing. A fixed joint holds the crate until release. Land on docks 01, 03 and 02 in that order.
@@ -74,6 +76,12 @@ public class LoadLatch : MonoBehaviour
 
 Use **Rigidbody interpolation** to smooth the image between fixed steps. Read `Rigidbody.position` for physics decisions. Extrapolation can overshoot a collision. Recheck the fixed timestep, center of mass, layer overrides and material combine settings if the load moves differently in the Lens.
 
+### Check mass properties
+
+Record `centerOfMass`, `worldCenterOfMass`, `inertiaTensor` and `inertiaTensorRotation` before and after changing a body. When the pivot is offset, compare the body’s position separately from the center used for force and torque. Inspect `automaticCenterOfMass` and `automaticInertiaTensor` after editing a collider. A manually assigned value and a reset can lead to different states.
+
+The [mass comparison](https://polyspecs.dev/reports/mass.json) runs eight combinations of automatic settings and body mode, including repeated writes. Use the [C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/MassTrial.cs) to reproduce its sequence.
+
 ### Boundaries of the 3D bridge
 
 - The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
@@ -81,6 +89,10 @@ Use **Rigidbody interpolation** to smooth the image between fixed steps. Read `R
 - Each native world has fixed limits of 4,096 actors, 1,024 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
 
 ## Choose a 2D solver
+
+When you call `Rigidbody2D.GetAttachedColliders`, use collider references to identify parts of a compound body. Unity can return a different order when a level is opened again. PolySpecs preserves the observed order for the open scene. Additional scenes in the build use the hierarchy and component order of the attached shapes.
+
+For independent simulations, create a scene with `LocalPhysicsMode.Physics2D`, move the relevant roots into it and step its `PhysicsScene2D`. Compare the body, its Transform and both velocities after the step. A direct change of position in the same tick as `MovePosition` can change which target the solver uses. The [local scene replay](https://polyspecs.dev/reports/stepper.json) covers those orderings.
 
 Open **Tools / PolySpecs / Build and Preview**, choose a standalone build, then set **2D physics**. Start with the default. Change just this setting to compare size and movement with the same scene and input.
 

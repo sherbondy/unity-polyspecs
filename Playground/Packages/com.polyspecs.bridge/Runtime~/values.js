@@ -18,7 +18,7 @@ function polyValues(M,S) {
     function rect(x=0,y=0,width=0,height=0){return {x,y,width,height}}
     function matrix(...columns){
         const t={$type:'Matrix4x4'};
-        for(let j=0;j<4;j++)for(let i=0;i<4;i++)t['m'+i+j]=columns[j]?columns[j][axes[i]]:0;
+        for(let j=0;j<4;j++)for(let i=0;i<4;i++)t['m'+i+j]=columns[j]?Math.fround(columns[j][axes[i]]):0;
         return t;
     }
     function zero(type){
@@ -99,7 +99,7 @@ function polyValues(M,S) {
                 case 'op_Multiply':return each(k=>integer?Math.imul(raw(a,k),raw(b,k)):raw(a,k)*raw(b,k));
                 case 'op_Division':return each(k=>{
                     const n=raw(b,k);
-                    if(integer&&n===0)throw Error('Division by zero');
+                    if(integer&&n===0)throw S.exception('Division by zero','System.DivideByZeroException');
                     return a[k]/n;
                 });
                 case 'Scale':return x?set(each(k=>x[k]*a[k])):each(k=>a[k]*b[k]);
@@ -131,6 +131,10 @@ function polyValues(M,S) {
             if(name==='MinMaxRect')return rect(a,b,c-a,d-b);
             if(name==='NormalizedToPoint')return v2(a.x+clamp(b.x)*a.width,a.y+clamp(b.y)*a.height);
             if(name==='PointToNormalized')return v2(a.width?clamp((b.x-a.x)/a.width):0,a.height?clamp((b.y-a.y)/a.height):0);
+            if(name==='Equals'||name==='op_Equality'||name==='op_Inequality'){
+                const l=x||a,r=x?a:b;
+                return +((!!r&&l.x===r.x&&l.y===r.y&&l.width===r.width&&l.height===r.height)===(name!=='op_Inequality'));
+            }
             const left=z=>Math.min(z.x,z.x+z.width),bottom=z=>Math.min(z.y,z.y+z.height);
             const right=z=>Math.max(z.x,z.x+z.width),top=z=>Math.max(z.y,z.y+z.height);
             const low=integer?v2(left(x),bottom(x)):v2(x.x,x.y),high=integer?v2(right(x),top(x)):v2(x.x+x.width,x.y+x.height);
@@ -161,10 +165,6 @@ function polyValues(M,S) {
             if(name==='Overlaps')return integer||b?+(left(a)<right(x)&&right(a)>left(x)&&top(a)>bottom(x)&&bottom(a)<top(x)):
                 +(a.x<high.x&&a.x+a.width>low.x&&a.y+a.height>low.y&&a.y<high.y);
             if(name==='SetMinMax')return set(rect(a.x,a.y,b.x-a.x,b.y-a.y));
-            if(name==='Equals'||name==='op_Equality'||name==='op_Inequality'){
-                const l=x||a,r=x?a:b;
-                return +((l.x===r.x&&l.y===r.y&&l.width===r.width&&l.height===r.height)===(name!=='op_Inequality'));
-            }
         }
         if(type==='Bounds'||type==='BoundsInt'){
             const integer=type==='BoundsInt',keys=axes.slice(0,3);
@@ -255,8 +255,8 @@ function polyValues(M,S) {
             const build=fn=>matrix(...axes.map((_,j)=>q(...axes.map((_,i)=>fn(i,j)))));
             const column=(m,j)=>q(...axes.map((_,i)=>m[index(i,j)]));
             const row=(m,i)=>q(...axes.map((_,j)=>m[index(i,j)]));
-            const product=(m,z)=>q(...axes.map((_,i)=>axes.reduce((sum,k,j)=>sum+at(m,i,j)*z[k],0)));
-            const trs=(t,r,s)=>matrix(...[v(s.x),v(0,s.y),v(0,0,s.z)].map(axis=>q(...ar(rotate(r,axis)),0)),q(...ar(t),1));
+            const product=(m,z)=>q(...axes.map((_,i)=>Math.fround(axes.reduce((sum,k,j)=>sum+at(m,i,j)*z[k],0))));
+            const trs=(t,r,s)=>matrix(...M.transformBasis(r,s).map(u=>q(u.x,u.y,u.z,0)),q(t.x,t.y,t.z,1));
             const transpose=m=>build((i,j)=>at(m,j,i));
             const pure=()=>build((i,j)=>+(i===j));
             const determinant=m=>{
@@ -296,14 +296,14 @@ function polyValues(M,S) {
                 case 'get_identity':return pure();
                 case 'get_isIdentity':return +axes.every((_,i)=>eq(row(x,i),row(pure(),i)));
                 case 'get_Item':return x[b===undefined?index(a%4,a>>2):index(a,b)];
-                case 'set_Item':x[c===undefined?index(a%4,a>>2):index(a,b)]=c===undefined?b:c;return;
+                case 'set_Item':x[c===undefined?index(a%4,a>>2):index(a,b)]=Math.fround(c===undefined?b:c);return;
                 case 'GetColumn':return column(x,a);
                 case 'GetRow':return row(x,a);
                 case 'SetColumn':case 'SetRow':
-                    axes.forEach((k,i)=>{x[name==='SetColumn'?index(i,a):index(a,i)]=b[k]});return;
+                    axes.forEach((k,i)=>{x[name==='SetColumn'?index(i,a):index(a,i)]=Math.fround(b[k])});return;
                 case 'GetPosition':return v(x.m03,x.m13,x.m23);
-                case 'get_lossyScale':return v(...[0,1,2].map(j=>len(column(x,j))*(j===0&&determinant(x)<0?-1:1)));
-                case 'get_rotation':return M.look(column(x,2),column(x,1));
+                case 'get_lossyScale':return M.matrixScale(column(x,0),column(x,1),column(x,2));
+                case 'get_rotation':return M.matrixRotation(column(x,0),column(x,1),column(x,2));
                 case 'Ortho':case 'Frustum':case 'Perspective':case 'LookAt':case 'get_decomposeProjection':case 'TransformPlane':
                     return S.cameras.matrixCall(name,x,args);
                 case 'TRS':return trs(a,b,c);

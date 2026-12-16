@@ -2,6 +2,15 @@
 // visible in the report. A runtime warning or an incomplete preview fails it.
 import assert from 'node:assert/strict';
 
+// A short display name can recur in an unrelated suite. Do not let
+// an export for that client overwrite a different experiment's evidence.
+export function verifyReceiptTarget(previous,proof){
+    assert.equal(previous.label,proof.label);
+    assert.equal(previous.packageId,proof.packageId,'Choose a new label for this Lens package');
+    const client=p=>Object.keys(p.comparison?.sources||{}).find(path=>/^Runtime\/[^/]+Trial\.cs$/.test(path));
+    assert.equal(client(previous),client(proof),'Choose a new label for this validation client');
+}
+
 export function requireComparison(proof,label,application){
     assert.equal(proof.label,label);
     assert.equal(proof.packageId,'dev.polyspecs.tests.'+application);

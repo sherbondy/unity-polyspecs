@@ -1,0 +1,39 @@
+{
+  "label": "tasks",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tasks",
+  "packageSha256": "f43b56e96f65879a5bfba2f1cd79a7c6bf5b13e1853f3ef5bf9f0ac0cf2c3f5d",
+  "scriptSha256": "5752e757aa03a9f4c274ef70d52a1554b47b7359401eec59e248b7f378da79bf",
+  "packageBytes": 661024,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 23320,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 64,
+  "diagnostics": [
+    "PS338"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 64 methods | NDK",
+    "60 frames | 2 objects",
+    "Tasks | 106 checks, await, delay, results, faults and cancellation PASS"
+  ],
+  "usage": {
+    "id": "6e16f6b8237cea80ee4c46e7d009392cdbc9fd3c97d993e48429fcb453de890d",
+    "slots": 219,
+    "methods": 64,
+    "bits": "/5P+////////////H//b///////////3//+3//////+/9/8H",
+    "siteDeclarations": 219,
+    "reached": 206,
+    "emittedMethods": 64,
+    "entered": 62,
+    "enteredPublicDeclarations": 0
+  }
+}

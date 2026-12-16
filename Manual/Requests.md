@@ -1,6 +1,6 @@
 # Send web requests
 
-Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://developers.snap.com/spectacles/about-spectacles-features/apis/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
+Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://docs.lensstudio.com/develop/capabilities/cloud-networking-and-storage/networking/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
 
 | Your service needs | Setup |
 | --- | --- |
@@ -76,11 +76,13 @@ public sealed class SaveGame : MonoBehaviour
 }
 ```
 
+Keep header names to HTTP tokens and values to printable ASCII. A missing name or null value raises `ArgumentException`. A malformed name, invalid character or attempt to change a sent request raises `InvalidOperationException`. Set the method, handlers, timeout and headers before calling `SendWebRequest()`. Start a new request for each retry.
+
 Call [SetRequestHeader](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.SetRequestHeader.html) before sending. Names are case insensitive. An explicit `Content-Type` takes precedence over the upload handler. Use `GetResponseHeaders()` for the headers available to the Lens. The transport owns `Host`, `Content-Length`, connection and transfer headers, `Expect`, `Proxy-*` and `Sec-*`. The endpoint also reserves forwarding and origin metadata.
 
 ## Handle additional methods
 
-On the tested Lens host, [Fetch](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.Request.html) rejects HEAD and OPTIONS. The [other Lens HTTP API](https://developers.snap.com/lens-studio/api/lens-scripting/enums/Built-In.RemoteServiceHttpRequest.HttpRequestMethod.html) exposes five methods. Direct Fetch can follow a redirect before reporting the response, even with a manual redirect policy. **Use direct requests only when you trust the entire redirect chain.** Final URL checks cannot prevent a request already sent by the platform.
+Snap’s [Request specification](https://docs.lensstudio.com/api/lens-scripting/Request) lists GET, POST, PUT, DELETE and PATCH. The tested SPECS 27 Simulator rejects HEAD and OPTIONS on the direct transport. Direct Fetch can follow a redirect before reporting the response, even with a manual redirect policy. **Use direct requests only when you trust the entire redirect chain.** Final URL checks cannot prevent a request already sent by the platform.
 
 For a service you operate, copy [http-adapter.mjs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs) from the SDK’s `Tools~` directory into your server. It accepts a binary POST at a fixed path on the same origin. It calls your normal route handler with the original method, path, headers and bytes. It never fetches a supplied URL. The same setup works for every library that calls UnityWebRequest.
 
@@ -110,7 +112,7 @@ export function handle(request) {
 
 ## Redirects and cookies
 
-For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. A negative value permits unlimited hops, so set a timeout. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
+For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. Unity accepts positive limits up to 128. A higher value raises `ArgumentException`. Negative values become `-1`, which permits unlimited hops. Set a timeout for this case. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
 
 | Status | Next method and body in the Unity 6000.2 comparison |
 | --- | --- |
@@ -129,6 +131,7 @@ Cookies visible to PolySpecs are scoped to the exact origin in the current playe
 | Files | `DownloadHandlerFile` writes to game storage. Use `Application.persistentDataPath` for saves. Bundled `StreamingAssets` are read-only. |
 | Custom readers | `DownloadHandlerScript` receives buffered data in callbacks on the game thread. A false return from `ReceiveData` fails processing. |
 | Images | `UnityWebRequestTexture` uses the Lens decoder. Keep decoded images within 4,096 pixels per axis and 4,194,304 pixels total. |
+| [AssetBundles](AssetBundles.md) | Use `UnityWebRequestAssetBundle.GetAssetBundle` for UnityFS data. Specify a hash or version to use the cache and supply a CRC to validate downloaded data. |
 | Audio | `UnityWebRequestMultimedia` uses the platform decoder. Test your format on SPECS. Audio and script callbacks wait for buffering. |
 
 Dispose requests with `using`. A request disposes its handlers unless you change the corresponding disposal flags. Yield the operation, attach `completed` or use a compatible async library. Check `result` before reading a response. HTTP 4xx and 5xx responses report `ProtocolError`. Decode failures and configured size overruns report `DataProcessingError`. Denied destinations, timeouts and `Abort()` report `ConnectionError`. Cancellation detaches the operation. The underlying platform transfer may finish in the background.
@@ -150,4 +153,16 @@ The byte limit applies to the downloaded payload. The host can buffer more befor
 
 The [combined guide test](https://polyspecs.dev/reports/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](https://polyspecs.dev/reports/http-evidence.json) covers 1,113 checks in Unity Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
 
-The [player API inventory](https://polyspecs.dev/reports/api-surface.json) distinguishes a compiled reference from a behavior check. The test projects reference all 85 public `UnityWebRequest` declarations and 89 of 93 related handler and form declarations in the tested Unity version. Four derived `Dispose` overrides have no separate call site. Disposal through the base types does not establish every derived lifetime rule. The 20 AssetBundle declarations are outside these builds. Use the [local asset workflow](LocalAssets.md) for packaged content.
+The [argument and lifetime check](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/headers.json) compares 78 checks and 309 values, including exceptions before and after a send. The [disposal test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/ownership.json) counts managed overrides reached through base handler references. The [AssetBundle tests](AssetBundles.md#check-the-evidence) cover file and HTTP transfers.
+
+### Read the coverage report
+
+The [player API inventory](https://polyspecs.dev/reports/api-surface.json) compares Unity 6000.2 public declarations with the calls made by the network test clients. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
+
+| Public declarations | Observed | How to read the result |
+| --- | --- | --- |
+| UnityWebRequest | 85 of 85 | Includes the constructor overloads and error cases. |
+| Handlers, form data and related types | 93 of 93 | 89 appeared at executed call sites. Four additional disposal overrides ran through base references. |
+| AssetBundle requests and download handler | 20 of 20 | All ten factories and ten handler members ran. |
+
+These counts cover the named APIs, with each overload counted separately. They exclude unrelated networking classes such as the TLS certificate handler. [Record the calls in your own Lens](Usage.md#record-calls-in-a-running-lens) and compare responses with your service. These measurements leave platform TLS, streaming and automatic redirects subject to the limits above.

@@ -38,19 +38,30 @@ polyExtension.beforeTick=(function(){
             check(s.nodes.length===start,'template cleanup');
         }
         tap(49,list.$node,true);
-        if(frame===59)check(list.expanded?.rows.length===5,'flags and special rows');
-        tap(61,list.expanded?.rows[3],false);
-        if(frame===72)check(list.value===3&&test.listEvents===5,'mixed flags');
-        tap(74,list.expanded?.rows[1],true);
-        if(frame===85)check(list.value===7&&test.listEvents===6,'all flags');
-        tap(87,list.expanded?.rows[0],false);
-        if(frame===99){
-            check(list.value===0&&test.listEvents===7,'no flags');
-            s.call('TMPro.TMP_Dropdown','Hide',list,[]);
+        const row=i=>list.m_Items?.[i]?.$node;
+        if(frame===59){
+            check(list.m_Items?.length===5,'flags and special rows');
+            check(list.m_Items.map(i=>i.m_Text.m_text).join('|')==='Nothing|Everything|Ruby|Lime|Blue','managed labels');
         }
-        if(frame===132){
-            check(!list.expanded&&s.nodes.length===start,'popup disposal');
+        tap(61,row(3),false);
+        if(frame===72)check(list.m_Value===3&&test.listEvents===5,'mixed flags');
+        // A selection closes this control, including multi-select mode.
+        // Wait for its fade, reopen using the other hand, then select again.
+        const closed=()=>check((!list.m_Dropdown||list.m_Dropdown.$node.dead)&&s.nodes.length===start,'popup disposal');
+        if(frame===95||frame===143||frame===191)closed();
+        tap(96,list.$node,false);
+        tap(108,row(1),true);
+        if(frame===119)check(list.m_Value===7&&test.listEvents===6,'all flags');
+        tap(144,list.$node,true);
+        tap(156,row(0),false);
+        if(frame===167)check(list.m_Value===0&&test.listEvents===7,'no flags');
+        tap(192,list.$node,true);
+        tap(204,s.find('Blocker'),false);
+        if(frame===246){
+            closed();
+            check(list.m_Value===0&&test.listEvents===7,'outside dismissal');
             done=true;
+            reportEntries('TMP_Dropdown.Show','TMP_Dropdown.OnSelectItem','TMP_Dropdown.Hide','TMP_Dropdown.RefreshShownValue');
             print('[PolySpecs] Toggle groups and two authored dropdowns with ray and poke PASS');
         }
     };

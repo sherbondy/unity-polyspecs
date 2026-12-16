@@ -15,8 +15,8 @@ def digest(stream):
     return h.hexdigest()
 
 
-def verify(package, project):
-    project = project.resolve(strict=True)
+def archive_inventory(package):
+    """Read hashes from an archive without writing any Unity assets to disk."""
     entries = {}
     with package.open('rb') as handle:
         package_hash = digest(handle)
@@ -38,6 +38,12 @@ def verify(package, project):
                     entry[key] = stream.read().decode('utf-8-sig').splitlines()[0].rstrip('\x00')
                 else:
                     entry[key] = digest(stream)
+    return package_hash, entries
+
+
+def verify(package, project):
+    project = project.resolve(strict=True)
+    package_hash, entries = archive_inventory(package)
     result = {'packageSha256': package_hash, 'files': 0, 'exact': 0, 'scenes': 0,
               'scripts': 0, 'prefabs': 0, 'missing': 0, 'changed': 0, 'guidMismatches': 0, 'relocated': 0, 'exactByType': {}, 'changedByType': {}}
     # A project template can already own the GUID of the Settings folder.

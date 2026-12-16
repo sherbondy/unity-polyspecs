@@ -87,3 +87,36 @@ test('USS state selectors track real hand entry, press, focus, tracking loss and
     assert.equal(tint().a,.5);
     assert.equal(button.node.label.color.r,.53);
 });
+
+test('Hover and class selectors interpolate styles, yield to script overrides, and remove temporary overrides',()=>{
+    const {s,button,dawn,sheets,point,tick}=panel();
+    const props=dawn.declarations[2];
+    Object.assign(props,{
+        transitionProperty:['background-color'],
+        transitionDuration:[{time:200,unit:1}],transitionDelay:[{time:0,unit:0}],
+        transitionTimingFunction:['Linear']});
+    sheets('Add',dawn);tick();
+    const read=()=>s.call(api+'IResolvedStyle','get_backgroundColor',button.resolved,[]);
+    const change=(name,...args)=>s.call(t,name,button,args);
+    s.tick(.3);
+    assert.equal(read().r,.1);
+    point(false);s.tick(.1);
+    assert(Math.abs(read().r-.15)<.02);
+    s.tick(.2);
+    assert.equal(read().r,.2);
+    assert(!Object.hasOwn(button.style,'backgroundColor'));
+    change('AddToClassList','done');
+    s.tick(.1);
+    assert.equal(button.style.color.g,.75);
+    point(true);s.tick(.08);
+    const mid=read().r;
+    assert(mid>.2&&mid<.9);
+    s.call(api+'IStyle','set_backgroundColor',button.style,[M.color(1,0,0,1)]);
+    point(false);s.tick(.4);
+    assert.equal(read().r,1);
+    assert(Object.hasOwn(button.style,'backgroundColor'));
+    s.call(api+'IStyle','set_backgroundColor',button.style,[{$style:true,keyword:1}]);
+    s.tick(.4);
+    assert.equal(read().r,.2);
+    assert(!Object.hasOwn(button.style,'backgroundColor'));
+});

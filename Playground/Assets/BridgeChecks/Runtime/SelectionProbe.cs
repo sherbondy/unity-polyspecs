@@ -49,10 +49,13 @@ namespace PolySpecs.Checks
             var data=new BaseEventData(events);
             data.selectedObject=null;
             clear=events.currentSelectedGameObject==null;
+            // TMP applies this limit to typing. Silent assignments must keep
+            // their full string and never notify the listener.
+            entry.characterLimit=3;
             entry.onValueChanged.AddListener(Change);
             entry.text="Test";
             entry.SetTextWithoutNotify("Ready");
-            filtered=entry.text=="Ready"&&changed==1;
+            filtered=entry.characterLimit==3&&entry.text=="Ready"&&changed==1;
             entry.onValueChanged.RemoveListener(Change);
         }
         void Start()=>Evaluate();

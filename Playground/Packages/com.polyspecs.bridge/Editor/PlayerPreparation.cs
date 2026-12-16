@@ -1,0 +1,101 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace PolySpecs.Editor
+{
+    public static partial class LensBuild
+    {
+        static bool preparing;
+
+        // Let Unity own callback discovery, ordering, BuildReport creation
+        // and cleanup. Never call a package hook by name or with a fake
+        // report. Reacquire the scene after BuildPlayer has returned.
+        static bool PrepareAssets(string output,BuildOptions options,BuildReport report)
+        {
+            var active=SceneManager.GetActiveScene();
+            var source=active.path;
+            var target=EditorUserBuildSettings.activeBuildTarget;
+            report.scene=active.name;
+            report.unity=Application.unityVersion;
+            report.mode=options.mode.ToString();
+            report.packageId=options.packageId;
+            report.playerTarget=target.ToString();
+            report.budgetBytes=options.Budget;
+            void Reject(string reason)=>report.Error("PS341","Unity build",reason);
+
+            if(preparing||BuildPipeline.isBuildingPlayer||EditorApplication.isCompiling||
+                EditorApplication.isPlayingOrWillChangePlaymode||options.mode!=BuildMode.Standalone){
+                Reject("Prepare assets in a standalone export from Edit Mode after Unity finishes compiling or building.");
+                return false;
+            }
+            var filename=target switch {
+                BuildTarget.StandaloneOSX=>"Player.app",
+                BuildTarget.StandaloneWindows64=>"Player.exe",
+                BuildTarget.StandaloneWindows=>"Player.exe",
+                BuildTarget.StandaloneLinux64=>"Player.x86_64",
+                _=>null
+            };
+            if(filename==null||!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,target)){
+                Reject("Select an installed desktop player target before using Unity build callbacks.");
+                return false;
+            }
+            var paths=new[]{source}.Concat(options.includeBuildScenes?
+                EditorBuildSettings.scenes.Where(row=>row.enabled).Select(row=>row.path):Array.Empty<string>())
+                .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+            if(paths.Length>65||paths.Any(p=>string.IsNullOrWhiteSpace(p)||
+                !p.StartsWith("Assets/",StringComparison.Ordinal)||p.Contains("\\")||
+                p.Split('/').Any(v=>v==""||v=="."||v=="..")||
+                !p.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(p))){
+                Reject("Choose saved Unity scenes under Assets for the temporary player.");
+                return false;
+            }
+            for(int i=0;i<SceneManager.sceneCount;i++){
+                var scene=SceneManager.GetSceneAt(i);
+                if(scene.isDirty){
+                    Reject("Save changes to "+scene.name+" before running Unity build callbacks.");
+                    return false;
+                }
+            }
+            string dir=Path.Combine(output,".player-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            preparing=true;
+            options.preparedAssets=new PlayerAssetState(paths);
+            PlayerAssetState.Active=options.preparedAssets;
+            try{
+                var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+                    target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
+                    options=UnityEditor.BuildOptions.StrictMode
+                });
+                if(result==null||result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded||
+                   result.summary.totalErrors!=0){
+                    Reject("Unity could not finish its temporary player build. Inspect the Unity build log and the installed build callbacks.");
+                    return false;
+                }
+                var current=SceneManager.GetActiveScene();
+                if(!current.IsValid()||!current.isLoaded||current.path!=source||
+                    target!=EditorUserBuildSettings.activeBuildTarget){
+                    Reject("A callback changed the active scene or target. Restore the intended scene and build target.");
+                    return false;
+                }
+                if(!options.preparedAssets.Captured){
+                    Reject("Unity did not invoke the pre-build asset capture. Check the player build callbacks.");
+                    return false;
+                }
+                options.preparedAssets.Order.Read(Path.Combine(dir,filename),paths,report);
+                report.playerPrepared=true;
+                return true;
+            }catch(Exception error){
+                Reject(error.GetBaseException().Message);
+                return false;
+            }finally{
+                PlayerAssetState.Active=null;
+                preparing=false;
+                if(Directory.Exists(dir))Directory.Delete(dir,true);
+            }
+        }
+    }
+}

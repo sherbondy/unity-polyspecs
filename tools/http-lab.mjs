@@ -31,7 +31,9 @@ function silence(){
     return data;
 }
 const wired=new Set(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS','MERGE','PROPFIND']);
-export async function startHttpLab({trace=()=>{}}={}){
+export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}={}){
+    if(ports.length!==2||!ports.every(n=>Number.isInteger(n)&&(n===0||n>=1024&&n<65536)))
+        throw Error('Expected two private loopback ports');
     const origins=[],servers=[];
     for(let i=0;i<2;i++){
         const dispatch=async(request,mode)=>{
@@ -45,7 +47,12 @@ export async function startHttpLab({trace=()=>{}}={}){
                 'X-Lab-Custom':custom?'yes':'no','X-Lab-Cookie':cookie?'yes':'no','X-Lab-Bytes':String(body.length),
                 'X-Lab-Type':type||'none','X-Lab-Route':path+url.search,'Content-Type':type||'text/plain; charset=utf-8'};
             let data=body.length?body:Buffer.from('café / 雪'),status=200;
-            if(path==='/tile.png'){data=png();headers['Content-Type']='image/png'}
+            if(path==='/payload/link'&&payloads.has('/payload/chunk')){
+                status=307;headers.Location='./chunk';data=null;
+            }else if(method==='GET'&&payloads.has(path)){
+                data=payloads.get(path);headers['Content-Type']='application/octet-stream';
+                headers.ETag='"'+data.length+'-'+data[0]+'"';
+            }else if(path==='/tile.png'){data=png();headers['Content-Type']='image/png'}
             else if(path==='/blank.wav'){data=silence();headers['Content-Type']='audio/wav'}
             else if(path==='/empty'){status=204;data=null}
             else if(path==='/cached'){
@@ -90,7 +97,7 @@ export async function startHttpLab({trace=()=>{}}={}){
                 res.end(buffer);
             }catch{if(!res.headersSent)invalid();else res.destroy()}
         });
-        await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+        await new Promise((resolve,reject)=>server.once('error',reject).listen(ports[i],'127.0.0.1',resolve));
         origin='http://127.0.0.1:'+server.address().port;
         origins.push(origin);servers.push(server);
         handle=createPolySpecsEndpoint({origin,allowHttp:true,maxRequestBytes:4_000_000,

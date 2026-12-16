@@ -4,24 +4,25 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.composite",
-  "packageSha256": "9b4be763f2b7de7e2414ab6b448dcbfd8ebc45cd30cee9124595a00cf7bd2914",
-  "scriptSha256": "a7f9860bece7d9276d07ed1eb95dee2650ce639a744e3b6bc4deaf4083bb085e",
-  "packageBytes": 392690,
+  "packageSha256": "eb6405dcc495f5cb0bd556ed5c479a4aef0525f7c6d63f1f4a0ec19927f7150e",
+  "scriptSha256": "5d671ea0f4f398b21d64721fe2637388b983988cc5c206316998361b367314de",
+  "packageBytes": 676173,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
   "textures": 1,
-  "nativeBytes": 21792,
+  "nativeBytes": 23320,
   "objects": 4,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [
-    "PS003"
+    "PS003",
+    "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 4 objects | 0 meshes | 3 methods | NDK",
+    "ready | 4 objects | 0 meshes | 5 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "14 states, 2002 point queries and tile composition PASS",
     "60 frames | 4 objects"

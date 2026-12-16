@@ -1,0 +1,54 @@
+{
+  "label": "cooperation",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cooperation",
+  "packageSha256": "5b33f627d4ea33cba806b45a30dca86b07e07dee4ca5246c4c6181b614cb5aab",
+  "scriptSha256": "1c402293c134cc6e81aa6a446fd46f62f0f6ac94a63dab56d81e0ac86e615eb4",
+  "packageBytes": 619433,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 23320,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 33,
+  "diagnostics": [
+    "PS338",
+    "PS338"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 33 methods | NDK",
+    "60 frames | 2 objects",
+    "Cooperation | 82 checks, 82 measurements PASS"
+  ],
+  "usage": {
+    "id": "57b4256e539d8f80d2f3c760001c3686b030bf6cc461dbc3354bb9d926a49d12",
+    "slots": 146,
+    "methods": 33,
+    "bits": "/w/8///////j///v//////9//f//Nwc=",
+    "siteDeclarations": 146,
+    "reached": 134,
+    "emittedMethods": 33,
+    "entered": 30,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/CooperationTrial.cs": "d793b8573ab03be60da5348fa5a5223065a3d19daf382628f0364870ab54955d",
+      "Editor/CooperationTrials.cs": "080c0be9a0c9b6cc470bc7d893d52a08b67589bfc05818fca29ec06658725d2c",
+      "PlayMode/CooperationChecks.cs": "31ea0bebbcfcb4b728168f4592b272d90d2585765d3a4ecfb6b5cd36bf9595cc",
+      "Interop/CooperationTrace.js": "752b889d5f5f93a514863e23b30c35ae65035f57ba908f854ed555dcf4512ee5",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"
+    },
+    "checks": 82,
+    "count": 82,
+    "reference": "AACBQwAAgD8AAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AACBBAAAAAAAAAAAAAIA/AAAAAAAAQEAAAIA/AADAQAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAABAAAAAQAAAgD8AAIBBAACAPwAAwEAAAIA/AACQQQAAgD8AAIA/AAAAAAAAAAAAAGBBAABwQQAACEIAAHBBAAAAAAAAgD8AALBBAAAQQQAA4EAAAIJCAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAHEIAAJBBAACAPwAAgD8AAAAAAACAPwAA2EEAAIA/AACAPwAAgD8AAAAAAACCQg==",
+    "simulator": "AACBQwAAgD8AAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAABAAACAPwAAgD8AACBBAAAAAAAAAAAAAIA/AAAAAAAAQEAAAIA/AADAQAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAABAAAAAQAAAgD8AAIBBAACAPwAAwEAAAIA/AACQQQAAgD8AAIA/AAAAAAAAAAAAAGBBAABwQQAACEIAAHBBAAAAAAAAgD8AALBBAAAQQQAA4EAAAIJCAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAHEIAAJBBAACAPwAAgD8AAAAAAACAPwAA2EEAAIA/AACAPwAAgD8AAAAAAACCQg=="
+  }
+}

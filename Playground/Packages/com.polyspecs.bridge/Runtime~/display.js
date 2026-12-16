@@ -432,7 +432,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const identity=[1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
     function extraction(entry,out,image,order){
         const grade=entry.info.grade,info=entry.info;
-        const ao=entry.node.ao||entry.node.raw.obscurance;
+        const ao=entry.node.ao||entry.node.raw?.obscurance;
         const depth=ao&&script.resolveColor&&!entry.capture&&!info.featureCopy&&
             entry.node.universal?.renderType!==1&&!entry.node.universal?.stack?.length&&Camera.depthStencilRenderTargetSupported();
         if(!depth&&entry.depth){
@@ -440,7 +440,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(old){old.targetTexture=null;entry.c.depthStencilRenderTarget=old}
             entry.depth=null;
         }
-        if(!image.adjusted&&!grade&&!depth){
+        const viewport=info.drawViewport;
+        if(!image.adjusted&&!grade&&!depth&&!viewport){
             if(entry.crop)entry.crop.obj.enabled=false;
             return out;
         }
@@ -482,7 +483,26 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             const factor=padded?1.5:1;
             crop.scratch=renderTexture(size.x*factor,size.y*factor);
             crop.quad.pass.baseTex=crop.scratch;
-            crop.quad.t.setLocalScale(new vec3(ratio*2,2,1));
+            crop.placement=null;
+        }
+        // The game uses a bottom-left pixel origin. Resolve a command
+        // viewport inside that rectangle without stretching the frustum
+        // or clearing pixels written by previous commands on this target.
+        const placement=viewport||[0,0,1,1];
+        if(!crop.placement||placement.some((v,i)=>v!==crop.placement[i])){
+            const [x,y,w,h]=placement;
+            crop.quad.t.setLocalScale(new vec3(ratio*2*w,2*h,1));
+            crop.quad.t.setLocalPosition(new vec3(ratio*(2*x+w-1),2*y+h-1,-4));
+            crop.placement=placement;
+        }
+        if(viewport){
+            const tint=info.clear||[0,0,0,0];
+            const clear=info.clearFlags!==3&&info.clearFlags!==4;
+            const mode=clear?ClearColorOption.CustomColor:ClearColorOption.None;
+            const value=new vec4(tint[0],tint[1],tint[2],tint[3]);
+            const attachment=crop.c.colorRenderTargets[0];
+            if(attachment){attachment.clearColorOption=mode;attachment.clearColor=value}
+            out.control.clearColorOption=mode;out.control.clearColor=value;
         }
         if(runtime.doc.aoSamples&&script.resolveColor){
             const p=crop.quad.pass;

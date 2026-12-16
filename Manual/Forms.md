@@ -90,7 +90,7 @@ The sample starts with [Dusk.uss](https://github.com/sherbondy/unity-polyspecs/b
 
 ![Lens Studio Simulator game camera after all three bookings. Daylight is active and 14:30 Cedar remains selected.](../docs/public/images/ferry-win.jpg)
 
-Prefer simple class, name and type selectors. Inline styles take precedence. Test `:hover`, `:active`, `:disabled` and `:focus` by moving between controls. PS146 flags a measured panel. PS195 names style declarations or selectors that need review. Compare dynamic changes as well as the first frame. See [animation bindings](https://polyspecs.dev/bindings/unityengine-uielements-experimental/) and [drawing and pointer capture](Toolkit.md).
+Prefer simple class, name and type selectors. Inline styles take precedence. Test `:hover`, `:active`, `:disabled` and `:focus` by moving between controls. PS146 flags a measured panel. PS195 names style declarations or selectors that need review. Compare dynamic changes as well as the first frame. See [USS transitions and cancellation](Toolkit.md#animate-a-menu), [animation bindings](https://polyspecs.dev/bindings/unityengine-uielements-experimental/) and [drawing and pointer capture](Toolkit.md).
 
 ## Check the result
 

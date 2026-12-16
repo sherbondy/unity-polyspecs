@@ -60,6 +60,23 @@ function selectMove(board,level){
     }
     return best;
 }
+// Force startup stalls before, between and after the menu's initial yields.
+// A spurious completion of the first style would load an unselected level.
+const startup=[];
+for(const frames of [[1/60,2.1],[1/60,0,2.1],[1/60,1/60,2.1],[1/60,.001,0,2.1],[3,.2,.2,2.1],[1/60,1/60,1/60,2.1]]){
+    const {state:s,tick,logs}=fromProject(join(folder,'Project'));
+    assert.equal(s.doc.name,'Init');
+    for(const dt of [...frames,1/60,1/60,2.1])tick(1,dt);
+    const menu=s.nodes.filter(n=>!n.prefab&&s.active(n)).flatMap(n=>n.scripts)
+        .find(x=>x.$type.endsWith('.MainMenu')&&x.m_Cover);
+    assert.equal(s.doc.name,'Main');
+    assert.equal(menu.m_TargetLevel,-1);
+    assert.equal(s.call('UIElements.IStyle','get_opacity',menu.m_Cover.style,[]).value,0);
+    assert.equal(s.call('UIElements.IResolvedStyle','get_opacity',menu.m_Cover.resolved,[]),0);
+    assert.equal(s.nodes.filter(n=>!n.prefab&&s.active(n)&&n.name==='LevelEntry'&&n.control).length,3);
+    assert.equal(s.exceptionCount,0);assert.equal(logs.length,0);
+    startup.push({stepsMs:frames.map(dt=>Math.round(dt*1000)),entries:3,unselected:true,cover:0,exceptions:0});
+}
 const rows=[],objective=[];
 // Preserve the original 60 Hz gesture cadence. Scale the waits in real
 // seconds for other rates. Keep every terminal result including a loss.
@@ -136,7 +153,7 @@ for(const hz of rates)for(const choice of [1,2,3,'target']){
 }
 const summary={sample:'Gem Hunter Match',runner:'Generated Bridge.js, offline ray input and replay. Rows follow hints. Objective trials prefer legal matches near remaining level-two objectives.',rates,unity:report.unity,
     methods:report.methods,packageBytes:report.packageBytes,sha256:report.sha256,
-    audio:false,signatureVerified:report.signatureVerified,rows,objective};
+    audio:false,signatureVerified:report.signatureVerified,startup,rows,objective};
 if(process.argv.includes('--verify')){
     assert.deepEqual(summary,JSON.parse(readFileSync('Validation/board.json','utf8')),
         'A fresh replay differs from the recorded signed game. Inspect individual runs before updating the receipts.');

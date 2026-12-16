@@ -122,11 +122,10 @@ function polySweeps(M,S,G,all,matches){
     function single(a,b,d,max,inward=false){
         const span=interval(a,b,d,max);
         if(!span)return null;
-        // The CPU R-tree can choose a farther triangle on a shared seam.
-        // Use the analytic closest feature for round shapes on concave
-        // targets, and native sweeps for convex geometry and swept boxes.
-        if(!inward&&S.physics.world3D&&(!a.round||!b.surface||b.surface.model.convex)){
-            const hit=S.physics.world3D.sweep(a,b,d,max);
+        // Use the cooked grid or mesh for both edge normals and the
+        // incident face. A per-triangle cast can change the selected seam.
+        if(!inward&&S.physics.world3D){
+            const hit=S.physics.spatial(b.n).sweep(a,b,d,max);
             if(hit!==undefined)return hit;
         }
         if(!b.surface||b.surface.model.convex)return convexCast(a,b,d,span);
@@ -139,14 +138,15 @@ function polySweeps(M,S,G,all,matches){
             const hit=convexCast(a,b,d,span,f);
             if(hit&&(!inward||dot(hit.normal,d)< -1e-9)&&(!best||hit.distance<best.distance)){
                 best=hit;span.hi=best.distance;
-                hit.triangleIndex=b.surface.model.terrain?-1:b.surface.model.indices[f.index*4+3];
+                if(!b.surface.model.terrain)hit.slot=f.index*4;
             }
         });
         return best;
     }
     function cast(a,direction,max=Infinity,mask=-5,trigger=0,initial=false,boxes=null,owner=null){
-        const d=unit(direction),hits=[];
-        if(len(d)<.5||max<0||Number.isNaN(max)||a.r<0||a.empty)return hits;
+        const raw=M.single(direction),m=Math.fround(len(raw)),hits=[];
+        const d=M.single(v(raw.x/m,raw.y/m,raw.z/m));
+        if(!(m>0&&Number.isFinite(m))||max<0||Number.isNaN(max)||a.r<0||a.empty)return hits;
         for(const b of boxes||all(false,mask)){
             if((owner&&b.owner===owner)||!matches(b,false,mask,trigger,-Infinity,Infinity))continue;
             const hit=single(a,b,d,max);
@@ -157,14 +157,18 @@ function polySweeps(M,S,G,all,matches){
                 const local=M.div(M.rotate(inv,sub(hit.point,w.p)),w.s);
                 uv=v2(local.x/model.extent.x,local.z/model.extent.z);
             }
-            hits.push({$type:'RaycastHit',$struct:true,distance:hit.distance,normal:hit.initial?scale(d,-1):copy(hit.normal),point:hit.initial?v():copy(hit.point),
+            const result={$type:'RaycastHit',$struct:true,distance:hit.distance,normal:hit.initial?scale(d,-1):copy(hit.normal),point:hit.initial?v():copy(hit.point),
                 triangleIndex:hit.triangleIndex??-1,barycentricCoordinate:v(1),textureCoord:uv,textureCoord2:copy(uv),
-                collider:b.source.component,transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')});
+                collider:b.source.component,transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')};
+            // A sweep reports the contacted face with default barycentrics.
+            // Unity still resolves both UV sets and later coordinate writes.
+            if(!hit.initial&&hit.slot!=null)G.surfaces.meshHit(b.surface,hit.slot,result);
+            hits.push(result);
         }
         return hits.sort((x,y)=>x.distance-y.distance);
     }
     function body(n,direction,max,trigger){
-        const colliders=all(false),unique=new Map();
+        const colliders=all(false,-1,S.physics.domain(n,false)),unique=new Map();
         for(const moving of colliders){
             if(moving.owner!==n||moving.source.trigger||moving.surface&&!moving.surface.model.convex)continue;
             const mask=S.doc.matrix?.[moving.n.layer]??-1;

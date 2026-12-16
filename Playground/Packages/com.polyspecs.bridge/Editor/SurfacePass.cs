@@ -161,9 +161,10 @@ namespace PolySpecs.Editor
 
         // A separate native material per attribute layout. Simple surfaces
         // do not fetch four blank maps, tangent data or vertex colors.
-        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false)
+        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false)
         {
             var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ"};
+            if(fog)keys.AddRange(new[]{"hazeColor","hazePlane","hazeTerms"});
             for(int i=0;i<7;i++)keys.Add("sky"+i);
             for(int i=0;i<count;i++){
                 keys.Add("lamp"+i);keys.Add("power"+i);keys.Add("cone"+i);
@@ -229,7 +230,7 @@ namespace PolySpecs.Editor
                 }
                 Axis("N","basisN");
                 Axis("V","system.getViewVector()");
-                if(count>0){
+                if(count>0||fog){
                     Emit("vec4 point = vec4(system.getSurfacePositionWorldSpace(),1.0);");
                     Axis("P","point",true);
                 }
@@ -275,6 +276,14 @@ namespace PolySpecs.Editor
                     Emit("    float q = (a2-1.0)*nh*nh + 1.00001;");
                     Emit("    float lobe = min(1000.0,a2/(q*q*max(0.1,lh*lh)*(4.0*width+2.0)));");
                     Emit("    rgb += (dye+f0*(lobe*responseInput.z))*("+power+".rgb * (amount*max(dot(N,L),0.0)));");
+                    Emit("}");
+                }
+                if(fog){
+                    Emit("if (hazeTermsInput.w > 0.5) {");
+                    Emit("    float dist = max(0.0, dot(vec4(P,1.0),hazePlaneInput));");
+                    Emit("    float optical = dist * hazeTermsInput.z;");
+                    Emit("    float transmission = hazeTermsInput.w < 1.5 ? clamp((hazeTermsInput.y-dist)/max(0.00001,hazeTermsInput.y-hazeTermsInput.x),0.0,1.0) : exp(hazeTermsInput.w < 2.5 ? -optical : -(optical*optical));");
+                    Emit("    rgb = mix(hazeColorInput.rgb, rgb, transmission);");
                     Emit("}");
                 }
                 Emit("rgb=max(rgb,vec3(0.0));");

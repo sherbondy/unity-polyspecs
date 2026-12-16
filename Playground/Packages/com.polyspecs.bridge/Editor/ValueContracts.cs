@@ -12,6 +12,7 @@ namespace PolySpecs.Editor
     {
         // Keep the closed signature at object boundaries, including generic
         // arguments that share a native implementation (e.g. List<T>).
+        readonly HashSet<Type> testedContracts=new HashSet<Type>();
         readonly HashSet<Type> runtimeTargets=new HashSet<Type>();
         readonly HashSet<Type> runtimeSources=new HashSet<Type>();
         internal bool UsesValueContracts {get;private set;}
@@ -101,11 +102,12 @@ namespace PolySpecs.Editor
                         (op=="unbox"?",true":"")+")";
             }
             RequestContract(target);
+            if(op=="isinst")testedContracts.Add(target);
             runtimeTargets.Add(target);
             string cast="R.boxes.test("+source+","+key;
             return cast+(op=="isinst"?")":",true)");
         }
-        string TypeTag(Type type,string value)
+        string TypeTag(Type type,string value,bool preserve=false)
         {
             runtimeSources.Add(type);
             if(type.IsArray){
@@ -113,12 +115,13 @@ namespace PolySpecs.Editor
                 types["$elements"][RuntimeKey(type)]=ValueShape(type.GetElementType());
             }
             UsesValueContracts=true;
-            return "R.boxes.tag("+value+","+Quote(RuntimeKey(type))+")";
+            return "R.boxes.tag("+value+","+Quote(RuntimeKey(type))+(preserve?",true)":")");
         }
         // Use the player's CLR type system to compute assignment
         // compatibility, including inheritance and variant interfaces.
         void FinishValueContracts()
         {
+            ArrayLayouts();
             if(!UsesValueContracts)return;
             var links=new JObject();
             var names=new JObject();

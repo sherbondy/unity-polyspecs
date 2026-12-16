@@ -4,17 +4,17 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmp19",
-  "packageSha256": "aa591e65175ce0ef21644b2319bf52d50786aff5d17ad94fc230bd40235568ba",
-  "scriptSha256": "4f2bc9f70fcfeedea7b80be11044eecf488f0b9b902332ef2649a8ac48468794",
-  "packageBytes": 4235069,
+  "packageSha256": "7f3352f8957013c6d1a9e05791a5bf49d665a1b6466135308462dd484aaf107d",
+  "scriptSha256": "33e40fb87fdae4bf08f29531d60966d1693a5601c09a9cb867e7be10dcec2166",
+  "packageBytes": 7268499,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 4,
   "textures": 17,
-  "nativeBytes": 463472,
+  "nativeBytes": 465000,
   "objects": 5,
   "scripts": 1,
-  "methods": 660,
+  "methods": 674,
   "diagnostics": [
     "PS003",
     "PS110",
@@ -38,11 +38,22 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "19 - Masking Texture & Soft Mask ready | 5 objects | 1 meshes | 660 methods | NDK",
+    "19 - Masking Texture & Soft Mask ready | 5 objects | 1 meshes | 674 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 5 objects",
     "Project 5 active, 1 scripts, 0 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
+  "usage": {
+    "id": "657359ae82024357bf5f6ecde462f68be2a1e81015398f285fe3fe53b28f918d",
+    "slots": 887,
+    "methods": 674,
+    "bits": "D+b+I+9f/////9//h/8BAIDXb/76P73//7D/2QLk/xjtn/7Y/88fuPv/f/f/B4F//x/8//////////9F/o/5Hzik0UNFPwYAAQCAeNb/f/+TuR8ewOkKABChwGEAAPwLaIABDgggAAAAAAAAiAGAAD6//vS/rv//XzoAYP/fvv/+32cPgH+Urf0BgBcYXwhwsf//7/0LCgqOkgMBaBAAAAMAA0DmPx+w9/+jYh4OFgAAIAAAAP4hCP4ABgAAAAAAAKADAA==",
+    "siteDeclarations": 887,
+    "reached": 497,
+    "emittedMethods": 674,
+    "entered": 293,
+    "enteredPublicDeclarations": 137
+  },
   "playback": {
     "sample": "19 - Masking Texture & Soft Mask",
     "timeline": [
@@ -224,15 +235,22 @@
     ],
     "seed": 123456789,
     "sourceSha256": "349c3c87b99d67c912daab798392404603970eacb87dee2f3cea712cbd7a21b8",
-    "probeSha256": "c363ef935d35e7466a54d21a3f88e9838cf8b8529aa2776cf20c6fb488249bb3",
+    "probeSha256": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
     "frames": 60,
     "unity": {
-      "initial": 15.827902578495845,
+      "runner": "Play Mode",
+      "boundary": "PostLateUpdate",
+      "graphics": "Metal",
+      "width": 640,
+      "height": 480,
+      "endFrames": 0,
+      "renderFrames": 60,
+      "initial": 2.3296122369425567,
       "rendered": 60,
       "active": 5,
       "scripts": 8,
       "renderers": 0,
-      "sha256": "40a3ca545d195e67bb9eb9594e191855ca3ed16e96a9942fc1ba9a8d67db3bab"
+      "sha256": "611e01b6c4137d837aa9b705608e5e16f00e46781efcff639a92842e36ea10ff"
     },
     "lens": {
       "active": 5,
@@ -240,6 +258,9 @@
       "renderers": 0,
       "duplicates": 0,
       "presentation": 0,
+      "playerPrepared": false,
+      "playerRankedScripts": 0,
+      "playerRankedPhysics": 0,
       "sha256": "e82b093254cd3991bfe44c32b04d81a980c8369a6d2237a103d6f8e9d9e4a1d9"
     },
     "compared": 5,
@@ -249,7 +270,12 @@
     "maxPosition": 0,
     "maxDegrees": 0,
     "maxScale": 0,
+    "clock": {
+      "samples": 60,
+      "seconds": 0.08064404199831188,
+      "sha256": "68336c096a2d8979a4d7dc351b42b0d3f149b60b106ff635e02ccfbd3cce9f2d"
+    },
     "geometry": true,
-    "traceSha256": "ce477fc8170f1a5d7448560339cf2ad1caa4cac4e38800a4ed55c6d709d515ea"
+    "traceSha256": "faedaa7e4e769f1a4b6013484495fd7e1ab45823ec5bcd2ebd337561dd43b4bf"
   }
 }

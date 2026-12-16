@@ -5,6 +5,7 @@ import {readFileSync,mkdirSync,realpathSync,statSync} from 'node:fs';
 import {join,sep} from 'node:path';
 import {chromium} from 'playwright-core';
 import {bindings} from '../docs/reference.mjs';
+import {reference} from '../docs/bindings.mjs';
 import {unpackRGB} from './rgb-rows.mjs';
 import {namespace,splitCall} from '../docs/symbols.mjs';
 
@@ -62,32 +63,57 @@ async function render(browser,width,height){
         const status=panel.locator('select[name=result]');
         const library=panel.locator('select[name=library]');
         assert.equal(await visible.count(),catalog.totals.total);
-        for(const state of ['blocked','matched','different']){
-            await status.selectOption(state);
-            const expected=catalog.rows.filter(r=>(r.blocked?'blocked':r.matched?'matched':'different')===state);
-            assert.equal(await visible.count(),expected.length);
-            if(expected.length){
-                await visible.first().locator('summary').click();
-                assert(await visible.first().locator('.trial-detail').isVisible());
-                await snap('trial-'+state,panel);
+        const radio=value=>panel.locator('input[value="'+value+'"]');
+        for(const [which,report] of [['player',catalog.player],['play',catalog]]){
+            await radio(which).check();
+            for(const state of ['blocked','unavailable','matched','different']){
+                await status.selectOption(state);
+                const expected=report.rows.filter(r=>(r.blocked?'blocked':r.unavailable?'unavailable':r.matched?'matched':'different')===state);
+                assert.equal(await visible.count(),expected.length);
+                if(expected.length){
+                    await visible.first().locator('summary').click();
+                    assert(await visible.first().locator('.trial-detail').isVisible());
+                    await snap('trial-'+which+'-'+state,panel);
+                }else assert(await panel.locator('[data-empty]:visible').count());
             }
+            await status.selectOption('');
         }
-        await status.selectOption('');
         await library.selectOption('TextMesh Pro');
         await search.fill('dropdown');
         assert.equal(await visible.count(),1);
         assert.equal(await visible.first().getAttribute('id'),'sample-tmp26');
+        await visible.first().locator('summary').click();
+        // The native details toggle event updates the shareable URL on
+        // its next task. Reload that URL, including the expanded row.
+        await page.waitForURL(url=>url.hash==='#sample-tmp26',{timeout:12000});
         assert.equal(new URL(page.url()).searchParams.get('library'),'TextMesh Pro');
         await page.reload();
         assert.equal(await visible.count(),1);
+        assert(await one('#sample-tmp26 .trial-detail').isVisible());
+        await radio('play').focus();
+        await page.keyboard.press('ArrowLeft');
+        assert(await radio('player').isChecked());
+        assert.equal(await visible.count(),1);
+        assert.equal(await visible.first().getAttribute('id'),'player-sample-tmp26');
+        assert(await one('#player-sample-tmp26 .trial-detail').isVisible());
+        assert.equal(new URL(page.url()).hash,'#player-sample-tmp26');
+        assert.equal(new URL(page.url()).searchParams.get('library'),'TextMesh Pro');
         await search.fill('missing scene name');
-        assert(await panel.locator('[data-empty]').isVisible());
+        assert(await panel.locator('[data-empty]:visible').count());
         await panel.locator('[data-clear]').click();
         assert.equal(await visible.count(),84);
         assert.equal(new URL(page.url()).search,'');
         await go('/packages/#sample-tmp20');
         assert(await one('#sample-tmp20 .trial-detail').isVisible());
+        assert(await radio('play').isChecked());
         await snap('packages',panel);
+        await go('/packages/?result=blocked#player-sample-root');
+        assert(await one('#player-sample-root .trial-detail').isVisible());
+        await one('#player-sample-root a').click();
+        assert(await one('#sample-root .trial-detail').isVisible());
+        assert(await radio('play').isChecked());
+        await page.goBack();
+        assert(await one('#player-sample-root .trial-detail').isVisible());
     }
     {
         const benchmark=JSON.parse(readFileSync('Validation/parity.json','utf8'));
@@ -197,6 +223,22 @@ async function render(browser,width,height){
     assert.match(github,/\/Runtime\/SpecsHands\.cs#L\d+/);
     await snap('source');
     const query=one('[data-binding-search]');
+    await go('/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest--method');
+    const requestType=one('[data-type="Networking.UnityWebRequest"]'),methodRow=requestType.locator('[data-calls="get_method set_method"]');
+    const coverage=one('[data-evidence]');
+    assert(await coverage.isChecked());
+    assert.match(await requestType.locator('p.method-counts').innerText(),/85 public · 85 compiled · 85 observed/);
+    assert.equal(await methodRow.locator('.method-counts > span').count(),2);
+    assert.match(await methodRow.locator('.method-counts').innerText(),/Write · 1 public · 1 compiled · 1 observed/);
+    await snap('network-usage',requestType);
+    await coverage.uncheck();
+    assert(!await methodRow.locator('.method-counts').isVisible());
+    assert(!new URL(page.url()).searchParams.has('evidence'));
+    await coverage.check();
+    await page.reload();
+    assert(await methodRow.locator('.method-counts').isVisible());
+    await one('[data-il]').check();
+    assert(await methodRow.locator('.method-counts').isVisible());
     await go('/bindings/');
     await snap('bindings');
     await one('#group-xri summary').click();
@@ -271,11 +313,22 @@ async function render(browser,width,height){
     assert.match(await row.locator('.usage-links a').last().getAttribute('href'),/Mathematics.Random.NextFloat/);
     await pick('presence').selectOption('missing');
     await pick('namespace').selectOption('UnityEngine');
-    await pick('member').fill('Texture2DArray.Apply');
+    // Select an actual gap from this release's inventory. Promoting a
+    // method to a binding should move it to the listed results.
+    const gap=members.find(([name])=>{
+        const [type,method]=splitCall(name);
+        return namespace(type)==='UnityEngine'&&/^[a-zA-Z0-9]+\.[a-zA-Z]+$/.test(name)&&
+            !bindings[type]?.split(' ').includes(method)&&reference(type,method);
+    });
+    assert(gap,'Expected a surveyed unlisted name with a source link');
+    await pick('member').fill(gap[0]);
     assert.equal(await row.locator('.usage-links span').innerText(),'Unlisted');
-    assert.match(await row.locator('.usage-links a').getAttribute('href'),/Texture2DArray\.Apply\.html/);
+    assert.equal(await row.locator('.usage-links a').getAttribute('href'),reference(...splitCall(gap[0]))[1]);
     await snap('missing');
     await pick('presence').selectOption('listed');
+    await pick('member').fill('Texture2DArray.Apply');
+    assert.equal(await row.locator('.usage-links a').count(),2);
+    assert.match(await row.locator('.usage-links a').last().getAttribute('href'),/Texture2DArray\.Apply\.html/);
     await pick('member').fill('Gizmos.DrawLine');
     assert.match(await row.locator('.usage-links a').last().getAttribute('href'),/Gizmos\.DrawLine\.html/);
     await pick('member').fill('UnityEngine.Transform.position');

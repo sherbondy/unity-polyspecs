@@ -28,7 +28,7 @@ function polyCanvasMasks(S){
             }
         }
         if(u&&u.ray!==undefined){
-            u.stencil=bits;
+            u.stencil=u.maskable===false?0:bits;
             u.order=order;
             n.drawOrder=order;
             order+=2;

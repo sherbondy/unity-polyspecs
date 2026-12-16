@@ -41,6 +41,14 @@ The [marker binding](https://polyspecs.dev/bindings/unity-profiling/) implements
 
 For a script-controlled overlay, use [FrameTimingManager](https://polyspecs.dev/bindings/unityengine/#type-frametimingmanager). Calling `CaptureFrameTimings` schedules a record at the end of the tick. Read it on a later tick using [GetLatestTimings](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/FrameTimingManager.GetLatestTimings.html). Repeated captures in one tick produce one record. The buffer holds the latest 32, newest first. The CPU time fields cover the delivered interval and the measured bridge interval. Time stamps are relative to the current scene and use nanoseconds. GPU, present-wait and render-thread fields are zero. Importing these timing APIs can enable measurement without the on-screen meter.
 
+## Profile a grid search
+
+Put a marker around the search that chooses a move. Measure the first hint after loading a level, then make a move and measure again. Include a nearly full board so you exercise the expensive path.
+
+Use ordinary C# with `Vector2Int`, `Vector3Int`, `RectInt` and typed lists. PolySpecs emits direct operations for common integer coordinate calculations in compiled loops. Existing scripts use these automatically.
+
+The [grid trial](https://polyspecs.dev/reports/coordinate.json) compares 60 values with Unity and checks 3,974 conditions, including negative extents, integer overflow and copies edited through `ref`. For a board game, also verify the selected cell, the move count and the resulting score on your own levels.
+
 ## Change detail with distance
 
 Open **Updraft / Balloon / Envelope**. The [LODGroup](https://polyspecs.dev/bindings/unityengine/#type-lodgroup) lists a detailed striped mesh and a smaller distant one. The visible renderer changes when the balloon occupies a smaller share of the view. Try the [interactive flight](Controls.md#fly-updraft) and watch **Balloon** change from LOD 0 to LOD 1.
