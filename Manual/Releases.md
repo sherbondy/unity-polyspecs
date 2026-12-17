@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.35.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.36.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 
@@ -48,11 +48,11 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
-- [Play Echo Keys](Audio.md#play-echo-keys). A C# synthesizer makes four notes. Repeat a phrase by ray or poke and watch the spectrum as you play.
-- [Fit a soundtrack](Audio.md#fit-a-soundtrack). Compare signed sizes, choose an encoding and check stereo playback, runtime audio and downloaded samples.
-- [Build Gem Hunter or Happy Harvest](Projects.md) with the game’s audio. Start from the entry scene and check the lights in the house.
-- [Check trigger timing](Physics.md#check-trigger-timing) in large scenes. Compare callback order and collider identity between Unity and the two Lens solvers.
-- [Check dependency coverage](Packages.md#check-dependency-coverage). Try the [string and collection comparison](../Validation/simulator/lexical.json) alongside the original library examples.
+- [Build a color zone](Volumes.md). Move a trigger through a room and compare the recorded Unity and Lens colors in Gamma, Linear and HDR grading.
+- [Render a camera on demand](Cameras.md#render-a-camera-on-demand). Choose a single camera or a whole stack for a monitor in your game.
+- [Draw a filtered set of objects](RendererFeatures.md). Set up a renderer list, change a material or stencil rule and inspect the output.
+- [Override a vertex channel](Rendering.md#override-a-vertex-channel). Give two objects different colors while they share the same mesh.
+- [Preview a mesh edit](Player.md#preview-a-mesh-edit). Move vertices in Play Mode, change triangle indices and see when the preview needs a new snapshot.
 
 Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

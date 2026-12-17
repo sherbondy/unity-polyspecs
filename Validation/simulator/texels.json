@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.texels",
-  "packageSha256": "b1fde2fa54df53a7a20c2713daabe988da23f572950d11d87060f9033b456aa4",
-  "scriptSha256": "8ee9199b979c9ae437b7adfc637de54336591aa0ff2ba86dcad81a660d15cb6e",
-  "packageBytes": 551045,
+  "packageSha256": "33df7ffd8f90f406ab69dc5200268982c64caac0ccd44e895a38763a79260c8b",
+  "scriptSha256": "55e29927458d915b4c54f86010ec0068699d391c496f5add4d93665540e3017f",
+  "packageBytes": 557915,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -27,7 +27,7 @@
     "Texture | 41 checks, 649 measurements PASS"
   ],
   "usage": {
-    "id": "a0d54b5191169940ca9075eefb28a8716d389da68a706a036511337e7687c409",
+    "id": "1bd17c7892656f242f492cb83fdaae6a7619892e23b3cb21b290b9b20fa73df1",
     "slots": 71,
     "methods": 8,
     "bits": "5////////+//fw==",

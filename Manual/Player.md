@@ -58,7 +58,17 @@ Try a [radial Image](UI.md#animate-a-radial-control) on a world-space Canvas. Ch
 
 A new sprite outside the current snapshot, replacing a material texture or changing the active map keywords requires a new asset snapshot. The preview may briefly show **Receiving scene**. A texture edited in place may keep the same Unity reference. Use **Resync** to capture it again. The live path limits textures to 256 pixels. Verify fine normal details, blend order and size in the final standalone build.
 
-### Preview motion and effects
+## Preview a mesh edit
+
+Try the [wave example](Rendering.md#change-a-mesh-at-runtime). Give two renderers the same mesh, then change a vertex on the shared mesh in Play Mode. Both copies should move. Add [a separate color stream](Rendering.md#override-a-vertex-channel) to one renderer. Only that copy should change color.
+
+The host checks runtime meshes at the live update rate and readable persistent assets during the half-second scene audit. It sends each shared mesh once per edit. Subsequent sparse changes can send just the changed byte ranges. Larger messages arrive in parts. The Lens keeps drawing the previous frame until it receives all the parts in order.
+
+Replacing a filter mesh or assigning a different override triggers an asset snapshot. Edits on the same mesh, including topology changes, can arrive without a restart. The [loopback comparison](../Validation/live-geometry.json) reads both renderers in the Simulator after eight steps. Six delta frames and one reassignment snapshot were sufficient.
+
+Keep frequently edited meshes small. A snapshot or a complete update can hold up to 32 Mi characters. GPU-only changes have no updated Unity CPU data to send. Test those effects in a standalone export.
+
+## Preview motion and effects
 
 Change the size and rotation of a [mesh particle](Effects.md) in Play Mode. Clear the system and verify that the last batch disappears. The live player accepts up to 256 particle rows per system and uses the host’s current pose, mesh selection, velocity and color. Rebuild a development Lens from this release before sending three-axis data.
 

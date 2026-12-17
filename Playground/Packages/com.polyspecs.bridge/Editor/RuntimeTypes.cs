@@ -15,6 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
+            "Rendering.Volume",UniversalPrefix+"UniversalAdditionalCameraData",
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
@@ -117,6 +118,7 @@ namespace PolySpecs.Editor
 
         void FactoryType(Type t,bool asset=false)
         {
+            if(asset&&PipelineAsset(t)){RequireVolumeStack();return;}
             if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
             if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
                 UsesInput=UsesActionSetup=UsesBindingDetails=true;
@@ -155,6 +157,11 @@ namespace PolySpecs.Editor
                 if(key=="LineRenderer")UsesLines=true;
                 if(key=="TrailRenderer")UsesTrails=UsesLines=true;
                 if(key=="AudioSource")UsesVoices=true;
+                if(key=="Rendering.Volume")RequireVolumeStack();
+                if(key==UniversalPrefix+"UniversalAdditionalCameraData"){
+                    UsesCameraData=UsesTargets=true;
+                    if(!Creates("Camera"))FactoryType(typeof(Camera));
+                }
                 if(key=="Camera")UsesTargets=true;
                 if(key=="LODGroup")UsesHost=UsesQuality=UsesLOD=true;
                 if(key=="Animator")UsesAnimator=true;

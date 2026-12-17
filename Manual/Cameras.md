@@ -96,7 +96,37 @@ Use a Base camera on an orthographic game screen or explicit render texture. Set
 - Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
 - The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
 - [The stack trial](../Validation/simulator/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
-- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. Deferred attachments and built-in post-processing need separate work.
+- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. For camera grading, [add a URP volume](Volumes.md). Deferred attachments need separate review.
+
+## Render a camera on demand
+
+Use a render request to put one camera image in a texture. Choose `UniversalRenderPipeline.SingleCameraRequest` for the base image alone or `RenderPipeline.StandardRequest` to include the stack. Start with a regular 2D destination at mip level zero. Check support before submitting.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+public class MonitorFeed : MonoBehaviour
+{
+    public Camera view;
+    public RenderTexture monitor;
+
+    public void Refresh()
+    {
+        var request = new UniversalRenderPipeline.SingleCameraRequest
+        {
+            destination = monitor
+        };
+        if (RenderPipeline.SupportsRenderRequest(view, request))
+            RenderPipeline.SubmitRenderRequest(view, request);
+    }
+}
+```
+
+To switch renderers, assign the renderer data assets on the URP asset used by the current quality level. Call `view.GetUniversalAdditionalCameraData().SetRenderer(1)` for the second entry. Pass −1 to use the default. Check [PS445](https://polyspecs.dev/diagnostics/#PS445) if a selection is missing. Rebuild after changing the list.
+
+The [request trial](../Validation/simulator/renderrequests.json) checks 28 values, event order, target restoration and three output images. One image comes from a nested reflection camera. This covers 2D camera requests. A reflection probe that needs six cubemap faces is a separate workflow.
 
 ## Projection, reflection and cropping
 
@@ -113,7 +143,7 @@ Use [Graphics](https://polyspecs.dev/bindings/unityengine/#type-graphics) for a 
 - The bridge replays draws using shared geometry and transient renderers. It accepts up to 1,023 submissions per frame. Each instance still incurs work. This count is independent of the number of GameObjects.
 - Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](../Validation/simulator/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
 - [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](../Validation/simulator/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
-- Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Timing inside an individual Unity render stage, native GPU instancing, compute buffers, indirect drawing and multiple render targets are outside this path.
+- Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Check [render state and attachments](RendererFeatures.md#check-attachments). The bridge can replay instances as individual draws. Exact timing within a Unity render stage, indirect drawing and multiple simultaneous color attachments require separate validation.
 
 ## Map one image pass
 

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.affine",
-  "packageSha256": "dcc4ab87e1e77d241ae3b8fffb9c25647c22f13f3f86494a58f9a613da32f49e",
-  "scriptSha256": "02c9ff8a5e71e66197edb73b11b0c2f400ce3cf3d84887747de8ff6e6c518377",
-  "packageBytes": 460010,
+  "packageSha256": "ba610ef9f27ebaca64d43dc38399f6835678e91855caa7a4cf10be4ff8a625cf",
+  "scriptSha256": "dabb73abfc2cea9271677bb043fb759bcb4e78bcbdd06c309d613d93ffcc8ff7",
+  "packageBytes": 469524,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Affine | 240 checks, 4896 measurements PASS"
   ],
   "usage": {
-    "id": "9cb0d165ea9f2ac197a9a408a6bacdd6a6ca2f6376ef5d6b66d6242f4ac3d43d",
+    "id": "c5671f9423f5984783dea4eb3937066f075feb38c8f6f0df877e53920d73412e",
     "slots": 55,
     "methods": 7,
     "bits": "//////8/3z8=",

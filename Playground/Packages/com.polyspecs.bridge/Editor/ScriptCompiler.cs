@@ -83,6 +83,7 @@ namespace PolySpecs.Editor
         internal bool UsesKeyEvents {get;private set;}
         internal bool UsesCopyBuffer {get;private set;}
         internal bool UsesMeshes {get;private set;}
+        internal bool UsesMeshBuffers {get;private set;}
         internal bool UsesMeshCooking {get;private set;}
         internal bool ReadsColliderMeshes {get;private set;}
         internal bool UsesTerrain {get;private set;}
@@ -512,6 +513,7 @@ namespace PolySpecs.Editor
             }
             if(t==typeof(UIVertex))UsesGraphicMeshes=true;
             if(t==typeof(UnityEngine.Rendering.SphericalHarmonicsL2))UsesHarmonics=true;
+            if(t.Namespace=="UnityEngine.Rendering"&&FeatureBinding(TypeKey(t)))EnableFeatures();
             if(t==typeof(UnityEngine.UIElements.Vertex))UsesPainter=UsesToolkit=true;
             if(DateType(t))UsesCivilTime=UsesInt64=UsesScheduling=true;
             if(t==typeof(Guid))UsesGuid=true;
@@ -864,6 +866,17 @@ namespace PolySpecs.Editor
                             var z=UnityEngine.UIElements.Vertex.nearZ.ToString("R",CultureInfo.InvariantCulture);
                             Push(op=="ldsflda"?"R.ref(["+z+"],0)":z);break;
                         }
+                        if(field.IsStatic&&field.DeclaringType==typeof(UnityEngine.Rendering.RasterState)&&
+                           field.Name=="defaultValue"&&(op=="ldsfld"||op=="ldsflda")){
+                            EnableFeatures();
+                            const string raster="R.features.call('Rendering.RasterState','get_defaultValue',null,[])";
+                            Push(op=="ldsflda"?"R.ref(["+raster+"],0)":raster);break;
+                        }
+                        if(field.IsStatic&&field.DeclaringType==typeof(UnityEngine.Rendering.ShaderTagId)&&
+                            field.Name=="none"&&(op=="ldsfld"||op=="ldsflda")){
+                            const string emptyTag="({$struct:true,$type:'Rendering.ShaderTagId',name:''})";
+                            Push(op=="ldsflda"?"R.ref(["+emptyTag+"],0)":emptyTag);break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(UIVertex)&&(op=="ldsfld"||op=="ldsflda")){
                             UsesGraphicMeshes=true;
                             var member=field.Name switch{
@@ -1151,6 +1164,7 @@ namespace PolySpecs.Editor
             if(t==typeof(object)&&!dispatch&&!m.IsStatic&&name=="ToString")return "R.boxes.name(R.get("+self+"))";
             if(type.StartsWith("AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.",StringComparison.Ordinal))NavMeshMethod(type,name);
             FeatureCall(t,type,name,ctor);
+            VolumeCall(t,type,name);
             if(t==typeof(Activator)&&m.IsGenericMethod&&name=="CreateInstance")return Activate(m.GetGenericArguments()[0]);
             if(type.StartsWith("System.Threading.",StringComparison.Ordinal)&&type!="System.Threading.Interlocked"||
                type.StartsWith("System.Collections.Concurrent.",StringComparison.Ordinal)||type=="System.TimeSpan"||
@@ -1593,12 +1607,11 @@ namespace PolySpecs.Editor
             if(type=="Rendering.RenderGraphModule.RenderGraph"&&
                (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
                    !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal))||
-               type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"&&pars.Length!=3||
                type=="Rendering.Blitter"&&pars.Any(p=>p.Name=="destViewport")||
                type=="Rendering.RenderGraphModule.TextureDesc"&&pars.Any(p=>p.ParameterType.Name=="ScaleFunc")||
                (type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils")&&
                    pars.Any(p=>p.Name=="scaleFactor"||p.Name=="scaleFunc"||p.ParameterType.Name=="RTHandleAllocInfo"))
-                throw new NotSupportedException("Use a fixed-size RTHandle, whole color target and RendererListParams without render-state overrides.");
+                throw new NotSupportedException("Use a fixed-size RTHandle, whole color target and RendererListParams.");
             if(type=="Rendering.CommandBuffer"&&(
                 (name=="BeginSample"||name=="EndSample")&&pars[0].ParameterType!=typeof(string)))
                 throw new NotSupportedException("Use a string sampler name for command buffer profiling.");
@@ -1675,6 +1688,17 @@ namespace PolySpecs.Editor
                 if(name.EndsWith("_mesh",StringComparison.Ordinal))UsesMeshes=true;
                 if(name.EndsWith("_texture",StringComparison.Ordinal))UsesPixels=true;
             }
+            if(type=="Mesh"&&name is "GetVertexBuffer" or "GetIndexBuffer" or "get_vertexBufferTarget" or "set_vertexBufferTarget" or "get_indexBufferTarget" or "set_indexBufferTarget")
+                UsesCompute=UsesBuffers=UsesValues=UsesMeshBuffers=UsesMeshes=true;
+            if(type=="Rendering.VertexAttributeDescriptor"||type=="Rendering.SubMeshDescriptor"||
+               type=="Mesh"&&(name.StartsWith("GetVertex",StringComparison.Ordinal)||name.StartsWith("SetVertex",StringComparison.Ordinal)||
+                name is "SetIndexBufferData" or "SetIndexBufferParams" or "SetSubMesh" or "SetSubMeshes" or "GetSubMesh" or "get_vertexBufferCount" or "get_vertexAttributeCount")){
+                UsesMeshBuffers=UsesMeshes=true;
+                if(type=="Mesh"&&name=="SetSubMeshes"&&m.IsGenericMethod&&m.GetGenericArguments()[0]!=typeof(UnityEngine.Rendering.SubMeshDescriptor))
+                    throw new NotSupportedException("Use SubMeshDescriptor elements for native submesh ranges.");
+            }
+            if(type=="MeshRenderer"&&name.EndsWith("_additionalVertexStreams",StringComparison.Ordinal))
+                ReadsFilters=UsesMeshes=true;
             if(type=="Mesh"||type=="MeshFilter"||type=="Collider2D"&&name=="CreateMesh"||
                type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&(m.GetGenericArguments()[0]==typeof(MeshFilter)||m.GetGenericArguments()[0]==typeof(MeshRenderer))){
                 UsesMeshes=true;
@@ -1797,7 +1821,10 @@ namespace PolySpecs.Editor
                     if(entry==typeof(Vector3))flags|=4;
                     if(entry==typeof(Vector4))flags|=8;
                 }
-                if(flags!=0)second=","+flags;
+                if(name=="GetVertexAttributes"&&pars.Length==1&&pars[0].ParameterType.IsArray)flags|=16;
+                if(name=="SetVertexBufferData"||name=="SetIndexBufferData")
+                    second=","+StorageLayout(m.GetGenericArguments()[0]);
+                else if(flags!=0)second=","+flags;
             }
             if(queryBuffer)
             {

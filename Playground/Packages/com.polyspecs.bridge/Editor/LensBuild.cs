@@ -526,8 +526,14 @@ namespace PolySpecs.Editor
             bool live=options.mode==BuildMode.Live;
             bool litPanel=scene?.data["light2D"]!=null&&scene.data["hasDisplay"]!=null;
             int ao=scene?.data["hasDisplay"]!=null?(int?)scene.data["aoSamples"]??0:0;
-            if(scene?.data["colorPasses"]!=null||ao>0){
-                PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao);
+            bool post=(bool?)scene?.data["post"]?["color"]==true;
+            bool wide=(bool?)scene?.data["post"]?["wide"]==true;
+            if(post){
+                GradeSurface(assets,presets,wide);
+                js.AppendLine("// @input Asset.Material gradeTable");
+            }
+            if(scene?.data["colorPasses"]!=null||ao>0||post){
+                PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao,post,wide);
                 js.AppendLine("// @input Asset.Material resolveColor");
             }
             if(live||scene?.data["spriteMasks"]!=null||scene?.data["canvasMasks"]!=null){
@@ -715,8 +721,8 @@ namespace PolySpecs.Editor
             if(scene?.data["compute"]!=null)js.AppendLine(Source("compute.js"));
             if(scene?.data["targets"]!=null)js.AppendLine(Source("attachments.js"));
             if(scene?.data["graphicsFormats"]!=null)js.AppendLine(Source("graphicsFormats.js"));
-            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["plugins"]!=null||scene?.data["pointers"]!=null||scene?.data["hashes"]!=null)js.AppendLine(Source("storageViews.js"));
-            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["graphicsFormats"]!=null)js.AppendLine(Source("pixelFormat.js"));
+            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["plugins"]!=null||scene?.data["pointers"]!=null||scene?.data["hashes"]!=null||scene?.data["meshBuffers"]!=null)js.AppendLine(Source("storageViews.js"));
+            if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["graphicsFormats"]!=null||scene?.data["meshBuffers"]!=null)js.AppendLine(Source("pixelFormat.js"));
             if(scene?.data["pixelBlocks"]!=null||scene?.data["compute"]?["volumes"]!=null)js.AppendLine(Source("deflate.js"));
             if(scene?.data["ribbonMesh"]!=null)js.AppendLine(Source("ribbonMesh.js"));
             if(scene?.data["trails"]!=null)js.AppendLine(Source("trails.js"));
@@ -786,6 +792,7 @@ namespace PolySpecs.Editor
             if(scene?.data["spans"]!=null)js.AppendLine(Source("spans.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
+            if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             bool effects=scene?.data["voices"]?["effects"]!=null;
@@ -809,7 +816,8 @@ namespace PolySpecs.Editor
             if(scene?.data["composites"]!=null)js.AppendLine(Source("composites.js"));
             if(scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("colliderMeshes.js"));
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
-            if(scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
+            if(scene?.data["meshBuffers"]!=null)js.AppendLine(Source("meshBuffers.js"));
+            if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));

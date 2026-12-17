@@ -31,7 +31,7 @@ namespace PolySpecs.Editor
             try
             {
                 var fields=new JObject();
-                bool claimed=CapturePlayableAsset(asset,fields,path)||TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
+                bool claimed=CaptureVolumeAsset(asset,fields,path)||CapturePlayableAsset(asset,fields,path)||TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
                 if(!claimed)
                 {
                     var assembly=ScriptCompiler.ModuleName(type.Assembly);

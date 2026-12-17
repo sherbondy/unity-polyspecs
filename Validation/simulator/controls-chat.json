@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.controlschat",
-  "packageSha256": "a890fb64cb4b5c5aec6abbe92e647ec329feb298fcb53d678efeebd55628db2b",
-  "scriptSha256": "fabba2514e59aca3fc0dda5607b99b810a0a679912b1d2c4a1edab953d734590",
-  "packageBytes": 6595625,
+  "packageSha256": "48c2195797164ad4354f007a7ec977db3247a5e9a661a1b3d6400e5596f2188e",
+  "scriptSha256": "44a4c8c7f4fdd7e3d617df4eae80bff76e78b8c12416e67394feef9404e3cee3",
+  "packageBytes": 6624577,
   "signatureVerified": true,
   "meshCount": 16,
   "triangles": 147,
@@ -48,7 +48,7 @@
     "Controls chat | 364/748 text methods entered | TMP_InputField.ActivateInputField=5, TMP_InputField.SendOnValueChanged=4, TMP_InputField.SendOnSubmit=2, TMP_InputField.SendOnEndEdit=2, TextMeshProUGUI.GenerateTextMesh=12 | pointer focus, two synthetic keyboard edits, submits and refocus PASS"
   ],
   "usage": {
-    "id": "d201a1e276bfb2399e88a1a2834349128fab8b3f3d693f3e7384a04a689e53ce",
+    "id": "ac3a4720bca0b89eac6223aafd8df904a4fcf86e20419ca5f5445a11624c9c32",
     "slots": 1112,
     "methods": 882,
     "bits": "/0b0////n/n933d/8s7Tyv//V/+3///7/v/v/P7/P/4DAjzr/zfG/+9//AEA4PX/9T+p8wECAPzj/////wXIP9G+fez/+bj9/7v/R+D3/+D//////////xf5fwMgAPAPQhqdiv8PAAIAgPes/ufchwfwvgAAACIUOAwAf4EOhjhAeAEAAAAAACAGQAG0G7x/7O/fL/+97/vvpiF3+39/0/3f/o8CAAD//x8HANj/v8L/KQD4/v///x8A/yvb/QGAF8OLABf7/38PEMC/oKDgKDkQgP8RADAgMABm9gH7/z/GUMzhYAEAAAIAAOAE4R/ADQAAAAAAAHQAAw==",

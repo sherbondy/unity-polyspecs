@@ -1,0 +1,43 @@
+{
+  "label": "viewstudio",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.viewstudio",
+  "packageSha256": "4ae29abbb744f1e2fc4688921c4d915090c1e56053d572128def36cc1afaffba",
+  "scriptSha256": "dacb6e7a5ac9b35c257644452b99f5a98c04c5da29e784c3f94058b24c4b4998",
+  "packageBytes": 758783,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS003",
+    "PS448"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 4 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Camera volume | 66 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/ViewTrial.cs": "99baaae2f8da3ca8e9defc17a6fb46d055640ab6993859322e1d620f38e6888d",
+      "Editor/ViewTrials.cs": "055701d8ce9f5d0ed5ac6ac1fa12457505f5c1cb59a0bd03b7c68c4c6166eda9",
+      "Interop/ViewTrace.js": "fc9dcebac471cf69d4244eb5c95212ee920f8c8efdcf3d81a1249167d8379b7b"
+    },
+    "reference": {
+      "checks": 66,
+      "summary": "View PASS"
+    },
+    "rows": [],
+    "scores": []
+  }
+}

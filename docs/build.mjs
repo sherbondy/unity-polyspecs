@@ -22,6 +22,7 @@ import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
 import {echo} from './echo.mjs';
 import {filterViewer} from './filters.mjs';
+import {volumeViewer} from './volumes.mjs';
 import {fieldNotes} from './fieldnotes.mjs';
 import {brook} from './brook.mjs';
 import {ferryDesk} from './desk.mjs';
@@ -107,6 +108,9 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
     if(path==='/audio/')body=body.replace('<h2>Play Echo Keys</h2>',()=>'<h2>Play Echo Keys</h2>'+echo());
     if(path==='/controls/')body=body.replace(/(<h2>Fly Updraft<\/h2>\s*<p>.*?<\/p>)/s,match=>match+updraft());
+    if(path==='/volumes/')body=body
+        .replace('<a href="/volumes/#inspect-the-recorded-colors">color comparison</a>','color comparison')
+        .replace(/(<h2>Inspect the recorded colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+volumeViewer(write));
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
@@ -168,6 +172,8 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/ranges','simulator/views',
+    'live-geometry',...['renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
+        'colorhdr','lensoptics','viewstudio'].map(name=>'simulator/'+name),
     'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','package-imports','house-reference','simulator/house',
@@ -246,7 +252,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));

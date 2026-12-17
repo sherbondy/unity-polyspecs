@@ -2,6 +2,8 @@
 
 Use a renderer feature to change a game camera’s output. This guide adds a color effect to an orthographic game screen or a [camera texture](Cameras.md#add-a-live-monitor). The effect only sees game pixels. The physical view through the glasses stays unchanged.
 
+Use [volumes and color grading](Volumes.md) for built-in URP effects. Use a custom feature when the game needs its own pass.
+
 ## Try Harbor Grade
 
 [Download Harbor Grade](https://polyspecs.dev/downloads/harbor-grade.zip) or inspect the [C# feature](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGradeFeature.cs) and [shader](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGrade.shader). The example works in URP 17 with either Render Graph or compatibility mode.
@@ -64,6 +66,18 @@ PolySpecs inspects each camera’s active renderer during standalone export. [Bu
 Use `Camera.TryGetCullingParameters` to obtain a copy of the [culling parameters](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-scriptablecullingparameters). Set the layer mask, distances or frustum planes before calling `Cull`. Feed the result, filtering settings and drawing settings into a renderer list. Use that list during the same camera invocation.
 
 The [layer check](../Validation/simulator/urp-filter.json) clears the camera to green and draws the yellow cube on layer 22. The red cube on layer 21 stays hidden. A [second check](../Validation/simulator/urp-targetsweep.json) changes the mask twice and compares the camera with a persistent copy.
+
+### Draw a renderer list
+
+Use a camera's culling result with drawing settings and filtering settings. Narrow the layer mask and queue range before creating the list. If a shader tag matters, check the tag on each material pass. A renderer with two materials can contribute to different lists.
+
+A list keeps the settings from the time it was created. Build the next list after changing the material, shader override or `RenderStateBlock`. In the [stencil example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/RenderListFeature.cs), one draw writes the mask and the next reads it. The [comparison](../Validation/simulator/renderlist.json) samples the normal mask, its inverse and the restored image.
+
+### Check attachments
+
+Choose one color attachment per raster draw. You can use a transient texture for an intermediate pass and copy into a persistent target. The [attachment trial](../Validation/simulator/renderstamp.json) compares four outputs at two points in time. It also records a difference that does not show in the colors. Unity supplied two shadow textures. The Lens supplied neither. Check `TextureHandle.IsValid()` before sampling optional inputs and choose a fallback for missing ones.
+
+Check [PS446](https://polyspecs.dev/diagnostics/#PS446) for unavailable shader inputs and [PS449](https://polyspecs.dev/diagnostics/#PS449) for render state limits. Use the first translated pass and symmetric stencil operations. Test custom depth comparisons, separate front and back states, custom blend factors and multiple simultaneous color targets separately. Device instancing cost can differ from a desktop draw.
 
 ### Map a color shader
 

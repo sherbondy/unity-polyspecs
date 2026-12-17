@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderhuman",
-  "packageSha256": "5826fde12f81bab4f474f7523795015b8fdde2653278f70c6c3444aabf9eb1a2",
-  "scriptSha256": "72a01be16be3f6f209f95b7dea4853e2e50219819b04c70ebba3baa8fed37415",
-  "packageBytes": 5591474,
+  "packageSha256": "879aea8a146f6e9dc6081624b394d5b0e6d851020596d4dd9566cca909d5986d",
+  "scriptSha256": "a57c70f3330cde1ad36527b6748cccf7d4266ca2c9ab428e7c6a820bd9c09812",
+  "packageBytes": 5592245,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 18478,
@@ -31,7 +31,7 @@
     "Project 111 active, 6 scripts, 2 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "d33df077b549f3a984bee894e81b8dde280a686c1b00acf06889ed5242bd2621",
+    "id": "bddd4661bdbd3b200a99427066474fab74bdf13af5b4dd97bc1d2f9aafebee82",
     "slots": 345,
     "methods": 203,
     "bits": "/////+/7//////////////v/f08f///R/uf/////////////6f+/v/d+/7f/3/////////4f/v//////////////+f8O",
@@ -153,6 +153,6 @@
       "sha256": "0fc04e9abd2061b6274b148908c42757346f89e30853a94076e6661256ff2fd7"
     },
     "geometry": false,
-    "traceSha256": "26b7333507eced00fa7e8c3475e360c6f117e54692c53513d1e91bcd4ba6f1d3"
+    "traceSha256": "2127a0c2036b352ad065443f1022714653b50e42b685e6d46c628028293fb72e"
   }
 }

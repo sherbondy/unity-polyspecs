@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cockpit",
-  "packageSha256": "1891702e529b98e7ec0d95019ce2888853970fcb8df393911cbe372c5bd28452",
-  "scriptSha256": "c8f15bc2eef4c40601527c3bd7123b63121616d896d47d30a92ca7cf6f782e14",
-  "packageBytes": 901189,
+  "packageSha256": "d093ab8f0c0307a88291ee27c4227efb7801c2f4b2b166877005d20152dc3790",
+  "scriptSha256": "ef7778f8588ae22047a58581c6794da6091555aa9aea3d6da75b275f6d643ff2",
+  "packageBytes": 912474,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -27,7 +27,7 @@
     "Cockpit | 14 generated wrapper checks, 9 two-touch samples, cancellation PASS"
   ],
   "usage": {
-    "id": "13f9f89646986432c6b7a490589e84f98e657a2f692e017a8a31908ab9583940",
+    "id": "c71840962d85adb41d223f3cb84b809071b6df2835852b040184e8aa59d31b74",
     "slots": 101,
     "methods": 29,
     "bits": "/////////+fH//f9//7/5wM=",

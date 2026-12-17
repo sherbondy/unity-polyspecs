@@ -183,6 +183,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.LiveMeshChecks.AnEditIsEmittedOncePerSharedMeshWithNoResyncForBoundsOrTopology",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.LiveMeshChecks.DenseAndResizedBuffersHaveIndependentBaselines",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.NativeImportChecks.DelegateAliases",
       "result": "Passed"
     },

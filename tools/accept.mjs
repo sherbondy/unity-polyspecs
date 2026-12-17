@@ -42,7 +42,7 @@ try{
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
     if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
@@ -76,8 +76,8 @@ try{
             .map(t=>/^System\.\w*Exception$/.test(t)?t:'ManagedException'))].sort();
         mkdirSync('Validation/simulator',{recursive:true});
         const target='Validation/simulator/'+label+'.json';
-    if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
-    writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
+        if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
+        writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
         throw Error('Recorded failed comparison with '+proof.errors+' managed exceptions');
     }
     assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':cloth?'Fabric':undefined)),JSON.stringify(diagnostic));
@@ -118,6 +118,10 @@ try{
     if(['selection','choices','keycaps'].includes(label)){
         const {captureControls}=await import('./managed-controls.mjs');
         captureControls(lines,proof,parent,report);
+    }
+    if(['viewstudio','renderrequests','renderstamp','renderlist','vertexroom','lensoptics','colorgamma','colorlinear','colorhdr'].includes(label)){
+        const {captureCamera}=await import('./camera-evidence.mjs');
+        captureCamera(lines,proof,folder);
     }
     if(label==='texels'){
         const {captureTexture}=await import('./texture-evidence.mjs');
@@ -319,7 +323,9 @@ try{
         const {captureSheets}=await import('./compare-sheets.mjs');
         captureSheets(lines,proof);
     }
-    writeFileSync('Validation/simulator/'+label+'.json',JSON.stringify(proof,null,2)+'\n');
+    const target='Validation/simulator/'+label+'.json';
+    if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
+    writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
     console.log(JSON.stringify(proof,null,2));
     if(warnings.length)console.warn(warnings.slice(0,5));
 }finally{logs({mode:'close'})}

@@ -29,7 +29,9 @@ for(const previewName of ['Preview 1','Simulator']){
         try{
             // The game still fails after 36 seconds of its clock. Allow
             // extra wall time for Lens Studio to reload a private project.
-            result=invoke({previewName,mode:'refresh',maxWindowMs:195000,untilText:'blocks PASS'});
+            // Reset has a separate deadline from log collection. A cold
+            // import can take longer than the panel's default deadline.
+            result=invoke({previewName,mode:'refresh',timeoutMs:55000,maxWindowMs:195000,untilText:'blocks PASS'});
             assert.equal(result.previewName,previewName);
             const progress=result.prints.map(x=>/\[PolySpecs\] Board step (\d+) frame (\d+) ms (\d+)/.exec(x))
                 .filter(Boolean).map(m=>m.slice(1).map(Number));

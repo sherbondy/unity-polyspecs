@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.chario",
-  "packageSha256": "d42e464c334afb531d24fe18f2610f0d04f1e5ba753e5c88e09f220577fc805f",
-  "scriptSha256": "abab4aa692d8d6d7f8aef2ddb5a3a2672080dc59b5295fac2fe051e6ceb84605",
-  "packageBytes": 577365,
+  "packageSha256": "7d106c0172721b949042536492a76ce857fd08ac765a602e83c7d4c9fde0ddf8",
+  "scriptSha256": "e82f4638203d2b7983cc6f198708bc65039e0567b57161c17c0422c008101f1c",
+  "packageBytes": 587281,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "CharIO | 246 checks, 722 measurements PASS"
   ],
   "usage": {
-    "id": "ef508f9e3023fb42ec3da98fb91ed6e496b191c3b9abc9369f7d987d5748ab56",
+    "id": "fedf47b634888dd1676ba6a18b1d74056e68ae430571322591d62b2a48667ed0",
     "slots": 83,
     "methods": 8,
     "bits": "/wf///////////0H",

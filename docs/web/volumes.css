@@ -1,0 +1,21 @@
+.volume-lab .color-tools{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.volume-lab .color-choices{margin-bottom:.7rem}
+.volume-lab .color-choices button{padding:.44rem clamp(.5rem,2.1cqw,.95rem)}
+.volume-caption{text-align:center;color:#c5ccd9;font:450 .82rem/1.5 var(--font);margin:0 0 1.2rem;text-wrap:balance}
+.volume-lab [data-swatches] button{min-height:1.7rem}
+.volume-lab [data-swatches] button:focus-visible{outline:3px solid #ffea43;outline-offset:3px}
+.volume-footer,.volume-points{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;font:450 .8125rem/1.4 var(--font)}
+.volume-points{color:#c5ccd9;margin-top:1rem}
+.volume-points select{background:#222733;color:#fff;border-color:#434b5d;font-size:.8125rem;max-width:100%;width:auto;margin:0;padding:.35rem .48rem}
+.volume-footer{border-top:1px solid var(--bound);padding:.82rem 1.1rem}
+.volume-footer span{color:var(--body);font:450 .76rem/1.45 var(--mono)}
+.volume-footer button{border:1px solid var(--strong);background:var(--box);color:var(--link);padding:.45rem .72rem;cursor:pointer;font:550 .81rem/1.3 var(--font);border-radius:.5rem}
+.volume-footer button:disabled{color:var(--dim);cursor:default}
+.volume-footer button:not(:disabled):hover{border-color:var(--link)}
+@container (max-width:460px){
+    .volume-lab .color-tools{grid-template-columns:minmax(0,1fr);padding:.84rem}
+    .volume-lab .color-choices button{line-height:1.2;font-size:.77rem;padding:.45rem .36rem}
+    .volume-footer,.volume-points{justify-content:center;text-align:center}
+    .volume-lab .color-desk{padding:.92rem .8rem}
+    .volume-caption{font-size:.76rem}
+}

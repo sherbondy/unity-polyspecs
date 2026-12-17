@@ -171,7 +171,7 @@ function polyRenderTargets(M,S){
         for(const c of S.cameras.enabled())if(canSee(n,c,planesFor(c)))return true;
         return false;
     }
-    function callbacks(camera,draw,last=true,base=camera){
+    function callbacks(camera,draw,last=true,base=camera,events=true){
         const cam=camera.components.Camera;
         if(visiting.has(cam))fail('Camera.Render cannot recursively render the current camera');
         if(visiting.size>=8)fail('Maximum nested camera draws exceeded');
@@ -181,8 +181,9 @@ function polyRenderTargets(M,S){
         try{
             const target=S.visual.texture(camera.projection.target);
             if(target)select(target);
+            if(S.post)S.post.camera(camera);
             if(S.features)S.features.open(camera,base,last);
-            if(S.doc.pipelineHooks)S.commands.cameraEvent(cam,false);
+            if(events&&S.doc.pipelineHooks)S.commands.cameraEvent(cam,false);
             if(S.features)S.features.prepare();
             S.hook(camera,'OnPreCull');
             // A beginCameraRendering listener may reduce detail only for a
@@ -212,7 +213,7 @@ function polyRenderTargets(M,S){
                 active=imageSource;
                 S.hook(camera,'OnRenderImage',[imageSource,null]);
             }
-            if(S.doc.pipelineHooks)S.commands.cameraEvent(cam,true);
+            if(events&&S.doc.pipelineHooks)S.commands.cameraEvent(cam,true);
         }finally{
             try{if(S.features)S.features.close(camera)}
             finally{
@@ -252,19 +253,58 @@ function polyRenderTargets(M,S){
         if(!base.target||overlay&&!overlay.target)fail('Use 2D render targets in the screen compositor');
         finalImage={base,overlay,fit:config.fit};
     }
+    function cameraDraw(n,stack,events=true){
+        if(n.universal?.renderType===1)return;
+        const layers=stack?S.cameras.overlays(n):null;
+        callbacks(n,null,!layers?.length,n,events);
+        if(layers)for(const layer of layers)
+            callbacks(layer.n,null,layer===layers.at(-1),n,events);
+        submit(n,stack);
+    }
     function render(n){
-        if(S.doc.pipelineHooks)return S.commands.frame([n],()=>callbacks(n,()=>submit(n)),true);
-        if(S.doc.renderHooks)return callbacks(n,()=>submit(n));
+        if(S.doc.pipelineHooks)return S.commands.frame([n],()=>cameraDraw(n,true),true);
+        if(S.doc.renderHooks)return cameraDraw(n,true);
+        if(S.post)S.post.camera(n);
         if(S.doc.aoSamples)S.cameras.obscurance(n);
         submit(n);
     }
-    function submit(n){
+    function request(type,name,a,b){
+        const single='Rendering.Universal.UniversalRenderPipeline+SingleCameraRequest';
+        const standard='Rendering.RenderPipeline+StandardRequest';
+        if(name==='.ctor')return {$type:type,destination:null,mipLevel:0,face:-1,slice:0};
+        if(name==='RenderSingleCamera'){
+            // Older URP code can issue this from a camera begin hook.
+            // The request stays inside the current context. Raising the
+            // event again would recursively schedule the reflection.
+            if(!b?.$node?.projection)fail('RenderSingleCamera requires a camera');
+            return cameraDraw(b.$node,false,false);
+        }
+        const valid=!!S.doc.urp&&(b?.$type===standard||b?.$type===single);
+        if(name==='SupportsRenderRequest')return +valid;
+        if(!valid||!a?.$node?.projection)fail('Unsupported render request or camera');
+        const n=a.$node,dst=b.destination,previous=n.projection;
+        if(!dst?.target||dst.$dead)fail('SubmitRenderRequest requires a destination');
+        if(b.mipLevel||b.slice||b.face!==-1||dst.dimension!==2)
+            fail('SubmitRenderRequest supports the base mip of a 2D color target');
+        if(n.universal?.renderType===1)return;
+        n.projection={...previous};
+        try{
+            S.cameras.call('set_targetTexture',n,[dst]);
+            S.commands.frame([n],()=>cameraDraw(n,b.$type===standard),true);
+        }finally{n.projection=previous}
+    }
+    function submit(n,stack=true){
         const l=n.projection,t=S.visual.texture(l.target);
         if(!t)fail('Camera.Render needs an explicit targetTexture on SPECS');
         if(!S.active(n))return;
         create(t);
         const pose=S.cameras.motion(n);
-        manual.set(t.id,{n,info:{...l},detail:n.detail,overlays:S.cameras.overlays(n),pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
+        const info=S.features?S.features.output(n,l):l;
+        const overlays=stack?S.cameras.overlays(n):null;
+        if(overlays&&S.features)for(const layer of overlays){
+            layer.info=S.features.output(layer.n,layer.info);layer.featureCopy=true;
+        }
+        manual.set(t.id,{n,info:{...info},featureCopy:true,detail:n.detail,overlays,pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
     }
     function passes(){
         const list=[];
@@ -503,6 +543,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {call,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

@@ -34,6 +34,7 @@ docs/.site-build-*/
 *.sln
 *.slnx
 Playground/*.csproj
+Playground/mono_crash.*.json
 *.pfx
 *.keystore
 *.pem

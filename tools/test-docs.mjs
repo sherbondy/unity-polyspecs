@@ -562,6 +562,48 @@ async function render(browser,width,height){
         assert.match(await upHint.textContent(),/three deliveries/);
     }
     assert.deepEqual(errors,[]);
+    await go('/volumes/');
+    {
+        const lab=one('[data-volume-lab][data-ready="1"]');
+        await lab.waitFor();
+        const tiles=lab.getByRole('radio'),tap=lab.locator('[data-grade-point]');
+        const rgb=()=>lab.locator('.color-comparison output').allTextContents();
+        const check=async(label,index)=>{
+            const {reference,rows}=JSON.parse(readFileSync('Validation/simulator/'+label+'.json')).comparison;
+            const i=await tiles.evaluateAll(els=>els.findIndex(b=>b.getAttribute('aria-checked')==='true'));
+            assert(i>=0);
+            const loc=((3-Math.floor(i/6))*6+i%6)*3+Number(await tap.inputValue());
+            const at=loc*3;
+            assert.deepEqual(await rgb(),[reference.rgb[0],reference.rgb[index],rows[index]].map(row=>row.slice(at,at+3).join(' ')));
+            const [x,y]=reference.points[loc];
+            assert.ok((await lab.locator('[data-readout]').textContent()).startsWith('Pixel ('+x+', '+y+')'));
+            return Math.max(...rows[index].slice(at,at+3).map((v,c)=>Math.abs(v-reference.rgb[index][at+c])));
+        };
+        assert.equal(await tiles.count(),24);
+        await check('colorlinear',11);
+        await snap('color-zones',lab);
+        await tiles.nth(0).click();
+        await tiles.nth(0).press('ArrowDown');
+        assert.equal(await tiles.nth(6).getAttribute('aria-checked'),'true');
+        await tap.selectOption('2');
+        await check('colorlinear',11);
+        await action(lab,'Unity / Simulator');
+        await lab.locator('[data-effect]').selectOption('8');
+        await check('colorlinear',8);
+        await action(lab,'Error ×40');
+        for(const label of ['colorgamma','colorlinear','colorhdr']){
+            await lab.locator('[data-profile]').selectOption(label);
+            const scores=JSON.parse(readFileSync('Validation/simulator/'+label+'.json')).comparison.scores;
+            const i=scores.findIndex(s=>s.peak===Math.max(...scores.map(x=>x.peak)));
+            await lab.locator('[data-effect]').selectOption(String(i));
+            await lab.locator('[data-peak-point]').click();
+            assert.equal(await check(label,i),scores[i].peak);
+        }
+        await lab.locator('[data-effect]').selectOption('0');
+        await check('colorhdr',0);
+        assert.equal(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+        assert.deepEqual(errors,[]);
+    }
     await go('/renderer-features/');
     {
         const lab=one('[data-color-grid]'),chips=lab.getByRole('radio');

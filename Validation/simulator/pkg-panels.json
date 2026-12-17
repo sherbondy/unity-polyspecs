@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgpanels",
-  "packageSha256": "5c0f24fd8476de9a185d362887b374739ffb106c334922e54d408d408d40c7ac",
-  "scriptSha256": "6d39baef8bede035b5b92cd2f788fbde3e1be2bb51a6f6273690ae46242908a3",
-  "packageBytes": 7047730,
+  "packageSha256": "b0ddcb9f7c93ae6b98440d74bfc4acaa9a9452a41fd44b27ab1780eeb574831a",
+  "scriptSha256": "3dadf2aca5a536e8240e8d1c646c3ee3b64b2656a69e4420a93b77594ce20d60",
+  "packageBytes": 7057085,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 7,
@@ -48,7 +48,7 @@
     "Package PanelsTrial | 115 checks, 320 measurements sampled"
   ],
   "usage": {
-    "id": "2ef2c8225c54255bed36dc5d62701838dde5b0a566e9dd89fc3086246e5e6808",
+    "id": "a6c3fed4f359ee796df744c486a7e868fdbad9891890893338f17714872eb77b",
     "slots": 1289,
     "methods": 1109,
     "bits": "/////4/+/////////////9/7/5P9/9y//1888ttf//v//Hv/353nr88POKDDACADEAMAu/xz//9h//8C5P9ptK/+2P+fP+7+/+/+OwS+/w/+//////////8if28DAAAgwP9/UAgAAABP4P9BSKOj4g8CgAAAYFT/c/fDA6wvAACAAAAA9C8AAgoZAvAXOAxwAAAAAFgAAQAAAABAAP78AMD+//////8Afv///////y/9f/8AAbQA8G93/v+/9Pm/3//v4RM6UciECYCxzJfYf//t/wPgH8XqD/BieBDAYv/37wMAwL8MgAAAAIzqDxAUHCUHArAAAAAAAAbA6AP2/n8EAAAA/gMAAC/Mw2ABAAAAAABwguAPAAD4wgAAAAAAAAAK8G8D/F4f+Nww",

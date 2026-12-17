@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.35.0",
+  "release": "0.36.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -258,7 +258,7 @@
       "objects": 2167,
       "methods": 227,
       "errors": 0,
-      "warnings": 41,
+      "warnings": 42,
       "diagnostics": {
         "PS003": 1,
         "PS152": 1,
@@ -268,7 +268,8 @@
         "PS160": 2,
         "PS170": 4,
         "PS173": 1,
-        "PS228": 1
+        "PS228": 1,
+        "PS448": 1
       }
     },
     {
@@ -278,14 +279,15 @@
       "objects": 503,
       "methods": 183,
       "errors": 0,
-      "warnings": 14,
+      "warnings": 15,
       "diagnostics": {
         "PS003": 1,
         "PS152": 1,
         "PS155": 8,
         "PS160": 1,
         "PS170": 2,
-        "PS228": 1
+        "PS228": 1,
+        "PS448": 1
       }
     }
   ]

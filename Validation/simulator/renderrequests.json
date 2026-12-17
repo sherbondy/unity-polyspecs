@@ -1,0 +1,179 @@
+{
+  "label": "renderrequests",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.renderrequests",
+  "packageSha256": "63c0ecf5365e653a48b9191aecb5f6f73687ea89342d22b77b613a66b258eac8",
+  "scriptSha256": "c9c9d7f90d9752c26e58e60dad46a67f559ce1ab6b6e070bf32c08b00fb56b85",
+  "packageBytes": 736526,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS003",
+    "PS183",
+    "PS178",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 1 meshes | 7 methods | NDK",
+    "Render requests | 28 checks | peak 0 PASS",
+    "60 frames | 7 objects"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/RenderRequestTrial.cs": "f836def06e548dade6ad5685ca8fc3d0836eebaae33e909866b56ca7e9b5ff8c",
+      "Editor/RenderRequestTrials.cs": "1b900e59dcc3253177ca41fc2cfe7dfbe2cd22926843effaa2245efe939694e3",
+      "Interop/RenderRequestTrace.js": "4c1e34ff90a170e8e3f34010cdeb58da094d0a8fe54f50fe4be928f4c3b75e5e"
+    },
+    "reference": {
+      "single": [
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255
+      ],
+      "stack": [
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255
+      ],
+      "mirror": [
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    "rows": [
+      [
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255
+      ],
+      [
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        0,
+        0,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        255
+      ]
+    ],
+    "scores": [
+      {
+        "channels": 18,
+        "peak": 0,
+        "sum": 0
+      },
+      {
+        "channels": 18,
+        "peak": 0,
+        "sum": 0
+      },
+      {
+        "channels": 18,
+        "peak": 0,
+        "sum": 0
+      }
+    ]
+  }
+}

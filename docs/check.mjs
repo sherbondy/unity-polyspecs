@@ -138,6 +138,8 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
+assert(get('/volumes/index.html').includes('data-volume-lab'));
+assert(get('/volumes/index.html').includes('/assets/volumes.js'));
 assert(get('/renderer-features/index.html').includes('data-color-grid'));
 {
     const trial=json('/reports/harbor.json');

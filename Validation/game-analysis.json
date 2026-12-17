@@ -1,5 +1,5 @@
 {
-  "sdk": "0.35.0",
+  "sdk": "0.36.0",
   "stage": "Analyze",
   "includeBuildScenes": true,
   "projects": [
@@ -41,8 +41,7 @@
         "mscorlib": 153
       },
       "errors": {
-        "PS202": 2,
-        "PS210": 18
+        "PS210": 1
       },
       "warnings": {
         "PS002": 1,
@@ -82,7 +81,11 @@
         "PS356": 1,
         "PS361": 3,
         "PS421": 3,
-        "PS422": 1
+        "PS422": 1,
+        "PS442": 1,
+        "PS446": 1,
+        "PS447": 2,
+        "PS448": 1
       }
     },
     {
@@ -103,8 +106,8 @@
       "scriptsInAssets": 274,
       "sourceDigest": "dfb8144d27c0cc89ec42806f2633a47d259d16515e48c2ce7b2da3412c8340e3",
       "objects": 33525,
-      "meshes": 579,
-      "triangles": 1488126,
+      "meshes": 573,
+      "triangles": 1476869,
       "scripts": 6729,
       "methods": 2119,
       "managedMethods": {
@@ -125,7 +128,7 @@
       },
       "errors": {
         "PS124": 1,
-        "PS210": 45
+        "PS210": 3
       },
       "warnings": {
         "PS103": 1621,
@@ -157,7 +160,12 @@
         "PS325": 3,
         "PS340": 1,
         "PS345": 1,
-        "PS441": 1
+        "PS441": 1,
+        "PS442": 2,
+        "PS446": 1,
+        "PS447": 1,
+        "PS448": 1,
+        "PS449": 1
       }
     }
   ]

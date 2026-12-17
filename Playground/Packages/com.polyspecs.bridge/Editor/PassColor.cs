@@ -397,7 +397,7 @@ namespace PolySpecs.Editor
             emit("}");
             emit("}");
         }
-        static void PassColorSurface(string assets,string presets,int size,int ao)
+        static void PassColorSurface(string assets,string presets,int size,int ao,bool post,bool wide)
         {
             var parameters=new List<string>{"matrixR","matrixG","matrixB","matrixA","gradeBias"};
             if(size>=60)for(int i=0;i<10;i++)parameters.Add("quadratic"+i);
@@ -407,15 +407,28 @@ namespace PolySpecs.Editor
                 for(int i=0;i<8;i++)parameters.Add("neighbor"+i);
             }
             if(ao>0)parameters.AddRange(new[]{"aoStyle","aoExtent","aoLens","aoShift"});
+            if(post){
+                for(int i=0;i<VolumeRows;i++)if(i<5||i>16)parameters.Add("pp"+i);
+                parameters.Add("ppGrid");
+                parameters.Add("ppWindow");
+                parameters.Add("ppExtent");
+            }
             PanelSurface(assets,presets,"resolveColor",9460,(texture,emit)=>{
                 if(ao>0)texture("aoDepth","Camera depth");
+                if(post){texture("ppLut","Grading table");texture("ppUser","Grading lookup");}
+                void Linearize(string name){
+                    emit($"{name}.rgb=mix({name}.rgb/12.92,pow(({name}.rgb+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),{name}.rgb));");
+                }
                 void Decode(string name){
-                    emit($"if(colorInput1.x>0.5){name}.rgb=mix({name}.rgb/12.92,pow(({name}.rgb+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),{name}.rgb));");
+                    emit("if(colorInput1.x>0.5)");
+                    Linearize(name);
                 }
                 emit("vec2 originUV=system.getSurfaceUVCoord0();");
+                if(post)VolumeCoordinates(emit);
                 emit("vec4 pixel=baseTexture.sample(originUV);");
                 Decode("pixel");
                 if(ao>0)DepthOcclusion(emit,ao);
+                if(post)VolumeNeighbors(emit,Decode);
                 if(size>=92){
                     emit("vec4 center=pixel;");
                     emit("if(colorInput1.z>0.5){");
@@ -437,8 +450,18 @@ namespace PolySpecs.Editor
                         emit($"grade+=quadratic{k++}Input*pixel.{xyzw[a]}*pixel.{xyzw[b]};");
                     emit("}");
                 }
+                // User passes operate in the project's color space. URP's
+                // post stack always receives linear light, including in
+                // Gamma projects. Encode once when resolving to the display.
+                if(post){
+                    emit("if(colorInput1.x<0.5 && pp0Input.w>0.5)");
+                    Linearize("grade");
+                    VolumeBloom(emit,Linearize);
+                    VolumeColor(emit,wide);
+                }
                 emit("grade=clamp(grade,vec4(0.0),vec4(1.0));");
-                emit("if(colorInput1.x>0.5)grade.rgb=mix(12.92*grade.rgb,1.055*pow(grade.rgb,vec3(0.416666667))-0.055,step(vec3(0.0031308),grade.rgb));");
+                emit((post?"if(colorInput1.x>0.5 || pp0Input.w>0.5)":"if(colorInput1.x>0.5)")+
+                    "grade.rgb=mix(12.92*grade.rgb,1.055*pow(grade.rgb,vec3(0.416666667))-0.055,step(vec3(0.0031308),grade.rgb));");
                 emit("result=grade;");
             },parameters:parameters.ToArray());
         }

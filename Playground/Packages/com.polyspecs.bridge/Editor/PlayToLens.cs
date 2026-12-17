@@ -29,6 +29,7 @@ namespace PolySpecs.Editor
         static LiveTransport connection;
         static PlayInput pump;
         static List<Tracked> tracked;
+        static LiveMeshFeed meshFeed;
         static readonly List<Material> shared=new List<Material>();
         static double nextFrame,nextAudit;
         static int sequence,epoch;
@@ -229,7 +230,7 @@ namespace PolySpecs.Editor
             keyboard.Reset(connection);
             connection?.Dispose();connection=null;
             LensBridge.OnSend-=Send;
-            SpatialInput.Reset();tracked=null;
+            SpatialInput.Reset();tracked=null;meshFeed=null;
         }
         static void Rebind()
         {
@@ -368,13 +369,28 @@ namespace PolySpecs.Editor
                     if(item.Rebuild){Resync();return;}
                     if(change!=null)changes.Add(change);
                 }
-                if(changes.Count==0)return;
+                var meshes=meshFeed.Changes(audit);
+                if(changes.Count==0&&meshes==null)return;
                 var frame=new JObject{{"v",1},{"t","frame"},{"e",epoch},{"s",++sequence},{"changes",changes}};
-                string json=frame.ToString(Formatting.None);
-                if(json.Length>64000){Resync();return;}
-                connection.Send(json);
+                if(meshes!=null)frame["meshes"]=meshes;
+                SendFrame(frame,connection.Send);
             }
             catch(Exception ex){problem=ex.Message;Debug.LogWarning("PolySpecs live preview stopped updating. "+problem);}
+        }
+        // A large geometry edit is still one atomic delta. Use the same
+        // per-message bound as snapshots without remounting the live scene.
+        internal static void SendFrame(JObject frame,Action<string> send)
+        {
+            string json=frame.ToString(Formatting.None);
+            if(json.Length<=64000){send(json);return;}
+            const int chunk=32768;
+            if(json.Length>chunk*1024)throw new InvalidDataException("Live changes exceed 32 Mi characters. Reduce dynamic geometry or add PolyIgnore.");
+            int count=(json.Length+chunk-1)/chunk;
+            for(int i=0;i<count;i++){
+                string part=json.Substring(i*chunk,Math.Min(chunk,json.Length-i*chunk));
+                send(JsonConvert.SerializeObject(new{v=1,t="frame",e=(int)frame["e"],s=(int)frame["s"],i,n=count,data=part},
+                    new JsonSerializerSettings{StringEscapeHandling=StringEscapeHandling.EscapeNonAscii}));
+            }
         }
         static bool MatchesHierarchy()
         {
@@ -405,6 +421,7 @@ namespace PolySpecs.Editor
             var scene=new SceneCompiler(new BuildOptions{mode=BuildMode.Live,textureLimit=256},report);
             scene.Capture();
             if(report.Failed)throw new InvalidOperationException(report.issues.First(i=>i.severity=="error").message);
+            meshFeed=scene.liveMeshes;
             tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache,scene.liveOptions,scene.liveCarriers)).ToList();
             members.Clear();
             foreach(var item in tracked)members.Add(item.id);
@@ -433,7 +450,8 @@ namespace PolySpecs.Editor
             readonly Transform parent;
             readonly Renderer renderer;
             readonly MeshFilter mesh;
-            readonly Mesh original;
+            readonly Mesh original,originalStream;
+            readonly MeshRenderer model;
             readonly SkinnedMeshRenderer skin;
             float[] blendWeights;
             readonly SpriteRenderer sprite;
@@ -516,6 +534,7 @@ namespace PolySpecs.Editor
                 clip=t.GetComponent<RectMask2D>();mask=t.GetComponent<Mask>();
                 this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
+                model=renderer as MeshRenderer;originalStream=model?model.additionalVertexStreams:null;
                 line=renderer as LineRenderer;trail=renderer as TrailRenderer;
                 particles=t.GetComponent<ParticleSystem>();
                 if(particles)particleBuffer=new ParticleSystem.Particle[Math.Min(256,particles.main.maxParticles)];
@@ -531,8 +550,9 @@ namespace PolySpecs.Editor
                 Change();
             }
             internal bool StructureChanged(bool audit)=>t.parent!=parent||
+                mesh&&mesh.sharedMesh!=original||model&&model.additionalVertexStreams!=originalStream||
                 audit&&(spriteMask&&initialMask!=MaskState()||sprite&&sprite.maskInteraction!=maskInteraction||
-                ComponentCount(t.gameObject)!=components||t.name!=name||mesh&&mesh.sharedMesh!=original||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||raw&&raw.texture!=rawSource);
+                ComponentCount(t.gameObject)!=components||t.name!=name||skin&&skin.sharedMesh!=original||sprite&&sprite.sprite&&!sprites.ContainsKey(sprite.sprite)||raw&&raw.texture!=rawSource);
             internal JArray Change()
             {
                 JArray surfaceChange=null,lightChange=null;

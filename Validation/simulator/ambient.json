@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.ambient",
-  "packageSha256": "e520ab536163ffbf195e1aa72f7523cdb052c30e0976ed613e9194000765f221",
-  "scriptSha256": "36ac97e9f70808053160661c8bb060ec38ab79d3ec30b6e264fee2b614d8d7cf",
-  "packageBytes": 509114,
+  "packageSha256": "63a78b2d74e640e7920da5786cbf37dfcf5560d6cd6f61d90668ce911be51562",
+  "scriptSha256": "972c70475fa8a4f2b2828235cc1f497f42c0a871eb8e5016a132f31298307a71",
+  "packageBytes": 516236,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -27,7 +27,7 @@
     "Ambient lighting | 38 C# checks, 27 shader coefficients, five lighting phases PASS"
   ],
   "usage": {
-    "id": "0b83435515cf3a4be9f5d46714daa4b8b2ab7b69d11cc1585e185cb1bad54960",
+    "id": "573832580ab5243e9e045977a8cbd720ca50ea51a6b7edeba894a1b55b8a9bff",
     "slots": 68,
     "methods": 4,
     "bits": "///////////z",

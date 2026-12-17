@@ -12,9 +12,10 @@ function polyProcedural(M,S){
         const extents=scale(size,.5);
         return {center,size,min:sub(center,extents),max:add(center,extents),extents};
     }
+    const buffers=S.doc.meshBuffers?polyMeshBuffers(M,S,{bad,channels,bounds,dirty,part,fill}):null;
     function create(name=''){
         const item={$type:'Mesh',$asset:true,$clone:true,name,readable:1,vertexCount:0,format:0,
-            parts:[empty()],bounds:bounds(),names:[],frames:[],revision:1,topology:1,users:new Set()};
+            parts:[empty()],bounds:bounds(),names:[],frames:[],revision:1,topology:1,users:new Set(),streamUsers:new Set()};
         for(const c of channels)item[c]=[];
         return item;
     }
@@ -22,10 +23,15 @@ function polyProcedural(M,S){
         if(id==null)return null;
         if(pool[id])return pool[id];
         const source=S.doc.mutableMeshes[id];
-        if(!source||source.n<0||source.n>262144||source.parts.length>1024)bad('invalid editable asset');
-        const bytes=S.adapter.bytes(source.bytes),data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+        if(!source)bad('missing editable asset');
+        return pool[id]=decode(source,S.adapter.bytes(source.bytes));
+    }
+    function decode(source,bytes){
+        if(!source||!Number.isInteger(source.n)||source.n<0||source.n>262144||!Array.isArray(source.parts)||source.parts.length>1024)
+            bad('invalid editable asset');
+        const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
         const m=create(source.name);
-        m.$clone=false;m.vertexCount=source.n;m.format=source.format;
+        m.$clone=false;m.vertexCount=source.n;m.format=source.format;m.layout=source.layout?.map(row=>row.slice());
         m.bounds=bounds(vec(source.center),vec(source.size));
         let i=0;
         function f(){
@@ -34,27 +40,36 @@ function polyProcedural(M,S){
             return a;
         }
         for(let j=0;j<channels.length;j++){
-            if(j&&!(source.flags&(1<<(j-1))))continue;
-            const dst=m[channels[j]];
-            for(let k=0;k<source.n;k++)dst.push(j<2?v(f(),f(),f()):j===2?q(f(),f(),f(),f()):j===3?color(f(),f(),f(),f()):v2(f(),f()));
+            if(j?!(source.flags&(1<<(j-1))):source.flags&2048)continue;
+            const dst=m[channels[j]],width=m.layout?.find(d=>d[0]===j)?.[2]??2;
+            for(let k=0;k<source.n;k++)dst.push(j<2?v(f(),f(),f()):j===2?q(f(),f(),f(),f()):j===3?color(f(),f(),f(),f()):
+                width===4?q(f(),f(),f(),f()):width===3?v(f(),f(),f()):v2(f(),f()));
         }
-        m.parts=source.parts.map(([n,base])=>{
-            if(n%3||n<0||i+n*4>data.byteLength)bad('invalid asset indices');
+        m.parts=source.parts.map(([n,base,mode=0,start,firstVertex,vertexCount,center,size])=>{
+            if(!Number.isInteger(n)||!Number.isInteger(base)||n>1572864||n&&(mode!==0&&mode!==2)||n%(mode===2?4:3)||n<0||i+n*4>data.byteLength)bad('invalid asset indices');
             const indices=[];
             while(n-->0){
                 const a=data.getInt32(i,true);i+=4;
                 if(a+base<0||a+base>=source.n)bad('index outside vertices');
                 indices.push(a);
             }
-            return {indices,base,mode:0};
+            const p={indices,base,mode};
+            if(start!=null)p.start=start;
+            if(center&&size)p.meta={firstVertex,vertexCount,bounds:bounds(vec(center),vec(size))};
+            return p;
         });
         if(i!==data.byteLength)bad('invalid asset size');
-        return pool[id]=m;
+        return m;
     }
     function clone(m,suffix='(Clone)'){
         const result=create(m.name+suffix);
         for(const c of channels)result[c]=m[c].map(copy);
-        result.parts=m.parts.map(part=>({...part,indices:part.indices.slice()}));
+        result.parts=m.parts.map(part=>({...part,indices:part.indices.slice(),meta:part.meta&&{...part.meta,bounds:copy(part.meta.bounds)}}));
+        result.layout=m.layout?.map(row=>row.slice());
+        result.vertexBytes=m.vertexBytes?.map(data=>data.slice());
+        result.extraChannels=m.extraChannels?.map(row=>row.map(copy));
+        result.indexBytes=m.indexBytes?.slice();
+        result.vertexTarget=m.vertexTarget;result.indexTarget=m.indexTarget;
         result.bounds=copy(m.bounds);result.format=m.format;result.vertexCount=m.vertexCount;
         return result;
     }
@@ -64,7 +79,7 @@ function polyProcedural(M,S){
         n.bounds=m?{center:ar(m.bounds.center),size:ar(m.bounds.size)}:{center:[0,0,0],size:[0,0,0]};
     }
     function assign(n,m,instance){
-        release(n);
+        n.drawMesh?.mesh?.users.delete(n);
         n.drawMesh={mesh:m,instance};
         if(m)m.users.add(n);
         update(n);
@@ -103,14 +118,40 @@ function polyProcedural(M,S){
             assign(n,state.mesh?clone(state.mesh,' Instance'):create(),true);
         return n.drawMesh.mesh;
     }
-    function release(n){n.drawMesh?.mesh?.users.delete(n)}
+    function setStream(n,extra){
+        n.vertexStream?.streamUsers.delete(n);
+        n.vertexStream=extra&&!extra.$dead?extra:null;
+        if(n.vertexStream){
+            n.vertexStream.streamUsers.add(n);
+            if(n.components.MeshFilter&&!n.drawMesh)getMesh(n,false);
+        }
+        if(n.drawMesh)n.drawMesh.draws=null;
+    }
+    function release(n){
+        n.drawMesh?.mesh?.users.delete(n);
+        n.vertexStream?.streamUsers.delete(n);
+    }
+    // Attribute overrides do not change MeshFilter.sharedMesh, its bounds,
+    // physics, or submeshes. Cache the merged view only on this renderer.
+    function renderMesh(n){
+        const base=buffers?buffers.graphics(n.drawMesh?.mesh):n.drawMesh?.mesh;
+        const extra=buffers?buffers.graphics(n.vertexStream):n.vertexStream;
+        if(!base||!extra||extra.$dead||extra===base||base.vertexCount!==extra.vertexCount)return base;
+        const out={...base};
+        for(const key of channels)if(extra[key].length===base.vertexCount)out[key]=extra[key];
+        return out;
+    }
     function destroy(m){
         if(!m?.$clone||m.$dead)return;
+        buffers?.invalidate(m);
         m.$dead=true;for(const n of m.users)assign(n,null,false);
+        for(const n of m.streamUsers)setStream(n,null);
     }
     function dirty(m,topology=false){
+        buffers?.invalidate(m);
         m.revision++;if(topology){m.topology++;m.batches=null}
         for(const n of m.users)update(n);
+        for(const n of m.streamUsers)if(n.drawMesh)n.drawMesh.draws=null;
     }
     function measure(m){
         let lo,hi;
@@ -145,11 +186,11 @@ function polyProcedural(M,S){
                 out[a]=add(out[a],n);out[b]=add(out[b],n);out[c]=add(out[c],n);
             }
         }
-        m.normals=out.map(p=>unit(p));dirty(m);
+        m.normals=out.map(p=>unit(p));buffers?.channel(m,'normals',m.vertexCount,0,3);dirty(m);
     }
     function tangents(m){
         if(!m.normals.length||!m.uv.length){
-            m.tangents=m.vertices.map(()=>q(1,0,0,1));dirty(m);return;
+            m.tangents=m.vertices.map(()=>q(1,0,0,1));buffers?.channel(m,'tangents',m.vertexCount,0,4);dirty(m);return;
         }
         const u=m.vertices.map(()=>v()),w=m.vertices.map(()=>v());
         for(const part of m.parts){
@@ -170,7 +211,7 @@ function polyProcedural(M,S){
             if(!dot(t,t))return q(1,0,0,1);
             return q(t.x,t.y,t.z,dot(cross(n,t),w[i])<0?-1:1);
         });
-        dirty(m);
+        buffers?.channel(m,'tangents',m.vertexCount,0,4);dirty(m);
     }
     function part(m,i){
         if(!m.parts[i])bad('submesh '+i+' is out of range');
@@ -186,6 +227,8 @@ function polyProcedural(M,S){
         if(data.length>1572864||data.length%(mode===2?4:3))bad('invalid index count');
         if(data.some(i=>!Number.isInteger(i)||i<0||i+base>=m.vertexCount||i+base<0||(!m.format&&i>65535)))
             bad('index outside vertex buffer');
+        m.indexBytes=null;
+        for(const p of m.parts)p.start=null;
         m.parts[slot]={mode,indices:data.slice(),base};
         if(calculate)measure(m);
         dirty(m,true);
@@ -215,12 +258,17 @@ function polyProcedural(M,S){
             m.vertexCount=values.length;
         }else if(values.length&&values.length!==m.vertexCount)bad(key+' length must match vertexCount');
         const layout=m[key].length!==values.length;
+        buffers?.channel(m,key,values.length,bytes?2:0,values.length?ar(values[0]).length:0);
         m[key]=values;
         if(key==='vertices'&&layout)measure(m);
         dirty(m,layout);
     }
     function call(type,name,m,args,flags=0){
         const [a,b,c,d,e,f,g]=args;
+        if(type==='MeshRenderer'){
+            if(name==='get_additionalVertexStreams')return m.$node.vertexStream||null;
+            if(name==='set_additionalVertexStreams')return setStream(m.$node,a);
+        }
         if(type==='MeshFilter'){
             const n=m.$node,instance=name.endsWith('_mesh');
             if(name.startsWith('set_'))return assign(n,a,instance);
@@ -228,33 +276,40 @@ function polyProcedural(M,S){
         }
         if(name==='.ctor')return create();
         if(!m?.users)bad('geometry is unavailable on a skinned mesh');
+        if(m.$dead)bad('mesh has been destroyed');
         switch(name){
             case 'get_bounds':return copy(m.bounds);
             case 'set_bounds':m.bounds=copy(a);for(const n of m.users)update(n);return;
             case 'get_isReadable':return m.readable;
             case 'get_subMeshCount':return m.parts.length;
             case 'get_indexFormat':return m.format;
-            case 'HasVertexAttribute':return +!!m[channels[a]]?.length;
+            case 'HasVertexAttribute':return +(buffers?buffers.layout(m).some(row=>row[0]===a):!!m[channels[a]]?.length);
             case 'GetTopology':return part(m,a).mode;
             case 'GetBaseVertex':return part(m,a).base;
             case 'GetIndexCount':return part(m,a).indices.length;
-            case 'GetIndexStart':return m.parts.slice(0,a).reduce((n,p)=>n+p.indices.length,0);
+            case 'GetIndexStart':return part(m,a).start??m.parts.slice(0,a).reduce((n,p)=>n+p.indices.length,0);
             case 'MarkDynamic':m.dynamic=true;return;
             case 'MarkModified':return dirty(m);
             case 'UploadMeshData':if(a)m.readable=0;return;
         }
+        if(buffers&&(name.includes('VertexBuffer')||name.includes('VertexAttribute')||name.includes('IndexBuffer')||name.startsWith('SetSubMesh')||
+            name==='GetSubMesh'||name==='get_vertexAttributeCount'||name==='get_vertexBufferCount'||name.endsWith('BufferTarget')))
+            return buffers.call(m,name,args,flags);
         if(!m.readable)bad('UploadMeshData released the readable copy');
         const byte=flags&2;
         switch(name){
             case 'Clear':
+                if(buffers)buffers.layout(m);
+                if(a===0||a===false)m.layout=[];
+                m.vertexBytes=m.indexBytes=null;m.extraChannels=[];
                 for(const k of channels)m[k]=[];
-                m.vertexCount=0;m.parts=[empty()];measure(m);dirty(m,true);return;
+                m.vertexCount=0;m.parts=[empty()];dirty(m,true);return;
             case 'set_subMeshCount':
                 if(a<0||a>1024)bad('invalid subMeshCount');
                 while(m.parts.length<a)m.parts.push(empty());
                 m.parts.length=a;dirty(m,true);return;
             case 'set_indexFormat':
-                if(a!==m.format){m.format=a;m.parts=[empty()];dirty(m,true)}
+                if(a!==m.format){m.format=a;m.parts=[empty()];m.indexBytes=null;dirty(m,true)}
                 return;
             case 'get_triangles':return m.parts.flatMap(p=>triangles(p));
             case 'set_triangles':m.parts=[empty()];return setIndices(m,a||[],0);
@@ -290,7 +345,7 @@ function polyProcedural(M,S){
     }
     function batch(m,part){
         const indices=triangles(part);
-        if(!indices.length||indices.some(i=>i>=m.vertexCount))return [];
+        if(!indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=m.vertexCount))return [];
         if(m.vertexCount<=65535)return [{indices}];
         const out=[];
         let source=[],map=new Map(),local=[];
@@ -308,16 +363,18 @@ function polyProcedural(M,S){
     function draws(n){
         const state=n.drawMesh;
         if(state.draws)return state.draws;
-        const m=state.mesh,result=state.draws=[];
+        const m=buffers?buffers.graphics(state.mesh):state.mesh,result=state.draws=[];
         if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer'&&!n.terrain)return result;
         if(!m.batches)m.batches=m.parts.map(part=>batch(m,part));
+        const view=renderMesh(n);
+        if(view.vertices.length!==m.vertexCount)return result;
         blank(n);
         const slots=n.slots||n.parts;
         const single=n.selectedSubmesh!==undefined;
         for(let i=0;i<(single?1:Math.max(slots.length,m.parts.length));i++){
             const surface=slots[Math.min(i,slots.length-1)];
             const parts=m.batches[single?n.selectedSubmesh:Math.min(i,m.parts.length-1)];
-            if(surface)for(const data of parts)result.push({mesh:m,part:surface,data});
+            if(surface&&parts)for(const data of parts)result.push({mesh:view,part:surface,data});
         }
         return result;
     }
@@ -371,8 +428,10 @@ function polyProcedural(M,S){
     function unload(m){
         const i=pool.indexOf(m);
         if(i<0)return;
+        buffers?.invalidate(m);
         for(const n of Array.from(m.users))assign(n,null,false);
+        for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {load,call,clone,pool,unload,getMesh,addComponent,attach,release,destroy,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {buffers,load,decode,call,clone,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

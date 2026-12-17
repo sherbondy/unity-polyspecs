@@ -26,6 +26,7 @@ namespace PolySpecs.Editor
         internal NativePluginBuild plugin;
         readonly ISceneAdapter[] adapters;
         readonly IViewAdapter[] views;
+        internal readonly LiveMeshFeed liveMeshes=new LiveMeshFeed();
         internal readonly HashSet<int> liveCarriers=new HashSet<int>();
         internal BuildReport Report=>report;
         internal bool Standalone=>options.mode==BuildMode.Standalone;
@@ -196,6 +197,7 @@ namespace PolySpecs.Editor
                 foreach(var key in extraAddresses)scripts.IncludeAddress(key);
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
+                scripts.IncludeRenderers=()=>{CaptureRendererCatalog();CapturePending();};
                 program=scripts.Compile();
                 if(report.apiUsageSlots!=null){
                     // Tie the map to this exact emitted program and slot order.
@@ -277,6 +279,7 @@ namespace PolySpecs.Editor
                 if(scripts.ReadsStreamingAssets)CaptureStreamingAssets();
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
+                if(scripts.UsesMeshBuffers)data["meshBuffers"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
                 if(scripts.UsesCanvasClipping)data["clip"]=true;
                 if(scripts.Creates("UI.Mask")||scripts.Creates("UI.RectMask2D"))data["canvasMasks"]=true;
@@ -365,6 +368,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.RenderHooks)data["renderHooks"]=true;
                 if(scripts.PipelineHooks)data["pipelineHooks"]=true;
+                CompleteVolumes();
                 if(scripts.UsesFeatures){
                     data["features"]=true;
                     if(scripts.Compatibility)data["renderCompatibility"]=true;
@@ -375,6 +379,13 @@ namespace PolySpecs.Editor
                     report.Warn("PS344",scene.name,"XRSettings describes the virtual Unity camera without an XR display. SPECS controls the physical viewer and stereo projection.");
                 }
                 if(scripts.UsesGraphPasses)data["graphPasses"]=true;
+                if(scripts.UsesRendererLists&&scripts.UsesRenderState){
+                    data["listState"]=true;
+                    report.Warn("PS449",scene.name,"Check renderer-list overrides in Preview. Use one color attachment, the first translated shader pass, symmetric stencil operations and the Lens depth test. Custom depth comparisons and blend equations need review.");
+                }
+                if(scripts.MissingPassTextures.Count>0)
+                    report.Warn("PS446",scene.name,"URP does not expose these sampleable textures in a Lens: "+
+                        string.Join(", ",scripts.MissingPassTextures)+". Check IsValid() before reading a texture. Use camera depth as an attachment only.");
                 if(scripts.UsesCommands){
                     data["commands"]=true;
                     if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
@@ -533,6 +544,7 @@ namespace PolySpecs.Editor
                     data["primitiveTemplates"]=templates;
                 }
             }
+            if(live&&liveMeshes.Count!=0)data["mutableMeshes"]=editableMeshes;
             FinishTemplates();
             FinishStyles(scene.name);
             if(Standalone){SelectSolver2D();SelectSolver3D();}
@@ -560,8 +572,8 @@ namespace PolySpecs.Editor
             }
             if(Standalone&&program.Contains("\"MaterialPropertyBlock\"")&&program.Contains("\"GetVector\"")&&
                 QualitySettings.activeColorSpace==ColorSpace.Linear)data["blockLinear"]=true;
-            if(Standalone&&(program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
-                bool switches=program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
+            if(Standalone&&(scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
+                bool switches=scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
                 bool info=scripts.UsesShaderInfo;
                 bool values=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
@@ -871,12 +883,29 @@ namespace PolySpecs.Editor
             {
                 go.TryGetComponent<MeshFilter>(out var mf);
                 n["kind"]="MeshRenderer";
-                if(views.Any(view=>view.Replaces(mr))){
+                var carrier=views.Any(view=>view.Replaces(mr));
+                bool editableLive=live&&!carrier&&mf&&mf.sharedMesh&&
+                    (!EditorUtility.IsPersistent(mf.sharedMesh)||mr.additionalVertexStreams);
+                if(live&&!carrier&&mf){
+                    if(mf.sharedMesh&&(editableLive||mf.sharedMesh.isReadable)){
+                        n["filter"]=true;
+                        n["liveFilter"]=liveMeshes.Track(mf.sharedMesh);
+                    }
+                    if(mr.additionalVertexStreams)n["liveStream"]=liveMeshes.Track(mr.additionalVertexStreams);
+                }
+                if(carrier){
                     n["parts"]=new JArray();
                     n["viewEffect"]=true;
                     if(live)liveCarriers.Add(go.GetInstanceID());
                 }
-                else if(!mf||!mf.sharedMesh&&Standalone){
+                else if(!mf||(Standalone||live)&&(!mf.sharedMesh||mr.additionalVertexStreams||editableLive)){
+                    // A renderer owns its override, never the shared filter asset.
+                    // Preserve both original vertex orderings. Static draw chunks
+                    // may be split or renumbered, so avoid exporting a third copy.
+                    if(Standalone&&mr.additionalVertexStreams||editableLive){
+                        if(mr.additionalVertexStreams)n["vertexStream"]=EditableId(mr.additionalVertexStreams,path);
+                        if(mf&&mf.sharedMesh)n["filterMesh"]=EditableId(mf.sharedMesh,path);
+                    }
                     // A procedural author often assigns the mesh in Start.
                     var materials=mr.sharedMaterials;
                     var parts=new JArray();
@@ -1022,7 +1051,7 @@ namespace PolySpecs.Editor
                 if(type==typeof(UnityEngine.EventSystems.EventTrigger))continue; // Listener modes and routing captured by CaptureUI.
                 if(c is Behaviour spriteComponent&&(CaptureLibrary(spriteComponent,n,path)||CaptureIK(spriteComponent,n,path)))continue;
                 if(c is UnityEngine.Animations.IConstraint constraint&&c is Behaviour){CaptureConstraint(constraint,n,path);continue;}
-                if(c is Behaviour rig&&(CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)||CapturePlanarCaster(rig,n,path)))continue;
+                if(c is Behaviour rig&&(CaptureVolume(rig,n,path)||CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)||CapturePlanarCaster(rig,n,path)))continue;
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;

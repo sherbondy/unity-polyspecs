@@ -168,5 +168,5 @@ function polyPixelFormat(M,S){
             return (id===linear||id===srgb)&&!(writable&&compressed(+k));
         });
     }
-    return {read,write,plan,formatOf,compressed,q8,supports,unhalf};
+    return {read,write,plan,formatOf,compressed,q8,supports,unhalf,half};
 }

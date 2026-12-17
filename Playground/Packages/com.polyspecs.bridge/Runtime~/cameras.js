@@ -269,30 +269,96 @@ function polyCameras(M,S){
         }
         return out;
     }
-    const universal='Rendering.Universal.UniversalAdditionalCameraData';
+    const universal='Rendering.Universal.UniversalAdditionalCameraData',pipelineSettings=S.doc.urp||{};
     function additional(n){
         if(!n?.components.Camera)throw S.exception('Expected a camera');
         if(n.universal)return n.universal;
         const extra=n.universal=S.attach(n,universal),data=n.raw?.universal;
+        extra.$enabled=data?.enabled!==false;
+        extra.rendererIndex=data?.rendererIndex??-1;
         extra.renderType=data?.overlay?1:0;
         extra.clearDepth=data?.clearDepth!==false;
         extra.stack=[];
+        extra.volumeTrigger=extra.volumeStack=null;
+        extra.volumeLayerMask=data?.volumeLayerMask??1;
+        extra.mode=data?.mode??2;
+        extra.requiresDepthOption=data?.requiresDepthOption??2;
+        extra.requiresColorOption=data?.requiresColorOption??2;
+        extra.renderShadows=data?.renderShadows??1;
+        extra.renderPostProcessing=data?.renderPostProcessing??0;
+        extra.antialiasing=data?.antialiasing??0;
+        extra.antialiasingQuality=data?.antialiasingQuality??2;
+        extra.allowXRRendering=data?.allowXRRendering??1;
+        extra.allowHDROutput=data?.allowHDROutput??1;
+        extra.stopNaN=data?.stopNaN??0;extra.dithering=data?.dithering??0;
+        extra.resetHistory=0;
         return extra;
     }
+    function snapshot(n,raw){
+        raw.camera=true;
+        const q=raw.projection=authored(n.projection);
+        q.enabled=!!n.components.Camera.$enabled;
+        delete q.post;
+        const c=n.universal;
+        if(!c)return;
+        // Only serialized camera settings travel into an instance. Stack
+        // contents and transient frame flags are owned by each new camera.
+        const row=raw.universal={enabled:!!c.$enabled,overlay:!!c.renderType,clearDepth:!!c.clearDepth,
+            stack:c.stack.map(x=>x?.$node?.id).filter(Boolean),trigger:c.volumeTrigger?.$node?.id};
+        for(const key of ['rendererIndex','volumeLayerMask','mode','requiresDepthOption','requiresColorOption',
+            'renderShadows','renderPostProcessing','antialiasing','antialiasingQuality',
+            'allowXRRendering','allowHDROutput','stopNaN','dithering'])row[key]=c[key];
+    }
     function hydrate(n,remap){
+        const trigger=n.raw.universal?.trigger;
+        if(trigger)n.universal.volumeTrigger=S.map[remap?.[trigger]||trigger]?.components.Transform||null;
         for(const id of n.raw.universal?.stack||[]){
             const cam=S.map[remap?.[id]||id]?.components.Camera;
             if(cam)n.universal.stack.push(cam);
         }
     }
+    function automatic(x){
+        return (x?.mode==null||x.mode===2?(pipelineSettings.volumeFrameworkUpdateMode??0):x.mode)!==1;
+    }
     function extension(name,n,args){
-        if(name==='GetUniversalAdditionalCameraData')return additional(args[0]?.$node);
+        const a=args[0];
+        if(name==='GetUniversalAdditionalCameraData')return additional(a?.$node);
+        if(name==='GetVolumeFrameworkUpdateMode')return additional(a?.$node).mode;
+        if(name==='SetVolumeFrameworkUpdateMode'){
+            const data=additional(a?.$node),before=automatic(data);
+            data.mode=args[1];
+            if(before&&!automatic(data))S.post.manual(a.$node,data);
+            return;
+        }
+        if(name==='UpdateVolumeStack'||name==='DestroyVolumeStack'){
+            const data=args.length>1?args[1]:additional(a?.$node);
+            if(!data)throw S.exception('Missing camera volume data');
+            if(name==='DestroyVolumeStack')S.post.assign(data,null);
+            else if(!automatic(data))S.post.manual(a.$node,data);
+            return;
+        }
         const x=additional(n);
-        if(name==='get_scriptableRenderer')return S.features.renderer(n);
-        if(name==='get_cameraStack')return x.renderType?null:x.stack;
-        if(name==='get_clearDepth')return +x.clearDepth;
-        if(name==='get_renderType')return x.renderType;
-        if(name==='set_renderType'){x.renderType=args[0];return}
+        switch(name){
+            case 'SetRenderer':
+                x.rendererIndex=a;
+                n.ao=null;
+                return;
+            case 'get_scriptableRenderer':return S.features.renderer(n);
+            case 'get_cameraStack':return x.renderType?null:x.stack;
+            case 'get_clearDepth':return +x.clearDepth;
+            case 'get_requiresDepthTexture':return x.requiresDepthOption===2?+(!!pipelineSettings.supportsCameraDepthTexture):+(x.requiresDepthOption===1);
+            case 'get_requiresColorTexture':return x.requiresColorOption===2?+(!!pipelineSettings.supportsCameraOpaqueTexture):+(x.requiresColorOption===1);
+            case 'set_requiresDepthTexture':x.requiresDepthOption=+!!a;return;
+            case 'set_requiresColorTexture':x.requiresColorOption=+!!a;return;
+            case 'set_volumeStack':return S.post.assign(x,a);
+            case 'get_requiresVolumeFrameworkUpdate':return +automatic(x);
+            case 'set_resetHistory':if(a)x.resetHistory=1;return;
+        }
+        const key=name.slice(4);
+        if(Object.prototype.hasOwnProperty.call(x,key)&&key[0]!=='$'){
+            if(name.startsWith('get_'))return x[key];
+            if(name.startsWith('set_')){x[key]=a;return}
+        }
         throw S.exception('Unsupported additional camera option '+name);
     }
     function overlays(n,base=n.projection){
@@ -312,15 +378,20 @@ function polyCameras(M,S){
     // stream as gameplay on every camera render. Keep the offsets tied
     // to the virtual camera, including explicit calls to Camera.Render.
     function obscurance(n){
-        const ao=n.raw.obscurance;
+        const choice=S.features?.settings?.(n.universal?.rendererIndex);
+        const ao=choice?choice.obscurance:n.raw.obscurance;
         if(!ao)return;
         n.ao={...ao,x:ao.blue?S.call('Random','get_value',null,[]):0,
             y:ao.blue?S.call('Random','get_value',null,[]):0};
     }
     function prepareViews(){
         for(const n of enabled())if(n.universal?.renderType!==1){
-            obscurance(n);
-            for(const layer of overlays(n)||[])obscurance(layer.n);
+            if(S.doc.aoSamples)obscurance(n);
+            if(S.post)S.post.camera(n);
+            for(const layer of overlays(n)||[]){
+                if(S.doc.aoSamples)obscurance(layer.n);
+                if(S.post)S.post.camera(layer.n);
+            }
         }
     }
     function init(n,l){
@@ -516,5 +587,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,hydrate,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

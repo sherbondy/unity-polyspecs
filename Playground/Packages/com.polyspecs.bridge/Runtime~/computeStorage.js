@@ -21,16 +21,23 @@ function polyComputeStorage(S){
         used+=bytes;
         return {$type:type,$gpuBuffer:true,id:++next,count,stride,flags,mode,data,counter,view:new DataView(data.buffer)};
     }
+    function meshBuffer(owner){
+        if(owner.id==null)owner.id=++next;
+        const {data,id,stride,flags}=owner;
+        return {$type:'GraphicsBuffer',$gpuBuffer:true,owner,id,stride,flags,mode:0,
+            count:data.length/stride,data,view:new DataView(data.buffer,data.byteOffset,data.byteLength)};
+    }
     function requireBuffer(value,allowLock=false){
         const x=value?.$type==='GraphicsBufferHandle'?value.buffer:value;
-        if(!bufferType(x)||x.$dead)fail('Invalid or released GPU buffer','System.ObjectDisposedException');
+        if(!bufferType(x)||x.$dead||x.owner&&!x.owner.live)fail('Invalid or released GPU buffer','System.ObjectDisposedException');
         if(x.lock&&!allowLock)fail('GPU buffer is mapped for writing','System.InvalidOperationException');
         return x;
     }
     function release(x){
         if(!bufferType(x)||x.$dead)return;
         if(x.lock)views.release(x.lock);
-        used-=x.data.length;x.$dead=true;x.data=null;x.view=null;x.lock=null;
+        if(!x.owner)used-=x.data.length;
+        x.$dead=true;x.owner=null;x.data=null;x.view=null;x.lock=null;
     }
     function transfer(buffer,read,args,layout,record=false){
         const x=requireBuffer(buffer),[src,start=0,offset=0,total]=args;
@@ -57,6 +64,7 @@ function polyComputeStorage(S){
             return [buffer,data,pos];
         }
         views.write(x,{offset:pos,length:bytes},layout,src,start);
+        x.owner?.commit(pos,bytes);
     }
     function begin(x,start,count,layout){
         const size=views.codec(layout).size;
@@ -82,6 +90,7 @@ function polyComputeStorage(S){
         requireBuffer(dest);
         if(offset<0||offset%4||offset+4>dest.data.length)fail('Invalid counter byte offset');
         dest.data.set(counter(src),offset);
+        dest.owner?.commit(offset,4);
     }
     function call(type,name,x,args,layout){
         const [a,b,c]=args;
@@ -95,7 +104,7 @@ function polyComputeStorage(S){
         switch(name){
             case '.ctor':return allocate(type,args);
             case 'Release':case 'Dispose':return release(x);
-            case 'IsValid':return +(bufferType(x)&&!x.$dead);
+            case 'IsValid':return +(bufferType(x)&&!x.$dead&&(!x.owner||x.owner.live));
             case 'CopyCount':return copyCounter(a,b,c);
             case 'EndWrite':case 'UnlockBufferAfterWrite':return end(requireBuffer(x,true),a,layout);
         }
@@ -113,5 +122,5 @@ function polyComputeStorage(S){
         }
         fail('Unknown buffer operation '+name,'System.NotSupportedException');
     }
-    return {call,release,transfer,requireBuffer,copyCounter,raw,counter,get allocated(){return used}};
+    return {call,release,transfer,meshBuffer,requireBuffer,copyCounter,raw,counter,get allocated(){return used}};
 }

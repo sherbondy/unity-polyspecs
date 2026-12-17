@@ -2,7 +2,7 @@
 function polyLive(config,mount,log,send) {
     const internet=require('LensStudio:InternetModule'),M=polyMath();
     let socket,secure=null,joined=false,closed=false,retry=0,elapsed=0,delay=1,state=null,pending=null,epoch=0,sequence=0;
-    let localHands=null,dirty=false,report=false;
+    let localHands=null,dirty=false,report=false,fragment=null,sources=new Map();
     const keyboard=typeof polyLiveKeyboard==='function'?polyLiveKeyboard(transmit,polyKeyboard):null;
     const badge=global.scene.createSceneObject('Play to Lens');
     badge.setParent(script.getSceneObject());badge.getTransform().setLocalPosition(new vec3(0,0,-85));
@@ -21,13 +21,60 @@ function polyLive(config,mount,log,send) {
         const client=info&&info.isEditor()?'studio':info&&info.isSpectacles()?'specs':'other';
         transmit({t:'join',role:'lens',client,report:true,textInput:keyboard?true:undefined,key:secure?undefined:config.key});
     }
+    // A slot addresses a single Unity Mesh across all filters and override
+    // streams in this snapshot. Decode every edit before touching the scene.
+    function trackMeshes(){
+        sources=new Map();
+        if(!state.meshes)return;
+        for(const n of state.nodes){
+            const raw=n.raw;
+            if(raw.liveFilter!=null&&raw.filterMesh!=null&&!n.drawMesh)state.meshes.getMesh(n,false);
+            for(const key of ['liveFilter','liveStream']){
+                const index=raw[key];
+                if(index==null)continue;
+                if(!Number.isSafeInteger(index)||index<0)throw Error('Invalid live mesh slot');
+                if(!sources.has(index))sources.set(index,{liveFilter:[],liveStream:[]});
+                sources.get(index)[key].push(n);
+            }
+        }
+    }
+    function updateMeshes(rows){
+        if(!Array.isArray(rows)||rows.length>sources.size)return false;
+        const work=new Map();
+        for(const [index,info,data] of rows){
+            const slot=sources.get(index);
+            if(!slot||work.has(slot))return false;
+            let bytes;
+            if(typeof data==='string')bytes=state.adapter.bytes(data);
+            else{
+                if(!Array.isArray(data)||!slot.bytes||data.length>256)return false;
+                bytes=new Uint8Array(slot.bytes);
+                let end=0;
+                for(const [start,payload] of data){
+                    if(!Number.isSafeInteger(start)||start<end||typeof payload!=='string')return false;
+                    const span=state.adapter.bytes(payload);
+                    end=start+span.length;
+                    if(end>bytes.length||!span.length)return false;
+                    bytes.set(span,start);
+                }
+            }
+            const mesh=state.meshes.decode(info,bytes);
+            work.set(slot,{mesh,bytes});
+        }
+        for(const [slot,{mesh,bytes}] of work){
+            slot.bytes=bytes;
+            for(const n of slot.liveFilter)state.meshes.assign(n,mesh,false);
+            for(const n of slot.liveStream)state.meshes.setStream(n,mesh);
+        }
+        return true;
+    }
     function detach(){
         if(keyboard)keyboard.close();
         if(localHands){
             localHands.clear();
             if(localHands.draw(0,dirty))state.adapter.sync(state);
         }
-        localHands=null;dirty=false;pending=null;state=null;
+        localHands=null;dirty=false;pending=null;state=null;fragment=null;sources.clear();
         point=null;previous=false;held.fill(false);frames.fill(null);
         contactMoves.clear();contactHeld.clear();
     }
@@ -42,9 +89,9 @@ function polyLive(config,mount,log,send) {
         }
         if(message.t==='message'){send(message.topic,message.value);return}
         if(message.t==='chunk'){
-            if(message.i===0&&keyboard)keyboard.close();
+            if(message.i===0){fragment=null;if(keyboard)keyboard.close()}
             if(message.i===0)pending={epoch:message.e,n:message.n,parts:[],bytes:0};
-            if(!pending||message.i!==pending.parts.length||pending.epoch!==message.e||message.n!==pending.n||pending.n>1024||typeof message.data!=='string')return resync();
+            if(!pending||message.i!==pending.parts.length||pending.epoch!==message.e||message.n!==pending.n||!Number.isSafeInteger(pending.n)||pending.n<1||pending.n>1024||typeof message.data!=='string')return resync();
             pending.bytes+=message.data.length;
             if(pending.bytes>32*1024*1024)throw Error('Preview snapshot too large');
             pending.parts.push(message.data);
@@ -53,7 +100,7 @@ function polyLive(config,mount,log,send) {
                 if(doc.types||doc.init||doc.symbols||!Array.isArray(doc.nodes)||doc.nodes.some(n=>n.scripts||n.clip))throw Error('Unexpected executable scene data');
                 epoch=pending.epoch;sequence=0;pending=null;
                 contactMoves.clear();contactHeld.clear();
-                state=mount(doc,[]);dirty=true;
+                state=mount(doc,[]);trackMeshes();dirty=true;
                 localHands=polyLiveHands(M,state);
                 if(report)transmit({t:'mounted',e:epoch});
                 status('');log('Live scene received #'+epoch+(localHands?' | local hands':''));
@@ -62,6 +109,19 @@ function polyLive(config,mount,log,send) {
         }
         if(message.t!=='frame'||!state||pending)return;
         if(message.e!==epoch||message.s!==sequence+1)return resync();
+        if(message.i!==undefined){
+            // Keep displaying the last complete frame while the transfer runs.
+            const {n,i,data}=message;
+            if(!Number.isSafeInteger(n)||n<1||n>1024||typeof data!=='string'||data.length>32768)return resync();
+            if(i===0&&!fragment)fragment={n,parts:[]};
+            if(!fragment||fragment.n!==n||i!==fragment.parts.length)return resync();
+            fragment.parts.push(data);
+            if(fragment.parts.length<n)return;
+            message=JSON.parse(fragment.parts.join(''));fragment=null;
+            if(message.v!==1||message.t!=='frame'||message.i!==undefined||message.e!==epoch||message.s!==sequence+1)return resync();
+        }else if(fragment)return resync();
+        if(!Array.isArray(message.changes)||message.changes.some(row=>!Array.isArray(row)||!state.map[row[0]]))return resync();
+        if(message.meshes!==undefined&&!updateMeshes(message.meshes))return resync();
         sequence=message.s;
         for(const row of message.changes){
             const node=state.map[row[0]];

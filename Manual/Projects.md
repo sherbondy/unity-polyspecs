@@ -177,10 +177,10 @@ Both projects below stop at analysis. The checks used Unity 6000.2.6f2, URP 17.2
 
 | Source and entry scene | Scenes | Objects | Blocking diagnostics |
 | --- | ---: | ---: | ---: |
-| [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 20 |
-| [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 46 |
+| [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 1 |
+| [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 4 |
 
-Boat Attack needs volume profiles, camera rendering, water passes and reflection probes. The Kit needs render states, additional vertex streams and post-processing. Its combined scenes also exceed the 16,384-object export limit. Both use custom shaders that need visual comparison. [Review the analysis reports](../Validation/game-analysis.json) before interpreting any reduction in errors as progress toward gameplay.
+Boat Attack calls `ReflectionProbe.RenderProbe`. It needs cubemap rendering for the reflection. The Kit uses the legacy Post Processing Stack and exceeds the 16,384-object limit across its three scenes. Its post-processing components use a different API from [URP volumes](Volumes.md). Both games also have material, lighting and other warnings. Review the [analysis reports](../Validation/game-analysis.json) and plan visual checks for water, character shading and shadows.
 
 ## Check the original 2D projects
 

@@ -278,6 +278,40 @@ The site build uses [an allowlist and input fingerprints](../tools/starter.py) t
 
 The Shift trial samples 252 points across four Unity projections. The reference run matched 245 within 0.03 per channel. The other seven samples were on silhouettes. Each matched a mixture of two real Unity colors from the center and four one-pixel neighbors within 0.035 per channel. The test rejects a difference in a solid area or more than seven such edge blends. The URP overlay test samples five points at each of six steps. The batch test checks ten pixels on five frames and confirms that no extra GameObjects are created.
 
+## Compare camera output and mesh updates
+
+Use a disposable Unity 6000.2.6f2 Universal 3D project with URP 17.2, the bridge, a saved empty scene and no other scripts driving cameras. Start in Gamma. Select the PC pipeline and add the mobile renderer at index 1 after the default renderer. Set grading to Low Dynamic Range and LUT size to 32.
+
+1. Copy the named trial classes from [Runtime](Runtime) into `Assets`. Include [RenderListFeature](Runtime/RenderListFeature.cs), [RenderStampFeature](Runtime/RenderStampFeature.cs) and [PaintCards.compute](Runtime/PaintCards.compute) directly under `Assets`. Copy their matching JavaScript traces from [Interop](Interop) to `AgentScripts` at project root.
+2. Run the corresponding scripts in [Editor](Editor) in batch Edit Mode with a graphics device. For example, run `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/ViewTrials.cs --timeout 440` after copying the script there. Check `accepted` and `signatureVerified`, open the generated project in Lens Studio, and use the output folder named in `Builds/latest-<label>.txt`. Use the same Simulator preset for every run.
+3. Run `node tools/accept.mjs "<output>/Project" <label> "<start>" "<end>" 180000` from this repository. Wait for the result before switching projects. Keep each reference with its own build. Change the pipeline settings for the last two runs as shown.
+
+| Editor script | Label | Start | End | What to compare |
+| --- | --- | --- | --- | --- |
+| [View](Editor/ViewTrials.cs) | viewstudio | Camera volume | 66 C# checks PASS | Local and global overrides, priorities and profile ownership |
+| [RenderRequest](Editor/RenderRequestTrials.cs) | renderrequests | Render requests | 60 frames | Stacks, standalone cameras and nested draws |
+| [RenderStamp](Editor/RenderStampTrials.cs) | renderstamp | Render stamps | 60 frames | Four color attachments and pass inputs |
+| [RenderList](Editor/RenderListTrials.cs) | renderlist | Render lists | 60 frames | Material, depth and stencil changes |
+| [VertexStream](Editor/VertexStreamTrials.cs) | vertexroom | Vertex streams | 60 frames | Two renderers sharing geometry and a compute update |
+| [LensOptics](Editor/LensOpticsTrials.cs) | lensoptics | Room sampled | Room sampled | Distortion, fringe and Panini projection |
+| [ColorRoom](Editor/ColorRoomTrials.cs) | colorgamma | Room sampled | Room sampled | Gamma with low dynamic range grading |
+| ColorRoom | colorlinear | Room sampled | Room sampled | Linear with low dynamic range grading |
+| ColorRoom | colorhdr | Room sampled | Room sampled | Linear with high dynamic range grading |
+
+Run `node --test tests/camera-evidence.test.mjs tests/vertex.test.mjs`. The [comparison code](../tools/camera-evidence.mjs) checks individual samples and the recorded extrema. Inspect the [measured swatches](../Manual/Volumes.md#inspect-the-recorded-colors) for differences. HDR grading uses the same SDR test colors. The [attachment test](simulator/renderstamp.json) records the missing shadow data separately. Color matches cannot establish shadow quality or timing on glasses.
+
+### Preview a shared mesh
+
+Use Playground in batch mode with a graphics device. Start [LiveGeometryTrials](Editor/LiveGeometryTrials.cs) with Play to Lens stopped and Wi-Fi access disabled. Open the private project under the folder in `Playground/Builds/latest-live-geometry.txt`. Collect the Simulator log and start [LiveGeometryChecks](../Playground/Assets/BridgeChecks/PlayMode/LiveGeometryChecks.cs) in Unity Play Mode while the collector is running.
+
+```bash
+dir="$(cat Playground/Builds/latest-live-geometry.txt)"
+node tools/lens-preview.mjs "$dir/Project" RunAndCollectLogsTool '{"mode":"refresh","previewName":"Simulator","maxWindowMs":105000,"untilText":"Live shared geometry and vertex stream PASS"}' > "$dir/geometry.log.json"
+node tools/verify-live-geometry.mjs "$dir/geometry.log.json"
+```
+
+Stop the host after the test. The [loopback result](live-geometry.json) covers eight acknowledgements for 4,608 vertices, including six mesh updates and one new asset snapshot. Use `--write` on the verifier only after reviewing the result. Keep the host, pairing data and raw logs private. Run `node --test tests/live-meshes.test.mjs` to check interrupted transfers and resynchronization.
+
 ## URP renderer features
 
 Use the [setup guide](../Manual/RendererFeatures.md) to try Harbor Grade. The automated tests use the 3D Universal Renderer in a separate, saved and clean `.work/SampleLab` project with URP 17.2.0, Linear color and PolySpecs installed. Keep its package cache, copied Unity examples and generated Lens projects private.

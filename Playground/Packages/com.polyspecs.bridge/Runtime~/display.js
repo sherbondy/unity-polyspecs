@@ -426,13 +426,67 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         bind(box.base,effect.base);
         bind(box.overlay,effect.overlay);
     }
+    // A tiled, linear-light cube. A 32-step cube needs 32,768 entries,
+    // independent of the game resolution. Keep its texture across frames.
+    function colorTable(crop,post){
+        const pass=crop.quad.pass;
+        if(!post){
+            if(crop.lut===undefined){pass.ppLut=white;pass.ppUser=white}
+            return;
+        }
+        let lut=crop.lut;
+        if(!lut){
+            const count=runtime.doc.post.lutSize||32,cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
+            const grid=new vec4(cols,rows,count,0);
+            const tex=renderTexture(cols*count,rows*count);
+            if(typeof TextureUsage!=='undefined'&&typeof global.deviceInfoSystem?.isFormatSupported==='function'){
+                const precision=TextureFormat.RGBA16Float;
+                if(global.deviceInfoSystem.isFormatSupported(precision,TextureUsage.Render|TextureUsage.Filter))
+                    tex.control.format=precision;
+            }
+            const obj=child(stage,'Grading table'),c=obj.createComponent('Component.Camera');
+            c.devicePropertyUsage=Camera.DeviceProperty.None;
+            c.type=Camera.Type.Orthographic;c.near=.1;c.far=10;c.size=2;
+            c.renderTarget=tex;c.renderLayer=LayerSet.makeUnique();c.renderOrder=camera.renderOrder-80;
+            c.aspect=cols/rows;
+            const quad=surface('Grade',white,grid,false,script.gradeTable);
+            quad.obj.layer=c.renderLayer;quad.pass.blendMode=BlendMode.Disabled;
+            quad.t.setLocalPosition(new vec3(0,0,-4));
+            quad.t.setLocalScale(new vec3(c.aspect*2,2,1));
+            pass.ppGrid=grid;pass.ppLut=tex;
+            const curveTexture=ProceduralTextureProvider.createWithFormat(128,4,TextureFormat.RGBA8Unorm);
+            quad.pass.baseTex=curveTexture;
+            lut=crop.lut={obj,c,quad,tex,curveTexture,cols,rows,count};
+        }
+        const prev=lut.data;
+        let dirty=prev?.curves!==post.curves;
+        if(dirty)lut.curveTexture.control.setPixels(0,0,128,4,post.curves.data);
+        if(prev?.amount!==post.amount)pass.ppGrid=new vec4(lut.cols,lut.rows,lut.count,post.amount);
+        if(prev?.lookup!==post.lookup){
+            const maps=crop.quad.shaderMaps||(crop.quad.shaderMaps={});
+            maps.ppUser=post.lookup;
+            bindTexture(runtime.doc,post.lookup,crop.quad,'ppUser');
+        }
+        for(let j=0;j<=16;j++){
+            if(j===3||j===4)continue;
+            const i=j*4;
+            if(prev&&prev[i]===post[i]&&prev[i+1]===post[i+1]&&prev[i+2]===post[i+2]&&prev[i+3]===post[i+3])continue;
+            lut.quad.pass['pp'+j]=new vec4(post[i],post[i+1],post[i+2],post[i+3]);
+            dirty=true;
+        }
+        lut.data=post;
+        lut.c.enabled=dirty;
+    }
     // Lens exposes a symmetric camera. Render the enclosing frustum and
     // extract the requested UV rectangle on a dedicated GPU layer. A
     // reflected view reverses the horizontal coordinate of this rectangle.
     const identity=[1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
     function extraction(entry,out,image,order){
         const grade=entry.info.grade,info=entry.info;
-        const ao=entry.node.ao||entry.node.raw?.obscurance;
+        const post=info.featureCopy?null:info.post;
+        if(entry.crop?.lut)entry.crop.lut.c.enabled=false;
+        const renderer=runtime.features?.settings?.(entry.node.universal?.rendererIndex);
+        const ao=entry.node.ao||(renderer?renderer.obscurance:entry.node.raw?.obscurance);
         const depth=ao&&script.resolveColor&&!entry.capture&&!info.featureCopy&&
             entry.node.universal?.renderType!==1&&!entry.node.universal?.stack?.length&&Camera.depthStencilRenderTargetSupported();
         if(!depth&&entry.depth){
@@ -441,7 +495,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             entry.depth=null;
         }
         const viewport=info.drawViewport;
-        if(!image.adjusted&&!grade&&!depth&&!viewport){
+        if(!image.adjusted&&!grade&&!depth&&!viewport&&!post){
             if(entry.crop)entry.crop.obj.enabled=false;
             return out;
         }
@@ -535,6 +589,26 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
         }
         const {u,t,x,y}=image;
+        if(runtime.doc.post?.color&&script.resolveColor){
+            const pass=crop.quad.pass;
+            colorTable(crop,post);
+            if(crop.post!==post||!crop.hasPost){
+                if(post){
+                    for(let i=0;i<post.length;i+=4){
+                        if(i>=20&&i<68)continue;
+                        if(crop.post&&post[i]===crop.post[i]&&post[i+1]===crop.post[i+1]&&
+                            post[i+2]===crop.post[i+2]&&post[i+3]===crop.post[i+3])continue;
+                        pass['pp'+(i/4)]=new vec4(post[i],post[i+1],post[i+2],post[i+3]);
+                    }
+                }else pass.pp0=new vec4(1,1,1,0);
+                crop.post=post;crop.hasPost=true;
+            }
+            if(crop.u!==u||crop.t!==t||crop.x!==x||crop.y!==y||crop.pw!==size.x||crop.ph!==size.y){
+                pass.ppWindow=new vec4(x,y,u,t);
+                pass.ppExtent=new vec4(u/size.x,t/size.y,ratio,0);
+                crop.pw=size.x;crop.ph=size.y;
+            }
+        }
         // Signed steps in output pixels, including a mirrored or shifted
         // projection. Clamp to texel centers inside the extracted view.
         if(grade?.length===92){
@@ -613,7 +687,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             tex=extraction(entry,tex,image,order);
             if(entry.texture!==tex){entry.texture=tex;c.renderTarget=tex}
             c.renderOrder=order-1;
-            if((state.spriteMasks||state.ui?.masks)&&!entry.stencil&&Camera.depthStencilRenderTargetSupported()){
+            if((state.spriteMasks||state.ui?.masks||state.doc.listState)&&!entry.stencil&&Camera.depthStencilRenderTargetSupported()){
                 const stencil=c.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
                 stencil.stencilClearOption=StencilClearOption.CustomValue;
                 stencil.clearStencilValue=0;
@@ -681,6 +755,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         for(let i=next;i<views.length;i++)if(views[i].used){
             if(views[i].crop)views[i].crop.obj.enabled=false;
+            if(views[i].crop?.lut)views[i].crop.lut.c.enabled=false;
             views[i].c.enabled=false;views[i].used=false;dirty=true;
         }
         if(state.levels)state.levels.prepare(!board&&state.adapter.viewer?.(),views);
@@ -690,12 +765,21 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     function exclusions(n,elements){
         if(elements.cuts)elements.cuts.length=0;
         if(!filters&&!n.onlyCamera)return n.levelMask||0;
+        // Explicit URP command draws belong to the attachment that
+        // received them, including copies. They bypass the culling mask.
         let bounds=null,mask=n.onlyCamera&&n.onlyCamera.id!==runtime.doc.camera?512:0;
+        if(n.graphDraw&&(n.onlyCamera?.projection?.target||!n.onlyCamera?.components?.Camera?.$enabled||
+            !runtime.features?.output(n.onlyCamera,{}).graphDraws?.has(n)))mask|=512;
         mask|=n.levelMask||0;
         const renderer=n.visible&&n.kind&&!n.ui&&runtime.component(n,'Renderer');
         for(let i=0;i<views.length;i++){
             const e=views[i];
-            if(!e.used||mask&(1<<i)||!(e.mask&(1<<n.layer)))continue;
+            if(!e.used||mask&(1<<i))continue;
+            if(n.graphDraw){
+                if(!e.info.graphDraws?.has(n))mask|=1<<i;
+                continue;
+            }
+            if(!(e.mask&(1<<n.layer)))continue;
             if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){
                 mask|=1<<i;continue;
@@ -729,13 +813,13 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         return mask;
     }
-    function layer(index,behind,reject){
-        const key=index+(behind?32:0)+(reject<<6);
+    function layer(index,behind,reject,draw){
+        const key=index+(behind?32:0)+(reject<<6)+(draw?65536:0);
         if(cache.has(key))return cache.get(key);
-        let set=board||(reject&512)||!(mainMask&(1<<index))?null:main;
+        let set=board||(reject&512)||!draw&&!(mainMask&(1<<index))?null:main;
         for(let i=0;i<views.length;i++){
             const e=views[i];
-            if(e.used&&!(reject&(1<<i))&&(!e.capture||behind)&&(e.mask&(1<<index)))set=set?set.union(e.layer):e.layer;
+            if(e.used&&!(reject&(1<<i))&&(!e.capture||behind)&&(draw||(e.mask&(1<<index))))set=set?set.union(e.layer):e.layer;
         }
         if(!set)set=main.except(main);
         cache.set(key,set);return set;
@@ -744,9 +828,10 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!n.raw.readsBackdrop&&
             (n.lightLayer??n.sortLayer??0)<=config.captureLayer);
         const reject=exclusions(n,e);
-        if(e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject)return;
+        if(e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;
+        e.graphDraw=n.graphDraw;
         e.maskVersion=maskVersion;e.layer=n.layer;e.behind=behind;e.reject=reject;
-        const set=layer(n.layer,behind,reject);
+        const set=layer(n.layer,behind,reject,n.graphDraw);
         e.obj.layer=set;
         // Submeshes, text and tile batches live on renderer-only children.
         for(const item of e.visuals)item.visual.getSceneObject().layer=set;

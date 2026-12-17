@@ -140,6 +140,49 @@ Use this on a subdivided horizontal surface. Cache the array to avoid allocating
 
 The [mesh replay](../Validation/simulator/meshes.json) checks asset sharing, a generated wave and a mesh built from a CustomCollider2D. For authored contact surfaces, see [3D mesh collisions](Physics.md#use-a-3d-mesh-surface).
 
+## Override a vertex channel
+
+Use [additionalVertexStreams](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MeshRenderer-additionalVertexStreams.html) to recolor one copy of a shared model. The override belongs to its renderer. It must use the same vertex count and order as the filter. A color-only mesh needs no positions or indices.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public class TileInk : MonoBehaviour
+{
+    Mesh paint;
+
+    void Start()
+    {
+        int count = GetComponent<MeshFilter>().sharedMesh.vertexCount;
+        var colors = new Color32[count];
+        for (int i = 0; i < count; i++)
+            colors[i] = new Color32(60, 220, 180, 255);
+
+        paint = new Mesh();
+        paint.SetVertexBufferParams(count,
+            new VertexAttributeDescriptor(VertexAttribute.Color,
+                VertexAttributeFormat.UNorm8, 4));
+        paint.SetVertexBufferData(colors, 0, 0, count);
+        GetComponent<MeshRenderer>().additionalVertexStreams = paint;
+    }
+
+    void OnDestroy()
+    {
+        if (paint) Destroy(paint);
+    }
+}
+```
+
+Use a material that reads vertex colors. Put the script on just one of two objects that share a mesh. Inspect both in Unity and Simulator, then set the override to null to reveal the original colors. A position override can move visible vertices beyond the original bounds. Adjust bounds separately. A visual override leaves the collider unchanged.
+
+### Write a mesh buffer
+
+- Declare the attributes, dimensions, formats and stream numbers with `SetVertexBufferParams`. Match the stride and order of the values in your array, list or NativeArray to that stream. Keep interleaved structs sequential. For example, a Vector3 position followed by Color32 takes 16 bytes.
+- Use `SetIndexBufferParams` with UInt16 or UInt32 and fill the buffer with `SetIndexBufferData`. Define the draw ranges with `SetSubMesh` or `SetSubMeshes`. Check the topology and base vertex of each range. Use triangles or quads.
+- For [GPU edits](GPU.md), set the buffer target before calling [GetVertexBuffer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mesh.GetVertexBuffer.html). Dispatch a compatible compute kernel. The graphics view can change independently of the CPU mesh. Release the handle after use and reacquire it after replacing a buffer.
+- The [vertex trial](../Validation/simulator/vertexroom.json) compares 31 values and four sets of nine pixels. It uses a shared base, a packed color stream, interleaved data and a compute dispatch. The comparison uses a Metal reference. Verify Vulkan on the glasses before depending on a particular layout.
+
 ## Draw lines and rays
 
 Use one material per [LineRenderer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.html). A hit ray usually uses **View** and **Use World Space**. For a path drawn on a board, **Transform Z** keeps the stroke on the board as the viewer moves. Set local points relative to that board. World-space data already includes the board transform.

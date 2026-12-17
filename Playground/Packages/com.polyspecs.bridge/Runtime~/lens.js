@@ -365,6 +365,75 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 Array.isArray(ink)?new vec4(ink[0],ink[1],ink[2],ink[3]):rgba(ink);
         }
     }
+    // Each command slot owns its cloned material. Restore the original
+    // pass before reusing a slot, even when the next draw has no overrides.
+    function restoreListState(item){
+        const prior=item.listBase;
+        if(!prior)return;
+        const pass=item.pass;
+        for(const k in prior)pass[k]=prior[k];
+        item.listBase=null;
+    }
+    function applyListState(item,state){
+        const pass=item.pass,mask=state.mask,base=item.listBase={};
+        const save=key=>{base[key]=pass[key]};
+        if(mask&1){
+            const blend=state.blendState,b=blend.blendState0,w=b.writeMask;
+            save('colorMask');save('blendMode');
+            pass.colorMask=new vec4b(!!(w&8),!!(w&4),!!(w&2),!!(w&1));
+            if(blend.alphaToMask)pass.blendMode=BlendMode.AlphaToCoverage;
+            else if(b.colorBlendOperation===3)pass.blendMode=BlendMode.Min;
+            else if(b.colorBlendOperation===4)pass.blendMode=BlendMode.Max;
+            else if(!b.colorBlendOperation){
+                const a=b.sourceColorBlendMode,d=b.destinationColorBlendMode;
+                if(a===1&&d===0)pass.blendMode=BlendMode.Disabled;
+                else if(a===5&&d===10)pass.blendMode=BlendMode.Normal;
+                else if(a===1&&d===10)pass.blendMode=BlendMode.PremultipliedAlphaHardware;
+                else if(a===1&&d===1)pass.blendMode=BlendMode.Add;
+                else if(a===2&&d===0||a===0&&d===3)pass.blendMode=BlendMode.Multiply;
+                else throw Error('PS449 Unsupported renderer-list blend factors');
+            }else throw Error('PS449 Unsupported renderer-list blend equation');
+        }
+        if(mask&2){
+            const r=state.rasterState;
+            save('twoSided');save('cullMode');save('polygonOffset');
+            pass.twoSided=r.cullingMode===0;
+            if(r.cullingMode)pass.cullMode=r.cullingMode===1?CullMode.Front:CullMode.Back;
+            pass.polygonOffset=new vec2(r.offsetFactor,r.offsetUnits);
+        }
+        if(mask&4){
+            const depth=state.depthState,fn=depth.compareFunction;
+            save('depthTest');save('depthWrite');
+            pass.depthWrite=!!depth.writeEnabled;
+            pass.depthTest=fn!==0&&fn!==8;
+            if(fn===1)item.visual.enabled=false;
+            else if(fn!==0&&fn!==2&&fn!==4&&fn!==8)throw Error('PS449 Unsupported renderer-list depth function');
+        }
+        if(mask&8){
+            const s=state.stencilState,settings=pass.stencilState;
+            if(s.enabled&&!Camera.depthStencilRenderTargetSupported())throw Error('PS449 Stencil attachment unavailable');
+            // Only transient renderer-list commands own this stencil state.
+            settings.enabled=!!s.enabled;
+            if(s.enabled){
+                const fn=StencilFunction,op=StencilOperation;
+                const compares=[fn.Always,fn.Never,fn.Less,fn.Equal,fn.LessEqual,fn.Greater,fn.NotEqual,fn.GreaterEqual,fn.Always];
+                const ops=[op.Keep,op.Zero,op.Replace,op.IncrementClamp,op.DecrementClamp,op.Invert,op.IncrementWrap,op.DecrementWrap];
+                const cull=mask&2?state.rasterState.cullingMode:pass.twoSided?0:pass.cullMode===CullMode.Front?1:2;
+                if(!cull&&['compareFunction','passOperation','failOperation','zFailOperation'].some(k=>s[k+'Front']!==s[k+'Back']))
+                    throw Error('PS449 Use one stencil rule for both faces or enable face culling');
+                const side=cull===1?'Back':'Front';
+                settings.face=StencilFace.FrontAndBack;
+                settings.referenceValue=state.stencilReference&255;
+                settings.readMask=s.readMask;settings.writeMask=s.writeMask;
+                settings.stencilCompareFunction=compares[s['compareFunction'+side]];
+                settings.stencilFailureOperation=ops[s['failOperation'+side]];
+                settings.depthFailureOperation=ops[s['zFailOperation'+side]];
+                settings.depthStencilPassOperation=ops[s['passOperation'+side]];
+            }
+            pass.stencilState=settings;
+            item.listStencil=true;
+        }
+    }
     function stencil(item,n){
         const mode=n.stencil?3:n.maskInteraction||0;
         const bits=n.stencilWrite||n.stencilRead||0;
@@ -865,6 +934,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:editing&&i===index?editing:i===0&&n.ui?.art?n.ui.art:n.parts?.[i];
             if(!part||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
+            if(item.listBase)restoreListState(item);
+            if(item.listStencil){
+                const previous=item.pass.stencilState;
+                previous.enabled=false;item.pass.stencilState=previous;item.listStencil=false;
+            }
             applySurface(state,item,part,!!n.ui?.planes?.feather||part.picture?.stride>=12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             const flags=n.renderFlags||n.raw.renderFlags;
             if(flags&&typeof MeshShadowMode!=='undefined'){
@@ -914,6 +988,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 item.passDisabled=part.passDisabled;
                 item.visual.enabled=visible&&!part.passDisabled;
             }
+            if(n.stateBlock)applyListState(item,n.stateBlock);
             const tint=part.displayColor||part.color;
             if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
@@ -1152,7 +1227,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);previousDrawCount=0;
         display=lightPass=forward=null;
         stage=child(null,'PolySpecs • '+doc.name);
-        const canStencil=(doc.spriteMasks||doc.canvasMasks)&&Camera.depthStencilRenderTargetSupported();
+        const canStencil=(doc.spriteMasks||doc.canvasMasks||doc.listState)&&Camera.depthStencilRenderTargetSupported();
         if(canStencil){
             const stencil=camera.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
             stencil.stencilClearOption=StencilClearOption.CustomValue;

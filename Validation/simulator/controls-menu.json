@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.controlsmenu",
-  "packageSha256": "aa95d8020ee321d1e61852cf4223d2109514ba87ed37f0fd09261e102817c776",
-  "scriptSha256": "760baa636d2f15cccc06b6af83c98905fabf4a6fc70bdcfefb6bebf739f5d151",
-  "packageBytes": 6398786,
+  "packageSha256": "f293fff52bc036f74f824b9376691f424a102cb02b9b971efa9e8dd0162250dc",
+  "scriptSha256": "83d077c0fb26700d47aa7aab4d03b96f44001287dfa05edcf354701bf58d086c",
+  "packageBytes": 6441082,
   "signatureVerified": true,
   "meshCount": 20,
   "triangles": 149,
@@ -45,7 +45,7 @@
     "Controls menu | 310/647 text methods entered | TMP_Dropdown.Show=2, TMP_Dropdown.CreateItem=6, TMP_Dropdown.OnSelectItem=1, TMP_Dropdown.Hide=2, TextMeshProUGUI.GenerateTextMesh=18 | four pointer clicks, selection, caption and dismiss PASS"
   ],
   "usage": {
-    "id": "ad93aa84214524b03a1e0f7488a2f69f26da3e911a6aa6a2910ab3c1b792b7e5",
+    "id": "50fdd636534a9d334a7fd81abc12770c70d6c832a9b4a112549818d580a9d32e",
     "slots": 982,
     "methods": 771,
     "bits": "L/8f0v//3v///+8d9//////9//8Ijv8JAED9+vX6////f+7/H/b/X4D8HyMc22f/P39w9///7r8PAv/+P/j//////////4v8v/n6/o8c0uihog8CgAAAYDzr/7//OffDA5zAARChkGEA8C/QgAEO9gUQAAAAAAAAZADQ6QH0/339H/7f94n/zv///9ABAPv//vv9399//+3/B8A/yvb+AMALBgcCWOz/37/vX2BQcJQcCEACAAAAABgAM//5gL3/475iPgwWAAAAAAAA/iEI/nhhAAAAAAAAADqAAQ==",

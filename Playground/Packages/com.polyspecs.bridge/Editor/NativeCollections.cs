@@ -94,6 +94,11 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t==typeof(UnityEngine.Rendering.VertexAttributeDescriptor)||t==typeof(UnityEngine.Rendering.SubMeshDescriptor)||
+               t==typeof(UnityEngine.Rendering.RenderStateBlock)||t==typeof(UnityEngine.Rendering.ShaderTagId)||
+               t==typeof(UnityEngine.Rendering.StencilState)||t==typeof(UnityEngine.Rendering.RasterState)||
+               t==typeof(UnityEngine.Rendering.DepthState)||t==typeof(UnityEngine.Rendering.BlendState)||
+               t==typeof(UnityEngine.Rendering.RenderTargetBlendState))return true;
             if(t==typeof(Unity.Jobs.JobHandle)||t.FullName is "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
             if(t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
                 t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Color)||t==typeof(Color32)||
@@ -111,7 +116,12 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
-            if(ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
+            // Nullable<T> preserves the container handle. Its allocation is
+            // shared, as for a normal struct copy, until a list snapshots it.
+            if(owner.IsGenericType&&owner.GetGenericTypeDefinition()==typeof(Nullable<>)||
+               owner==typeof(UnityEngine.Rendering.ScriptableRenderContext)&&name=="DrawRenderers"&&
+                    (element==typeof(UnityEngine.Rendering.ShaderTagId)||element==typeof(UnityEngine.Rendering.RenderStateBlock))||
+               ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
                owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList")||
                owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||
                TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
@@ -125,6 +135,9 @@ namespace PolySpecs.Editor
                 bool v3=element==typeof(Vector3)||key=="Unity.Mathematics.float3";
                 bool v4=element==typeof(Vector4)||key=="Unity.Mathematics.float4";
                 bool ok=name switch{
+                    "SetVertexBufferParams"=>element==typeof(UnityEngine.Rendering.VertexAttributeDescriptor),
+                    "SetSubMeshes"=>element==typeof(UnityEngine.Rendering.SubMeshDescriptor),
+                    "SetVertexBufferData" or "SetIndexBufferData"=>true,
                     "SetVertices" or "SetNormals"=>v3,
                     "SetTangents"=>v4,
                     "SetColors"=>element==typeof(Color)||element==typeof(Color32),

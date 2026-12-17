@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.freight",
-  "packageSha256": "f1616ae2035b1fb253d778bcae61de09f6b2f2293fce6ee90551816e9fbf4f6b",
-  "scriptSha256": "6f186ce43b35cfe2e8c18b6555734326b4e0ebe2ef4b8ad04d28df6fc008d450",
-  "packageBytes": 1335258,
+  "packageSha256": "a7218beac88cdabb861b0a892f30ca066ab839f11cef9e971d1e8f201eed8a8c",
+  "scriptSha256": "4bd419932f7f63094e15b29dd8cbdd7c604fd44d4bd067ff8265bbfb32f177b9",
+  "packageBytes": 1352950,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -32,7 +32,7 @@
     "Freight | 82 checks, 110 measurements PASS"
   ],
   "usage": {
-    "id": "f6deb8b68313d8a0affda147d2126147c635de175c7b8e91e8e4665640288e7e",
+    "id": "a80949f885abe78b708fa55051f1c430b93e3f1b92ff54b2c2e9bd681011ab37",
     "slots": 185,
     "methods": 159,
     "bits": "z////////7//9rf3708AAAAAAAAAAAC+8/////8LAAAAAAAAAAAAAAAAAA==",
@@ -46,7 +46,7 @@
     "tools/bundle-server.mjs": "06009c94d83dfebd94af8ef66fa69e38549cb43667d63304e1d84814aaa47e50",
     "tools/http-lab.mjs": "f91c67f675c0fe555b879c6b57e29b61a5541e9250d5803292297ab041225f0e",
     "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "76900fd46b9b4c73b49cd6597d1b208bb6d737574ccb1a6c99cdddb478a3dfc1",
-    "Validation/simulator/bundle.json": "ad931c4b257c28475ac669c5912119a87f7793c25ff32ee1b4b025916b49cf6d"
+    "Validation/simulator/bundle.json": "143d90e52744888334460eaa745797484869ad8694837bd00c5c030cdc0c2c03"
   },
   "comparison": {
     "sources": {

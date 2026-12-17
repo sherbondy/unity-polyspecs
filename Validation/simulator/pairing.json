@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pairing",
-  "packageSha256": "b12a69406511a9241ffb9c80b386f340bf9cb3a9ab779af1cb9ce655f37d6932",
-  "scriptSha256": "ba825f132b0816711a6cc934b18d16a4461b16ae563e6214a6d5c0f1c8412ff7",
-  "packageBytes": 805887,
+  "packageSha256": "c727529ab1223f850a4e272d8a7a0662a315e83eaf94b908f129c34b7a8bea0e",
+  "scriptSha256": "ca4dbb67ebe430f36d5095d301f3a109d39e01ad65230e9ed421812ed1739a28",
+  "packageBytes": 813505,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Pairing | 45 player rows, 28 pairing events, four processor vectors PASS"
   ],
   "usage": {
-    "id": "640b944df0d7e08a0e5e16da9427f341a47973732fda01b75d4fa3ea6be006db",
+    "id": "9188ffb4bd3a6e086bce1886175914ccf2393d71167d0115b529b8493b297ea8",
     "slots": 205,
     "methods": 49,
     "bits": "/3//////3/////7///////////9///3/B+79t////xI=",

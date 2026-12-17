@@ -183,6 +183,7 @@ function polyDrawCommands(M,S){
     function customView(context){
         const t=S.targets.active,cam=context.camera;
         const rect=context.viewport;
+        if(context.graph&&!rect&&!context.matrix&&!context.project)return cam;
         if(!t){
             if(rect&&(rect.x||rect.y||rect.width!==S.screen.width||rect.height!==S.screen.height))
                 fail('Use a game RenderTexture for a partial command viewport');
@@ -226,7 +227,7 @@ function polyDrawCommands(M,S){
             S.attach(n,'MeshRenderer');
         }
         n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
-        n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
+        n.graphDraw=false;n.stateBlock=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
         if(renderer){
             n.drawMesh=null;n.parts[0]={...renderer.parts[submesh],material:null,overrides:null};
             n.bounds=renderer.bounds;
@@ -343,7 +344,7 @@ function polyDrawCommands(M,S){
                 const n=a?.$node;
                 if(!n||n.dead)return;
                 const m=S.call('Transform','get_localToWorldMatrix',n.components.Transform,[]);
-                if(n.drawMesh)return submit(n.drawMesh.mesh,m,b,n.layer,customView(context),c??0,null);
+                if(n.drawMesh)return submit(S.meshes.renderMesh(n),m,b,n.layer,customView(context),c??0,null);
                 if(n.kind!=='MeshRenderer'||!n.parts?.length)fail('DrawRenderer requires a static or runtime MeshRenderer');
                 return submit(null,m,b,n.layer,customView(context),c??0,null,-1,n);
             }
@@ -378,6 +379,9 @@ function polyDrawCommands(M,S){
         if(arg?.$type==='MaterialPropertyBlock')return {...arg,values:Object.assign(Object.create(null),arg.values)};
         return copy(arg);
     }
+    function immediate(context,name,args,param){
+        run([name,args.map(record),param,''],context);
+    }
     function call(type,name,target,args,param='',signature='',mode){
         if(type==='Rendering.CommandBufferPool')return bufferPool(name,args[0]);
         if(type==='Rendering.RenderPipelineManager')return eventCall(name,args[0]);
@@ -391,6 +395,7 @@ function polyDrawCommands(M,S){
             if(args[0]!==0||!x||x.$dead)return 0;
             currentMaterial=x;return 1;
         }
+        if(x?.$graphCommand)return S.features.graphCommand(x,name,args,param);
         if(name==='.ctor')return {$type:bufferType,name:'Unnamed command buffer',records:[]};
         if(name==='Dispose'||name==='Release')return dispose(x);
         if(x.$dead||x.pooled)fail('The command buffer has been released');
@@ -407,5 +412,5 @@ function polyDrawCommands(M,S){
         const captured=S.compute?.capture(name,args,mode);
         x.records.push(captured||[name,args.map(record),param,signature]);
     }
-    return {begin,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
+    return {begin,immediate,runEvent,dispose,clearTemps,call,draws,passes,frame,cameraEvent,execute,texture,bufferPool,get context(){return context}};
 }

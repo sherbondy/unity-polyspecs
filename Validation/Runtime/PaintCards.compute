@@ -1,0 +1,9 @@
+#pragma kernel Repaint
+
+RWByteAddressBuffer _Card;
+[numthreads(4, 1, 1)]
+void Repaint(uint id : SV_DispatchThreadID)
+{
+    // Each record is a float3 position and an RGBA8 vertex color.
+    _Card.Store(id * 16 + 12, 0xffffffffu);
+}

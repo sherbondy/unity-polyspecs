@@ -1,0 +1,24 @@
+{
+  "unity": "6000.2.6f2",
+  "changedFrames": 6,
+  "assetSnapshots": 1,
+  "unnecessaryRestarts": 0,
+  "vertices": 4608,
+  "acknowledged": 8,
+  "runner": "Unity Play Mode and Lens Studio Simulator",
+  "transport": "Loopback",
+  "packageBytes": 895571,
+  "signatureVerified": true,
+  "errors": 0,
+  "steps": [
+    "Initial shared mesh and color override",
+    "Move a vertex on both copies",
+    "Update both positions and the overlay color",
+    "Edit one color in the overlay",
+    "Add a second triangle",
+    "Recolor the shared mesh",
+    "Remove one renderer override",
+    "Edit the rebound shared mesh"
+  ],
+  "observer": "ab20a280115346ad15d8468fbc86ef76fa051644100869588003096cb0274093"
+}

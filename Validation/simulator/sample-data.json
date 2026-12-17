@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.voices",
-  "packageSha256": "efb008f64789691d2a52eeb562c802392a1ac0c071d427bd6a9b438317f0a13c",
-  "scriptSha256": "d7455afafdfa69f70af5c3de21ac2ffde0ee6a6955f7072c64e40a9ec5b12c2a",
-  "packageBytes": 707289,
+  "packageSha256": "90495925e3d2c6eb3035566cbaade3c4b64f3e59121bc39d7aac98226cc06949",
+  "scriptSha256": "55d5c61019b2bb41a33b22db8b69a9d54be55a7562d67e3b1ec1ccf90b76c7ad",
+  "packageBytes": 720135,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Sample data | 171 checks, 269 float values, 7 simultaneous voices, stream, pan, pause, edit, reverse and release PASS"
   ],
   "usage": {
-    "id": "7922c2880b0ea5fdb1c2e81cdbad1a1b1f6e830da4f59a6ded910e83979e6c8d",
+    "id": "e547895b5e678e1fd16572b7eb75c082ebce1b9b4cbec6e4bb0cb12e82c9a1c1",
     "slots": 56,
     "methods": 15,
     "bits": "/////3//T/9/",

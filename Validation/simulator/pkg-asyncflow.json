@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgasyncflow",
-  "packageSha256": "afac9cce43be3c4385ae8ec01eabb13aa96afb290e58b2f2b575e6518501d926",
-  "scriptSha256": "6c755bd3d1fdb13e997f72a537b4dda0edf2b7a4c3be7945675b9cbb5997e743",
-  "packageBytes": 776318,
+  "packageSha256": "2b4a764ff5f23b66ca9d1738cad0edbed57d09a2733efa062483475b3b2282e0",
+  "scriptSha256": "cc358e034188761e3b96f2fa242c8a9172c47052e8de6e03f25cb2a65c44e8f5",
+  "packageBytes": 783218,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,7 +26,7 @@
     "Package AsyncFlowTrial | 20 checks, 15 measurements sampled"
   ],
   "usage": {
-    "id": "5e00f03778a1af31e1bb4ef909db81e1b7b63a1448647738e1d199fe7fa85521",
+    "id": "65b6c55ecd208cd86e9380a161fec55203f9fd70e8066d844e2fee4404253da9",
     "slots": 284,
     "methods": 441,
     "bits": "/////////6X9//3//++/54/27dmdOQzg7y/Lw0OP2n/z/2H+/////////9//1//vfPr/080//g7wwP0M/o4/EAw4gN8/vTrrtb31bb/Tu///+8evEADQB4HPHQ==",

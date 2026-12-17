@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lanes.compact",
-  "packageSha256": "9c54ae1a6fd6cc7a2c58c0aea8318554f9b6ae62131a425c1f66cf58530ca7f5",
-  "scriptSha256": "623aa6750fe8dd91fad55f5cee2bbdae5e8fcbba655b7d960e579475e13c22ff",
-  "packageBytes": 495759,
+  "packageSha256": "e363abbf760fd7b4bf0dec88208e7bbdafd245f827ac17fda9e2770a95e227ba",
+  "scriptSha256": "7890666696ebab749512e5279e61b6ab294ce4c6e16e5af059f066e0d584168d",
+  "packageBytes": 506715,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -20,11 +20,12 @@
   "errors": 0,
   "checkpoints": [
     "ready | 4738 objects | 0 meshes | 4 methods | NDK",
+    "ready | 4738 objects | 0 meshes | 4 methods | NDK",
     "60 frames | 4738 objects",
     "Lanes | 4608 gates, 128 bodies, 1536 trigger callbacks PASS"
   ],
   "usage": {
-    "id": "b22b98bdcd736a3ce418f3786d9526b8b293bbd491421dd1dcc5f89654816d29",
+    "id": "6a7fd2e5d5d51766be51d6e9fe9ee37039d60e4ad220479c71e62d37fb7a8477",
     "slots": 20,
     "methods": 4,
     "bits": "/7//",

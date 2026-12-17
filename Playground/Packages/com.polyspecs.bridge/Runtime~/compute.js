@@ -110,6 +110,7 @@ function polyCompute(M,S){
                     if(!storage.raw(buf)&&buf.stride!==s.stride)
                         invalid('Structured stride mismatch for '+key+': '+buf.stride+' expected '+s.stride);
                     bytes=buf.data;
+                    if(s.write&&buf.owner)updates.push(buf.owner.commit);
                 }
             }else{
                 const rec=bound.get(s.name);
@@ -183,7 +184,7 @@ function polyCompute(M,S){
     function execute(name,args,image){
         const [x,a,b,c,d,e]=args;
         switch(name){
-            case 'SetBufferBytes':storage.requireBuffer(x).data.set(a,b);return;
+            case 'SetBufferBytes':storage.requireBuffer(x).data.set(a,b);x.owner?.commit(b,a.length);return;
             case 'SetBufferCounterValue':case 'SetComputeBufferCounterValue':
                 return storage.call(x.$type,'SetCounterValue',x,[a]);
             case 'CopyCounterValue':return storage.copyCounter(x,a,b);

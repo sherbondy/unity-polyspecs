@@ -47,6 +47,10 @@ function polyRenderGraph(M,S,f,F,pool){
     const first=importTexture(f.color);
     const depth=add({depth:true,virtual:true,width:f.panel.width,height:f.panel.height});
     const resources={$type:U+'UniversalResourceData',cameraColor:first,cameraDepth:depth,cameraOpaqueTexture:first};
+    // Attachment slots retain their URP indices even when the selected
+    // renderer has no sampleable texture for the resource.
+    resources.gBuffer=Array.from({length:7},()=>blank());
+    resources.dBuffer=Array.from({length:3},()=>blank());
     cache.set(resources.$type,resources);
     cache.set(U+'CullContextData',{$type:U+'CullContextData',graph});
     cache.set(U+'UniversalCameraData',{...f.view,$type:U+'UniversalCameraData'});
@@ -99,11 +103,9 @@ function polyRenderGraph(M,S,f,F,pool){
                     if(f.target.desc?.clearBuffer&&!f.plans.has(f.target))F.clear(f.target,f.target.desc.clearColor);
                     S.broadcast(b.render,[data,{$type:G+(unsafe?'UnsafeGraphContext':'RasterGraphContext'),cmd}]);
                     for(const [h,id] of b.globals){
-                        const t=resolve(h);
-                        if(t.virtual)fail('Use a persistent RTHandle for global texture output');
-                        S.visual.shaderValue('SetGlobalTexture',id,t);
+                        F.publish(resolve(h),id);
                     }
-                }finally{f.target=last}
+                }finally{cmd.frame=null;cmd.state=null;f.target=last}
             });
         };
         builders.add(b);return b;
@@ -144,6 +146,11 @@ function polyRenderGraph(M,S,f,F,pool){
                 case 'get_activeDepthTexture':case 'get_cameraDepth':return copy(resources.cameraDepth);
                 case 'get_cameraOpaqueTexture':return copy(resources.cameraOpaqueTexture);
                 case 'set_cameraColor':if(resolve(a).depth===true)fail('Expected color');resources.cameraColor=copy(a);return;
+                case 'get_dBuffer':return resources.dBuffer;
+                case 'get_gBuffer':return resources.gBuffer;
+                case 'get_mainShadowsTexture':case 'get_additionalShadowsTexture':case 'get_dBufferDepth':
+                case 'get_ssaoTexture':case 'get_motionVectorDepth':case 'get_internalColorLut':
+                case 'get_afterPostProcessColor':case 'get_renderingLayersTexture':
                 case 'get_cameraDepthTexture':case 'get_cameraNormalsTexture':case 'get_motionVectorColor':
                     return blank();
             }

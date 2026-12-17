@@ -357,11 +357,18 @@ namespace PolySpecs.Editor
                     {"useDynamicScale",rt.useDynamicScale},{"bindTextureMS",rt.bindTextureMS},{"enableRandomWrite",rt.enableRandomWrite}};
                 return key;
             }
-            float factor=Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));
+            // A linear N² x N texture stores exact coordinates in a color
+            // cube. Reducing the edge would scramble slice boundaries and
+            // break ColorLookup.ValidateLUT, even when a script assigns it
+            // after export. It still counts against the signed byte budget.
+            bool lookup=t is Texture2D strip&&!strip.isDataSRGB&&t.height>=16&&
+                t.height<=65&&t.width==t.height*t.height;
+            bool raw=linearMask||lookup;
+            float factor=lookup?1:Mathf.Min(1,(float)limit/Mathf.Max(t.width,t.height));
             int w=Math.Max(1,Mathf.RoundToInt(t.width*factor)), h=Math.Max(1,Mathf.RoundToInt(t.height*factor));
             var old=RenderTexture.active;
-            var target=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,linearMask?RenderTextureReadWrite.Linear:RenderTextureReadWrite.sRGB);
-            var copy=new Texture2D(w,h,TextureFormat.RGBA32,false,linearMask);
+            var target=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,raw?RenderTextureReadWrite.Linear:RenderTextureReadWrite.sRGB);
+            var copy=new Texture2D(w,h,TextureFormat.RGBA32,false,raw);
             try
             {
                 Graphics.Blit(t,target);RenderTexture.active=target;

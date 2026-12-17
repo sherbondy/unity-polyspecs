@@ -57,6 +57,48 @@ namespace PolySpecs.Editor
             var extra=Universal(cam);
             return extra&&PropertyOrField(extra,"renderType")?.ToString()=="Overlay";
         }
+        // URP is optional. Read the installed package without linking its
+        // Editor assembly into projects that only use built-in rendering.
+        void CaptureCameraOptions(Behaviour extra, JObject item, string path)
+        {
+            if(!Standalone)return;
+            foreach(string name in new[]{"renderShadows","requiresDepthOption","requiresColorOption",
+                "volumeLayerMask","renderPostProcessing","antialiasing","antialiasingQuality",
+                "stopNaN","dithering","allowXRRendering","allowHDROutput"})
+            {
+                var value=PropertyOrField(extra,name);
+                if(value!=null)item[name]=Value(value,path+"."+name,0);
+            }
+            if(PropertyOrField(extra,"volumeTrigger") is Transform trigger && trigger)
+            {
+                var id=Id(trigger);
+                if(id!=0)item["trigger"]=id;
+                else report.Warn("PS442",path,"The volume trigger is outside this export. The game camera supplies the position.");
+            }
+            using(var serialized=new UnityEditor.SerializedObject(extra))
+            {
+                item["mode"]=serialized.FindProperty("m_VolumeFrameworkUpdateModeOption")?.intValue??2;
+                item["rendererIndex"]=serialized.FindProperty("m_RendererIndex")?.intValue??-1;
+            }
+            if(!extra.enabled)item["enabled"]=false;
+            if(ReadMember(extra,"renderPostProcessing",false))scripts.RequireVolumeStack(true);
+            if((int?)item["antialiasing"]>0 || ReadMember(extra,"dithering",false))
+                report.Warn("PS442",path,"The Lens uses its own sampling. URP temporal history, antialiasing and dither passes are unavailable.");
+        }
+
+        void UniversalDefaults()
+        {
+            var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if(!pipeline||pipeline.GetType().FullName!="UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset")return;
+            var settings=new JObject();
+            foreach(string name in new[]{"supportsHDR","supportsCameraDepthTexture","supportsCameraOpaqueTexture",
+                "volumeFrameworkUpdateMode","supportsMainLightShadows","supportsAdditionalLightShadows"})
+            {
+                var value=PropertyOrField(pipeline,name);
+                if(value!=null)settings[name]=Value(value,"Universal Render Pipeline."+name,0);
+            }
+            data["urp"]=settings;
+        }
         void CaptureCameraStack(Camera cam,JObject node,string path)
         {
             var extra=Universal(cam);
@@ -65,6 +107,7 @@ namespace PolySpecs.Editor
             var overlay=PropertyOrField(extra,"renderType")?.ToString()=="Overlay";
             var item=new JObject{{"overlay",overlay},{"clearDepth",ReadMember(extra,"clearDepth",true)}};
             node["universal"]=item;
+            CaptureCameraOptions(extra,item,path);
             if(overlay)return;
             var layers=new JArray();
             using(var serialized=new UnityEditor.SerializedObject(extra)){

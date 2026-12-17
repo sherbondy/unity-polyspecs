@@ -41,13 +41,53 @@ namespace PolySpecs.Editor
             data["linearPasses"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
             return true;
         }
+        // A scene can switch URP renderers by index from a script. Export
+        // those alternatives while the compiler can still discover feature
+        // callbacks and prefabs. Preserve holes and the pipeline default.
+        void CaptureRendererCatalog()
+        {
+            var pipeline=GraphicsSettings.currentRenderPipeline;
+            if(!pipeline||pipeline.GetType().FullName!="UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset")
+                return;
+            var method=pipeline.GetType().GetMethod("GetRenderer",new[]{typeof(int)});
+            using(var source=new UnityEditor.SerializedObject(pipeline))
+            {
+                var list=source.FindProperty("m_RendererDataList");
+                int index=source.FindProperty("m_DefaultRendererIndex")?.intValue??0;
+                if(method==null||list==null||index<0||index>=list.arraySize){
+                    report.Error("PS445",pipeline.name,"Unable to read the renderer list and default index on this URP asset.");
+                    return;
+                }
+                var choices=new JArray();
+                var indices=new Dictionary<object,int>();
+                for(int i=0;i<list.arraySize;i++)
+                {
+                    var asset=list.GetArrayElementAtIndex(i).objectReferenceValue;
+                    if(!asset){choices.Add(JValue.CreateNull());continue;}
+                    var renderer=method.Invoke(pipeline,new object[]{i});
+                    if(renderer==null){choices.Add(JValue.CreateNull());continue;}
+                    if(!indices.TryGetValue(renderer,out int key))indices[renderer]=key=i;
+                    var row=new JObject{{"id",key},{"name",asset.name}};
+                    CaptureRendererData(renderer,row,pipeline.name+"/"+asset.name);
+                    choices.Add(row);
+                }
+                if(choices[index].Type==JTokenType.Null)
+                    report.Error("PS445",pipeline.name,"Select an available URP renderer as the pipeline default.");
+                data["renderers"]=choices;
+                data["defaultRenderer"]=index;
+            }
+        }
+
         void CaptureRenderer(Camera camera,Behaviour extra,JObject node,string path)
         {
             var pipeline=GraphicsSettings.currentRenderPipeline;
             if(!Standalone||!pipeline||pipeline.GetType().FullName!="UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset")
                 return;
             var renderer=PropertyOrField(extra,"scriptableRenderer")??PropertyOrField(pipeline,"scriptableRenderer");
-            if(renderer==null)return;
+            if(renderer!=null)CaptureRendererData(renderer,node,path);
+        }
+        void CaptureRendererData(object renderer,JObject node,string path)
+        {
             if(rendererIds.TryGetValue(renderer,out int id)){
                 if(id>=0)node["featureSet"]=id;
                 if(occlusionProfiles.TryGetValue(renderer,out var ao))node["obscurance"]=ao.DeepClone();
@@ -103,6 +143,10 @@ namespace PolySpecs.Editor
     {
         const string UniversalPrefix="Rendering.Universal.";
         internal bool UsesFeatures {get;private set;}
+        internal bool UsesRendererLists {get;private set;}
+        internal bool UsesRenderState {get;private set;}
+        internal Action IncludeRenderers;
+        internal readonly SortedSet<string> MissingPassTextures=new SortedSet<string>(StringComparer.Ordinal);
         internal bool UsesGraphPasses {get;private set;}
         bool? compatibility;
         internal bool Compatibility
@@ -155,8 +199,12 @@ namespace PolySpecs.Editor
                 case UniversalPrefix+"ScriptableRenderPass":case UniversalPrefix+"RenderingData":
                 case UniversalPrefix+"CameraData":case UniversalPrefix+"RenderingUtils":
                 case "Rendering.ScriptableCullingParameters":
+                case "Rendering.RenderStateBlock":case "Rendering.StencilState":case "Rendering.DepthState":
+                case "Rendering.RasterState":case "Rendering.BlendState":case "Rendering.RenderTargetBlendState":
+                case UniversalPrefix+"StencilStateData":
                 case "Rendering.RenderQueueRange":case "Rendering.FilteringSettings":case "Rendering.DrawingSettings":
                 case "Rendering.SortingSettings":case "Rendering.RendererList":case "Rendering.RendererListParams":
+                case "Rendering.IBaseCommandBuffer":case "Rendering.IRasterCommandBuffer":
                 case "Rendering.CommandBufferHelpers":case "Rendering.UnsafeCommandBuffer":case "Rendering.RasterCommandBuffer":
                 case "Rendering.ShaderTagId":case "Rendering.RTHandle":case "Rendering.RTHandles":
                 case "Rendering.CoreUtils":case "Rendering.Blitter":
@@ -184,6 +232,32 @@ namespace PolySpecs.Editor
         void FeatureCall(Type t,string type,string name,bool ctor)
         {
             if(ctor&&scripts.Contains(t.Assembly)&&PipelineBase(t)!=null)Register(t);
+            if((type==UniversalPrefix+"UniversalAdditionalCameraData"&&name=="SetRenderer")||
+               (type==UniversalPrefix+"UniversalRenderPipelineAsset"&&(name=="GetRenderer"||name=="get_scriptableRenderer")))
+            {
+                var include=IncludeRenderers;
+                IncludeRenderers=null;
+                include?.Invoke();
+                EnableFeatures();
+                UsesCameraData=true;
+            }
+            if(type=="Rendering.RenderPipeline+StandardRequest"||
+                type==UniversalPrefix+"UniversalRenderPipeline+SingleCameraRequest"||
+                type==UniversalPrefix+"UniversalRenderPipeline"&&name=="RenderSingleCamera"||
+                type=="Rendering.RenderPipeline"&&(name=="SubmitRenderRequest"||name=="SupportsRenderRequest"))
+            {
+                EnableFeatures();
+                ReviewTargets=true;
+                UsesCameraData=true;
+            }
+            if(type==UniversalPrefix+"UniversalResourceData"&&name.StartsWith("get_",StringComparison.Ordinal)&&
+                name!="get_cameraColor"&&name!="get_cameraDepth"&&name!="get_activeColorTexture"&&
+                name!="get_activeDepthTexture"&&name!="get_cameraOpaqueTexture"&&name!="get_isActiveTargetBackBuffer")
+                MissingPassTextures.Add(name.Substring(4));
+            if(type=="Rendering.RendererListParams"||type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"||
+               type=="Rendering.RenderGraphModule.RenderGraph"&&name=="CreateRendererList")UsesRendererLists=UsesShaderInfo=true;
+            if(type=="Rendering.RenderStateBlock"||type=="Rendering.StencilState"||type=="Rendering.DepthState"||
+                type=="Rendering.DrawingSettings"&&name=="set_overrideShader")UsesRenderState=true;
             bool graph=GraphBinding(type);
             if(graph||FeatureBinding(type)||type==UniversalPrefix+"UniversalAdditionalCameraData"&&name=="get_scriptableRenderer"||
                type=="Camera"&&name=="TryGetCullingParameters"||

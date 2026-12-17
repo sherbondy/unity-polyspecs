@@ -436,6 +436,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x?.$type==='Jobs.TransformAccessArray')return S.transformJobs.array('Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
+        if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
         if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
@@ -513,6 +514,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyAffordances!=='undefined'&&doc.affordances)S.affordances=polyAffordances(M,S);
     if(typeof polyComfort!=='undefined'&&doc.comfort)S.comfort=polyComfort(M,S);
     if(typeof polyRenderTargets==='function'&&(doc.targets||doc.video||doc.hasDisplay||doc.animationCull))S.targets=polyRenderTargets(M,S);
+    if(doc.post)S.post=polyPostProcessing(M,S);
     if(doc.features)S.features=polyRendererFeatures(M,S);
     if(typeof polyDrawCommands==='function'&&doc.commands)S.commands=polyDrawCommands(M,S);
     if(doc.hashes)S.hashes=polyHashes(S);
@@ -665,6 +667,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function createAsset(type,original){
         if(original?.$dead)throw exception('Cannot clone destroyed asset');
         if(!original&&hooks.$factory?.[type]?.kind!=='asset')throw exception('Unregistered ScriptableObject '+type);
+        if(original&&S.post?.assetType(type))return S.post.create(type,original);
         if(original&&type==='TextAsset')return S.files.clone(original);
         if(original&&type==='TerrainData')return S.terrain.clone(original);
         if(original)invoke(original,'$before');
@@ -749,6 +752,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$c)return color(...value.$c);
         if(value.$id!==undefined){
             const node=map[remap&&remap[value.$id]||value.$id];
+            if(node?.volumes&&value.kind==='Rendering.Volume'&&value.$ordinal!==undefined)
+                return node.volumes[value.$ordinal]||null;
             if(node?.navParts&&value.$ordinal!==undefined&&S.nav.handles(value.kind))
                 return node.navParts.filter(c=>c.$type===value.kind)[value.$ordinal]||null;
             if(value.$ordinal!==undefined&&node?.scripts){
@@ -983,6 +988,7 @@ function polyScene(doc,program,adapter={},native=null) {
         };
         for(const key of Object.keys(n.components))if(key!=='GameObject')add(n.components[key]);
         if(n.navParts)for(const part of n.navParts)add(part);
+        if(n.volumes)for(const c of n.volumes)add(c);
         if(n.speakers)for(const c of n.speakers)add(c);
         for(const script of n.scripts)add(script);
         for(const shape of n.shapes||[])add(shape.component);
@@ -1115,6 +1121,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(raw.screenCanvas)screens.add(n);
         if(raw.skin)n.skin=raw.skin;
+        if(raw.postVolumes&&S.post)for(const row of raw.postVolumes)S.post.attach(n,row);
         if(raw.cloth&&S.fabric)S.fabric.attach(n,raw.cloth);
         if(raw.parts)n.parts=raw.parts.map(p=>Object.assign({},p,{color:color(...p.color)}));
         S.visual.init(n,raw);
@@ -1130,6 +1137,8 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.meshes)S.meshes.attach(n,raw);
             else attach(n,'MeshFilter');
         }
+        if(raw.runtimeStream!==undefined||raw.vertexStream!=null)
+            S.meshes.setStream(n,raw.runtimeStream!==undefined?raw.runtimeStream:S.meshes.load(raw.vertexStream));
         if(S.spriteMasks)S.spriteMasks.attach(n,raw);
         if(raw.particles)S.particles.attach(n,raw.particles);
         if(raw.graph)S.graphs.attach(n,raw.graph);
@@ -1227,6 +1236,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.player&&S.actions?.players)S.actions.players.hydrate(n,remap);
         if(n.cameraRig)S.cinema.hydrate(n,remap);
         if(n.universal)S.cameras.hydrate(n,remap);
+        if(n.raw.postVolumes&&S.post)S.post.hydrate(n,remap);
         if(n.fx&&!n.fx.graph){
             S.particles.contacts?.hydrate(n,remap);
             S.particles.surfaces?.hydrate(n,remap);
@@ -1253,7 +1263,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function cloneRecord(n){
         for(const source of n.scripts)if(hooks[source.$type]?.$before!=null)invoke(source,'$before');
-        const raw=Object.assign({},n.raw,{prefab:false,name:n.name,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
+        const raw=Object.assign({},n.raw,{prefab:false,name:n.name,tag:n.tag,layer:n.layer,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
         if(n.isStatic!==undefined)raw.isStatic=n.isStatic;
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
@@ -1288,6 +1298,8 @@ function polyScene(doc,program,adapter={},native=null) {
             raw.trackedSettings={ignoreReversedGraphics,checkFor2DOcclusion,checkFor3DOcclusion,blockingMask,raycastTriggerInteraction};
         }
         if(n.speakers)raw.speakers=S.sounds.snapshot(n);
+        if(n.volumes)raw.postVolumes=S.post.snapshot(n);
+        if(n.projection)S.cameras.snapshot(n,raw);
         if(n.light)raw.light={...n.light,color:ar(n.light.color)};
         if(S.libraries)S.libraries.clone(n,raw);
         if(n.tilemap)raw.tiles=S.tiles.snapshot(n.tilemap);
@@ -1296,6 +1308,7 @@ function polyScene(doc,program,adapter={},native=null) {
             raw.filter=true;raw.kind=n.kind;
             if(n.drawMesh)raw.runtimeMesh=n.drawMesh.mesh;
         }
+        if(n.vertexStream||n.raw.vertexStream!=null)raw.runtimeStream=n.vertexStream||null;
         if(n.line)raw.line=S.lines.serialize(n);
         if(n.trail)S.trails.snapshot(n,raw.line);
         if(n.morph)raw.morph={mesh:n.raw.morph.mesh,weights:n.morph.weights.slice()};
@@ -1349,7 +1362,7 @@ function polyScene(doc,program,adapter={},native=null) {
             });
             if(n.parts)packet.parts=n.parts.map(p=>({material:p.material}));
             if(n.shapes)packet.shapes=n.shapes.map(c=>({component:c.component,panelCollider:c.panelCollider}));
-            for(const k of ['joints3D','joints2D','triggers','effectors2D','speakers'])
+            for(const k of ['joints3D','joints2D','triggers','effectors2D','speakers','volumes'])
                 if(n[k])packet[k]=n[k].slice();
             packet.children=childNodes(n).filter(child=>child.id<watermark&&!child.dead&&
                 !child.tileInstance&&!child.raw.panelProxy).map(visit);
@@ -1379,7 +1392,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 let i=0;
                 for(const shape of n.shapes)if(!shape.panelCollider)transfer.to.set(shape.component,child.shapes[i++].component);
             }
-            for(const kind of ['joints3D','joints2D','triggers','effectors2D','speakers'])
+            for(const kind of ['joints3D','joints2D','triggers','effectors2D','speakers','volumes'])
                 if(child[kind])n[kind].forEach((c,i)=>transfer.to.set(c,child[kind][i]));
             if(n.parts)S.visual.cloneParts(n,child);
             if(packet){for(const sub of n.children)clone(sub,child.id)}
@@ -1511,6 +1524,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function activate(n,defer) {
         const on=active(n);
         indexVisibility(n,on);
+        if(n.volumes)for(const c of n.volumes)S.post.activate(c,on);
         if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);
         if(on&&n.tilemap?.cellEdits)S.tileCollision.flush(n.tilemap);
         if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
@@ -1603,22 +1617,23 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
         const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
-        const speaker=n?.speakers?.includes(item);
+        const speaker=n?.speakers?.includes(item),volume=n?.volumes?.includes(item);
         const fabric=!!n?.cloth&&item===n.cloth;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
-        if(!item.$asset&&!script&&!speaker&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        if(!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!speaker&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
+            else if(n&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
             return;
         }
         destruction.delete(item);
         if(fabric){S.fabric.detach(n);return}
         if(worldLabel){S.worldText.detach(n);return}
+        if(volume){S.post.detach(item);return}
         if(speaker){S.sounds.detach(item);return}
         if(levels){S.levels.detach(item);return}
         if(navigation){S.nav.detach(item);return}
@@ -1656,6 +1671,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.light2D)S.light2D.release(n);
         if(n.shadow2D)S.shadow2D.release(n);
         if(n.cameraRig)S.cinema.release(n);
+        if(S.post&&(n.universal||n.volumes))S.post.release(n);
         if(n.constraints)S.constraints.release(n);
         if(n.ikManager)S.ik.release(n.ikManager);
         if(n.shapes&&S.composites)S.composites.detach(n);
@@ -1676,7 +1692,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(n.worldText)S.worldText.release(n);
         if(n.trail)S.trails.release(n);
-        if(n.drawMesh)S.meshes.release(n);
+        if(n.drawMesh||n.vertexStream)S.meshes.release(n);
         S.visual.release(n);
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
         if(S.transformJobs)S.transformJobs.forget(n);
@@ -1990,6 +2006,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 interpolating=true;
                 physics.prepare(accumulator);
             }
+            if(S.post)S.post.tick();
             phase('Update');
             if(S.comfort)S.comfort.tick();
             resume('update');
@@ -2031,7 +2048,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.host)S.host.before();
         if(S.trails)S.trails.tick();
         if(S.doc.renderHooks)S.targets.finishFrame();
-        else if(S.doc.aoSamples)S.cameras.prepareViews();
+        else if(S.doc.aoSamples||S.post)S.cameras.prepareViews();
         if(S.doc.animationCull&&S.animation)S.animation.visibility();
         if(S.scheduling)S.scheduling.phase('PostLateUpdate',()=>resume('end'),'ScriptRunDelayedDynamicFrameRate');
         else resume('end');
@@ -2082,6 +2099,7 @@ function polyScene(doc,program,adapter={},native=null) {
         invoke(assets[i],'$init');
         assignFields(assets[i],a.fields);
     });
+    if(S.post)S.post.initialize(assets);
     for(const asset of assets)afterFields(asset);
     for(const n of nodes)hydrate(n);
     if(S.locomotion)S.locomotion.start();

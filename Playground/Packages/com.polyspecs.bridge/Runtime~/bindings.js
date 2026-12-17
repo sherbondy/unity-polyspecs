@@ -98,6 +98,7 @@ function polyBindings(M,S) {
             if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
             const all=doc.types?.$queries&&S.candidates(node,type);
             if(all)result.push(...all);
+            else if(node.volumes&&type==='Rendering.Volume')result.push(...node.volumes);
             else if(node.speakers&&type==='AudioSource')result.push(...node.speakers);
             else if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
                 for(const script of node.scripts)if(S.matches(script,type))result.push(script);
@@ -571,6 +572,7 @@ function polyBindings(M,S) {
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||(n.label&&x.$type===n.kind)){x.$enabled=!!a;n.visible=!!a}
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
+            if(x.$type==='Rendering.Volume')S.post.activate(x,active(n));
             if(x.$type==='UI.Mask'||x.$type==='UI.RectMask2D'){
                 if(x.$type==='UI.Mask')n.ui.isMask=n.ui.isMasking=!!a;
                 S.ui.clipping?.notify(x,x.$type==='UI.Mask');
@@ -736,6 +738,7 @@ function polyBindings(M,S) {
             const aliases=doc.types.$assetNames;
             const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
             if(key==='InputSystem.InputActionAsset')return S.actions.setup.asset();
+            if(S.post?.assetType(key))return S.post.create(key);
             if(key==='GUISkin')return S.imgui.call('GUISkin','.ctor',null,[]);
             return S.createAsset(key);
         }
@@ -840,6 +843,14 @@ function polyBindings(M,S) {
                 n.light[field]=field==='useTemperature'?!!a:a;return;
             }
         }
+        if(S.post&&type.startsWith('Rendering.')&&S.post.handles(type))
+            return S.post.call(type,name,x,args,generic,param);
+        if(type==='Rendering.RenderPipeline'||type==='Rendering.RenderPipeline+StandardRequest'||
+            type==='Rendering.Universal.UniversalRenderPipeline+SingleCameraRequest'||
+            type==='Rendering.Universal.UniversalRenderPipeline'&&name==='RenderSingleCamera')
+            return S.targets.request(type,name,a,b);
+        if(type==='Rendering.Universal.UniversalRenderPipelineAsset'&&(name==='GetRenderer'||name==='get_scriptableRenderer'))
+            return S.features.byIndex(name==='GetRenderer'?a:-1);
         if(S.features&&type.startsWith('Rendering.')&&S.features.handles(type))
             return S.features.call(type,name,target,args,generic,param,second);
         if(type==='Rendering.Universal.CameraExtensions'||type==='Rendering.Universal.UniversalAdditionalCameraData')
@@ -987,7 +998,9 @@ function polyBindings(M,S) {
             if(name==='get_autoRebind')return +!!rig.auto;
             if(name==='set_autoRebind'){rig.auto=!!a;S.visual.bindSprite(n);return}
         }
-        if(type==='MeshFilter')return S.meshes.call(type,name,x,args);
+        if(type==='Rendering.VertexAttributeDescriptor'||type==='Rendering.SubMeshDescriptor')
+            return S.meshes.buffers.descriptor(type,name,target,args);
+        if(type==='MeshFilter'||type==='MeshRenderer'&&name.endsWith('_additionalVertexStreams'))return S.meshes.call(type,name,x,args);
         if(type==='Mesh'){
             switch(name){
                 case 'get_vertexCount':return x.vertexCount;
@@ -2121,6 +2134,12 @@ function polyBindings(M,S) {
                 }
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
+                if(generic==='Rendering.Universal.UniversalAdditionalCameraData'){
+                    if(n.universal)return null;
+                    if(!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
+                    return S.cameras.additional(n);
+                }
+                if(generic==='Rendering.Volume')return S.post.attach(n);
                 if(generic==='Renderer')return null;
                 if(generic==='EventSystems.EventSystem')return S.ui.navigation.create(n);
                 if(generic==='XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster'){
