@@ -86,7 +86,7 @@ function polyActionSetup(S,h,B){
             const interaction=name.startsWith('WithInteraction');
             const original=interaction?'originalInteractions':'originalProcessors';
             const k=original in b?original:interaction?'interaction':'processors';
-            b[k]=[b[k],arg].filter(Boolean).join(',');
+            b[k]=[b[k],arg].filter(Boolean).join(';');
         }
         delete b.display;h.change(a);
         return x;

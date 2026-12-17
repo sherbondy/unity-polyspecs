@@ -58,7 +58,7 @@ test('A JSON string cannot choose its own type, metadata, constructor or unknown
     assert.equal(read(''),null);
 });
 
-test('JsonUtility reads and edits a boxed save struct without losing nested records or changing the unboxed source',()=>{
+test('JsonUtility overwrites boxed scalar fields and preserves shared array storage until resize',()=>{
     const s=polyScene({v:1,nodes:[],valueContracts:true,storage:{
         State:{value:true,fields:[['pilot','Pilot'],['level','Int32']]},
         Pilot:{value:true,fields:[['position','Vector3'],['items','[Int32']]}
@@ -73,5 +73,25 @@ test('JsonUtility reads and edits a boxed save struct without losing nested reco
     assert.equal(boxed.value,identity);
     assert.deepEqual(write(),{pilot:{position:{x:10,y:-3,z:4},items:[3,8]},level:9});
     assert.equal(input.level,7);
-    assert.deepEqual(input.pilot.items,[6,2]);
+    assert.equal(boxed.value.pilot.items,input.pilot.items);
+    assert.deepEqual(input.pilot.items,[3,8]);
+    s.call('JsonUtility','FromJsonOverwrite',null,['{"pilot":{"items":[2,3,5]}}',boxed]);
+    assert.notEqual(boxed.value.pilot.items,input.pilot.items);
+    assert.deepEqual(input.pilot.items,[3,8]);
+    assert.deepEqual(write(),{pilot:{position:{x:10,y:-3,z:4},items:[2,3,5]},level:9});
+});
+
+test('Unity 6000.2 keeps the list identity through both JSON overwrite sizes',()=>{
+    const s=polyScene({v:1,nodes:[],valueContracts:true,storage:{
+        Progress:{value:true,fields:[['items','[Int32'],['backpack','+Int32']]}
+    }},[]);
+    for(const data of [[3,8],[3,8,2]]){
+        const input={$struct:true,$type:'Progress',items:[6,2],backpack:[6,2]};
+        const boxed=s.boxes.wrap('Progress',input);
+        s.call('JsonUtility','FromJsonOverwrite',null,[JSON.stringify({items:data,backpack:data}),boxed]);
+        assert.equal(boxed.value.items===input.items,data.length===2);
+        assert.equal(boxed.value.backpack,input.backpack);
+        assert.deepEqual(input.backpack,data);
+        assert.deepEqual(input.items,data.length===2?data:[6,2]);
+    }
 });

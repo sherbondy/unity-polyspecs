@@ -45,14 +45,21 @@ namespace PolySpecs.Editor
             recordTypes.Add(type,lower);
             return lower;
         }
-        // These uGUI helpers call through public properties and Resources
-        // without reading private component storage.
-        static bool GraphicBody(MethodBase method)=>
+        // These managed entry points call public component members. In
+        // particular, Transform's iterator rereads childCount on every step.
+        static bool EngineBody(MethodBase method)=>
+            method.DeclaringType==typeof(System.Environment)&&method.Name=="get_CommandLine"||
+            method.DeclaringType==typeof(Transform)&&method.Name=="GetEnumerator"||
             TypeKey(method.DeclaringType)=="UI.Text"&&method.Name is "AssignDefaultFont" or "AssignDefaultFontIfNecessary"||
             TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate";
 
         bool ManagedRecord(Type type)
         {
+            // UnityEvent serialization normalizes qualified type names in
+            // both callback directions. Use the project's own string logic.
+            if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&
+                type.FullName is "UnityEngine.Events.UnityEventTools" or "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
+            if(type.DeclaringType==typeof(Transform)&&typeof(System.Collections.IEnumerator).IsAssignableFrom(type))return true;
             if(CollationRecord(type)||FrameworkOrdered(type)||type==typeof(System.HashCode))return true;
             if(WebRecord(type)||VolumeRecord(type)||FrameworkTuple(type)||FrameworkSequence(type)||type==typeof(BuildCompression)||type==typeof(CachedAssetBundle)||
                 type==typeof(UnityEngine.Networking.UnityWebRequestAssetBundle))return true;
@@ -113,9 +120,12 @@ namespace PolySpecs.Editor
             }
             ((JArray)info["methods"]).Add(id);
         }
-        void DiscoverPlayerCode()
+        void DiscoverPlayerCode(string[] extraPackages)
         {
             var names = sourceNames;
+            var requested=new HashSet<string>((extraPackages??Array.Empty<string>())
+                .Where(s=>!string.IsNullOrWhiteSpace(s)).Select(s=>s.Trim()),StringComparer.Ordinal);
+            var selected=new HashSet<string>(StringComparer.Ordinal);
             // Graphics implemented by a managed package can own their vertex
             // streams, layout and materials. Keep their player code above the
             // standard uGUI boundary like a custom Graphic in Assets.
@@ -133,6 +143,10 @@ namespace PolySpecs.Editor
                 if (path.StartsWith("Assets/", StringComparison.Ordinal)) return true;
                 if (!path.StartsWith("Packages/", StringComparison.Ordinal)) return false;
                 var package = path.Split('/')[1];
+                if(requested.Contains(package)){
+                    selected.Add(package);
+                    return true;
+                }
                 return !package.StartsWith("com.unity.", StringComparison.Ordinal) &&
                        !package.StartsWith("com.polyspecs.", StringComparison.Ordinal);
             }
@@ -143,6 +157,8 @@ namespace PolySpecs.Editor
                 foreach(var reference in player.compiledAssemblyReferences)
                     if(reference.EndsWith(".dll",StringComparison.OrdinalIgnoreCase))libraries.Add(reference);
             }
+            foreach(var package in requested.Except(selected).OrderBy(p=>p,StringComparer.Ordinal))
+                report.Error("PS233",package,"No compiled player source for this package ID. Check Packages/manifest.json, the active platform and the assembly definitions.");
             // Unity supplies absolute paths for many package DLLs. Select
             // player references by location, including registered local and
             // cached packages. A framework-like filename can also identify
@@ -187,7 +203,7 @@ namespace PolySpecs.Editor
                                 if (item.operand is string name && item.code=="ldstr") reflectionQueries.Add(name);
                     }
                 }
-                else if (step.operand is Type type && step.code=="ldtoken") typeLiterals.Add(type);
+                else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);InputProcessorType(type);}
                 else if (step.operand is string s && step.code=="ldstr" && s.Length>0 && s.Length<=1024)
                     literalNames.Add(s.Split(',')[0].Trim());
             }
@@ -236,8 +252,8 @@ namespace PolySpecs.Editor
                 if (reflectedTypes.Add(type))
                 {
                     types["$reflection"][key]=new JObject {
-                        {"full",type.FullName}, {"name",type.Name}, {"ns",type.Namespace},
-                        {"assembly",type.Assembly.GetName().Name}, {"methods",new JArray()} };
+                        {"full",PublicName(type.FullName)}, {"name",type.Name}, {"ns",type.Namespace},
+                        {"assembly",ModuleName(type.Assembly)}, {"methods",new JArray()} };
                 }
                 if(!scripts.Contains(type.Assembly))continue;
                 foreach (var m in type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(m=>m.MetadataToken))

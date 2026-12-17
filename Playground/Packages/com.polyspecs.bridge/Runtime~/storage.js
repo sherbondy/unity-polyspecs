@@ -113,74 +113,12 @@ function polyStorage(M,S){
         if(name==='GetExtension')return dot<0||dot===base.length-1?'':base.slice(dot);
         return dot<0?base:base.slice(0,dot);
     }
-    const numeric={
-        Vector2:['x','y'],Vector2Int:['x','y'],Vector3:['x','y','z'],Vector3Int:['x','y','z'],
-        Color:['r','g','b','a'],Quaternion:['x','y','z','w'],Vector4:['x','y','z','w'],Rect:['x','y','width','height']
-    };
-    function transfer(type,value,writing,base,depth=0){
-        S.step();
-        if(depth>20)throw S.exception('JSON contains a cycle or exceeds nesting limit');
-        if(type[0]==='['){
-            if(value==null)return [];
-            if(!Array.isArray(value)||value.length>100000)throw S.exception('Invalid JSON array');
-            return value.map(v=>transfer(type.slice(1),v,writing,null,depth+1));
-        }
-        if(type==='str')return value==null?'':String(value);
-        if(type==='bool')return writing?!!value:+!!value;
-        if(own(numeric,type)){
-            const out=Object.create(null);
-            for(const k of numeric[type]){
-                const n=value&&own(value,k)?value[k]:base?.[k];
-                out[k]=Number.isFinite(n)?n:0;
-            }
-            return out;
-        }
-        if(!own(schema,type)){
-            if(value?.$i64||((type==='Int64'||type==='UInt64')&&value!=null&&!Number.isSafeInteger(value)))
-                throw S.exception('Use a string for JSON integers larger than 53 bits');
-            const n=Number.isFinite(value)?value:0;
-            if(type==='Single'||type==='Double')return n;
-            if(type==='Int32')return n|0;
-            if(type==='UInt32')return n>>>0;
-            return Math.trunc(n);
-        }
-        const spec=schema[type],out=base||Object.create(null);
-        if(!writing&&!base){
-            out.$type=type;
-            if(spec.value)out.$struct=true;
-            if(spec.ctor!=null)S.run(spec.ctor,[out]);
-        }
-        if(value!=null&&(typeof value!=='object'||Array.isArray(value)))throw S.exception('Expected a JSON object');
-        for(const [field,child] of spec.fields){
-            const provided=value!=null&&own(value,field);
-            if(!writing&&!provided)continue;
-            const data=provided?value[field]:null;
-            out[field]=transfer(child,data,writing,writing?null:out[field],depth+1);
-        }
-        if(!writing){
-            const after=S.doc.types?.$data?.[type]?.$after;
-            if(after!=null)S.run(after,[out]);
-        }
-        return out;
-    }
+    let json;
     function call(type,name,args,generic){
-        const [a,b]=args;
         if(type==='System.IO.File')return file(name,args);
         if(type==='System.IO.Path')return path(name,args);
-        const writing=name==='ToJson',over=name==='FromJsonOverwrite',key=writing?a?.$type:over?b?.$type:generic||b;
-        if(a==null||!writing&&!a)return writing?'':over?undefined:null;
-        if(!key||!own(schema,key))throw S.exception('Missing serializable JSON schema for '+(key||'object'));
-        // JsonUtility takes object, so a struct is boxed at the call site.
-        // Serialize its payload and overwrite the same boxed value in place.
-        // Unboxing into a fresh copy would discard FromJsonOverwrite edits.
-        const source=writing?a:b;
-        const value=source?.$box?source.value:source;
-        if(writing)return JSON.stringify(transfer(key,value,true),null,b?4:0);
-        let input;
-        try{input=JSON.parse(a)}catch(_){throw S.exception('Invalid JSON')}
-        if(!input||typeof input!=='object'||Array.isArray(input))throw S.exception('Expected a JSON object');
-        const result=transfer(key,input,false,over?value:null);
-        if(!over)return result;
+        if(!json)json=polyJsonData(M,S,schema);
+        return json(name,args,generic);
     }
     // Enumerate only our game-file namespace. The metadata record has
     // its own key, outside File access and outside the PlayerPrefs space.

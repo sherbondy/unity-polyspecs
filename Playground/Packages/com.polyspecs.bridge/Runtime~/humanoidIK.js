@@ -202,6 +202,7 @@ function polyHumanoidIK(M,S){
         const previous=h.ik,pass=h.ik=frame(c);
         try{
             S.hook(c.$node,'OnAnimatorIK',[index]);
+            if(c.listeners)S.animation.listeners.flush(c,'OnStateIK',index);
             if(c.$dead||c.$node.dead||!c.$enabled)return;
             if(pass.look&&pass.weights&&h.rig.gaze)gaze(h,pass);
             for(let i=0;i<pass.goals.length;i++){

@@ -27,10 +27,28 @@ function polyPlayables(M,S){
     const destination=h=>requireHandle(h,'output');
     const ref=(tag,props)=>({id:++serial,kind:tag,valid:true,...props});
     const roots=g=>Array.from(g.nodes).filter(n=>!n.targets.some(Boolean));
-    function createGraph(name){
-        if(graphs.size+retiring.size>=256)fail('graph limit exceeded');
+    // An Animator has an implicit controller playable. Its lifetime and
+    // clock belong to the Animator, outside the manually scheduled graphs.
+    function bindController(c){
+        const type=A+'AnimatorControllerPlayable';
+        if(c.nodeHandle)return handle(type,c.nodeHandle);
+        const g=createGraph(c.config.name,true).$handle;
+        const n=node(g,type);
+        n.controller=c;g.owner=n;g.playing=true;
+        return handle(type,n);
+    }
+    function unbindController(p){
+        const n=raw(p);
+        if(!n?.valid||n.g.owner!==n)return;
+        n.controller=null;
+        for(const node of Array.from(n.g.nodes))remove(node);
+        for(const output of Array.from(n.g.outputs))release(output);
+        n.g.valid=false;n.g.playing=false;
+    }
+    function createGraph(name,implicit=false){
+        if(!implicit&&graphs.size+retiring.size>=256)fail('graph limit exceeded');
         const g=ref('graph',{name:name||'',nodes:new Set(),outputs:new Set(),mode:0,playing:false,evaluating:false,frame:0,resolver:null});
-        graphs.add(g);
+        if(!implicit)graphs.add(g);
         return handle(graph,g);
     }
     function clone(o){
@@ -133,6 +151,7 @@ function polyPlayables(M,S){
             for(const edge of n.retained)if(edge.src.targets[edge.from]===edge)edge.src.targets[edge.from]=null;
             n.retained.clear();
         }
+        if(n.controller)S.animation.listeners?.release(n.controller);
         n.controller?.asset.bound?.delete(n.controller);
         try{stopCallbacks(n);callback(n,'OnPlayableDestroy')}
         finally{n.g.nodes.delete(n);n.valid=false}
@@ -393,7 +412,7 @@ function polyPlayables(M,S){
                 if(type===play)return handle(type,node(g,type,b));
                 if(type===A+'AnimatorControllerPlayable'){
                     const machine=S.clipPlayer.createMachine(b),n=node(g,type);
-                    n.controller=machine;
+                    n.controller=machine;machine.nodeHandle=n;
                     return handle(type,n);
                 }
                 if(type===A+'AnimationClipPlayable'){
@@ -442,5 +461,5 @@ function polyPlayables(M,S){
         }
         fail(type+'.'+name);
     }
-    return {handles,call,tick,flush,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
+    return {handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
 }

@@ -5,24 +5,101 @@ function polyIMGUI(M,S){
     const rows=new Map(),white=[1,1,1,1],quad=S.doc.imgui;
     const tints=[white,[.68,1.35,1.23,1],[.44,1.16,.94,1],[.7,.7,.7,.45],white];
     const states=['normal','hover','active','focused','onNormal','onHover','onActive','onFocused'];
-    const skin={$type:'GUISkin'},styles=Object.create(null);
     const rect=(x=0,y=0,width=0,height=0)=>({x,y,width,height});
     const state=()=>({$type:'GUIStyleState',textColor:color(),background:null});
     function style(name,from){
         const obj={$type:'GUIStyle',name,alignment:name==='label'?3:4,fontSize:0,fontStyle:0,
             fixedWidth:0,fixedHeight:0,contentOffset:v2(),wordWrap:false,richText:true,
-            clipping:0,imagePosition:0,stretchWidth:0,stretchHeight:0,...from};
+            clipping:0,imagePosition:0,stretchWidth:0,stretchHeight:0,clipOffset:v2(),font:null,...from};
+        for(const key of ['border','margin','padding','overflow']){
+            const x=key==='padding'&&name&&name!=='none'?8:0,y=x?5:0;
+            obj[key]={$type:'RectOffset',left:x,right:x,top:y,bottom:y,...from?.[key]};
+        }
+        obj.contentOffset=copy(obj.contentOffset);obj.clipOffset=copy(obj.clipOffset);
         for(const k of states)obj[k]=from?{...from[k],textColor:copy(from[k].textColor)}:state();
         return obj;
     }
-    function find(name){return styles[name]||(styles[name]=style(name))}
+    const keys='box button toggle label window textField textArea horizontalSlider horizontalSliderThumb verticalSlider verticalSliderThumb horizontalScrollbar horizontalScrollbarThumb horizontalScrollbarLeftButton horizontalScrollbarRightButton verticalScrollbar verticalScrollbarThumb verticalScrollbarUpButton verticalScrollbarDownButton scrollView'.split(' ');
+    const extras=['horizontalsliderthumbextent','SliderMixed','verticalsliderthumbextent'];
+    const none=style(''),error=style('error');
+    function settings(){return {$type:'GUISettings',doubleClickSelectsWord:1,tripleClickSelectsLine:1,
+        cursorColor:color(),selectionColor:color(.5,.5,1,1),cursorFlashSpeed:2}}
+    function newSkin(){
+        const s={$type:'GUISkin',customStyles:[],settings:settings(),font:null,byName:null};
+        for(const key of keys)s[key]=style(key.toLowerCase());
+        return s;
+    }
+    const standard=newSkin();
+    let skin=standard;
+    function catalog(s){
+        if(s.byName)return s.byName;
+        const table=new Map();
+        for(const key of keys){
+            const label=key.toLowerCase();
+            const member=s[key]||(s[key]=style(label));
+            member.name=label;table.set(label,member);
+        }
+        for(const custom of s.customStyles||[])if(custom?.name)table.set(custom.name.toLowerCase(),custom);
+        for(const key of extras)if(!table.has(key.toLowerCase()))table.set(key.toLowerCase(),style(key));
+        return s.byName=table;
+    }
+    function find(name,s=skin){return catalog(s).get(String(name).toLowerCase())||null}
+    function useSkin(name,x,k,a){
+        if(name==='.ctor')return newSkin();
+        if(name==='FindStyle')return find(a,x);
+        if(name==='GetStyle')return find(a,x)||error;
+        if(name==='GetEnumerator')return {$enumerator:true,values:Array.from(catalog(x).values()),index:-1,version:0};
+        if(name.startsWith('get_'))return x[k];
+        x[k]=a;
+        if(k!=='font'){x.byName=null;catalog(x)}
+    }
+    function visualState(style,control,selected,focused){
+        const hover=control&&S.ui.slots.some(p=>p.hover===control);
+        const held=control&&S.ui.slots.some(p=>p.capture===control);
+        let key=held?'active':hover?'hover':focused?'focused':'normal';
+        if(selected)key='on'+key[0].toUpperCase()+key.slice(1);
+        return style[key]||style.normal;
+    }
     let gui,event,stack,last,root,current,ordinal,width,height,focus='',prev=v2();
     const text=c=>typeof c==='string'?c:(c?.text||'');
     const image=c=>c?.image||c?.id&&c||null;
-    const size=(style,c)=>{
-        const h=style.fontSize||16;
-        return v2(style.fixedWidth||Math.ceil(text(c).length*h*.55)+16,style.fixedHeight||Math.ceil(h*1.6));
-    };
+    const pad=(s,vertical=false)=>vertical?s.padding.top+s.padding.bottom:s.padding.left+s.padding.right;
+    const fontStep=s=>(s.fontSize||16)*.55;
+    const lineHeight=s=>s.fontSize||16;
+    // Portable font metrics. Indices use UTF-16 like Unity's text editor.
+    function lines(s,c,width=Infinity){
+        const raw=text(c),cell=fontStep(s),rows=[];
+        const max=s.wordWrap&&!s.fixedWidth?Math.max(1,Math.floor((width-pad(s))/cell)):Infinity;
+        let start=0;
+        while(start<=raw.length){
+            const br=raw.indexOf('\n',start);
+            let end=br<0?raw.length:br;
+            if(end-start>max){
+                const space=raw.lastIndexOf(' ',start+max);
+                end=space>start?space:start+max;
+                if(end<raw.length&&raw.charCodeAt(end)>=0xdc00&&raw.charCodeAt(end)<=0xdfff)end++;
+            }
+            rows.push({start,end,width:(end-start)*cell});
+            if(end>=raw.length)break;
+            start=end+(end===br||raw[end]===' '?1:0);
+        }
+        return rows;
+    }
+    function screenSize(s,w,h){return v2(s.fixedWidth||Math.ceil(w+pad(s)),s.fixedHeight||Math.ceil(h+pad(s,true)))}
+    function size(s,c){
+        const rows=lines(s,c),max=rows.reduce((w,r)=>Math.max(w,r.width),0);
+        return screenSize(s,max,rows.length*lineHeight(s));
+    }
+    function cursor(s,rect,c,value,reverse){
+        const rows=lines(s,c,rect.width),h=lineHeight(s);
+        const y=rect.y+s.padding.top+s.contentOffset.y+(rect.height-pad(s,true)-rows.length*h)*Math.floor(s.alignment/3)*.5;
+        const from=Math.max(0,Math.min(text(c).length,value));
+        let line=reverse?clamp(Math.floor((value.y-y)/h),0,rows.length-1):rows.findIndex(r=>from<=r.end);
+        if(line<0)line=rows.length-1;
+        const row=rows[line],x=rect.x+s.padding.left+s.contentOffset.x+(rect.width-pad(s)-row.width)*(s.alignment%3)*.5;
+        if(reverse)return clamp(row.start+Math.round((value.x-x)/fontStep(s)),row.start,row.end);
+        return v2(x+Math.max(0,from-row.start)*fontStep(s),y+line*h);
+    }
     const tint=(a,b)=>color(a.r*b.r,a.g*b.g,a.b*b.b,a.a*b.a);
     function controlSignal(c,key,args){
         const item=c.immediate;
@@ -172,7 +249,8 @@ function polyIMGUI(M,S){
                 item.thumb.parts[0].color=tint(gui.color,color(.97,.98,.46,1));
             }
         }
-        const part=n.parts[0],source=image(content)||style.normal.background;
+        const state=visualState(style,c,active,!!c&&focus===key),part=n.parts[0];
+        const source=image(content)||state.background||style.normal.background;
         part.texture=source?.id||null;
         if(coords){
             const old=part.uv;
@@ -185,7 +263,8 @@ function polyIMGUI(M,S){
         if(n.label){
             const length=Math.max(1,(edit?String(result??''):text(content)).length);
             n.label.size=style.fontSize||Math.max(8,Math.min(34,h*.55,(w-12)/(.55*length)));
-            n.label.color=tint(tint(gui.color,gui.contentColor),style.normal.textColor);
+            n.ui.alignment=style.alignment;
+            n.label.color=tint(tint(gui.color,gui.contentColor),state.textColor);
             if(!edit)n.label.text=(toggle&&style.name!=='button'?(active?'✓  ':'○  '):'')+text(content);
         }
         return result;
@@ -195,7 +274,7 @@ function polyIMGUI(M,S){
         const options=auto&&Array.isArray(end)?end:[];
         if(automatic(name,args,options))return;
         const data=auto?args:args.slice(1),[a,b,c]=data;
-        const style=args.find(x=>x?.$type==='GUIStyle')||find(name==='Toggle'?'toggle':name==='Label'?'label':name==='Box'?'box':'button');
+        const style=args.find(x=>x?.$type==='GUIStyle')||skin[name[0].toLowerCase()+name.slice(1)]||skin.button;
         let r=auto?measure(name,name==='Toggle'?b:a,style,options):args[0];
         last=copy(r);
         const group=stack[stack.length-1].r;
@@ -340,19 +419,24 @@ function polyIMGUI(M,S){
             if(name==='ToString')return x.text;
         }
         if(type==='GUIStyle'){
-            if(name==='op_Implicit')return find(a);
-            if(name==='get_none')return find('none');
-            if(name==='get_lineHeight')return x.fontSize||16;
+            if(name==='op_Implicit')return find(a)||error;
+            if(name==='get_none')return none;
+            if(name==='get_lineHeight')return lineHeight(x);
             if(name==='CalcSize')return size(x,a);
-            if(name==='CalcHeight'){
-                const m=size(x,a);
-                return x.wordWrap?m.y*Math.max(1,Math.ceil(m.x/Math.max(1,b))):m.y;
+            if(name==='CalcHeight')return screenSize(x,0,lines(x,a,b).length*lineHeight(x)).y;
+            if(name==='get_isHeightDependantOnWidth')return +(!x.fixedHeight&&x.wordWrap&&x.imagePosition!==1);
+            if(name==='CalcScreenSize')return screenSize(x,a.x,a.y);
+            if(name==='CalcMinMaxWidth'){
+                const max=size(x,a).x;
+                const min=x.wordWrap?text(a).split(/\s+/).reduce((w,t)=>Math.max(w,size(x,t).x),0):max;
+                S.write(b,min);S.write(args[2],max);return;
             }
+            if(name==='GetCursorPixelPosition'||name==='GetCursorStringIndex')
+                return cursor(x,a,b,args[2],name==='GetCursorStringIndex');
+            if(name==='ToString')return 'GUIStyle: '+x.name;
         }
-        if(type==='GUISkin'){
-            if(name==='FindStyle'||name==='GetStyle')return x[a]||find(a);
-            if(name.startsWith('get_'))return x[k]||find(k);
-        }
+        if(type==='GUISettings'&&name==='.ctor')return settings();
+        if(type==='GUISkin')return useSkin(name,x,k,a);
         if(type==='Event')return unityEvent(name,x,a,k);
         if(type==='GUIUtility'&&k==='systemCopyBuffer'){
             if(name.startsWith('get_'))return clipboard;
@@ -363,6 +447,7 @@ function polyIMGUI(M,S){
             return {$type:'GUILayoutOption',name,value:a};
         if(type==='GUI'||type==='GUILayout'){
             if(name==='get_skin')return skin;
+            if(name==='set_skin'){skin=a||standard;return}
             if(!current)throw S.exception('Call '+type+'.'+name+' inside OnGUI');
             if(name==='SetNextControlName'){gui.next=a;return}
             if(name==='GetNameOfFocusedControl')return focus;
@@ -370,7 +455,7 @@ function polyIMGUI(M,S){
             if(!name.includes('_'))return draw(type,name,args);
             x=gui;
         }
-        if(name.startsWith('get_'))return copy(x[k]??0);
+        if(name.startsWith('get_'))return copy(x[k]===undefined?0:x[k]);
         if(name.startsWith('set_')){x[k]=copy(a);return}
         throw Error('Immediate UI '+type+'.'+name);
     }
@@ -386,7 +471,7 @@ function polyIMGUI(M,S){
             if(!started){panel();started=true}
             current=rows.get(s);
             if(!current){current={pool:[]};rows.set(s,current)}
-            current.stamp=id;current.index=0;stack=[];last=null;
+            current.stamp=id;current.index=0;stack=[];last=null;skin=standard;
             gui={enabled:1,changed:0,depth:0,tooltip:'',color:color(),backgroundColor:color(),contentColor:color()};
             begin(rect(0,0,width,height));
             invoke(s,'OnGUI');

@@ -1,6 +1,6 @@
 // Input adapters use the same tracking-space conversion as XR Hands. A
 // disconnected source differs from a tracked source whose value is zero.
-function polyActionDevices(M,S,settings){
+function polyActionDevices(M,S,settings,onScreen){
     const {v,v2,q,len,sub,clamp,copy}=M;
     const handLayouts=new Set(['xrhanddevice','trackeddevice','handinteraction','metaaimhand','xrcontroller','hololenshand','khrsimplecontroller']);
     const conventional=new Set(['mouse','pointer','touchscreen','keyboard','gamepad','joystick','pen','*']);
@@ -43,6 +43,7 @@ function polyActionDevices(M,S,settings){
             if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('Expected a finite gamepad vector');
             next[key.toLowerCase()]=v2(clamp(x,-1,1),clamp(y,-1,1));
         }
+        next.rawSticks=!!state.rawSticks;
         pad=next;
     }
     function setKeys(names){
@@ -189,6 +190,7 @@ function polyActionDevices(M,S,settings){
             return c.side?present(c.device,c.side,k):present(c.device,1,k)||present(c.device,2,k);
         }
         if(c.physical){
+            if(onScreen?.has(c.device))return true;
             if(c.device==='gamepad')return !!pad;
             if(c.device==='keyboard')return !!keys;
             if(c.device==='mouse'||c.device==='pointer')return !!mouse;
@@ -215,6 +217,29 @@ function polyActionDevices(M,S,settings){
         if(k==='down')return Math.max(0,-x.y);
         return /^[xyzw]$/.test(k)?x[k]||0:0;
     }
+    // The extension API also accepts values already processed by a host
+    // Input System. On-screen sticks and Bluetooth events supply raw axes.
+    // The vector uses a radial dead zone. Each child axis has its own
+    // one-dimensional processor, including the four directional buttons.
+    function stick(c){
+        if(c.device!=='gamepad'&&c.device!=='joystick')return null;
+        const parts=/^(leftstick|rightstick|stick)(?:\/(left|right|up|down|x|y))?$/.exec(c.name);
+        if(!parts)return null;
+        const [,key,part]=parts;
+        let raw=onScreen?.value(c.device,key),process=true;
+        if(c.device==='gamepad'&&pad?.[key]&&(!raw||len(pad[key])>len(raw))){
+            raw=pad[key];process=pad.rawSticks;
+        }
+        if(!raw)return null;
+        const lo=settings.defaultDeadzoneMin,hi=settings.defaultDeadzoneMax;
+        const filtered=x=>!process?x:x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
+        if(part){
+            const x=channel(raw,part);
+            return {raw:x,value:Math.sign(x)*filtered(Math.abs(x))};
+        }
+        const d=len(raw),factor=d>0?filtered(d)/d:0;
+        return {raw,value:v2(raw.x*factor,raw.y*factor)};
+    }
     function raw(c,delta,magnitude){
         const k=c.name.replace(/^primarytouch\//,''),at=k.lastIndexOf('/');
         if(c.device==='eyegaze'||c.device==='androidmouseinteraction'&&k.startsWith('aim')){
@@ -230,6 +255,21 @@ function polyActionDevices(M,S,settings){
             return pose?{position:pose.position,rotation:pose.rotation,isTracked:1,trackingState:3}:0;
         }
         if(at>=0)return channel(raw({device:c.device,name:k.slice(0,at),side:c.side},delta,magnitude),k.slice(at+1));
+        if(onScreen?.busy()){
+            // Do not also translate a stick drag into implicit WASD or
+            // submit events. Still accept explicit physical controls.
+            const local=onScreen.value(c.device,k);
+            if(local!==undefined){
+                if(c.device==='gamepad'&&pad){
+                    const physical=pad[k]??pad[k+'button'];
+                    if(physical!=null&&magnitude(physical)>magnitude(local))return physical;
+                }else if(c.device==='keyboard'&&keys?.has(k))return 1;
+                else if(c.device==='mouse'&&mouse)return mouse[k]||local;
+                return local;
+            }
+            if(c.device==='gamepad'&&!pad||c.device==='keyboard'&&!keys||c.device==='joystick')
+                return /^(leftstick|rightstick|stick|dpad)$/.test(k)?v2():0;
+        }
         const p=S.input.point;
         if(handLayouts.has(c.device)){
             if(c.side)return hand(c.side,k,c.device);
@@ -360,5 +400,5 @@ function polyActionDevices(M,S,settings){
         }
         return result;
     }
-    return {raw,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad,hasKeys:()=>!!keys,hasMouse:()=>!!mouse,setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    return {raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

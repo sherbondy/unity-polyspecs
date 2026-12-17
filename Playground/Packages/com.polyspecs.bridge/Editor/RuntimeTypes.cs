@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","InputSystem.PlayerInput","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
@@ -117,6 +117,7 @@ namespace PolySpecs.Editor
 
         void FactoryType(Type t,bool asset=false)
         {
+            if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
             if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
                 UsesInput=UsesActionSetup=UsesBindingDetails=true;
                 return;
@@ -157,6 +158,7 @@ namespace PolySpecs.Editor
                 if(key=="Camera")UsesTargets=true;
                 if(key=="LODGroup")UsesHost=UsesQuality=UsesLOD=true;
                 if(key=="Animator")UsesAnimator=true;
+                if(key=="InputSystem.PlayerInput")UsesInput=UsesInputUsers=UsesBindingDetails=UsesCollections=true;
                 if(key=="AI.NavMeshAgent"||key=="AI.NavMeshObstacle")RequireNavMesh();
                 if(key=="CustomCollider2D")UsesShapes2D=true;
                 if(key.StartsWith("XR.",StringComparison.Ordinal))UsesHands=true;

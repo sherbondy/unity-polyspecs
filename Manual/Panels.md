@@ -42,6 +42,8 @@ This works in panel coordinates before the game camera transforms the input. A m
 
 **Keyboard actions**. Leave **Screen keys** empty for detection or enter up to six keys, such as `Q E F5 F9`. Letters, digits, F1 through F12, Esc, Tab, Shift, Ctrl and Alt are available. Pinching a key below the panel holds it until release. The grip stays with that key when it crosses another control. Pointer Only hides the extra controls.
 
+**Input System devices**. A standalone panel supplies `Mouse.current` for pointing and clicking. Adaptive and Movement also supply `Keyboard.current` for directions and screen keys. These virtual devices stay available while the game loads a scene or hides a control. In Pointer Only, check for a keyboard before reading a shortcut. For example, use `Keyboard.current?.f5Key.wasPressedThisFrame == true` to trigger a save.
+
 **Pointer input**. Try the existing mouse, touch or Input System path first. Verify the position, press, drag and release at the start of a scene and after returning to the menu. Check [Unity bindings](https://polyspecs.dev/bindings/) before relying on a custom processor, hardware-specific device or additional touch slots.
 
 ## Render sprites and tiles

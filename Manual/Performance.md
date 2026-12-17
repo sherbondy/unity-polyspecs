@@ -41,6 +41,37 @@ The [marker binding](https://polyspecs.dev/bindings/unity-profiling/) implements
 
 For a script-controlled overlay, use [FrameTimingManager](https://polyspecs.dev/bindings/unityengine/#type-frametimingmanager). Calling `CaptureFrameTimings` schedules a record at the end of the tick. Read it on a later tick using [GetLatestTimings](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/FrameTimingManager.GetLatestTimings.html). Repeated captures in one tick produce one record. The buffer holds the latest 32, newest first. The CPU time fields cover the delivered interval and the measured bridge interval. Time stamps are relative to the current scene and use nanoseconds. GPU, present-wait and render-thread fields are zero. Importing these timing APIs can enable measurement without the on-screen meter.
 
+### Record a custom marker
+
+Use [ProfilerRecorder](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Unity.Profiling.ProfilerRecorder.html) to read the duration of a named operation from C#. Keep the marker alive, start the recorder before the work and dispose it on disable.
+
+```csharp
+using Unity.Profiling;
+using UnityEngine;
+
+public sealed class MeasurePath : MonoBehaviour
+{
+    static readonly ProfilerMarker Step = new ProfilerMarker("Game.Path");
+    ProfilerRecorder samples;
+
+    void OnEnable() => samples = ProfilerRecorder.StartNew(Step, 60);
+    void OnDisable() => samples.Dispose();
+
+    void Update()
+    {
+        using (Step.Auto())
+        {
+            // Run one path update.
+        }
+    }
+
+    public double LastMilliseconds =>
+        samples.Valid && samples.Count > 0 ? samples.LastValue / 1e6 : 0;
+}
+```
+
+Recorders measure CPU markers on the Lens script thread. The [recorder test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/MeterTrial.cs) checks marker lookup, collected samples, capacity and wrap-around. A zero GPU time does not establish that the GPU is idle. Check rendering cost and memory on the device. Unity omits calls guarded by `ENABLE_PROFILER` in builds without that symbol.
+
 ## Profile a grid search
 
 Put a marker around the search that chooses a move. Measure the first hint after loading a level, then make a move and measure again. Include a nearly full board so you exercise the expensive path.

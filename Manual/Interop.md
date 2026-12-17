@@ -51,6 +51,8 @@ The last argument exposes live host entries indexed by the exported node ID. It 
 
 In an active host or player, `global.PolySpecs.touch(source, x, y, phase)` takes a nonnegative 32-bit signed integer ID, a normalized position with a lower-left origin and one of `down`, `move`, `up` or `cancel`. Use a distinct source per contact. The camera ray still has to land on the game. See [the touch walkthrough](Touch.md#feed-a-reproducible-test). For a private live session, turn on **Virtual touchscreen** to read the events as Unity Input System touches.
 
+For a camera game on a panel, [project a game position](Touch.md#aim-at-a-point-on-the-game-screen) with `global.PolySpecs.gameToScreen(u, v)` before sending the touch. Recompute the position each frame as the panel or camera moves. Check for `null` before reading `x` and `y`.
+
 ## Keep the channel bounded
 
 Topics are 1–64 characters. A payload is at most 4,096 characters. The C# inbox retains the latest value for up to 128 distinct topics. Reuse topic names, avoid secrets and validate replies before changing game state. Pack repeated events with an explicit sequence if you rely on polling.

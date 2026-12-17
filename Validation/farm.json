@@ -3,8 +3,8 @@
   "runner": "Generated Bridge.js, offline hand input, in-memory store",
   "unity": "6000.2.6f2",
   "methods": 318,
-  "packageBytes": 22531502,
-  "sha256": "da8ff2c4e75ada747b4c523b6cf81c3b3af51fb70efd8bb7c4303f0294ccf770",
+  "packageBytes": 22539081,
+  "sha256": "46da79aacb9e0d3cda2802802045b85b8ea5a66828b084978b6438b62eba1f99",
   "textureLimit": 1024,
   "audio": true,
   "soundtrack": {

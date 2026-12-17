@@ -164,6 +164,24 @@ Start with the two scripts that move the follower and particles. This isolates j
 
 This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
 
+## Test a large 3D project
+
+Start with an unmodified copy of the game. Keep Git LFS assets and the project's package lock. Play the entry scene in Unity first. For a useful comparison, record a specific action that crosses a scene boundary, such as starting a race from a menu.
+
+1. [Install the bridge](Install.md) in a working copy. Keep the original scripts and enable the same scenes in the same order.
+2. Open the first enabled scene. In **Tools / PolySpecs / Build and Preview**, choose **Standalone game** and **Include build scenes**. Analyzing only the menu misses dependencies used after loading a level.
+3. For these two projects, add `com.unity.cinemachine` and `com.unity.splines` under [Additional source packages](Packages.md#choose-additional-source-packages). Choose **Analyze**.
+4. Inspect the first blocked call in each system and the material warnings. When the build succeeds, compare the full action, visuals and audio with Unity.
+
+Both projects below stop at analysis. The checks used Unity 6000.2.6f2, URP 17.2.0 and the desktop player scripts. The C# files under `Assets` match the linked revisions. Counts describe diagnostics across a project, which can include multiple uses of the same unsupported API.
+
+| Source and entry scene | Scenes | Objects | Blocking diagnostics |
+| --- | ---: | ---: | ---: |
+| [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 20 |
+| [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 46 |
+
+Boat Attack needs volume profiles, camera rendering, water passes and reflection probes. The Kit needs render states, additional vertex streams and post-processing. Its combined scenes also exceed the 16,384-object export limit. Both use custom shaders that need visual comparison. [Review the analysis reports](../Validation/game-analysis.json) before interpreting any reduction in errors as progress toward gameplay.
+
 ## Check the original 2D projects
 
 The [source comparison](../Validation/sample-imports.json) covers the installed Asset Store downloads for the next two guides. All 105 original scripts, 10 scenes and 143 prefabs matched the archives byte for byte. Twelve materials and five settings assets differed. Check the render pipeline, UI panels and build scene list after import.

@@ -241,8 +241,22 @@ function polySounds(M,S,mixers){
         clip.$media=clip.samplesData=clip.reader=clip.setPosition=clip.copyFrames=clip.owner=null;
         clip.asset=null;clip.$dead=true;
     }
+    function unload(clip){
+        const id=clip.id;
+        releaseClip(clip);S.adapter.unloadClip?.(clip.track);
+        clips[id]={$asset:true,$type:'AudioClip',...config.clips[id],id,loadState:2};
+    }
+    function trim(){
+        const busy=new Set();
+        for(const source of active)for(const voice of source.sound.voices)busy.add(voice.clip);
+        for(const clip of clips){
+            if(!clip||clip.$runtime||clip.$downloaded||clip.edited||busy.has(clip))continue;
+            if(clip.raw)clip.samplesData=null;
+            if(clip.track)S.adapter.unloadClip?.(clip.track);
+        }
+    }
     function close(){for(const c of active)stop(c)}
-    return {close,memory,analysis,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    return {close,memory,analysis,unload,trim,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Native components follow the lifetime of each voice. Keep this separate

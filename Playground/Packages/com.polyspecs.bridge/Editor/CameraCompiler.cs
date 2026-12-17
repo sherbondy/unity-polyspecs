@@ -157,6 +157,18 @@ namespace PolySpecs.Editor
             settings["clearFlags"]=(int)cam.clearFlags;
             if(cam.targetDisplay!=0)settings["targetDisplay"]=cam.targetDisplay;
             if(cam.cameraType!=CameraType.Game)settings["cameraType"]=(int)cam.cameraType;
+            if(cam.usePhysicalProperties||cam.focusDistance!=10||cam.iso!=200||cam.shutterSpeed!=.005f||
+               cam.aperture!=16||cam.bladeCount!=5||cam.curvature!=new Vector2(2,11)||
+               cam.barrelClipping!=.25f||cam.anamorphism!=0){
+                settings["focusDistance"]=cam.focusDistance;
+                settings["iso"]=cam.iso;
+                settings["shutterSpeed"]=cam.shutterSpeed;
+                settings["aperture"]=cam.aperture;
+                settings["bladeCount"]=cam.bladeCount;
+                settings["curvature"]=new JArray(cam.curvature.x,cam.curvature.y);
+                settings["barrelClipping"]=cam.barrelClipping;
+                settings["anamorphism"]=cam.anamorphism;
+            }
             if(cam.usePhysicalProperties||cam.sensorSize!=new Vector2(36,24)||cam.lensShift!=Vector2.zero||
                cam.gateFit!=Camera.GateFitMode.Horizontal||cam.focalLength!=50){
                 settings["focalLength"]=cam.focalLength;

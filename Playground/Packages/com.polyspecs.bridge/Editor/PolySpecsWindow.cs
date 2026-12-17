@@ -227,6 +227,15 @@ namespace PolySpecs.Editor
                 if(options.runUnityBuild)EditorGUILayout.HelpBox(
                     "Build and Export run Unity's desktop build first. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
                     MessageType.Warning);
+                EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
+                string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
+                string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
+                if(sourceIds!=editedIds)options.managedPackages=editedIds.Replace("\r\n","\n").Split('\n');
+                EditorGUILayout.LabelField(new GUIContent("Launch arguments", "One public argument per line. The package ID is argument zero. Anyone with the Lens can read these values."));
+                string before=string.Join("\n",options.launchArguments??Array.Empty<string>());
+                string after=EditorGUILayout.TextArea(before,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
+                if(after!=before)options.launchArguments=string.IsNullOrEmpty(after)?Array.Empty<string>():after.Replace("\r\n","\n").Split('\n');
+                if(after.Length>0)EditorGUILayout.HelpBox("Arguments ship in the Lens. Keep secrets out of this field.",MessageType.Info);
                 options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
                 options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
                 options.apiUsageFrame=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Log API use at frame","Standalone preview only. Enter a frame number to log executed API sites and method entries for Tools~/api-usage.mjs. Zero disables recording."),options.apiUsageFrame));

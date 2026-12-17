@@ -107,9 +107,9 @@ namespace PolySpecs.Editor
                 }
                 foreach(var p in lookups)
                     if((bool)p.GetValue(t))row[p.Name]=true;
-                if(Has("get_FullName")||Has("GetInterface"))row["full"]=t.FullName;
+                if(Has("get_FullName")||Has("GetInterface"))row["full"]=PublicName(t.FullName);
                 if(Has("get_Namespace"))row["ns"]=t.Namespace;
-                if(Has("get_AssemblyQualifiedName"))row["qualified"]=t.AssemblyQualifiedName;
+                if(Has("get_AssemblyQualifiedName"))row["qualified"]=PublicName(t.AssemblyQualifiedName);
                 if(Has("get_Attributes"))row["attributes"]=(int)t.Attributes;
                 if(Has("GetTypeCode"))row["code"]=(int)Type.GetTypeCode(t);
                 if(Has("get_BaseType")||Has("IsSubclassOf"))row["base"]=Descriptor(t.BaseType);

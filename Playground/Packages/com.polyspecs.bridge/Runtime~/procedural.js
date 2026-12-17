@@ -368,5 +368,11 @@ function polyProcedural(M,S){
         m.format=+(m.vertexCount>65535);
         setIndices(m,result.indices,0);return m;
     }
-    return {load,call,clone,getMesh,addComponent,attach,release,destroy,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    function unload(m){
+        const i=pool.indexOf(m);
+        if(i<0)return;
+        for(const n of Array.from(m.users))assign(n,null,false);
+        pool[i]=null;
+    }
+    return {load,call,clone,pool,unload,getMesh,addComponent,attach,release,destroy,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

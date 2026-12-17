@@ -72,16 +72,36 @@ export function releaseSummary(version,parity,projects){
         ''
     ].join('\n');
 }
+export function usageSummary(text,parity){
+    const now=parity.releases[parity.version];
+    function total(key){
+        const n=now[key],all=parity.scope[key];
+        assert(Number.isSafeInteger(n)&&Number.isSafeInteger(all)&&n>=0&&n<=all&&all>0);
+        return '**'+number(n)+' of '+number(all)+'**';
+    }
+    const pattern=/^The bindings list matches \*\*[\d,]+ of [\d,]+\*\* distinct names and \*\*[\d,]+ of [\d,]+\*\* recorded uses\./gm;
+    assert.equal(text.match(pattern)?.length,1,'Expected one survey summary in Manual/Usage.md');
+    return text.replace(pattern,'The bindings list matches '+total('names')+' distinct names and '+total('sites')+' recorded uses.');
+}
 export function checkSummary(write=false){
     const file='Manual/Releases.md',manual=readFileSync(file,'utf8');
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
-    const expected=releaseSummary(version,read('Validation/parity.json'),read('Validation/package-survey.json'));
+    const parity=read('Validation/parity.json');
+    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'));
+    const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
+    const survey=usageSummary(usage,parity);
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');
     assert(start>0&&end>start&&start===manual.lastIndexOf(heading+'\n'));
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
-    if(write)writeFileSync(file,current);
-    else assert.equal(manual,current,'Run npm run release:summary after updating the evidence');
+    if(write){
+        if(current!==manual)writeFileSync(file,current);
+        if(survey!==usage)writeFileSync(usagePath,survey);
+    }else{
+        const hint='Run npm run release:summary after updating the evidence';
+        assert.equal(manual,current,hint);
+        assert.equal(usage,survey,hint);
+    }
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
     assert(process.argv.slice(2).every(x=>x==='--write'));

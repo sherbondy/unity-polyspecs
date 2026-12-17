@@ -10,6 +10,24 @@ Start with your existing Unity project. Keep the package source, assembly defini
 4. Run **Analyze**. Review the named member, component and shader diagnostics. Then choose **Build SPK**. Open the export in Lens Studio, select the SPECS Simulator and repeat the action.
 5. Compare input, timing, rendered output and the result of the action. Check the same flow on glasses before shipping. Use [Play to Lens](Player.md) to isolate differences between Unity gameplay and standalone execution.
 
+## Choose additional source packages
+
+Use this setting when a script calls a Unity package whose player C# you want to compile. Third-party player assemblies are discovered automatically. For example, a camera rig can use code from both Cinemachine and Splines.
+
+1. Confirm that the packages are installed in Unity. Copy the IDs from `Packages/manifest.json` or the Package Manager.
+2. Open **Tools / PolySpecs / Build and Preview**. Select **Standalone game**. Enter one ID per line under **Additional source packages**.
+3. Run **Analyze** on a scene that uses the package. Check PS233 for an ID that supplies no player assembly. PS210 identifies a call that still needs a binding.
+4. Run the same camera movement in Unity and the Simulator. Check the lens settings, follow target and timing.
+
+```text
+com.unity.cinemachine
+com.unity.splines
+```
+
+The exporter follows the reachable player methods across assemblies. It keeps generic constraints and references between those assemblies together. It leaves files in the project and Package Cache untouched. See [a two-assembly example](https://github.com/sherbondy/unity-polyspecs/tree/main/Validation/Assemblies) and the [Simulator report](../Validation/simulator/playerdata.json).
+
+Adding source can reveal more dependencies. A compiled camera controller can still request a render pass the Lens cannot draw. The [3D project checks](Projects.md#test-a-large-3d-project) show how to separate these results from playable scenes.
+
 ## What ran in the Simulator
 
 The same C# tests use installed libraries in Unity Play Mode and a signed standalone Lens. Choose a library to see the client source and recorded results. **Entered / built** counts methods in that library that ran at least once and the total included in that build. **Checks** count assertions and **values** count recorded observations. The size link opens the Simulator report.

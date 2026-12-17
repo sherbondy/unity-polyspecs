@@ -35,12 +35,11 @@ namespace PolySpecs.Editor
         void RegisterInputMessages(MonoBehaviour receiver)
         {
             foreach(var source in receiver.GetComponentsInParent<PlayerInput>(true)){
-                if(!source.actions)continue;
-                if(source.gameObject!=receiver.gameObject&&source.notificationBehavior!=PlayerNotifications.BroadcastMessages)
-                    continue;
-                if(source.notificationBehavior!=PlayerNotifications.SendMessages&&
-                    source.notificationBehavior!=PlayerNotifications.BroadcastMessages)continue;
-                foreach(var message in PlayerNames(source.actions).Properties())
+                // Notification mode may change after Awake. Root only the
+                // specific messages from the authored asset and player events.
+                foreach(string name in new[]{"OnDeviceLost","OnDeviceRegained","OnControlsChanged"})
+                    scripts.PlayerReceiver(receiver.GetType(),name,typeof(PlayerInput));
+                if(source.actions)foreach(var message in PlayerNames(source.actions).Properties())
                     scripts.PlayerReceiver(receiver.GetType(),(string)message.Value);
             }
         }
@@ -48,37 +47,44 @@ namespace PolySpecs.Editor
         void CapturePlayer(PlayerInput player,JObject node,string path)
         {
             var asset=player.actions;
-            if(!asset){report.Warn("PS424",path,"Assign an InputActionAsset to PlayerInput.");return;}
-            if(!playerMaps.Add(asset))
-                report.Warn("PS425",path,"PlayerInput components share an action asset. Standalone uses one input user. Use separate assets for independent state.");
-            var record=new JObject{{"asset",inputs.Asset(asset)},{"defaultMap",player.defaultActionMap},
-                {"enabled",player.enabled},{"scheme",player.defaultControlScheme},{"notifications",(int)player.notificationBehavior}};
-            if(player.notificationBehavior==PlayerNotifications.InvokeUnityEvents){
-                var events=new JObject();
+            if(!asset)report.Warn("PS424",path,"Assign an InputActionAsset before activating player actions.");
+            playerMaps.Add(asset);
+            var record=new JObject{{"asset",asset?new JValue(inputs.Asset(asset)):JValue.CreateNull()},{"defaultMap",player.defaultActionMap},
+                {"enabled",player.enabled},{"neverAuto",player.neverAutoSwitchControlSchemes},{"scheme",player.defaultControlScheme},{"notifications",(int)player.notificationBehavior}};
+            if(player.camera)record["camera"]=Reference(player.camera,path);
+            void Save(string key,UnityEngine.Events.UnityEventBase evt,string property){
+                if(evt!=null&&evt.GetPersistentEventCount()!=0)
+                    record[key]=Callbacks(path+"."+key,evt,player,property);
+            }
+            Save("deviceLostEvent",player.deviceLostEvent,"m_DeviceLostEvent");
+            Save("deviceRegainedEvent",player.deviceRegainedEvent,"m_DeviceRegainedEvent");
+            Save("controlsChangedEvent",player.controlsChangedEvent,"m_ControlsChangedEvent");
+            if(asset){
+                record["messages"]=PlayerNames(asset);
+                var events=new JArray();
                 var items=player.actionEvents;
                 for(int i=0;i<items.Count;i++){
                     var ev=items[i];
-                    if(ev==null||ev.GetPersistentEventCount()==0)continue;
+                    if(ev==null)continue;
                     var a=asset.FindAction(ev.actionId);
                     if(a==null){report.Warn("PS425",path,"Missing PlayerInput action for "+ev.actionName+".");continue;}
-                    events[a.id.ToString()]=Callbacks(path,ev,player,"m_ActionEvents.Array.data["+i+"]");
+                    events.Add(new JObject{{"id",a.id.ToString()},{"name",ev.actionName},
+                        {"calls",Callbacks(path,ev,player,"m_ActionEvents.Array.data["+i+"]")}});
                 }
                 if(events.Count!=0)record["events"]=events;
-            }else if(player.notificationBehavior==PlayerNotifications.SendMessages||
-                player.notificationBehavior==PlayerNotifications.BroadcastMessages)
-                record["messages"]=PlayerNames(asset);
+            }
             node["player"]=record;
         }
     }
 
     internal sealed partial class ScriptCompiler
     {
-        internal void PlayerReceiver(Type type,string name)
+        internal void PlayerReceiver(Type type,string name,Type argument=null)
         {
             if(types[TypeKey(type)] is not JObject hooks||hooks["$input"]?[name]!=null)return;
             foreach(var owner in Parents(type)){
                 var flags=Instance|BindingFlags.DeclaredOnly;
-                var method=owner.GetMethod(name,flags,null,new[]{typeof(InputValue)},null)??
+                var method=owner.GetMethod(name,flags,null,new[]{argument??typeof(InputValue)},null)??
                     owner.GetMethod(name,flags,null,Type.EmptyTypes,null);
                 if(method==null||method.IsAbstract||method.IsGenericMethod)continue;
                 if(method.ReturnType!=typeof(void))continue;

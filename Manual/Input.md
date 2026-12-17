@@ -59,10 +59,49 @@ A processor changes the value you read. Button thresholds, press interactions an
 | --- | --- | --- |
 | Sources | Hands, wrist, poke and aim poses, selected HMD controls, pointer, pinch and twist, injected keys, gamepad and controller controls | Handedness, tracking flags and whether a fallback is active |
 | [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
-| Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants | Order and parameters on both binding and action |
+| Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants, registered C# processors | Order and parameters on both binding and action |
 | [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
 
-Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, per-user pairing, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
+Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
+
+## Use a generated action class
+
+Select your [Input Actions asset](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionAssets.html), turn on **Generate C# Class** and choose **Apply**. Keep the generated file in the player assembly. A generated class normally loads its action maps from embedded JSON. PolySpecs compiles the class that Unity generated, including the callback interfaces.
+
+For example, generate `Rally` from [the test asset](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/Rally.inputactions). The **Cockpit** map contains **Drive**, **Boost** and **Recover**.
+
+```csharp
+using UnityEngine;
+
+public sealed class Steering : MonoBehaviour
+{
+    Rally controls;
+    public Vector2 Direction { get; private set; }
+
+    void Awake() => controls = new Rally();
+    void OnEnable() => controls.Cockpit.Enable();
+    void Update() => Direction = controls.Cockpit.Drive.ReadValue<Vector2>();
+    void OnDisable() => controls.Cockpit.Disable();
+    void OnDestroy() => controls.Dispose();
+}
+```
+
+[Save binding overrides](Rebinding.md) separately. `InputActionAsset.ToJson()` describes the original bindings. `InputActionMap.FromJson` also accepts flat action lists with names such as `Cockpit/Drive`. In a project using schema 1, loading a versionless asset upgrades processor parameters. A custom C# processor must be registered before the asset loads for Unity to resolve an enum field.
+
+## Steer and press at the same time
+
+Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/OnScreen.html) to exercise the same gamepad actions on a touch surface.
+
+1. Add a Canvas with a **Graphic Raycaster**, an EventSystem and an **Input System UI Input Module**. On a world-space Canvas, assign the event camera. Give each control a raycastable Image.
+2. Add **On-Screen Stick** to one Image, set **Control Path** to `<Gamepad>/leftStick` and set **Movement Range** to 150. Keep it under a RectTransform.
+3. Add **On-Screen Button** to a second Image and set **Control Path** to `<Gamepad>/buttonSouth`. Bind **Boost** to that button. Drag the stick and press boost with a second contact.
+4. Release boost first. Steering should continue until its own contact ends. Cancel either contact and check that its action returns to rest. A [signed Simulator test](../Validation/simulator/cockpit.json) repeats the sequence using the generated class.
+
+A stick can have a nonzero vector and two zero child axes. The vector uses a circular dead zone. Each child has its own one-dimensional dead zone. With Unity’s default thresholds of 0.125 and 0.925, a horizontal half throw reads 0.46875. Use `ReadUnprocessedValue()` to inspect the raw position.
+
+An extension sending raw stick axes can call `global.PolySpecs.setGamepad({leftStick: [0.5, 0], rawSticks: true})`. Omit `rawSticks` when the sender already applied the dead zone. Bluetooth and on-screen sticks supply raw values.
+
+PS440 flags missing UI parents and custom isolated action bindings. Use the standard pointer path for this test. The virtual controls share a logical device with other sources of the same layout. Test simultaneous input from the actual peripherals before assigning two players.
 
 ## Adapt an input source
 

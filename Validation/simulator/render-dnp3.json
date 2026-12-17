@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdnp3",
-  "packageSha256": "838cae9260e7f74edd00fec75286a3ef63f300872d9ad84871e1dbfae1c59ecb",
-  "scriptSha256": "c730b2bc597a3daeacf1f3a28309951b4c8d4901c3fd7f60ca12c9cd89948180",
-  "packageBytes": 16713331,
+  "packageSha256": "a6cd340b2c38c3583ce48731b1ae9b6a53e4ee2b456ff4ac2e007c0582a36e5b",
+  "scriptSha256": "3d27260f23ce17161f5051022166647f2fc5d09f00e6e747ccb4225a7e327138",
+  "packageBytes": 16723770,
   "signatureVerified": true,
   "meshCount": 34,
   "triangles": 1839,
@@ -57,12 +57,12 @@
     "Project 87 active, 14 scripts, 51 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "da576c2f520ea3b8faed9ed5989007006352f1d4ad6cac7465f73217465f3cde",
+    "id": "f39568c5f68bfa7ae9bc77db3299fd522e6e1c04afeaea81b1044b48228fb72e",
     "slots": 2054,
     "methods": 2075,
-    "bits": "//+T/yAMDQCA//////////+/+uMB7B95//r/PxFpI/T//+//g///HwAaAAAAAAD81/8fAv0HAMAV7/76/////////3+KUAgAHwAwCIBhAAAAgIYAAAAAAOT5n/v/w/7/C5D/CIjox/6fP7j//7/7/4PAv/8P/P////////9/wf+b////////////LxAAAAEAHAAEAAAAAIAAAADsDw4xOioKwLsAIAAAjKn///5v7sMDeK4AwAAAAAIAAAAAAAAAgAUHgIDAYQCAf0BgQIgDgAAAAICLCQAAAAAAEIADAAAAgAGAA5AAgID/+9////////e/f/z/PwAAAHwAACAQAMA//9/3vwPo/PoJAwCBf/8DEM7/9wzerq4DAADx13//AQAAAAAAAJghgAAACAD98/8PMgDA3n/t/wMpBAD0NxAAAAAgAAAAEhACACAAIPP97v/9/wD4R5Fl/xcYXgiARf//vwcAAAiAAWABAAAAAAAAAAAAAPCD519QUDhKBgIQAHMAAAAAGACTfz7A/vcfARgAAJAAAGBAAAAAAAAAgAcA/yIPBwsAAAAAAABQVQMI7wECAADwMRAGLgAAAAAAAAACAOD3ewAAAADwAwAAAAAAgAcABzgAAAAAAAAAoKpKAwAAAAAAAAASSTIlIgkAAAAAAAAAgCRJRpIkAAAA/34AAAAAAA==",
+    "bits": "//+T/yAMDQCA//////////+/+uMB7B95//r/PxFpI/T//O//gP//HwAaAAAAAAD81/8fAv0HAMAV7/76/////////3+KUAgAHwAACABhAAAAgIYAAAAAAOT5n/v/w/7/C5D/CIjox/6fP7j//7/7/4PAv/8P/P////////9/wf+b////////////LxAAAAEAHAAEAAAAAIAAAADsDw4xOioKwLsAIAAAjKn///5v7sMDeK4AwAAAAAIAAAAAAAAAgAUHgIDAYQCAf0BgQIgDgAAAAICLCQAAAAAAEIADAAAAgAGAA5AAgID/+9////////e/f/z/PwAAAHwAACAQAMA//9/3vwPo/PoJAwCBf/8DEM7/9wzerq4DAADx13//AQAAAAAAAJghgAAACAD98/8PMgDA3n/t/wMpBAD0NxAAAAAgAAAAEhACACAAIPP97v/9/wD4R5Fl/xcYXgiARf//vwcAAAiAAWABAAAAAAAAAAAAAPCD519QUDhKBgIQAHMAAAAAGACTfz7A/vcfARgAAJAAAGBAAAAAAAAAgAcA/yIPBwsAAAAAAABQVQMI7wECAADwMRAGLgAAAAAAAAACAOD3ewAAAADwAwAAAAAAgAcABzgAAAAAAAAAoKpKCQAAAAAAAAASSTIlIgkAAAAAAAAAgCRJRpIkAAAA/34AAAAAAA==",
     "siteDeclarations": 2054,
-    "reached": 961,
+    "reached": 954,
     "emittedMethods": 2075,
     "entered": 576,
     "enteredPublicDeclarations": 236
@@ -179,6 +179,6 @@
       "sha256": "3faea8941e68e53f0b09ee86d8bd013376738e247ad671a1d34b574e145d42d6"
     },
     "geometry": false,
-    "traceSha256": "f9c65bc358dbf00308048db00b298a821894e8b44edadebf7476b1e1cc63ed00"
+    "traceSha256": "32dd9d14dba875ebb740b0505688a159131626ee8bd7cda12925f6dfa2c3e2c1"
   }
 }

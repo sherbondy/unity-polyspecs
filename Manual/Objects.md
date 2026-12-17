@@ -94,6 +94,37 @@ Use [`ScriptableObject.CreateInstance<T>()`](https://polyspecs.dev/bindings/unit
 
 Clean up runtime objects you own. Bundled source assets and prefab templates are protected. Test custom serialization, polymorphic data, third-party asset subclasses and shared managed reference graphs separately.
 
+## Preserve shared data when cloning
+
+Use [SerializeReference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SerializeReference.html) for polymorphic fields or links inside a graph. A node can refer to itself, to a different subclass or to another node already present in a list. The reference IDs belong to one serialized host.
+
+```csharp
+using System;
+using UnityEngine;
+
+[Serializable]
+public abstract class Step
+{
+    [SerializeReference] public Step next;
+}
+
+[Serializable]
+public sealed class Award : Step
+{
+    public int points;
+}
+
+public sealed class Route : MonoBehaviour
+{
+    [SerializeReference] public Step start;
+    [SerializeReference] public Step[] checkpoints;
+}
+```
+
+If `start` and `checkpoints[0]` point to the same Award before `Instantiate`, they should still refer to a single Award on the clone. Changing its points leaves the original alone. Use a shared ScriptableObject asset for data that must stay common to separate hosts.
+
+The [reference test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ReferenceTrial.cs) checks a loop, aliases, nested persistent events and serialization callbacks. A list of Unity assets keeps shared references even when the generic field uses `[SerializeReference]`. Clones remap references to child objects inside the cloned hierarchy. It compares a reloaded scene with a runtime clone. Links are assigned before callbacks inspect them. Keep game logic independent of callback order across hosts. A host is limited to 65,536 managed references.
+
 ## Restore saved values
 
 Use a serializable data class or struct as the JSON root. Keep the type visible to the compiler through a typed call such as [JsonUtility.FromJson](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJson.html). [FromJsonOverwrite](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJsonOverwrite.html) leaves omitted fields in place. Place these declarations inside your script class.
@@ -116,6 +147,8 @@ public static Progress Award(string saved)
 ```
 
 For `{"level":3,"coins":2}`, the returned value has level 3 and 10 coins. A struct passed as an object is boxed. Keep that object and read the result back from it. Passing a struct variable directly would overwrite a temporary copy.
+
+The [JSON test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ScoreProbe.cs) covers nested records, collections, value types and 64-bit integers. Keep save data within 20 nesting levels and 100,000 elements per array. For cyclic data, store IDs and reconnect them after loading. The in-memory managed reference graph and a JSON save file have different lifetimes.
 
 ## Send a named message
 

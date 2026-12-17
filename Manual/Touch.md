@@ -137,6 +137,24 @@ global.PolySpecs.touch(40, 0.18, 0.65, 'up')
 
 The normalized camera coordinates start at the lower left. Use `cancel` for an interrupted drag. The source ID is local to the injection API. Unity assigns its own touch ID. Native Lens touch events are converted separately from their screen-space convention.
 
+### Aim at a point on the game screen
+
+For a camera game displayed on a panel, call `gameToScreen` on the frame that sends the touch. It projects the current game viewport into the Lens camera. Both arguments are normalized with a lower-left origin. The result is `null` when there is no panel or the point is outside the camera view.
+
+```javascript
+function contact(id, u, v, phase) {
+    const host = global.PolySpecs
+    const p = host.gameToScreen(u, v)
+    if (!p) {
+        if (phase !== 'down') host.touch(id, 0, 0, 'cancel')
+        return false
+    }
+    return host.touch(id, p.x, p.y, phase)
+}
+```
+
+Use the same ID on later frames while the viewer moves. The [two-control replay](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Interop/CockpitTrace.js) converts each position separately, holds a button during a stick drag and cancels a second press.
+
 ## Limits and troubleshooting
 
 - A screen can hold ten touches. A normal pair of glasses provides two tracked hands. Hover alone creates no touch. A hand busy with movement controls may never reach a game target.

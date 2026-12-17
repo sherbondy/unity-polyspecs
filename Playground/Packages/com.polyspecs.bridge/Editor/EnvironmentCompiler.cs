@@ -13,6 +13,7 @@ namespace PolySpecs.Editor
         internal bool UsesHost {get;private set;}
         internal bool UsesDeepLinks {get;private set;}
         internal bool UsesQuality {get;private set;}
+        internal bool UsesRecorders {get;private set;}
         internal bool UsesSampling {get;private set;}
         internal bool IncludeGizmos;
         internal bool UsesDrawing {get;private set;}
@@ -22,6 +23,9 @@ namespace PolySpecs.Editor
         void HostCall(string type,string name)
         {
             switch(type){
+                case "System.Environment":
+                    if(name!="GetCommandLineArgs")return;
+                    ApplicationProperties.Add("launchArguments");break;
                 case "Application":
                     if(name=="OpenURL"||name=="get_absoluteURL"||name.EndsWith("_deepLinkActivated",StringComparison.Ordinal))UsesDeepLinks=true;
                     if(name=="get_persistentDataPath"||name=="get_isPlaying"||name=="IsPlaying"||
@@ -38,6 +42,15 @@ namespace PolySpecs.Editor
                     UsesQuality=true;break;
                 case "Profiling.Profiler":case "Unity.Profiling.ProfilerMarker":
                 case "Unity.Profiling.ProfilerMarker+AutoScope":break;
+                case "Profiling.Sampler":
+                case "Profiling.CustomSampler":
+                case "Profiling.Recorder":
+                case "Unity.Profiling.ProfilerRecorder":
+                case "Unity.Profiling.ProfilerRecorderSample":
+                case "Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle":
+                case "Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderDescription":
+                case "Unity.Profiling.ProfilerCategory":
+                    UsesRecorders=UsesSampling=UsesInt64=true;break;
                 case "FrameTimingManager":UsesSampling=true;break;
                 case "Debug":
                     if(name=="DrawRay"||name=="DrawLine"){
@@ -129,11 +142,17 @@ namespace PolySpecs.Editor
             }
             if(options.profileFrames)p["measure"]=true;
             if(scripts.UsesSampling)p["sampling"]=true;
+            if(scripts.UsesRecorders)p["recorders"]=true;
             if(scripts.UsesQuality||data["lodGroups"]!=null)p["quality"]=QualityProfile();
             if(scripts.UsesDevice)p["device"]=true;
             if(scripts.UsesDrawing&&options.drawGizmos)data["gizmos"]=true;
             if(scripts.ApplicationProperties.Contains("version"))p["version"]=PlayerSettings.bundleVersion;
             if(scripts.ApplicationProperties.Contains("identifier"))p["identifier"]=options.packageId;
+            if(scripts.ApplicationProperties.Contains("launchArguments")){
+                var args = new JArray(options.packageId);
+                foreach(string arg in options.launchArguments ?? Array.Empty<string>())args.Add(arg ?? "");
+                p["arguments"]=args;
+            }
             if(scripts.ApplicationProperties.Contains("unityVersion"))p["unityVersion"]=Application.unityVersion;
             if(scripts.ApplicationProperties.Contains("productName"))p["productName"]=PlayerSettings.productName;
             if(scripts.ApplicationProperties.Contains("companyName"))p["companyName"]=PlayerSettings.companyName;

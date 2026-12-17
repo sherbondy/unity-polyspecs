@@ -101,6 +101,15 @@ namespace PolySpecs.Editor
         void CaptureImages(JArray nodes)
         {
             var targets=new HashSet<int>();
+            if(data["clipLibrary"] is JArray library){
+                var paths=library.SelectMany(c=>c["tracks"]?.Children()??Enumerable.Empty<JToken>())
+                    .Where(t=>(string)t["key"]=="imageSprite"||(string)t["key"]=="imageFill")
+                    .Select(t=>(string)t["path"]).Where(p=>p!=null).Distinct(StringComparer.Ordinal).ToArray();
+                if(paths.Length>0)foreach(var obj in animationRoots)foreach(string path in paths){
+                    var target=string.IsNullOrEmpty(path)?obj.transform:obj.transform.Find(path);
+                    if(target)targets.Add(Id(target));
+                }
+            }
             foreach(var track in nodes.SelectMany(n=>n["animator"]?["clips"]?.Children()??Enumerable.Empty<JToken>())
                 .SelectMany(c=>c["tracks"]?.Children()??Enumerable.Empty<JToken>())){
                 if((string)track["key"]=="imageSprite"||(string)track["key"]=="imageFill")targets.Add((int)track["id"]);

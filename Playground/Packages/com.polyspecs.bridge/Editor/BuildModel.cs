@@ -108,6 +108,10 @@ namespace PolySpecs.Editor
         public bool liveTextInput;
         /// <summary>Show delivery rate, bridge tick time and script work in a private standalone preview.</summary>
         public bool profileFrames;
+        /// <summary>Public application arguments baked into the Lens, after the package ID. Never include credentials.</summary>
+        public string[] launchArguments = Array.Empty<string>();
+        /// <summary>Additional UPM package IDs to compile from player source in standalone builds. Project scripts and third-party source packages are discovered automatically.</summary>
+        public string[] managedPackages = Array.Empty<string>();
         /// <summary>Record public IL sites and managed method entries. Print a summary at this standalone frame. Zero disables collection, -1 enables snapshots from a local extension only.</summary>
         public int apiUsageFrame;
         /// <summary>Render Debug lines and supported Gizmos callbacks in a private standalone build.</summary>

@@ -14,7 +14,7 @@ function polyBluetooth(log,open){
     const subscriptions=[],controllers=new Map(),buttons=[];
     const clamp=(x,max=1)=>Number.isFinite(x)?Math.max(0,Math.min(max,x)):0;
     function reset(next){
-        id=next;changed=true;state={leftStick:[0,0],rightStick:[0,0],dpad:[0,0]};
+        id=next;changed=true;state={rawSticks:true,leftStick:[0,0],rightStick:[0,0],dpad:[0,0]};
     }
     function choose(){
         if(id===null||!controllers.has(id))reset(controllers.keys().next().value??null);

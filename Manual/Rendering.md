@@ -64,6 +64,8 @@ public class FinishOnSelect : MonoBehaviour
 }
 ```
 
+Cache [Shader.PropertyToID](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Shader.PropertyToID.html) inside the running game. Save the property name in files and send the name across a connection. The Unity Editor and a running Lens can assign different numbers to the same name.
+
 Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `GetInt` use a float slot. Keep a single type per property ID. In a linear project, reading a block color with `GetVector` can expose the converted values.
 
 Use the indexed overload for one material slot. An indexed block takes precedence over the renderer-wide block. Remove it with `target.SetPropertyBlock(null, 0)` to restore the renderer-wide values. Color overrides and HDR material colors pass through different color conversions. Avoid manually converting a `SetColor` input twice.
@@ -77,6 +79,29 @@ Point, spot and directional lights support color, intensity, layer masks, local 
 Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Glossy reflections use a directional approximation of that probe. Local reflection volumes, baked lightmaps, 3D shadow maps, screen-space occlusion and post effects are outside this path. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
 
 For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
+
+### Change the ambient probe
+
+Set `RenderSettings.ambientMode` to `AmbientMode.Custom` before supplying [a probe from C#](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/RenderSettings-ambientProbe.html). The probe is a value type. Assign it back after editing.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public static class RoomLight
+{
+    public static void SetDusk()
+    {
+        var probe = new SphericalHarmonicsL2();
+        probe.AddAmbientLight(new Color(.12f, .16f, .25f));
+        probe.AddDirectionalLight(Vector3.up, Color.white, .35f);
+        RenderSettings.ambientMode = AmbientMode.Custom;
+        RenderSettings.ambientProbe = probe;
+    }
+}
+```
+
+The [Simulator lighting test](../Validation/simulator/ambient.json) reads the 27 coefficients on a Lens material through five lighting phases. Compare a matte and a glossy object as you change the probe and reflection intensity. PS441 means the settings can be read but the forward pass cannot draw the skybox or rebake reflections.
 
 ## Change a mesh at runtime
 
@@ -166,6 +191,29 @@ Use generic bone tracks for characters. Give every skin valid bind poses, a root
 ![Skinned character in the Lens Studio preview](../docs/public/images/trail-hop.jpg)
 
 For a [Humanoid character](Humanoid.md), assign a valid Avatar and keep the skeleton accessible. See Stride Sync for built-in root motion and `OnAnimatorMove`. Generic rigs use explicit transform tracks. Review transitions at slow speed, use clip events with simple arguments and handle custom state behaviours or runtime IK separately. Lantern Trail shows skinned animation.
+
+### React to state changes
+
+Attach a [StateMachineBehaviour](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/StateMachineBehaviour.html) to the state or sub-state machine in Unity’s Animator window. Use `OnStateEnter`, `OnStateUpdate` and `OnStateExit` for state logic. For a nested machine, also check `OnStateMachineEnter` and `OnStateMachineExit` on transitions through its entry and exit nodes.
+
+```csharp
+using UnityEngine;
+
+public sealed class Laps : StateMachineBehaviour
+{
+    public int visits;
+
+    public override void OnStateEnter(
+        Animator animator, AnimatorStateInfo state, int layerIndex)
+    {
+        visits++;
+    }
+}
+```
+
+Read `animator.GetBehaviour<Laps>().visits` on an Animator using that controller. Each Animator owns its own counter unless you add `[SharedBetweenAnimators]`. For a specific state, pass its full path hash and layer to `GetBehaviours`. For example, use `Animator.StringToHash("Base Layer.Run.Sprint")` for Sprint inside Run.
+
+`Animator.Play` queues a change until the next evaluation. During a cross-fade both the source and target can receive callbacks. The [controller trace](../Validation/simulator/actors.json) covers 21 evaluations, including a nested transition, a seek, a cross-fade and rebind. PS136 flags synchronized timing and interruption cases. The standalone player lets an active blend finish.
 
 ### Blend shapes and constraints
 

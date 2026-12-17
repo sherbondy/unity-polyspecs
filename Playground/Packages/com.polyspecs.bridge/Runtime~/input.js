@@ -7,7 +7,15 @@ function polyActions(M,S){
     const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),
         defaultDeadzoneMin:.125,defaultDeadzoneMax:.925,defaultButtonPressPoint:.5,buttonReleaseThreshold:.75,
         defaultHoldTime:.4,defaultTapTime:.2,defaultSlowTapTime:.5,multiTapDelayTime:.75,tapRadius:5,shortcutKeysConsumeInput:false},S.doc.inputSettings);
-    const sources=polyActionDevices(M,S,settings);
+    const onScreen=S.doc.onScreen?polyOnScreen(M,S,control):null;
+    const sources=polyActionDevices(M,S,settings,onScreen);
+    // A panel projects rays and its controls into logical devices.
+    // Keep their identities during loads even while no screen is visible.
+    // The action source still distinguishes these from injected hardware.
+    const virtualMouse=!!S.panel,virtualKeys=virtualMouse&&S.doc.panelInput.mode!=='PointerOnly';
+    const hasMouse=()=>virtualMouse||sources.hasMouse();
+    const hasKeys=()=>virtualKeys||sources.hasKeys();
+    let hadMouse=virtualMouse,hadKeys=virtualKeys;
     let needsGestures=false,padPresent=false,padPaused=false,motorLow=0,motorHigh=0,renew=0;
     function motors(){
         if(!S.adapter.rumble)return;
@@ -20,18 +28,63 @@ function polyActions(M,S){
         return S.contacts;
     }
     if(S.doc.touches)contacts();
-    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available);
+    const processors=S.doc.inputProcessors?polyInputProcessors(M,S):null;
+    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available,processors);
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
     const width=S.doc.viewportWidth||1280;
     let height=width/(S.doc.aspect||1.5);
     const frame=()=>S.time.frameCount;
     const clock=()=>S.time.unscaledTime;
     let actionChange=null;
-    function notify(a,change){if(actionChange)S.broadcast(actionChange,[a,change])}
-    const players=S.doc.players?polyPlayers(M,S,{enable,findMap,call}):null;
+    function notify(a,change){
+        if(actionChange)S.broadcast(actionChange,[a,change]);
+        if(change===8&&(a.resolved||enabled(a)))users?.controlsChanged(a);
+    }
+    const players=S.doc.players?polyPlayers(M,S,{enable,findMap,call,get users(){return users}}):null;
     const phases=polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players);
     const touchActions=polyTouchActions(M,S,pipeline,phases,control,read,magnitude);
     const lower=x=>String(x||'').toLowerCase();
+    // InputControl remains the same object through action sampling and the
+    // processor chain. Keep concrete layouts so casts and base-class tests
+    // also agree for a composite part supplied as InputControl.
+    const controlNS='InputSystem.Controls.';
+    function layoutOf(device,name){
+        const leaf=name.slice(name.lastIndexOf('/')+1);
+        if(device==='keyboard')return leaf==='anykey'?'AnyKey':
+            /^(shift|alt|ctrl)$/.test(leaf)?'DiscreteButton':leaf==='imeselected'?'Button':'Key';
+        if(device==='gamepad'){
+            if(leaf==='dpad')return 'Dpad';
+            if(leaf==='leftstick'||leaf==='rightstick')return 'Stick';
+            if(leaf==='x'||leaf==='y')return name.startsWith('dpad/')?'DpadControl+DpadAxis':'Axis';
+            return 'Button';
+        }
+        if(device==='touchscreen'||device==='mouse'||device==='pointer'){
+            if(/^(primarytouch|touch[0-9])$/.test(leaf))return 'Touch';
+            if(leaf==='phase')return 'TouchPhase';
+            if(leaf==='press'&&device==='touchscreen')return 'TouchPress';
+            if(/^(tapcount|displayindex|touchid|pointerid|clickcount)$/.test(leaf))return 'Integer';
+            if(leaf==='starttime')return 'Double';
+            if(leaf==='delta'||leaf==='scroll')return 'Delta';
+            if(/^(position|radius|startposition)$/.test(leaf))return 'Vector2';
+            if(/^(pressure|x|y|up|down|left|right)$/.test(leaf))return 'Axis';
+            return 'Button';
+        }
+        if(/rotation$/.test(leaf))return 'Quaternion';
+        if(/position$/.test(leaf))return 'Vector3';
+        if(/(button|press|pressed|activated|touched|istracked|select|click)$/.test(leaf))return 'Button';
+        return null;
+    }
+    function controlMatches(x,type){
+        const kind=x.$type;
+        if(typeof kind!=='string'||!kind.startsWith(controlNS))return false;
+        const short=kind.slice(controlNS.length);
+        const button=['KeyControl','DiscreteButtonControl','AnyKeyControl','TouchPressControl','ButtonControl'].includes(short);
+        if(type==='InputSystem.InputControl`1')return true;
+        if(type===controlNS+'ButtonControl')return button;
+        if(type===controlNS+'AxisControl')return button||short==='DpadControl+DpadAxisControl';
+        if(type===controlNS+'Vector2Control')return ['StickControl','DpadControl','DeltaControl'].includes(short);
+        return false;
+    }
     function control(path,action){
         // A map with genuine hand bindings must not also see the same pinch
         // as a physical controller trigger. Otherwise Select fires Activate
@@ -63,17 +116,26 @@ function polyActions(M,S){
             const name=match?lower(match[4]).replace(/[{}]/g,''):'';
             if(device==='touchscreengestureinputcontroller')needsGestures=true;
             if(device==='touchscreen'||device==='touchscreengestureinputcontroller')contacts();
-            controls[key]={path,name,device,deviceLayout:device==='touchscreen'?'Touchscreen':layout,physical,side,pressed:false,down:-1,up:-1};
-            if(device==='touchscreen'){
-                if(/^(primarytouch|touch[0-9])$/.test(name))controls[key].$type='InputSystem.Controls.TouchControl';
-                else if(/(^|\/)press$/.test(name))controls[key].$type='InputSystem.Controls.TouchPressControl';
-            }
+            controls[key]={$type:'InputSystem.InputControl',path,name,device,deviceLayout:device==='touchscreen'?'Touchscreen':layout,physical,side,pressed:false,down:-1,up:-1};
+            const kind=layoutOf(device,name);
+            if(kind)controls[key].$type=controlNS+kind+'Control';
         }
         return controls[key];
     }
     function device(type,side=0){
         const key='<'+type+'>'+(side?(side===1?'{LeftHand}':'{RightHand}'):'');
-        return devices[key]||(devices[key]={path:key,side,device:lower(type),layout:type,name:type+(side===1?'Left':side===2?'Right':'')});
+        const tag=type==='XRHandDevice'?'XR.Hands.XRHandDevice':type==='XRHMD'?'InputSystem.XR.XRHMD':'InputSystem.'+type;
+        return devices[key]||(devices[key]={$type:tag,$device:true,path:key,side,device:lower(type),layout:type,name:type+(side===1?'Left':side===2?'Right':'')});
+    }
+    function matches(x,type){
+        if(type==='InputSystem.OnScreen.OnScreenControl')return x.$type?.startsWith('InputSystem.OnScreen.');
+        if(type==='InputSystem.InputControl')return !!x.$device||x.$type?.startsWith('InputSystem.Controls.');
+        if(type==='InputSystem.InputControl`1'||type.startsWith(controlNS))return controlMatches(x,type);
+        if(type==='InputSystem.IInputActionCollection'||type==='InputSystem.IInputActionCollection2')
+            return x.$type==='InputSystem.InputActionAsset'||x.$type==='InputSystem.InputActionMap';
+        if(type==='InputSystem.InputDevice')return !!x.$device;
+        if(type==='InputSystem.Pointer')return !!x.$device&&['mouse','touchscreen','pen'].includes(x.device);
+        return false;
     }
     function magnitude(value){
         return typeof value==='number'?Math.abs(value):!value?0:value.isTracked!==undefined?+!!value.isTracked:value.w!==undefined?+(!!(value.w||value.x||value.y||value.z)):len(value);
@@ -103,9 +165,11 @@ function polyActions(M,S){
         if(c.stamp!==frame()||touch&&c.revision!==S.contacts.revision){
             c.stamp=frame();
             if(touch)c.revision=S.contacts.revision;
-            const raw=touch?contacts().read(c.name):sources.raw(c,delta,magnitude);
+            const stick=touch?null:sources.stick(c);
+            const raw=touch?contacts().read(c.name):stick?stick.raw:sources.raw(c,delta,magnitude);
             const consumed=rebinding?.suppress(c);
-            const value=consumed?pipeline.zero(raw):raw;
+            c.unprocessed=consumed?pipeline.zero(raw):raw;
+            const value=stick&&!consumed?stick.value:c.unprocessed;
             const on=magnitude(value)>=settings.defaultButtonPressPoint*(c.pressed?settings.buttonReleaseThreshold:1);
             if(on!==c.pressed){
                 c.pressed=on;
@@ -121,12 +185,14 @@ function polyActions(M,S){
         }
         return copy(c.value);
     }
-    function create(a){
-        if(actions.length>=4096)throw Error('Too many Input Actions');
+    function create(a,dynamic=false){
+        if(!dynamic&&actions.length>=4096)throw Error('Too many Input Actions');
         Object.assign(a,{$type:'InputSystem.InputAction',phase:0,value:0,enabled:false,pressed:false,activeControl:null});
         if(a.wantsInitialStateCheck===undefined)a.wantsInitialStateCheck=a.kind===0;
         a.bindings=a.bindings.map(b=>({...b}));
-        a.plan=null;actions.push(a);return a;
+        a.plan=null;
+        if(dynamic)a.dynamic=true;else actions.push(a);
+        return a;
     }
     const library=S.doc.input.map(def=>Object.assign({},def));
     const at=i=>library[i]||null;
@@ -152,26 +218,37 @@ function polyActions(M,S){
             if(a.enabled){touchActions.add(a);pipeline.arm(a)}
         }};
     const bindings=S.doc.bindingDetails?polyActionBindings(M,S,hooks):null;
+    const users=S.doc.inputUsers?polyInputUsers(M,S,{...hooks,device,call},bindings):null;
     const setup=S.doc.setupActions?polyActionSetup(S,hooks,bindings):null;
+    const actionJson=S.doc.actionJson!=null?polyActionJson(S,hooks,bindings,setup,processors):null;
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
+    function actionKey(value){
+        if(value==null)throw S.exception('A name or ID is required.','System.ArgumentNullException');
+        const text=lower(value?.$type==='System.Guid'?value.id:value);
+        return /^\{[0-9a-f-]{36}\}$/.test(text)?text.slice(1,-1):text;
+    }
     function findMap(asset,key,required=false){
-        key=lower(key);
+        key=actionKey(key);
         const item=asset.maps.find(m=>lower(m.name)===key||m.guid===key);
-        if(required&&!item)throw Error('Missing action map '+key);
+        if(required&&!item)throw S.exception('Missing action map '+key,'System.ArgumentException');
         return item||null;
     }
-    function find(x,key,required=false){
-        const names=lower(key).split('/');
-        const maps=x.maps||[x],name=names.pop();
+    function find(x,key,required=false,indexer=false){
+        const name=actionKey(key),slash=name.indexOf('/');
+        if(x.maps?.length&&slash>=0){
+            if(!slash||slash===name.length-1)throw S.exception('Malformed action path '+name,'System.ArgumentException');
+            const map=x.maps.find(m=>lower(m.name)===name.slice(0,slash));
+            const pick=map?.actions.find(a=>lower(a.name)===name.slice(slash+1));
+            if(pick)return pick;
+        }
         let first=null;
-        for(const m of maps){
-            if(names.length&&lower(m.name)!==names[0])continue;
+        for(const m of x.maps||[x]){
             const item=m.actions.find(a=>lower(a.name)===name||a.guid===name);
             if(item?.enabled)return item;
             if(!first)first=item;
         }
         if(first)return first;
-        if(required)throw Error('Missing Input Action '+key);
+        if(required||indexer)throw S.exception('Missing Input Action '+key,indexer?'System.Collections.Generic.KeyNotFoundException':'System.ArgumentException');
         return null;
     }
     function enabled(x){
@@ -183,10 +260,24 @@ function polyActions(M,S){
             const before=enabled(x);
             for(const c of x.maps||x.actions)enable(c,on,!!x.actions);
             x.enabled=on;
-            if(x.actions&&before!==enabled(x))notify(x,on?2:3);
+            if(x.actions&&before!==enabled(x)){
+                const owner=x.asset||x;
+                if(users&&on&&!owner.resolved){owner.resolved=true;notify(owner,8)}
+                notify(x,on?2:3);
+            }
             return;
         }
         if(x.enabled===on)return;
+        // JSON maps can be loaded repeatedly. Keep only their enabled
+        // actions in the frame list. References to detached maps still work.
+        if(x.dynamic){
+            if(on){
+                if(actions.length>=4096)throw S.exception('Too many enabled Input Actions');
+                actions.push(x);
+            }else{
+                const i=actions.indexOf(x);if(i!==-1)actions.splice(i,1);
+            }
+        }
         profileCache=null;
         x.enabled=on;
         if(on){
@@ -210,16 +301,25 @@ function polyActions(M,S){
         if(index!==-1)actions.splice(index,1);
     }
     function attach(n,raw){
+        if(raw.onScreen)onScreen.attach(n,raw.onScreen);
         if(raw.player){
             const p=n.player=S.attach(n,'InputSystem.PlayerInput');
-            p.$enabled=raw.player.enabled;p.asset=at(raw.player.asset);
+            p.$enabled=raw.player.enabled;p.asset=raw.player.asset==null?null:at(raw.player.asset);
             p.defaultActionMap=raw.player.defaultMap||'';
-            p.defaultControlScheme=p.currentControlScheme=raw.player.scheme||null;
-            p.current=p.defaultActionMap?findMap(p.asset,p.defaultActionMap):null;
-            p.inputIsActive=p.$enabled;
+            p.defaultControlScheme=raw.player.scheme||null;p.currentControlScheme=null;
+            p.current=p.asset&&p.defaultActionMap?findMap(p.asset,p.defaultActionMap):null;
+            p.neverAuto=!!raw.player.neverAuto;p.inputIsActive=p.$enabled;
         }
     }
+    function addPlayer(n){
+        if(n.player)throw S.exception('A PlayerInput already exists on this GameObject.');
+        attach(n,{player:{enabled:true}});
+        players.hydrate(n);
+        active(n);
+        return n.player;
+    }
     function active(n){
+        if(n.onScreen)onScreen.activate(n);
         const on=S.active(n);
         if(n.player&&players)players.active(n.player,!!(on&&n.player.$enabled));
         else if(n.player)enable(n.player.current,on&&n.player.$enabled);
@@ -238,6 +338,15 @@ function polyActions(M,S){
                 for(const side of [1,2])S.broadcast(deviceChange,[device('XRHandDevice',side),0]);
             }
         }
+        if(onScreen)onScreen.tick();
+        if(hadMouse!==hasMouse()){
+            hadMouse=hasMouse();
+            S.broadcast(deviceChange,[device('Mouse'),hadMouse?0:1]);
+        }
+        if(hadKeys!==hasKeys()){
+            hadKeys=hasKeys();
+            S.broadcast(deviceChange,[device('Keyboard'),hadKeys?0:1]);
+        }
         if(padPresent!==sources.hasGamepad()){
             padPresent=sources.hasGamepad();
             if(!padPresent){motorLow=motorHigh=0;padPaused=false}
@@ -245,6 +354,7 @@ function polyActions(M,S){
         }
         if(padPresent&&!padPaused&&(motorLow||motorHigh)&&clock()>=renew)motors();
         sources.tick(width,height,needsGestures);
+        users?.tick();
         if(rebinding)rebinding.tick();
         for(const k of Object.keys(controls))read(controls[k]);
         for(const a of actions.slice())if(a.enabled&&!touchActions.has(a))phases.step(a);
@@ -260,6 +370,7 @@ function polyActions(M,S){
     function call(type,name,x,args,generic,target){
         const [a,b,c]=args;
         const k=name.slice(4);
+        if(type.startsWith('InputSystem.OnScreen.'))return onScreen.call(name,x,a);
         if(type==='InputSystem.Gamepad'||type==='InputSystem.Haptics.IDualMotorRumble'||type==='InputSystem.Haptics.IHaptics'){
             if(name==='SetMotorSpeeds'){motorLow=clamp(a);motorHigh=clamp(b);motors();return}
             if(name==='ResetHaptics'){motorLow=motorHigh=0;padPaused=false;motors();return}
@@ -269,6 +380,9 @@ function polyActions(M,S){
             type==='InputSystem.Touchscreen'&&name!=='get_current'||
             type==='InputSystem.Controls.TouchControl'&&name==='get_isInProgress')
             return contacts().call(type,name,x,args);
+        if(type==='InputSystem.InputProcessor'||type==='InputSystem.InputProcessor`1'||
+            type==='InputSystem.InputSystem'&&(name==='RegisterProcessor'||name==='TryGetProcessor'||name==='ListProcessors'))
+            return processors.call(name,x,args,generic);
         if(type==='InputSystem.InputSystem'){
             if(name==='get_actions')return project;
             if(name==='add_onActionChange'||name==='remove_onActionChange'){
@@ -291,8 +405,8 @@ function polyActions(M,S){
             if(name==='GetDevice'){
                 const kind=generic?.replace(/^InputSystem\./,'');
                 if(kind==='Pointer'||kind==='Touchscreen'||kind==='InputDevice')return device('Touchscreen');
-                if(kind==='Keyboard')return sources.hasKeys()?device('Keyboard'):null;
-                if(kind==='Mouse')return sources.hasMouse()?device('Mouse'):null;
+                if(kind==='Keyboard')return hasKeys()?device('Keyboard'):null;
+                if(kind==='Mouse')return hasMouse()?device('Mouse'):null;
                 if(kind==='Gamepad')return sources.hasGamepad()?device('Gamepad'):null;
                 if(kind==='XR.XRHMD')return S.spatial?device('XRHMD'):null;
                 if(generic==='XR.Hands.XRHandDevice')return handsAvailable?device('XRHandDevice',1):null;
@@ -301,17 +415,26 @@ function polyActions(M,S){
             if(name==='get_devices'){
                 const all=[device('Touchscreen')];
                 if(sources.hasGamepad())all.push(device('Gamepad'));
-                if(sources.hasKeys())all.push(device('Keyboard'));
-                if(sources.hasMouse())all.push(device('Mouse'));
+                if(hasKeys())all.push(device('Keyboard'));
+                if(hasMouse())all.push(device('Mouse'));
                 if(S.spatial)all.push(device('XRHMD'));
                 if(handsAvailable)all.push(device('XRHandDevice',1),device('XRHandDevice',2));
                 return all;
             }
             deviceChange=S.combine(deviceChange,a,name.startsWith('remove_'));return;
         }
+        if((type==='InputSystem.InputActionMap'||type==='InputSystem.InputActionAsset')&&
+           (name==='FromJson'||name==='LoadFromJson'||name==='ToJson'))return actionJson.call(type,name,x,a);
         if(type==='InputSystem.InputActionMap'&&name==='.ctor')return setup.map(a);
+        if(users&&(type.startsWith('InputSystem.Users.InputUser')||type==='InputSystem.InputControlList`1'||
+            type.startsWith('InputSystem.InputControlScheme'))){
+            const result=users.call(type,name,x,args);
+            if(name==='.ctor'&&target?.$ref)S.write(target,result);
+            return result;
+        }
         if(type.startsWith('InputSystem.InputControlScheme'))return bindings.scheme(name,x,args);
-        if(type.startsWith('InputSystem.InputActionSetupExtensions')&&setup)return setup.call(type,name,x,args);
+        if(type.startsWith('InputSystem.InputActionSetupExtensions')&&setup)
+            return setup.call(type,name,x,generic&&name==='WithProcessor'?[processors.find(generic)]:args);
         if(type.startsWith('InputSystem.InputActionRebindingExtensions'))return rebinding.call(type,name,x,args,generic);
         if(type==='InputSystem.InputBinding')return bindings.call(name,x,args,target);
         if(type==='InputSystem.Controls.KeyControl'&&name==='get_keyCode'){
@@ -335,11 +458,22 @@ function polyActions(M,S){
             return name==='IndexOfReference'?index:+(index!==-1);
         }
         if(type==='InputSystem.Utilities.ReadOnlyArray`1'){
-            if(name==='IndexOf')return x.findIndex(v=>!!S.broadcast(a,[copy(v)]));
+            if(name==='.ctor'||name==='op_Implicit'){
+                const list=a||[],start=b??0,length=c??list.length;
+                if(start<0||length<0||start+length>list.length)throw S.exception('ReadOnlyArray range.','System.ArgumentOutOfRangeException');
+                const result=start===0&&length===list.length?list:list.slice(start,start+length);
+                if(target?.$ref)S.write(target,result);
+                return result;
+            }
+            if(!x)x=[];
+            if(name==='IndexOf'){
+                if(a==null)throw S.exception('A predicate is required.','System.ArgumentNullException');
+                return x.findIndex(v=>!!S.broadcast(a,[copy(v)]));
+            }
             if(name==='get_Count')return x.length;
             if(name==='get_Item')return copy(S.at(x,a));
             if(name==='ToArray')return x.map(copy);
-            return {$enumerator:true,values:x,index:-1};
+            return {$enumerator:true,values:x,index:-1,version:x.$version||0};
         }
         if(type==='InputSystem.Utilities.ReadOnlyArray`1+Enumerator'){
             if(name==='MoveNext')return +(++x.index<x.values.length);
@@ -348,6 +482,10 @@ function polyActions(M,S){
             return;
         }
         if(name==='get_valueType'){
+            if(x.$type===controlNS+'IntegerControl')return 'System.Int32';
+            if(x.$type===controlNS+'DoubleControl')return 'System.Double';
+            if(x.$type===controlNS+'TouchPhaseControl')return 'InputSystem.TouchPhase';
+            if(x.$type===controlNS+'TouchControl')return 'InputSystem.LowLevel.TouchState';
             const value=type.endsWith('CallbackContext')?x.value:read(x);
             return typeof value==='number'?'System.Single':value?.w!==undefined?'Quaternion':value?.z!==undefined?'Vector3':'Vector2';
         }
@@ -357,8 +495,8 @@ function polyActions(M,S){
         }
         if(name==='get_layout'){
             if(x.layout)return x.layout;
-            const layout=sources.describe(x).layout;
-            if(layout)return layout;
+            const layout=sources.describe(x).layout||layoutOf(x.device,x.name);
+            if(layout)return layout==='DpadControl+DpadAxis'?'Axis':layout;
             if(x.device==='touchscreen'){
                 const k=x.name.split('/').pop();
                 if(/^(primarytouch|touch[0-9])$/.test(k))return 'Touch';
@@ -428,7 +566,7 @@ function polyActions(M,S){
         }
         if(type==='InputSystem.InputActionSetupExtensions+BindingSyntax'){
             const key=name.startsWith('WithInteraction')?'interaction':'processors';
-            x.binding[key]=[x.binding[key],a].filter(Boolean).join(',');
+            x.binding[key]=[x.binding[key],generic?processors.find(generic):a].filter(Boolean).join(',');
             x.action.plan=null;
             return x;
         }
@@ -437,7 +575,11 @@ function polyActions(M,S){
             if(name==='get_isPressed')return +(magnitude(x.context.value)>=settings.defaultButtonPressPoint);
             if(name==='Get')return typed(x.context.value,generic);
         }
+        if(type.startsWith('InputSystem.PlayerInput+'))return players.eventCall(type,name,x,args);
         if(type==='InputSystem.PlayerInput'){
+            if(users&&(!x||name==='get_user'||name==='get_playerIndex'||name==='get_hasMissingRequiredDevices'||
+                name==='get_devices'||name==='GetDevice'||name==='get_splitScreenIndex'||name==='set_actions'||name==='SwitchCurrentControlScheme'||name.endsWith('neverAutoSwitchControlSchemes')||
+                /_on(DeviceLost|DeviceRegained|ControlsChanged)$/.test(name)))return users.player(x,name,args,generic);
             if(players)return players.call(x,name,args,generic);
             if(name==='get_actions')return x.asset;
             if(name==='get_currentActionMap')return x.current;
@@ -455,7 +597,12 @@ function polyActions(M,S){
             return create({name:a,type:'action',guid:bindings?.id(),kind:b||0,interaction:c?null:args[3],processors:c?null:args[4],expected:args[5],
                 bindings:c?[{path:c,id:bindings?.id(),action:a,interaction:args[3],processors:args[4]}]:[]});
         }
-        if(name==='get_current')return device(type.slice(12));
+        if(name==='get_current'){
+            if(type==='InputSystem.Gamepad'&&!sources.hasGamepad()||
+                type==='InputSystem.Keyboard'&&!hasKeys()||
+                type==='InputSystem.Mouse'&&!hasMouse())return null;
+            return device(type.slice(12));
+        }
         if(name==='get_name')return x.device==='touchscreen'&&!x.layout?x.path.split('/').pop():x.device?sources.describe(x).name:x.name;
         if(name==='get_path')return sources.describe(x).path;
         if(name==='get_device')return x.layout?x:device(x.deviceLayout||x.device,x.side);
@@ -465,7 +612,13 @@ function polyActions(M,S){
             return path.includes('/')?control(path):device(x.deviceLayout||x.device,x.side);
         }
         if(x&&x.path){
-            if(name==='get_value'||name==='ReadValue'||name==='ReadValueAsObject'||name==='ReadUnprocessedValue')return read(x);
+            if(name==='ReadUnprocessedValue'){read(x);return copy(x.unprocessed)}
+            if(name==='EvaluateMagnitude'){
+                const supported=['AxisControl','Vector2Control','Vector3Control'].some(base=>
+                    x.$type===controlNS+base||controlMatches(x,controlNS+base));
+                return supported?magnitude(read(x)):-1;
+            }
+            if(name==='get_value'||name==='ReadValue'||name==='ReadValueAsObject')return read(x);
             if(name==='get_isPressed'){read(x);return +x.pressed}
             if(name==='get_wasPressedThisFrame'){read(x);return +(x.down===frame())}
             if(name==='get_wasReleasedThisFrame'){read(x);return +(x.up===frame())}
@@ -479,7 +632,7 @@ function polyActions(M,S){
                 return control(x.path+'/'+label);
             }
         }
-        if(name==='FindAction'||name==='get_Item')return find(x,a,name==='get_Item'||b);
+        if(name==='FindAction'||name==='get_Item')return find(x,a,b,name==='get_Item');
         if(name==='FindActionMap')return findMap(x,a,b);
         if(name==='Enable'||name==='Disable'){enable(x,name==='Enable');return}
         if(name==='Dispose')return dispose(x);
@@ -491,16 +644,25 @@ function polyActions(M,S){
             case 'get_enabled':return +enabled(x);
             case 'get_asset':return x.asset||null;
             case 'get_actionMaps':return x.maps.slice();
+            case 'get_devices':return bindings.devices(x)?.slice()??null;
+            case 'set_devices':return bindings.setDevices(x,a);
             case 'get_bindingMask':return copy(x.mask||null);
             case 'set_bindingMask':bindings.mask(x,a);return;
             case 'get_controlSchemes':return bindings.schemes(x);
-            case 'FindControlSchemeIndex':return (x.schemes||[]).findIndex(item=>lower(item.name)===lower(a));
-            case 'FindControlScheme':return bindings.schemes(x).find(item=>lower(item.name)===lower(a))||null;
-            case 'IsUsableWithDevice':return +bindings.entries(x).some(r=>bindings.supports(r.binding.path,a));
-            case 'GetEnumerator':return {$enumerator:true,values:x.maps?x.maps.flatMap(m=>m.actions):x.actions.slice(),index:-1};
+            case 'FindControlSchemeIndex':case 'FindControlScheme':
+                if(a==null)throw S.exception('Control scheme name is required.','System.ArgumentNullException');
+                if(name==='FindControlScheme')return bindings.schemes(x).find(item=>lower(item.name)===lower(a))||null;
+                return (x.schemes||[]).findIndex(item=>lower(item.name)===lower(a));
+            case 'IsUsableWithDevice':return +bindings.usable(x,a);
+            case 'GetEnumerator':return {$enumerator:true,values:x.maps?x.maps.flatMap(m=>m.actions):x.actions.slice(),index:-1,version:0};
             case 'get_actions':return x.actions.slice();
-            case 'get_bindings':return bindings.entries(x).map(({binding})=>bindings.view(binding));
-            case 'get_id':return S.guids.value(x.guid);
+            case 'get_bindings':return bindings.entries(x,true).map(({binding})=>bindings.view(binding));
+            case 'FindBinding':{
+                const match=bindings.entries(x).find(r=>bindings.matches(a,bindings.view(r.binding)));
+                S.write(b,match?.action||null);
+                return match?.index??-1;
+            }
+            case 'get_id':if(x.noId)x.noId=false;return S.guids.value(x.guid);
             case 'get_wantsInitialStateCheck':return +!!x.wantsInitialStateCheck;
             case 'set_wantsInitialStateCheck':x.wantsInitialStateCheck=x.kind===0||!!a;return;
             case 'Contains':return +(!!a&&(x.maps?x.maps.includes(a.map):x.actions.includes(a)));
@@ -527,11 +689,12 @@ function polyActions(M,S){
         if(rebinding)rebinding.suspend();
         if(motorLow||motorHigh){motorLow=motorHigh=0;motors()}
         padPaused=false;
+        if(onScreen)onScreen.suspend();
         sources.suspend();lastPoint=null;
         for(const c of Object.values(controls)){c.stamp=null;c.pressed=false;c.up=c.down=-1}
         for(const a of actions.slice())if(a.enabled)phases.cancel(a);
     }
     if(project)enable(project,true);
-    return {tick,at,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
+    return {tick,at,addPlayer,matches,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

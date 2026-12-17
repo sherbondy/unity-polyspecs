@@ -161,9 +161,14 @@
   },
   "0.33.0": {
     "title": "Cloth simulation and mesh deformation",
-    "source": "a36abbdec016a6722653b3d06bf3d2d586c6c457"
+    "source": "a36abbdec016a6722653b3d06bf3d2d586c6c457",
+    "archive": "191e238eb05061d12186f2aae78b4bb4f91c7cde"
   },
   "0.34.0": {
-    "title": "Streaming audio and larger game scenes"
+    "title": "Streaming audio and larger game scenes",
+    "source": "191e238eb05061d12186f2aae78b4bb4f91c7cde"
+  },
+  "0.35.0": {
+    "title": "Player assemblies, input and scene lighting"
   }
 }

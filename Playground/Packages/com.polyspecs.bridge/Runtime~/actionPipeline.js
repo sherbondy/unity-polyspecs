@@ -1,10 +1,10 @@
 // Compile the serialized Input System expressions once per action. These are
 // named operations with numeric parameters, never evaluated JavaScript.
-function polyActionPipeline(M,S,settings,control,read,magnitude,available){
+function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors){
     const {v,v2,clamp,len}=M;
     function parse(text){
         if(!text||typeof text!=='string'||text.length>4096)return [];
-        const chain=[],pattern=/([a-z0-9]+)\s*(?:\(([^()]*)\))?\s*(?:[,;]|$)/ig;
+        const chain=[],pattern=/([a-z0-9_.+-]+)\s*(?:\(([^()]*)\))?\s*(?:[,;]|$)/ig;
         let match;
         while((match=pattern.exec(text))){
             const p=Object.create(null);
@@ -23,8 +23,14 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         const lo=p.min||settings.defaultDeadzoneMin,hi=p.max||settings.defaultDeadzoneMax;
         return x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
     }
-    function process(chain,value){
+    function prepare(text){
+        const chain=parse(text);
+        if(processors)for(const p of chain)processors.configure(p);
+        return chain;
+    }
+    function process(chain,value,control){
         for(const p of chain){
+            if(p.custom&&typeof p.custom==='object'){value=processors.apply(p.custom,value,control);continue}
             if(typeof value==='number'){
                 switch(p.name){
                     case 'axisdeadzone':value=Math.sign(value)*deadzone(Math.abs(value),p);break;
@@ -59,11 +65,11 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
     function compile(a){
         const result=[],bindings=a.bindings;
         const accepts=b=>!S.actions?.bindings||S.actions.bindings.accepts(a,b);
-        const actionProcessors=parse(a.processors),actionInteractions=parse(a.interaction);
+        const actionInteractions=parse(a.interaction);
         for(let i=0;i<bindings.length;i++){
             const b=bindings[i];
             if(b.part)continue;
-            const entry={pipe:parse(b.processors).concat(actionProcessors),
+            const entry={pipe:prepare(b.processors).concat(prepare(a.processors)),
                 interactions:parse(b.interaction).concat(actionInteractions).filter(p=>/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
             if(b.composite){
                 entry.composite=parse(b.composite)[0];
@@ -71,7 +77,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
                 while(i+1<bindings.length&&bindings[i+1].part){
                     const part=bindings[++i];
                     if(!part.path||!accepts(part))continue;
-                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:parse(part.processors)});
+                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:prepare(part.processors)});
                 }
                 if(!entry.composite)continue;
             }else if(b.path&&accepts(b)){
@@ -119,7 +125,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
             if(!available(c))continue;
             const raw=read(c);
             if(idle(action,c,raw))continue;
-            const value=process(p.pipe,raw),d=magnitude(value),part=parts[p.key];
+            const value=process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
             if(!part||d>part.d||d===part.d&&c===previous)parts[p.key]={value,d,c};
             if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
         }
@@ -184,7 +190,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available){
         // Processors affect reads. Unity evaluates button actuation against
         // the underlying control or composite magnitude.
         best.raw=best.value;
-        best.value=process(best.entry.pipe,best.value);
+        best.value=process(best.entry.pipe,best.value,best.entry.c);
         return best;
     }
     return {sample,zero,expand,arm};

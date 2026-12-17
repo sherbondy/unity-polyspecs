@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {checkSummary,releaseSummary} from '../tools/release-summary.mjs';
+import {checkSummary,releaseSummary,usageSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('usage counts follow the matching release and reject impossible or ambiguous evidence',()=>{
+    const manual=readFileSync('Manual/Usage.md','utf8');
+    const data=load('Validation/parity.json');
+    const now=data.releases[data.version];
+    now.names=1234;
+    now.sites=23456;
+    const next=usageSummary(manual,data);
+    assert.match(next,/1,234 of 3,536.*23,456 of 57,125/);
+    assert.equal(usageSummary(next,data),next);
+    assert.throws(()=>usageSummary(manual+manual,data));
+    assert.throws(()=>usageSummary('',data));
+    now.sites=data.scope.sites+1;
+    assert.throws(()=>usageSummary(manual,data));
+});
+
 test('the release note retains all the original scenes and both Unity baselines',()=>{
     checkSummary();
     const version=load('Playground/Packages/com.polyspecs.bridge/package.json').version;

@@ -105,9 +105,10 @@ namespace PolySpecs.Editor
             if(shape.enabled){
                 var type=shape.shapeType.ToString();
                 em["shape"]=ParticleShape(shape);
-                if(!new[]{"Sphere","Hemisphere","Box","Circle","Cone","ConeVolume","Rectangle","SingleSidedEdge","Donut"}.Contains(type))
+                if(!new[]{"Sphere","SphereShell","Hemisphere","HemisphereShell","Box","BoxShell","BoxEdge","Circle","CircleEdge","Cone","ConeShell","ConeVolume","ConeVolumeShell","Rectangle","SingleSidedEdge","Donut",
+                    "Mesh","MeshRenderer","SkinnedMeshRenderer","Sprite","SpriteRenderer"}.Contains(type))
                     gaps.Add(type+" shape");
-                if(shape.texture)gaps.Add("shape texture sampling");
+                if(shape.texture&&!shape.texture.isReadable)gaps.Add("shape texture needs Read/Write enabled");
             }
             var cl=system.colorOverLifetime;if(cl.enabled)em["colorLife"]=Tints(cl.color);
             var sl=system.sizeOverLifetime;

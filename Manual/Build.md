@@ -26,6 +26,26 @@ The exporter compiles scripts for the active Unity player target. It reads the r
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
 
+### Include package source and launch arguments
+
+Use **Additional source packages** for [Unity package player code](Packages.md#choose-additional-source-packages). Use **Launch arguments** for public game settings, one argument per line. `System.Environment.GetCommandLineArgs()` returns the package ID at index zero, followed by those strings. Anyone with the Lens can read the values. Keep keys and credentials out of the export.
+
+```csharp
+var options = new PolySpecs.Editor.BuildOptions
+{
+    managedPackages = new[] { "com.unity.cinemachine", "com.unity.splines" },
+    launchArguments = new[] { "-stage", "The Bay" }
+};
+var analysis = PolySpecs.Editor.LensBuild.Analyze(options);
+```
+
+For [batch exports](#automate-an-export), pass each list as a JSON array. On macOS, quote the whole array to keep spaces within one argument.
+
+```sh
+-polyManagedPackages '["com.unity.cinemachine","com.unity.splines"]' \
+-polyArguments '["-stage","The Bay"]'
+```
+
 ### Use Unity build callbacks
 
 Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.

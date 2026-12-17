@@ -27,6 +27,7 @@ function polyParticles(M,S){
         return color(mix(a.r,b.r,k),mix(a.g,b.g,k),mix(a.b,b.b,k),mix(a.a,b.a,k));
     }
     const times=(a,b)=>color(a.r*b.r,a.g*b.g,a.b*b.b,a.a*b.a);
+    const surfaces=typeof polySurfaceEmission==='function'?polySurfaceEmission(M,S,rand,times):null;
     const xyz=(raw,t,k)=>v(value(raw[0],t,k),value(raw[1],t,k),value(raw[2],t,k));
     function sphere(f,half=false){
         const z=half?rand(f):rand(f)*2-1,xy=Math.sqrt(1-z*z),a=rand(f)*tau;
@@ -49,9 +50,9 @@ function polyParticles(M,S){
         if(spread>0)phase=Math.floor(phase/spread+1e-6)*spread;
         return clamp(phase);
     }
-    function shape(f,index,count){
+    function shape(f,index,count,frame){
         const s=f.cfg.shape;
-        let p=v(),d=v(0,0,1);
+        let p=v(),d=v(0,0,1),paint,uv;
         if(!s||s.enabled===false)return [p,d];
         const edge=s.type==='SingleSidedEdge';
         const along=distribution(f,s,edge,index,count);
@@ -59,6 +60,9 @@ function polyParticles(M,S){
         const shell=s.type.endsWith('Shell')||s.type==='CircleEdge';
         const inner=shell?1:1-s.thickness,r=Math.sqrt(mix(inner*inner,1,rand(f)));
         switch(s.type){
+            case 'Mesh':case 'MeshRenderer':case 'SkinnedMeshRenderer':case 'Sprite':case 'SpriteRenderer':
+                if(!frame)return null;
+                [p,d,paint,uv]=surfaces.choose(f,s,frame);break;
             case 'Circle':case 'CircleEdge':d=v(x,y,0);p=scale(d,s.radius*r);break;
             case 'Sphere':case 'SphereShell':case 'Hemisphere':case 'HemisphereShell':
                 d=sphere(f,s.type.startsWith('Hemisphere'));
@@ -84,11 +88,15 @@ function polyParticles(M,S){
             }
             case 'SingleSidedEdge':p=v((along*2-1)*s.radius,0,0);d=v(0,1);break;
         }
+        if(s.texture&&surfaces){
+            paint=surfaces.texture(s,p,uv,paint);
+            if(paint===false)return null;
+        }
         if(s.scatter)p=add(p,scale(sphere(f),s.scatter*Math.cbrt(rand(f))));
         if(s.spherical)d=unit(add(scale(d,1-s.spherical),scale(unit(p),s.spherical)));
         if(s.random)d=unit(add(scale(d,1-s.random),scale(sphere(f),s.random)));
         const rot=vec(s.rotation);
-        return [add(vec(s.offset),rotate(rot,mul(p,vec(s.scale)))),rotate(rot,d)];
+        return [add(vec(s.offset),rotate(rot,mul(p,vec(s.scale)))),rotate(rot,d),paint];
     }
     const phaseOf=(range,speed)=>{
         const [a,b]=range;
@@ -120,8 +128,10 @@ function polyParticles(M,S){
     function emit(f,count,phase,params){
         const c=f.cfg,w=S.world(f.n);
         count=Math.min(Math.max(0,Math.floor(count)),c.ringBufferMode?4096:Math.min(c.capacity-f.items.length,4096-used));
+        const frame=count&&c.shape&&c.shape.enabled!==false&&surfaces?.source(c.shape)?surfaces.prepare(f,c.shape):null;
         for(let i=0;i<count;i++){
-            let [p,d]=shape(f,i,count);
+            const result=shape(f,i,count,frame);if(!result)continue;
+            let [p,d,paint]=result;
             const t=rand(f),life=value(c.life,phase,t);
             if(!(life>0))continue;
             const speed=value(c.speed,phase,rand(f));
@@ -136,6 +146,7 @@ function polyParticles(M,S){
             const item={p,d,velocity,age:0,life,width,height:c.height===undefined?width:value(c.height,phase,rand(f)),
                 spin:value(c.spin,phase,rand(f))*(rand(f)<c.flip?-1:1),base:tint(c.tint,phase,rand(f)),
                 gravity:value(c.gravity,phase,rand(f)),start:value(c.startFrame,phase,rand(f)),k:rand(f),u:rand(f)};
+            if(paint)item.base=times(item.base,paint);
             if(c.size3D===false)item.height=width;
             if(c.size3D)item.depth=value(c.depth??c.size,phase,rand(f));
             if(c.rotate3D){
@@ -178,6 +189,7 @@ function polyParticles(M,S){
         if(f.running&&!restart)return;
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
         f.running=true;f.paused=false;f.scroll=0;f.shapeTravel=0;
+        if(f.emitterTable)f.emitterTable.cursor=0;
         f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
@@ -336,9 +348,9 @@ function polyParticles(M,S){
             fire(f,0,0,0);
         if(c.shape&&c.shape.enabled!==false){
             const s=c.shape,edge=s.type==='SingleSidedEdge';
-            const mode=edge?s.radiusMode:s.arcMode;
+            const mesh=surfaces?.source(s),mode=mesh?s.meshSpawnMode:edge?s.radiusMode:s.arcMode;
             if(mode===1||mode===2)f.shapeTravel=(f.shapeTravel||0)+dt*value(
-                (edge?s.radiusSpeed:s.arcSpeed)??1,clamp(f.clock/dur),.5);
+                (mesh?s.meshSpawnSpeed:edge?s.radiusSpeed:s.arcSpeed)??1,clamp(f.clock/dur),.5);
         }
         advance(f,dt,w);
         if(f.running){
@@ -621,5 +633,5 @@ function polyParticles(M,S){
         f.items=list.slice(0,count);f.cursor=0;
         if(count)active.add(f);
     }
-    return {attach,enable,call,live,release,tick,geometry,replace,value,tint,times,models,contacts,sizeAt,colorAt};
+    return {attach,enable,call,live,release,tick,geometry,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
 }

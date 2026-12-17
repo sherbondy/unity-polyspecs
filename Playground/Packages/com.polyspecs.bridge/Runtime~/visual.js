@@ -490,5 +490,19 @@ function polyVisual(M,S){
         }
         return undefined;
     }
-    return {globalParameter,init,sprite,sprites,asset,texture,call,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
+    function unload(obj){
+        if(obj.$type==='Texture2D'&&textures[obj.id]===obj){
+            S.pixels?.unload(obj);
+            delete textures[obj.id];
+        }else if(obj.$type==='Sprite'&&sprites[obj.index]===obj){
+            const i=obj.index;
+            sprites[i]=Object.assign({index:i,$type:'Sprite'},S.doc.sprites[i]);
+            for(const n of S.nodes)if(n.sprite===obj)sprite(n,null);
+        }else if(obj.$type==='Material'&&shared[obj.id]===obj){
+            delete shared[obj.id];
+            for(const p of Array.from(obj.users))set(p,asset({materialId:obj.id}),false);
+        }else return false;
+        return true;
+    }
+    return {globalParameter,init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
 }

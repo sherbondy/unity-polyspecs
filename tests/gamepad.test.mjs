@@ -23,6 +23,58 @@ function fixture(mode='Adaptive',options={}){
     step();
     return {s,step,aim,key,value,read};
 }
+test('Panel devices stay addressable during scene loads and expose direct pointer and key controls',()=>{
+    const {s,step,aim,key}=fixture('Adaptive',{keys:['f5','f9']});
+    const invoke=(type,n,self,...args)=>s.actions.call('InputSystem.'+type,n,self,args);
+    const current=name=>invoke(name,'get_current',null);
+    const listed=()=>invoke('InputSystem','get_devices',null);
+    const byType=name=>s.actions.call('InputSystem.InputSystem','GetDevice',null,[],'InputSystem.'+name);
+    const mouse=current('Mouse'),keyboard=current('Keyboard');
+    assert(mouse&&keyboard);
+    assert.equal(current('Gamepad'),null);
+    const position=invoke('Pointer','get_position',mouse);
+    const primary=invoke('Mouse','get_leftButton',mouse);
+    const save=invoke('Keyboard','get_f5Key',keyboard);
+    const button=(c,k)=>invoke('Controls.ButtonControl','get_'+k,c);
+    const read=()=>invoke('InputControl','ReadValue',position);
+    aim(2,.75,.25);step();
+    const size=k=>s.call('Screen','get_'+k,null,[]);
+    assert.equal(read().x,.75*size('width'));
+    assert.equal(read().y,.25*size('height'));
+    aim(2,.75,.25,true);step();
+    assert.equal(button(primary,'wasPressedThisFrame'),1);
+    aim(2,.75,.25);step();
+    assert.equal(button(primary,'wasReleasedThisFrame'),1);
+    key(2,'f5',true);step();
+    assert.equal(button(save,'wasPressedThisFrame'),1);
+    assert.equal(button(primary,'isPressed'),0);
+    step();assert.equal(button(save,'wasPressedThisFrame'),0);
+    s.spatial.update({slot:2,cancel:true});step();
+    assert.equal(button(save,'wasReleasedThisFrame'),1);
+    for(const active of [false,true]){
+        s.doc.display=active;step();
+        assert.equal(current('Mouse'),mouse);
+        assert.equal(current('Keyboard'),keyboard);
+        assert.equal(byType('Mouse'),mouse);
+        assert.equal(byType('Keyboard'),keyboard);
+        for(const d of [mouse,keyboard])assert.equal(listed().filter(x=>x===d).length,1);
+    }
+});
+test('Panel controls respect Pointer Only and do not invent keyboard or mouse hardware in a spatial scene',()=>{
+    const {s}=fixture('PointerOnly');
+    const current=(app,k)=>app.actions.call('InputSystem.'+k,'get_current',null,[]);
+    assert(current(s,'Mouse'));
+    assert.equal(current(s,'Keyboard'),null);
+    const world=polyScene({v:1,nodes:[],input:[]},[]);
+    for(const name of ['Keyboard','Mouse','Gamepad'])assert.equal(current(world,name),null);
+    world.actions.setKeys(['f5']);
+    world.actions.setMouse({click:true});
+    world.tick(.016);
+    assert(current(world,'Mouse')&&current(world,'Keyboard'));
+    world.actions.setMouse(null);world.actions.setKeys(null);world.tick(.016);
+    assert.equal(current(world,'Mouse'),null);
+    assert.equal(current(world,'Keyboard'),null);
+});
 test('Holding a stick leaves the other hand free for use and release',()=>{
     const {s,step,aim,value,read}=fixture();
     assert(s.panel.enabled);

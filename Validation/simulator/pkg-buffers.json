@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgbuffers",
-  "packageSha256": "6ef418647b58e5c9874bff2943cbdaf1471611fcf9e5fae583070db915c3cc34",
-  "scriptSha256": "a738b4f303909c4adcbb3f0d5f2cf1630b9884f1fff07e7adde9f2fa491f690b",
-  "packageBytes": 806903,
+  "packageSha256": "86b678d5f3c016611b329290524fdf0b075fda0ab644efcbf9a7506c603b0627",
+  "scriptSha256": "93154b05634d0db5c6126971ea56337a695442f41f2ea211bac3656d56ef59a0",
+  "packageBytes": 812938,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,14 +24,14 @@
     "Package BuffersTrial | 92 checks, 54 measurements sampled"
   ],
   "usage": {
-    "id": "2028d63681760aa2f052879bed83c57fdfe01ac30787232d1dde420eab06f770",
+    "id": "f8fa67fd0f45c02cf7cb8f0a3b0d072cfebfde20dede82c1c4755f369e9b1097",
     "slots": 318,
     "methods": 324,
-    "bits": "//+i///////////////////////7/3/r35e+vN95du7wAQAA//K/+f//////ff/+/+WPvv0BD9z82J7X4B53P8CLMwEAAP//+CUCAHohsLkD",
+    "bits": "//+i///////////////////////7/3/r35e+vN95du7wAQAA//K/+f//////fd/+/+WPvv0BD9z82J7X4B53P8CLMwEAAP//+CUCAHohsLkD",
     "siteDeclarations": 318,
     "reached": 258,
     "emittedMethods": 324,
-    "entered": 197,
+    "entered": 196,
     "enteredPublicDeclarations": 41
   },
   "comparison": {
@@ -290,7 +290,7 @@
     "simulator": "AACAQAAAgD8AAMBAAACMQgAAgD8AAABAAACKQgAAikIAAMhBAADIQQAAoEEAAGBBAACwQQAAgEAAACBBAAAAQAAAQEAAAPhBAABIQgAASEIAAABBAAAAAAAA4EAAAIBBAAAAQAAAAEAAAEDAAABAQAAAQEAAAIA/AAAAAAAAgD8AAABAAAAAQQAAoEAAAABBAACAvwAAAEAAAABAAADAQAAAEEEAAEBBAABwQQAAkEEAAAxCAAAgQgAANEIAAEhCAAAAQAAAWEIAACpDAAAAQAAAMEEAAEhC",
     "metrics": {
       "max": 0,
-      "dependencyEntered": 152
+      "dependencyEntered": 151
     }
   }
 }

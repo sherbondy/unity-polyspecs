@@ -115,6 +115,7 @@ function polyValueContracts(M,S){
     function key(a){return 'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
         if(a===b)return true;
+        if(a?.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.equal(a.$box?a.value:a,b?.$box?b.value:b);
         if(a?.$type==='Hash128'&&S.hashes)return !!S.hashes.call('Equals',a.$box?a.value:a,[b]);
         if(a?.$type==='System.Guid'&&S.guids)return !!S.guids.call('Equals',a.$box?a.value:a,[b]);
         if(S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient'))return !!S.curves.call(a.$type,'Equals',a,[b]);
@@ -125,6 +126,7 @@ function polyValueContracts(M,S){
     }
     function hash(obj,direct=false){
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        if(obj.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.hash(obj.$box?obj.value:obj);
         if(obj.$type==='Hash128'&&S.hashes)return S.hashes.code(obj.$box?obj.value:obj);
         if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
         if(S.curves&&(obj.$type==='AnimationCurve'||obj.$type==='Gradient'))return S.curves.call(obj.$type,'GetHashCode',obj,[]);

@@ -168,6 +168,7 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/ranges','simulator/views',
+    'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','package-imports','house-reference','simulator/house',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',

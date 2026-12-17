@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdnphdrp",
-  "packageSha256": "a02a2e117c94138e9e3302d10258962476f0ed350106a6f013091caa24597b29",
-  "scriptSha256": "db8d06f8e1a9cd7cfca8d8c32c86aa642082af54ca1564116c9caf91555e178e",
-  "packageBytes": 12777926,
+  "packageSha256": "ba75978eecd89e7c43423c4ac80de3c9e8750b0a8f8ad1b5f6b1482be2fea98f",
+  "scriptSha256": "338ecc5e8ec905c7e426dcaec8d60a9be1b4ecd3543355e446078ea428e84cac",
+  "packageBytes": 12821446,
   "signatureVerified": true,
   "meshCount": 9,
   "triangles": 1601,
@@ -48,12 +48,12 @@
     "Project 80 active, 10 scripts, 51 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "adad6d8309ee1da47e4a2330af9d2bfeb5e2ebf0f77f6ef0e9185533c35a3a7b",
+    "id": "4c8a3a7525d8f3750f7033ef187d00ca8d228a36c892fb8299e86ab44a5fe7ab",
     "slots": 1286,
     "methods": 931,
-    "bits": "/3eS/1f/CwTCAQACAPr///9//z/w//////////8BAAAgAPABgP8fAAAAAAAA4CAAgv///////////w8AAAD8BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAcgAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAMD/JwwABPr/EgCAAQCg//r/AACe3x8AAAAAAAAAAACwPQAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "bits": "/3eS/1f/CwTCAQACAPj//+d//w/w//////////8BAAAgAPABgP8fAAAAAAAAICAAgP///////////w8AAAD8BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAcgAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAMD/JwwABPr/EgCAAQCg//r/AACe3x8AAAAAAAAAAACwPQAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "siteDeclarations": 1286,
-    "reached": 286,
+    "reached": 278,
     "emittedMethods": 931,
     "entered": 87,
     "enteredPublicDeclarations": 52
@@ -170,6 +170,6 @@
       "sha256": "9741df1d84cbddc7f7ca0c9cd530cbcc72c2b7dddafefa4847271ca2e80e7f4b"
     },
     "geometry": false,
-    "traceSha256": "a77f60f9e3d7a06eba1fd6c9936f47b65ac80ff4a902c7be26e8dc3f330507c5"
+    "traceSha256": "c89c68c1597ef3de9e771a8a6b3199d278b9d2e17cc7d469ea823953542489a9"
   }
 }

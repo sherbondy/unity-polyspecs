@@ -85,6 +85,7 @@ function polyTouches(M,S,settings,screen,control){
     }
     function write(e){
         const began=e.phase===Began;
+        if(e.source>=3&&S.ui)S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled);
         const i=byFinger.findIndex(c=>began?!live(c):live(c)&&c.touchId===e.id);
         if(i<0)return;
         const now=elapsed(),c=byFinger[i],point=v2(e.x*width,e.y*height());
@@ -240,7 +241,7 @@ function polyTouches(M,S,settings,screen,control){
         if(type===kind+'TouchHistory'){
             if(name==='get_Count')return x.length;
             if(name==='get_Item')return S.at(x,a);
-            return {$enumerator:true,values:x,index:-1};
+            return {$enumerator:true,values:x,index:-1,version:x.$version||0};
         }
         if(type===kind+'Finger'){
             const contact=latest(x);

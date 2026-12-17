@@ -5,7 +5,7 @@ function polyForward(M,settings,vector){
     const limit=settings.limit,sky=settings.sky.map(a=>vector(...a));
     const zero=vector(0,0,0,0),all=vector(0,0,0,1);
     const lamps=[],pool=new Map(),basis=[],rows=[];
-    let revision=0,transform=0;
+    let revision=0,transform=0,environment=null,probeVersion=1;
     function linear(x){return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}
     function channel(x,intensity){
         if(!settings.linear)return x*intensity;
@@ -60,6 +60,12 @@ function polyForward(M,settings,vector){
     }
     function begin(state,inverse){
         updateFog(state);
+        const source=state.harmonics?.sky;
+        if(source&&source!==environment){
+            environment=source;
+            for(let i=0;i<sky.length;i++)sky[i]=vector(...source[i]);
+            probeVersion++;
+        }
         const a=inverse.column0,b=inverse.column1,c=inverse.column2,d=inverse.column3;
         let changed=false;
         for(let i=0;i<3;i++){
@@ -85,9 +91,9 @@ function polyForward(M,settings,vector){
             pass.hazeColor=fogColor;pass.hazePlane=fogPlane;pass.hazeTerms=fogTerms;
             item.fogVersion=fogVersion;
         }
-        if(swap||!item.probe){
+        if(swap||item.probe!==probeVersion){
             for(let i=0;i<sky.length;i++)pass['sky'+i]=sky[i];
-            item.probe=true;
+            item.probe=probeVersion;
         }
         if(swap||item.axis!==transform){
             pass.axisX=rows[0];pass.axisY=rows[1];pass.axisZ=rows[2];

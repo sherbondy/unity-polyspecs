@@ -94,7 +94,7 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
-            if(t==typeof(Unity.Jobs.JobHandle))return true;
+            if(t==typeof(Unity.Jobs.JobHandle)||t.FullName is "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
             if(t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
                 t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Color)||t==typeof(Color32)||
                 t==typeof(Rect)||t==typeof(Bounds)||t==typeof(Matrix4x4)||t==typeof(ParticleSystem.Particle))return true;
@@ -112,6 +112,7 @@ namespace PolySpecs.Editor
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
             if(ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
+               owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList")||
                owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||
                TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
                (owner==typeof(LineRenderer)||owner==typeof(TrailRenderer))&&(name=="SetPositions"||name=="GetPositions"||name=="GetVisiblePositions"||name=="AddPositions")&&element==typeof(Vector3)||

@@ -50,7 +50,7 @@ namespace PolySpecs.Editor
                 report.apiUsageSlots=new List<string>();
                 report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
             }
-            scripts=new ScriptCompiler(report){IncludeGizmos=opts.drawGizmos};
+            scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){IncludeGizmos=opts.drawGizmos};
             inputs=new ActionCatalog(report);
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
@@ -80,6 +80,9 @@ namespace PolySpecs.Editor
             if(t.parent&&templates.Contains(t.parent))templates.Add(t);
             ids[t]=live?t.gameObject.GetInstanceID():objects.Count+1;
             objects.Add(t);
+            if(Standalone&&!scripts.UsesOverrides&&t.TryGetComponent<Animator>(out var animator)&&
+                animator.runtimeAnimatorController&&!uniqueControllers.Add(animator.runtimeAnimatorController))
+                scripts.RequireControllers();
             for(int i=0;i<t.childCount;i++)Visit(t.GetChild(i));
         }
         internal int Id(Transform t)=>t && ids.TryGetValue(t,out var id)?id:0;
@@ -266,6 +269,7 @@ namespace PolySpecs.Editor
                     report.Warn("PS153",scene.name,"Readable textures keep their CPU bytes and mip levels within a 16 MiB working set. Apply uploads the base level as RGBA8. Check filtering and high dynamic range in Preview.");
                 }
                 if(scripts.Storage!=null)data["storage"]=scripts.Storage;
+                if(scripts.UsesJson)data["jsonData"]=true;
                 if(scripts.UsesVolumes){
                     data["volumes"]=true;
                     report.Warn("PS356",scene.name,"File APIs use virtual Lens paths. Persistent files and directory metadata share the Lens storage quota. Temporary files expire when the Lens closes.");
@@ -331,6 +335,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesSceneRandom||data["effectors2D"]!=null)data["sceneRandom"]=true;
                 if(scripts.UsesWeb)ConfigureRequests();
                 if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
+                if(scripts.UsesResourceIndex)data["resourceIndex"]=true;
                 if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
                 if(scripts.UsesJobs)data["jobs"]=true;
                 if(scripts.UsesTransformJobs)data["transformJobs"]=true;
@@ -350,6 +355,7 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesCharacters)data["characters"]=true;
                 if(scripts.UsesValues)data["values"]=true;
+                if(scripts.UsesHarmonics)data["harmonics"]=true;
                 if(scripts.UsesSpans)data["spans"]=true;
                 if(scripts.UsesRectArrays)data["rectArrays"]=true;
                 if(scripts.UsesOrdering)data["ordering"]=true;
@@ -379,7 +385,7 @@ namespace PolySpecs.Editor
                     if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
                 }
                 if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels reads a completed explicit render target. Wait for a rendered frame after Camera.Render. Reading the headset view is unavailable. Limit synchronous readbacks on glasses.");
-                if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Check edge filtering, custom clipping on animated geometry and depth effects in Preview.");
+                if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Physical lens settings retain their values. Exposure, shutter blur and bokeh depend on the available rendering passes. Check custom clipping on animated geometry in Preview.");
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
                 if(scripts.UsesConstraints)data["constraints"]=true;
@@ -428,14 +434,19 @@ namespace PolySpecs.Editor
                 data["symbols"]=scripts.symbols;
                 if(program.Contains("\"Material\"")||program.Contains("\"Shader\"")||program.Contains("\"MaterialPropertyBlock\""))
                 {
+                    // Unity assigns property IDs within one Editor session. The
+                    // standalone player resolves both names and numeric calls
+                    // through its own table. Reserve positive IDs in catalog
+                    // order and leave negative IDs for properties added at run time.
                     var properties=new JObject();
+                    int propertyIndex=0;
                     foreach(string key in new[]{"_Color","_BaseColor","_MainTex","_BaseMap","_Metallic","_Smoothness","_Glossiness",
                         "_GlossMapScale","_BumpMap","_BumpScale","_MetallicGlossMap","_OcclusionMap","_OcclusionStrength",
                         "_EmissionMap","_EmissionColor","_AlphaClip","_Cutoff","_SmoothnessTextureChannel","_SpecularHighlights",
                         "_EnvironmentReflections","_SpecColor","_SpecGlossMap","_FadeCenter","_FadeScale","_FadeStart","_FadeSize",
                         "_NoiseScale","_NoiseStrength","_MainColor","_EdgeColor","_EdgeHighlightPower","_ThumbColor",
                         "_FingerColor_1","_FingerColor_2","_FingerColor_3","_FingerColor_4"})
-                        properties[key]=Shader.PropertyToID(key);
+                        properties.Add(key,++propertyIndex);
                     data["shaderProperties"]=properties;
                 }
                 if(scripts.UsesKeyIndex){
@@ -444,19 +455,28 @@ namespace PolySpecs.Editor
                     foreach(var code in codes)keys[((int)code).ToString(System.Globalization.CultureInfo.InvariantCulture)]=code.ToString();
                     data["keyNames"]=keys;
                 }
-                if(playerMaps.Count!=0)data["players"]=true;
+                if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
                 if(scripts.UsesProjectActions)
                     data["projectActions"]=inputs.Asset(UnityEngine.InputSystem.InputSystem.actions);
-                if(scripts.UsesBindingDetails){
+                if(playerMaps.Count!=0||scripts.UsesInputUsers)data["inputUsers"]=true;
+                if(scripts.UsesBindingDetails||playerMaps.Count!=0){
                     inputs.Details();
                     data["bindingDetails"]=true;
                 }
                 if(scripts.UsesRebinding)data["rebind"]=true;
                 if(scripts.UsesActionSetup)data["setupActions"]=true;
-                if(scripts.UsesBindingDetails||scripts.UsesGuid)data["guids"]=true;
-                if(scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count>0||data["readers"]!=null){
+                if(scripts.UsesInputProcessors)data["inputProcessors"]=true;
+                if(scripts.UsesActionJson){
+                    // Input System 1.14 packages ship with two file formats.
+                    // Ask this project's writer whether to emit a version.
+                    var blank=UnityEngine.InputSystem.InputActionAsset.FromJson("{}");
+                    try{data["actionJson"]=JObject.Parse(blank.ToJson())["version"]==null?0:1;}
+                    finally{UnityEngine.Object.DestroyImmediate(blank);}
+                }
+                if(scripts.UsesBindingDetails||scripts.UsesGuid||playerMaps.Count!=0)data["guids"]=true;
+                if(scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count>0||data["readers"]!=null||data["onScreen"]!=null){
                     data["input"]=inputs.data;
-                    if(scripts.UsesTouches||inputs.touches)data["touches"]=true;
+                    if(scripts.UsesTouches||inputs.touches||data["onScreen"]!=null)data["touches"]=true;
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
@@ -517,6 +537,7 @@ namespace PolySpecs.Editor
             FinishStyles(scene.name);
             if(Standalone){SelectSolver2D();SelectSolver3D();}
             SceneData(scene);
+            CaptureLighting();
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             FinalizeClips();
             if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
@@ -956,6 +977,33 @@ namespace PolySpecs.Editor
                     if(Standalone)CaptureLevels(group,n,path);
                     continue;
                 }
+                if(c is UnityEngine.InputSystem.OnScreen.OnScreenControl panelControl&&
+                    (type==typeof(UnityEngine.InputSystem.OnScreen.OnScreenStick)||type==typeof(UnityEngine.InputSystem.OnScreen.OnScreenButton))){
+                    if(Standalone){
+                        data["ui"]=data["canvasApi"]=data["onScreen"]=true;
+                        var item=new JObject{
+                            {"enabled",panelControl.enabled},{"path",panelControl.controlPath??""}
+                        };
+                        if(panelControl is UnityEngine.InputSystem.OnScreen.OnScreenStick stick){
+                            item["range"]=stick.movementRange;item["origin"]=stick.dynamicOriginRange;
+                            item["mode"]=(int)stick.behaviour;item["isolated"]=stick.useIsolatedInputActions;
+                            if(!(stick.transform is RectTransform)||!stick.transform.parent||
+                               !stick.transform.parent.GetComponentInParent<RectTransform>(true))
+                                report.Warn("PS440",path,"Parent the on-screen stick to a Canvas or a RectTransform.");
+                            if(stick.useIsolatedInputActions){
+                                var serialized=new UnityEditor.SerializedObject(stick);
+                                foreach(string field in new[]{"m_PointerDownAction","m_PointerMoveAction"})
+                                    if(serialized.FindProperty(field)?.FindPropertyRelative("m_SingletonActionBindings")?.arraySize>0){
+                                        report.Warn("PS440",path,"The on-screen stick uses pointer capture. Custom isolated pointer bindings need Play to Lens.");
+                                        break;
+                                    }
+                            }
+                        }
+                        if((n["onScreen"] as JArray)==null)n["onScreen"]=new JArray();
+                        ((JArray)n["onScreen"]).Add(item);
+                    }
+                    continue;
+                }
                 if(c is UnityEngine.InputSystem.PlayerInput player){
                     if(Standalone)CapturePlayer(player,n,path);
                     continue;
@@ -998,7 +1046,7 @@ namespace PolySpecs.Editor
                 var customButton=c is UnityEngine.UI.Button&&type!=typeof(UnityEngine.UI.Button);
                 if(!(c is MonoBehaviour behaviour)||c is PolyVolume||c is PolyScreen||c is PolyImagePass||c is PolyIgnore||
                     c is UnityEngine.EventSystems.UIBehaviour&&!customButton&&(!Standalone||!scripts.Compiles(type)))continue;
-                var assembly=type.Assembly.GetName().Name;
+                var assembly=ScriptCompiler.ModuleName(type.Assembly);
                 if(assembly.StartsWith("Unity.RenderPipelines.",StringComparison.Ordinal)&&!scripts.Compiles(type))continue;
                 if(live)
                 {
@@ -1227,9 +1275,28 @@ namespace PolySpecs.Editor
             }
             return token;
         }
-        JToken Value(object value,string path,int depth,Object serializedOwner=null,string property=null)
+        JToken Value(object value,string path,int depth,Object serializedOwner=null,string property=null,
+            ManagedGraph graph=null,bool byReference=false)
         {
             if(value==null)return JValue.CreateNull();
+            // A generic collection can close over UnityEngine.Object.
+            // Unity keeps those references in the object table even when
+            // SerializeReference is present on the field. Only managed
+            // class instances have host-local reference identities.
+            if(byReference&&graph!=null&&!(value is Object)){
+                if(value is IList references){
+                    var pointerList=new JArray();
+                    for(int i=0;i<references.Count;i++){
+                        object entry=references[i];
+                        if(entry==null)pointerList.Add(JValue.CreateNull());
+                        else if(entry is Object)pointerList.Add(Value(entry,path+"["+i+"]",depth+1,
+                            serializedOwner,property+".Array.data["+i+"]",graph));
+                        else pointerList.Add(graph.Reference(entry,property+".Array.data["+i+"]",path+"["+i+"]"));
+                    }
+                    return pointerList;
+                }
+                return graph.Reference(value,property,path);
+            }
             if(depth>8)throw new NotSupportedException("Nested field depth exceeds 8.");
             if(Standalone&&IsAddressReference(value.GetType()))return AddressReference(value);
             // An AsyncOperationHandle belongs to the process that started
@@ -1245,7 +1312,10 @@ namespace PolySpecs.Editor
                value is UnityEngine.InputSystem.InputActionMap)return inputs.Reference(value,path);
             if(value is Object obj)return Reference(obj,path);
             if(value is UnityEngine.Events.UnityEventBase signal)
+            {
+                if(graph!=null&&signal.GetPersistentEventCount()>0)property=graph.Property(property);
                 return new JObject{{"$event",Callbacks(path,signal,serializedOwner,property)},{"$type",TypeKey(signal.GetType())}};
+            }
             if(value is AnimationCurve curve){data["curves"]=true;return CurveData.Curve(curve);}
             if(value is Gradient gradient){data["curves"]=true;return CurveData.Ramp(gradient);}
             if(value is PropertyName propertyName)return PropertyId(propertyName);
@@ -1305,6 +1375,10 @@ namespace PolySpecs.Editor
             if(value is Bounds bounds)return Struct(bounds.center.x,bounds.center.y,bounds.center.z,bounds.size.x,bounds.size.y,bounds.size.z);
             if(value is BoundsInt bi)return Struct(bi.position.x,bi.position.y,bi.position.z,bi.size.x,bi.size.y,bi.size.z);
             if(value is Plane plane)return Struct(plane.normal.x,plane.normal.y,plane.normal.z,plane.distance);
+            if(value is UnityEngine.Rendering.SphericalHarmonicsL2 sh){
+                data["harmonics"]=true;
+                return Struct(Harmonics(sh));
+            }
             if(value is Matrix4x4 matrix)return Struct(Enumerable.Range(0,16).Select(i=>(object)matrix[i]).ToArray());
             if(value is Vector3 v)return new JObject{{"$v",V(v)}};
             if(value is Vector2 v2)return new JObject{{"$v",V(v2)}};
@@ -1365,7 +1439,7 @@ namespace PolySpecs.Editor
             {
                 var a=new JArray();
                 for(int i=0;i<list.Count;i++)
-                    a.Add(Value(list[i],path+"["+i+"]",depth+1,serializedOwner,property+".Array.data["+i+"]"));
+                    a.Add(Value(list[i],path+"["+i+"]",depth+1,serializedOwner,property+".Array.data["+i+"]",graph));
                 return a;
             }
             if(value.GetType().IsSerializable)
@@ -1382,7 +1456,8 @@ namespace PolySpecs.Editor
                         report.Error("PS203",path+"."+field.Name,"Duplicate field on a base type.");
                         continue;
                     }
-                    fields[field.Name]=Value(field.GetValue(value),path+"."+field.Name,depth+1,serializedOwner,property+"."+field.Name);
+                    fields[field.Name]=Value(field.GetValue(value),path+"."+field.Name,depth+1,serializedOwner,property+"."+field.Name,graph,
+                        field.IsDefined(typeof(SerializeReference),false));
                 }
                 return fields;
             }

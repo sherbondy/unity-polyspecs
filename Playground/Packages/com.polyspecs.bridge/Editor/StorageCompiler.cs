@@ -59,18 +59,20 @@ namespace PolySpecs.Editor
         // Build a small field table for reachable DTOs. The Lens never resolves
         // type names from a save file or writes keys supplied by a JSON document.
         internal JObject Storage {get;private set;}
-        bool usesJson;
+        internal bool UsesJson {get;private set;}
+        bool jsonByType;
+        readonly HashSet<Type> jsonSeen=new HashSet<Type>();
 
         void StorageCall(MethodBase m)
         {
             Storage??=new JObject();
             if(m.DeclaringType==typeof(JsonUtility)){
-                usesJson=true;
+                UsesJson=true;
                 if(m.Name=="FromJson"){
-                    if(!m.IsGenericMethod)throw new NotSupportedException("Use JsonUtility.FromJson<T> with a serializable data type.");
+                    if(!m.IsGenericMethod){jsonByType=true;return;}
                     var t=m.GetGenericArguments()[0];
-                    if(JsonField(t)==null||Storage[TypeKey(t)]==null)
-                        throw new NotSupportedException("JSON root must be a serializable script class or struct.");
+                    if(JsonField(t,root:true)==null||typeof(UnityEngine.Object).IsAssignableFrom(t))
+                        throw new NotSupportedException("JSON root must be a concrete managed class or struct.");
                     JsonConstructors(t,new HashSet<Type>());
                 }
             }
@@ -109,26 +111,43 @@ namespace PolySpecs.Editor
             return hierarchy.SelectMany(parent=>parent.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken))
                 .Where(f=>!f.IsNotSerialized&&!f.IsInitOnly&&!DelegateField(f.FieldType)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),false)));
         }
-        string JsonField(Type t,bool collection=true)
+        string JsonField(Type t,bool collection=true,bool root=false)
         {
             if(t==typeof(string))return "str";
             if(t==typeof(bool))return "bool";
             if(t.IsEnum)t=Enum.GetUnderlyingType(t);
+            if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
             if(t.IsPrimitive&&t!=typeof(IntPtr)&&t!=typeof(UIntPtr))return t.Name;
             if(t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||t==typeof(Color)||
-                t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Rect)){
+                t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Rect)||t==typeof(Color32)||
+                t==typeof(RectInt)||t==typeof(Bounds)||t==typeof(BoundsInt)||t==typeof(Matrix4x4)||t==typeof(LayerMask)){
                 TrackValue(t);
                 return t.Name;
             }
             if(collection&&(t.IsArray&&t.GetArrayRank()==1||t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(List<>))){
                 var child=JsonField(t.IsArray?t.GetElementType():t.GetGenericArguments()[0],false);
-                return child==null?null:"["+child;
+                return child==null?null:(t.IsArray?"[":"+")+child;
             }
-            if(t.IsGenericType||!t.IsSerializable||typeof(UnityEngine.Object).IsAssignableFrom(t)||!Observe(t))return null;
+            // JsonUtility takes a managed root regardless of the Serializable
+            // marker. A field of that same type still needs the marker.
+            if(t.ContainsGenericParameters||t.IsGenericType&&!scripts.Contains(t.Assembly)||
+               !t.IsSerializable&&!root||typeof(UnityEngine.Object).IsAssignableFrom(t)&&
+                (!root||!typeof(MonoBehaviour).IsAssignableFrom(t)&&!typeof(ScriptableObject).IsAssignableFrom(t))||
+               !Observe(t))return null;
             var name=TypeKey(t);
             if(Storage[name]!=null)return name;
             var fields=new JArray();
-            Storage[name]=new JObject{{"fields",fields},{"value",t.IsValueType}};
+            var record=new JObject{{"fields",fields},{"value",t.IsValueType}};
+            Storage[name]=record;
+            if(typeof(UnityEngine.Object).IsAssignableFrom(t))record["component"]=true;
+            if(typeof(ISerializationCallbackReceiver).IsAssignableFrom(t)){
+                var methods=t.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
+                for(int i=0;i<methods.InterfaceMethods.Length;i++){
+                    var target=methods.TargetMethods[i];
+                    if(Compiles(target.DeclaringType))
+                        record[methods.InterfaceMethods[i].Name=="OnBeforeSerialize"?"before":"after"]=Id(target);
+                }
+            }
             foreach(var field in JsonFields(t)){
                 var child=JsonField(field.FieldType);
                 if(child!=null)fields.Add(new JArray(field.Name,child));
@@ -137,10 +156,22 @@ namespace PolySpecs.Editor
         }
         void FinishStorage()
         {
-            if(!usesJson)return;
+            if(!UsesJson)return;
             // Object-valued ToJson and FromJsonOverwrite erase their argument
             // types. Restrict discovery to the concrete types already reached.
-            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())JsonField(t);
+            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                if(!jsonSeen.Add(t))continue;
+                bool root=scripts.Contains(t.Assembly)&&!t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false);
+                JsonField(t,root:root);
+            }
+            if(jsonByType){
+                // A Type can only name a record reachable from this program.
+                // Never turn an arbitrary name from a file into a constructor.
+                foreach(var t in typeLiterals.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                    if(!scripts.Contains(t.Assembly)||t.ContainsGenericParameters||typeof(UnityEngine.Object).IsAssignableFrom(t))continue;
+                    if(JsonField(t,root:true)!=null)JsonConstructors(t,new HashSet<Type>());
+                }
+            }
         }
     }
 }

@@ -36,7 +36,7 @@ namespace PolySpecs.Editor
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
             var key = target + ":" + PlayerSettings.GetScriptingDefineSymbols(named) + ":" +
                 string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +
-                string.Join(";",sources.Select(a=>a.ManifestModule.ModuleVersionId.ToString("N")));
+                string.Join(";",sources.Select(a=>a.GetName().Name+"="+a.ManifestModule.ModuleVersionId.ToString("N")));
             if (key!=imageKey)
             {
                 var dir = Path.GetFullPath("Library/PolySpecs/Player-"+Guid.NewGuid().ToString("N"));
@@ -57,7 +57,10 @@ namespace PolySpecs.Editor
                         var file=Path.Combine(dir,name+".dll");
                         if(File.Exists(file))candidates.Add(name,File.ReadAllBytes(file));
                     }
+                    imageKey=null;
+                    imageScope=null;
                     images.Clear();
+                    BindImages(sources,candidates,dir);
                     deferred.Clear();
                     foreach(var pair in candidates)deferred.Add(pair.Key,pair.Value);
                     imageKey=key;
@@ -105,7 +108,7 @@ namespace PolySpecs.Editor
         internal static Stream MetadataStream(Module module)
         {
             var asm=module.Assembly;
-            var name=asm.GetName().Name;
+            var name=ModuleName(asm);
             if(images.TryGetValue(name,out var image)&&image==asm&&deferred.TryGetValue(name,out var bytes))
                 return new MemoryStream(bytes,false);
             return File.OpenRead(module.FullyQualifiedName);
@@ -117,26 +120,52 @@ namespace PolySpecs.Editor
         // project domain. Convert back at that boundary, never for codegen.
         internal Type EditorType(Type type)
         {
-            if(type==null||!loadedImages.Contains(type.Assembly))return type;
-            var source=playerCopies.FirstOrDefault(p=>p.Value==type.Assembly).Key;
-            if(source==null)return type;
+            if(type==null||type.IsGenericParameter)return type;
+            if(type.IsByRef)return EditorType(type.GetElementType()).MakeByRefType();
+            if(type.IsPointer)return EditorType(type.GetElementType()).MakePointerType();
             if(type.IsArray)return type.GetArrayRank()==1?EditorType(type.GetElementType()).MakeArrayType():
                 EditorType(type.GetElementType()).MakeArrayType(type.GetArrayRank());
             if(type.IsGenericType && !type.IsGenericTypeDefinition)
                 return EditorType(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments().Select(EditorType).ToArray());
-            return source.GetType(type.FullName,false)??type;
+            if(!loadedImages.Contains(type.Assembly))return type;
+            var source=playerCopies.FirstOrDefault(p=>p.Value==type.Assembly).Key;
+            return source?.GetType(type.FullName,false)??type;
         }
         Type PlayerType(Type type)
         {
-            if (type==null || !playerCopies.TryGetValue(type.Assembly,out var copy))return type;
+            if (type==null||type.IsGenericParameter)return type;
+            if(type.IsPointer)return PlayerType(type.GetElementType()).MakePointerType();
             if(type.IsByRef)return PlayerType(type.GetElementType()).MakeByRefType();
             if(type.IsArray)return type.GetArrayRank()==1?PlayerType(type.GetElementType()).MakeArrayType():
                 PlayerType(type.GetElementType()).MakeArrayType(type.GetArrayRank());
-            if(type.IsGenericParameter)return type;
-            if (type.IsGenericType && !type.IsGenericTypeDefinition)
-                return PlayerType(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments());
+            if (type.IsConstructedGenericType)
+                return PlayerType(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments().Select(PlayerType).ToArray());
+            if(!playerCopies.TryGetValue(type.Assembly,out var copy))return type;
             return copy.GetType(type.FullName,false) ??
                 throw new NotSupportedException("Type is absent from the Unity player build: "+type.FullName);
+        }
+
+        readonly Dictionary<FieldInfo,bool> playerFields = new Dictionary<FieldInfo,bool>();
+        // Serialized values come from Editor objects. Only overlay a value if
+        // its declaration is also serialized by the compiled player. This
+        // applies to private base fields and records inside lists as well.
+        internal bool HasPlayerField(FieldInfo field)
+        {
+            if(!playerReady||!playerCopies.ContainsKey(field.DeclaringType.Assembly))return true;
+            if(playerFields.TryGetValue(field,out var found))return found;
+            var owner=PlayerType(field.DeclaringType);
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var other=owner.GetField(field.Name,flags);
+            found=other!=null&&!other.IsInitOnly&&!other.IsNotSerialized&&!DelegateField(other.FieldType)&&
+                (other.IsPublic||other.IsDefined(typeof(UnityEngine.SerializeField),false)||
+                    other.IsDefined(typeof(UnityEngine.SerializeReference),false));
+            if(found&&SignatureType(field.FieldType)!=SignatureType(other.FieldType)){
+                report.Error("PS203",owner.FullName+"."+field.Name,
+                    "Editor and player declare different field types. Use the same serialized type in both builds.");
+                found=false;
+            }
+            playerFields.Add(field,found);
+            return found;
         }
 
         MethodBase PlayerMethod(MethodBase method)
@@ -144,7 +173,7 @@ namespace PolySpecs.Editor
             if (method.DeclaringType==null || !playerCopies.ContainsKey(method.DeclaringType.Assembly))return method;
             // An engine binding is keyed by its original CLR type. Only
             // remap methods that will actually execute as managed code.
-            if(!scripts.Contains(method.DeclaringType.Assembly)&&!Compiles(method.DeclaringType)&&!GraphicBody(method))
+            if(!scripts.Contains(method.DeclaringType.Assembly)&&!Compiles(method.DeclaringType)&&!EngineBody(method))
                 return method;
             if (playerMethods.TryGetValue(method,out var retained))return retained;
             var type=PlayerType(method.DeclaringType);
@@ -157,7 +186,7 @@ namespace PolySpecs.Editor
                 (item.IsGenericMethod?item.GetGenericArguments().Length:0)==arity&&
                 item.GetParameters().Select(p=>SignatureType(p.ParameterType)).SequenceEqual(parameters));
             if(result==null)throw new NotSupportedException("Method is absent from the Unity player build: "+type.FullName+"."+method.Name);
-            if(arity>0)result=((MethodInfo)result).MakeGenericMethod(method.GetGenericArguments());
+            if(arity>0&&!method.IsGenericMethodDefinition)result=((MethodInfo)result).MakeGenericMethod(method.GetGenericArguments().Select(PlayerType).ToArray());
             playerMethods.Add(method,result);
             return result;
         }

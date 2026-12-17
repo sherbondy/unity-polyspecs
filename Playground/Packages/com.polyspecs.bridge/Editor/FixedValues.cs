@@ -13,7 +13,7 @@ namespace PolySpecs.Editor
         internal bool UsesFixedValues {get;private set;}
         static readonly Regex FixedName=new Regex(@"^Fixed(String|List)(32|64|128|512|4096)Bytes(`1)?$");
         internal static bool InlineStorage(Type type)=>type.Namespace=="Unity.Collections"&&
-            !type.IsNested&&FixedName.IsMatch(type.Name)&&type.Assembly.GetName().Name=="Unity.Collections";
+            !type.IsNested&&FixedName.IsMatch(type.Name)&&ScriptCompiler.ModuleName(type.Assembly)=="Unity.Collections";
 
         internal static int InlineCapacity(Type type)
         {

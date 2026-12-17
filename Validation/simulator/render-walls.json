@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderwalls",
-  "packageSha256": "eb2a5f6ce696ece8925a74b875fe4703722f24920aea03a7c0a1140f7f991269",
-  "scriptSha256": "5924e2866dd3735457a0452a15b660922553c3d64317234224284ed6834cc18b",
-  "packageBytes": 5175888,
+  "packageSha256": "2829f4e57532b6e3e83fd8b505c8fc051b85832c5884eb52ec6df5b1a2e38488",
+  "scriptSha256": "ff57bf1663c833d490e73adaf338953766efccb84acd1b667ffba795d892dea6",
+  "packageBytes": 5187986,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 9671,
@@ -30,7 +30,7 @@
     "Project 107 active, 12 scripts, 8 renderers, 3 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "a803cfd12be206e0e0c28e5d4c83909c650ab2a99565785883fac5d60cfdf70c",
+    "id": "99b3273a15d38e5a5f5183873acd79fb4c856e694b6e16ab08c51ab0bc4cb5eb",
     "slots": 658,
     "methods": 457,
     "bits": "///9////3/9j3Pf///////////9/UM7jxzHt/3/4///OvIcf/jsAAgDs/wAEAABAROD/738A4P///////7+D//+//z8AAAD4HgAAAAAAAAAAAPx+tv//cR1+////ET8P/N/PTwAAAPwBgMD/AMD//+P//////78HAAAAAAAAAP7//g/4PwAAAAAAAAA=",
@@ -152,6 +152,6 @@
       "sha256": "23d41ba53649334690b770e71bf5310e567000b0aafd5661a9aebedfd1ded4b0"
     },
     "geometry": false,
-    "traceSha256": "171c04541feeaca6fa9e4200cfd214f87a7c953093e987c394978273e944a556"
+    "traceSha256": "169fbcb82d591e342b2572b0316e847034a83e474ddbfb9923a48a8648d27961"
   }
 }

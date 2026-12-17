@@ -50,10 +50,13 @@ function polyBindings(M,S) {
     // independent of scene document IDs (components share a GameObject).
     let serial=0;
     const identities=new WeakMap(),resources=Object.create(null),emptyArrays=new Map();
+    const index=doc.resourceIndex?polyResourceIndex(S,resources,lookup,identity):null;
+    if(index)S.resources=index;
     function identity(o){
         if(o===null||typeof o!=='object')throw S.exception('Null reference at GetInstanceID','System.NullReferenceException');
         if(!identities.has(o)){
             identities.set(o,++serial);
+            if(index)index.track(o,serial);
             if(S.transformJobs)S.transformJobs.identity(o,serial);
         }
         return identities.get(o);
@@ -581,7 +584,7 @@ function polyBindings(M,S) {
             if(x===n.terrain)S.terrain.show(x);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
-            if(x===n.player&&S.actions)S.actions.activate(n);
+            if((x===n.player||n.onScreen?.includes(x))&&S.actions)S.actions.activate(n);
             S.activate(n);
         }
     }
@@ -733,6 +736,7 @@ function polyBindings(M,S) {
             const aliases=doc.types.$assetNames;
             const key=generic||((param==='System.String'&&aliases&&Object.prototype.hasOwnProperty.call(aliases,a))?aliases[a]:a);
             if(key==='InputSystem.InputActionAsset')return S.actions.setup.asset();
+            if(key==='GUISkin')return S.imgui.call('GUISkin','.ctor',null,[]);
             return S.createAsset(key);
         }
         if((type==='GameObject'||type==='Component')&&(name==='SendMessage'||name==='SendMessageUpwards'||name==='BroadcastMessage'))
@@ -879,6 +883,8 @@ function polyBindings(M,S) {
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args,generic);
         if(type.startsWith('System.Collections.')&&!type.endsWith('Exception')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
+        if(type==='Rendering.SphericalHarmonicsL2')return S.harmonics.call(name,target,args);
+        if(type==='RenderSettings'&&!name.includes('_fog'))return S.harmonics.setting(name,a);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
         if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
             return S.curves.call(type,name,target,args);
@@ -923,7 +929,7 @@ function polyBindings(M,S) {
             if(target?.$ref)S.write(target,value);
             return value;
         }
-        if(type==='UnityException'||type.startsWith('System.')&&type.endsWith('Exception')){
+        if(type==='UnityException'||type.endsWith('Exception')&&(type.startsWith('System.')||S.doc.types?.$bases?.[type]?.includes('System.Exception'))){
             if(name==='.ctor'){
                 const actual=x?.$type||type;
                 const text=typeof a==='string'?a:"Exception of type '"+actual+"' was thrown.";
@@ -962,7 +968,7 @@ function polyBindings(M,S) {
            type==='AnimationClip'&&name==='SampleAnimation'||type==='RuntimeAnimatorController'&&x?.$type==='AnimatorOverrideController'))
             return S.clipPlayer.call(type,name,x,args);
         if(S.animation&&(type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorTransitionInfo'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
-            return S.animation.call(type,name,x,args);
+            return S.animation.call(type,name,x,args,generic);
         if(S.terrain&&(type==='TerrainData'||type==='Terrain'||type==='TerrainLayer'||type==='TerrainCollider'&&
             name.endsWith('_terrainData')))return S.terrain.call(type,name,x,args);
         if(type==='TrailRenderer')return S.trails.call(n,name,args);
@@ -1276,7 +1282,8 @@ function polyBindings(M,S) {
             x[name.slice(4)]=a;return;
         }
         if(type==='LODGroup'||type==='LOD')return S.levels.call(name,target,args);
-        if(type==='Profiling.Profiler'||type==='Unity.Profiling.ProfilerMarker'||type==='Unity.Profiling.ProfilerMarker+AutoScope')
+        if(type==='Profiling.Profiler'||type==='Unity.Profiling.ProfilerMarker'||type==='Unity.Profiling.ProfilerMarker+AutoScope'||
+            type==='Profiling.CustomSampler'||type==='Profiling.Sampler'||type==='Profiling.Recorder'||type.startsWith('Unity.Profiling.'))
             return S.host.profile(type,name,target,args);
         if(name==='.ctor'){
             let value;
@@ -1840,7 +1847,11 @@ function polyBindings(M,S) {
         }
         if(name==='GetContact')return x.contacts?.[a]||x;
         if(type==='Resources'){
-            if(name==='GetBuiltinResource')return a==='LegacyRuntime.ttf'?S.typography?.fonts[doc.legacyFont]||null:null;
+            if(name==='GetBuiltinResource'){
+                const kind=generic||(args.length===1?'Font':a),path=args.length===1?a:b;
+                return kind==='Font'&&path==='LegacyRuntime.ttf'?S.typography?.fonts[doc.legacyFont]||null:null;
+            }
+            if(name!=='Load'&&name!=='LoadAsync'&&name!=='LoadAll')return index.call(name,a,b,generic);
             const all=name==='LoadAll',kind=generic||b||'Object',prefix=(all?'all:':'one:')+kind+'/';
             const records=doc.resources||{},path=String(a??'').toLowerCase(),literal=prefix+a;
             const id=Object.prototype.hasOwnProperty.call(records,literal)?literal:prefix+path;
@@ -1880,6 +1891,7 @@ function polyBindings(M,S) {
                 case 'get_hideFlags':return x.hideFlags||0;
                 case 'set_hideFlags':x.hideFlags=a;return;
                 case 'GetInstanceID':return identity(x);
+                case 'GetEntityId':return {$type:'EntityId',$struct:true,m_Data:identity(x)};
                 case 'get_name':return (n||x).name;
                 case 'set_name':(n||x).name=a;return;
                 case 'DestroyImmediate':
@@ -2144,6 +2156,7 @@ function polyBindings(M,S) {
                 if(generic==='TrailRenderer')return S.trails.create(n);
                 if(generic==='Light')return S.addLight(n);
                 if(generic==='AI.NavMeshAgent'||generic==='AI.NavMeshObstacle')return S.nav.create(n,generic);
+                if(generic==='InputSystem.PlayerInput')return S.actions.addPlayer(n);
                 if(generic==='Animator')return S.animation.addAnimator(n);
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
                 if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);

@@ -1249,7 +1249,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         else if(world?.contacts){
             if(cancel)world.contacts.end(slot);
             else world.contacts.sample(slot,x,y,held);
-        }
+        }else world?.ui?.contact(slot,x,y,held,cancel);
     }
     function point(pos,pressed,slot=0,canceled=false){
         if(canceled){
@@ -1412,7 +1412,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
-        global.PolySpecs={receive,submit,surface,touch,setController:(side,state)=>world?.actions?.setController(side,state),
+        global.PolySpecs={receive,submit,surface,touch,gameToScreen:(x,y)=>display?.gameToScreen(x,y)??null,
+            setController:(side,state)=>world?.actions?.setController(side,state),
             setMouse:state=>world?.actions?world.actions.setMouse(state):world?.screen.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
             setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
     }

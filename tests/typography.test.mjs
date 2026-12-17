@@ -21,6 +21,9 @@ test('Unity label settings, references and intrinsic layout survive export',()=>
     assert.equal(get('font'),p.face);
     assert.equal(p.face.name,'LegacyRuntime');
     assert.equal(s.call('Resources','GetBuiltinResource',null,['LegacyRuntime.ttf']),p.face);
+    assert.equal(s.call('Resources','GetBuiltinResource',null,['LegacyRuntime.ttf'],'Font'),p.face);
+    assert.equal(s.call('Resources','GetBuiltinResource',null,['Font','LegacyRuntime.ttf']),p.face);
+    assert.equal(s.call('Resources','GetBuiltinResource',null,['Texture2D','LegacyRuntime.ttf']),null);
     assert.equal(s.typography.fonts.length,1);
     set('text','Ridge 07');set('fontSize',19);set('alignment',4);
     set('supportRichText',0);set('lineSpacing',1.25);set('horizontalOverflow',0);

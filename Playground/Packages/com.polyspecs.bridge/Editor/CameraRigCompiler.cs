@@ -26,7 +26,7 @@ namespace PolySpecs.Editor
         bool CaptureCameraRig(Behaviour component,JObject node,string path)
         {
             var type=component.GetType();
-            if(type.Namespace!="Unity.Cinemachine")return false;
+            if(type.Namespace!="Unity.Cinemachine"||Standalone&&scripts.Compiles(type))return false;
             if(!Standalone)return true;
             var rig=(JObject)node["cameraRig"];
             if(rig==null)node["cameraRig"]=rig=new JObject();

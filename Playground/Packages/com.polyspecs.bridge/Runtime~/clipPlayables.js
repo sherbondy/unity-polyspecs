@@ -300,7 +300,7 @@ function polyClipPlayables(M,S){
         rig.asset=value;rig.machineBase=original(value);
         value?.bound?.add(rig);
         rig.config=config;
-        prepare(rig,rig.remap);
+        prepare(rig,rig.remap,keep);
         if(keep&&layers){
             rig.parameters=parameters;
             for(let i=0;i<layers.length;i++){

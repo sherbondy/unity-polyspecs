@@ -1,0 +1,40 @@
+{
+  "label": "ambient",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.ambient",
+  "packageSha256": "e520ab536163ffbf195e1aa72f7523cdb052c30e0976ed613e9194000765f221",
+  "scriptSha256": "36ac97e9f70808053160661c8bb060ec38ab79d3ec30b6e264fee2b614d8d7cf",
+  "packageBytes": 509114,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS441",
+    "PS345"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 1 meshes | 4 methods | NDK",
+    "60 frames | 5 objects",
+    "Ambient lighting | 38 C# checks, 27 shader coefficients, five lighting phases PASS"
+  ],
+  "usage": {
+    "id": "0b83435515cf3a4be9f5d46714daa4b8b2ab7b69d11cc1585e185cb1bad54960",
+    "slots": 68,
+    "methods": 4,
+    "bits": "///////////z",
+    "siteDeclarations": 68,
+    "reached": 66,
+    "emittedMethods": 4,
+    "entered": 4,
+    "enteredPublicDeclarations": 0
+  }
+}

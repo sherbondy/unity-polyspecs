@@ -138,10 +138,31 @@ A [PlayerInput component](https://docs.unity3d.com/Packages/com.unity.inputsyste
 
 For **Invoke Unity Events**, assign the target and method in the Inspector. For **Invoke C Sharp Events**, subscribe to `player.onActionTriggered` and unsubscribe on disable. Both can observe started, performed and canceled phases. `DeactivateInput()` leaves the chosen map selected. Disabling the component ends that selection. Re-enabling starts the default map.
 
+## Pair a local player
+
+Start with distinct control schemes, such as **Keyboard** and **Gamepad**. In each player prefab set a default action map and, if needed, a default scheme. Resolve actions on each player's own `actions` property. Players made from the same prefab can have different maps enabled and different devices.
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public static class Lobby
+{
+    public static PlayerInput Join(GameObject prefab, InputDevice device)
+    {
+        return PlayerInput.Instantiate(prefab, pairWithDevice: device);
+    }
+}
+```
+
+Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequiredDevices` after joining. To change the active map, call `SwitchCurrentActionMap`. Listen for device loss and recovery before offering a reconnect prompt. For direct pairing, see Unity’s [InputUser API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/api/UnityEngine.InputSystem.Users.InputUser.html).
+
+The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. The host exposes one gamepad, one keyboard and one mouse. It cannot distinguish two physical gamepads through the same input channel. Use Play to Lens for a project that needs `PlayerInputManager`, separate per-player UI modules or vendor-specific device layouts.
+
 ## Test coverage and limits
 
 - The [standalone comparison](../Validation/simulator/remap.json) checks 45 values, 28 labels and four operations against Unity Play Mode. The [notification comparison](../Validation/simulator/routes.json) covers 30 frames in each of the four modes.
 - The [sample integration](../Validation/simulator/actions.json) uses Unity’s unchanged **RebindActionUI**, **ProjectWideActionsExample** and four **2D Tech Demos** scripts in a small test scene. It switches a button between keyboard, gamepad and a simulated right pinch. A [separate comparison](../Validation/rebinding.json) replays the keyboard path against Unity at 30, 60, 120 and mixed rates. Each run matches the saved JSON and 17 observations, including label, press and release counts. No third-party scenes or art are in the SDK.
 - The [picker replay](../Validation/simulator/kit-picker.json) exercises this guide with the installed packages. These reports cover the Simulator. Verify physical fit, input latency and save persistence on glasses.
-- Standalone samples input once per frame. It supports the [listed devices and processors](Input.md), common button and stick candidates, group and path masks, and one local user. Keyboard and mouse input need an adapter. A panel poke remains a UI pointer. A captured hand pinch keeps its side.
-- Test custom layouts, generated input wrappers, overlapping controls and exact timing in Unity. Automatic device pairing for local multiplayer and arbitrary device event streams require [Play to Lens](Player.md). Use serialized assets when saved overrides must survive changes to the order of runtime action creation.
+- Standalone samples input once per frame. It supports the [listed devices and processors](Input.md), common button and stick candidates, group and path masks and explicit device pairing. Keyboard and mouse input need an adapter. A panel poke remains a UI pointer. A captured hand pinch keeps its side.
+- Test custom layouts, overlapping controls and exact timing in Unity. Automatic join management and arbitrary device event streams require [Play to Lens](Player.md). Use serialized assets when saved overrides must survive changes to the order of runtime action creation.

@@ -34,7 +34,7 @@ namespace PolySpecs.Editor
                 bool claimed=CapturePlayableAsset(asset,fields,path)||TileAsset(asset,fields,path)||LibraryAsset(asset,fields)||ToolkitAsset(asset,fields,path)||adapters.OfType<IAssetAdapter>().Any(a=>a.CaptureAsset(asset,fields,this,path));
                 if(!claimed)
                 {
-                    var assembly=type.Assembly.GetName().Name;
+                    var assembly=ScriptCompiler.ModuleName(type.Assembly);
                     var source=UnityEditor.MonoScript.FromScriptableObject(asset);
                     var project=source&&UnityEditor.AssetDatabase.GetAssetPath(source).StartsWith("Assets/",StringComparison.Ordinal);
                     if(!project&&!scripts.Compiles(type)&&assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
@@ -63,19 +63,20 @@ namespace PolySpecs.Editor
         // Reflection on the derived type alone excludes private fields
         // inherited from a base. Unity serializes those fields even inside a
         // list of records nested in a ScriptableObject or scene component.
-        static IEnumerable<FieldInfo> SerializedInstanceFields(Type type,Type boundary=null)
+        IEnumerable<FieldInfo> SerializedInstanceFields(Type type,Type boundary=null)
         {
             for(var owner=type;owner!=null&&owner!=boundary&&owner!=typeof(object)&&owner!=typeof(ValueType);owner=owner.BaseType)
                 foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly)){
                     if(field.IsLiteral||field.IsNotSerialized||field.IsInitOnly||ScriptCompiler.DelegateField(field.FieldType))continue;
                     if(field.IsPublic||field.IsDefined(typeof(SerializeField),false)||field.IsDefined(typeof(SerializeReference),false))
-                        yield return field;
+                        if(scripts.HasPlayerField(field))yield return field;
                 }
         }
 
         JObject CaptureFields(object instance,Type boundary,string path)
         {
             var fields=new JObject();
+            var graph=new ManagedGraph();
             using var serialized=instance is UnityEngine.Object obj&&obj?new UnityEditor.SerializedObject(obj):null;
             foreach(var field in SerializedInstanceFields(instance.GetType(),boundary))
             {
@@ -101,10 +102,12 @@ namespace PolySpecs.Editor
                     if(serialized!=null&&!field.FieldType.IsSerializable&&
                         !typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType)&&
                         !field.IsDefined(typeof(SerializeReference),true)&&serialized.FindProperty(field.Name)==null)continue;
-                    fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name);
+                    fields[field.Name]=Value(value,at,0,instance as UnityEngine.Object,field.Name,graph,
+                        field.IsDefined(typeof(SerializeReference),false));
                 }
                 catch(Exception ex){report.Error("PS202",at,ex.Message);}
             }
+            WriteReferences(graph,fields,instance as UnityEngine.Object);
             return fields;
         }
     }

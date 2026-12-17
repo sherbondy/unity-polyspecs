@@ -19,6 +19,7 @@ function polyScenes(M,S){
         loaded.push(scene);return scene;
     }
     active=make(first);
+    S.harmonics?.use(active);
     function resolve(target){
         if(typeof target==='number')return catalog.find(e=>e.index===target);
         if(target?.$type===sceneType)return target.entry;
@@ -60,6 +61,7 @@ function polyScenes(M,S){
         if(!scene||!loaded.includes(scene))return 0;
         if(active===scene)return 1;
         const previous=active;active=scene;
+        S.harmonics?.use(scene);
         for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','pointerOnly','dt'])
             doc[k]=scene.entry[k];
         S.time.fixedDeltaTime=doc.dt;
@@ -133,6 +135,7 @@ function polyScenes(M,S){
         if(type==='Object')return keep(a?.$node);
         if(type==='GameObject')return of(x.$node);
         if(type==='AsyncOperation'){
+            if(name==='.ctor')return {$type:type,progress:0,isDone:0,priority:0,allowSceneActivation:1};
             if(name==='add_completed'){
                 if(x.isDone)S.broadcast(a,[x]);else x.completed=S.combine(x.completed,a);
             }else if(name==='remove_completed')x.completed=S.combine(x.completed,a,true);

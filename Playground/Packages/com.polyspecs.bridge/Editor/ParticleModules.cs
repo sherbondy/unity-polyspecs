@@ -34,16 +34,51 @@ namespace PolySpecs.Editor
             }
         }
 
-        static JObject ParticleShape(PS.ShapeModule shape)=>new JObject{
-            {"type",shape.shapeType.ToString()},{"enabled",shape.enabled},
-            {"scale",V(shape.scale)},{"offset",V(shape.position)},{"rotation",V(Quaternion.Euler(shape.rotation))},
-            {"radius",shape.radius},{"thickness",shape.radiusThickness},{"donut",shape.donutRadius},
-            {"arc",shape.arc*Mathf.Deg2Rad},{"angle",shape.angle*Mathf.Deg2Rad},{"length",shape.length},
-            {"random",shape.randomDirectionAmount},{"spherical",shape.sphericalDirectionAmount},
-            {"scatter",shape.randomPositionAmount},{"align",shape.alignToDirection},
-            {"arcMode",(int)shape.arcMode},{"arcSpread",shape.arcSpread},{"arcSpeed",Range(shape.arcSpeed)},
-            {"radiusMode",(int)shape.radiusMode},{"radiusSpread",shape.radiusSpread},{"radiusSpeed",Range(shape.radiusSpeed)}
-        };
+        JObject ParticleShape(PS.ShapeModule shape)
+        {
+            var row=new JObject{
+                {"type",shape.shapeType.ToString()},{"enabled",shape.enabled},
+                {"scale",V(shape.scale)},{"offset",V(shape.position)},{"rotation",V(Quaternion.Euler(shape.rotation))},
+                {"radius",shape.radius},{"thickness",shape.radiusThickness},{"donut",shape.donutRadius},
+                {"arc",shape.arc*Mathf.Deg2Rad},{"angle",shape.angle*Mathf.Deg2Rad},{"length",shape.length},
+                {"random",shape.randomDirectionAmount},{"spherical",shape.sphericalDirectionAmount},
+                {"scatter",shape.randomPositionAmount},{"align",shape.alignToDirection},
+                {"arcMode",(int)shape.arcMode},{"arcSpread",shape.arcSpread},{"arcSpeed",Range(shape.arcSpeed)},
+                {"radiusMode",(int)shape.radiusMode},{"radiusSpread",shape.radiusSpread},{"radiusSpeed",Range(shape.radiusSpeed)}
+            };
+            if(!Standalone)return row;
+            bool mesh=shape.shapeType is ParticleSystemShapeType.Mesh or ParticleSystemShapeType.MeshRenderer or
+                ParticleSystemShapeType.SkinnedMeshRenderer or ParticleSystemShapeType.Sprite or ParticleSystemShapeType.SpriteRenderer;
+            if(mesh||shape.mesh||shape.meshRenderer||shape.skinnedMeshRenderer||shape.sprite||shape.spriteRenderer||scripts.UsesEmitterSources){
+                data["surfaceEmission"]=true;
+                row["meshShapeType"]=(int)shape.meshShapeType;
+                row["meshSpawnMode"]=(int)shape.meshSpawnMode;
+                row["meshSpawnSpeed"]=Range(shape.meshSpawnSpeed);
+                row["meshSpawnSpread"]=shape.meshSpawnSpread;
+                row["meshMaterialIndex"]=shape.meshMaterialIndex;
+                row["useMeshMaterialIndex"]=shape.useMeshMaterialIndex;
+                row["useMeshColors"]=shape.useMeshColors;
+                row["normalOffset"]=shape.normalOffset;
+                if(shape.mesh)row["mesh"]=new JObject{{"$mesh",EditableId(shape.mesh,shape.mesh.name)}};
+                if(shape.sprite)row["sprite"]=new JObject{{"$sprite",assets.SpriteId(shape.sprite)}};
+                if(shape.meshRenderer)row["meshRenderer"]=Id(shape.meshRenderer.transform);
+                if(shape.skinnedMeshRenderer)row["skinnedMeshRenderer"]=Id(shape.skinnedMeshRenderer.transform);
+                if(shape.spriteRenderer)row["spriteRenderer"]=Id(shape.spriteRenderer.transform);
+            }
+            if(shape.texture||scripts.UsesEmitterSources){
+                row["textureClipChannel"]=(int)shape.textureClipChannel;
+                row["textureClipThreshold"]=shape.textureClipThreshold;
+                row["textureColorAffectsParticles"]=shape.textureColorAffectsParticles;
+                row["textureAlphaAffectsParticles"]=shape.textureAlphaAffectsParticles;
+                row["textureBilinearFiltering"]=shape.textureBilinearFiltering;
+                row["textureUVChannel"]=shape.textureUVChannel;
+                if(shape.texture&&shape.texture.isReadable){
+                    data["surfaceEmission"]=data["pixels"]=true;
+                    row["texture"]=new JObject{{"$texture",assets.TextureId(shape.texture)}};
+                }
+            }
+            return row;
+        }
 
         static void AtlasSettings(JObject em,PS.TextureSheetAnimationModule atlas)
         {
@@ -63,8 +98,18 @@ namespace PolySpecs.Editor
 
         void ScriptedParticleModules(string program)
         {
-            bool Uses(string module)=>program.Contains("ParticleSystem+"+module+"Module")||
-                program.Contains("\"get_"+char.ToLowerInvariant(module[0])+module.Substring(1)+"\"");
+            if(scripts.UsesEmitterSources)data["surfaceEmission"]=true;
+            if(moduleSources.Count==0)return;
+            // All emitters share the same reachable program. Inspect each
+            // module once, including those dormant on every authored system.
+            var modules=new Dictionary<string,bool>(System.StringComparer.Ordinal);
+            bool Uses(string module)
+            {
+                if(modules.TryGetValue(module,out bool used))return used;
+                return modules[module]=program.Contains("ParticleSystem+"+module+"Module")||
+                    program.Contains("\"get_"+char.ToLowerInvariant(module[0])+module.Substring(1)+"\"");
+            }
+            bool renderer=program.Contains("\"ParticleSystemRenderer\"");
             foreach(var (em,ps) in moduleSources){
                 var m=ps.main;
                 if(Uses("Main")){
@@ -74,7 +119,7 @@ namespace PolySpecs.Editor
                     em["rotate3D"]=m.startRotation3D;
                     em["ringBufferLoopRange"]=V(m.ringBufferLoopRange);
                 }
-                if(Uses("Shape")&&!ps.shape.enabled)em["shape"]=ParticleShape(ps.shape);
+                if(Uses("Shape")&&(!ps.shape.enabled||scripts.UsesEmitterSources))em["shape"]=ParticleShape(ps.shape);
                 ParticleMotion(em,ps,Uses("VelocityOverLifetime")&&!ps.velocityOverLifetime.enabled,
                     Uses("ForceOverLifetime")&&!ps.forceOverLifetime.enabled);
                 if(Uses("TextureSheetAnimation"))AtlasSettings(em,ps.textureSheetAnimation);
@@ -121,7 +166,7 @@ namespace PolySpecs.Editor
                         {"bySize",limit.multiplyDragByParticleSize},{"bySpeed",limit.multiplyDragByParticleVelocity},
                         {"each",new JArray(Range(limit.limitX),Range(limit.limitY),Range(limit.limitZ))}};
                 }
-                if(program.Contains("\"ParticleSystemRenderer\"")&&ps.TryGetComponent(out ParticleSystemRenderer r))
+                if(renderer&&ps.TryGetComponent(out ParticleSystemRenderer r))
                     em["stretchOptions"]=StretchSettings(r);
             }
         }

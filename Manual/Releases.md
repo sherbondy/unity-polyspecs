@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.34.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.35.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 

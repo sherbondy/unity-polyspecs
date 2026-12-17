@@ -213,16 +213,18 @@ function polyParticleApi(M,S){
     function defaultShape(){
         return {enabled:true,type:'Cone',scale:[1,1,1],offset:[0,0,0],rotation:[0,0,0,1],radius:1,thickness:1,
             arc:Math.PI*2,angle:25*M.rad,length:5,donut:.2,random:0,spherical:0,scatter:0,align:false,
-            arcMode:0,arcSpread:0,arcSpeed:1,radiusMode:0,radiusSpread:0,radiusSpeed:1};
+            arcMode:0,arcSpread:0,arcSpeed:1,radiusMode:0,radiusSpread:0,radiusSpeed:1,
+            meshShapeType:0,meshSpawnMode:0,meshSpawnSpeed:1,meshSpawnSpread:0,textureClipChannel:3,
+            textureColorAffectsParticles:true,textureAlphaAffectsParticles:true,textureBilinearFiltering:true};
     }
     function shapeParam(c,k,read,a){
         const d=c.shape;
         if(k==='shapeType'){
             if(read)return shapeNames.indexOf(d.type);
-            if(!shapeNames[a]||['Mesh','MeshRenderer','SkinnedMeshRenderer','Sprite','SpriteRenderer'].includes(shapeNames[a]))
-                throw S.exception('A particle source mesh or sprite cannot be assigned as a primitive shape');
+            if(!shapeNames[a])throw S.exception('Invalid particle shape');
             d.type=shapeNames[a];return;
         }
+        if(fx.surfaces&&/mesh|sprite|texture|normalOffset/i.test(k))return fx.surfaces.field(d,k,read,a);
         if(k==='position'||k==='scale'||k==='rotation'){
             const key=k==='position'?'offset':k;
             if(read)return k==='rotation'?M.angles(M.vec(d.rotation)):v(...d[key]);
@@ -307,7 +309,7 @@ function polyParticleApi(M,S){
             case 'ParticleSystem+ShapeModule':
                 settings=c.shape||(c.shape={...defaultShape(),enabled:false});
                 if(!k.includes('Speed'))return shapeParam(c,k,read,a);
-                fields={arcSpeed:'arcSpeed',radiusSpeed:'radiusSpeed'};break;
+                fields={arcSpeed:'arcSpeed',radiusSpeed:'radiusSpeed',meshSpawnSpeed:'meshSpawnSpeed'};break;
             case 'ParticleSystem+ForceOverLifetimeModule':
             case 'ParticleSystem+VelocityOverLifetimeModule':{
                 const force=type.includes('+Force'),key=force?'force':'velocity';

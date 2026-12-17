@@ -251,6 +251,8 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/input/#use-a-generated-action-class">Generated actions</a>','14 checks','<a href="/reports/cockpit.json">Follow two touches</a> through nine samples and cancellation.'],
+            ['<a href="/rebinding/#pair-a-local-player">Player pairing</a>','45 player snapshots','<a href="/reports/pairing.json">28 pairing events</a> and four processor results.'],
             ['Multi-touch','3,980 comparisons','<a href="/touch/#replay-a-touch">29 Unity updates</a> including 105 callbacks, two finger holds, short taps and slot reuse. <a href="/reports/glasswing-trace.json">Glasswing</a> tests independent rays, direct pokes, lost tracking, all five pairs and restart.'],
             ['<a href="/rebinding/">Action settings</a>','45 checks, 28 labels','<a href="/reports/remap.json">Unity overrides</a>, <a href="/reports/kit-picker.json">installed picker</a> and <a href="/reports/routes.json">120 PlayerInput comparisons</a>'],
             ['<a href="/projects/#change-a-control-during-play">Change a control</a>','Six original files','<a href="/reports/actions.json">Project-wide actions, animation, palette changes, rebinding UI and hand input</a>'],
@@ -267,6 +269,8 @@ export function validation(){
             ['<a href="/projects/#compare-a-custom-panel">UI Toolkit drawing</a>','5 frames','<a href="/reports/painting.json">Unity and rasterized triangles</a> from three unmodified components. <a href="/reports/paint.json">Simulator</a> checked the callbacks, chart state and four corners.']
         ]],
         ['Scene objects and C#',[
+            ['<a href="/packages/">Player assemblies</a>','259 checks','<a href="/reports/playerdata.json">Eight C# clients</a> exercise managed references, project types and game data.'],
+            ['<a href="/projects/#test-a-large-3d-project">Large projects</a>','Seven scenes analyzed','<a href="/reports/game-analysis.json">Inspect build blockers</a> for Boat Attack and 3D Game Kit. Both need further work to play.'],
             ['<a href="/local-assets/">Local assets</a>','40 Addressables checks','<a href="/reports/address.json">Shared texture, prefab and release</a> and <a href="/reports/lookup.json">computed keys and handles</a>. <a href="/reports/delivery.json">CrateDelivery</a> runs the guide verbatim.'],
             ['<a href="/local-assets/#read-text-and-binary-data">Resource requests</a>','22 checks','<a href="/reports/quay.json">Four files and three concurrent loads</a> with UTF-8, UTF-16 and binary data.'],
             ['<a href="/projects/#pico-spatial-ui">PICO Spatial UI</a>','Two hands, six shapes','<a href="/reports/spatial.json">Place, select, drag, spawn and reset</a> with an input adapter. <a href="/reports/workflows.json">Unity tests and offline replays</a> cover local assets and the room.'],
@@ -289,6 +293,7 @@ export function validation(){
             ['Types and color','Two Unity comparisons','<a href="/reports/pose.json">215 component and quaternion checks</a> and <a href="/reports/palette.json">1,102 palette, conversion and math checks</a>.']
         ]],
         ['Rendering and effects',[
+            ['<a href="/rendering/#change-the-ambient-probe">Ambient probe</a>','38 checks','<a href="/reports/ambient.json">27 shader coefficients</a> through five lighting phases.'],
             ['Lit materials','2,916 positions per configuration','The same three light types and twelve materials, <a href="/rendering/#compare-lit-materials">with and without linear blending</a>. Peak error on the translucent panel was 1 level with linear blending and 14 without it.'],
             ['<a href="/cameras/">Cameras and textures</a>','11 signed trials','<a href="/reports/optics.json">3,249 camera values</a>, <a href="/reports/targets.json">601 target values</a>, <a href="/reports/stack.json">30 stack samples</a> and <a href="/reports/batch.json">50 draw samples</a>.'],
             ['<a href="/samples/field-notes/">Field Notes</a>','3 distinct portraits and reset','<a href="/reports/kit-photo.json">Ray, poke, focus and texture release</a>'],
@@ -300,6 +305,7 @@ export function validation(){
             ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.']
         ]],
         ['Animation and navigation',[
+            ['<a href="/rendering/#react-to-state-changes">State behaviours</a>','21 evaluations','<a href="/reports/actors.json">Controller callbacks</a> and nine lookup and identity checks.'],
             ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
             ['Skinning','8,925 vertices','A six-joint fixture sampled over 25 poses and compared to Unity BakeMesh.'],
             ['<a href="/humanoid/">Stride Sync</a>','2 Avatars, 1 clip','<a href="/reports/stride.json">Two cycles per rig</a>, ten joints, eight planted steps and six timing schedules. <a href="/reports/stride-motion.json">Lens Studio</a> and the <a href="/reports/kit-stride.json">installed SDK</a> test cancellation, pinch, poke, finish and reset.'],

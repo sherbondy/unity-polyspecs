@@ -79,6 +79,7 @@ function polyClipData(S,config){
         }
         const pcm=data(clip);
         if(!pcm)return 0;
+        if(write)clip.edited=true;
         let sample=start*channels;
         for(let i=0;i<n;i++){
             if(sample===pcm.length)sample=0;

@@ -4,25 +4,26 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.visualizer",
-  "packageSha256": "d1a2f92289fb583c8da5861d2f254eaeb10f02c43e7e6c9e6725a7683647c843",
-  "scriptSha256": "d9dee269e8b43505b9e8e43c153b417505ee92a2fe7e39b36d98c3444b3a44bb",
-  "packageBytes": 1064136,
+  "packageSha256": "01649ead22284c4af47af2acd4a284b732366cb0655a104be528d0f3aaa66aa0",
+  "scriptSha256": "1502023f4dcbcb63e012c5b02342386679ea18788c65f68df900c9c681b96540",
+  "packageBytes": 1987374,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 22692,
   "textures": 2,
-  "nativeBytes": 25064,
+  "nativeBytes": 63472,
   "objects": 136,
   "scripts": 3,
-  "methods": 33,
+  "methods": 118,
   "diagnostics": [
+    "PS333",
     "PS340",
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "HandVisualizer ready | 136 objects | 0 meshes | 33 methods | NDK",
+    "HandVisualizer ready | 136 objects | 0 meshes | 118 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 350 objects"
   ]

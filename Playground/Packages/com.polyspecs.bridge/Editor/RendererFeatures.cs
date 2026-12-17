@@ -65,7 +65,7 @@ namespace PolySpecs.Editor
             foreach(var item in list){
                 if(item is not ScriptableObject feature||!feature)continue;
                 var type=feature.GetType();
-                var assembly=type.Assembly.GetName().Name;
+                var assembly=ScriptCompiler.ModuleName(type.Assembly);
                 bool enabled=ReadMember(feature,"isActive",true);
                 var status=type.FullName;
                 if(!enabled)status+=" (disabled)";

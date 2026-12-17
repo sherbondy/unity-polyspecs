@@ -23,18 +23,27 @@ function polyActionBindings(M,S,hooks){
             overrideInteractions:own(b,'originalInteractions')?b.interaction??'':null,
             isComposite:b.composite!==undefined,isPartOfComposite:b.part!==undefined};
     }
-    function entries(x){
-        if(x.maps)return x.maps.flatMap(entries);
+    function entries(x,includeMissing=false){
+        if(x.maps)return x.maps.flatMap(m=>entries(m,includeMissing));
         if(x.actions){
-            const rows=x.actions.flatMap(entries);
+            const rows=x.actions.flatMap(a=>entries(a));
+            if(includeMissing&&x.unassigned)for(const binding of x.unassigned)
+                rows.push({action:null,binding,index:-1});
             if(!x.order)return rows;
-            const byId=new Map(rows.map(row=>[row.binding.id,row]));
-            const ordered=[];
-            for(const key of x.order){
-                const row=byId.get(key);
-                if(row){ordered.push(row);byId.delete(key)}
+            // Repeated IDs must not silently remove a binding. Reused IDs
+            // can occur when a map is assembled from several JSON records.
+            const byId=new Map(),ordered=[],used=new Set();
+            for(let i=rows.length-1;i>=0;i--){
+                const row=rows[i],id=row.binding.id;
+                if(!byId.has(id))byId.set(id,[]);
+                byId.get(id).push(row);
             }
-            return ordered.concat(Array.from(byId.values()));
+            for(const key of x.order){
+                const row=byId.get(key)?.pop();
+                if(row){ordered.push(row);used.add(row)}
+            }
+            for(const row of rows)if(!used.has(row))ordered.push(row);
+            return ordered;
         }
         return x.bindings.map((binding,index)=>({action:x,binding,index}));
     }
@@ -52,8 +61,28 @@ function polyActionBindings(M,S,hooks){
         return ['name','action','groups','path'].every(k=>mask[k]==null||same(mask[k],b[k]))&&
             (!mask.id||mask.id.id===S.guids.value().id||mask.id.id===b.id.id);
     }
+    // Map devices take precedence over the asset. null inherits the
+    // parent and an explicit empty list suppresses every device.
+    function devices(owner){
+        return owner.devices??owner.asset?.devices??null;
+    }
+    function setDevices(owner,value){
+        const before=owner.devices;
+        if(value==null&&before==null||
+           value!=null&&before!=null&&value.length===before.length&&value.every((d,i)=>before[i]===d))return;
+        const maps=owner.maps||[owner],parent=owner.asset||owner;
+        hooks.notify(parent,7);
+        owner.devices=value?.slice()??null;
+        for(const m of maps){
+            if(owner!==m&&m.devices!=null)continue;
+            for(const a of m.actions)hooks.change(a);
+        }
+        hooks.notify(parent,8);
+    }
     function accepts(action,b){
         const map=action.map;
+        const list=map&&devices(map);
+        if(list&&!list.some(d=>supports(b.path,d)))return false;
         if(!action.mask&&!map?.mask&&!map?.asset?.mask)return true;
         const item=view(b);
         return matches(action.mask,item)&&matches(map?.mask,item)&&matches(map?.asset?.mask,item);
@@ -74,10 +103,15 @@ function polyActionBindings(M,S,hooks){
     function supports(path,device){
         if(!path||!device)return false;
         const layout=lower(device.layout);
-        const required=lower(path.match(/^<([^>]+)>/)?.[1]);
+        const required=path.startsWith('*/')?'*':lower(path.match(/^<([^>]+)>/)?.[1]);
         if(required!=='*'&&required!==layout&&!(required==='pointer'&&['mouse','touchscreen','pen'].includes(layout)))return false;
         if(/\{RightHand\}/i.test(path)&&device.side!==2||/\{LeftHand\}/i.test(path)&&device.side!==1)return false;
         return true;
+    }
+    function usable(x,device){
+        if(device==null)throw S.exception('A device is required.','System.ArgumentNullException');
+        if(x.schemes?.length)return x.schemes.some(s=>s.requirements.some(r=>supports(r.controlPath,device)));
+        return entries(x,true).some(r=>supports(r.binding.path,device));
     }
     function scheme(name,x,args){
         if(name==='SupportsDevice')return +x.requirements.some(r=>supports(r.controlPath,args[0]));
@@ -142,5 +176,5 @@ function polyActionBindings(M,S,hooks){
         if(name.startsWith('get_'))return key.startsWith('is')?+!!x[key]:M.copy(x[key]);
         throw S.exception('Unsupported input binding operation '+name);
     }
-    return {view,empty,call,entries,matches,display,human,equals,id,accepts,mask,schemes,scheme,supports};
+    return {view,empty,call,entries,matches,display,human,equals,id,accepts,devices,setDevices,mask,schemes,scheme,supports,usable};
 }

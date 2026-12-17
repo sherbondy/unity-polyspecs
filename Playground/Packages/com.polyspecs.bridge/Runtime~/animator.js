@@ -3,6 +3,7 @@
 function polyAnimation(M,S){
     const {vec,copy,v,q,color,angles,euler,qnorm,slerp,mix,clamp,mul,sub,add,scale,product,inv}=M;
     const humans=S.doc.humanoid&&typeof polyHumanMotion!=='undefined'?polyHumanMotion(M,S):null;
+    const listeners=S.doc.stateBehaviours?polyStateBehaviours(S,hash,high):null;
     const hashCache=Object.create(null);
     function hash(text){
         if(!text)return 0;
@@ -63,6 +64,7 @@ function polyAnimation(M,S){
     }
     function detach(c){
         const n=c.$node;
+        if(c.listeners)listeners.release(c);
         c.asset?.bound?.delete(c);
         if(n.animator===c){
             delete n.animator;delete n.components.Animator;
@@ -168,7 +170,7 @@ function polyAnimation(M,S){
         }
         return pose;
     }
-    function prepare(c,remap){
+    function prepare(c,remap,keep=false){
         const d=c.config;
         const local=id=>remap&&remap[id]||id;
         c.remap=remap;
@@ -198,6 +200,7 @@ function polyAnimation(M,S){
             return {layer,index:i,excluded,props:Object.values(props),weight:layer.weight,
                 current:layer.states[layer.initial]?entry(layer.states[layer.initial],layer.initial):null,blend:null};
         });
+        if(listeners)listeners.prepare(c,keep);
     }
     function bindClip(raw,c,local=id=>id){
         const groups=Object.create(null);
@@ -380,6 +383,26 @@ function polyAnimation(M,S){
         if(duration<=1e-7||!l.current){l.current=target;l.blend=null}
         else l.blend={target,duration,progress:clamp(transition),initial,explicit,source};
     }
+    // Entry and exit edges contribute conditions, but the initiating
+    // transition owns the blend. Don't consume a trigger until the entire
+    // path has resolved to a state. An entry/exit cycle is not a valid path.
+    function route(c,l,tr){
+        const branches=l.layer.branches,seen=new Set(),messages=[],guards=[];
+        let edge=tr;
+        while(edge&&edge.to==null){
+            const enter=edge.enter!=null,id=enter?edge.enter:edge.leave;
+            const branch=branches?.[id],key=id*2+(enter?1:0);
+            if(!branch||seen.has(key))return null;
+            seen.add(key);messages.push([id,enter]);
+            const choices=enter?branch.entry:branch.exits;
+            edge=choices?.find(t=>t.conditions.every(test=>condition(c,test)));
+            if(edge)guards.push(...edge.conditions);
+            else if(enter)edge={to:branch.initial};
+            else if(branch.parent<0)edge={enter:0};
+            else return null;
+        }
+        return l.layer.states[edge?.to]?{id:edge.to,messages,guards}:null;
+    }
     function transition(c,l,previous){
         const {from,to,data}=previous;
         const candidates=l.layer.any.concat(l.current.state.transitions);
@@ -392,20 +415,34 @@ function polyAnimation(M,S){
                 overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
             }
             if(!tr.conditions.every(test=>condition(c,test)))continue;
-            return {tr,threshold,overshoot,duration:tr.fixed?tr.duration:tr.duration*data.length};
+            const path=tr.to==null?route(c,l,tr):null;
+            if(tr.to==null&&(!path||!tr.self&&path.id===l.current.id))continue;
+            return {tr,path,threshold,overshoot,duration:tr.fixed?tr.duration:tr.duration*data.length};
         }
         return null;
     }
     function check(c,l,previous){
         const candidate=transition(c,l,previous);
         if(!candidate)return false;
-        const {tr,overshoot,duration}=candidate;
-        for(const [name] of tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
-        fade(l,tr.to,duration,tr.offset,0,overshoot,false,tr);
+        const {tr,path,overshoot,duration}=candidate;
+        l.route=path?.messages;
+        for(const [name] of path?tr.conditions.concat(path.guards):tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
+        fade(l,path?.id??tr.to,duration,tr.offset,0,overshoot,false,tr);
         return true;
     }
     function layerStep(c,l,dt,out){
         if(!l.current)return;
+        if(c.listeners){l.messages=null;l.route=null}
+        const departing=l.current;
+        if(l.request){
+            const request=l.request;l.request=null;
+            fade(l,...request);
+            l.current.requested=true;
+            if(c.listeners&&l.current!==departing){
+                const old=sample(c,departing);
+                departing.t=Math.fround(departing.t+Math.fround(dt*old.speed/old.length));
+            }
+        }
         l.retired=l.current.seek&&l.current.first?sample(c,l.current).clips.length:0;
         const source=l.current;
         let a=advance(c,l,source,dt);
@@ -421,6 +458,7 @@ function polyAnimation(M,S){
             fraction=clamp(blend.progress);
             if(fraction>=1&&l.blend===blend){l.retired=a.data.clips.length;l.current=blend.target;l.blend=null}
         }
+        if(c.listeners)listeners.frame(c,l,departing,l.blend?.target||(l.current!==departing?l.current:null),l.route,dt);
         if(c.human)humans.layer(c,l,a,b,fraction);
         for(const p of l.props){
             const prior=()=>out?(out[p.id]??p.rest):rest(p.n,p.key);
@@ -455,7 +493,9 @@ function polyAnimation(M,S){
         const sink=culled?Object.create(null):out;
         for(const l of c.layers)layerStep(c,l,dt*c.speed,sink);
         if(!out)c.hiddenPose=culled?sink:null;
+        if(c.listeners)listeners.flush(c);
         if(c.human&&!out&&c.layers.length)humans.commit(c,dt,culled);
+        else if(c.listeners)listeners.flush(c,'OnStateMove');
     }
     // A visibility result belongs to the previous render. Use each
     // camera's actual culling planes and layer mask. Never key on the
@@ -509,7 +549,12 @@ function polyAnimation(M,S){
         if(!Number.isFinite(t))t=l.current?.id===state?l.current.t:0;
         else if(fixed)t/=Math.max(duration,.00001);
         const span=isFade?b*(fixed||!l.current?1:sample(c,l.current).length):0;
-        fade(l,state,span,t,f||0,null,true,isFade?{duration:b,fixed}:null);c.playing=true;
+        // Animator.Play is a request. The old state stays observable
+        // until the controller evaluates, including during a callback.
+        const request=[state,span,t,f||0,null,true,isFade?{duration:b,fixed}:null];
+        if(c.config.legacy)fade(l,...request);
+        else l.request=request;
+        c.playing=true;
         return true;
     }
     // AnimationState is mutable and belongs to one Animation instance. A
@@ -549,10 +594,12 @@ function polyAnimation(M,S){
         }
         throw Error('Unsupported legacy state '+name);
     }
-    function call(type,name,c,args){
+    function call(type,name,c,args,generic){
         const [a,b,d,e]=args;
         if(name==='StringToHash')return hash(a);
         if(type==='Animator'){
+            if(name==='GetBehaviour'||name==='GetBehaviours')
+                return listeners?listeners.lookup(c,name,args,generic):name==='GetBehaviour'?null:[];
             if(name==='get_hasTransformHierarchy'||name==='get_hasRootMotion')return +c[name.slice(4)];
             if(name==='get_avatar'||name==='get_leftFeetBottomHeight'||name==='get_rightFeetBottomHeight')return c[name.slice(4)];
         }
@@ -678,5 +725,5 @@ function polyAnimation(M,S){
                 throw Error(type+'.'+name);
         }
     }
-    return {attach,prepare,update,tick,visibility,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach,humans};
+    return {listeners,attach,prepare,update,tick,visibility,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach,humans};
 }

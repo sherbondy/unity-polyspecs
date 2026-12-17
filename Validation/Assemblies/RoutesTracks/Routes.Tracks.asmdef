@@ -1,0 +1,6 @@
+{
+  "name": "Routes.Tracks",
+  "references": [
+    "Routes.Core"
+  ]
+}

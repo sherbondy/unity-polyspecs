@@ -144,6 +144,33 @@ namespace PolySpecs.Editor
             return a.Module==b.Module&&a.MetadataToken==b.MetadataToken;
         }
 
+        // A closed receiver can appear once through a field in a loaded
+        // player image and once through the Editor copy of the declaring
+        // assembly. A match on the metadata token alone is insufficient.
+        // Compare each argument recursively and only alias known image pairs.
+        bool SameClosedType(Type a,Type b)
+        {
+            if(a==b)return true;
+            if(a==null||b==null||a.IsGenericParameter||b.IsGenericParameter)return false;
+            if(a.HasElementType||b.HasElementType)
+                return a.IsByRef==b.IsByRef&&a.IsArray==b.IsArray&&a.IsPointer==b.IsPointer&&
+                    (!a.IsArray||a.GetArrayRank()==b.GetArrayRank())&&SameClosedType(a.GetElementType(),b.GetElementType());
+            if(a.IsConstructedGenericType||b.IsConstructedGenericType)
+                return a.IsConstructedGenericType&&b.IsConstructedGenericType&&
+                    SameClosedType(a.GetGenericTypeDefinition(),b.GetGenericTypeDefinition())&&
+                    SameClosedTypes(a.GetGenericArguments(),b.GetGenericArguments());
+            return Player(a.Assembly)==Player(b.Assembly)&&a.FullName==b.FullName;
+        }
+        bool SameClosedTypes(Type[] a,Type[] b)
+        {
+            if(a.Length!=b.Length)return false;
+            for(int i=0;i<a.Length;i++)if(!SameClosedType(a[i],b[i]))return false;
+            return true;
+        }
+        bool SameClosedTarget(MethodInfo a,MethodInfo b)=>
+            SameSlot(a,b)&&SameClosedType(a.DeclaringType,b.DeclaringType)&&
+            SameClosedTypes(a.GetGenericArguments(),b.GetGenericArguments());
+
         void Bind(Type t,MethodInfo method,JObject table)
         {
             var contract=method.DeclaringType;
@@ -174,11 +201,14 @@ namespace PolySpecs.Editor
             if(!Compiles(target.DeclaringType)&&!Compiles(contract))return;
             if(!Compiles(target.DeclaringType))
                 throw new NotSupportedException("External implementation of "+contract.Name+"."+method.Name+" requires a binding.");
-            var id=Id(PlayerMethod(target));
+            var candidateTarget=(MethodInfo)PlayerMethod(target);
             var key=TypeKey(t);
-            if(table[key]!=null&&(int)table[key]!=id)
-                throw new NotSupportedException("Ambiguous closed generic receiver for "+contract.Name+"."+method.Name+".");
-            table[key]=id;
+            if(table[key]!=null){
+                var existing=(MethodInfo)methods[(int)table[key]];
+                if(existing==candidateTarget||SameClosedTarget(existing,candidateTarget))return;
+                throw new NotSupportedException("Ambiguous closed generic receiver for "+contract.Name+"."+method.Name+" on "+key+".");
+            }
+            table[key]=Id(candidateTarget);
         }
 
         // Calls through a bound Unity base must still dispatch to overrides
@@ -228,6 +258,10 @@ namespace PolySpecs.Editor
                 var table=new JObject();
                 ((JArray)types["$dispatch"]).Add(table);
                 slot=slots.Count;slots.Add(method,slot);
+                // The same transient Transform iterator must appear through
+                // IEnumerable, including Enumerable.Cast and OfType.
+                if(method.DeclaringType==typeof(IEnumerable)&&method.Name=="GetEnumerator")
+                    table["Transform"]=Id(typeof(Transform).GetMethod("GetEnumerator",Type.EmptyTypes));
                 foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal))Bind(t,method,table);
             }
             return slot;
@@ -283,7 +317,7 @@ namespace PolySpecs.Editor
             // the player despite having an Editor-side TypeCache entry.
             // Inspect the actual game images, not unrelated engine packages.
             var modules=scripts.Select(Player).Distinct().Where(a=>a==contract.Assembly||
-                sourceNames.Contains(a.GetName().Name)||precompiled.Contains(a)).ToArray();
+                sourceNames.Contains(ModuleName(a))||precompiled.Contains(a)).ToArray();
             foreach(var a in modules){
                 foreach(var type in DispatchTypes(a)){
                     if(type.IsAbstract||type.ContainsGenericParameters)continue;
@@ -291,8 +325,46 @@ namespace PolySpecs.Editor
                 }
             }
         }
+        // An iterator can yield a closed implementation without allocating
+        // it in the body of the method. Assembly.GetTypes only exposes its
+        // open definition. Index the concrete types in reachable signatures,
+        // including nested containers, and keep their type arguments intact.
+        readonly HashSet<Type> signaturesSeen=new HashSet<Type>();
+        readonly List<Type> closedReceivers=new List<Type>();
+        int signatureCursor,closedCursor;
+        void IndexSignature(Type type)
+        {
+            if(type==null||!signaturesSeen.Add(type)||type.ContainsGenericParameters)return;
+            if(type.HasElementType){IndexSignature(type.GetElementType());return;}
+            if(!type.IsGenericType)return;
+            foreach(var arg in type.GetGenericArguments())IndexSignature(arg);
+            if(!type.IsAbstract&&scripts.Contains(type.Assembly)&&!typeof(Delegate).IsAssignableFrom(type))
+                closedReceivers.Add(type);
+        }
+        void LinkClosedReceivers()
+        {
+            int offset=closedCursor;
+            while(signatureCursor<methods.Count){
+                var m=methods[signatureCursor++];
+                IndexSignature(m.DeclaringType);
+                if(m is MethodInfo info)IndexSignature(info.ReturnType);
+                foreach(var param in m.GetParameters())IndexSignature(param.ParameterType);
+            }
+            closedCursor=closedReceivers.Count;
+            if(closedReceivers.Count==0)return;
+            foreach(var pair in slots.ToArray()){
+                var contract=pair.Key.DeclaringType;
+                if(!contract.IsAbstract||!scripts.Contains(contract.Assembly))continue;
+                int start=linked.Contains(pair.Key)?offset:0;
+                for(int j=start;j<closedReceivers.Count;j++){
+                    var type=closedReceivers[j];
+                    if(contract.IsAssignableFrom(type))Observe(type);
+                }
+            }
+        }
         internal void LinkMissingOverrides()
         {
+            LinkClosedReceivers();
             foreach(var pair in slots.ToArray()){
                 var table=(JObject)types["$dispatch"][pair.Value];
                 var method=pair.Key;
@@ -301,7 +373,7 @@ namespace PolySpecs.Editor
                    !scripts.Contains(contract.Assembly))continue;
                 bool component=typeof(UnityEngine.Object).IsAssignableFrom(contract);
                 if(!component&&(!contract.IsAbstract||testedContracts.Contains(contract)||
-                    !sourceNames.Contains(contract.Assembly.GetName().Name)&&!precompiled.Contains(contract.Assembly)))continue;
+                    !sourceNames.Contains(ModuleName(contract.Assembly))&&!precompiled.Contains(contract.Assembly)))continue;
                 try{
                     if(!contract.IsAbstract)Observe(contract);
                     if(table.Count>0)continue;
@@ -327,7 +399,10 @@ namespace PolySpecs.Editor
                     // after factories, reflection and late prefabs have linked.
                     // Leave the checked virtual call intact. Never invent a
                     // return value, or mask an empty slot for a live receiver.
-                    if(contract.IsAbstract&&!contract.ContainsGenericParameters&&testedContracts.Contains(contract)&&
+                    // A guard on a derived interface also establishes the inherited
+                    // member's receiver type (for example, IPartition<T>.GetCount).
+                    if(contract.IsAbstract&&!contract.ContainsGenericParameters&&(testedContracts.Contains(contract)||
+                       testedContracts.Any(t=>t.IsInterface&&contract.IsAssignableFrom(t)))&&
                         Compiles(contract)&&!receivers.Concat(runtimeSources).Concat(sceneTypes)
                             .Any(t=>!t.IsAbstract&&(contract.IsAssignableFrom(t)||EditorType(contract).IsAssignableFrom(t)))){
                         report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;

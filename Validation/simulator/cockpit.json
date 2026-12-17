@@ -1,0 +1,40 @@
+{
+  "label": "cockpit",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cockpit",
+  "packageSha256": "1891702e529b98e7ec0d95019ce2888853970fcb8df393911cbe372c5bd28452",
+  "scriptSha256": "c8f15bc2eef4c40601527c3bd7123b63121616d896d47d30a92ca7cf6f782e14",
+  "packageBytes": 901189,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 29,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 1 meshes | 29 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects",
+    "Cockpit | 14 generated wrapper checks, 9 two-touch samples, cancellation PASS"
+  ],
+  "usage": {
+    "id": "13f9f89646986432c6b7a490589e84f98e657a2f692e017a8a31908ab9583940",
+    "slots": 101,
+    "methods": 29,
+    "bits": "/////////+fH//f9//7/5wM=",
+    "siteDeclarations": 101,
+    "reached": 94,
+    "emittedMethods": 29,
+    "entered": 26,
+    "enteredPublicDeclarations": 22
+  }
+}

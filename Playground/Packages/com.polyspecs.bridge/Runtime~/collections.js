@@ -46,6 +46,8 @@ function polyCollections(M,S) {
     }
     function items(x){
         if(x==null)throw S.exception('Null collection');
+        // Read-only array structs passed through IEnumerable<T> are boxed.
+        if(x.$box&&Array.isArray(x.value))x=x.value;
         if(Array.isArray(x))return x;
         if(typeof x==='string')return Array.from(x,c=>c.charCodeAt(0));
         if(x.$box&&x.value?.$type==='System.ArraySegment`1')x=x.value;

@@ -159,6 +159,7 @@ function polyHumanMotion(M,S){
         }
         if(callback)S.hook(n,'OnAnimatorMove');
         else if(delta&&c.rootMotion&&dt!==0)apply(c);
+        if(c.listeners)S.animation.listeners.flush(c,'OnStateMove');
         if(!culled)solve(c);
     }
     function solve(c){

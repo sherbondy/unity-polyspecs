@@ -32,12 +32,88 @@ namespace PolySpecs.Editor
             return result;
         }
 
+        internal static object[] Harmonics(SphericalHarmonicsL2 probe)
+        {
+            var coefficients=new object[27];
+            for(int i=0;i<27;i++)coefficients[i]=probe[i/9,i%9];
+            return coefficients;
+        }
+
+        // Only the active scene supplies RenderSettings. Bind a preview's
+        // lighting for the duration of the read, without activating the
+        // preview or saving anything to either scene.
+        JObject EnvironmentLights(UnityEngine.SceneManagement.Scene scene,bool preview)
+        {
+            bool restore=false;
+            try{
+                if(preview){
+                    if(!UnityEditor.Unsupported.SetOverrideLightingSettings(scene))
+                        throw new InvalidOperationException("Could not read scene lighting for "+scene.path);
+                    restore=true;
+                }
+                var sh=RenderSettings.ambientProbe;
+                if(RenderSettings.ambientMode==AmbientMode.Skybox){
+                    float gain=Mathf.GammaToLinearSpace(RenderSettings.ambientIntensity);
+                    if(gain!=0)sh*=1/gain;
+                }
+                // The getter may synthesize the brightest directional light.
+                // Keep the serialized reference so a null slot stays dynamic.
+                Light sun;
+                using(var so=new UnityEditor.SerializedObject(UnityEditor.Unsupported.GetRenderSettings())){
+                    var slot=so.FindProperty("m_Sun");
+                    sun=slot==null?RenderSettings.sun:slot.objectReferenceValue as Light;
+                }
+                var value=new JObject{
+                    {"ambientMode",(int)RenderSettings.ambientMode},
+                    {"ambientSkyColor",Format.V(RenderSettings.ambientSkyColor)},
+                    {"ambientGroundColor",Format.V(RenderSettings.ambientGroundColor)},
+                    {"ambientEquatorColor",Format.V(RenderSettings.ambientEquatorColor)},
+                    {"subtractiveShadowColor",Format.V(RenderSettings.subtractiveShadowColor)},
+                    {"ambientIntensity",RenderSettings.ambientIntensity},
+                    {"coefficients",new JArray(Harmonics(sh))},
+                    {"sun",sun?Id(sun.transform):0},
+                    {"reflectionIntensity",RenderSettings.reflectionIntensity},
+                    {"reflectionBounces",RenderSettings.reflectionBounces},
+                    {"defaultReflectionResolution",RenderSettings.defaultReflectionResolution},
+                    {"defaultReflectionMode",(int)RenderSettings.defaultReflectionMode},
+                    {"fog",FogSettings()}};
+                if(scripts.ReadsSkybox&&RenderSettings.skybox)
+                    value["skybox"]=Reference(RenderSettings.skybox,scene.name+"/RenderSettings.skybox");
+                return value;
+            }finally{
+                if(restore)UnityEditor.Unsupported.RestoreOverrideLightingSettings();
+            }
+        }
+
+        static JObject FogSettings()=>new JObject{{"enabled",RenderSettings.fog},{"color",Format.V(RenderSettings.fogColor)},
+            {"density",RenderSettings.fogDensity},{"start",RenderSettings.fogStartDistance},
+            {"end",RenderSettings.fogEndDistance},{"mode",(int)RenderSettings.fogMode}};
+
+        void CaptureLighting()
+        {
+            if(!live&&!scripts.UsesAmbient&&!(Bundled&&(assets.forward||scripts.UsesFog||previewScenes.Count>0)))return;
+            var active=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var first=EnvironmentLights(active,false);
+            data["illumination"]=first;
+            bool fog=(bool)first["fog"]["enabled"];
+            if(data["scenes"] is JArray entries)
+            foreach(var scene in previewScenes){
+                if(!sceneIndices.TryGetValue(scene,out var index))continue;
+                var row=entries.FirstOrDefault(n=>(int)n["index"]==index);
+                if(row==null)continue;
+                var light=EnvironmentLights(scene,true);
+                row["illumination"]=light;
+                fog|=(bool)light["fog"]["enabled"];
+            }
+            if(fog)data["fog"]=first["fog"];
+            if(scripts.ReadsSkybox||scripts.UsesReflectionOptions)
+                report.Warn("PS441","RenderSettings","The Lens keeps the skybox material and reflection settings. The forward pass uses the exported ambient probe and reflection intensity. It does not render a sky background, bake a cubemap or trace indirect bounces.");
+        }
+
         void ForwardLighting(JArray nodes)
         {
-            if(RenderSettings.fog||scripts.UsesFog||live){
-                data["fog"]=new JObject{{"enabled",RenderSettings.fog},{"color",Format.V(RenderSettings.fogColor)},
-                    {"density",RenderSettings.fogDensity},{"start",RenderSettings.fogStartDistance},
-                    {"end",RenderSettings.fogEndDistance},{"mode",(int)RenderSettings.fogMode}};
+            if(data["fog"]!=null||RenderSettings.fog||scripts.UsesFog||live){
+                data["fog"]=FogSettings();
                 if(!live)report.Warn("PS345","RenderSettings","Fog is evaluated on forward-lit surfaces in main-camera space. Custom, unlit, sprite and UI shaders keep their own color.");
             }
             if(!assets.forward&&!live&&!program.Contains("\"Shader\""))return;

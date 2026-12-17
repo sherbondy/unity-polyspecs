@@ -14,7 +14,22 @@ namespace PolySpecs.Editor
     {
         readonly List<(AnimationClip clip,JObject reference)> clipReferences=new List<(AnimationClip,JObject)>();
         readonly Dictionary<AnimationClip,int> clipIds=new Dictionary<AnimationClip,int>();
+        // A shared controller needs one immutable clip library. Each Animator
+        // still owns its playback state and resolves child paths against
+        // its own hierarchy, including inactive and instantiated children.
+        readonly HashSet<RuntimeAnimatorController> uniqueControllers=new HashSet<RuntimeAnimatorController>();
         readonly List<GameObject> animationRoots=new List<GameObject>();
+        MonoBehaviour[] eventReceivers;
+        int receiverCount=-1;
+        MonoBehaviour[] EventReceivers()
+        {
+            if(receiverCount!=animationRoots.Count){
+                eventReceivers=animationRoots.SelectMany(obj=>obj.GetComponents<MonoBehaviour>()).Where(obj=>obj)
+                    .GroupBy(obj=>obj.GetType()).Select(group=>group.First()).ToArray();
+                receiverCount=animationRoots.Count;
+            }
+            return eventReceivers;
+        }
         int capturedClips;
         readonly Dictionary<RuntimeAnimatorController,int> controllerIds=new Dictionary<RuntimeAnimatorController,int>();
         readonly List<(RuntimeAnimatorController asset,JObject config,string path)> controllerBindings=
@@ -165,7 +180,9 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Animator needs an Animator Controller or one level of clip overrides.");
                 if(animator.applyRootMotion&&!scene.humanTargets.ContainsKey(target))
                     Warn("PS135","Generic root motion extraction is omitted. Animate the root transform explicitly.");
-                var config=Machine(controller);
+                // ExportPlayableClips will fill the reference after all roots
+                // are known. Avoid sampling every curve per instance first.
+                var config=scene.scripts.UsesOverrides?new JObject():Machine(controller);
                 config["enabled"]=animator.enabled;config["speed"]=animator.speed;config["mode"]=animator.updateMode.ToString();
                 config["physics"]=animator.animatePhysics;
                 return config;
@@ -192,57 +209,85 @@ namespace PolySpecs.Editor
 
             JObject Layer(AnimatorControllerLayer layer,AnimatorStateMachine machine,int index)
             {
-                var nodes=new List<(AnimatorState state,string prefix)>();
+                var nodes=new List<(AnimatorState state,string prefix,int branch)>();
                 var any=new List<AnimatorStateTransition>();
                 var ids=new Dictionary<AnimatorState,int>();
                 var map=new Dictionary<AnimatorStateMachine,int>();
-                void Visit(AnimatorStateMachine m,string prefix)
+                var branches=new JArray();
+                var machines=new List<AnimatorStateMachine>();
+                bool hierarchy=false;
+                void Visit(AnimatorStateMachine m,string name,int parent)
                 {
                     if(!m||map.ContainsKey(m))return;
-                    map[m]=nodes.Count;
+                    int branch=machines.Count;
+                    machines.Add(m);
+                    map[m]=branch;
+                    var record=new JObject{{"name",name},{"parent",parent},{"initial",nodes.Count}};
+                    branches.Add(record);
+                    scene.StateHandlers(record,m.behaviours,path+" / "+name);
+                    if(record["handlers"]!=null)hierarchy=true;
                     foreach(var child in m.states)if(child.state&&!ids.ContainsKey(child.state)){
-                        ids.Add(child.state,nodes.Count);nodes.Add((child.state,prefix));
+                        ids.Add(child.state,nodes.Count);nodes.Add((child.state,name+".",branch));
                     }
                     any.AddRange(m.anyStateTransitions);
-                    if(m.entryTransitions.Length>0||m.behaviours.Length>0)
-                        Warn("PS136","State machine entry logic and StateMachineBehaviours require scripting.");
-                    foreach(var child in m.stateMachines)Visit(child.stateMachine,prefix+child.stateMachine.name+".");
-                    if(m.defaultState&&ids.TryGetValue(m.defaultState,out var def))map[m]=def;
+                    foreach(var child in m.stateMachines)if(child.stateMachine)
+                        Visit(child.stateMachine,name+"."+child.stateMachine.name,branch);
+                    if(m.defaultState&&ids.TryGetValue(m.defaultState,out var def))record["initial"]=def;
                 }
-                Visit(machine,layer.name+".");
-                JArray Transitions(AnimatorStateTransition[] input)
+                Visit(machine,layer.name,-1);
+                JArray Transitions(AnimatorTransitionBase[] input,int branch)
                 {
                     var result=new JArray();
                     bool solo=input.Any(t=>t&&t.solo&&!t.mute);
                     foreach(var t in input)
                     {
                         if(!t||t.mute||solo&&!t.solo)continue;
-                        int to=-1;
-                        if(t.destinationState&&ids.TryGetValue(t.destinationState,out var id))to=id;
-                        else if(t.destinationStateMachine&&map.TryGetValue(t.destinationStateMachine,out var m))to=m;
-                        if(to<0||to>=nodes.Count||t.isExit)
-                        {Warn("PS136","An exit or unresolved transition is skipped. Use a direct destination state.");continue;}
-                        if(t.interruptionSource!=TransitionInterruptionSource.None)
-                            Warn("PS136","Transition interruption priority is simplified. An active blend runs to completion.");
                         var conditions=new JArray();
                         foreach(var guard in t.conditions)
                             conditions.Add(new JArray(guard.parameter,guard.mode.ToString(),guard.threshold));
-                        result.Add(new JObject{{"to",to},{"name",t.name},{"self",t.canTransitionToSelf},{"conditions",conditions},
-                            {"exit",t.hasExitTime?t.exitTime:-1f},{"fixed",t.hasFixedDuration},{"duration",t.duration},{"offset",t.offset}});
+                        var edge=new JObject{{"conditions",conditions}};
+                        if(t.isExit){
+                            edge["leave"]=branch;
+                            hierarchy=true;
+                        }else if(t.destinationState&&ids.TryGetValue(t.destinationState,out var id))edge["to"]=id;
+                        else if(t.destinationStateMachine&&map.TryGetValue(t.destinationStateMachine,out var enter)){
+                            edge["enter"]=enter;
+                            hierarchy=true;
+                        }else{
+                            Warn("PS136","Animator transition has no destination in "+layer.name+".");
+                            continue;
+                        }
+                        if(t is AnimatorStateTransition blend){
+                            edge["name"]=blend.name;edge["self"]=blend.canTransitionToSelf;
+                            edge["exit"]=blend.hasExitTime?blend.exitTime:-1f;
+                            edge["fixed"]=blend.hasFixedDuration;edge["duration"]=blend.duration;edge["offset"]=blend.offset;
+                            if(blend.interruptionSource!=TransitionInterruptionSource.None)
+                                Warn("PS136","Transition interruption priority is simplified. An active blend runs to completion.");
+                        }
+                        result.Add(edge);
                     }
                     return result;
+                }
+                for(int i=0;i<machines.Count;i++){
+                    var root=machines[i];
+                    var entry=Transitions(root.entryTransitions,i);
+                    if(entry.Count!=0){branches[i]["entry"]=entry;hierarchy=true;}
+                    int parent=(int)branches[i]["parent"];
+                    if(parent<0)continue;
+                    var exits=Transitions(machines[parent].GetStateMachineTransitions(root),parent);
+                    if(exits.Count!=0){branches[i]["exits"]=exits;hierarchy=true;}
                 }
                 var states=new JArray();
                 foreach(var item in nodes){
                     var state=item.state;
-                    if(state.behaviours.Length>0)Warn("PS136","StateMachineBehaviours are not compiled. Use animation events.");
                     humanFlags=(state.iKOnFeet?1:0)|(state.mirror?2:0);
                     if(state.mirrorParameterActive)humanFlags=(humanFlags&1)|4;
                     var stateData=new JObject{
                         {"name",state.name},{"full",item.prefix+state.name},{"tag",state.tag},
                         {"speed",state.speed},{"cycle",state.cycleOffset},{"write",state.writeDefaultValues},
-                        {"motion",MotionData(state.motion,0)},{"transitions",Transitions(state.transitions)}
+                        {"motion",MotionData(state.motion,0)},{"transitions",Transitions(state.transitions,item.branch)}
                     };
+                    scene.StateHandlers(stateData,state.behaviours,path+" / "+item.prefix+state.name);
                     if((humanFlags&3)!=0)stateData["poseFlags"]=humanFlags&3;
                     if(state.mirrorParameterActive)stateData["mirrorParam"]=state.mirrorParameter;
                     if(state.speedParameterActive)stateData["speedParam"]=state.speedParameter;
@@ -250,9 +295,13 @@ namespace PolySpecs.Editor
                     if(state.cycleOffsetParameterActive)stateData["cycleParam"]=state.cycleOffsetParameter;
                     states.Add(stateData);
                 }
-                var result=new JObject{{"name",layer.name},{"states",states},{"initial",machine&&map.ContainsKey(machine)?map[machine]:0},
+                var result=new JObject{{"name",layer.name},{"states",states},{"initial",branches.Count>0?(int)branches[0]["initial"]:0},
                     {"weight",index==0?1:layer.defaultWeight},{"additive",layer.blendingMode==AnimatorLayerBlendingMode.Additive},
-                    {"any",Transitions(any.ToArray())}};
+                    {"any",Transitions(any.ToArray(),0)}};
+                if(hierarchy){
+                    result["branches"]=branches;
+                    for(int i=0;i<states.Count;i++)states[i]["branch"]=nodes[i].branch;
+                }
                 if(layer.iKPass)result["ikPass"]=true;
                 if(layer.avatarMask){
                     var excluded=new JArray();
@@ -461,8 +510,7 @@ namespace PolySpecs.Editor
                 if(scene.Standalone)foreach(var signal in AnimationUtility.GetAnimationEvents(clip))
                 {
                     bool handled=false;
-                    var candidates=target?target.GetComponents<MonoBehaviour>():scene.animationRoots
-                        .SelectMany(obj=>obj.GetComponents<MonoBehaviour>()).Where(obj=>obj).GroupBy(obj=>obj.GetType()).Select(g=>g.First()).ToArray();
+                    var candidates=target?target.GetComponents<MonoBehaviour>():scene.EventReceivers();
                     foreach(var script in candidates)
                     {
                         if(!script)continue;

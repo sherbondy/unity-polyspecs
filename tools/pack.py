@@ -14,7 +14,9 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/AudioCompiler.cs","Editor/Collation.cs","Runtime~/pcm.js","Runtime~/soundstream.js","Runtime~/audioAnalysis.js",
+    "bridge":["Editor/PlayerImages.cs","Editor/InputProcessors.cs","Runtime~/actionJson.js","Runtime~/onScreen.js",
+              "Runtime~/inputProcessors.js","Runtime~/inputUsers.js","Runtime~/jsonData.js","Runtime~/profiling.js",
+              "Editor/ManagedGraph.cs","Editor/AnimatorBehaviours.cs","Runtime~/stateBehaviours.js","Runtime~/harmonics.js","Runtime~/surfaceEmission.js","Editor/AudioCompiler.cs","Editor/Collation.cs","Runtime~/pcm.js","Runtime~/soundstream.js","Runtime~/audioAnalysis.js",
               "Native~/build-audio.py","Native~/audio/CMakeLists.txt","Native~/audio/binding.cpp",
               "Native~/audio/encode.cpp","Native~/audio/playback.hpp","Native~/audio/playback-test.cpp",
               "Native~/audio/tests.cpp","Tools~/libogg-LICENSE.txt","Tools~/libvorbis-LICENSE.txt",

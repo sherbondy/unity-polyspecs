@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgdetail",
-  "packageSha256": "03db51dee23dd44fc8b8f900a4be1d3729266fdcdf5582af702929593aacd125",
-  "scriptSha256": "2202c8863be315eb3282ca19c01cf34eab1e84c54efeb1f53da18fa7a7030a9b",
-  "packageBytes": 13403178,
+  "packageSha256": "cf73cd0f0b948dd8dce16ba26f57db97790d4869eee5eb4460a8a957ab2319da",
+  "scriptSha256": "e9f4c867407a676c70c7fa85efdd8bed3d3385d7f0e8d2c11fd17c16ca2a0542",
+  "packageBytes": 16532394,
   "signatureVerified": true,
   "meshCount": 11,
   "triangles": 35027,
@@ -16,7 +16,6 @@
   "scripts": 10,
   "methods": 236,
   "diagnostics": [
-    "PS137",
     "PS137",
     "PS178",
     "PS231",
@@ -32,7 +31,7 @@
     "Package DetailTrial | 38 checks, 342 measurements sampled"
   ],
   "usage": {
-    "id": "e1dfcc3f921c17a15a8ade9bf575ece8fb9399303fb7aab4b7af9a3e8edf7c75",
+    "id": "d2b0b236b2b652479e8a8250a7447ed74c6fef70a181cc18e25184c97db81606",
     "slots": 420,
     "methods": 236,
     "bits": "//f////////////////4/w/2599/f8////MUx///MP7//////f////////9e////Tv+fPHf/f////+897Mf/5//////v///////d//8/AQCA/w==",

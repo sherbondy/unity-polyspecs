@@ -258,6 +258,7 @@ function polyCameras(M,S){
         opaqueSortMode:0,renderingPath:-1,eventMask:-1,useOcclusionCulling:true,layerCullSpherical:false,
         stereoTargetEye:3,stereoSeparation:.022,stereoConvergence:10,stereoEnabled:false,depthTextureMode:0,
         sortMode:0,sortAxis:[0,0,1],focalLength:50,sensorSize:[36,24],lensShift:[0,0],gateFit:2,
+        focusDistance:10,iso:200,shutterSpeed:.005,aperture:16,bladeCount:5,curvature:[2,11],barrelClipping:.25,anamorphism:0,
         useJitteredProjectionMatrixForTransparentRendering:true,physical:false};
     function authored(l){
         const out={...l};
@@ -337,6 +338,14 @@ function polyCameras(M,S){
             case 'aspect':l.aspect=a;l.fixedAspect=true;break;
             case 'target':l.target=a?.id||null;adjust(l);break;
             case 'clear':case 'sortAxis':case 'lensShift':l[k]=ar(a);break;
+            case 'focusDistance':l[k]=Math.max(.1,a);break;
+            case 'iso':l[k]=Math.max(1,a);break;
+            case 'shutterSpeed':l[k]=Math.max(0,a);break;
+            case 'bladeCount':l[k]=clamp(a,3,11);break;
+            case 'aperture':l[k]=clamp(a,.7,32);break;
+            case 'curvature':l[k]=[Math.max(.7,a.x),Math.min(32,a.y)];break;
+            case 'barrelClipping':l[k]=clamp(a);break;
+            case 'anamorphism':l[k]=clamp(a,-1,1);break;
             case 'clearFlags':l.clearFlags=a;l.color=a===2;break;
             case 'layerCullDistances':
                 if(a?.length!==32)throw S.exception('Specify one culling distance per layer');
@@ -376,7 +385,7 @@ function polyCameras(M,S){
             case 'clear':return color(...l.clear);
             case 'clearFlags':return l.clearFlags??(l.color?2:1);
             case 'layerCullDistances':return l.layerCullDistances?.slice()||Array(32).fill(0);
-            case 'sortAxis':case 'lensShift':case 'sensorSize':return vec(l[k]||defaults[k]);
+            case 'curvature':case 'sortAxis':case 'lensShift':case 'sensorSize':return vec(l[k]||defaults[k]);
             case 'rect':{
                 const [x,y,width,height]=l.rect||defaultRect;
                 return {x,y,width,height};

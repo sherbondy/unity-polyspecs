@@ -84,6 +84,10 @@ for(const type of catalog.types){
     for(const m of type.members)assert(ids.has(m.id),type.name+'.'+m.id);
 }
 for(const code of diagnosticIds)assert(routes.get('/diagnostics/').has(code),code);
+for(const key of ['game-analysis','cockpit','pairing','playerdata','actors','ambient']){
+    const file='Validation/'+(key==='game-analysis'?'':'simulator/')+key+'.json';
+    assert.deepEqual(json('/reports/'+key+'.json'),JSON.parse(readFileSync(file,'utf8')),file);
+}
 const projectEvidence=json('/reports/package-survey.json');
 assert.deepEqual(projectEvidence,JSON.parse(readFileSync('Validation/package-survey.json','utf8')));
 assert.equal(projectEvidence.schema,2);

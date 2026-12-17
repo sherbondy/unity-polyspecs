@@ -150,6 +150,7 @@ function polyEnvironment(M,S){
     const now=S.adapter.nanos||(()=>Date.now()*1e6);
     const origin=timing?now():0;
     const stamp=()=>Math.max(0,Math.round(now()-origin));
+    const meters=p.recorders?polyRecorders(M,S,stamp):null;
     const records=[],samples=new Map(),open=[];
     // Balance overflowed Begin/End pairs without allocating beyond the cap.
     // A stale AutoScope must not end the next sample at the same depth.
@@ -171,30 +172,39 @@ function polyEnvironment(M,S){
         }
     }
     function push(name,auto=false){
-        if(!enabled)return 0;
+        if(!enabled&&!meters)return 0;
         if(open.length>=64){if(!auto)spill++;return 0}
+        const marker=meters?.register(name);
         const label=String(name??'').slice(0,96);
-        open.push({label,at:stamp(),id:++token});
+        open.push({label,marker,at:stamp(),id:++token});
         return token;
     }
     function pop(){
         if(spill){spill--;return}
         if(!open.length)return;
-        const sample=open.pop();
+        const sample=open.pop(),ns=Math.max(0,stamp()-sample.at);
+        if(meters)meters.record(sample.marker,ns);
+        if(!enabled)return;
         const key=samples.has(sample.label)||samples.size<63?sample.label:'Other';
         const item=samples.get(key)||{name:key,calls:0,ns:0,peak:0};
-        const ns=Math.max(0,stamp()-sample.at);
         item.calls++;item.ns+=ns;item.peak=Math.max(item.peak,ns);
         samples.set(key,item);
     }
     function profile(type,name,target,args){
         const x=S.get(target);
+        if(type==='Profiling.CustomSampler'&&(name==='Begin'||name==='End')){
+            if(name==='End')return pop();
+            push(meters.call('Profiling.Sampler','get_name',x,[]));return;
+        }
+        if(type!=='Profiling.Profiler'&&type!=='Unity.Profiling.ProfilerMarker'&&type!=='Unity.Profiling.ProfilerMarker+AutoScope')
+            return meters.call(type,name,target,args);
         switch(name){
             case 'get_supported':return +!!p.measure;
             case 'get_enabled':return +enabled;
-            case 'set_enabled':enabled=!!(p.measure&&args[0]);open.length=spill=0;return;
+            case 'set_enabled':enabled=!!(p.measure&&args[0]);if(!meters)open.length=spill=0;return;
             case '.ctor':{
                 const value={$type:type,$struct:true,label:args.find(label=>typeof label==='string')||''};
+                if(meters)value.key=meters.register(value.label,args[0]?.name?args[0]:undefined,args[2]).id;
                 if(target?.$ref)S.write(target,value);
                 else if(x)Object.assign(x,value);
                 return value;
@@ -227,8 +237,9 @@ function polyEnvironment(M,S){
                 frameStartTimestamp:start,firstSubmitTimestamp:0,cpuTimePresentCalled:0,cpuTimeFrameComplete:end,
                 heightScale:ratio,widthScale:ratio,syncInterval:0});
         }
-        if(!p.measure)return;
         open.length=spill=0;
+        if(meters)meters.finish(Math.max(0,end-start));
+        if(!p.measure)return;
         windowCount++;windowTime+=elapsed;windowBusy+=spent;
         windowPeak=Math.max(windowPeak,spent);windowWork=Math.max(windowWork,S.lastWork||0);
         if(windowTime>=1){
@@ -240,7 +251,7 @@ function polyEnvironment(M,S){
             windowCount=windowTime=windowBusy=windowPeak=windowWork=0;
         }
     }
-    return {application,device,quality,scale,profile,frames,begin,log,close,finish:timing?finish:null,
+    return {application,device,quality,scale,profile,meters,frames,begin,log,close,finish:timing?finish:null,
         get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
         focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
         before(){if(events.onBeforeRender)S.broadcast(events.onBeforeRender,[])}};

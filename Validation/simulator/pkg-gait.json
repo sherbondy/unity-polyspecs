@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkggait",
-  "packageSha256": "4728bb0059388897d8925fbf09ef3cf45c2d22fc54a4acd5f7034e729c763953",
-  "scriptSha256": "aa231398db711f92db74681bdb2dd282c07d75d0e194c28d19fb3c60eaa6462b",
-  "packageBytes": 1504883,
+  "packageSha256": "b25c1c826559ff2d57d9f1065d9cce5b09bb78c506675aefdf43d7196dd7ab5c",
+  "scriptSha256": "bc7bcccfb4eeacac3b0811b0e9f19bcd776b73c1b02f6f5d6064663a60dc4dda",
+  "packageBytes": 1509724,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Package GaitTrial | 433 checks, 2736 measurements sampled"
   ],
   "usage": {
-    "id": "cb07a5866429803d39c02741236fe522fbf934e5ea4ead6e75b3cd76ae526152",
+    "id": "c1db7e7e7c4ab9a8c17e49e38cd53603ea46bcf82319292869d92ce60d644fa4",
     "slots": 140,
     "methods": 70,
     "bits": "//////z/////7////1/v///3/////////v8D",

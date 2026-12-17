@@ -349,6 +349,7 @@ function polyScheduling(S){
             if(name==='get_CurrentManagedThreadId'||name==='get_ProcessorCount')return 1;
             if(name==='get_TickCount')return now()*1000|0;
             if(name==='GetEnvironmentVariable')return null;
+            if(name==='GetCommandLineArgs')return (S.doc.host?.arguments||[S.doc.host?.identifier||'']).slice();
         }
         // No CLR finalizer queue exists in this single-threaded runtime.
         if(type==='System.GC')return;

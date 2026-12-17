@@ -35,7 +35,14 @@ test('GameControllerSession preserves one controller, normalizes diagonals and r
     session.onAnalogStickEvent.send({controllerId:0,side:1,value:{x:1.1,y:-.47}});
     next();assert.equal(read('buttonSouth'),0);assert.equal(read('leftTrigger'),.63);
     assert.equal(read('leftShoulder'),1);assert.equal(read('dpad').x,Math.SQRT1_2);
-    assert.equal(read('rightStick').x,1);assert.equal(read('rightStick').y,-.47);
+    // The device clamps x to one before the stick's radial processor.
+    const radius=Math.hypot(1,.47);
+    assert.ok(Math.abs(read('rightStick').x-1/radius)<1e-6);
+    assert.ok(Math.abs(read('rightStick').y+.47/radius)<1e-6);
+    const game=s.call('InputSystem.Gamepad','get_current',null,[]);
+    const stick=s.call('InputSystem.Gamepad','get_rightStick',game,[]);
+    const raw=s.actions.call('InputSystem.InputControl`1','ReadUnprocessedValue',stick,[]);
+    assert.equal(raw.x,1);assert.equal(raw.y,-.47);
     press(0,1);press(0,3,0);next();assert.equal(read('buttonSouth'),1);assert.equal(read('dpad').x,1);
     session.onControllerDisconnected.send({controllerId:0});next();assert.equal(read('buttonSouth'),0);
     press(5,2);next();assert.equal(read('leftTrigger'),1);

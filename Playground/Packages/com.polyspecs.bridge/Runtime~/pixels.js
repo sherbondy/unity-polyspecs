@@ -287,5 +287,10 @@ function polyPixels(M,S){
         }
         return pixels;
     }
-    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,copyStorage,copyPixels};
+    function unload(t){
+        if(t.data||t.view)free(t);
+        if(t.snapshot||t.uploaded)S.adapter.upload?.(t,null);
+        t.snapshot=t.uploaded=t.uploadLevels=null;
+    }
+    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,unload,copyStorage,copyPixels};
 }

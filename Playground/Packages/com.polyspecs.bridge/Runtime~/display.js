@@ -753,6 +753,17 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(e.text)e.text.getSceneObject().layer=set;
         if(e.batches)for(const item of e.batches.values())item.visual.getSceneObject().layer=set;
     }
+    // Extension input uses a lower-left origin. Reproject on every call so
+    // a recentered stage and a moving head both use the current camera.
+    function gameToScreen(x,y){
+        if(!board||!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)return null;
+        const local=new vec3((x-.5)*board.width,(y-.5)*board.height,-board.distance);
+        const world=stage.getTransform().getWorldTransform().multiplyPoint(local);
+        if(camera.getTransform().getInvertedWorldTransform().multiplyPoint(world).z>=0)return null;
+        const uv=camera.worldSpaceToScreenSpace(world);
+        return uv&&Number.isFinite(uv.x+uv.y)&&uv.x>=0&&uv.x<=1&&uv.y>=0&&uv.y<=1?
+            {x:uv.x,y:1-uv.y}:null;
+    }
     function pointer(data){
         const slot=data.slot||0;
         let hit=board.pointer(data,!!pad);
@@ -804,5 +815,5 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         delete targets[id];
     }
-    return {update,assign,pointer,target,release,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
+    return {update,assign,pointer,gameToScreen,target,release,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
             if(readFromBlock.HasValue)return readFromBlock.Value;
             // Collections is optional in the Editor assembly. Only inspect
             // the public int queue from the official installed package.
-            if(queue.Assembly.GetName().Name!="Unity.Collections"||
+            if(ScriptCompiler.ModuleName(queue.Assembly)!="Unity.Collections"||
                UnityEditor.PackageManager.PackageInfo.FindForAssembly(queue.Assembly)?.name!="com.unity.collections")
                 throw new NotSupportedException("Queue requires com.unity.collections.");
             var probe=queue.GetGenericTypeDefinition().MakeGenericType(typeof(int));

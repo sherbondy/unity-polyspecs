@@ -76,11 +76,11 @@ namespace PolySpecs.Editor
             var owners=new JObject();
             var assemblies=new HashSet<Assembly>(methods.Select(m=>Player(m.DeclaringType.Assembly)).Where(scripts.Contains));
             foreach(var t in typeLiterals.Select(PlayerType).Where(t=>scripts.Contains(t.Assembly))){
-                owners[RuntimeKey(t)]=new JArray(t.Assembly.GetName().Name,t.FullName);
+                owners[RuntimeKey(t)]=new JArray(ModuleName(t.Assembly),PublicName(t.FullName));
                 assemblies.Add(t.Assembly);
             }
-            foreach(var asm in assemblies.OrderBy(x=>x.FullName,StringComparer.Ordinal)){
-                string owner=asm.GetName().Name;
+            foreach(var asm in assemblies.OrderBy(x=>PublicName(x.FullName),StringComparer.Ordinal)){
+                string owner=ModuleName(asm);
                 foreach(string file in asm.GetManifestResourceNames().Where(x=>x.EndsWith(".resources",StringComparison.Ordinal)).OrderBy(x=>x,StringComparer.Ordinal)){
                     using var stream=asm.GetManifestResourceStream(file);
                     if(stream==null||stream.Length>16*1024*1024)

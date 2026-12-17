@@ -23,7 +23,7 @@ namespace PolySpecs.Editor
             {138,typeof(FixedJoint)},{143,typeof(CharacterController)},{144,typeof(CharacterJoint)},
             {145,typeof(SpringJoint)},{153,typeof(ConfigurableJoint)},{154,typeof(TerrainCollider)}
         };
-        static string Key(Type type)=>type.Assembly.GetName().Name+"|"+type.FullName;
+        static string Key(Type type)=>ScriptCompiler.ModuleName(type.Assembly)+"|"+type.FullName;
         sealed class Entry
         {
             public string name;

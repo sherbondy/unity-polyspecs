@@ -1,6 +1,6 @@
 {
   "unity": "6000.2.6f2",
-  "release": "0.34.0",
+  "release": "0.35.0",
   "mode": "Standalone",
   "urp": "17.2.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -10,11 +10,12 @@
       "scene": "HandVisualizer",
       "missing": 0,
       "objects": 136,
-      "methods": 33,
+      "methods": 118,
       "errors": 0,
-      "warnings": 2,
+      "warnings": 3,
       "diagnostics": {
         "PS329": 1,
+        "PS333": 1,
         "PS340": 1
       }
     },
@@ -23,9 +24,9 @@
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 744,
+      "methods": 831,
       "errors": 0,
-      "warnings": 86,
+      "warnings": 87,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
@@ -34,6 +35,7 @@
         "PS324": 1,
         "PS325": 3,
         "PS329": 1,
+        "PS333": 1,
         "PS340": 1
       }
     },
@@ -63,9 +65,9 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 926,
-      "methods": 1014,
+      "methods": 1101,
       "errors": 0,
-      "warnings": 25,
+      "warnings": 26,
       "diagnostics": {
         "PS105": 9,
         "PS152": 1,
@@ -76,6 +78,7 @@
         "PS324": 1,
         "PS325": 3,
         "PS329": 1,
+        "PS333": 1,
         "PS335": 1,
         "PS340": 1,
         "PS345": 1,
@@ -88,7 +91,7 @@
       "scene": "World Space UI",
       "missing": 0,
       "objects": 360,
-      "methods": 1153,
+      "methods": 1240,
       "errors": 0,
       "warnings": 25,
       "diagnostics": {
@@ -115,7 +118,7 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 968,
-      "methods": 1259,
+      "methods": 1347,
       "errors": 0,
       "warnings": 19,
       "diagnostics": {

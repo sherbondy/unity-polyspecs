@@ -534,9 +534,11 @@ function polyUI(M,S){
             const r=n.rect,pad=n.ui.hitPadding;
             // Boundaries are inclusive. Allow only roundoff in local units.
             const x=plane.x,lx=x.x*px+x.y*py+x.z*pz,ex=1e-9*(1+Math.abs(r[2]));
-            if(lx<r[0]+(pad?pad[0]:0)-ex||lx>r[0]+r[2]-(pad?pad[2]:0)+ex)continue;
+            const outsideX=lx<r[0]+(pad?pad[0]:0)-ex||lx>r[0]+r[2]-(pad?pad[2]:0)+ex;
+            if(outsideX&&!n.onScreen)continue;
             const y=plane.y,ly=y.x*px+y.y*py+y.z*pz,ey=1e-9*(1+Math.abs(r[3]));
-            if(ly<r[1]+(pad?pad[1]:0)-ey||ly>r[1]+r[3]-(pad?pad[3]:0)+ey)continue;
+            if((outsideX||ly<r[1]+(pad?pad[1]:0)-ey||ly>r[1]+r[3]-(pad?pad[3]:0)+ey)&&
+                !(n.onScreen&&S.actions.onScreen.extended(n,lx,ly)))continue;
             // Most graphics miss. Canvas groups, event ownership and nested
             // mask checks only affect a point inside the padded rectangle.
             if(!allowed(n,'blocks')||trackedOnly&&!trackedCanvas(n))continue;
@@ -586,10 +588,11 @@ function polyUI(M,S){
         return list;
     }
     function handler(nodes,name,control=false){
-        return nodes.find(n=>control&&n.control||name==='OnDrag'&&n.control?.$type==='UI.InputField'||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
+        return nodes.find(n=>n.onScreen&&S.actions.onScreen.handler(n,name)||control&&n.control||name==='OnDrag'&&n.control?.$type==='UI.InputField'||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.[name]!==undefined))||null;
     }
     function route(n,name,data){
         if(!n||n.dead)return;
+        if(n.onScreen)S.actions.onScreen.route(n,name,data);
         if(n.control?.$type==='UI.InputField'&&
            (name==='OnPointerDown'||name==='OnBeginDrag'||name==='OnDrag'||name==='OnEndDrag'))
             text.call(n.control,name,data);
@@ -725,7 +728,7 @@ function polyUI(M,S){
             (!x.config.nearFar||S.rig?.far(x)));
         if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&!x.panelTarget&&x.config.blockUI!==false))){cancel(p);return}
         let ray=input.Ray;
-        const joint=index&&S.spatial.pose(index,10);
+        const joint=index>0&&index<=2&&S.spatial?.pose(index,10);
         const tip=joint?joint.position:null;
         // A near hit wins over a ray for the same hand. The active pointer owns
         // the press until release, even if the fingertip leaves the button.
@@ -810,10 +813,39 @@ function polyUI(M,S){
             if(prev&&p.hover===prev&&!p.data?.$preventClick)click(prev);
         }
     }
+    // Slots 0, 1 and 2 are the primary pointer and tracked hands. Other
+    // Lens contacts must retain independent hover, press and drag owners.
+    // Project each contact from its own viewport point, never the most
+    // recent primary ray. Handle a release and slot reuse in the same tick.
+    const touchQueue=[],touchPositions=new Map();
+    function contact(slot,x,y,held,canceled){
+        if(!Number.isInteger(slot)||slot<3||slot>12||!Number.isFinite(x)||!Number.isFinite(y))return;
+        if(touchQueue.length>=256&&held)return;
+        touchQueue.push({slot,x,y,held,canceled});
+    }
+    function touches(){
+        if(!touchQueue.length&&!touchPositions.size)return;
+        const cam=at(S.doc.camera);
+        function dispatch(t){
+            const {slot,x,y,held,canceled}=t;
+            while(slots.length<=slot)slots.push({});
+            const p=slots[slot];
+            if(!canceled&&cam&&graphics.size){
+                const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(x,y,0)]);
+                sample(slot,{Tracked:true,Held:held,Down:held&&!p.held,Ray:ray,Viewport:v2(x,y),screenDirect:true});
+            }
+            if(!held||canceled||!cam||!graphics.size){touchPositions.delete(slot);cancel(p)}
+            else {t.frame=S.time.frameCount;touchPositions.set(slot,t)}
+        }
+        const count=touchQueue.length;
+        for(let i=0;i<count;i++)dispatch(touchQueue[i]);
+        if(count)touchQueue.splice(0,count);
+        for(const t of touchPositions.values())if(t.frame!==S.time.frameCount)dispatch(t);
+    }
     function tick(){
         if(navigation)navigation.check(true);
         if(text)text.tick();
-        if(!graphics.size){for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
+        if(!graphics.size){touches();for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
         if(menu&&!usable(menu.owner))hide();
         if(S.spatial)for(let i=0;i<3;i++)sample(i,S.spatial.slots[i]);
         else{
@@ -824,6 +856,7 @@ function polyUI(M,S){
                 sample(0,{Tracked:true,Held:S.input.held,Down:S.input.down,Ray:ray});
             }
         }
+        touches();
     }
     const white=[1,1,1,1],fades=new Set();
     let paintPass=0;
@@ -1166,5 +1199,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {text,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

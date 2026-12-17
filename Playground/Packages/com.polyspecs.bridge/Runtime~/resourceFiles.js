@@ -34,8 +34,8 @@ function polyResourceFiles(S){
         if(name==='get_dataSize')return r.size;
         throw S.exception('Unsupported file operation '+name);
     }
-    function request(value){
-        const op={$type:'ResourceRequest',progress:0,isDone:0,priority:0,allowSceneActivation:1,
+    function request(value,run=null){
+        const op={$type:run?'AsyncOperation':'ResourceRequest',run,progress:0,isDone:0,priority:0,allowSceneActivation:1,
             asset:value,frame:S.time.frameCount};
         pending.push(op);return op;
     }
@@ -46,6 +46,7 @@ function polyResourceFiles(S){
         while(end<pending.length&&pending[end].frame<S.time.frameCount)end++;
         const ready=pending.splice(0,end).sort((a,b)=>b.priority-a.priority);
         for(const op of ready){
+            if(op.run){op.run();op.run=null}
             op.isDone=1;op.progress=1;
             const listeners=op.completed;op.completed=null;
             if(listeners)S.broadcast(listeners,[op]);
@@ -56,5 +57,106 @@ function polyResourceFiles(S){
         result.name=original.name+'(Clone)';
         return result;
     };
-    return {call,asset,files,clone,request,tick};
+    function unload(x){
+        const i=files.indexOf(x);
+        if(i>=0){files[i]=asset(S.doc.textAssets[i],false);x.record=null}
+    }
+    return {call,asset,files,clone,request,tick,unload};
+}
+
+// Object indices only exist when the build calls a lookup or release API.
+// They share Object.GetInstanceID's lifetime and never map a destroyed object
+// to a later instance, including after a scene change.
+function polyResourceIndex(S,cache,lookup,identity){
+    const index=new Map(),weak=typeof WeakRef==='function';
+    const track=(obj,id)=>index.set(id,weak?new WeakRef(obj):obj);
+    const live=obj=>obj&&!obj.$dead&&!obj.$node?.dead;
+    const get=id=>{
+        const key=id?.m_Data??id;
+        const ref=index.get(key),obj=weak?ref?.deref():ref;
+        if(live(obj))return obj;
+        if(ref)index.delete(key);
+        return null;
+    };
+    function prune(){for(const key of index.keys())get(key)}
+    function all(type){
+        const out=new Set();
+        function add(obj){
+            if(!live(obj))return;
+            if(type==='Object'||type===obj.$type||S.matches(obj,type)||type==='Texture'&&
+               (obj.$type==='Texture2D'||obj.$type==='RenderTexture')||
+               type==='ScriptableObject'&&obj.$asset&&S.doc.types?.[obj.$type])out.add(obj);
+        }
+        function group(pool){if(pool)for(const obj of pool)add(obj)}
+        for(const node of S.nodes)if(!node.dead){
+            if(type==='Object'){
+                add(S.component(node,'GameObject'));add(S.component(node,'Transform'));
+                group(node.scripts);group(node.speakers);
+                group(Object.values(node.components||{}));
+            }else for(const item of lookup(node,type,false,false,true))if(live(item))out.add(item);
+        }
+        group(S.assets);group(S.files?.files);group(S.sounds?.clips);group(S.sounds?.groups);
+        group(S.visual?.sprites);group(S.typography?.fonts);group(S.meshes?.pool);
+        for(const pool of [S.visual?.textures,S.visual?.shared,S.pixels?.pool,S.targets?.pool])
+            if(pool)group(Object.values(pool));
+        for(const row of Object.values(cache))if(Array.isArray(row))group(row);else add(row);
+        for(const key of index.keys())add(get(key));
+        return Array.from(out);
+    }
+    const invalid=reason=>{throw S.exception(reason,'System.ArgumentException')};
+    function batch(a,b,list){
+        if(a?.$buffer&&!a.block?.live||b?.$buffer&&!b.block?.live)invalid('Unallocated native array');
+        if(!a||!b)throw S.exception('Missing ID list or destination','System.ArgumentNullException');
+        const size=a.$buffer?S.buffers.count(a):a.length;
+        if(list){b.length=0;b.$version=(b.$version||0)+1}
+        else if((b.$buffer?S.buffers.count(b):b.length)!==size)invalid('Input and output lengths must match');
+        for(let i=0;i<size;i++){
+            const value=a.$buffer?S.buffers.get(a,i):a.values[a.first+i];
+            const obj=get(value);
+            if(list)b.push(obj);
+            else if(b.$buffer)S.buffers.put(b,i,+!!obj);
+            else b.values[b.first+i]=+!!obj;
+        }
+    }
+    function evict(obj){
+        for(const key of Object.keys(cache)){
+            const cached=cache[key];
+            if(cached===obj||Array.isArray(cached)&&cached.includes(obj))delete cache[key];
+        }
+    }
+    function unload(obj){
+        if(!live(obj))return;
+        if(obj.$node)invalid('Cannot unload a GameObject or Component');
+        // Only stored assets have a source from which a fresh instance can
+        // be loaded. Destroy runtime instances through Object.Destroy.
+        if(obj.$clone||obj.$runtime||obj.$downloaded)return;
+        const at=S.assets.indexOf(obj);
+        if(at>=0)S.reloadAsset(at);
+        else if(obj.$type==='TextAsset'&&S.files.files.includes(obj))S.files.unload(obj);
+        else if(obj.$type==='AudioClip'&&S.sounds?.clips.includes(obj))S.sounds.unload(obj);
+        else if(obj.$type==='Mesh'&&S.meshes?.pool.includes(obj))S.meshes.unload(obj);
+        else if(!S.visual?.unload(obj))return;
+        obj.$dead=true;evict(obj);
+    }
+    function trim(){
+        // Keep the signed catalog and any mutable data. Drop derived views
+        // and clean PCM pages. The next read rehydrates them from the Lens.
+        for(const k of Object.keys(cache))delete cache[k];
+        S.sounds?.trim();
+        S.adapter.trimResources?.();
+        prune();
+    }
+    function call(name,a,b,type){
+        switch(name){
+            case 'EntityIdToObject':case 'InstanceIDToObject':return get(a);
+            case 'InstanceIDIsValid':case 'EntityIdIsValid':return +!!get(a);
+            case 'InstanceIDToObjectList':return batch(a,b,true);
+            case 'InstanceIDsToValidArray':case 'EntityIdsToValidArray':return batch(a,b,false);
+            case 'FindObjectsOfTypeAll':return all(type||a);
+            case 'UnloadAsset':return unload(a);
+            case 'UnloadUnusedAssets':return S.files.request(null,trim);
+        }
+        throw Error('Unknown resource operation '+name);
+    }
+    return {track,call,prune,register:identity};
 }

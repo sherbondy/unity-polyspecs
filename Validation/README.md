@@ -48,6 +48,29 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 - **Manual examples.** In a prepared SampleLab, run `node tools/guide-examples.mjs --stage` to copy the exact [async](../Manual/Async.md) and [GPU](../Manual/GPU.md) snippets into their validation assemblies. Run [GuideChecks](PlayMode/GuideChecks.cs) as a Play Mode test and save the NUnit result in `.work/nunit31/guide.xml`. Run [GuideTrials](Editor/GuideTrials.cs) and use `guideexamples` for the Simulator label. The test checks cancellation, the surviving round and the GPU total.
 - **HTTP.** [Transfer contracts](Runtime/TransferTrial.cs), [local files](Runtime/LocalRequestTrial.cs), [HTTPS](Runtime/RequestTrial.cs) and [method, header and redirect cases](Runtime/HttpTrial.cs) run in Unity and the Simulator. [The local service](../tools/http-lab.mjs) exercises both direct access and the same-origin server endpoint. Use only private test data on loopback. The [five transport receipts](http-evidence.json) include checksums for the runtime, clients and Play Mode results. Separate comparisons exercise [request and response headers](simulator/headers.json), [disposal](simulator/ownership.json), [file and texture downloads](simulator/downloads.json) and [bundle transfers](../Manual/AssetBundles.md#check-the-evidence).
 
+## Analyze the 3D games
+
+The [two full project scans](game-analysis.json) use **Analyze**. They do not build a Lens or run the games. Keep these measurements separate from the playable project checks.
+
+1. Get the exact commits and Git LFS assets linked from [the 3D guide](../Manual/Projects.md#test-a-large-3d-project). Keep the originals. For each copy, install the bridge and Unity Pipeline 1.1.0. These scans used Unity 6000.2.6f2 on macOS with the project's URP 17.2.0, original enabled scenes and unchanged C# under `Assets`.
+2. Start the copy in batch Edit Mode. Place [GameAnalysis.cs](Editor/GameAnalysis.cs) under `AgentScripts`. Run `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/GameAnalysis.cs --timeout 650`. The script starts at the first enabled scene, includes all enabled build scenes and opts into Cinemachine and Splines.
+3. Keep the full report private. Compare `summary.json` with the corresponding project in the scans. The source digest is SHA-256 over a UTF-8 list of C# files sorted by ordinal relative path. Each line contains the lowercase SHA-256, two spaces, the path starting at `Assets/` and a line feed. Check the digest against a clean checkout and compare each enabled scene byte for byte.
+4. Inspect `errors` and `warnings` by diagnostic code. A script count includes repeated instances. The method count measures compiled bodies across assemblies. Neither count proves execution.
+
+## Reproduce player code and input checks
+
+Use a disposable Unity 6000.2.6f2 URP project with the bridge, Input System and Unity Pipeline. Save an empty scene before testing. For each check below, copy the indicated scripts from [Runtime](Runtime) to `Assets`. Place the linked Editor script and matching [trace](Interop) in `AgentScripts`. Run the Editor script with `script eval` in batch Edit Mode and open the resulting Lens in SPECS Simulator. Require the final trace and check the log for exceptions.
+
+| Build script | Inputs | Simulator evidence |
+| --- | --- | --- |
+| [PlayerDataTrials](Editor/PlayerDataTrials.cs) | Both Routes folders from [Assemblies](Assemblies), the [Resources folder](Fixtures/PlayerData/Resources), ReferenceTrial, ReferenceCatalog, RoutesTrial, DirectoryTrial, HudTrial, MeshSprayTrial, MeterTrial, ScoreProbe, ScoreRecord and TreeProbe | [259 checks](simulator/playerdata.json) including an optional enum parameter defined across assemblies and cyclic managed references |
+| [ActorTrials](Editor/ActorTrials.cs) | ActorTrial, ActorStamp, FourActor and StageStamp | [Controller evaluation and behaviour identity](simulator/actors.json) |
+| [AmbientTrials](Editor/AmbientTrials.cs) | AmbientTrial | [Lighting changes and shader coefficients](simulator/ambient.json) |
+| [CockpitTrials](Editor/CockpitTrials.cs) | Import [Rally.inputactions](Fixtures/Rally.inputactions) and run [RallyGenerate](Editor/RallyGenerate.cs) before copying RallyTrial. Keep the generated wrapper unmodified. | [Generated actions and simultaneous touches](simulator/cockpit.json) |
+| [PairingTrials](Editor/PairingTrials.cs) | RosterTrial, PortsTrial, PortTrial, SwitchTrial, UserTrial and ProcessorTrial | [Players, pairing and processors](simulator/pairing.json) |
+
+Input traces inject logical device events. They cannot establish Bluetooth device behavior or hand tracking on physical glasses.
+
 ## Games
 
 [Arcade build reports](arcade.json) record 21 signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
