@@ -12,6 +12,10 @@ function polyTypeInfo(S){
             return token;
         }));
     }
+    const tables=S.doc.types.$assemblyTypes||{};
+    const table=name=>Object.prototype.hasOwnProperty.call(tables,name)?tables[name]:null;
+    for(const name of Object.keys(tables))if(!assemblies.has(name))
+        assemblies.set(name,{$type:'System.Reflection.Assembly',name});
     const own=key=>Object.prototype.hasOwnProperty.call(meta,key)?meta[key]:null;
     function lookup(text,throwOnError,ignoreCase,assembly){
         if(typeof text!=='string')fail('Missing type name','System.ArgumentNullException');
@@ -230,13 +234,17 @@ function polyTypeInfo(S){
         const [a,b,c]=args;
         if(type==='System.AppDomain'){
             if(name==='get_CurrentDomain')return domain;
-            if(name==='GetAssemblies')return Array.from(assemblies.values());
+            if(name==='GetAssemblies')return S.boxes.tag(Array.from(assemblies.values()),'System.Reflection.Assembly[]');
         }
         if(type==='System.Reflection.Assembly'){
             if(name==='GetName')return {$type:'System.Reflection.AssemblyName',name:x.name};
-            if(name==='get_FullName')return x.name;
+            if(name==='get_FullName')return table(x.name)?.full||x.name;
             if(name==='GetType')return lookup(a,b,c,x.name);
-            if(name==='GetTypes')return Object.keys(meta).filter(k=>meta[k].assembly===x.name);
+            if(name==='GetTypes'||name==='GetExportedTypes'){
+                const keep=table(x.name)?.types||Object.keys(meta).filter(k=>meta[k].assembly===x.name);
+                const list=name==='GetTypes'?keep.slice():keep.filter(k=>own(k)?.visible);
+                return S.boxes.tag(list,'System.Type[]');
+            }
         }
         if(type==='System.Nullable')return typeQuery(name,x,a,b);
         if(type==='System.Type'){

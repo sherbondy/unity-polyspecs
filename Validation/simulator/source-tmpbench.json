@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmpbench",
-  "packageSha256": "0775471d9c04691a50f0764663ae5cd26f35f0ece44b749d54d630c143978d99",
-  "scriptSha256": "51447338f3e0796d8ae742f9031854de380d1143e9082ccbccf461dc58e97a50",
-  "packageBytes": 8872784,
+  "packageSha256": "986cfb8b28e55e42f4f860058dde716d99288536f485bfdfd5b50b6960709b37",
+  "scriptSha256": "f45fab4c6fef1560562826a8de9cfd81cfa1fc73e81127a1fad3f22b8e2581c8",
+  "packageBytes": 8899977,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 200,
@@ -45,7 +45,7 @@
     "Project 506 active, 754 scripts, 502 renderers, 498 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "c8bc2e5c59036a7eddca565ac2acb64298e4b60d880b030a41944418468f315b",
+    "id": "62e7b42ec503aebec43ee240cf6e64b3f8ba3f5d4916fed1c239ec48d2af03fe",
     "slots": 1032,
     "methods": 798,
     "bits": "////S4j/v////9f/P////98AAAD4/zsCgP/H/3//7/vRHwKM//X//8P/RwuQ/zAK+9j/rz+Y6/9//e+HgN///P//////////Rf6eLwAAIID/cEijR0UBeBAABAAAwaz///1Pux8cTAIAZACIUMAAgD8gMMAAB0QAAQABAAAAhAFA/wdw/v8fAABA/83fK34Auv7/P77//d5hAwD/fv/vHz0AflEy2x8AeAHBgQAW+38/AABeAYEDR8mBAASAAAAAAAAGgOR/vmDvGwDRUAwLAAAAAAAA+KcguIAwAAAAAAAAACgDMA==",
@@ -95,7 +95,7 @@
       },
       {
         "frame": 15,
-        "sha256": "64029f7e394c5b5b8be6f300702422955c58f4819af57e98b6fc78b34778ae12",
+        "sha256": "537283da14375f03863aa74f1f036ee73458ae56fdde140387844677486022a9",
         "unity": 506,
         "lens": 506,
         "compared": 506,
@@ -103,8 +103,8 @@
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
         "maxPosition": 4.996031761169434,
-        "maxDegrees": 20.55709477370114,
-        "maxScale": 2.528810910653642e-7,
+        "maxDegrees": 20.55709802435922,
+        "maxScale": 3.371747880871523e-7,
         "geometry": {
           "unity": {
             "meshes": 502,
@@ -277,6 +277,6 @@
       "sha256": "c8aa39f7ec0e79850a74c501acd2db0859d11fb436fdccdfaec618e0f4310143"
     },
     "geometry": true,
-    "traceSha256": "7397c183ba2281708e06d9b3b5b0c823b1e821965bdd8a0737ef9c4319c16275"
+    "traceSha256": "e1f69fc1546b9acd66918fedc46b04c2f358f3ba948a56427f565cd08d330edf"
   }
 }

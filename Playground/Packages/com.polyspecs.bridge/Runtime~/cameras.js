@@ -50,7 +50,10 @@ function polyCameras(M,S){
     }
     function motion(n){
         const m=n.projection.customView;
-        if(!m)return S.world(n);
+        if(!m){
+            const w=S.world(n);
+            return n.pixel?.owns?{...w,p:snap(w.p,n.pixel.units)}:w;
+        }
         const back=inverse(m);
         const right=v(back.m00,back.m10,back.m20),up=v(back.m01,back.m11,back.m21),ahead=v(-back.m02,-back.m12,-back.m22);
         // A proper rotation cannot express reflection. Preserve the missing
@@ -269,6 +272,78 @@ function polyCameras(M,S){
         }
         return out;
     }
+    // URP Pixel Perfect Camera. Keep the rounded camera pose local to the
+    // render invocation. Reading or animating Transform.position stays exact.
+    const gridType='Rendering.Universal.PixelPerfectCamera';
+    function snap(a,units){
+        if(!units)return copy(a);
+        const step=n=>Math.fround(M.scalar('Round',[Math.fround(n/units)])*units);
+        return v(step(a.x),step(a.y),step(a.z));
+    }
+    function attachGrid(n,raw){
+        if(n.pixel)return n.pixel;
+        const p=n.pixel=S.attach(n,gridType);
+        (S.pixelCameras||(S.pixelCameras=new Set())).add(n);
+        p.$enabled=raw?.enabled!==false;
+        p.assetsPPU=raw?.assetsPPU??100;
+        p.refResolutionX=raw?.refResolutionX??320;p.refResolutionY=raw?.refResolutionY??180;
+        p.cropFrame=raw?.cropFrame??0;p.gridSnapping=raw?.gridSnapping??0;
+        p.zoom=1;p.units=0;p.orthographicSize=0;p.requiresUpscalePass=false;
+        return p;
+    }
+    function grid(n){
+        const p=n.pixel,l=n.projection;
+        if(!p||!l)return;
+        if(n.dead||p.$dead){S.pixelCameras.delete(n);n.pixel=null;return}
+        if(!p.$enabled||!S.active(n)){
+            if(p.owns){l.rect=null;adjust(l);p.owns=false;p.cine=0}
+            return;
+        }
+        const {w,h:real}=dimensions(l),h=Math.round(real),x=p.refResolutionX,y=p.refResolutionY;
+        if(w<=0||h<=0)return;
+        const z=p.zoom=Math.max(1,Math.floor(Math.min(w/x,h/y)));
+        const up=p.gridSnapping===2,crop=p.cropFrame,ppu=p.assetsPPU;
+        const off=up&&z>1;
+        const bw=crop===1||crop>=3?x*z:off?Math.max(2,Math.floor(w/(z*2))*2)*z:w;
+        const bh=crop>=2?y*z:off?Math.max(2,Math.floor(h/(z*2))*2)*z:h;
+        p.orthographicSize=Math.fround(bh/(2*z*ppu));
+        p.units=Math.fround(1/(ppu*(p.gridSnapping===0?(p.cine||z):1)));
+        p.requiresUpscalePass=crop===4&&z>1;
+        const scale=crop===4?Math.min(w/bw,h/bh):1;
+        const cw=bw*scale/w,ch=bh*scale/h;
+        l.rect=[.5*(1-cw),.5*(1-ch),cw,ch];p.owns=true;
+        if(!p.cine)l.size=p.orthographicSize;
+        adjust(l);
+    }
+    function gridCall(n,name,a){
+        const p=n.pixel,field=name.slice(4);
+        let crop=p.cropFrame;
+        const x=crop===1||crop>=3,y=crop>=2;
+        switch(name){
+            case 'RoundToPixel':return snap(a,p.units);
+            case 'CorrectCinemachineOrthoSize':{
+                const up=p.gridSnapping===2,span=up?p.orthographicSize:p.orthographicSize*p.zoom;
+                p.cine=Math.max(1,M.scalar('Round',[Math.fround(span/a)])||1);
+                if(!p.gridSnapping)p.units=Math.fround(1/(p.cine*p.assetsPPU));
+                return Math.fround(span/p.cine);
+            }
+            case 'get_pixelRatio':return p.cine?(p.gridSnapping===2?p.cine*p.zoom:p.cine):p.zoom;
+            case 'get_requiresUpscalePass':return +p.requiresUpscalePass;
+            case 'get_upscaleRT':return +(p.gridSnapping===2);
+            case 'get_pixelSnapping':return +(p.gridSnapping===1);
+            case 'get_cropFrameX':return +x;
+            case 'get_cropFrameY':return +y;
+            case 'get_stretchFill':return +(crop===4);
+            case 'set_upscaleRT':p.gridSnapping=a?2:0;return;
+            case 'set_pixelSnapping':p.gridSnapping=a?1:0;return;
+            case 'set_cropFrameX':if(!!a!==x)p.cropFrame=(a?1:0)+(y?2:0);return;
+            case 'set_cropFrameY':if(!!a!==y)p.cropFrame=(a?2:0)+(x?1:0);return;
+            case 'set_stretchFill':if(x&&y)p.cropFrame=a?4:3;return;
+            case 'OnBeforeSerialize':case 'OnAfterDeserialize':return;
+        }
+        if(name.startsWith('get_'))return p[field];
+        p[field]=field==='gridSnapping'||field==='cropFrame'?a:Math.max(1,a);
+    }
     const universal='Rendering.Universal.UniversalAdditionalCameraData',pipelineSettings=S.doc.urp||{};
     function additional(n){
         if(!n?.components.Camera)throw S.exception('Expected a camera');
@@ -297,6 +372,11 @@ function polyCameras(M,S){
     function snapshot(n,raw){
         raw.camera=true;
         const q=raw.projection=authored(n.projection);
+        if(n.pixel){
+            const p=n.pixel;
+            raw.pixelCamera={enabled:!!p.$enabled,assetsPPU:p.assetsPPU,refResolutionX:p.refResolutionX,
+                refResolutionY:p.refResolutionY,cropFrame:p.cropFrame,gridSnapping:p.gridSnapping};
+        }
         q.enabled=!!n.components.Camera.$enabled;
         delete q.post;
         const c=n.universal;
@@ -396,6 +476,7 @@ function polyCameras(M,S){
     }
     function init(n,l){
         if(n.raw?.universal)additional(n);
+        if(n.raw?.pixelCamera)attachGrid(n,n.raw.pixelCamera);
         n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
             near:.3,far:1000,mask:-1,clear:[0,0,0,0]},authored(l||{}));
     }
@@ -587,5 +668,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {grid,attachGrid,gridCall,call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

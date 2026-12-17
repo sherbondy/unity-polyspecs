@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.stepper",
-  "packageSha256": "044018d3fa7027dfc65160e56e19ddac33a9ada1fd730e5d46d7cf83f1f9fd02",
-  "scriptSha256": "bb3180b2de407039b2cd62ae9198f2242c919a69c5aad99e7ae902a20a4c42cb",
-  "packageBytes": 730770,
+  "packageSha256": "04087cb5ea684aeb412e0887f0fc36527166a64b76b397a5d53c379de6fc7a73",
+  "scriptSha256": "5b528b234852743f0ee04163021d06cca73398465bf8f0e59069fa556d1d67ce",
+  "packageBytes": 741091,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Stepper | 121 checks, 960 measurements PASS"
   ],
   "usage": {
-    "id": "99331c884e40285afcbc2e1ac0229b722a149bbce5b22c8c91c20a996520b64f",
+    "id": "c24d8e83365482a40a1d2e0d25f8fd9d8670ceee69a21eaf9cc1a0298a5a5fdd",
     "slots": 52,
     "methods": 4,
     "bits": "/////5/+/w==",

@@ -44,12 +44,16 @@ function polyAttachments(M,S){
 
     function bind(args,sig,resolve){
         const [a,b,c,d,e,f]=args,types=sig?.split('/')||[];
-        let color=a,depth,load=0,store=0,zLoad=0,zStore=0;
+        let color=a,depth,load=0,store=0,zLoad=0,zStore=0,face=-1;
+        function select(m,f=-1,l){
+            if(S.cubes&&Number.isInteger(f)&&f>=0&&f<6){face=f;return slice(m,-1,l)}
+            slice(m,f,l);
+        }
         if(a?.$type===binding||a?.$type===setup){
             const legacy=a.$type===setup;
             const v=legacy?call(binding,'.ctor',null,[a]):a;
-            if(legacy)slice(a.mipLevel,a.cubemapFace,a.depthSlice);
-            else slice(b,c,d);
+            if(legacy)select(a.mipLevel,a.cubemapFace,a.depthSlice);
+            else select(b,c,d);
             if(v.flags)reject('RenderTargetFlags require a native render pass');
             if(!v.colorRenderTargets||!v.colorLoadActions||!v.colorStoreActions||
                 v.colorRenderTargets.length!==v.colorLoadActions.length||
@@ -62,8 +66,8 @@ function polyAttachments(M,S){
             if(types[3]==='RenderTargetIdentifier'){depth=d;zLoad=e;zStore=f}
             else {zLoad=d??b;zStore=e??c}
         }else if(types[1]==='RenderBuffer'||types[1]==='RenderTargetIdentifier'||b?.$type==='RenderBuffer'||b?.$type===identifier){
-            depth=b;slice(c,d,e);
-        }else slice(b,c,d);
+            depth=b;select(c,d,e);
+        }else select(b,c,d);
         if(Array.isArray(color)){
             if(color.length!==1)reject('Multiple simultaneous color attachments are unavailable on Lens');
             color=color[0];
@@ -83,7 +87,8 @@ function polyAttachments(M,S){
             if(action===1)invalid('Clear the target with ClearRenderTarget after binding it');
             if(action!==0&&action!==2)invalid('Invalid render buffer load action');
         }
-        S.targets.select(surface);
+        if(surface?.dimension===4&&face<0)invalid('Select a CubemapFace');
+        S.targets.select(face<0?surface:S.cubes.face(surface,face));
         // DontCare explicitly permits the previous contents to be dropped.
         if(load===2&&surface){surface.cpu=null;surface.background=null;surface.revision++}
     }

@@ -344,6 +344,73 @@ def harvest(data):
             all(any(m['event'] == 'Reload and inventory PASS' for m in r['milestones']) for r in data['rows']))
 
 
+def regatta(row):
+    # Only the approved diagnostic sends hand input. Its byte digest pins
+    # the checks for hover, pressed controls, all four fresh boat identities,
+    # completion, clock reset and sustained throttle in the second race.
+    _, clean = preview('regatta', '4 new boats, throttle PASS')
+    if not (clean(row) and row['packageId'] == 'dev.polyspecs.tests.regatta'
+            and row['objects'] == 7221 and row['scripts'] == 655 and row['methods'] > 4000
+            and row['nativeBytes'] > 0 and any('main_menu ready |' in l and 'PhysX' in l
+                                               for l in row['checkpoints'])):
+        return False
+    data = row['comparison']
+    scenes = {
+        'Assets/scenes/main_menu.unity':
+            '72c0c2893d34347ca7bac710f6e5257f67d6d273406cfa6c9cfd27dbe2da5fd9',
+        'Assets/scenes/demo_Island.unity':
+            'a53a196d2c5c36a6b71b865c1b6a2745c349d4dff9572ffdfd21fcf080e1a5cd',
+        'Assets/scenes/_levels/level_Island.unity':
+            'd047be1309307d7698fd5ea155efe90edd8682852249e745fb482368fbb6498e',
+        'Assets/scenes/Testing/benchmark_island-static.unity':
+            '81400dcf10a7ab24321b3b3874658979c4af439cbef887eb25e1b44ae85ce1ae',
+    }
+    if not (data['revision'] == 'ce42648c851706a836582c66c1e2a67583223234'
+            and data['scriptsInAssets'] == 61 and data['sceneDigests'] == scenes
+            and data['sourceDigest'] == '00275715e7ac5194f5a6e1b7dbb65d8c77acd2f3426aac248ecb679ed780f070'
+            and data['packages'] == ['com.unity.cinemachine', 'com.unity.splines']
+            and data['handControls'] == 'Driving' and data['textureLimit'] == 128
+            and data['sources'] == {
+                'Editor/RegattaTrials.cs': '596579970921a39a898ce503957ad6eb50b277e8eb9a5a67aac625058f2f11dc',
+                'Interop/RegattaTrace.js': '3f9636440f123bc73bb723b3621820a5414b3f76821c828fa1d26ce7272b41ee'}
+            and data['observer'] == data['sources']['Interop/RegattaTrace.js']):
+        return False
+    run = data['run']
+    result, elapsed, timing = run['result'], run['elapsed'], run['timing']
+    place, seconds = result['place'], result['seconds']
+    if not (place in range(1, 5) and 20 < seconds < 3600 and
+            run['taps'] == ['Catergory Button', 'Image_square_singleplayer', 'BaseButton_Next',
+                            'BaseButton_Race', 'BaseButton_Rematch']):
+        return False
+    views, gates = run['views'], run['gates']
+    if not ([g['index'] for g in gates] == [2, 5, 9, 12] and
+            0 < gates[0]['time'] < gates[1]['time'] < gates[2]['time'] < gates[3]['time'] < seconds and
+            [v['frame'] for v in views] == [15, 120, 318, 581, 1109, 1512] and
+            all(v['width'] == 1024 and v['height'] == 576 and v['camera'] > 0 and
+                0 <= v['low'] <= v['mean'] <= v['high'] <= 255 and v['high'] - v['low'] > 15 for v in views)
+            and len({v['hash'] for v in views}) == 6):
+        return False
+    if not (1512 < elapsed['frame'] < 4500 and len(timing) == elapsed['frame'] // 200 and
+            all(t['frame'] == (i + 1) * 200 and (timing[i-1]['ms'] if i else 0) < t['ms'] <= elapsed['ms']
+                for i, t in enumerate(timing))):
+        return False
+    events = data['events']
+    ticks = {v['frame']: '{frame} {width}x{height} range {low}..{high} mean {mean} hash {hash} camera {camera}'.format(**v)
+             for v in views}
+    samples = {k: 'view ' + s for k, s in ticks.items()}
+    samples.update({t['frame']: 'frame {frame} after {ms}ms'.format(**t) for t in timing})
+    if [e for e in events if e.startswith(('frame ', 'view '))] != [samples[k] for k in sorted(samples)]:
+        return False
+    menu = ['tap ' + k for k in run['taps']]
+    final = f'menu, 4 boats, 1 lap in {seconds}s, place {place}, results, 4 new boats, throttle PASS'
+    states = [*menu[:4], 'menu to race', 'start four boats on island',
+              *['gate {index} at {time}'.format(**g) for g in gates], f'finish {seconds}s place {place}',
+              'rematch selected', menu[-1], 'elapsed {ms}ms at frame {frame}'.format(**elapsed), final]
+    return (events[-2:] == states[-2:] and
+            [e for e in events if not e.startswith(('frame ', 'view '))] == states and
+            [l for l in row['checkpoints'] if l.endswith('PASS')] == ['Race | ' + final])
+
+
 def session(data):
     return (package(data) and data['specsMounted'] > 0 and 'WSS' in data['connection'] and
             any(r.get('won') and r['filled'] == 3 and r['grabs'] == 3 for r in data['observations']))
@@ -468,7 +535,8 @@ case('spatial', 'Run an original PICO Spatial Samples scene from placement to in
      preview('spatial', 'level placement, two hands, select, drag, six shapes and Home reset'),
      ('workflows', spatial_tests))
 case('platformer', 'Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.')
-case('race', 'Start, finish and restart a Boat Attack race with input adaptations only.')
+case('race', 'Start, finish and restart a Boat Attack race with input adaptations only.',
+     ('simulator/regatta', regatta))
 
 area = 'Delivery and glasses'
 GROUPS[area] = []

@@ -1,0 +1,42 @@
+{
+  "label": "scalescreen",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.scalescreen",
+  "packageSha256": "98c976a34ceade00d9eff36c2c351e92e1e3c7ecb9896e5e5f48a9a53064bb20",
+  "scriptSha256": "e88483c9caa7c2f2e9e5f2da16b2d483ca53bf2a4cbe7c1abe3f1bcdbd92405a",
+  "packageBytes": 800339,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS110",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 7 objects | 1 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "HudSizing | 37 C# checks, 21 pixels, steering, pinch and poke PASS",
+    "60 frames | 7 objects"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/HudSizingTrial.cs": "4a242852b16fcb7df5a72a622fab2a17e4654e0792b814033b402bd84ba89fd1",
+      "Editor/HudSizingTrials.cs": "9b65b12f9d003d08693b0c22c12bcba9eceeb8c29bb50c2dac1bd40b7d1214b7",
+      "Interop/HudSizingTrace.js": "98c7239db840fc33a87967badfebf9b6ca203f22fb7411dd4e7b3b43190e07e2"
+    },
+    "reference": {
+      "checks": 37,
+      "summary": "HudSizing PASS"
+    },
+    "samples": []
+  }
+}

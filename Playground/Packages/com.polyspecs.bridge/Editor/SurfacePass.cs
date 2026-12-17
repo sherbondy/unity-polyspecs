@@ -161,9 +161,13 @@ namespace PolySpecs.Editor
 
         // A separate native material per attribute layout. Simple surfaces
         // do not fetch four blank maps, tangent data or vertex colors.
-        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false)
+        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false)
         {
             var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ"};
+            if(reflections)for(int i=0;i<2;i++){
+                keys.Add("probeOrigin"+i);keys.Add("probeData"+i);
+                keys.Add("probeMin"+i);keys.Add("probeMax"+i);
+            }
             if(fog)keys.AddRange(new[]{"hazeColor","hazePlane","hazeTerms"});
             for(int i=0;i<7;i++)keys.Add("sky"+i);
             for(int i=0;i<count;i++){
@@ -230,20 +234,25 @@ namespace PolySpecs.Editor
                 }
                 Axis("N","basisN");
                 Axis("V","system.getViewVector()");
-                if(count>0||fog){
+                if(count>0||fog||reflections){
                     Emit("vec4 point = vec4(system.getSurfacePositionWorldSpace(),1.0);");
                     Axis("P","point",true);
                 }
                 Sky("indirect","N");
                 Emit("vec3 reflected = reflect(-V,N);");
                 Sky("environment","reflected");
+                if(reflections){
+                    Emit("environment *= sky6Input.w * max(0.0,1.0-probeData0Input.x-probeData1Input.x);");
+                    ProbeLight(Texture,Emit,0);
+                    ProbeLight(Texture,Emit,1);
+                }else Emit("environment *= sky6Input.w;");
                 Emit("float width = max(0.0078125,rough*rough);");
                 Emit("float a2 = width*width;");
                 Emit("vec3 f0 = mix(vec3(0.04),albedo,metal);");
                 Emit("vec3 dye = albedo * (0.96*(1.0-metal));");
                 Emit("float fv = 1.0-clamp(dot(N,V),0.0,1.0);");
                 Emit("vec3 edge = vec3(clamp(1.04 + 0.96*metal - rough,0.0,1.0));");
-                Emit("vec3 bounce = mix(f0,edge,fv*fv*fv*fv) * (sky6Input.w*responseInput.w / (1.0+a2));");
+                Emit("vec3 bounce = mix(f0,edge,fv*fv*fv*fv) * (responseInput.w / (1.0+a2));");
                 // Unity shades the source in linear light before blending.
                 // Supply a premultiplied source and an independent coverage
                 // to the Lens framebuffer. Leave opaque cutouts fully solid.

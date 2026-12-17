@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lensoptics",
-  "packageSha256": "20332c51528e6ac6ecd3cbbdb778a52e93dbca4e829ed0b38f677791f4db025e",
-  "scriptSha256": "87eec84406a6501c03d6ac2decaa13e9496118049de3da9230750cfadf323bcd",
-  "packageBytes": 598737,
+  "packageSha256": "ce07dac620e803950ae3ef97dc447d71242aefc36ecea8e5f9eb9b7dd484cee4",
+  "scriptSha256": "540c5680a60356857641f5f01ad3d3a3f2d2cbac1f56c94a3401e3098a33a596",
+  "packageBytes": 617496,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 4,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [
     "PS003",
     "PS448",
@@ -23,7 +23,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 4 objects | 1 meshes | 3 methods | NDK",
+    "ready | 4 objects | 1 meshes | 5 methods | NDK",
     "60 frames | 4 objects",
     "Room | 10 stages | peak 2 PASS"
   ],

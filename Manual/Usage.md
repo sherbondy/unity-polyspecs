@@ -22,7 +22,7 @@ The public [survey](../Validation/usage.json) contains 4,222 C# files in 41 pinn
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The bindings list matches **3,017 of 3,536** distinct names and **55,673 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The bindings list matches **3,032 of 3,536** distinct names and **55,703 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
 
 ## Read runtime evidence
 

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.colorgamma",
-  "packageSha256": "d37cab9e43847577eabb87a5fb39908e764329b1798c13e4524e197832d898e6",
-  "scriptSha256": "746a091f8c7600f65f82b3a19b30cb752bb70741f5c4469c6743e4c79db81b92",
-  "packageBytes": 657563,
+  "packageSha256": "5129a64cb4aa9c35ac661a08ee79308e0944550708b622582803519124b09925",
+  "scriptSha256": "4bb31c23963ff6a9a57eea79ae2b4a32830c29796d08c9faec0ee1b135d5b22a",
+  "packageBytes": 679057,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 28,
   "scripts": 1,
-  "methods": 3,
+  "methods": 5,
   "diagnostics": [
     "PS003",
     "PS153",
@@ -24,7 +24,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 28 objects | 1 meshes | 3 methods | NDK",
+    "ready | 28 objects | 1 meshes | 5 methods | NDK",
     "60 frames | 28 objects",
     "Room | 17 stages | peak 5 PASS"
   ],

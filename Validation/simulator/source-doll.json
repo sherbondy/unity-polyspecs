@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcedoll",
-  "packageSha256": "05c32cfb3a422b9a9b53dcb6f544ca443ad12d1681e73f0817bcd848a4d235d3",
-  "scriptSha256": "f411ba36b1bbcb19c6017433ea09be3acc8d70a255fa2a25306a5422876e8168",
-  "packageBytes": 3058952,
+  "packageSha256": "1ffb8dc39e99a79f6d5a282d6cd87f4ab5b4d81b19cd9fdcaf8850a5fc94e81e",
+  "scriptSha256": "21826f6d11d80cec2bb5fa9272575907de5f6ca81a563f0575d08831533bdd1a",
+  "packageBytes": 3070581,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 9657,
@@ -27,7 +27,7 @@
     "Project 371 active, 12 scripts, 10 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "90643f82fab91bd06bc636099545c80be4ac12e3c952d3565a2806ded00edeaf",
+    "id": "9e968d1381aacc6c599a2d930a13f490ae3e020e69370f2df2dde15c5c079725",
     "slots": 306,
     "methods": 179,
     "bits": "/9///////////3/b/z/h/7f951/3/////x/8///v6f8/+vu93++////d//vxb///////f+D///v/sfP/HQ==",
@@ -68,20 +68,20 @@
       },
       {
         "frame": 30,
-        "sha256": "fafb5c76128407db6567592dc7f132db7612c9a754f1dec1524fa27477004ef4",
+        "sha256": "f5a4913748ad773b3c50f06423abbb0e6c21397226c91687e7d24a89ee33a08d",
         "unity": 371,
         "lens": 371,
         "compared": 371,
         "withinTolerance": 116,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.10444456999961478,
+        "maxPosition": 0.10444452984460906,
         "maxDegrees": 24.484374002829995,
-        "maxScale": 0.000004060122100335693
+        "maxScale": 0.0000049726137196097874
       },
       {
         "frame": 45,
-        "sha256": "bdb70d01332f44847838c9df3cfbe7a4653269d3cb031ddabe794ceb5a3c3cff",
+        "sha256": "06d8fef4e31e5407466ba95c1588d8433bb3df5f7233f49f00a360a15f896e2c",
         "unity": 371,
         "lens": 371,
         "compared": 371,
@@ -90,7 +90,7 @@
         "unmatchedLens": 0,
         "maxPosition": 0.17960706347872546,
         "maxDegrees": 34.282662485810455,
-        "maxScale": 0.000002471976441541639
+        "maxScale": 0.000002853562641998726
       },
       {
         "frame": 60,
@@ -149,6 +149,6 @@
       "sha256": "6c54490e6df2de5372740dbe032a6b52ab632b04efc4b8411747ebb5b32205eb"
     },
     "geometry": false,
-    "traceSha256": "6419d711fab791f0103495cfdd2481ddc85510ba47f556b639c72a19c68dfd45"
+    "traceSha256": "ddc0cdb171673537955a73776642cd8889a569470072c8eb263ec98f5335fa64"
   }
 }

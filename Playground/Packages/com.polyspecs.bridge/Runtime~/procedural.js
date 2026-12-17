@@ -65,6 +65,8 @@ function polyProcedural(M,S){
         const result=create(m.name+suffix);
         for(const c of channels)result[c]=m[c].map(copy);
         result.parts=m.parts.map(part=>({...part,indices:part.indices.slice(),meta:part.meta&&{...part.meta,bounds:copy(part.meta.bounds)}}));
+        result.lodCount=m.lodCount;result.lodCurve=copy(m.lodCurve);
+        for(let i=0;i<m.parts.length;i++)if(m.parts[i].lods)result.parts[i].lods=m.parts[i].lods.map(copy);
         result.layout=m.layout?.map(row=>row.slice());
         result.vertexBytes=m.vertexBytes?.map(data=>data.slice());
         result.extraChannels=m.extraChannels?.map(row=>row.map(copy));
@@ -162,11 +164,12 @@ function polyProcedural(M,S){
         m.bounds=lo?bounds(scale(add(lo,hi),.5),sub(hi,lo)):bounds();
         for(const n of m.users)update(n);
     }
-    function absolute(part,base=true){
+    function absolute(part,base=true,level=0){
+        if(part.lods)part=S.meshData.selected(part,level);
         return base&&part.base?part.indices.map(i=>i+part.base):part.indices.slice();
     }
-    function triangles(part,apply=true){
-        const indices=absolute(part,apply);
+    function triangles(part,apply=true,level=0){
+        const indices=absolute(part,apply,level);
         if(part.mode===0)return indices;
         const out=[];
         if(part.mode===2)for(let i=0;i<indices.length;i+=4){
@@ -264,7 +267,9 @@ function polyProcedural(M,S){
         dirty(m,layout);
     }
     function call(type,name,m,args,flags=0){
-        const [a,b,c,d,e,f,g]=args;
+        if(type==='Mesh'&&S.meshData&&(name.includes('MeshData')||name.includes('Lod')||name.includes('_lod')))
+            return S.meshData.call(type,name,m,args,flags);
+        const [a,b,c,d,e,f,g,h]=args;
         if(type==='MeshRenderer'){
             if(name==='get_additionalVertexStreams')return m.$node.vertexStream||null;
             if(name==='set_additionalVertexStreams')return setStream(m.$node,a);
@@ -286,8 +291,9 @@ function polyProcedural(M,S){
             case 'HasVertexAttribute':return +(buffers?buffers.layout(m).some(row=>row[0]===a):!!m[channels[a]]?.length);
             case 'GetTopology':return part(m,a).mode;
             case 'GetBaseVertex':return part(m,a).base;
-            case 'GetIndexCount':return part(m,a).indices.length;
-            case 'GetIndexStart':return part(m,a).start??m.parts.slice(0,a).reduce((n,p)=>n+p.indices.length,0);
+            case 'GetIndexCount':return S.meshData?S.meshData.lodRange(m,a,b).indexCount:part(m,a).indices.length;
+            case 'GetIndexStart':return (part(m,a).start??m.parts.slice(0,a).reduce((n,p)=>n+p.indices.length,0))+
+                (S.meshData?S.meshData.lodRange(m,a,b).indexStart:0);
             case 'MarkDynamic':m.dynamic=true;return;
             case 'MarkModified':return dirty(m);
             case 'UploadMeshData':if(a)m.readable=0;return;
@@ -314,13 +320,20 @@ function polyProcedural(M,S){
             case 'get_triangles':return m.parts.flatMap(p=>triangles(p));
             case 'set_triangles':m.parts=[empty()];return setIndices(m,a||[],0);
             case 'GetIndices':case 'GetTriangles':{
-                const dst=Array.isArray(a),i=dst?b:a,base=(dst?c:b)!==0;
-                const out=(name==='GetIndices'?absolute:triangles)(part(m,i),base);
+                const dst=Array.isArray(a),i=dst?b:a,l=flags&32?(dst?c:b):0;
+                const base=(flags&32?(dst?d:c):(dst?c:b))!==0;
+                if(S.meshData)S.meshData.lodRange(m,i,l);
+                const out=(name==='GetIndices'?absolute:triangles)(part(m,i),base,l);
                 if(dst)return fill(a,out);
                 return out;
             }
-            case 'SetTriangles':return flags&1?setIndices(m,slice(a,b,c),d,0,e,f):setIndices(m,a||[],b,0,c,d);
-            case 'SetIndices':return flags&1?setIndices(m,slice(a,b,c),e,d,f,g):setIndices(m,a||[],c,b,d,e);
+            case 'SetTriangles':case 'SetIndices':{
+                const src=flags&1?slice(a,b,c):a||[];
+                let at=flags&1?3:1;
+                const mode=name==='SetIndices'?args[at++]:0,slot=args[at++],level=flags&32?args[at++]:0;
+                if((flags&32)||m.lodCount>1)return S.meshData.setLevel(m,src,slot,mode,args[at],args[at+1],level);
+                return setIndices(m,src,slot,mode,args[at],args[at+1]);
+            }
             case 'RecalculateBounds':return measure(m);
             case 'RecalculateNormals':return normals(m);
             case 'RecalculateTangents':return tangents(m);
@@ -433,5 +446,5 @@ function polyProcedural(M,S){
         for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {buffers,load,decode,call,clone,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {buffers,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

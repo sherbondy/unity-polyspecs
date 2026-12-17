@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.hashing",
-  "packageSha256": "5ded51b1d76f34bb51349cd0d547c2d95caca518535cb786e07257be60c5ac4b",
-  "scriptSha256": "7cb319c8e8ab3e5312ed5c8f385f2459eb3a82629bb682cce747c2ac848667f9",
-  "packageBytes": 662391,
+  "packageSha256": "2df0f7b2b4f437441f177c47b84cb0e88583d4f31288d128c549dc6d9f19c924",
+  "scriptSha256": "a110ea09325d75883384f960ef81f23a371c94b7fed1196974d1d1c9342ad08c",
+  "packageBytes": 674484,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Hashing | 177 checks, 3264 measurements PASS"
   ],
   "usage": {
-    "id": "0bb63e4523f8acbe96f87b728b240af7c122f92555977f49366f71d9ec83cb97",
+    "id": "adb12c35d16d4ae3c8fae033ea225320659849086f6f4bafada59d9ed2663264",
     "slots": 61,
     "methods": 6,
     "bits": "5/////////sH",

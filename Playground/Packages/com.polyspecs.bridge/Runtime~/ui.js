@@ -4,6 +4,7 @@ function polyUI(M,S){
     const {v,v2,vec,copy,color,dot,rotate,inv,sub,add,scale,clamp,div}=M;
     const graphics=new Set(),rayTargets=new Set(),controls=[],interactors=[],slots=[{},{},{}];
     function visibility(n,on){
+        if(n.components['UI.CanvasScaler'])S.canvasSpace.scaleActive(n,on);
         masks?.mark();
         if(choices){
             choices.visibility(n);
@@ -113,6 +114,7 @@ function polyUI(M,S){
         if(u.mask&&clipping)clipping.attach(n,u);
         if(masks)masks.attach(n);
         if(u.canvas)S.attach(n,'Canvas').$enabled=u.enabled!==false;
+        if(u.scaler)S.canvasSpace.attachScaler(n,u.scaler);
         if(u.group){
             u.group=Object.assign({},u.group);
             S.attach(n,'CanvasGroup').$enabled=u.group.enabled!==false;
@@ -213,6 +215,7 @@ function polyUI(M,S){
             }
         }
         if(u.canvas)d.enabled=n.components.Canvas.$enabled;
+        if(n.components['UI.CanvasScaler'])d.scaler=S.canvasSpace.snapshotScaler(n.components['UI.CanvasScaler']);
         if(u.group)d.group={...u.group,enabled:n.components.CanvasGroup.$enabled};
         if(u.allowOff!==undefined){d.allowOff=u.allowOff;d.groupEnabled=n.components['UI.ToggleGroup'].$enabled}
         if(u.mask)d.mask={...d.mask,padding:u.mask.padding.slice(),softness:u.mask.softness.slice(),show:u.mask.show,enabled:u.mask.component.$enabled};
@@ -940,6 +943,7 @@ function polyUI(M,S){
         if(n.parts&&u.effects)S.typography.paint(n,tint,alpha);
     }
     function refresh(initial=false){
+        S.canvasSpace?.refreshScalers();
         if(choices)choices.refresh();
         if(S.canvasUpdates&&!initial)S.canvasUpdates.flush();
         else if(S.layout)S.layout.flush();

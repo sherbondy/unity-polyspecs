@@ -275,6 +275,15 @@ namespace PolySpecs.Editor
                 }
                 if(canvas.renderMode==RenderMode.ScreenSpaceCamera)ui["screenCamera"]=true;
                 if(canvas.worldCamera)ui["eventCamera"]=Key(canvas.worldCamera);
+                if(Standalone&&go.TryGetComponent<CanvasScaler>(out var scaler)){
+                    data["canvasApi"]=data["layout"]=true;
+                    ui["scaler"]=new JObject{{"enabled",scaler.enabled},{"uiScaleMode",(int)scaler.uiScaleMode},
+                        {"scaleFactor",scaler.scaleFactor},{"referencePixelsPerUnit",scaler.referencePixelsPerUnit},
+                        {"referenceResolution",V(scaler.referenceResolution)},{"screenMatchMode",(int)scaler.screenMatchMode},
+                        {"matchWidthOrHeight",scaler.matchWidthOrHeight},{"physicalUnit",(int)scaler.physicalUnit},
+                        {"fallbackScreenDPI",scaler.fallbackScreenDPI},{"defaultSpriteDPI",scaler.defaultSpriteDPI},
+                        {"dynamicPixelsPerUnit",scaler.dynamicPixelsPerUnit}};
+                }
                 if(canvas.scaleFactor!=1)ui["scaleFactor"]=canvas.scaleFactor;
                 if(canvas.referencePixelsPerUnit!=100)ui["referencePixels"]=canvas.referencePixelsPerUnit;
                 if(canvas.pixelPerfect)ui["pixelPerfect"]=true;

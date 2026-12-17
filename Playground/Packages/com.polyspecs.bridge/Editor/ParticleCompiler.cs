@@ -18,14 +18,19 @@ namespace PolySpecs.Editor
             var p=(PS.Particle)item;
             var c=p.startColor;
             return new JObject{{"$particle",new JArray(V(p.position),V(p.velocity),V(p.animatedVelocity),
-                p.remainingLifetime,p.startLifetime,new JArray(c.r,c.g,c.b,c.a),p.randomSeed,V(p.startSize3D),
+                ParticleNumber(p.remainingLifetime),ParticleNumber(p.startLifetime),new JArray(c.r,c.g,c.b,c.a),p.randomSeed,V(p.startSize3D),
                 V(p.rotation3D),V(p.angularVelocity3D))}};
         }
+        // An infinite lifetime is a supported way to keep a particle alive until
+        // Clear or a manual kill. Keep the scene JSON finite and preserve the
+        // exact numeric value when MainModule or GetParticles reads it back.
+        static JToken ParticleNumber(float value)=>float.IsInfinity(value)
+            ?(JToken)new JObject{{"$infinite",value>0?1:-1}}:new JValue(value);
         static JToken Range(PS.MinMaxCurve c)
         {
-            if(c.mode==ParticleSystemCurveMode.Constant)return c.constant;
-            if(c.mode==ParticleSystemCurveMode.TwoConstants)return new JArray(c.constantMin,c.constantMax);
-            var raw=new JObject{{"factor",c.curveMultiplier}};
+            if(c.mode==ParticleSystemCurveMode.Constant)return ParticleNumber(c.constant);
+            if(c.mode==ParticleSystemCurveMode.TwoConstants)return new JArray(ParticleNumber(c.constantMin),ParticleNumber(c.constantMax));
+            var raw=new JObject{{"factor",ParticleNumber(c.curveMultiplier)}};
             if(c.mode==ParticleSystemCurveMode.TwoCurves){
                 raw["min"]=CurveData.Curve(c.curveMin);
                 raw["max"]=CurveData.Curve(c.curveMax);
@@ -223,7 +228,8 @@ namespace PolySpecs.Editor
                 var item=buffer[i];var point=item.position;
                 var size=item.GetCurrentSize3D(p);var c=item.GetCurrentColor(p);
                 var row=new JArray(point.x,point.y,point.z,size.x,size.y,item.rotation*Mathf.Deg2Rad,
-                    c.r,c.g,c.b,c.a,item.startLifetime-item.remainingLifetime,item.startLifetime,item.randomSeed);
+                    c.r,c.g,c.b,c.a,float.IsPositiveInfinity(item.startLifetime)?0:item.startLifetime-item.remainingLifetime,
+                    ParticleNumber(item.startLifetime),item.randomSeed);
                 if(extra){
                     var angles=item.rotation3D*Mathf.Deg2Rad;
                     var speed=item.totalVelocity;

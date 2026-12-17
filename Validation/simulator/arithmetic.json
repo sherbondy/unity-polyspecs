@@ -1,0 +1,41 @@
+{
+  "label": "arithmetic",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.arithmetic",
+  "packageSha256": "d3384e32d5cf36676d67b0bedcf545b7d92069c9c08626960286f43d482edac7",
+  "scriptSha256": "de61fcea6677cd18b2d4a1d37ee37062d381b7ee42579ae5b2c96ff907278a76",
+  "packageBytes": 615643,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 14,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 14 methods | NDK",
+    "60 frames | 2 objects",
+    "Arithmetic | 773 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/ArithmeticTrial.cs": "562c80e8e295130888124ffe42f03af78644c307f66545f5679d768939ad5c59",
+      "Editor/ArithmeticTrials.cs": "da17065e3e4e953e59e5f2762ee434576ecfcd4084e3391ad0a60937dee36baa",
+      "Interop/ArithmeticTrace.js": "67206773e812290ebb1cf8f877ac1541c9e76cfb65b2702460c04da2a268d08f"
+    },
+    "reference": {
+      "checks": 773,
+      "summary": "Arithmetic PASS",
+      "sum": -141.153091,
+      "score": 214997
+    },
+    "samples": [],
+    "kernels": 6
+  }
+}

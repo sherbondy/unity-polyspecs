@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.raysurfaces",
-  "packageSha256": "ec6331a86cd8dc1bd9d63da1b94822325a3536ce6ba86f2ab0196b0ffd74d949",
-  "scriptSha256": "e8e195404d7b9f01c38025424ba6d47cce4758a10d926dd4436e8df5657e3693",
-  "packageBytes": 1643121,
+  "packageSha256": "0c50babaece56af0541199165ed58008bba6291236f52e0fcf51038ba26abb44",
+  "scriptSha256": "2e4bf66b30e5810316aa9df52a992e6e5f6cc4ef29649e4b036c7ccf9aee5a29",
+  "packageBytes": 1654112,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Rays | 1415 checks, 4852 measurements PASS"
   ],
   "usage": {
-    "id": "717e87267985ac5a20b22377ed0c91dea2ba4b09fcb983912dc0064bea2be03c",
+    "id": "fed17dbe6bcde2ee6dce25106bd042d077e4308718a88208b081d793a5e1f719",
     "slots": 48,
     "methods": 6,
     "bits": "/////z/9Pw==",

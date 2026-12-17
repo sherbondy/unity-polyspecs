@@ -72,3 +72,69 @@ test('Physics cache observes dimension, pose and hierarchy edits in the same fra
     const body=s.makeNode({body:{mass:1,kinematic:true}});
     s.detach(a,body,false);assert.equal(get().owner,body);
 });
+
+function frustum(){
+    const projection={ortho:false,fov:90,aspect:1,mask:1,near:.25,far:40};
+    const mesh=(id,p,opts={})=>({id,p,kind:'MeshRenderer',bounds:{center:[0,0,0],size:[1,1,1]},
+        parts:[{mesh:'A',color:[1,1,1,1]}],renderFlags:[1,true,true,1,1],...opts});
+    return polyScene({v:1,display:true,hasDisplay:true,aspect:1,camera:1,nodes:[
+        {id:1,camera:true,projection},
+        mesh(2,[14,0,10]),mesh(3,[-12,0,0],{parent:2}),
+        mesh(4,[10.99,0,10]),mesh(5,[0,30,10]),mesh(6,[0,0,-3]),
+        mesh(7,[0,0,41]),mesh(8,[0,0,10],{layer:1}),
+        {id:9},mesh(10,[21,0,10],{shapes:[{size:[1,1,1]}]})
+    ]},[]);
+}
+test('Perspective rendering skips distant meshes while preserving transforms and physics',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    c.prepare();
+    assert(n[2].culled&&c.required(n[2])&&c.required(n[3])&&!n[3].culled);
+    assert(!n[4].culled); // nearest side of the box intersects the sloping plane
+    for(const i of [5,6,7,8,10])assert(n[i].culled&&!c.required(n[i]));
+    assert.equal(s.physics.overlap(M.v(21,0,10),.1).length,1);
+    n[2].p.x=0;n[1].projection.mask=3;c.prepare();
+    assert(!n[2].culled&&n[3].culled&&!n[8].culled);
+    s.secondaryMask=1;c.prepare();assert(!n[7].culled);
+    s.secondaryMask=0;c.prepare();assert(n[7].culled);
+    n[7].bounds.size[2]=4;c.prepare();assert(!n[7].culled);
+    n[5].pinned=true;c.prepare();assert(c.required(n[5]));
+    s.doc.display=false;c.prepare();assert(s.nodes.every(n=>!n.culled&&c.required(n)));
+});
+test('Shadow reach, layer masks and renderer overrides are conservative',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    n[9].light={type:'Directional'};
+    s.shadowSource=n[9];
+    n[9].q=M.axisAngle(90,M.v(0,1,0));c.prepare();
+    assert(!n[10].culled&&n[5].culled&&n[8].culled);
+    n[9].q=M.axisAngle(90,M.v(1,0,0));c.prepare();
+    assert(n[10].culled&&!n[5].culled);
+    n[5].renderFlags=[0];c.prepare();assert(n[5].culled);
+    n[9].light.type='Spot';c.prepare();assert(!n[10].culled&&n[5].culled);
+    s.shadowSource=null;
+    n[10].fixedBox={center:M.v(0,0,10),extents:M.v(1,1,1)};
+    c.prepare();assert(!n[10].culled);
+    n[10].fixedBox=null;n[10].skin={bones:[5],root:5};
+    c.prepare();assert(!n[10].culled&&c.required(n[5]));
+});
+test('Camera shifts, motion and rotated nonuniform negative scales retain intersecting geometry',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    n[1].projection.customProjection={m00:1,m11:1,m02:.6,m12:0,m33:0};
+    c.prepare();assert(!n[2].culled);
+    delete n[1].projection.customProjection;
+    n[2].s=M.v(-4,.3,2);n[2].q=M.axisAngle(29,M.v(0,0,1));
+    n[3].p=M.v(-.25,0,0);n[3].q=M.axisAngle(54,M.v(0,1,0));
+    let hits=0,misses=0;
+    for(let angle=-180;angle<180;angle+=2){
+        const q=n[1].q=M.axisAngle(angle,M.v(0,1,0));
+        c.prepare();
+        for(const dx of [-.5,.5])for(const dy of [-.5,.5])for(const dz of [-.5,.5]){
+            const p=M.rotate(M.inv(q),s.project(n[3],M.v(dx,dy,dz)));
+            if(p.z>.25&&p.z<40&&Math.max(Math.abs(p.x),Math.abs(p.y))<p.z){
+                ++hits;
+                assert(!n[3].culled&&c.required(n[2]),'angle '+angle);
+            }
+        }
+        if(n[3].culled)++misses;
+    }
+    assert(hits>100&&misses>60);
+});

@@ -28,6 +28,12 @@ The exporter follows the reachable player methods across assemblies. It keeps ge
 
 Adding source can reveal more dependencies. A compiled camera controller can still request a render pass the Lens cannot draw. The [3D project checks](Projects.md#test-a-large-3d-project) show how to separate these results from playable scenes.
 
+### Check type discovery
+
+If your game searches for services by attribute, compare the set of matches in Unity and on the Lens. `AppDomain.CurrentDomain.GetAssemblies()` sees linked player modules. `Assembly.GetTypes()` includes type declarations from those modules and `GetExportedTypes()` filters for visible types. A type found by name still needs its constructor and any methods you invoke to be present in the export. PS229 can flag a virtual or interface call when the compiler cannot find a reachable implementation. Check which concrete types the player creates, including closed generic types found through reflection. Dynamic assembly loading is unavailable.
+
+The [type discovery test](../Validation/simulator/libraryapi.json) searches for two implementations, reads an attribute and checks public type visibility. It also checks date providers and animation output binding.
+
 ## What ran in the Simulator
 
 The same C# tests use installed libraries in Unity Play Mode and a signed standalone Lens. Choose a library to see the client source and recorded results. **Entered / built** counts methods in that library that ran at least once and the total included in that build. **Checks** count assertions and **values** count recorded observations. The size link opens the Simulator report.
@@ -70,7 +76,7 @@ Choose the standalone player for shipped behavior, including player-only code an
 
 **Limits** include the fixed 60-frame window, one seed, no device input and no full-scene pixel comparison. A matching motion trace can coexist with a different material, screen layout or sound. Missing dependencies and unsupported rendering operations remain in the denominator. Inspect each [build diagnostic](https://polyspecs.dev/diagnostics/) before choosing a project.
 
-**Render pipeline** matters when you reproduce a scene. For the HDRP examples, use a separate Unity project with the High Definition Render Pipeline installed. Set its pipeline asset in Graphics and on the active Quality level. The [HDRP text example](https://polyspecs.dev/packages/#player-sample-tmp28) uses this configuration. A mesh match covers shape, UVs, vertex colors and topology. Check [PS103](https://polyspecs.dev/diagnostics/#PS103) for shader reductions before assessing lighting in the Simulator.
+**Render pipeline** matters when you reproduce a scene. For the HDRP examples, use a separate Unity project with the High Definition Render Pipeline installed. Set its pipeline asset in Graphics and on the active Quality level. The [HDRP text example](https://polyspecs.dev/packages/#player-sample-tmp28) uses this configuration. A mesh match covers shape, UVs, vertex colors and topology. Check [PS103](https://polyspecs.dev/diagnostics/#PS103) for shader reductions and [PS447](Volumes.md#inspect-an-hdrp-profile) for HDRP effects that the Lens cannot draw.
 
 ## Inspect a build
 

@@ -295,6 +295,7 @@ function polyBindings(M,S) {
         return body(n,name,args);
     }
     function spatialBody(n,name,args){
+        if(name==='get_mass')return n.body.mass;
         const b=n.body,[a,c,d]=args,p=S.physics,full=p.spatial(n),settings=p.spatialSettings;
         const current=p.pose(n,false);
         const center=()=>add(current.p,rotate(current.q,b.com||v()));
@@ -540,6 +541,41 @@ function polyBindings(M,S) {
         const cast=x=>scalar?x.x:type==='Vector2'?v2(x.x,x.y):v3(x);
         S.write(ref,cast(next));return cast(value);
     }
+    // Collider queries can deliberately use the pose at SyncTransforms.
+    // Renderers see the current, interpolated transform and the full affine
+    // matrix, including shear under a rotated, non-uniform parent.
+    const rendererBoxes=new WeakMap();
+    function box(center,h){
+        return {center,size:scale(h,2),extents:h,min:sub(center,h),max:add(center,h)};
+    }
+    function rendererBox(n,local=false){
+        if(!local&&n.fixedBox)return n.fixedBox;
+        if(n.trail)S.trails.refresh(n);
+        if(n.worldText)S.worldText.layout(n);
+        const data=n.bounds,custom=n.localBox,c=data?.center,s=data?.size;
+        let cache=rendererBoxes.get(n);
+        // Mesh and sprite updates replace n.bounds. Also compare the six
+        // components for streams which edit their storage in place.
+        if(!cache||cache.custom!==custom||cache.h!==n.flipX||cache.v!==n.flipY||
+            cache.cx!==c?.[0]||cache.cy!==c?.[1]||cache.cz!==c?.[2]||
+            cache.sx!==s?.[0]||cache.sy!==s?.[1]||cache.sz!==s?.[2]){
+            const center=c?v(c[0],c[1],c[2]||0):v();
+            if(n.flipX)center.x=-center.x;
+            if(n.flipY)center.y=-center.y;
+            const half=s?v(s[0]*.5,s[1]*.5,(s[2]||0)*.5):v(.5,.5,.5);
+            rendererBoxes.set(n,cache={custom,h:n.flipX,v:n.flipY,local:custom||box(center,half),
+                cx:c?.[0],cy:c?.[1],cz:c?.[2],sx:s?.[0],sy:s?.[1],sz:s?.[2]});
+        }
+        if(local)return cache.local;
+        const pose=S.viewWorld(n);
+        if(cache.pose===pose)return cache.value;
+        const m=S.unityMatrix(n,false,undefined,false),e=cache.local.extents;
+        const center=M.single(add(m[3],M.transformColumn(m,cache.local.center)));
+        const radius=k=>Math.fround(Math.abs(m[0][k]*e.x)+Math.abs(m[1][k]*e.y)+Math.abs(m[2][k]*e.z));
+        cache.value=box(center,v(radius('x'),radius('y'),radius('z')));
+        cache.pose=pose;
+        return cache.value;
+    }
     function bounds(n,shape) {
         const c=shape||(n.bounds?{center:vec(n.bounds.center),size:vec(n.bounds.size)}:
             n.shapes&&n.shapes[0]||{center:v(),size:v(1,1,1)});
@@ -573,6 +609,7 @@ function polyBindings(M,S) {
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
             if(x.$type==='Rendering.Volume')S.post.activate(x,active(n));
+            if(x.$type==='UI.CanvasScaler')S.canvasSpace.scaleActive(n,active(n));
             if(x.$type==='UI.Mask'||x.$type==='UI.RectMask2D'){
                 if(x.$type==='UI.Mask')n.ui.isMask=n.ui.isMasking=!!a;
                 S.ui.clipping?.notify(x,x.$type==='UI.Mask');
@@ -620,7 +657,7 @@ function polyBindings(M,S) {
         if(managed){n.ui.dirty=true;S.canvasUpdates?.dirty(x,'SetVerticesDirty')}
         if(n.ui)S.canvasUpdates?.notify(x,'SetVerticesDirty');
     }
-    Object.assign(S,{enabled,nextItem,currentItem,graphicColor});
+    Object.assign(S,{enabled,nextItem,currentItem,graphicColor,rendererBounds:rendererBox,spatialBody});
     function perlin(x,y){
         const grid=S.doc.noise;
         const u=Math.abs(Math.fround(x)),w=Math.abs(Math.fround(y));
@@ -672,7 +709,8 @@ function polyBindings(M,S) {
             if((name==='Parse'||name==='TryParse'||name==='ToString'||name==='TryFormat')&&S.numbers.has(type))
                 return S.numbers.call(type,name,x,args,second);
         }
-        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'||type==='System.Globalization.CultureInfo'||type==='System.Globalization.TextInfo'))
+        if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'||type==='System.Globalization.CultureInfo'||type==='System.Globalization.TextInfo'||
+            type==='System.Globalization.DateTimeFormatInfo'||type==='System.Globalization.Calendar'||type==='System.Globalization.GregorianCalendar'))
             return S.civil.call(type,name,target,args,second);
         if(type==='System.Decimal')return S.decimal.call(name,target,args,generic,param,second);
         if(type==='Unity.Jobs.LowLevel.Unsafe.JobsUtility'&&name==='get_IsExecutingJob')return +!!S.executingJob;
@@ -855,6 +893,7 @@ function polyBindings(M,S) {
             return S.features.call(type,name,target,args,generic,param,second);
         if(type==='Rendering.Universal.CameraExtensions'||type==='Rendering.Universal.UniversalAdditionalCameraData')
             return S.cameras.extension(name,n,args);
+        if(type==='Rendering.Universal.PixelPerfectCamera')return S.cameras.gridCall(n,name,a);
         if(type==='Rendering.Universal.Light2D')return S.light2D.call(name,x,a);
         if(type==='Rendering.Universal.ShadowCaster2D')return S.shadow2D.call(name,x,a);
         if(type.startsWith('Unity.Cinemachine.'))return S.cinema.call(type,name,x,args);
@@ -865,7 +904,8 @@ function polyBindings(M,S) {
             if(a?.$type!=='UnityEditor.SceneAsset')throw S.exception('Only bundled SceneAsset paths are available in the Lens');
             return a.path;
         }
-        if(S.scenes&&(type.startsWith('SceneManagement.')||type==='UnityEditor.SceneManagement.EditorSceneManager'||
+        if(S.scenes&&(type==='Application'&&name==='CanStreamedLevelBeLoaded'||
+            type.startsWith('SceneManagement.')||type==='UnityEditor.SceneManagement.EditorSceneManager'||
             type==='AsyncOperation'||type==='Object'&&name==='DontDestroyOnLoad'||type==='GameObject'&&name==='get_scene'))
             return S.scenes.call(type,name,target,args,identity);
         if(type==='WaitForSecondsRealtime'){
@@ -895,7 +935,8 @@ function polyBindings(M,S) {
         if(type.startsWith('System.Collections.')&&!type.endsWith('Exception')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
         if(type==='Rendering.SphericalHarmonicsL2')return S.harmonics.call(name,target,args);
-        if(type==='RenderSettings'&&!name.includes('_fog'))return S.harmonics.setting(name,a);
+        if(type==='RenderSettings'&&!name.includes('_fog'))
+            return S.probes?S.probes.setting(name,a):S.harmonics.setting(name,a);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
         if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
             return S.curves.call(type,name,target,args);
@@ -998,6 +1039,8 @@ function polyBindings(M,S) {
             if(name==='get_autoRebind')return +!!rig.auto;
             if(name==='set_autoRebind'){rig.auto=!!a;S.visual.bindSprite(n);return}
         }
+        if(type==='Mesh+MeshDataArray'||type==='Mesh+MeshData')return S.meshData.call(type,name,x,args,second);
+        if(type==='MeshLodRange'||type==='Mesh+LodSelectionCurve')return S.meshData.descriptor(type,name,target,args);
         if(type==='Rendering.VertexAttributeDescriptor'||type==='Rendering.SubMeshDescriptor')
             return S.meshes.buffers.descriptor(type,name,target,args);
         if(type==='MeshFilter'||type==='MeshRenderer'&&name.endsWith('_additionalVertexStreams'))return S.meshes.call(type,name,x,args);
@@ -1029,11 +1072,18 @@ function polyBindings(M,S) {
         }
         if(type==='Renderer'&&name==='get_lightmapScaleOffset')return q(...(n.lightmapST||n.raw.lightmapST||[1,1,0,0]));
         if(type==='Renderer'&&name==='set_lightmapScaleOffset'){n.lightmapST=[a.x,a.y,a.z,a.w];return}
-        if(type==='Renderer'&&n.trail&&(name==='get_localBounds'||name==='get_bounds'))S.trails.refresh(n);
-        if(type==='Renderer'&&n.worldText&&(name==='get_localBounds'||name==='get_bounds'))S.worldText.layout(n);
-        if(type==='Renderer'&&name==='get_localBounds'){
-            const center=n.bounds?vec(n.bounds.center):v(),size=n.bounds?vec(n.bounds.size):v(1,1,1),extents=scale(size,.5);
-            return {center,size,extents,min:sub(center,extents),max:add(center,extents)};
+        if(type==='Renderer')switch(name){
+            // Internal culling and lighting share an immutable snapshot.
+            // C# receives a separate value and can mutate its copy freely.
+            case 'get_localBounds':return copy(rendererBox(n,true));
+            case 'set_localBounds':n.localBox=copy(a);return;
+            case 'ResetLocalBounds':n.localBox=null;return;
+            case 'get_bounds':return copy(rendererBox(n));
+            case 'set_bounds':n.fixedBox=copy(a);return;
+            case 'ResetBounds':n.fixedBox=null;return;
+            case 'get_localToWorldMatrix':case 'get_worldToLocalMatrix':return transform(n,name,args,second);
+            case 'get_renderingLayerMask':return n.renderingLayerMask??1;
+            case 'set_renderingLayerMask':n.renderingLayerMask=a>>>0;return;
         }
         if(type==='Rendering.CommandBufferPool'||type==='Rendering.RenderPipelineManager'||type==='Rendering.ScriptableRenderContext'||
             type==='Rendering.CommandBuffer'||type==='Rendering.RenderTargetIdentifier'||type==='RenderParams'||
@@ -1064,6 +1114,10 @@ function polyBindings(M,S) {
             const total=Math.trunc(x.ms/units[field]);
             return field==='Days'?total:total%size[field];
         }
+        if(type==='Cubemap')return S.cubes.call(name,x,args,second);
+        if(type==='Camera'&&name==='RenderToCubemap')return S.cubes.capture(n,n.projection,a,b);
+        if(type==='ReflectionProbe')return S.probes.call(name,n,args);
+        if(type==='Renderer'&&name==='GetClosestReflectionProbes')return S.probes.closest(n,rendererBox(n),a);
         if(type==='Texture2D'){
             if(!x&&name.startsWith('get_')&&doc.builtins?.[name.slice(4)])return S.visual.texture(doc.builtins[name.slice(4)]);
             return S.pixels.call(name,x,args,generic,second);
@@ -1103,6 +1157,7 @@ function polyBindings(M,S) {
                 name.endsWith('_material')||name.endsWith('_materialForRendering')||name==='get_defaultMaterial'))
                 return S.canvasUpdates.graphic(name,x,args);
         }
+        if(type==='UI.CanvasScaler')return S.canvasSpace.scaler(x,name,a);
         if(type==='Canvas'&&name==='ForceUpdateCanvases')return S.ui?.refresh();
         if(type==='RectTransformUtility'||type==='Canvas')return S.canvasSpace.call(type,name,x,args);
         if(S.ui&&(type==='CanvasRenderer'||(type==='UI.Graphic'||type==='UI.MaskableGraphic')&&
@@ -2134,10 +2189,18 @@ function polyBindings(M,S) {
                 }
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
+                if(generic==='Rendering.Universal.PixelPerfectCamera'){
+                    if(!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
+                    return S.cameras.attachGrid(n);
+                }
                 if(generic==='Rendering.Universal.UniversalAdditionalCameraData'){
                     if(n.universal)return null;
                     if(!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
                     return S.cameras.additional(n);
+                }
+                if(generic==='ReflectionProbe'){
+                    const item=S.probes.attach(n);
+                    S.probes.activate(n,S.active(n));return item;
                 }
                 if(generic==='Rendering.Volume')return S.post.attach(n);
                 if(generic==='Renderer')return null;
@@ -2148,6 +2211,13 @@ function polyBindings(M,S) {
                 }
                 if(generic==='UI.GraphicRaycaster'||generic==='EventSystems.PhysicsRaycaster'||generic==='EventSystems.Physics2DRaycaster')
                     return S.ui.raycasters.create(n,generic);
+                if(generic==='UI.CanvasScaler'){
+                    if(n.components[generic])return n.components[generic];
+                    if(!n.components.Canvas)S.canvasUpdates.add(n,'Canvas');
+                    const c=S.canvasSpace.attachScaler(n);
+                    S.canvasSpace.scaleActive(n,active(n));
+                    return c;
+                }
                 if(generic==='CanvasRenderer'||generic==='RectTransform'||generic==='Canvas'||generic==='CanvasGroup'||
                     generic==='UI.RectMask2D'||generic==='UI.Mask'||S.layout?.supports(generic)||generic==='UI.Image'||generic==='UI.RawImage'||generic==='UI.Text'||S.ui?.controlType(generic))
                     return S.canvasUpdates.add(n,generic);

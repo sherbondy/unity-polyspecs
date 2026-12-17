@@ -571,13 +571,14 @@ namespace PolySpecs.Editor
                 int count=live?4:(int)scene.data["forward"]["limit"];
                 js.AppendLine(Source("forward.js"));
                 bool fog=live||scene?.data["fog"]!=null;
-                ForwardSurface(assets,presets,js,count,0,false,fog);
-                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog);
-                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog);
+                bool reflections=scene?.data["probes"]!=null;
+                ForwardSurface(assets,presets,js,count,0,false,fog,reflections);
+                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections);
+                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections);
                 if(layers&&scene.assets.transparentLit){
-                    ForwardSurface(assets,presets,js,count,0,true,fog);
-                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog);
-                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog);
+                    ForwardSurface(assets,presets,js,count,0,true,fog,reflections);
+                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog,reflections);
+                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog,reflections);
                 }
             }
             if(live||scene?.assets.legacyLines==true){
@@ -730,6 +731,7 @@ namespace PolySpecs.Editor
             if(scene?.data["regex"]!=null)js.AppendLine(Source("regularExpressions.js"));
             if(scene?.data["numbers"]!=null)js.AppendLine(Source("numbers.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("softInput.js"));
+            if(scene?.data["civilTime"]?["providers"]!=null)js.AppendLine(Source("calendars.js"));
             if(scene?.data["civilTime"]!=null)js.AppendLine(Source("civilTime.js"));
             if(scene?.data["avatars"]!=null)js.AppendLine(Source("muscles.js"));
             if(scene?.data["comparisons"]!=null)js.AppendLine(Source("comparisons.js"));
@@ -771,6 +773,8 @@ namespace PolySpecs.Editor
             if(scene?.data["jsonData"]!=null)js.AppendLine(Source("jsonData.js"));
             if(scene?.data["storage"]!=null)js.AppendLine(Source("storage.js"));
             if(scene?.data["pixels"]!=null)js.AppendLine(Source("pixels.js"));
+            if(scene?.data["cubemaps"]!=null)js.AppendLine(Source("cubemaps.js"));
+            if(scene?.data["probes"]!=null)js.AppendLine(Source("reflectionProbes.js"));
             if(scene?.data["graphs"]!=null)js.AppendLine(Source("graphs.js"));
             if(scene?.data["cinema"]!=null)js.AppendLine(Source("cinema.js"));
             if(scene?.data["light2D"]!=null)js.AppendLine(Source("lights.js"));
@@ -817,6 +821,7 @@ namespace PolySpecs.Editor
             if(scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("colliderMeshes.js"));
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
             if(scene?.data["meshBuffers"]!=null)js.AppendLine(Source("meshBuffers.js"));
+            if(scene?.data["meshData"]!=null)js.AppendLine(Source("meshData.js"));
             if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
@@ -1081,6 +1086,7 @@ namespace PolySpecs.Editor
             opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);
             opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);
+            opts.gameView=bool.Parse(Option("-polyGameView","false"));
             opts.screenDistance=float.Parse(Option("-polyScreenDistance","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenWidth=float.Parse(Option("-polyScreenWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenPoke=bool.Parse(Option("-polyScreenPoke","true"));

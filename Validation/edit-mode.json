@@ -7,6 +7,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.CameraCanvasUsesItsPixelWidthForScreenAndScaler",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.CaptureTerminatesForEmptySingleAndContinuousEffects",
       "result": "Passed"
     },
@@ -72,6 +76,26 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.GeneratedPassMustResolveToOneNamedAssetBeforeSigning",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"authored\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"build\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"runtime\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"volume\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"world\",False)",
       "result": "Passed"
     },
     {
@@ -160,10 +184,6 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"distance\",\"PS314\")",
-      "result": "Passed"
-    },
-    {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"perspective\",\"PS001\")",
       "result": "Passed"
     },
     {

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.masks",
-  "packageSha256": "7783bcbcaf604643d633bdeb0a40ce395876acc09f8c3425e7e0cde01a5431f4",
-  "scriptSha256": "b8463d7d9cac6616b2fba043108ee3e928ce17ec88c795be8d3f7019b04435ed",
-  "packageBytes": 807471,
+  "packageSha256": "111b75e5f9f9a3e795e0db985029c9bf3da521cf68edc3d0762b18904d4e29ad",
+  "scriptSha256": "9d1d5ecb6a02c147053ca3333dc5aaea07121f1cbb2ea81391a4e63b1fc41cac",
+  "packageBytes": 828828,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -27,7 +27,7 @@
     "Mask | 70 checks, 217 measurements PASS"
   ],
   "usage": {
-    "id": "6dbe24123acf0452cbf088d3ab9d50cf474686ea15b9facf035b90b0a28f746f",
+    "id": "4420657ab8b29a0dfaae7989b7aa2e1d3395f5b049d2799c1e8b8204cf4fc93c",
     "slots": 168,
     "methods": 17,
     "bits": "y///////////////////////////+f8B",

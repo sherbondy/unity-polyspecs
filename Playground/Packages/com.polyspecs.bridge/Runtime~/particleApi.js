@@ -100,7 +100,7 @@ function polyParticleApi(M,S){
         const p=t.state?{...t.state}:{start:0,gravity:0,k:0,u:0};
         override(p,t,{},null);
         p.total=add(p.velocity,t.animatedVelocity||v());
-        p.age=p.life-t.remainingLifetime;
+        p.age=p.life===Infinity&&t.remainingLifetime===Infinity?(p.age||0):p.life-t.remainingLifetime;
         return p;
     }
     function transfer(f,name,args){
@@ -132,7 +132,7 @@ function polyParticleApi(M,S){
         if(name==='SetMeshIndex'){x.meshIndex=a;return}
         if(name==='GetMeshIndex')return fx.models?.choose(a.$node.fx.cfg,{...x.state,meshIndex:x.meshIndex})??0;
         if(name==='GetCurrentColor'||name==='GetCurrentSize'||name==='GetCurrentSize3D'){
-            const c=a.$node.fx.cfg,t=clamp(1-x.remainingLifetime/(x.startLifetime||1));
+            const c=a.$node.fx.cfg,t=x.startLifetime===Infinity?0:clamp(1-x.remainingLifetime/(x.startLifetime||1));
             const p=restore(x);
             if(name==='GetCurrentColor')return bytes(fx.colorAt(c,p,t));
             const size=fx.sizeAt(c,p,t);
@@ -544,7 +544,7 @@ function polyParticleApi(M,S){
         if(raw.$paint)return paint(S.decode(raw.$paint));
         const p=raw.$particle;
         return {$type:particleType,$struct:true,position:v(...p[0]),velocity:v(...p[1]),animatedVelocity:v(...p[2]),
-            remainingLifetime:p[3],startLifetime:p[4],startColor:color(...p[5]),randomSeed:p[6],
+            remainingLifetime:S.decode(p[3]),startLifetime:S.decode(p[4]),startColor:color(...p[5]),randomSeed:p[6],
             startSize3D:v(...p[7]),rotation3D:v(...p[8]),angularVelocity3D:v(...p[9])};
     }
     return {call,override,zero,decode,addEmitter,renderer};

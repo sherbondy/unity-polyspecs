@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.viewstudio",
-  "packageSha256": "4ae29abbb744f1e2fc4688921c4d915090c1e56053d572128def36cc1afaffba",
-  "scriptSha256": "dacb6e7a5ac9b35c257644452b99f5a98c04c5da29e784c3f94058b24c4b4998",
-  "packageBytes": 758783,
+  "packageSha256": "aac47e0118bb665539c05772ef93ba47a7bed4b152f86f3e2f861ca608bd01c3",
+  "scriptSha256": "707d6f33e4ce2eefe4f66549281f67bb4e3f1ac6fa6a0fea750747f2f3b99d57",
+  "packageBytes": 777199,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 3,
   "scripts": 1,
-  "methods": 4,
+  "methods": 6,
   "diagnostics": [
     "PS003",
     "PS448"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 3 objects | 0 meshes | 4 methods | NDK",
+    "ready | 3 objects | 0 meshes | 6 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 4 objects",
     "Camera volume | 66 C# checks PASS"

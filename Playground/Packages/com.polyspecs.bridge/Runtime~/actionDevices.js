@@ -191,7 +191,7 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         if(c.physical){
             if(onScreen?.has(c.device))return true;
-            if(c.device==='gamepad')return !!pad;
+            if(c.device==='gamepad')return !!pad||!!S.panel?.driving;
             if(c.device==='keyboard')return !!keys;
             if(c.device==='mouse'||c.device==='pointer')return !!mouse;
         }
@@ -230,6 +230,9 @@ function polyActionDevices(M,S,settings,onScreen){
         if(c.device==='gamepad'&&pad?.[key]&&(!raw||len(pad[key])>len(raw))){
             raw=pad[key];process=pad.rawSticks;
         }
+        // Movement already passed through the hand pad dead zone.
+        if(c.device==='gamepad'&&S.panel?.driving&&key==='leftstick'&&
+           (!raw||Math.abs(S.panel.axis.x)>len(raw))){raw=v2(S.panel.axis.x,0);process=false}
         if(!raw)return null;
         const lo=settings.defaultDeadzoneMin,hi=settings.defaultDeadzoneMax;
         const filtered=x=>!process?x:x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
@@ -255,6 +258,21 @@ function polyActionDevices(M,S,settings,onScreen){
             return pose?{position:pose.position,rotation:pose.rotation,isTracked:1,trackingState:3}:0;
         }
         if(at>=0)return channel(raw({device:c.device,name:k.slice(0,at),side:c.side},delta,magnitude),k.slice(at+1));
+        // Driving is an explicit virtual controller. A touch HUD can
+        // publish the same controls at rest, so arbitrate by actuation
+        // before suppressing the implicit pointer-to-keyboard fallback.
+        if(c.device==='gamepad'&&S.panel?.driving){
+            const axis=S.panel.axis;
+            let value=k==='leftstick'?v2(axis.x,0):
+                k==='righttrigger'||k==='righttriggerbutton'?Math.max(0,axis.y):
+                k==='lefttrigger'||k==='lefttriggerbutton'?Math.max(0,-axis.y):null;
+            if(value!==null){
+                const physical=pad?.[k]??pad?.[k+'button'],hud=onScreen?.value(c.device,k);
+                if(physical!=null&&magnitude(physical)>magnitude(value))value=physical;
+                if(hud!=null&&magnitude(hud)>magnitude(value))value=hud;
+                return value;
+            }
+        }
         if(onScreen?.busy()){
             // Do not also translate a stick drag into implicit WASD or
             // submit events. Still accept explicit physical controls.
@@ -400,5 +418,5 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         return result;
     }
-    return {raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    return {raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!S.panel?.driving||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

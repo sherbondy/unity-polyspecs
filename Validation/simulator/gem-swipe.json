@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.init",
-  "packageSha256": "fff090cfed35cfb7df08885d7b2af27720a115a7b27f25e7d3d4d084e45545f9",
-  "scriptSha256": "76b4e9491ef97412b9cd1b4701ccaaa833a59332cf5aa8f9ade0c4c9f4b047c1",
-  "packageBytes": 19031181,
+  "packageSha256": "33a1eb305e5855ebe9353f2b161ec0847009f9d0f9806eb2c267ac4972e0356a",
+  "scriptSha256": "39ad2ab6af173c7566017e72021023be8d2fad5661b8c394e81bbbaf112e9549",
+  "packageBytes": 19050941,
   "signatureVerified": true,
   "meshCount": 156,
   "triangles": 3855,
@@ -61,6 +61,6 @@
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 434 objects",
     "Hold 39 and refraction 201 effect frames PASS",
-    "Level select, 85 cells, ray swipe, move spent, peak 171821 blocks PASS"
+    "Level select, 85 cells, ray swipe, move spent, peak 161312 blocks PASS"
   ]
 }

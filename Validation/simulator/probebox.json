@@ -1,0 +1,44 @@
+{
+  "label": "probebox",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.probebox",
+  "packageSha256": "08914146453ea86ca3ffb3a5690cc1ac3995c70769222bfc88fbe80ee584855a",
+  "scriptSha256": "f9ef83fdd6de0876671ed07e78ded17349ba7c45427fdcabdd00923728a77fdd",
+  "packageBytes": 771154,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS153",
+    "PS178",
+    "PS451",
+    "PS326",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 1 meshes | 7 methods | NDK",
+    "60 frames | 6 objects",
+    "Cubemap and probe | 110 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/CubeTrial.cs": "928f90d9718ed041a5986337fa8c188327f318583f0d9d59a6172443f87828ce",
+      "Editor/CubeTrials.cs": "696b10265b1b96c3f23a04f61643507eecec1f647a2473bb092c7f517304b1eb",
+      "Interop/CubeTrace.js": "2c11d35ab014c839f5136f7610d243c9217dd3e23407be8ae0c6b2378dfcc73f"
+    },
+    "reference": {
+      "checks": 110,
+      "summary": "Cubemap PASS"
+    },
+    "samples": []
+  }
+}

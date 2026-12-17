@@ -1,0 +1,38 @@
+{
+  "label": "streamdata",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.streamdata",
+  "packageSha256": "ecf09456d676bde3aa04bec21ff1f349a8cdcc9201382c819d3c76086e79f37d",
+  "scriptSha256": "97dddb5ca3baf206d7f4daaf4c353a1551b3b3c89bdd6e005d84ddd6ca6b72db",
+  "packageBytes": 682737,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 6 methods | NDK",
+    "60 frames | 2 objects",
+    "StreamData | 43 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/StreamDataTrial.cs": "d07477d261cf8554b2482c052839c6b19047fe22ca2f5bc17d663e8b33719437",
+      "Editor/StreamDataTrials.cs": "8d4acb8eb52edcd3d97773bb9aa08469364221569fccec5fcbf7a6b7018d594b",
+      "Interop/StreamDataTrace.js": "42fe3777e786752e606db0a95ce5fc1b45d27b321439e12b04957648f0a66dae"
+    },
+    "reference": {
+      "checks": 43,
+      "summary": "StreamData PASS"
+    },
+    "samples": []
+  }
+}

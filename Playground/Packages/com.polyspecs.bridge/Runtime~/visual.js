@@ -61,7 +61,7 @@ function polyVisual(M,S){
         const image=sprites[id]||null;
         n.sprite=image;
         if(n.spriteRig)bindSprite(n);
-        if(!image)return;
+        if(!image){n.bounds={center:[0,0,0],size:[0,0,0]};return}
         const part=n.parts[0];
         part.mesh=image.mesh;part.texture=image.texture;part.transparent=true;
         n.bounds={center:image.center,size:image.size};
@@ -117,6 +117,7 @@ function polyVisual(M,S){
     }
     function init(n,raw){
         n.bounds=raw.bounds;
+        n.renderingLayerMask=raw.renderingLayerMask??1;
         if(raw.spriteRig){
             n.spriteRig=Object.assign({},raw.spriteRig);
             S.attach(n,skinType).$enabled=raw.spriteRig.enabled!==false;

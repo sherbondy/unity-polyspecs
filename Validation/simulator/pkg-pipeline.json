@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgpipeline",
-  "packageSha256": "7d5f7f37a8e5963b131a74ca84a138157f323e983c753b98bb90892733564e17",
-  "scriptSha256": "96900e6e0a0e8791769042dcec07b240ed0ffd380d283cccdc1b1deac4ef3d1f",
-  "packageBytes": 844362,
+  "packageSha256": "841b57339fdf104fda831823259427cbc4dfefcbbf2205b05256f127743db7f3",
+  "scriptSha256": "d7b4b8291901bce7a27c4fc6adf3dc0cd10c67c63a5ea4b4aa2d2595558b0884",
+  "packageBytes": 857602,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,12 +26,12 @@
     "Package PipelineTrial | 95 checks, 88 measurements sampled"
   ],
   "usage": {
-    "id": "141cd667769e287823a0bcbdaf8727dcdb215a47d37aa1c48dbffbe629fb637e",
+    "id": "35f4debba99a9630a7e2d4ed431a0042eab7ae5d81b39463f328b3b25d4dd447",
     "slots": 272,
     "methods": 399,
-    "bits": "/////+L9/p///7/DfpTLCf7a51fM/hM+DKAv/tj9t/8f5v///////+/z6j3rXrD+jhfIr3/ZgYD9/qtf6e4B/L6+6v3Kf3u/vv/vH79CAEAfBDZ3",
+    "bits": "/////+L9/p///7/DfpTLCf7a51fI/hM+DKAv/tj9t/8f5v///////+/z6j3rXrD+jhfIr3/ZgYD9/qtf6e4B/L6+6v3Kf3u/vv/vH79CAEAfBDZ3",
     "siteDeclarations": 272,
-    "reached": 192,
+    "reached": 191,
     "emittedMethods": 399,
     "entered": 267,
     "enteredPublicDeclarations": 71

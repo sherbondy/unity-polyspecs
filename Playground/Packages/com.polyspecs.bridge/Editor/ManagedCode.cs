@@ -26,7 +26,9 @@ namespace PolySpecs.Editor
         readonly HashSet<MethodInfo> reflected = new HashSet<MethodInfo>();
         readonly HashSet<Type> reflectedTypes = new HashSet<Type>();
         readonly HashSet<string> reflectionQueries = new HashSet<string>();
-        bool dynamicTypeLookup;
+        bool dynamicTypeLookup,enumerateAssemblies;
+        readonly HashSet<Assembly> linkedTables=new HashSet<Assembly>();
+        readonly HashSet<Type> discoveredTypes=new HashSet<Type>();
         MethodBase translating;
         readonly Dictionary<MethodBase,string> signatures = new Dictionary<MethodBase,string>();
 
@@ -198,6 +200,8 @@ namespace PolySpecs.Editor
                         owner==typeof(Assembly) || owner==typeof(AppDomain))
                     {
                         dynamicTypeLookup=true;
+                        if(owner==typeof(Assembly)&&(method.Name=="GetTypes"||method.Name=="GetExportedTypes"))
+                            enumerateAssemblies=true;
                         if(method.Name=="GetMethod")
                             foreach (var item in il)
                                 if (item.operand is string name && item.code=="ldstr") reflectionQueries.Add(name);
@@ -241,12 +245,35 @@ namespace PolySpecs.Editor
                     if(t!=null)wanted.Add(t);
                 }
             }
+            // Assembly discovery can be the *only* reference to a concrete
+            // service. Keep declarations (including open generic definitions)
+            // for the linked player modules and separately root their members.
+            // A constructed generic is a usable reflected type but is never
+            // returned by Assembly.GetTypes().
+            if(enumerateAssemblies){
+                var linked=initializedModules.Concat(wanted.Select(t=>t.Assembly).Where(scripts.Contains))
+                    .Distinct().OrderBy(ModuleName,StringComparer.Ordinal).ToArray();
+                foreach(var module in linked){
+                    if(!linkedTables.Add(module))continue;
+                    var list=new JArray();
+                    foreach(var type in module.GetTypes().OrderBy(t=>t.MetadataToken)){
+                        if(type.IsPointer||type.IsByRef||type.IsGenericParameter)continue;
+                        discoveredTypes.Add(type);
+                        list.Add(RuntimeKey(type));
+                    }
+                    types["$assemblyTypes"]??=new JObject();
+                    types["$assemblyTypes"][ModuleName(module)]=new JObject{
+                        {"full",PublicName(module.FullName)},{"types",list}
+                    };
+                }
+                wanted.UnionWith(discoveredTypes);
+            }
             foreach (var asm in initializedModules)
                 foreach(var type in asm.GetTypes())
                     if (type.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false)) wanted.Add(type);
             foreach (var type in wanted.OrderBy(TypeKey,StringComparer.Ordinal))
             {
-                if(type.ContainsGenericParameters || type.IsPointer || type.IsByRef)continue;
+                if(type.ContainsGenericParameters&&!type.IsGenericTypeDefinition || type.IsPointer || type.IsByRef)continue;
                 var key=RuntimeKey(type);
                 types["$reflection"]??=new JObject();
                 if (reflectedTypes.Add(type))
@@ -254,8 +281,9 @@ namespace PolySpecs.Editor
                     types["$reflection"][key]=new JObject {
                         {"full",PublicName(type.FullName)}, {"name",type.Name}, {"ns",type.Namespace},
                         {"assembly",ModuleName(type.Assembly)}, {"methods",new JArray()} };
+                    if(type.IsVisible)types["$reflection"][key]["visible"]=true;
                 }
-                if(!scripts.Contains(type.Assembly))continue;
+                if(type.ContainsGenericParameters||!scripts.Contains(type.Assembly))continue;
                 foreach (var m in type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(m=>m.MetadataToken))
                 {
                     if (m.IsAbstract || m.ContainsGenericParameters || m.GetMethodBody()==null ||

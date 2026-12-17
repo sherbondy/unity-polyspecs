@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.wave",
-  "packageSha256": "c6e524ca6de127ffc55883473f024da8630edcd8352593a12aa94098b24fbb9d",
-  "scriptSha256": "2ea80674c7ab20a4d5db412c001b503fab97a0ec558b50069e1536e9223d3130",
-  "packageBytes": 1349893,
+  "packageSha256": "7392a91d27c28a0383b9f94f223eea594054e354b7e0360622df68e9d546fbcf",
+  "scriptSha256": "05f9277d242a0a623de206afc68a112bd73497064daa435838dedace7c772a45",
+  "packageBytes": 1361785,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -28,7 +28,7 @@
     "Audio download | 16 local requests, 4 rates, 200 checks, stereo, wrap, pan and streaming PASS"
   ],
   "usage": {
-    "id": "495bc4d81e79ed5bafd1f704f1a4fe943e769e1d7be162844bcc0b8648fba7b4",
+    "id": "460fab0617562d3865b4232a822e5f16ab255b8862be9d1071ec6c6d4aca8170",
     "slots": 170,
     "methods": 138,
     "bits": "////////3/7x2/8/AA4AAAAAAAAA/P7/fwAAAAAAAAAAAAAAAAAA",

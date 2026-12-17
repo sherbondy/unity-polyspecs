@@ -87,6 +87,7 @@ function polyCivilTime(S){
         const a=args.slice();
         const z=isOffset?(a[a.length-1]?.$type===span?math.value(a.pop().ticks)/minute:undefined):0;
         const kind=!isOffset&&signature?.endsWith('DateTimeKind')?a.pop():0;
+        if(signature?.includes('System.Globalization.Calendar'))calendars.check(a.pop());
         const t=a.length===1?a[0]:civil(a[0],a[1],a[2],a[3],a[4],a[5],(a[6]??0)*ms);
         return isOffset?create(t,z):instant(t,kind);
     }
@@ -153,6 +154,8 @@ function polyCivilTime(S){
         const x=S.get(target),[a,b,c]=args,off=type===offset;
         if(type==='System.Globalization.TextInfo')return textCall(name,x,args);
         if(type===cultureType)return culture(name,x,args);
+        if(type==='System.Globalization.DateTimeFormatInfo')return calendars.info(name,x,args);
+        if(type==='System.Globalization.Calendar'||type==='System.Globalization.GregorianCalendar')return calendars.greg(name,x,args);
         if(name==='.ctor'){
             const result=ctor(off,args,signature);
             if(target?.$ref)S.write(target,result);
@@ -262,6 +265,9 @@ function polyCivilTime(S){
     const cultures=data.cultures||{'':invariant},base=cultures['']||invariant;
     let current=cultures[data.current]||base,ui=current;
     const wrapped=new Map();
+    const calendars=data.providers?polyCalendars(S,{base,current:()=>language(current),
+        checkCalendar,split,instant,plus,civil,leap,months,patterns,max,bound,fail}):null;
+    const dateLocale=x=>calendars?calendars.pick(x?.culture?x:language(current)):x?.culture||current;
     function language(c,readOnly=true){
         if(readOnly&&wrapped.has(c))return wrapped.get(c);
         const value={$type:cultureType,culture:readOnly?c:{...c,numbers:{...c.numbers}},readOnly};
@@ -277,6 +283,7 @@ function polyCivilTime(S){
         const copy=language(x.culture,false);
         copy.readOnly=readOnly;
         if(x.textInfo)copy.textInfo={...x.textInfo,readOnly};
+        if(x.dateFormat)copy.dateFormat=calendars.clone(x.dateFormat,readOnly);
         return copy;
     }
     function checkCalendar(c){
@@ -335,6 +342,8 @@ function polyCivilTime(S){
                 if(typeof a==='number'&&a<0)fail('Negative culture ID','ArgumentOutOfRangeException');
                 return language(lookup(a),name!=='.ctor');
             case 'get_InvariantCulture':return invariantInfo;
+            case 'get_DateTimeFormat':case 'set_DateTimeFormat':case 'get_Calendar':
+            case 'get_OptionalCalendars':case 'GetFormat':return calendars.culture(x,name,a);
             case 'get_NumberFormat':return S.numbers.cultureFormat(x);
             case 'set_NumberFormat':return S.numbers.setCultureFormat(x,a);
             case 'get_CurrentCulture':return language(current);
@@ -383,7 +392,7 @@ function polyCivilTime(S){
         return badFormat();
     }
     function formats(x,fmt,provider){
-        const c=provider?.culture||current,list=[];
+        const c=dateLocale(provider),list=[];
         for(const key of fmt||'dDfFgGmMoOrRstTuUyY'){
             for(const item of patterns(key,c))list.push(format(x,key,provider,item));
         }
@@ -420,7 +429,7 @@ function polyCivilTime(S){
     }
     function format(x,fmt,provider,override){
         const off=x.$type===offset;
-        let c=provider?.culture||current;
+        let c=dateLocale(provider);
         if(!fmt)fmt=off?c.patterns.d[0]+' '+c.patterns.T[0]+' zzz':'G';
         if(fmt.length===1){
             if(off&&fmt==='U')badFormat();
@@ -428,7 +437,7 @@ function polyCivilTime(S){
             if(fmt==='U'||off&&'uRr'.includes(fmt))x=instant(utc(x),1);
         }
         checkCalendar(c);
-        const p=split(x.ticks),pattern=override||patterns(fmt,c,off)[0];
+        const p=split(x.ticks),pattern=override??((fmt==='F'||fmt==='U')&&c.fullPattern!=null?c.fullPattern:patterns(fmt,c,off)[0]);
         const items=tokens(pattern),genitive=items.some(([t,n])=>t==='d'&&n<3);
         let out='';
         for(const [t,n] of items){
@@ -525,7 +534,7 @@ function polyCivilTime(S){
                     break;
                 case 'y':
                     y=digits(n,n===1?2:n);
-                    if(n<=2){const max=c.twoDigitYearMax;y+=100*Math.floor((max-y)/100)}
+                    if(n<=2){const max=c.cal?.cutoff??c.twoDigitYearMax;y+=100*Math.floor((max-y)/100)}
                     break;
                 case 't':ampm=word(n===1?[c.am.slice(0,1),c.pm.slice(0,1)]:[c.am,c.pm]);
                     if(ampm<0&&(c.am&&c.pm))return null;break;
@@ -594,7 +603,7 @@ function polyCivilTime(S){
         const exact=name.endsWith('Exact'),attempt=name.startsWith('Try');
         const a=args.slice(),output=attempt?a.pop():null;
         const raw=a.shift(),value=exact?a.shift():null;
-        const c=a.shift()?.culture||current,flags=a.shift()||0;
+        const c=dateLocale(a.shift()),flags=a.shift()||0;
         checkCalendar(c);
         if(!bound(flags,0,255)||(flags&96)===96||flags&128&&flags&112||type===offset&&flags&8)
             return fail('Conflicting DateTimeStyles','ArgumentException');

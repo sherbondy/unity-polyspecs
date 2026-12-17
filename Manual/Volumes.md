@@ -57,6 +57,14 @@ Call `Dim(true)` on entry and `Dim(false)` on exit. Disabling the override resto
 
 Check [camera data](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.2/api/UnityEngine.Rendering.Universal.UniversalAdditionalCameraData.html) for the mask, trigger and update mode. In **Via Scripting** mode, call `camera.UpdateVolumeStack()` after a trigger or profile change. Inspect the effective values on the camera's stack. The [volume test](../Validation/simulator/viewstudio.json) checks profile ownership, priority, layer selection, local falloff and manual updates.
 
+## Inspect an HDRP profile
+
+Keep the original render pipeline installed when testing an HDRP project. Check the **Volume** components in each scene. The exporter keeps the included profiles and their built-in HDRP parameters, including non-public fields. A script can copy a profile, query its components and blend supported values. Check [PS443](https://polyspecs.dev/diagnostics/#PS443) for parameter values that need individual review.
+
+The [HDRP profile test](../Validation/simulator/highvolume.json) compares 30 observations in Unity and the Simulator. It reads Bloom and Visual Environment, edits a local profile, blends float, Boolean and integer parameters, and confirms that the shared profile stays unchanged.
+
+[PS447](https://polyspecs.dev/diagnostics/#PS447) identifies a missing rendering effect. The Lens does not run HDRP lighting, sky rendering, quality settings or post-processing passes. Compare the image separately with the [original text scenes](Packages.md#compare-the-scenes). Custom components, nested parameter containers and pipeline-specific interpolation require separate checks.
+
 ## Choose effects
 
 - **Color and tone** · The [grading script](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ColorRoomTrial.cs) combines exposure, contrast, hue, saturation, temperature, tint, channel mixing, lift, gamma, gain, split toning, shadows, midtones, highlights and vignette. Try the same camera with Neutral and ACES tonemapping.

@@ -1,0 +1,40 @@
+{
+  "label": "libraryapi",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.libraryapi",
+  "packageSha256": "8b7c99296396fc2d55cfce474b17abe4d4fb903eb899fd8f233e9b76274a991d",
+  "scriptSha256": "024ceed7b986f5bc98ea40b0f20a3e88ec08bae72f9a2a3728f0d7b0d566d6c8",
+  "packageBytes": 847874,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 17,
+  "diagnostics": [
+    "PS182"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 17 methods | NDK",
+    "60 frames | 2 objects",
+    "Library | 31 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/LibraryTrial.cs": "485ecbaf1c3e52572b6fbba83fcf7739d4e0a216c786ed5f08b40d2280fda3fd",
+      "Editor/LibraryTrials.cs": "a44957f8bcee1a25968f0e35673f636eab583795d4478668dc8acc9620e8bb0b",
+      "Interop/LibraryTrace.js": "186c5a4271db6b508d6a2d33f7aed1947a0baad8aae0929ff8ab3c93563fb276"
+    },
+    "reference": {
+      "checks": 31,
+      "summary": "Library PASS"
+    },
+    "samples": []
+  }
+}

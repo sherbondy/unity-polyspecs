@@ -52,6 +52,21 @@ namespace PolySpecs.Editor
         const string CameraDataType="UnityEngine.Rendering.Universal.UniversalAdditionalCameraData";
         static Behaviour Universal(Camera cam)=>cam.GetComponents<Behaviour>()
             .FirstOrDefault(component=>component&&component.GetType().FullName==CameraDataType);
+        bool pixelCameraNotice;
+        void CapturePixelCamera(Camera cam,JObject node,string path)
+        {
+            var p=cam.GetComponents<Behaviour>().FirstOrDefault(x=>x&&
+                x.GetType().FullName=="UnityEngine.Rendering.Universal.PixelPerfectCamera");
+            if(!p||!Standalone)return;
+            var values=new JObject{{"enabled",p.enabled}};
+            foreach(var k in new[]{"assetsPPU","refResolutionX","refResolutionY","cropFrame","gridSnapping"})
+                values[k]=System.Convert.ToInt32(PropertyOrField(p,k));
+            node["pixelCamera"]=values;
+            if(!pixelCameraNotice){
+                pixelCameraNotice=true;
+                report.Warn("PS454",path,"Check the crop, snapping and sprite edges at the panel resolution. Upscaling uses the Lens render surface and filtering can differ from URP.");
+            }
+        }
         static bool IsOverlay(Camera cam)
         {
             var extra=Universal(cam);

@@ -77,7 +77,9 @@ namespace PolySpecs.Editor
         float ScreenAspect(Camera source,PolyVolume spatial=null)
         {
             float fallback=source?source.aspect:1.5f;
-            if(spatial||source&&(!source.orthographic||source.targetTexture))return fallback;
+            if(spatial||source&&source.targetTexture)return fallback;
+            if(source&&!source.orthographic&&!options.gameView&&
+                !(source.TryGetComponent<PolyScreen>(out var explicitScreen)&&explicitScreen.isActiveAndEnabled))return fallback;
             if(options.displayAspect>0)return options.displayAspect;
             if(source&&source.TryGetComponent<PolyScreen>(out var panel)&&panel.isActiveAndEnabled&&
                float.IsFinite(panel.aspectRatio)&&panel.aspectRatio>=.1f&&panel.aspectRatio<=10)return panel.aspectRatio;
@@ -85,7 +87,7 @@ namespace PolySpecs.Editor
             // explicit camera ratio, otherwise use the project's player shape.
             var view=Screen.width/(float)Mathf.Max(1,Screen.height);
             if(source&&Mathf.Abs(fallback-view)>.001f)return fallback;
-            if(!source&&!sceneCameras.Values.Any(cam=>cam&&cam.orthographic))return fallback;
+            if(!source&&!options.gameView&&!sceneCameras.Values.Any(cam=>cam&&cam.orthographic))return fallback;
             int w=PlayerSettings.defaultScreenWidth,h=PlayerSettings.defaultScreenHeight;
             return w>0&&h>0?Mathf.Clamp(w/(float)h,.1f,10f):fallback;
         }
@@ -99,16 +101,16 @@ namespace PolySpecs.Editor
             return Mathf.Approximately(requestedStep,authoredStep)?authoredStep:requestedStep;
         }
 
-        void Placement(JObject entry,Scene scene,PolyVolume volume,Camera camera)
+        internal void Placement(JObject entry,Scene scene,PolyVolume volume,Camera camera)
         {
             if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
                 report.Error("PS005",volume.name,"Choose positive physical scale and 15–120 simulation ticks per second.");
-            if(!camera)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
+            if(!camera&&!options.gameView)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
             var panel=camera?camera.GetComponent<PolyScreen>():null;
             if(panel&&!panel.isActiveAndEnabled)panel=null;
             if(panel){
-                if(volume||!camera.orthographic||camera.targetTexture)
-                    report.Error("PS001",camera.name,"Use PolyScreen on the main orthographic camera without PolyVolume or a target texture.");
+                if(volume||camera.targetTexture)
+                    report.Error("PS001",camera.name,"Use PolyScreen on the main game camera without PolyVolume or a target texture.");
                 if(!float.IsFinite(panel.aspectRatio)||panel.aspectRatio<.1f||panel.aspectRatio>10)
                     report.Error("PS311",camera.name,"PolyScreen aspect ratio must be in the range 0.1–10.");
                 if(!float.IsFinite(panel.widthMeters)||panel.widthMeters!=0&&(panel.widthMeters<.1f||panel.widthMeters>3)||
@@ -119,7 +121,8 @@ namespace PolySpecs.Editor
             float scale=volume?volume.centimetersPerUnit:100;
             var origin=align?camera.transform.position:new Vector3(0,0,-200/scale);
             var rotation=align?camera.transform.rotation:Quaternion.identity;
-            if(camera&&camera.orthographic&&align)
+            bool onScreen=!volume&&(panel||options.gameView);
+            if(onScreen||camera&&camera.orthographic&&align)
             {
                 if(!volume){
                     // Preserve the Unity camera's view. The board has its own
@@ -135,18 +138,18 @@ namespace PolySpecs.Editor
                         float aspect=ScreenAspect(camera);
                         float span=Mathf.Min(.60f,.52f*aspect)*Mathf.Min(1,(distance>0?distance:1.12f)/1.12f);
                         if(width>span*1.02f)
-                            report.Warn("PS318",camera.name,"The authored panel extends beyond the automatic fit. Check all four corners in Simulator. Set both PolyScreen and build width to 0 to fit the distance and aspect.");
+                            report.Warn("PS318",camera?camera.name:scene.name,"The authored panel extends beyond the automatic fit. Check all four corners in Simulator. Set both PolyScreen and build width to 0 to fit the distance and aspect.");
                     }
                     if(!options.screenPoke||panel&&!panel.allowPoke)entry["screenPoke"]=false;
                     if(panel&&panel.pointerOnly&&options.screenControls==ScreenControls.Adaptive)entry["pointerOnly"]=true;
-                    if(!panel)report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyScreen to author its size or PolyVolume for room placement.");
+                    if(!onScreen)report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyScreen to author its size or PolyVolume for room placement.");
                 }else{
                     float target=Mathf.Max(.01f,camera.orthographicSize)*3;
                     origin=camera.transform.position+camera.transform.forward*(Mathf.Abs(Vector3.Dot(camera.transform.forward,-camera.transform.position))-target);
                     report.Warn("PS003",camera.name,"PolyVolume places orthographic content directly in perspective space.");
                 }
             }
-            if(align&&!volume&&!camera.orthographic&&!live){
+            if(align&&!volume&&!onScreen&&!camera.orthographic&&!live){
                 float closest=float.PositiveInfinity;
                 foreach(var root in scene.GetRootGameObjects())
                     foreach(var renderer in root.GetComponentsInChildren<Renderer>()){

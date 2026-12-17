@@ -228,6 +228,7 @@ function polyRendererFeatures(M,S){
             if(h.rt?.graph&&h.rt.graph!==frame.graph?.graph)fail('Expired graph RTHandle');
             if(h.rt)return h.rt;
             if(h.camera)return frame.panel;
+            if(h.external)return texture(h.nameID,frame);
         }
         if(h.$type===idType&&h.builtin===2)return frame.color.rt||frame.panel;
         if(h.$type===idType){
@@ -564,8 +565,9 @@ function polyRendererFeatures(M,S){
         const overrides=listOverrides(param);
         let commands=!!(draw.overrideMaterial||draw.overrideShader);
         for(const node of results.visible||S.visible){
-            if(!(config.layerMask&(1<<node.layer))||planes&&!S.targets.canSee(node,f.camera,planes))continue;
+            if(!(config.layerMask&(1<<node.layer)))continue;
             if(!(config.renderingLayerMask&(node.renderingLayerMask??1))||!node.parts?.length)continue;
+            if(planes&&!S.targets.canSee(node,f.camera,planes))continue;
             const first=items.length;
             for(let i=0;i<node.parts.length;i++){
                 const part=node.parts[i],material=part.material||S.visual.getMaterial(part,false);
@@ -852,7 +854,10 @@ function polyRendererFeatures(M,S){
             if(name==='Release')return release(a);
             const o=unpack(extra,args);
             if(a?.target)return handle(a,!!o.transferOwnership,o.name);
-            if(a?.$type===idType)return handle(texture(a,current()),false,o.name);
+            // A RenderTargetIdentifier is a late-bound reference. Renderer
+            // features often allocate it in Create before any camera exists.
+            // Unity leaves rt null even for identifiers wrapping a native RT.
+            if(a?.$type===idType)return {...handle(null,false,o.name),nameID:copy(a),external:true};
             const desc=args.map(S.get).find(p=>p?.$type==='RenderTextureDescriptor')||
                 S.targets.descriptor([o.width,o.height,0,o.depthBufferBits??0]);
             if(o.scaleFactor||o.scaleFunc||o.info)fail('Use a fixed-size RTHandle descriptor');

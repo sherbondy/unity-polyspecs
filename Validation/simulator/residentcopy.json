@@ -1,0 +1,52 @@
+{
+  "label": "residentcopy",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.residentcopy",
+  "packageSha256": "9ad72060f35e5344f9d4b7954a173977575aa676bb653a1a7e859a0dcf31bd85",
+  "scriptSha256": "ae31fd47cdd05344e9ea69cb10d25ac50fcfe445b8c650474cfb7cbf34b1d842",
+  "packageBytes": 743252,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "60 frames | 2 objects",
+    "ResidentCopy | 40 C# checks, player CPU 7 3 PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/ResidentCopyTrial.cs": "0c5ef19fe5173a4e12b25798194ec1cff325ec053293718fa3e5868d62af14b3",
+      "Editor/ResidentCopyTrials.cs": "c23c30c6f2f73d95f07337daa9eb6506a186b9d4bd0ecc3ddb8b8b3e8dc53537",
+      "Interop/ResidentCopyTrace.js": "ad1d82f5e0fd651abf3dc8c2d2066fc09b1f1c9430e155dfde83e05eb31d4014",
+      "Editor/ResidentReference.cs": "e8be4eed8e0a7e5e615a5b6e836eef2b53e9087a7759e539ae3ba3311435e5f8",
+      "Runtime/ResidentCopyPlayer.cs": "14d5b20f34794b7d86d60e5ee19ccc2ba03bd5f054489e9761261a1a2d7c7bbf"
+    },
+    "reference": {
+      "checks": 40,
+      "summary": "ResidentCopy PASS",
+      "textureCPU": 4,
+      "cubeCPU": 2
+    },
+    "samples": [],
+    "player": {
+      "unity": "6000.2.6f2",
+      "api": "Metal",
+      "checks": 40,
+      "textureCPU": 7,
+      "cubeCPU": 3,
+      "assembly": "35ea92d70fad846dd891777f20a3160383d2f5046cd29b9b6245c20c9aebda0b"
+    }
+  }
+}

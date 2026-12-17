@@ -84,6 +84,7 @@ namespace PolySpecs.Editor
         internal bool UsesCopyBuffer {get;private set;}
         internal bool UsesMeshes {get;private set;}
         internal bool UsesMeshBuffers {get;private set;}
+        internal bool UsesMeshData {get;private set;}
         internal bool UsesMeshCooking {get;private set;}
         internal bool ReadsColliderMeshes {get;private set;}
         internal bool UsesTerrain {get;private set;}
@@ -396,9 +397,9 @@ namespace PolySpecs.Editor
                     FinishCopies();
                     FinishPanelData();
                     if(UsesClipPlayables)CapturePlayableClips?.Invoke();
+                    LinkManagedCode();
                     LinkComponentFactories();
                     LinkMissingOverrides();
-                    LinkManagedCode();
                     LinkMemberFacts();
                     if(i==methods.Count)break;
                 }
@@ -408,6 +409,7 @@ namespace PolySpecs.Editor
                 if(i==32768)output.Append("].concat([\n");
                 else if(i>0)output.Append(",\n");
                 translating=null;
+                emittingCaller=method.IsStatic?null:method.DeclaringType;
                 try {
                     bool forward=method is MethodInfo m&&forwarded.Contains(m);
                     output.Append(forward?Forward((MethodInfo)method):FileBody(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
@@ -419,7 +421,7 @@ namespace PolySpecs.Editor
                     if(translating!=null)NoteCall(translating,"blocked");
                     report.Error("PS210",method.ToString(),TypeKey(method.DeclaringType)+": "+ex.Message);
                     output.Append("null");
-                }
+                }finally{emittingCaller=null;}
             }
             if(initializers.Count!=0)types["$lazyStatics"]=true;
             CompileContracts();
@@ -499,6 +501,8 @@ namespace PolySpecs.Editor
             if(!t.IsValueType)return "null";
             TrackValue(t);
             Observe(t);
+            int width=FloatWidth(t);
+            if(width!=0)return FloatBuilder(width)+(width==4?"(0,0,0,0)":"()");
             if(InlineStorage(t))return InlineDefault(t);
             if(TypeKey(t)=="Unity.Collections.Unicode+Rune")return "R.fixedValues.rune(0)";
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Nullable<>))return "null";
@@ -891,7 +895,9 @@ namespace PolySpecs.Editor
                             field.Name=="Zero"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref([0],0)":"0");break;
                         }
-                        if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&op=="ldsfld"){Push(Quote(""));break;}
+                        if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
+                            Push(op=="ldsflda"?"R.ref(["+Quote("")+"],0)":Quote(""));break;
+                        }
                         if(field.IsStatic)
                         {
                             if(field.DeclaringType==typeof(UnityEngine.AI.NavMesh)&&field.Name=="onPreUpdate")RequireNavMesh();
@@ -966,7 +972,14 @@ namespace PolySpecs.Editor
                         }
                         bool ctor=op=="newobj";
                         var args=new string[count];
-                        for(int j=count-1;j>=0;j--)args[j]=Pop();
+                        // Single arguments cross the call boundary at their
+                        // declared precision even when the caller still has
+                        // an extended intermediate on the evaluation stack.
+                        var parameterTypes=callee.GetParameters();
+                        for(int j=count-1;j>=0;j--){
+                            string arg=Pop();
+                            args[j]=parameterTypes[j].ParameterType==typeof(float)?NumericSlot(arg,typeof(float)):arg;
+                        }
                         var self=callee.IsStatic||ctor?"null":Pop();
                         // callvirt checks its receiver even when the selected
                         // body is nonvirtual and never reads 'this'. Check it
@@ -1045,6 +1058,7 @@ namespace PolySpecs.Editor
                     default:throw new NotSupportedException("Unsupported IL "+op+" at IL_"+i.offset.ToString("x4"));
                 }
             }
+            if(UsesJobs&&LowerJob(method,body,il,targets,memory) is string kernel)return kernel;
             if(linear)return sb.Append("}").ToString();
             sb.Append("default:throw Error('Invalid branch '+p);}");
             if(catches.Count>0){
@@ -1156,7 +1170,7 @@ namespace PolySpecs.Editor
             NumberCall(m,t,name);
             if(t.Namespace=="System.Text.RegularExpressions")RequireRegex();
             if(DateType(t)&&m.GetParameters().Any(p=>typeof(Calendar).IsAssignableFrom(p.ParameterType)))
-                throw new NotSupportedException("Use Gregorian dates. Alternate Calendar instances are unavailable.");
+                dateProviders=needsDatePatterns=true;
             AvatarCall(t,name);
             if(ComparisonCall(t,name,self,arguments) is string comparer)return comparer;
             if(t==typeof(Attribute)&&name==".ctor"&&!ctor)return "void 0";
@@ -1232,12 +1246,16 @@ namespace PolySpecs.Editor
             TrackValue(t);
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
             if(t==typeof(Application)){
+                if(name=="CanStreamedLevelBeLoaded")UsesScenes=true;
                 if(name=="get_streamingAssetsPath")ReadsStreamingAssets=true;
                 if(name=="get_streamingAssetsPath"||name=="get_persistentDataPath"||name=="get_temporaryCachePath")
                     UsesLocalPaths=true;
             }
             if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&UsesLocalPaths)
                 StorageCall(m);
+            CubeOperation(type,name);
+            if(type=="Camera"&&name=="RenderToCubemap"&&m.GetParameters().Length>2)
+                throw new NotSupportedException("Stereoscopic RenderToCubemap requires separate left and right eye capture.");
             if(type=="Texture2D"&&!(m.IsStatic&&name.StartsWith("get_",StringComparison.Ordinal)))UsesPixels=true;
             if(type=="Animator"&&(name=="get_cullingMode"||name=="set_cullingMode"))UsesAnimatorVisibility=true;
             if(type=="Renderer"&&name=="get_isVisible")UsesValues=UsesTargets=true;
@@ -1591,7 +1609,7 @@ namespace PolySpecs.Editor
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
-            if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments);
+            if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments,args);
             if(pars.Any(p=>IsBuffer(p.ParameterType))){
                 for(int i=0;i<pars.Length;i++)if(IsBuffer(pars[i].ParameterType))
                     args[i]=BufferParameter(m,pars[i],args[i]);
@@ -1688,6 +1706,10 @@ namespace PolySpecs.Editor
                 if(name.EndsWith("_mesh",StringComparison.Ordinal))UsesMeshes=true;
                 if(name.EndsWith("_texture",StringComparison.Ordinal))UsesPixels=true;
             }
+            if(type is "Mesh+MeshData" or "Mesh+MeshDataArray" or "MeshLodRange" or "Mesh+LodSelectionCurve"||
+               type=="Mesh"&&(name.Contains("MeshData")&&name!="UploadMeshData"||name.Contains("Lod")||
+                  name.Contains("_lod")||pars.Any(p=>p.Name=="meshLod")))
+                UsesMeshData=UsesBuffers=UsesValues=UsesMeshBuffers=UsesMeshes=true;
             if(type=="Mesh"&&name is "GetVertexBuffer" or "GetIndexBuffer" or "get_vertexBufferTarget" or "set_vertexBufferTarget" or "get_indexBufferTarget" or "set_indexBufferTarget")
                 UsesCompute=UsesBuffers=UsesValues=UsesMeshBuffers=UsesMeshes=true;
             if(type=="Rendering.VertexAttributeDescriptor"||type=="Rendering.SubMeshDescriptor"||
@@ -1704,8 +1726,6 @@ namespace PolySpecs.Editor
                 UsesMeshes=true;
                 if(type=="Collider2D")UsesColliderMeshes=true;
                 if(type=="MeshFilter"&&name.StartsWith("get_",StringComparison.Ordinal))ReadsFilters=true;
-                if(pars.Any(p=>p.Name=="meshLod"))
-                    throw new NotSupportedException("Use mesh arrays or lists and the default LOD.");
             }
             if(type=="PhysicsShapeGroup2D"||type=="PhysicsShape2D"||type=="CustomCollider2D"||
                type=="Rigidbody2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix")||
@@ -1791,7 +1811,7 @@ namespace PolySpecs.Editor
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));
-            if(type=="Texture2D")second=PixelOverload(m,pars);
+            if(type=="Texture2D"||type=="Cubemap")second=PixelOverload(m,pars);
             if(ComputeAPI(type,name))second=ComputeOverload(m,type,pars);
             if(collection&&name=="Sort")UsesOrdering=true;
             if(collection)second=CollectionComparison(m,t,name,pars)??second;
@@ -1811,7 +1831,7 @@ namespace PolySpecs.Editor
                 second=",true";
             if(name=="SendMessage"||name=="BroadcastMessage"||name=="SendMessageUpwards")
                 second=pars.Length>1&&pars[1].ParameterType==typeof(SendMessageOptions)?",true":",false";
-            if(type=="Mesh"){
+            if(type=="Mesh"||type=="Mesh+MeshData"){
                 int flags=pars.Any(p=>p.Name=="trianglesStart"||p.Name=="indicesStart"||p.Name=="start")?1:0;
                 foreach(var p in pars){
                     var entry=p.ParameterType;
@@ -1821,8 +1841,10 @@ namespace PolySpecs.Editor
                     if(entry==typeof(Vector3))flags|=4;
                     if(entry==typeof(Vector4))flags|=8;
                 }
+                if(pars.Any(p=>string.Equals(p.Name,"meshLod",StringComparison.OrdinalIgnoreCase)||p.Name=="meshLodIndex"))flags|=32;
+                if(name=="GetIndices"&&pars.Any(p=>p.ParameterType.IsGenericType&&p.ParameterType.GetGenericArguments()[0]==typeof(ushort)))flags|=64;
                 if(name=="GetVertexAttributes"&&pars.Length==1&&pars[0].ParameterType.IsArray)flags|=16;
-                if(name=="SetVertexBufferData"||name=="SetIndexBufferData")
+                if(name=="SetVertexBufferData"||name=="SetIndexBufferData"||name=="GetVertexData"||name=="GetIndexData")
                     second=","+StorageLayout(m.GetGenericArguments()[0]);
                 else if(flags!=0)second=","+flags;
             }
@@ -1841,6 +1863,14 @@ namespace PolySpecs.Editor
                 string fn=t==typeof(Vector3)?"v":t==typeof(Vector2)?"v2":t==typeof(Quaternion)?"q":"color";
                 return "R.f"+fn+"("+string.Join(",",args)+")";
             }
+            if((t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4))&&
+                FlatFloatCall(m,args) is string vectorCall)return vectorCall;
+            if(t==typeof(Time)&&name is "get_deltaTime" or "get_fixedDeltaTime" or "get_time" or
+                "get_frameCount" or "get_timeScale" or "get_unscaledTime" or "get_unscaledDeltaTime")
+                return "R.time."+name.Substring(4);
+            if(t==typeof(Rigidbody)&&name is "get_mass" or "GetPointVelocity" or "GetRelativePointVelocity" or
+                "AddForceAtPosition" or "AddForce" or "AddTorque")
+                return "R.spatialBody("+self+".$node,"+Quote(name)+","+arguments+")";
             if(t==typeof(Mathf)&&(name=="Clamp"||name=="Clamp01"))return "R.clamp("+string.Join(",",args)+")";
             if(type=="System.Collections.Generic.List`1"&&name=="get_Item")return "R.at("+self+","+args[0]+")";
             if(type=="System.Collections.Generic.List`1+Enumerator"){

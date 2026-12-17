@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdnpurp",
-  "packageSha256": "8a4e63e3477089b734017cc99811f4610068ce97af898350757adf30e78b6874",
-  "scriptSha256": "0c10c9fbae75a678fbc243d4c54e970402e8489b015ac4ac762ba25e8eaa84a3",
-  "packageBytes": 12839998,
+  "packageSha256": "1d0ddcee1cbf3d82a322cacf41c3faba4ecc55793c92145eceb98636571892bb",
+  "scriptSha256": "129dec9463b14134e82bed6881fe9b087c3ca930347e0e4e34846b63e81b87ae",
+  "packageBytes": 12863488,
   "signatureVerified": true,
   "meshCount": 9,
   "triangles": 1601,
@@ -51,7 +51,7 @@
     "Project 54 active, 10 scripts, 26 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "77a6fee1caa681afa662eaebd49ce16ada5f61a1426c9172de5c41ef161e3f47",
+    "id": "ccf2d5becb82a259006baf1b3b1929fd9ca23e50878abda78d8cacf9165cc649",
     "slots": 1286,
     "methods": 931,
     "bits": "/3eS/1f/CwTCAQACAPj//+d//w/w//////////8BAAAgAPABgP8fAAAAAAAAICAAgP///////////w8AAAD8BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAcgAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAMD/JwwABPr/EgCAAQCg//r/AACe3x8AAAAAAAAAAACwPQAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -66,7 +66,7 @@
     "timeline": [
       {
         "frame": 1,
-        "sha256": "d71febcb19d1215941d91ed09e345513217330b88e8165fbd22e43d99145709f",
+        "sha256": "84121d36de4aac017e00e44c33186db42b60e5306bd977dab6be9a100762e3fe",
         "unity": 54,
         "lens": 54,
         "compared": 54,
@@ -75,11 +75,11 @@
         "unmatchedLens": 0,
         "maxPosition": 0.000030517578125,
         "maxDegrees": 0.0000024148365394514667,
-        "maxScale": 8.429369702178807e-8
+        "maxScale": 0
       },
       {
         "frame": 15,
-        "sha256": "1ec5cb582b32e08a5beec92383583b110d8ed8545c211a7318d4f701dcaf6c7a",
+        "sha256": "ff3a476718d2a3a805061074e3f4a428509a7fe63b8c03083d4267d626eccf54",
         "unity": 54,
         "lens": 54,
         "compared": 54,
@@ -88,11 +88,11 @@
         "unmatchedLens": 0,
         "maxPosition": 0.000030517578125,
         "maxDegrees": 0.0000024148365394514667,
-        "maxScale": 8.429369702178807e-8
+        "maxScale": 0
       },
       {
         "frame": 30,
-        "sha256": "d2a7b48bd0944f721eca7e8ea6595713fd4ddb8ab9ea761ffe881c4f7bebeee2",
+        "sha256": "e6b74cb8a1a7d33af1cb6f2e9dac3efaa274083eb36923a7f07e96094eb1c0fb",
         "unity": 54,
         "lens": 54,
         "compared": 54,
@@ -101,11 +101,11 @@
         "unmatchedLens": 0,
         "maxPosition": 0.000030517578125,
         "maxDegrees": 0.0000024148365394514667,
-        "maxScale": 8.429369702178807e-8
+        "maxScale": 0
       },
       {
         "frame": 45,
-        "sha256": "3f2c23b15c619e9d64b1c19d23249bc24277976da0f7fa9a354beec0e471e98f",
+        "sha256": "1d1f9d915b27ea26c0b8b6c9863e9c2991ef8c331e83563fddab603d47101a46",
         "unity": 54,
         "lens": 54,
         "compared": 54,
@@ -114,11 +114,11 @@
         "unmatchedLens": 0,
         "maxPosition": 0.000030517578125,
         "maxDegrees": 0.0000024148365394514667,
-        "maxScale": 8.429369702178807e-8
+        "maxScale": 0
       },
       {
         "frame": 60,
-        "sha256": "4d33284ec0747f2ce12893c156415ef2eac2009b6f5f4ce3f9932c257c28ac46",
+        "sha256": "76c182771c23426836f923fad37d16c3a3c2f6a5d471cc5679cef2b4335a85e0",
         "unity": 54,
         "lens": 54,
         "compared": 54,
@@ -127,7 +127,7 @@
         "unmatchedLens": 0,
         "maxPosition": 0.000030517578125,
         "maxDegrees": 0.0000024148365394514667,
-        "maxScale": 8.429369702178807e-8
+        "maxScale": 0
       }
     ],
     "seed": 123456789,
@@ -158,7 +158,7 @@
       "playerPrepared": true,
       "playerRankedScripts": 71,
       "playerRankedPhysics": 26,
-      "sha256": "4d33284ec0747f2ce12893c156415ef2eac2009b6f5f4ce3f9932c257c28ac46"
+      "sha256": "76c182771c23426836f923fad37d16c3a3c2f6a5d471cc5679cef2b4335a85e0"
     },
     "compared": 54,
     "withinTolerance": 54,
@@ -166,13 +166,13 @@
     "unmatchedLens": 0,
     "maxPosition": 0.000030517578125,
     "maxDegrees": 0.0000024148365394514667,
-    "maxScale": 8.429369702178807e-8,
+    "maxScale": 0,
     "clock": {
       "samples": 60,
       "seconds": 0.542029958,
       "sha256": "dc98b97d987e7b7dd7cc81b2e6d90b90e9ae931a999b0ed52da25f2c0897646d"
     },
     "geometry": false,
-    "traceSha256": "10e7a340615999e20113f9c927a0ed4ec16b38219df7f273d09a4bff4c2962e6"
+    "traceSha256": "cc1089f9a2e6da63f84b320e40bffe393a8358fb2402b46a12fa92bc9b5fbceb"
   }
 }

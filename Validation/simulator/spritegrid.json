@@ -1,0 +1,42 @@
+{
+  "label": "spritegrid",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.spritegrid",
+  "packageSha256": "3608c395fe5cea9eba0c881d677f87926815a633ef924676c68d018cf0e5a5b6",
+  "scriptSha256": "dd46d10eac3aef471d7d04f78d6f67095202e98e7e518ebc845f4e0af90328b0",
+  "packageBytes": 739260,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [
+    "PS454",
+    "PS178",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 5 methods | NDK",
+    "60 frames | 4 objects",
+    "SpriteGrid | 120 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/SpriteGridTrial.cs": "fc73b14d088f0b8d1e503c5ce603c44cc73c082da7f5254a0cb700f24488e755",
+      "Editor/SpriteGridTrials.cs": "d28c5e8db81a05ac54b529d2be080c4ed744df02ac6879c9231ea7926be34bed",
+      "Interop/SpriteGridTrace.js": "3a241377a603db6952450599d8011bfbda6db5698d8e2527918dc26c5b46953c"
+    },
+    "reference": {
+      "checks": 120,
+      "summary": "SpriteGrid PASS"
+    },
+    "samples": []
+  }
+}

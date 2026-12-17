@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcespider",
-  "packageSha256": "59b33f8323b5f86ddce39d25ffcf27a5e97be2f11cdbdbcb4cf8e8643e174eae",
-  "scriptSha256": "6aabc5e3e8dff00a413d4f56e65ab98e752e1639808157737bf7820af7aa43ba",
-  "packageBytes": 3398371,
+  "packageSha256": "35babb85a271fbeeb786a0af0cb0acd98e2625f8475dc4954c755dd4d1a3924e",
+  "scriptSha256": "9573708fbca4873b14ba60269d8dcaf49313a33b0d6297040c5e15f5210ab9e4",
+  "packageBytes": 3410222,
   "signatureVerified": true,
   "meshCount": 6,
   "triangles": 40962,
@@ -29,7 +29,7 @@
     "Project 32 active, 22 scripts, 27 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "6c7d3acffc335384c5b554717d062ea74ee99da1d7f987bbd4d78a4cab4b99c1",
+    "id": "3cf1eb084270fa4929471026df059b660c91b8ab3934fb9cba6e2fffcb323190",
     "slots": 249,
     "methods": 135,
     "bits": "//////////////+///v/////w/99+v//+/89nyRunv6/////7+//v9/Xa+O/HA4A",
@@ -70,27 +70,27 @@
       },
       {
         "frame": 30,
-        "sha256": "8259b8cd9147b509d1dd6069c553ee9c268c0d8f3d2bb625ed50f810d8e6e7b2",
+        "sha256": "847088558d9e243e360690f12561e19150983e1da024a3405881a215c6f0af8f",
         "unity": 32,
         "lens": 32,
         "compared": 32,
         "withinTolerance": 32,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 3.725290298461914e-9,
+        "maxPosition": 0,
         "maxDegrees": 0.0000024148365394514667,
         "maxScale": 0
       },
       {
         "frame": 45,
-        "sha256": "2caf2d6c67602e4c686e571ba717545120d0717bfe889396ce80866a80ed16c7",
+        "sha256": "fb9a527def9d03b6d9636ddb7164fa9ce26547a17aa71fc9b0de979884a5510d",
         "unity": 32,
         "lens": 32,
         "compared": 32,
         "withinTolerance": 32,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 2.3283064365386963e-9,
+        "maxPosition": 0,
         "maxDegrees": 0.0000034150945850063755,
         "maxScale": 0
       },
@@ -151,6 +151,6 @@
       "sha256": "eaab0c6fb876c5c544c2522e03b7faa6cf69c4c126a70c5b52912cb48e48768c"
     },
     "geometry": false,
-    "traceSha256": "7388c0a82aa24276039d50c71568c900a7e0a66466a00acd0059dd6e6e1918c9"
+    "traceSha256": "a1ef5573d293ef1456f264da5ac5cce275b617acb96e2d3a59edf40a2439f172"
   }
 }

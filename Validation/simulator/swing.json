@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.swing",
-  "packageSha256": "28970c2b3a80af49bfa7be530ddc02ac5d121b2006b5271dc412151a71e08e80",
-  "scriptSha256": "ad9530089fe6b78ea89c11dacaca31bf4a521b2a6c434aa8d64fa31f397a483d",
-  "packageBytes": 1468427,
+  "packageSha256": "05adae06a444ae83cf25916a306936db9bd3121c498884bdcee41539402d494c",
+  "scriptSha256": "74a60bdc10bee4cbc50eb8d8312d326ff020cc4169ab028776c04f2dd4e3a519",
+  "packageBytes": 1478267,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Swing | 432 checks, 2304 measurements PASS"
   ],
   "usage": {
-    "id": "130abbfbe4f1b1fb75940db9eb2e5a45fe6ddaad72bad49e22aba846c3a42371",
+    "id": "27892fd1ad3604574d483ca4b10387c1056de5c937606712df014e25d857ce35",
     "slots": 56,
     "methods": 5,
     "bits": "n///////+x8=",

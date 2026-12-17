@@ -46,10 +46,16 @@ namespace PolySpecs.Editor
             if(conversion&&(name=="ToDecimal"||name=="ChangeType"||method.GetParameters().Any(p=>p.ParameterType==typeof(decimal))))UsesDecimal=true;
         }
         static bool DateType(Type type) => type==typeof(DateTime)||type==typeof(DateTimeOffset);
-        static bool DateApi(Type type) => DateType(type)||type==typeof(CultureInfo)||type==typeof(CompareInfo);
+        bool dateProviders;
+        static bool DateProvider(Type type) => type==typeof(DateTimeFormatInfo)||type==typeof(Calendar)||type==typeof(GregorianCalendar);
+        static bool DateApi(Type type) => DateType(type)||type==typeof(CultureInfo)||type==typeof(CompareInfo)||DateProvider(type);
         void ClockCall(Type type,string method)
         {
             if(!DateApi(type))return;
+            if(DateProvider(type)||type==typeof(CultureInfo)&&(method.Contains("DateTimeFormat")||method.Contains("Calendar")||method=="GetFormat")){
+                dateProviders=needsDatePatterns=true;
+                if(method=="GetFormat"&&type==typeof(CultureInfo))UsesNumbers=true;
+            }
             UsesCivilTime=UsesInt64=UsesScheduling=true;
             // Reading CurrentCulture, its parent, or its TextInfo only
             // needs the build and invariant profiles, both retained below.
@@ -64,6 +70,7 @@ namespace PolySpecs.Editor
         internal JObject DatePatterns()
         {
             var data=new JObject();
+            if(dateProviders)data["providers"]=true;
             if(!needsDatePatterns)return data;
             var cultures=new JObject();
             var current=CultureInfo.CurrentCulture;
@@ -99,6 +106,15 @@ namespace PolySpecs.Editor
                     {"era",date.GetEraName(1)},{"am",date.AMDesignator},{"pm",date.PMDesignator},
                     {"twoDigitYearMax",date.Calendar.TwoDigitYearMax},{"patterns",formats}
                 };
+                if(dateProviders&&gregorian){
+                    var profile=(JObject)cultures[key];
+                    profile["firstDay"]=(int)date.FirstDayOfWeek;
+                    profile["weekRule"]=(int)date.CalendarWeekRule;
+                    profile["calendarId"]=(int)((GregorianCalendar)date.Calendar).CalendarType;
+                    profile["minWeek"]=new JArray(date.ShortestDayNames);
+                    profile["abbrevEra"]=date.GetAbbreviatedEraName(1);
+                    profile["calendarName"]=date.NativeCalendarName;
+                }
                 if(usesTextInfo)cultures[key]["text"]=TextProfile(c);
                 if(c.Parent.Name!=c.Name)Add(c.Parent);
             }

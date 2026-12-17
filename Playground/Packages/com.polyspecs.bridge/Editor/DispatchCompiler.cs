@@ -251,8 +251,15 @@ namespace PolySpecs.Editor
             if(!dispatch||!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed)return Id(method).ToString();
             return "R.method("+VirtualSlot(method)+","+receiver+")";
         }
+        Type emittingCaller;
+        readonly Dictionary<MethodInfo,HashSet<Type>> slotCallers=new Dictionary<MethodInfo,HashSet<Type>>();
         int VirtualSlot(MethodInfo method)
         {
+            if(!slotCallers.TryGetValue(method,out var callers))
+                slotCallers.Add(method,callers=new HashSet<Type>());
+            // A null entry is a static method or an unresolved caller. It
+            // must never be treated as guarded by an instance type test.
+            callers.Add(emittingCaller);
             if(!slots.TryGetValue(method,out int slot)){
                 if(types["$dispatch"]==null)types["$dispatch"]=new JArray();
                 var table=new JObject();
@@ -389,6 +396,11 @@ namespace PolySpecs.Editor
         readonly HashSet<MethodInfo> managedInterfaces=new HashSet<MethodInfo>();
         void ValidateDispatch()
         {
+            bool Empty(Type t)=>t!=null&&t.IsAbstract&&!t.ContainsGenericParameters&&Compiles(t)&&
+                !receivers.Concat(runtimeSources).Concat(sceneTypes).Concat(discoveredTypes)
+                    .Any(k=>!k.IsAbstract&&(t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
+            bool Guarded(Type t)=>Empty(t)&&(testedContracts.Contains(t)||
+                testedContracts.Any(k=>k.IsInterface&&t.IsAssignableFrom(k)));
             foreach(var pair in slots){
                 var table=(JObject)types["$dispatch"][pair.Value];
                 if(table.Count==0&&(Compiles(pair.Key.DeclaringType)||managedInterfaces.Contains(pair.Key))){
@@ -401,10 +413,13 @@ namespace PolySpecs.Editor
                     // return value, or mask an empty slot for a live receiver.
                     // A guard on a derived interface also establishes the inherited
                     // member's receiver type (for example, IPartition<T>.GetCount).
-                    if(contract.IsAbstract&&!contract.ContainsGenericParameters&&(testedContracts.Contains(contract)||
-                       testedContracts.Any(t=>t.IsInterface&&contract.IsAssignableFrom(t)))&&
-                        Compiles(contract)&&!receivers.Concat(runtimeSources).Concat(sceneTypes)
-                            .Any(t=>!t.IsAbstract&&(contract.IsAssignableFrom(t)||EditorType(contract).IsAssignableFrom(t)))){
+                    // A guarded implementation can itself depend on an
+                    // abstract service. Omit a missing-slot error only when
+                    // both receivers are uninhabited and *every* caller is
+                    // an instance method on such a guarded type. For example
+                    // an unordered LINQ query cannot create an ordered cursor.
+                    if(Guarded(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
+                        origins.Count>0&&origins.All(Guarded)){
                         report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;
                         continue;
                     }

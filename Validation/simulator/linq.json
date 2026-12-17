@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.linq",
-  "packageSha256": "9b8e23028ffdd104d62313925851926fc7e7992e269e6f92c814a63a065d8790",
-  "scriptSha256": "c827bfcc0191ae7e332b21284309197cbf666905b88254da6de51e235ac3f860",
-  "packageBytes": 832196,
+  "packageSha256": "20707f39ce26019cdadcbbc93b9e043c5f4b813820396b54cd020d15b00f8941",
+  "scriptSha256": "20156084fbd435aa7271f7835ea9596af7a4ae65e3dd596c988ba1c15cc51061",
+  "packageBytes": 841701,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Linq | 46 checks, 422 measurements PASS"
   ],
   "usage": {
-    "id": "6e7474e72f343a18de9a73d7f86f2fbd50fbcd215115fab1485c514c7e5cb5df",
+    "id": "a8da2c16877fda051ff34ce72d83d5fec933de5750a6c3459f0a354364edfce5",
     "slots": 288,
     "methods": 1302,
     "bits": "B///////////////////////////////////d//t//te//74/////////////////v///////////////////////////////////////wO8f8gbANtfxP8Z6DP4/T8KAAAAwANfAYj+wIUfPfoBAAAAAAAejvEKAAD0A+BfABQA8P//////2yDeHvgE/P///z8AAABwAchfTD28AOD//wEAYO73/z/u/wAAAAAAAAAAAAAAAAAAADf24cfz7db/AJC7gP7/IQ==",

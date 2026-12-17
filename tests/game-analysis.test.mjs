@@ -39,8 +39,8 @@ test('full game analysis covers the pinned authoring scenes and all managed asse
         for(const count of [r.objects,r.meshes,r.triangles,r.scripts,...Object.values(r.managedMethods)])
             assert(Number.isSafeInteger(count)&&count>0);
         assert.equal(Object.values(r.managedMethods).reduce((a,b)=>a+b,0),r.methods);
-        // Retain the public totals and diagnostics, even while these games are blocked.
-        const blocked=repo.endsWith('/BoatAttack')?{PS210:1}:{PS124:1,PS210:3};
+        // A successful analysis can still carry rendering or size warnings.
+        const blocked=repo.endsWith('/BoatAttack')?{}:{PS124:1,PS210:3};
         assert.deepEqual(r.errors,blocked,repo+' requires review of the current blockers');
         const guide=readFileSync('Manual/Projects.md','utf8');
         const line=guide.split('\n').find(t=>t.includes('github.com/'+repo+'/tree/'+revision));

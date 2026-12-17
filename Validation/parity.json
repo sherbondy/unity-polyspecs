@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -311,7 +311,9 @@
       {
         "id": "race",
         "name": "Start, finish and restart a Boat Attack race with input adaptations only.",
-        "reports": []
+        "reports": [
+          "simulator/regatta"
+        ]
       }
     ],
     "Delivery and glasses": [
@@ -1343,7 +1345,49 @@
       ],
       "names": 3017,
       "sites": 55673,
-      "bindings": "ac9a1f86ec27dd293d9632811fec1dbddcf11ed89112e188c453096dd95f247f"
+      "bindings": "ac9a1f86ec27dd293d9632811fec1dbddcf11ed89112e188c453096dd95f247f",
+      "source": "2ac9b0f5bfc7729e613ce0e4ce1abb45adc95502"
+    },
+    "0.37.0": {
+      "score": 82.5,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "post",
+        "physics",
+        "navigation",
+        "terrain",
+        "cloth",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "humanoid",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "spatial",
+        "race",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 3032,
+      "sites": 55703,
+      "bindings": "b9e7e1aed3b337d4be5e8ac50ff756f97b2200afb42992f27ea2cd4cfef04234"
     }
   },
   "priorities": {
@@ -1523,6 +1567,11 @@
       "sustained": "On-device frame times"
     },
     "0.36.0": {
+      "box": "2D physics",
+      "farm": "Happy Harvest",
+      "sustained": "On-device frame times"
+    },
+    "0.37.0": {
       "box": "2D physics",
       "farm": "Happy Harvest",
       "sustained": "On-device frame times"

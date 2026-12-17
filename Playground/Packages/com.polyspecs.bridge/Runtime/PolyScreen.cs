@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace PolySpecs
 {
-    /// <summary>Author the spatial game screen on the main orthographic camera. Read at export and live snapshot time.</summary>
+    /// <summary>Author the spatial game screen on the main game camera. Read at export and live snapshot time.</summary>
     [DisallowMultipleComponent, RequireComponent(typeof(Camera)), AddComponentMenu("PolySpecs/Game Screen")]
     public sealed class PolyScreen : MonoBehaviour
     {

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderoffset2",
-  "packageSha256": "032dc2dd4a3e3b0e0d9fe26a228cfbecce968fda0431a782300e8cebdf8a474b",
-  "scriptSha256": "e785b0ddc873f3c0b04067852d836ca1ec692b0575072e36910fb345d0afa370",
-  "packageBytes": 1990179,
+  "packageSha256": "ddff7a674ab84d38ce3c65aed626581f41bf4438ddd948160e1844b9682fe8b1",
+  "scriptSha256": "f718dc9d59c0b311d8b72a3d16d6d36cf998427b2756fc20876427a2c841ad3d",
+  "packageBytes": 2003614,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 9657,
@@ -26,7 +26,7 @@
     "Project 66 active, 4 scripts, 4 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "18f2fa6a565df3dc87029cafc8ef65639f3cbb1ee6885f9198837a5025e484b6",
+    "id": "6e4e8c3b853bee0933d90a5f08cb0284e92f23e7636a0d76499f403d59784af5",
     "slots": 288,
     "methods": 174,
     "bits": "///v+//////v///zf/uf/7/////////////37P//7/9+//fz2///////v/////////////f/f///Pw==",
@@ -54,16 +54,16 @@
       },
       {
         "frame": 15,
-        "sha256": "3d1cd0352a956f747e2e77e2d7b8d2f39ce6335fef216724b713d1d7da143782",
+        "sha256": "c5a4910cdbda054f5857680f7db85d90ebee748b2898c1b1aa0fad6d528b8e93",
         "unity": 66,
         "lens": 66,
         "compared": 66,
         "withinTolerance": 66,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000030015341583579405,
-        "maxDegrees": 0.0030543596773751494,
-        "maxScale": 0.000002678895599155931
+        "maxPosition": 0.000029923630384055158,
+        "maxDegrees": 0.003044626253787698,
+        "maxScale": 0.0000033675305585445245
       },
       {
         "frame": 30,
@@ -148,6 +148,6 @@
       "sha256": "6857cb2b0ac6087f9f5312fb5cac836bc0b1308e6d5d7dd90cc8b0b63eee3f60"
     },
     "geometry": false,
-    "traceSha256": "c7b276de8c10ded55bab20f26e5e2f121bff455ebee9b66aeee0ebf21a6c063d"
+    "traceSha256": "4cbbcc7d5d558c846e5b3838bbc0de2850bf9a1e00d1a6d3700def762b396add"
   }
 }

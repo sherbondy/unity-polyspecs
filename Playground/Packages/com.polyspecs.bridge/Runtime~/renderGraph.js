@@ -144,6 +144,10 @@ function polyRenderGraph(M,S,f,F,pool){
                 case 'get_isActiveTargetBackBuffer':return 0;
                 case 'get_activeColorTexture':case 'get_cameraColor':return copy(resources.cameraColor);
                 case 'get_activeDepthTexture':case 'get_cameraDepth':return copy(resources.cameraDepth);
+                // UseTexture can declare a dependency on camera depth without
+                // making the attachment a color buffer or a CPU-readable surface.
+                case 'get_cameraDepthTexture':
+                    return f.view.requiresDepthTexture?copy(resources.cameraDepth):blank();
                 case 'get_cameraOpaqueTexture':return copy(resources.cameraOpaqueTexture);
                 case 'set_cameraColor':if(resolve(a).depth===true)fail('Expected color');resources.cameraColor=copy(a);return;
                 case 'get_dBuffer':return resources.dBuffer;
@@ -151,7 +155,7 @@ function polyRenderGraph(M,S,f,F,pool){
                 case 'get_mainShadowsTexture':case 'get_additionalShadowsTexture':case 'get_dBufferDepth':
                 case 'get_ssaoTexture':case 'get_motionVectorDepth':case 'get_internalColorLut':
                 case 'get_afterPostProcessColor':case 'get_renderingLayersTexture':
-                case 'get_cameraDepthTexture':case 'get_cameraNormalsTexture':case 'get_motionVectorColor':
+                case 'get_cameraNormalsTexture':case 'get_motionVectorColor':
                     return blank();
             }
         }

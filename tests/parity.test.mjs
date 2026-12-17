@@ -45,6 +45,29 @@ for field, value in [('packageBytes', 25_000_001), ('packageBytes', 0), ('signat
     changed[field] = value
     assert 'forms' not in p.evaluate({**original, 'simulator/kit-desk': changed})
 assert 'forms' in p.evaluate(original)
+# A finish marker alone cannot stand in for the four-scene game.
+race = original['simulator/regatta']
+assert 'race' in p.evaluate(original)
+for path, value in [
+    (('objects',), 7219), (('nativeBytes',), 0),
+    (('comparison','observer'), 'f' * 64),
+    (('comparison','sourceDigest'), 'f' * 64),
+    (('comparison','sceneDigests','Assets/scenes/main_menu.unity'), 'f' * 64),
+    (('comparison','run','taps',4), 'BaseButton_Next'),
+    (('comparison','run','views',0,'hash'), race['comparison']['run']['views'][1]['hash']),
+    (('comparison','run','views',0,'camera'), 0),
+    (('comparison','run','timing',1,'ms'), 1),
+    (('comparison','run','gates',2,'index'), 8),
+    (('comparison','run','result','place'), 5),
+    (('comparison','events',-3), 'tap BaseButton_Next'),
+    (('comparison','events'), race['comparison']['events'][:-1]),
+]:
+    changed = copy.deepcopy(race)
+    target = changed
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    assert 'race' not in p.evaluate({**original,'simulator/regatta':changed}), path
 # An input milestone can be observed while another callback is failing.
 # Neither an exception in one schedule nor a failed Simulator run can pass.
 trial = copy.deepcopy(original['farm'])

@@ -102,24 +102,28 @@ function polyRenderTargets(M,S){
     function create(t){
         requireTarget(t);
         if(t.created)return 1;
-        const volume=(t.dimension??2)!==2;
+        const volume=(t.dimension??2)!==2,cube=!!S.cubes&&t.dimension===4;
+        if(cube&&(t.width!==t.height||t.width>1024||t.volumeDepth!==1||t.antiAliasing>1))
+            fail('Cubemap targets require square, single-sample faces of at most 1024 per edge');
         if(t.enableRandomWrite){
             if(!S.compute?.supported()||!S.compute.images.supports(t.graphicsFormat))
                 fail('A writable render target requires native compute support for its format');
             if(volume&&(t.dimension!==3&&t.dimension!==5||t.volumeDepth<1||t.volumeDepth>256))
                 fail('Expected a 2D, 3D or array kernel image');
             if(t.width>1024||t.height>1024)fail('Compute target exceeds 1024 per edge');
-        }else if(volume||(t.volumeDepth??1)!==1)
+        }else if(volume&&!cube||(t.volumeDepth??1)!==1)
             fail('Render targets require a 2D color texture with random write disabled');
         const sz=shape(t.width,t.height);
-        const cost=sz.width*sz.height*(t.volumeDepth||1);
+        const cost=sz.width*sz.height*(cube?6:t.volumeDepth||1);
         if(allocated+cost>maximum)fail('Render targets exceed the 4 megapixel shared budget. Release unused textures.');
         allocated+=cost;t.sizeInPixels=cost;t.created=true;
+        if(cube)t.mipmapCount=t.useMipMap?Math.min(t.mipCount>0?t.mipCount:32,1+Math.floor(Math.log2(t.width))):1;
         return 1;
     }
     function release(t,destroy=false){
         if(!t||t.$dead)return;
         if(t.created)allocated-=t.sizeInPixels;
+        if(t.dimension===4)S.cubes?.release(t);
         t.created=false;t.sizeInPixels=0;
         t.cpu=null;t.computePixels=null;t.revision=(t.revision||0)+1;
         if(active===t)active=null;
@@ -144,7 +148,7 @@ function polyRenderTargets(M,S){
             !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer)))return false;
         const renderer=S.component(n,'Renderer');
         if(!renderer||n.levelOwner&&!S.levels.accepts(n,camera))return false;
-        const box=S.call('Renderer','get_bounds',renderer,[]);
+        const box=S.rendererBounds(n);
         const lens=camera.projection,limit=lens.layerCullDistances?.[n.layer];
         if(cull){
             const cutoff=cull.layerDistances[n.layer];
@@ -262,6 +266,7 @@ function polyRenderTargets(M,S){
         submit(n,stack);
     }
     function render(n){
+        if(n.pixel)S.cameras.grid(n);
         if(S.doc.pipelineHooks)return S.commands.frame([n],()=>cameraDraw(n,true),true);
         if(S.doc.renderHooks)return cameraDraw(n,true);
         if(S.post)S.post.camera(n);
@@ -306,7 +311,7 @@ function polyRenderTargets(M,S){
         }
         manual.set(t.id,{n,info:{...info},featureCopy:true,detail:n.detail,overlays,pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
     }
-    function passes(){
+    function passes(limit=8){
         const list=[];
         for(const n of S.nodes){
             const info=n.projection;
@@ -322,6 +327,7 @@ function polyRenderTargets(M,S){
         manual.clear();
         if(S.commands)for(const pass of S.commands.passes.values())list.push(pass);
         if(S.features)S.features.append(list);
+        S.cubes?.append(list,limit);
         for(const entry of list){
             const t=S.visual.texture(entry.info.target);
             create(t);
@@ -331,6 +337,7 @@ function polyRenderTargets(M,S){
     }
     function uploaded(t,rgba){
         create(t);manual.delete(t.id);
+        if(t.owner)S.cubes.mark(t);
         t.computePixels=null;t.cpu=rgba;t.revision=(t.revision||0)+1;
         S.adapter.upload?.(t,rgba);
     }
@@ -340,6 +347,7 @@ function polyRenderTargets(M,S){
     }
     function data(src){
         if(!src||src.$dead)fail('Missing source texture');
+        if(src.dimension===4)fail('Select a cubemap face before copying pixels');
         if(src.target){
             if(src.panel)fail('Use an explicit render target for a readable source');
             cpuSize(src);
@@ -360,7 +368,7 @@ function polyRenderTargets(M,S){
         if(Math.min(sx,sy,x,y,w,h)<0||sx+w>src.width||sy+h>src.height||x+w>l.width||y+h>l.height)
             fail('ReadPixels rectangle is outside a texture');
         if(S.compute?.images.readTarget(src,t,sx,sy,x,y,w,h))return;
-        const input=data(src);
+        const input=src.owner?S.cubes.read(src.owner,src.face):data(src);
         for(let j=0;j<h;j++){
             const start=((sy+j)*src.width+sx)*4;
             S.pixels.row(t,(y+j)*l.width+x,input.subarray(start,start+w*4));
@@ -371,55 +379,33 @@ function polyRenderTargets(M,S){
         if(![2,4,6,12].includes(n))fail('Unexpected CopyTexture signature');
         const src=resolve(args[0]),dest=resolve(args[second]);
         if(!src||!dest||src.$dead||dest.$dead)fail('CopyTexture requires live textures');
-        if((src.$volume||dest.$volume)&&!src.target&&!dest.target){
-            if(!S.pixels)fail('Texture storage is not configured');
-            S.pixels.copyPixels(dest,[src,...args.slice(1,second),...args.slice(second+1)],true);
-            if(dest.$volume){
-                dest.uploaded=dest.readable?dest.data.slice():dest.data;
-                dest.updateCount=(dest.updateCount||0)+1;
-            }else S.pixels.apply(dest,false,false);
-            return;
-        }
+        if(S.pixels?.copyUploaded(src,dest,args,second))return;
+        if(src.dimension===4||dest.dimension===4)return S.cubes.copy(src,dest,args,second);
+        if(src.$volume||dest.$volume)fail('Copying texture volumes requires matching texture storage');
         if(n!==2&&(args[1]!==0||args[second+1]!==0))fail('CopyTexture requires element zero of 2D textures');
         const from=n>=6?args[2]:0,to=n>=6?args[second+2]:0;
         const box=n===12?[...args.slice(3,7),args[10],args[11]]:null;
-        if(!src.target&&!dest.target&&S.pixels?.readable(src)&&S.pixels.readable(dest)){
-            const levels=n<6?src.mipmapCount||1:1;
-            if(n<6&&levels!==(dest.mipmapCount||1))fail('Mipmap counts do not match');
-            for(let i=0;i<levels;i++)S.pixels.copyStorage(src,dest,from+i,to+i,box);
-            if(to===0)S.pixels.apply(dest,false,false);
-            else if(S.compute){
-                if(!dest.uploaded)dest.uploaded=new Uint8Array(dest.data.length);
-                dest.uploadLevels=dest.levels;
-                const l=dest.levels[to];
-                dest.uploaded.set(dest.data.subarray(l.offset,l.offset+l.length),l.offset);
-            }
-            return;
-        }
         if(from||to)fail('Only readable Texture2D assets can copy mip levels above zero');
         if(!box)return blit(src,dest,undefined,undefined,true);
         const [x,y,w,h,u,v]=box;
         if(dest.target)cpuSize(dest);
-        else if(S.pixels)S.pixels.prepare(dest);
-        else fail('Expected a writable destination');
+        else if(!S.pixels)fail('Expected a writable destination');
         if(Math.min(...box)<0||x+w>src.width||y+h>src.height||u+w>dest.width||v+h>dest.height)
             fail('CopyTexture region exceeds a texture');
         const source=data(src);
-        const bytes=!dest.target?null:dest.created?data(dest).slice():new Uint8Array(dest.width*dest.height*4);
+        const bytes=!dest.target?new Uint8Array(w*h*4):dest.created?data(dest).slice():new Uint8Array(dest.width*dest.height*4);
         for(let j=0;j<h;j++){
             const i=((y+j)*src.width+x)*4,k=(v+j)*dest.width+u;
             const row=source.subarray(i,i+w*4);
-            if(bytes)bytes.set(row,k*4);
-            else S.pixels.row(dest,k,row);
+            bytes.set(row,(dest.target?k:j*w)*4);
         }
-        if(bytes)uploaded(dest,bytes);
-        else S.pixels.apply(dest,false,false);
+        if(dest.target)uploaded(dest,bytes);
+        else S.pixels.writeUploaded(dest,bytes,u,v,w);
     }
     function blit(src,dest,scale=v2(1,1),offset=v2(),exact=false){
         if(!dest||src===dest)fail('Specify a separate destination texture');
         if(dest.target)cpuSize(dest);
-        else if(exact&&S.pixels)S.pixels.prepare(dest);
-        else fail('Expected a writable texture');
+        else if(!exact||!S.pixels)fail('Expected a writable texture');
         const w=dest.levels?.[0].width??dest.width,h=dest.levels?.[0].height??dest.height;
         const original=S.readbacks&&!src.target&&(src.gpuLayout||src.readable&&src.byteCount>0);
         const sw=original?src.sourceWidth??src.width:src.width,sh=original?src.sourceHeight??src.height:src.height;
@@ -449,8 +435,7 @@ function polyRenderTargets(M,S){
             uploaded(dest,bytes);
             if(!exact)select(dest);
         }else{
-            S.pixels.row(dest,0,bytes);
-            S.pixels.apply(dest,false,false);
+            S.pixels.writeUploaded(dest,bytes);
         }
     }
     // GL and command buffers supply clear colors in working space.
@@ -517,7 +502,7 @@ function polyRenderTargets(M,S){
             case 'ReleaseTemporary':
                 if(a&&!a.temp)fail('ReleaseTemporary requires a temporary texture');
                 return release(a,true);
-            case 'get_active':return active;
+            case 'get_active':return active?.owner||active;
             case 'get_colorBuffer':case 'get_depthBuffer':
                 create(x);return attachments.buffer(x,name==='get_depthBuffer');
             case 'SupportsStencil':return +(S.formats?S.formats.graphic('IsStencilFormat',a.depthStencilFormat||0):
@@ -543,6 +528,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {call,make,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

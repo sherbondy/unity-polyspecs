@@ -20,6 +20,7 @@ namespace PolySpecs.Editor
         internal bool UsesDevice {get;private set;}
         internal bool UsesLOD {get;private set;}
         internal readonly HashSet<string> ApplicationProperties=new HashSet<string>();
+        bool memoryNotice;
         void HostCall(string type,string name)
         {
             switch(type){
@@ -40,7 +41,13 @@ namespace PolySpecs.Editor
                 case "QualitySettings":case "Rendering.GraphicsSettings":
                 case "Rendering.Universal.UniversalRenderPipeline":case "Rendering.Universal.UniversalRenderPipelineAsset":
                     UsesQuality=true;break;
-                case "Profiling.Profiler":case "Unity.Profiling.ProfilerMarker":
+                case "Profiling.Profiler":
+                    if(!memoryNotice&&(name.StartsWith("Get",StringComparison.Ordinal)||name.StartsWith("get_usedHeap",StringComparison.Ordinal))){
+                        report.Warn("PS453","Profiler","SPECS has no Unity allocator, Mono heap or graphics driver counters. Memory queries return the player value for an unavailable profiler (zero). Use Lens Studio performance metrics for memory checks.");
+                        memoryNotice=true;
+                    }
+                    break;
+                case "Unity.Profiling.ProfilerMarker":
                 case "Unity.Profiling.ProfilerMarker+AutoScope":break;
                 case "Profiling.Sampler":
                 case "Profiling.CustomSampler":

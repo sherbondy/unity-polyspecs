@@ -32,7 +32,63 @@ namespace PolySpecs.Editor
                 type==typeof(Quaternion)||type==typeof(Matrix4x4)||NumericData(type);
         }
 
-        string NumericCall(MethodBase m,string target,string args)
+        // The evaluation stack already owns the operands. Specialize pure
+        // float vector calls with known lanes without allocating an argument
+        // array or going through the general type and overload dispatcher.
+        // Keep the ordinary allow list and dependency checks above this pass.
+        static int FloatWidth(Type t)
+        {
+            if(t==typeof(Vector2))return 2;
+            if(t==typeof(Vector3))return 3;
+            if(t==typeof(Vector4))return 4;
+            if(t.Namespace=="Unity.Mathematics"&&t.Name is "float2" or "float3" or "float4")return t.Name[5]-'0';
+            return 0;
+        }
+        static string FloatBuilder(int width)=>width==3?"R.fv":width==2?"R.fv2":"R.fq";
+
+        static string FlatFloatCall(MethodBase method,string[] args)
+        {
+            if(method is not MethodInfo info||!method.IsStatic)return null;
+            var t=info.DeclaringType;
+            string name=method.Name;
+            var pars=method.GetParameters();
+            if(pars.Length!=args.Length)return null;
+            if(info.ReturnType==typeof(float)&&t.FullName=="Unity.Mathematics.math"&&
+                pars.All(p=>p.ParameterType==typeof(float))){
+                if(args.Length==1&&name is "sqrt" or "abs" or "sin" or "cos" or "floor" or "ceil")
+                    return "Math."+name+"("+args[0]+")";
+                if(name=="clamp"&&args.Length==3)return "R.numerics.clamp("+string.Join(",",args)+")";
+            }
+
+            int width=FloatWidth(info.ReturnType);
+            if(width==0)return null;
+            string build=FloatBuilder(width);
+            if(args.Length==0&&name is "get_zero" or "get_one")
+                return build+"("+string.Join(",",Enumerable.Repeat(name=="get_one"?"1":"0",width))+")";
+            if(args.Length<1||args.Length>2||FloatWidth(t)==0)return null;
+            // Vector operands must be stack locals. A value fetched through
+            // an arbitrary expression cannot be evaluated once per lane.
+            for(int i=0;i<args.Length;i++){
+                var parameter=pars[i].ParameterType;
+                if(parameter==typeof(float))continue;
+                if(FloatWidth(parameter)==0||!Regex.IsMatch(args[i],@"^r[0-9]+$"))return null;
+            }
+            string Lane(int index,int lane){
+                int length=FloatWidth(pars[index].ParameterType);
+                if(length==0)return args[index];
+                return lane<length?args[index]+"."+"xyzw"[lane]:"0";
+            }
+            string operation=name switch {
+                "op_Addition"=>"+","op_Subtraction"=>"-","op_Multiply"=>"*","op_Division"=>"/",
+                "op_UnaryNegation"=>"-","op_Implicit"=>"",_=>null
+            };
+            if(operation==null||args.Length!=(name is "op_Implicit" or "op_UnaryNegation"?1:2))return null;
+            var values=Enumerable.Range(0,width).Select(i=>args.Length==1?
+                operation+Lane(0,i):Lane(0,i)+operation+Lane(1,i));
+            return build+"("+string.Join(",",values)+")";
+        }
+
+        string NumericCall(MethodBase m,string target,string args,string[] operands)
         {
             var t=m.DeclaringType;
             var pars=m.GetParameters();
@@ -62,6 +118,7 @@ namespace PolySpecs.Editor
                 result.Name is "quaternion" or "RigidTransform"||
                 name is "inverse" or "fastinverse" or "determinant" or "transform" or "rotate" or "orthonormalize"||
                 result.Name is "float2x2" or "float3x3" or "float4x4")UsesRotations=true;
+            if(FlatFloatCall(m,operands) is string direct)return direct;
             return "R.numerics.call("+Quote(t.Name)+","+Quote(name)+","+target+","+args+","+
                 Quote(result.Name)+","+Quote(source)+")";
         }

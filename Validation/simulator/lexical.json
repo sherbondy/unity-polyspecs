@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lexical",
-  "packageSha256": "6afee12976449a3c131b4c83b328474c6c39c6a623d95e7b0133a827183802f6",
-  "scriptSha256": "3dc4f1a3f65bba6b9be6aff510a9a1cbb8d9be3d6c047894626f1916198c7461",
-  "packageBytes": 1277046,
+  "packageSha256": "a0ca9030f11482a0003ad72723d7a1eb648fb2bce9320ba8a17aee0752472469",
+  "scriptSha256": "6989f4c8357f422c976ca7304b7783afc20d17b6e1c442776d4ef1ee79541efb",
+  "packageBytes": 1289399,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Lexical | 7201 checks, 19456 values, sorted collections, culture, string search and hash sets PASS"
   ],
   "usage": {
-    "id": "f038804ab6217decabd723bddfd11540166782267f2e3cd470718b6419e10f6c",
+    "id": "b4ae7cb8442fb440e666c39c8ddff9387396ebb0e5b839347051997a3d3e6cf3",
     "slots": 361,
     "methods": 750,
     "bits": "/////////////////////////////////////379//////9Xud//9/9P/s9//v///////////////z/8/////z/9/0+S5Mf8//f///9h/n/X3f///+Dfvf/j3f/fR5L///v///8D4Pn/v//e/cdHn////MPl//+/37f///3lAPq//Yz9++///0/Xfw==",

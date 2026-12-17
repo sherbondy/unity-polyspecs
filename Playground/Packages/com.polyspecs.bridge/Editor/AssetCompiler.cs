@@ -341,9 +341,14 @@ namespace PolySpecs.Editor
             if(prepared!=null&&t is Texture2D input)t=prepared.Source(input,out empty);
             var cache=linearMask?linearMasks:textureCache;
             if(cache.TryGetValue(t,out string key))return key;
+            if(t is Cubemap cube)return CubeId(cube);
             if(t is RenderTexture rt){
-                if(rt.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D||rt.volumeDepth!=1||rt.enableRandomWrite)
-                    report.Error("PS184",rt.name,"Use a 2D color RenderTexture without random writes. Arrays, cube faces and volume attachments need adaptation.");
+                bool faces=rt.dimension==TextureDimension.Cube;
+                if(faces)CubeAssets=true;
+                if(faces&&(rt.width!=rt.height||rt.width>1024||rt.antiAliasing!=1))
+                    report.Error("PS450",rt.name,"Use a single-sample cubemap with square faces up to 1024 pixels.");
+                else if(!faces&&rt.dimension!=TextureDimension.Tex2D||rt.volumeDepth!=1||rt.enableRandomWrite)
+                    report.Error("PS184",rt.name,"Use a 2D color RenderTexture or a square cube target without random writes. Array and volume attachments need adaptation.");
                 else if(rt.width>1024||rt.height>1024||rt.useMipMap||rt.antiAliasing!=1||rt.bindTextureMS||
                         rt.format!=RenderTextureFormat.ARGB32&&rt.format!=RenderTextureFormat.Default&&rt.format!=RenderTextureFormat.BGRA32)
                     report.Warn("PS178",rt.name,"Lens color targets have one mip level, 8-bit channels and a maximum edge of 1024. Verify size and sampling in Preview.");

@@ -1,0 +1,40 @@
+{
+  "label": "extent",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.extent",
+  "packageSha256": "6fc7d1fc7de787d82586dae6712274a6d93d2b46278bb181f84b2e03396557c3",
+  "scriptSha256": "c0eaa3b16c59adc9627805bec8dbf23eff2d2afabe2425d07571e55f03e7244f",
+  "packageBytes": 584934,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 1 meshes | 6 methods | NDK",
+    "60 frames | 4 objects",
+    "Extent | 26 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/ExtentTrial.cs": "86f82b04e79c063aed8afae702602a80e269861cf8c1e6e359940f7e4ea823f4",
+      "Editor/ExtentTrials.cs": "da4520582f8b49b2f398c50ac5b7e1bf0e6aaac9ac5f0f8b9b1650b2053aa56e",
+      "Interop/ExtentTrace.js": "8edce72e9469e7c285ee1df43a23636d0bf7ca365bc84a7fce018746159fa1c1"
+    },
+    "reference": {
+      "checks": 26,
+      "summary": "Extent PASS"
+    },
+    "samples": []
+  }
+}

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.memoryviews",
-  "packageSha256": "bf700f0cac5308675fa36d60a214b38dbfeb0ff1560860eb82d31dabfa60dd36",
-  "scriptSha256": "f39f22337113b4e30a20ec70335a4728fef5ddf622e1d736506cbfe53bcdb43f",
-  "packageBytes": 611985,
+  "packageSha256": "45b9b5cb1e9b7f73bb0b22f6442d74c6cc5ed6dd18f80e42a0c3724c44e37288",
+  "scriptSha256": "92f8a97e719e737729b18ddbe1729f640658e23b852d5c8009131c183c037043",
+  "packageBytes": 627512,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,7 +26,7 @@
     "Views | 106 checks, 423 measurements PASS"
   ],
   "usage": {
-    "id": "1499f7dd6c994ce149782cea67e8e0969f8a4cd5a6f733922b6a61b1ece833be",
+    "id": "297782d4a07cd8322f7d82a5008e2eb847b6a681ce0b2ba1ec1dcc4e296bccf8",
     "slots": 80,
     "methods": 9,
     "bits": "B///////////3/8B",

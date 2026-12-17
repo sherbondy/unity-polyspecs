@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderbakerfull",
-  "packageSha256": "3d462af1df2833d348aab1d698f7f9277faa21d787f828dbbaf3d19c9a6142d7",
-  "scriptSha256": "441c019c6e5db94d5828ee018420b08e12c4319f63774870db65938dd4a7fe4a",
-  "packageBytes": 1084899,
+  "packageSha256": "7e04ad76830e0dfcb74d8d584be559f19a7d543ef9af2e37a32a3f23a39d472b",
+  "scriptSha256": "41603e063bd3119e35fa24f84129573dbe21153980d4d8ddb58654343b77dfd2",
+  "packageBytes": 1095910,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 8889,
@@ -28,7 +28,7 @@
     "Project 63 active, 4 scripts, 1 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "5343f7e5b701c31e625c9b2f739a5d3aa59d85fe67c279815c1d18d4b33f06ef",
+    "id": "62feb4b5198a2b7d7962af9818ce8b6195bcced5d9c6f34ec223f0595ceddd67",
     "slots": 331,
     "methods": 185,
     "bits": "//n/u/////////v//////3/+v//5//v//////////79n//9///d7v59//f/////////+///////////9/9/5/w4=",
@@ -82,16 +82,16 @@
       },
       {
         "frame": 45,
-        "sha256": "9db30c240ff6b2fe784d20fde6a9d89dbbcd19e9091d783891ae1121f51f0d80",
+        "sha256": "131ae179819eb7d449cf5c9e6c1dae3cc43b8208d9799e5614a03fdbc090e335",
         "unity": 63,
         "lens": 63,
         "compared": 63,
         "withinTolerance": 63,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.0000309437672653036,
-        "maxDegrees": 0.004106045564985911,
-        "maxScale": 0.0000013341325095653171
+        "maxPosition": 0.00003084055141393921,
+        "maxDegrees": 0.004129355301667586,
+        "maxScale": 0.000001727506726525955
       },
       {
         "frame": 60,
@@ -150,6 +150,6 @@
       "sha256": "2c0f7aa8ee01be82721ac6ffe3dce26bb338b8f729d600721b433b186a15db43"
     },
     "geometry": false,
-    "traceSha256": "83d13737ab3fe48bc5f6be7bb0d3dfc2e7412f4c28f1461e254805c77a790be8"
+    "traceSha256": "28eed00779df1b5774545beec3df506a823092ca0564fc6bffb26d28fd94a2c1"
   }
 }

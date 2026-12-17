@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tasks",
-  "packageSha256": "c1047332755ff59f6c3e7ba4060f0d2a462b08a29fc56395b118df7c25f73d38",
-  "scriptSha256": "944b100a12a3db2ee4ecc265e476c2c19de6d4f56685476c505b35148afba978",
-  "packageBytes": 687132,
+  "packageSha256": "e820646f31902fe5c6429f6d06f65d54ca081ac940c4c9533073df3315881a93",
+  "scriptSha256": "3354edbd243aa2618cd6608ff95978101f8608e4c15d0d3bf8043e0d1d4e45aa",
+  "packageBytes": 698278,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,7 +26,7 @@
     "Tasks | 106 checks, await, delay, results, faults and cancellation PASS"
   ],
   "usage": {
-    "id": "74651243a83f813d73df7c1e1f72cf2065a451d9ab427e694b4b1922e8b48978",
+    "id": "0272ee08c521b2351bd349626f91cde78a80800db83cb93e34906ef132a43a3c",
     "slots": 219,
     "methods": 64,
     "bits": "/5P+////////////H//b///////////3//+3//////+/9/8H",

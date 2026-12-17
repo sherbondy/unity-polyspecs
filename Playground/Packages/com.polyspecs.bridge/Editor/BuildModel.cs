@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
         Compact
     }
 
-    /// <summary>Control layout for a standalone orthographic game panel.</summary>
+    /// <summary>Control layout for a standalone game panel.</summary>
     public enum ScreenControls
     {
         /// <summary>Enable a virtual stick when movement bindings are active.</summary>
@@ -64,7 +64,9 @@ namespace PolySpecs.Editor
         /// <summary>Both hands point and pinch. Disable the virtual keyboard and stick.</summary>
         PointerOnly,
         /// <summary>Reserve the left hand for movement throughout the game.</summary>
-        Movement
+        Movement,
+        /// <summary>Use one pinch for steering, acceleration and braking. The other hand can point or click.</summary>
+        Driving
     }
 
     /// <summary>Build policy. The deployment limit cannot be raised by a profile.</summary>
@@ -130,9 +132,11 @@ namespace PolySpecs.Editor
         [NonSerialized] internal bool encryptedLan;
         public string extension = "";
         public int textureLimit = 512;
-        /// <summary>Width divided by height for an orthographic screen. Zero follows the camera or player defaults.</summary>
+        /// <summary>Present conventional games on a spatial screen, including perspective and runtime cameras. A PolyVolume keeps its room placement.</summary>
+        public bool gameView;
+        /// <summary>Width divided by height for a game screen. Zero follows the camera or player defaults.</summary>
         public float displayAspect;
-        /// <summary>Physical distance to the orthographic game screen, in metres. Zero uses 1.12 m.</summary>
+        /// <summary>Physical distance to the game screen, in metres. Zero uses 1.12 m.</summary>
         public float screenDistance;
         /// <summary>Physical screen width, in metres. Zero fits the panel at the selected distance.</summary>
         public float screenWidth;

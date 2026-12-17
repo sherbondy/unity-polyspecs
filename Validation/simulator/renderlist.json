@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderlist",
-  "packageSha256": "e6d3ac5781217bbbcd632a3d7a259fc64c4ad4037d714094c32d3c5ccd004bae",
-  "scriptSha256": "47a49244aebcfd29ca6354a15b1b8fa15af836956beaac4a2e346c2cda1dbd8e",
-  "packageBytes": 740049,
+  "packageSha256": "1e6fb2eb72af37a522fb6e42301675e10ce7649b9816f22ce52198ed48bcc525",
+  "scriptSha256": "7245692aa14e25b576483e00a5ab98189d5aa89439cfd37824f660235a118ee0",
+  "packageBytes": 761569,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 4,
   "scripts": 1,
-  "methods": 9,
+  "methods": 11,
   "diagnostics": [
     "PS003",
     "PS449"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 4 objects | 1 meshes | 9 methods | NDK",
+    "ready | 4 objects | 1 meshes | 11 methods | NDK",
     "60 frames | 4 objects",
     "Render lists | 113 frames | 10 value checks | peak 0 PASS"
   ],

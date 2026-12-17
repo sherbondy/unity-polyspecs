@@ -1,5 +1,5 @@
 {
-  "sdk": "0.36.0",
+  "sdk": "0.37.0",
   "stage": "Analyze",
   "includeBuildScenes": true,
   "projects": [
@@ -25,24 +25,22 @@
       "meshes": 241,
       "triangles": 230066,
       "scripts": 655,
-      "methods": 2988,
+      "methods": 4255,
       "managedMethods": {
-        "Assembly-CSharp": 362,
+        "Assembly-CSharp": 431,
         "System": 102,
-        "System.Core": 432,
-        "Unity.Cinemachine": 579,
-        "Unity.Splines": 219,
-        "Unity.TextMeshPro": 922,
-        "UnityEngine.CoreModule": 17,
+        "System.Core": 510,
+        "Unity.Cinemachine": 1471,
+        "Unity.Splines": 393,
+        "Unity.TextMeshPro": 948,
+        "UnityEngine.CoreModule": 18,
         "UnityEngine.TextCoreFontEngineModule": 95,
         "UnityEngine.TextRenderingModule": 1,
         "UnityEngine.UI": 6,
-        "WaterSystem": 100,
-        "mscorlib": 153
+        "WaterSystem": 106,
+        "mscorlib": 174
       },
-      "errors": {
-        "PS210": 1
-      },
+      "errors": {},
       "warnings": {
         "PS002": 1,
         "PS103": 1187,
@@ -85,7 +83,10 @@
         "PS442": 1,
         "PS446": 1,
         "PS447": 2,
-        "PS448": 1
+        "PS448": 1,
+        "PS451": 1,
+        "PS452": 1,
+        "PS453": 1
       }
     },
     {
@@ -165,7 +166,9 @@
         "PS446": 1,
         "PS447": 1,
         "PS448": 1,
-        "PS449": 1
+        "PS449": 1,
+        "PS451": 1,
+        "PS452": 1
       }
     }
   ]

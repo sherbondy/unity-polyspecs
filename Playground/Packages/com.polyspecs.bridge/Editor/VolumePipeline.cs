@@ -96,11 +96,22 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        static bool HighDefinitionComponent(Type type)=>
+            type.Assembly.GetName().Name=="Unity.RenderPipelines.HighDefinition.Runtime"&&
+            type.Namespace=="UnityEngine.Rendering.HighDefinition"&&
+            ScriptCompiler.PipelineType(type,"VolumeComponent");
+
         void CheckVolumeOutput(ScriptableObject component,string path)
         {
             var type=component.GetType();
-            if(type.Assembly.GetName().Name!="Unity.RenderPipelines.Universal.Runtime"||
-               !ReadMember(component,"active",true))return;
+            if(!ReadMember(component,"active",true))return;
+            if(HighDefinitionComponent(type))
+            {
+                if(volumeNotices.Add(type.FullName))
+                    report.Warn("PS447",path,"HDRP "+type.Name+" retains its volume data. The Lens does not run the HDRP image effect, lighting pass or quality settings.");
+                return;
+            }
+            if(type.Assembly.GetName().Name!="Unity.RenderPipelines.Universal.Runtime")return;
             var name=type.Name;
             if(name!="MotionBlur"&&name!="DepthOfField"&&name!="ScreenSpaceLensFlare"&&
                 name!="FilmGrain"&&name!="Bloom")return;
@@ -118,7 +129,11 @@ namespace PolySpecs.Editor
             var type=component.GetType();
             fields["active"]=ReadMember(component,"active",true)?1:0;
             var keys=new JArray();
-            foreach(var f in type.GetFields(BindingFlags.Instance|BindingFlags.Public).OrderBy(f=>f.MetadataToken))
+            // VolumeComponent.FindParameters includes non-public parameters
+            // and orders the resulting list by declaration token. HDRP exposes
+            // several of these through properties on the component.
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+            foreach(var f in type.GetFields(flags).OrderBy(f=>f.MetadataToken))
             {
                 if(!ScriptCompiler.PipelineType(f.FieldType,"VolumeParameter"))continue;
                 var parameter=f.GetValue(component);
@@ -203,7 +218,7 @@ namespace PolySpecs.Editor
             foreach(var type in requestedOverrides.OrderBy(t=>t.FullName,StringComparer.Ordinal))
             {
                 if(type.Assembly.GetName().Name!="Unity.RenderPipelines.Universal.Runtime"&&
-                   type.Assembly.GetName().Name!="Unity.RenderPipelines.Core.Runtime")
+                   type.Assembly.GetName().Name!="Unity.RenderPipelines.Core.Runtime"&&!HighDefinitionComponent(type))
                 {
                     report.Error("PS444",type.FullName,"Custom volume components require their own parameter and blending semantics.");
                     continue;

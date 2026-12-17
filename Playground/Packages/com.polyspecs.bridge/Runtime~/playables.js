@@ -461,5 +461,10 @@ function polyPlayables(M,S){
         }
         fail(type+'.'+name);
     }
-    return {handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
+    function bound(animator){
+        for(const g of graphs)if(g.valid)
+            for(const o of g.outputs)if(o.valid&&o.type===animOut&&o.target===animator)return true;
+        return false;
+    }
+    return {bound,handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
 }

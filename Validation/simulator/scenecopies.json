@@ -1,0 +1,43 @@
+{
+  "label": "scenecopies",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.scenecopies",
+  "packageSha256": "4995699b5cbe58c0a56fb85c40660697c1db7b13759dd086c89b502edc16f7c7",
+  "scriptSha256": "80a2320a0abfc1d5ea4aede3c6773f2059545c1625c1cd83127c9eecae940527",
+  "packageBytes": 607071,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 5,
+  "scripts": 2,
+  "methods": 11,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Jetty ready | 5 objects | 0 meshes | 11 methods | NDK",
+    "60 frames | 2 objects",
+    "SceneCopies | 25 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/SceneCopiesTrial.cs": "5b4396dec5588f15563539c2a2e787d5755ccfba07a177a28a8cd07d6ae77e07",
+      "Editor/SceneCopiesTrials.cs": "e809fe6f83f128b22385ac3fad2d66d736617dd3b81f746ff9c79b2ffc988730",
+      "Interop/SceneCopiesTrace.js": "defd3ff0dd44936afbe55aefd5a759098a190a6874ed853ad260785af0705455",
+      "Editor/SceneCopiesSetup.cs": "f28ebefc185a7e33de85885b8c2fc29cb0fe9ce64aa1dcc66c12cd59f1c3d7ec",
+      "PlayMode/SceneCopies37.cs": "b8853df11296ffb190a4d330056586b3d9639917d154da8bdd1783a8685a9855"
+    },
+    "reference": {
+      "test": "SceneCopies37.Loads",
+      "summary": "SceneCopies PASS",
+      "checks": 25
+    },
+    "samples": []
+  }
+}

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.pkgchannels",
-  "packageSha256": "d552ffce6c42980ef168f9c80cfeb8d6c75e6e0feafe36e127c37cf65b5ad436",
-  "scriptSha256": "ed7940b931927f6895defecdf67e53ac6a38084bf7869a623026632cdd79da3c",
-  "packageBytes": 844981,
+  "packageSha256": "ac4c52862ce07ab61d4da947f9bec76812fdfff9cc09506fe24ead7fcc2ec549",
+  "scriptSha256": "857c728fe65c62f0f3857887fa37e183a1ae2c9b717ca26844e176c4cf8ddaec",
+  "packageBytes": 857270,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Package ChannelsTrial | 169 checks, 112 measurements sampled"
   ],
   "usage": {
-    "id": "0938c5ac2749cf1ecfc2e5c2e586ce3878098e4eb9a227ae06001a374ecf81ce",
+    "id": "f1e049e952b5fc4f28d9582e3400d11cc731adf1cf88132bf2fef7b0bc36f0ed",
     "slots": 247,
     "methods": 967,
     "bits": "/6L/f+//R/7////753/vxh/sP1scAPj/AaB/8/8P8///X/b3L/j////79///////3//p3/Hvkj9//vz58+fPnz9//vz589s/fQfb/////////////////////z/gDvD+//9/AJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+PePXyEAoA8Cnzs=",

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcesensor",
-  "packageSha256": "261c77c6b180bf1aac0ce8a17bff371cfa3e6e5dc2495ec9feef9ee74b3282ec",
-  "scriptSha256": "30dc6cef67bd06d451d19390a28b2efb3d3f690a194fe55c50d1bb6429afa175",
-  "packageBytes": 14220224,
+  "packageSha256": "44b84760b14549e2ec00d763886de31c2e8c41729ad95e20b5c1122fa5718174",
+  "scriptSha256": "d7d4236774f2e12078857de10af69c044659c5f1ef69097128fa54a36a5d74c7",
+  "packageBytes": 14241264,
   "signatureVerified": true,
   "meshCount": 8,
   "triangles": 21037,
@@ -35,7 +35,7 @@
     "Project 297 active, 49 scripts, 15 renderers, 7 duplicate paths, 1 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "edf80770bafc1b86128f7ccdc2a789a1ca17158584926759e517eb5d1d9181cc",
+    "id": "e9ae4952e58f75ef892c93871e0f1217fb4d062ae65dc958bf812be519e2c441",
     "slots": 869,
     "methods": 628,
     "bits": "/////3//j+X+/Sj//////9//f4///////////+f/////738OP479/QL+/39/Qj3859/+/zUA8Sd+MfhGhwAAgAAA7P4BAAIAAACAAO7/738AAQD///////93wP//7/cBAAD8BwAAAAAAAAAA4P+zv////4ePDX5v8n//73+A949HBj7/z2OAZwAAAMghAAAAEODfAwAAAAAA+Pz//wDg//////97AAAAAAAAAAAA9P8/P4C/AwAAAAAAAAA=",
@@ -63,7 +63,7 @@
       },
       {
         "frame": 15,
-        "sha256": "2400c24833435ec5573d03c5e7fb87ada7a279ad604a3a78428200f1b28542c5",
+        "sha256": "c592939c1a462d059563707c6a9d4d24887aa96fb2d98e0465de9291cb0ba311",
         "unity": 297,
         "lens": 297,
         "compared": 297,
@@ -89,7 +89,7 @@
       },
       {
         "frame": 45,
-        "sha256": "f4ca366642a425eb765fc05d5713d5d2a76f29e4827bd4679ed1d5bd99e5fbe8",
+        "sha256": "830cb9540b45ce64bbf3a619fd930de14404f204297dc4932ce302c37513e27c",
         "unity": 297,
         "lens": 297,
         "compared": 297,
@@ -102,7 +102,7 @@
       },
       {
         "frame": 60,
-        "sha256": "a7ba154f439f0943878f43f053e238984fb1f589637dea7f1c0537c769e3973b",
+        "sha256": "bf6c397fdb571182c874f78cc2ec20da88ef070249455481419f145bbd877686",
         "unity": 297,
         "lens": 297,
         "compared": 297,
@@ -142,7 +142,7 @@
       "playerPrepared": false,
       "playerRankedScripts": 0,
       "playerRankedPhysics": 0,
-      "sha256": "a7ba154f439f0943878f43f053e238984fb1f589637dea7f1c0537c769e3973b"
+      "sha256": "bf6c397fdb571182c874f78cc2ec20da88ef070249455481419f145bbd877686"
     },
     "compared": 297,
     "withinTolerance": 297,
@@ -157,6 +157,6 @@
       "sha256": "152ee07b830499ad4f77ae12a8bcf592a376671b79fd673bfbd4aa079b7a3b23"
     },
     "geometry": false,
-    "traceSha256": "d05161b1c60ad00e2069dc91f66a4f0c9e59c191ce8d2d6f96b93cd43faef371"
+    "traceSha256": "a6e13a4a8bde3544c7ddc948059e432e6670892266199c099cc9b9a3f47d8f89"
   }
 }

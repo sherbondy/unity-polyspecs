@@ -16,6 +16,7 @@ function polyReadback(M,S){
         if(t.panel)bad('Use an explicit, game-owned render target');
         if(!Number.isInteger(m)||m<0||m>=(t.mipmapCount||1))error('Invalid readback mip level');
         let bytes,format=t.format,srgb=t.sRGB,width=t.width,height=t.height,depth=1,integer=0;
+        if(t.dimension===4&&!t.target&&!t.gpuFaces)S.cubes.image(t);
         if(t.gpuLayout&&!t.uploaded){
             const {levels,blockWidth,blockHeight,stride}=t.gpuLayout;
             const l=levels[m];
@@ -29,7 +30,10 @@ function polyReadback(M,S){
                 graphicsFormat:t.graphicsFormat,data:bytes,view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
         }
         if(t.readable&&!t.uploaded&&!t.target&&!t.$volume&&t.byteCount>0&&!t.data)S.pixels.prepare(t);
-        if(t.target){
+        if(t.dimension===4&&(t.target||t.gpuFaces)){
+            width=height=Math.max(1,t.width>>m);depth=6;
+            bytes=S.cubes.download(t,m);format=4;
+        }else if(t.target){
             if(m)bad('The render target must contain the requested mip');
             depth=t.volumeDepth||1;
             if(t.computePixels){

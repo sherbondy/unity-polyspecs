@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.meter",
-  "packageSha256": "a8446d9cba7d0286774adb7a0ac5043f295959161c6e9b875e3e3e23b5150a4f",
-  "scriptSha256": "fbbc25a9f8772664ebf97cdcecce4851662f59073ca043a21e4629bc68fd337a",
-  "packageBytes": 700357,
+  "packageSha256": "66104174f6efa656a32f35f185be7416de61039f7746c414348f7004f7ef3624",
+  "scriptSha256": "c6a26fb386336ad73d1f9767f34ecfc567c7c1d57d9616fb7586641aaa677dc0",
+  "packageBytes": 710994,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,7 +26,7 @@
     "Audio analysis | 43 checks, two frequencies, six FFT windows, stereo source and listener PASS"
   ],
   "usage": {
-    "id": "a6be8bd7ffeb70bc0f912e9e0bf907b67ccf15adc80587746a128ac60ec90f0d",
+    "id": "147d0db4e740d6d0c4323f2c2e822071274d42819519a208a1cbeb699c46c4ec",
     "slots": 29,
     "methods": 7,
     "bits": "7//5/w8=",

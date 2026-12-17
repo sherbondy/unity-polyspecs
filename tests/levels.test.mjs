@@ -48,9 +48,9 @@ test('Additive loads preserve the original active scene. Re-loading a scene clea
     const {s,call,events,frame}=catalog();
     const created=s.makeNode({name:'Dynamic'});
     assert(created.id>4);
-    const ticket=call('LoadSceneAsync','island/cove',1);
+    const ticket=call('LoadSceneAsync','Assets/Island/Cove',1);
     assert.equal(ticket,null);
-    const op=call('LoadSceneAsync','Assets/Island/Cove',1);
+    const op=call('LoadSceneAsync','island/cove',1);
     frame(2);
     assert.equal(op.isDone,1);assert.equal(call('get_sceneCount'),2);
     assert.equal(call('GetActiveScene').name,'Pier');
@@ -106,4 +106,70 @@ test('Each active game screen restores its authored dimensions, poke setting and
             assert.equal(d[field],target[field],target.name+' '+field);
         assert.equal(s.panel.enabled,!target.pointerOnly);
     }
+});
+
+// Unity 6000.2 Play Mode, Assets/Island/Cove.unity in the scene list.
+// The name, asset path and build list APIs accept different keys.
+test('Scene paths follow the grammar of each Unity lookup method',()=>{
+    const {s,call,frame}=catalog();
+    call('LoadScene','coVe',1);frame();
+    for(const [path,name,asset,build] of [
+        ['COVE',true,false,true],['Island/cove',true,false,true],
+        ['Assets/ISLAND/covE',true,false,false],['assets/Island/Cove.UNITY',false,true,true],
+        ['Cove.unity',false,false,false],['Island/Cove.unity',false,false,false],
+        ['Island\\Cove',false,false,false],['/Cove',false,false,false],['',false,false,false]
+    ]){
+        assert.equal(call('GetSceneByName',path).loaded,name,path+' (name)');
+        assert.equal(call('GetSceneByPath',path).loaded,asset,path+' (path)');
+        assert.equal(s.call('Application','CanStreamedLevelBeLoaded',null,[path]),+build,path+' (load)');
+        assert.equal(s.call('SceneManagement.SceneUtility','GetBuildIndexByScenePath',null,[path]),build?7:-1,path+' (index)');
+    }
+});
+
+test('Queued additive copies keep distinct cameras, bodies and references through unload and reuse',()=>{
+    const {s,call,frame}=catalog();
+    const roots=level=>s.call('SceneManagement.Scene','GetRootGameObjects',level,[]).map(o=>o.$node);
+    // Reference a sibling root declared later in the serialized scene.
+    s.doc.nodes.find(n=>n.id===3).scripts=[{type:'Radio',enabled:true,fields:{camera:{$id:4,kind:'GameObject'}}}];
+    const first=call('LoadSceneAsync',7,1);
+    const second=call('LoadSceneAsync','assets/ISLAND/cove.unity',1);
+    frame(4);assert(first.isDone&&second.isDone);
+    assert.equal(call('get_sceneCount'),3);
+    const a=call('GetSceneAt',1),b=call('GetSceneAt',2);
+    assert.notEqual(a.handle,b.handle);
+    assert.equal(call('GetSceneByName','Cove'),a);
+    assert.equal(call('GetSceneByBuildIndex',7),a);
+    const [cargoA,camA]=roots(a),[cargoB,camB]=roots(b);
+    assert.equal(cargoA.scripts[0].camera.$node,camA);
+    assert.equal(cargoB.scripts[0].camera.$node,camB);
+    assert.notEqual(cargoA.id,cargoB.id);
+    assert.equal(s.physics.all().length,3);
+    assert.equal(call('SetActiveScene',b),1);
+    assert.equal(s.doc.camera,camB.id);
+    call('UnloadSceneAsync','Cove');frame(2);
+    assert(!a.loaded&&b.loaded&&cargoA.dead&&!cargoB.dead);
+    assert.equal(call('GetSceneByName','Cove'),b);
+    assert.equal(s.physics.all().length,2);
+    assert.equal(s.doc.camera,camB.id);
+    call('LoadScene','Island/Cove',1);frame();
+    const c=call('GetSceneAt',2);
+    assert.notEqual(c.handle,a.handle);
+    assert.equal(roots(c)[0].scripts[0].camera.$node,roots(c)[1]);
+    call('UnloadSceneAsync',c);frame(2);
+    assert.equal(call('GetSceneByBuildIndex',7),b);
+    assert(!cargoB.dead);
+});
+
+test('Loading the entry scene again preserves authored roots marked DontDestroyOnLoad',()=>{
+    const {s,call,frame}=catalog();
+    const original=s.map[2];
+    s.scenes.keep(original);
+    call('LoadScene',3);frame();
+    const active=call('GetActiveScene');
+    const roots=s.call('SceneManagement.Scene','GetRootGameObjects',active,[]);
+    assert(!original.dead&&s.map[original.id]===original);
+    assert.equal(s.scenes.of(original).name,'DontDestroyOnLoad');
+    assert.equal(roots.length,2);
+    assert.notEqual(roots[1].$node,original);
+    assert.equal(s.doc.camera,roots[0].$node.id);
 });

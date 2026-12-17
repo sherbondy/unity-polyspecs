@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcebakerfull",
-  "packageSha256": "c2ee0dfeb5718f16650953f4649d6c747f42c36f20c143589ac6a49e7f01cf4a",
-  "scriptSha256": "a03873ae1455a6d68ddee13467fb6a2763a348dc1b9d829ce8320fe3f963cc87",
-  "packageBytes": 1084613,
+  "packageSha256": "72bfbb5855c9ba10b49393ec03bc9dd58038e24a2d9456b22b8a8b64b0cc26d3",
+  "scriptSha256": "ebba6b21ec57bc704dc63499ea16795957cf630eaff19fb6d4ada4ac64ee058f",
+  "packageBytes": 1095936,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 8889,
@@ -28,7 +28,7 @@
     "Project 63 active, 4 scripts, 1 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "993ca7df9e63cf86960a12d87e2da3eaba578879b73a67177521ffbb6f1ddf59",
+    "id": "fdf7299125c636da6790dc15177a039fbaef6ca6c51786b21d769458be023d17",
     "slots": 331,
     "methods": 185,
     "bits": "//n/u/////////v//////3/+v//5//v//////////79n//9///d7v59//f/////////+///////////9/9/5/w4=",
@@ -82,16 +82,16 @@
       },
       {
         "frame": 45,
-        "sha256": "9db30c240ff6b2fe784d20fde6a9d89dbbcd19e9091d783891ae1121f51f0d80",
+        "sha256": "131ae179819eb7d449cf5c9e6c1dae3cc43b8208d9799e5614a03fdbc090e335",
         "unity": 63,
         "lens": 63,
         "compared": 63,
         "withinTolerance": 63,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.0000309437672653036,
-        "maxDegrees": 0.004106045564985911,
-        "maxScale": 0.0000013341325095653171
+        "maxPosition": 0.00003084055141393921,
+        "maxDegrees": 0.004129355301667586,
+        "maxScale": 0.000001727506726525955
       },
       {
         "frame": 60,
@@ -150,6 +150,6 @@
       "sha256": "ab8819722a28ec1775810353976cca4a4e7d1f850cc583fb94e262d3cff8adf9"
     },
     "geometry": false,
-    "traceSha256": "95f10bd7c64ff3a0d7e8a63500cdfbca6e3f78018a7d5900bf0ad925061c863f"
+    "traceSha256": "f0dae330aaf24e570b922a902e5e960de86baea2a3b318c24f4a67cefa718b51"
   }
 }

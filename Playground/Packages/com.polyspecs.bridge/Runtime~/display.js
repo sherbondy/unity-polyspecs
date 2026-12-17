@@ -100,7 +100,12 @@ function polyScreenPad(M,S){
         if(owner===slot){
             const anchor=pad.stick,dx=(x-.5)*screen.width-anchor.x,dy=(y-.5)*screen.height-anchor.y;
             const d=Math.hypot(dx,dy),amount=M.clamp((d/anchor.r-.13)/.87);
-            pad.axis=d>0?M.v2(amount*dx/d,amount*dy/d):M.v2();
+            if(pad.driving){
+                // Steering must remain independent of the throttle. A
+                // radial clamp reduces steering lock at full acceleration.
+                const lane=x=>Math.sign(x)*M.clamp((Math.abs(x)/anchor.r-.13)/.87);
+                pad.axis=M.v2(lane(dx),lane(dy));
+            }else pad.axis=d>0?M.v2(amount*dx/d,amount*dy/d):M.v2();
         }
         return st.consumed;
     }
@@ -132,9 +137,10 @@ function polyScreenPad(M,S){
     function rebuild(){
         const on=S.doc.display&&!S.doc.pointerOnly&&cfg.mode!=='PointerOnly';
         const profile=on&&S.actions?.profile();
-        const stick=!!(on&&(cfg.mode==='Movement'||cfg.axes||profile?.movement));
+        pad.driving=!!(on&&cfg.mode==='Driving');
+        const stick=!!(on&&(pad.driving||cfg.mode==='Movement'||cfg.axes||profile?.movement));
         const extras=on?(cfg.keys?.length?cfg.keys:(profile?.keys||'')):'';
-        const id=[S.doc.aspect,S.doc.camera,S.doc.screenDistance,S.doc.screenWidth,stick,extras].join('/');
+        const id=[S.doc.aspect,S.doc.camera,S.doc.screenDistance,S.doc.screenWidth,stick,pad.driving,extras].join('/');
         if(id===layout)return;
         layout=id;
         for(let slot=0;slot<3;slot++){
@@ -178,27 +184,72 @@ function polyScreenPad(M,S){
         anyDown:()=>Object.keys(keys).some(k=>keys[k].down===frame())});
 }
 
-// Conservative render culling for orthographic panels. Gameplay, animation,
+// Conservative render culling for game panels. Gameplay, animation,
 // physics and input keep their full scene. A visible descendant keeps every
 // transform it needs even if a parent sprite is outside the viewport.
 function polyVisibility(M,S){
-    const {v,vec,rotate,inv}=M;
+    const {v,vec,rotate}=M;
     const bounds=new WeakMap(),needed=new Set();
-    let enabled=false,pose,inverse,extentX,extentY,mask,near,far,secondary=0,revision=0;
+    let enabled=false,pose,extentX,extentY,mask,near,far,secondary=0,revision=0;
     function requireTransform(n){
         while(n&&!needed.has(n)){
             needed.add(n);n=S.map[n.parent];
         }
     }
+    // Test in world space so a shear, non-uniform parent or explicit
+    // Renderer.bounds override cannot shrink the projected silhouette.
+    // For a shadow caster intersect the *line* through its box parallel
+    // to the light with all six half-spaces. Keeping both directions is
+    // conservative and does not depend on Lens light orientation.
+    const planes=[];
+    let parallel=false,shadows=false,ortho=false;
+    function frustum(){
+        planes.length=0;
+        const l=S.shadowSource;
+        shadows=!!l;
+        parallel=l?.light?.type==='Directional';
+        const light=parallel?rotate(S.world(l).q,v(0,0,1)):null;
+        function plane(x,y,z,b){
+            const u=rotate(pose.q,v(x,y,z)),a=u.x,c=u.y,d=u.z;
+            const w=b-(a*pose.p.x+c*pose.p.y+d*pose.p.z);
+            planes.push({a,c,d,w,x:Math.abs(a),y:Math.abs(c),z:Math.abs(d),
+                len:Math.hypot(x,y,z),s:parallel?M.dot(u,light):0});
+        }
+        plane(0,0,1,-near);plane(0,0,-1,far);
+        for(const k of [-1,1]){
+            plane(k,0,ortho?0:extentX,ortho?extentX:0);
+            plane(0,k,ortho?0:extentY,ortho?extentY:0);
+        }
+    }
+    function meshInside(n){
+        if(secondary&(1<<n.layer)||n.onlyCamera||n.graphDraw||n.skin||n.morph||n.drawMesh||n.cloth||n.worldText||n.ui)return true;
+        if(!(mask&(1<<n.layer)))return false;
+        if(!n.bounds?.size&&!n.localBox&&!n.fixedBox)return true;
+        const caster=shadows&&((n.renderFlags||n.raw.renderFlags)?.[0]??1);
+        if(caster&&!parallel)return true;
+        const box=S.rendererBounds(n),p=box.center,h=box.extents;
+        if(!p||!h||!Number.isFinite(p.x+p.y+p.z+h.x+h.y+h.z))return true;
+        let lo=-Infinity,hi=Infinity;
+        for(let i=0;i<6;i++){
+            const f=planes[i];
+            const d=p.x*f.a+p.y*f.c+p.z*f.d+f.w+
+                h.x*f.x+h.y*f.y+h.z*f.z+.0001*f.len;
+            if(!caster||f.s===0){
+                if(d<0)return false;
+            }else{
+                if(f.s>0)lo=Math.max(lo,-d/f.s);
+                else hi=Math.min(hi,-d/f.s);
+                if(lo>hi)return false;
+            }
+        }
+        return true;
+    }
     function sphere(position,radius,layer){
         if(!enabled||secondary&(1<<layer))return true;
         if(!(mask&(1<<layer)))return false;
-        const dx=position.x-pose.p.x,dy=position.y-pose.p.y,dz=position.z-pose.p.z;
-        if(!inverse)return Math.abs(dx)<=extentX+radius&&Math.abs(dy)<=extentY+radius&&
-            dz+radius>=near&&dz-radius<=far;
-        const delta=rotate(inverse,v(dx,dy,dz));
-        return Math.abs(delta.x)<=extentX+radius&&Math.abs(delta.y)<=extentY+radius&&
-            delta.z+radius>=near&&delta.z-radius<=far;
+        for(const f of planes)
+            if(position.x*f.a+position.y*f.c+position.z*f.d+f.w+(radius+.0001)*f.len<0)return false;
+        return true;
     }
     function inside(n,data,flipX=false,flipY=false){
         if(!enabled||!data?.center||!data.size)return true;
@@ -218,29 +269,42 @@ function polyVisibility(M,S){
         }
         return sphere(cache.center,cache.radius,n.layer);
     }
-    function prepare(){
+    function spriteInside(n){
+        if(!n.fixedBox&&!n.localBox)return inside(n,n.bounds,n.flipX,n.flipY);
+        const box=S.rendererBounds(n);
+        return sphere(box.center,Math.hypot(box.extents.x,box.extents.y,box.extents.z),n.layer);
+    }
+    function prepare(driven){
         needed.clear();
-        const camera=S.map[S.doc.camera],view=camera?.projection;
-        if(!S.doc.display||!view?.ortho||!S.active(camera)||!camera.components.Camera.$enabled){
+        const camera=S.map[S.doc.camera],view=driven?.info||camera?.projection;
+        if(!S.doc.display||!view||!S.active(camera)||!camera.components.Camera.$enabled){
             if(enabled){
                 for(const n of S.nodes)n.culled=false;
                 enabled=false;revision++;
             }
             return;
         }
-        const w=S.world(camera),y=view.size,x=view.size*view.aspect;
+        // Use the actual rendering pose and the enlarged image before
+        // extraction, so shifted lenses, pixel snapping and custom matrices
+        // never crop the visibility set to a smaller, centered projection.
+        const w=driven?.pose||S.cameras.motion(camera);
+        const image=driven?.image||S.cameras.output(view,w);
+        const y=image.ortho?image.size*.5:Math.tan(image.fov*.5),x=y*image.aspect;
         let layers=S.secondaryMask||0;
-        for(const n of S.visible)if(n.projection?.target&&n.components.Camera.$enabled)layers|=n.projection.mask;
-        if(!enabled||w!==pose||x!==extentX||y!==extentY||mask!==view.mask||near!==view.near||far!==view.far||layers!==secondary){
+        if(!driven)for(const n of S.visible)if(n.projection?.target&&n.components.Camera.$enabled)layers|=n.projection.mask;
+        if(!enabled||w!==pose||ortho!==image.ortho||x!==extentX||y!==extentY||mask!==view.mask||
+            near!==view.near||far!==view.far||layers!==secondary){
             pose=w;mask=view.mask;near=view.near;far=view.far;extentX=x;extentY=y;secondary=layers;
-            inverse=w.q.x||w.q.y||w.q.z?inv(w.q):null;
+            ortho=image.ortho;
             revision++;
         }
+        frustum();
         enabled=true;
         for(const n of S.visible){
-            const sprite=n.kind==='SpriteRenderer';
-            n.culled=sprite&&(!n.visible||n.sprite===null||!n.skin&&!inside(n,n.bounds,n.flipX,n.flipY));
-            if(n.pinned||n.light||n.sound||n.label||n.line||n.ui||n.tilemap||n.button||
+            const sprite=n.kind==='SpriteRenderer',mesh=n.kind==='MeshRenderer';
+            n.culled=sprite?(!n.visible||n.sprite===null||!n.skin&&!spriteInside(n)):
+                mesh&&(!n.visible||!meshInside(n));
+            if(n.pinned||n.light||n.sound||n.speakers||n.label||n.line||n.ui||n.tilemap||n.button||
                 (n.fx?n.fx.items.length:!n.culled&&n.parts?.length)){
                 requireTransform(n);
                 if(n.skin&&n.visible){
@@ -250,11 +314,11 @@ function polyVisibility(M,S){
             }
         }
     }
-    return {prepare:()=>S.readSpace(prepare),sphere,inside,required:n=>!enabled||needed.has(n),
+    return {prepare:driven=>S.readSpace(()=>prepare(driven)),sphere,inside,required:n=>!enabled||needed.has(n),
         get enabled(){return enabled},get revision(){return revision},get count(){return enabled?needed.size:S.visible.size}};
 }
 
-// A dedicated Lens camera renders each orthographic game and secondary
+// A dedicated Lens camera renders each panel game and secondary
 // RenderTexture. The world camera only sees the physical screen and cursors.
 function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const scene=global.scene,main=camera.renderLayer,views=[],targets=Object.create(null);
@@ -281,7 +345,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         surface.w=w;surface.h=h;
         surface.texture.control.resolution=new vec2(Math.max(1,w),Math.max(1,h));
     }
-    function surface(name,tex,rgba,round=false,template=null){
+    function surface(name,tex,rgba,round=false,template=null,flip=false){
         const obj=child(stage,name),visual=obj.createComponent('Component.RenderMeshVisual');
         const mat=(template||(tex?script.decal:script.flat)).clone(),pass=mat.mainPass;
         const builder=new MeshBuilder([{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}]);
@@ -295,7 +359,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 indices.push(0,i+1,(i+1)%24+1);
             }
         }else{
-            for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]])points.push(x-.5,y-.5,0,0,0,1,x,y);
+            for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]])points.push(x-.5,y-.5,0,0,0,1,x,flip?1-y:y);
             indices.push(0,1,2,0,2,3);
         }
         builder.appendVerticesInterleaved(points);builder.appendIndices(indices);builder.updateMesh();
@@ -310,8 +374,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // HUD or pass a stick pinch through to a button behind it.
     const badges=[];
     let pad=null,guide=null;
-    function disc(name,order,color){
-        const item=surface(name,null,new vec4(...color),true);
+    const guides=[];
+    function disc(name,order,color,round=true){
+        const item=surface(name,null,new vec4(...color),round);
         item.visual.setRenderOrder(order);return item;
     }
     function place(item,x,y,w,depth){
@@ -351,20 +416,95 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             place(item.rim,b.x,y,w,.1);place(item.core,b.x,y,w-.34,.15);
             item.core.pass.baseColor=new vec4(.035+.14*a,.11+.32*a,.16+.21*a,.88+.12*a);
             item.rim.pass.baseColor=new vec4(.25+.75*a,.94-.15*a,.78-.52*a,1);
-            item.label.text=b.key?b.key.toUpperCase():'MOVE';
-            const t=item.caption.getTransform(),k=w*Math.min(.54,.99/(b.key.length||4));
+            item.label.text=b.key?b.key.toUpperCase():pad.driving?'DRIVE':'MOVE';
+            const t=item.caption.getTransform(),k=w*Math.min(.54,.99/(b.key.length||(pad.driving?5:4)));
             t.setLocalPosition(new vec3(b.x,y,-board.distance+.24));t.setLocalScale(new vec3(k,k,1));
         }
-        if(!pad?.stick){
-            if(guide&&guide.visible){guide.base.obj.enabled=guide.dot.obj.enabled=guide.border.obj.enabled=false;guide.visible=false}
-            return;
+        // The square pad shows that full throttle and full steering
+        // are simultaneous. The horizontal line is the zero travel point.
+        const driving=!!pad?.driving;
+        if(guide&&(!pad?.stick||guide.driving!==driving)){
+            for(const item of guide.parts)item.obj.enabled=false;
+            guide=null;
         }
-        if(!guide)guide={border:disc('Movement radius',100009,[.29,1,.83,.54]),
-            base:disc('Movement pad',100010,[.02,.08,.11,.78]),dot:disc('Movement vector',100011,[1,.8,.22,1])};
-        guide.visible=guide.base.obj.enabled=guide.dot.obj.enabled=guide.border.obj.enabled=true;
-        const {x,y,r}=pad.stick;
-        place(guide.border,x,y,r*2+.4,.36);place(guide.base,x,y,r*2,.39);
-        place(guide.dot,x+pad.axis.x*r,y+pad.axis.y*r,1.85,.46);
+        if(!pad?.stick)return;
+        if(!guide){
+            guide=guides[+driving];
+            if(!guide){
+                const parts=[
+                    disc('Movement range',100009,[.29,1,.83,.58],!driving),
+                    disc('Movement pad',100010,[.02,.08,.11,.73],!driving),
+                    disc('Movement vector',100012,[1,.8,.22,1])];
+                if(driving)parts.push(disc('Neutral',100011,[.68,.92,1,.78],false));
+                guide=guides[+driving]={parts,driving};
+            }
+            for(const item of guide.parts)item.obj.enabled=true;
+        }
+        const {x,y,r}=pad.stick,[border,base,dot,line]=guide.parts;
+        place(border,x,y,r*2+.4,.36);place(base,x,y,r*2,.39);
+        if(line){
+            line.t.setLocalPosition(new vec3(x,y,-board.distance+.41));
+            line.t.setLocalScale(new vec3(2*r,.1,1));
+            const band=Math.sign(pad.axis.y);
+            if(dot.band!==band){
+                dot.band=band;
+                dot.pass.baseColor=band>0?new vec4(.19,1,.72,1):band<0?new vec4(1,.45,.19,1):new vec4(1,.96,.76,1);
+            }
+        }
+        place(dot,x+pad.axis.x*r,y+pad.axis.y*r,1.85,.46);
+    }
+    // Six offscreen cameras can target separate faces. Assemble a single
+    // sampling texture on the GPU after those draws. Never read the cube
+    // back to JS as it changes. Reuse the camera and layer across captures.
+    const cubeViews=new Map(),freeCubes=[];
+    function releaseCube(t){
+        const view=cubeViews.get(t);
+        if(!view)return;
+        cubeViews.delete(t);freeCubes.push(view);
+        view.obj.enabled=false;
+        view.c.renderTarget=view.asset=null;
+        for(const q of view.quads){q.obj.enabled=false;q.pass.baseTex=white}
+    }
+    function cube(state,t,edge){
+        let view=cubeViews.get(t);
+        if(view&&view.revision===t.revision)return view;
+        if(view&&view.edge!==edge){releaseCube(t);view=null}
+        if(!view){
+            view=freeCubes.pop();
+            if(!view){
+                const obj=child(stage,'Reflection atlas'),c=obj.createComponent('Component.Camera');
+                c.devicePropertyUsage=Camera.DeviceProperty.None;
+                c.renderLayer=LayerSet.makeUnique();
+                c.type=Camera.Type.Orthographic;c.size=2;c.near=.1;c.far=10;
+                c.renderOrder=camera.renderOrder-19;
+                view={obj,c,gpu:true,quads:[],mips:1};
+            }
+            view.obj.enabled=true;view.edge=edge;
+            view.c.renderTarget=view.asset=renderTexture(edge*4,edge*2);
+            view.c.aspect=2;
+            cubeViews.set(t,view);
+        }
+        for(let face=0;face<6;face++){
+            let part=t.faces?.[face];
+            if(!t.target&&!t.gpuFaces?.[face]){
+                const pixels=state.cubes.read(t,face);
+                part=state.cubes.face(t,face);
+                state.targets.uploaded(part,pixels);
+            }
+            let q=view.quads[face];
+            if(!part){if(q)q.obj.enabled=false;continue}
+            if(!q||q.flip!==!!part.inverted){
+                if(q)q.obj.destroy();
+                q=view.quads[face]=surface('Cube face '+face,white,new vec4(1,1,1,1),false,null,!!part.inverted);
+                q.flip=!!part.inverted;
+                q.obj.layer=view.c.renderLayer;q.pass.blendMode=BlendMode.Disabled;
+                q.t.setLocalPosition(new vec3(face%3-1.5,face<3?-.5:.5,-4));
+            }
+            q.obj.enabled=true;
+            bindTexture(state.doc,part.id,q);
+        }
+        view.revision=t.revision;
+        return view;
     }
     function target(doc,id){
         if(!id||!doc.textureInfo?.[id]?.target)return null;
@@ -672,7 +812,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(visibleMask!==mainMask){mainMask=visibleMask;dirty=true}
         const drawn=new Set();
         function drive(n,tex,order,capture=false,pass=null){
-            if(!n||!n.projection||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
+            if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.info||n.projection;
             const info=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
             const w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
@@ -733,7 +873,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 drive(layer.n,out,first+i+1,false,layer);
             }
         }
-        if(state.targets)for(const pass of state.targets.passes()){
+        if(state.targets)for(const pass of state.targets.passes(8-next)){
             state.secondaryMask|=pass.info.mask;
             const out=target(doc,pass.info.target);
             drive(pass.n,out,camera.renderOrder-22+next,false,pass);
@@ -742,6 +882,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 drive(layer.n,out,camera.renderOrder-22+next,false,layer);
             }
         }
+        // Capture the full camera set before choosing the render subset.
+        state.visibility?.prepare(aspect&&next&&views[0].node===primary?views[0]:null);
         // Capture the lower sorting layers independently. Never sample the
         // render target currently being drawn. Reuse its camera and disable
         // the pass between bursts, including during the initial delay.
@@ -787,7 +929,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(!renderer)continue;
             const limit=e.info.layerCullDistances?.[n.layer];
             if(!e.planes&&!limit)continue;
-            if(!bounds)bounds=runtime.call('Renderer','get_bounds',renderer,[]);
+            if(!bounds)bounds=runtime.rendererBounds(n);
             if(e.planes&&!runtime.cameras.geometry('TestPlanesAABB',[e.planes,bounds])){
                 mask|=1<<i;continue;
             }
@@ -900,5 +1042,5 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         delete targets[id];
     }
-    return {update,assign,pointer,gameToScreen,target,release,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
+    return {update,assign,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

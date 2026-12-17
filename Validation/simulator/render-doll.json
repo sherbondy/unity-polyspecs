@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdoll",
-  "packageSha256": "60a19f0bb92e7f922adbe7edf717678e0be8a629d26901ae9aaf484779fad017",
-  "scriptSha256": "5e8245c31109623e6a7cb13595d6f7548657c69101d118c6684016379f76b607",
-  "packageBytes": 3058759,
+  "packageSha256": "497f8f82ab720d8841e65227797b784a38f4b048b042416792b3d36f0f21e610",
+  "scriptSha256": "cb5ae33ccd4ef09ea83c5c9cbcbee22a92144e191806d11ad89bacf49921a709",
+  "packageBytes": 3070602,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 9657,
@@ -27,7 +27,7 @@
     "Project 371 active, 12 scripts, 10 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "2f0670a33ae45eb174ba520f3cb05d61c434739c6b093456430cb30dd5cc6d22",
+    "id": "80f3fc41535cb0d709866365cea357d0dbd0fa71f7ffb2ea8ae9a2bf65bd66c0",
     "slots": 306,
     "methods": 179,
     "bits": "/9///////////3/b/z/h/7f951/3/////x/8///v6f8/+vu93++////d//vxb///////f+D///v/sfP/HQ==",
@@ -68,16 +68,16 @@
       },
       {
         "frame": 30,
-        "sha256": "5656a5e61c517025f56ac0ae62b9df9519e9e379308fdb0be9c8c605eb7f3175",
+        "sha256": "5d79e644b3aec51acd06581185274082b596cc30dae016338470b848dff4d64b",
         "unity": 371,
         "lens": 371,
         "compared": 371,
         "withinTolerance": 371,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000015591770754347346,
-        "maxDegrees": 0.002870805474802465,
-        "maxScale": 0.0000037094015794996287
+        "maxPosition": 0.000015616559117157664,
+        "maxDegrees": 0.00296273331829876,
+        "maxScale": 0.00000368441568864002
       },
       {
         "frame": 45,
@@ -149,6 +149,6 @@
       "sha256": "f8c8b4373a3e6d57aaa94797dafa1185371943722406848f26fb1601f1dfebcf"
     },
     "geometry": false,
-    "traceSha256": "8e4c1da2322ab0a90e7535265265f4b4bb77e6655d7ae4ec47126c4156d8120c"
+    "traceSha256": "b5b9d9212734d15ef053170b6a3f82103999f2efdb7bd5d4130366c0abf5c7df"
   }
 }

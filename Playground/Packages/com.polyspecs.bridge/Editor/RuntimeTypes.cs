@@ -15,12 +15,12 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
-            "Rendering.Volume",UniversalPrefix+"UniversalAdditionalCameraData",
+            "Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
-            "UI.LayoutElement","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
+            "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
             "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","InputSystem.PlayerInput","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
@@ -140,7 +140,7 @@ namespace PolySpecs.Editor
                     SceneType(t);
                 }
                 if(typeof(UnityEngine.UI.Selectable).IsAssignableFrom(t)||key is "UI.ScrollRect" or "UI.ToggleGroup" or
-                    "UI.LayoutElement" or "RectTransform" or "CanvasRenderer" or "Canvas" or "CanvasGroup" or "UI.Image" or "UI.RawImage" or "UI.Button")
+                    "UI.LayoutElement" or "UI.CanvasScaler" or "RectTransform" or "CanvasRenderer" or "Canvas" or "CanvasGroup" or "UI.Image" or "UI.RawImage" or "UI.Button")
                     UsesGraphicMeshes=UsesMeshes=true;
                 if(typeof(UnityEngine.EventSystems.BaseRaycaster).IsAssignableFrom(t)){
                     UsesRaycasters=true;
@@ -157,8 +157,9 @@ namespace PolySpecs.Editor
                 if(key=="LineRenderer")UsesLines=true;
                 if(key=="TrailRenderer")UsesTrails=UsesLines=true;
                 if(key=="AudioSource")UsesVoices=true;
+                if(key=="ReflectionProbe")RequireCubes(true);
                 if(key=="Rendering.Volume")RequireVolumeStack();
-                if(key==UniversalPrefix+"UniversalAdditionalCameraData"){
+                if(key==UniversalPrefix+"UniversalAdditionalCameraData"||key==UniversalPrefix+"PixelPerfectCamera"){
                     UsesCameraData=UsesTargets=true;
                     if(!Creates("Camera"))FactoryType(typeof(Camera));
                 }
@@ -316,7 +317,7 @@ namespace PolySpecs.Editor
                 }
             }
             if(factoryBounds.Count==0)return;
-            foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers)
+            foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(discoveredTypes)
                 .Where(t=>typeof(Component).IsAssignableFrom(t)&&!t.IsAbstract&&!t.ContainsGenericParameters&&
                     factoryBounds.Any(b=>b.IsAssignableFrom(t)||EditorType(b).IsAssignableFrom(EditorType(t))))
                 .Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){

@@ -68,7 +68,7 @@ function polyEnvironment(M,S){
         supports3DRenderTextures:0,usesLoadStoreActions:0,copyTextureSupport:25,
         supportsCompressed3DTextures:0,supportsSparseTextures:0,maxTexture3DSize:0,maxTextureArraySlices:0,
         supports3DTextures:0,supportsCubemapArrayTextures:0,supportsRenderTextures:1,maxTextureSize:1024,
-        maxCubemapSize:0,supportedRenderTargetCount:1,graphicsMultiThreaded:0,graphicsUVStartsAtTop:0,
+        maxCubemapSize:1024,supportsRenderToCubemap:1,supportedRenderTargetCount:1,graphicsMultiThreaded:0,graphicsUVStartsAtTop:0,
         usesReversedZBuffer:0,supportsShadows:0,supportsMotionVectors:0,supportsMultisampledTextures:0,
         deviceType:0,graphicsShaderLevel:0,unsupportedIdentifier:'n/a'};
     function device(name,a){
@@ -199,6 +199,18 @@ function polyEnvironment(M,S){
         if(type!=='Profiling.Profiler'&&type!=='Unity.Profiling.ProfilerMarker'&&type!=='Unity.Profiling.ProfilerMarker+AutoScope')
             return meters.call(type,name,target,args);
         switch(name){
+            // There is no Unity player allocator in a standalone Lens.
+            // Preserve the unavailable-counter result. Never report a package
+            // size or a partial JS heap estimate as the process memory usage.
+            case 'GetTotalAllocatedMemoryLong':case 'GetTotalAllocatedMemory':
+            case 'GetTotalReservedMemoryLong':case 'GetTotalReservedMemory':
+            case 'GetTotalUnusedReservedMemoryLong':case 'GetTotalUnusedReservedMemory':
+            case 'GetAllocatedMemoryForGraphicsDriver':case 'GetMonoHeapSize':
+            case 'GetMonoHeapSizeLong':case 'GetMonoUsedSize':
+            case 'GetMonoUsedSizeLong':case 'GetRuntimeMemorySize':
+            case 'GetRuntimeMemorySizeLong':case 'GetTempAllocatorSize':
+            case 'get_usedHeapSize':case 'get_usedHeapSizeLong':
+                return 0;
             case 'get_supported':return +!!p.measure;
             case 'get_enabled':return +enabled;
             case 'set_enabled':enabled=!!(p.measure&&args[0]);if(!meters)open.length=spill=0;return;

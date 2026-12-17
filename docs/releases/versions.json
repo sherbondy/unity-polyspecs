@@ -171,9 +171,14 @@
   },
   "0.35.0": {
     "title": "Player assemblies, input and scene lighting",
-    "source": "69c83c992aea6aae0fca042aaa0f5f28914532c0"
+    "source": "69c83c992aea6aae0fca042aaa0f5f28914532c0",
+    "archive": "2ac9b0f5bfc7729e613ce0e4ce1abb45adc95502"
   },
   "0.36.0": {
-    "title": "Camera effects, rendering passes and vertex streams"
+    "title": "Camera effects, rendering passes and vertex streams",
+    "source": "2ac9b0f5bfc7729e613ce0e4ce1abb45adc95502"
+  },
+  "0.37.0": {
+    "title": "Reflection probes, mesh data and C# jobs"
   }
 }

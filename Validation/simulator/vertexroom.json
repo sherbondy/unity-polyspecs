@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.vertexroom",
-  "packageSha256": "f942502c497c1a8e3889b7e574e8a88b5662855f619a4060bd64d0aeb1bd288c",
-  "scriptSha256": "572dae3479e1858126647f6a0a34c2d44d85a50ea776af770c4fc6e7d8c05933",
-  "packageBytes": 787009,
+  "packageSha256": "d7216aef70442230f965c9b274ee21939aef446f2732385130166fea6caed23f",
+  "scriptSha256": "7491a171aeb5552de20fe47988aa362b76954d92191c63a4c484ce12257f7b0d",
+  "packageBytes": 810331,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -14,7 +14,7 @@
   "nativeBytes": 71504,
   "objects": 4,
   "scripts": 1,
-  "methods": 7,
+  "methods": 9,
   "diagnostics": [
     "PS003",
     "PS153",
@@ -23,7 +23,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 4 objects | 0 meshes | 7 methods | NDK",
+    "ready | 4 objects | 0 meshes | 9 methods | NDK",
     "60 frames | 4 objects",
     "Vertex streams | 113 frames | 31 value checks | peak 0 PASS"
   ],

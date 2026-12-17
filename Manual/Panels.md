@@ -4,11 +4,23 @@ An orthographic game can stay in its own world. PolySpecs draws it on a panel, l
 
 ## Start with one scene
 
-1. Open the scene that normally starts the game. Make its main camera **Orthographic**. Leave **PolyVolume** out of this scene. A volume puts the objects directly in the room.
+1. Open the scene that normally starts the game. Keep the existing camera projection. For a perspective camera, turn on **Game view on screen** in the build window. Leave **PolyVolume** out of this scene. A volume puts the objects directly in the room.
 2. Open **Tools / PolySpecs / Build and Preview** and choose **Standalone game**. Set **Screen aspect** to the width divided by the height. Try `1.7778` for a landscape game or `0.5625` for portrait. The default `0` uses PolyScreen when present, then camera and player settings.
 3. Choose **Screen controls**. Start with **Pointer Only** for a matching game or **Adaptive** for a walking game.
 4. Run **Analyze**. PS003 marks an automatic panel. A valid authored PolyScreen needs no warning. Resolve errors, check camera placement and build to a fresh directory. Open the exported project in Lens Studio.
 5. Point at both corners of the panel and then its center. A swipe that starts close to an edge should keep the same target while you drag. Repeat after the game camera moves.
+
+### Use a perspective camera
+
+For a conventional 3D game, select **Game view on screen**. This also covers a camera created by C# after the scene loads. Set the screen aspect explicitly if the Editor and player use different window sizes. To opt in for one scene, put **PolySpecs / Game Screen** on the main camera. Use a camera without a target texture. A scene with an active PolyVolume keeps its room placement. Remove the Game Screen component from that scene.
+
+### Check the HUD at its intended resolution
+
+Set the Unity Game view to the resolution you use for testing. For **Screen Space - Camera**, assign a full-screen camera with **Target Texture** empty. PolySpecs uses the canvas pixel width for screen coordinates and [CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-CanvasScaler.html) sizing. A root **Screen Space - Overlay** canvas takes precedence. Render textures keep their own dimensions.
+
+If labels or touch targets look too small, compare `Screen.width`, `Canvas.pixelRect.width` and `Canvas.scaleFactor` in Unity. Try the same aspect ratio at two resolutions. Test a button near a corner as well as one at the center.
+
+The [HUD trial](../Validation/simulator/scalescreen.json) exercises CanvasScaler sizing, a right-hand UI selection and a direct poke while testing steering. The [scene trial](../Validation/simulator/scenecopies.json) checks additive copies, paths and unloads. Repeat the corner test on every transition between gameplay and menus.
 
 ## Map a hand ray
 
@@ -37,8 +49,11 @@ This works in panel coordinates before the game camera transforms the input. A m
 | Pointer Only | Point, pinch and drag | Point, pinch and drag |
 | Adaptive | Movement when a move binding is active, otherwise point | Point and interact |
 | Movement | Hold a pinch and move relative to its start | Point and interact |
+| Driving | Steer and operate two triggers | Point and interact |
 
 **Walking and aiming**. Pinch anywhere inside the game with the left hand and move away from the initial contact. The virtual stick drives mapped axes, directional keys and supported move actions. Release to stop. Keep the left pinch held while aiming and selecting with the right hand. In Preview, the **MOVE** control below the panel can capture a pointer for movement.
+
+**Driving** maps a left pinch to a virtual gamepad. Move horizontally for `<Gamepad>/leftStick/x`, up for `rightTrigger` and down for `leftTrigger`. Each direction has its own dead zone. Full steering remains available at full throttle. Release to recenter. If an on-screen control or physical pad also drives one of these controls, the larger actuation wins. Try [Boat Attack](Projects.md#boat-attack) or a game with the same Input System bindings.
 
 **Keyboard actions**. Leave **Screen keys** empty for detection or enter up to six keys, such as `Q E F5 F9`. Letters, digits, F1 through F12, Esc, Tab, Shift, Ctrl and Alt are available. Pinching a key below the panel holds it until release. The grip stays with that key when it crosses another control. Pointer Only hides the extra controls.
 
@@ -135,4 +150,10 @@ Keep each translated program within 40 material inputs, eight material samplers 
 
 ## Ship more than one scene
 
-Open the correct entry scene in Edit Mode and turn on **Include build scenes**. Check the enabled scene order in Unity. Name-based and build-index loads, selected asynchronous and additive operations, unloads and persistent roots use the bundled catalog. Referenced content shares a single size limit. Use the [project test guide](Projects.md) to isolate missing scene dependencies, verify checkpoints and measure the signed Lens.
+Open the correct entry scene in Edit Mode and turn on **Include build scenes**. Check the enabled scene order in Unity. Use [LoadSceneAsync](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html) with a scene name or build index. This also supports loading a second instance of a scene additively. Referenced content shares a single size limit. Use the [project test guide](Projects.md) to isolate missing scene dependencies, verify checkpoints and measure the signed Lens.
+
+### Unload one instance
+
+If you use the same scene for two rooms, keep each returned `Scene` from the `sceneLoaded` event. Both copies have the same name, path and build index. [GetSceneByName](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.GetSceneByName.html) finds the first matching copy. Pass the instance you intend to close to [UnloadSceneAsync](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.UnloadSceneAsync.html). Move the active scene first if necessary.
+
+The [two-room test](../Validation/simulator/scenecopies.json) loads Cove twice, moves a child in the second room and unloads the first. Each instance keeps its own camera, hierarchy and component references. Check a full cycle of load, unload and reuse in your game, including any objects you keep alive across scene changes.

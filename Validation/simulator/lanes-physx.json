@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lanes.physx",
-  "packageSha256": "d64c15d0f9c71ea43aa6ec7f3a1ba0c094500bfe30ea1c601214fb57380c193f",
-  "scriptSha256": "0af184753b0b11da31dd095066e4aaf9a0c4a6c5291fb0f00a734897163b15f4",
-  "packageBytes": 1499806,
+  "packageSha256": "4be624cd5839686789da0bef66a2fcff3119cb238e2f352c88c50f373e4944c9",
+  "scriptSha256": "e736ab7ef4b40f6fd2549ceecb2789f925bf9295f5621b1c562f71f28ef6c4f1",
+  "packageBytes": 1512248,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Lanes | 4608 gates, 128 bodies, 1536 trigger callbacks PASS"
   ],
   "usage": {
-    "id": "71ef5f0c41758857792922f163f9274b61ecb4e1a500c611dcff0940fa6574d0",
+    "id": "e387b5ced4b8616c24506ecdccd50bf291bf2c4b8c567eb44ed90427b0da7f62",
     "slots": 20,
     "methods": 4,
     "bits": "/7//",

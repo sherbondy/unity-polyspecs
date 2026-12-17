@@ -52,9 +52,9 @@ function polyParticleJobs(M,S){
             case 'meshIndices':
                 result=column(p=>p.meshIndex??0,(p,x)=>{p.meshIndex=x});break;
             case 'inverseStartLifetimes':
-                result=column(p=>1/p.life,(p,x)=>{if(x>0){p.age=p.age/(p.life*x);p.life=1/x}});break;
+                result=column(p=>1/p.life,(p,x)=>{if(x>0){p.age=p.age/(p.life*x);p.life=1/x}else if(x===0)p.life=Infinity});break;
             case 'aliveTimePercent':
-                result=column(p=>100*p.age/p.life,(p,x)=>{p.age=p.life*x/100});break;
+                result=column(p=>100*p.age/p.life,(p,x)=>{p.age=p.life===Infinity?0:p.life*x/100});break;
             default:throw Error('Unknown particle job channel '+key);
         }
         ctx.views[key]=result;

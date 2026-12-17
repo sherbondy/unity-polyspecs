@@ -264,7 +264,7 @@ function polyParticles(M,S){
             p.age+=dt;
             if(p.leaving||!c.ringBufferMode){
                 if(p.age+(p.leaving?-1:1)*1e-8>=p.life){used--;continue}
-            }else if(c.ringBufferMode===1)p.age=Math.min(p.age,p.life);
+            }else if(c.ringBufferMode===1||p.life===Infinity)p.age=Math.min(p.age,p.life);
             else{
                 const [start,end]=c.ringBufferLoopRange||[0,1],low=p.life*start,high=p.life*end;
                 if(p.age>=high-1e-8)p.age=high>low?low+Math.max(0,p.age-high)%(high-low):low;
@@ -418,7 +418,7 @@ function polyParticles(M,S){
             if(!Array.isArray(r)||r.length!==13&&r.length!==20||!r.every(Number.isFinite))throw Error('Bad live particle');
             const k=(r[12]>>>0)/4294967296;
             return {p:v(r[0],r[1],r[2]),width:r[3],height:r[4],spin:r[5],base:color(r[6]/255,r[7]/255,r[8]/255,r[9]/255),
-                age:r[10],life:r[11],k,u:k,start:value(n.fx.cfg.startFrame,0,k),
+                age:r[10],life:S.decode(r[11]),k,u:k,start:value(n.fx.cfg.startFrame,0,k),
                 depth:r[13],spinX:r[14],spinY:r[15],total:v(r[16],r[17],r[18]),meshIndex:r[19]};
         });
     }

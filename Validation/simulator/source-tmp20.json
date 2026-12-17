@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourcetmp20",
-  "packageSha256": "344a91a6486ed64d84572896e9c9b54c9b5e5748d07c70363e37e6444dd98906",
-  "scriptSha256": "0a4a483f28895afc6fc12715baad21d4af40e7076bc67f5d5950f20957ec42ed",
-  "packageBytes": 7422232,
+  "packageSha256": "a447a50cb1791f6df23fc2c577736ffe2b449d756ea66363df145a9df71d6a54",
+  "scriptSha256": "5120cdd1242775ffd649ffe7f87804a567127671c920555008311f2193cad4b4",
+  "packageBytes": 7446608,
   "signatureVerified": true,
   "meshCount": 16,
   "triangles": 147,
@@ -48,10 +48,10 @@
     "Project 22 active, 9 scripts, 0 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "577c2656158a8b1c59f6a63a33988effbe58839df4afdce23af20ec3760259ef",
+    "id": "bc798029a05412e8ca09e168485629dd4ae93055f355c8cff5a1025a3cb30c54",
     "slots": 1112,
     "methods": 882,
-    "bits": "/0b0////D5gAFGIA8k7AQv//R/+1f/35fv+P/P7/JwoBAgDr/zeG/+9//AEA4PX/BTCpwQECAPzj/v/9/wXIH9G+fez/+bj9/7v/R+D3/+D//////////xf5HwMgAPAPQhqdiv4PAAIAgPGs/ufchwfwvgAAACIUOAwAf4EOhjhAeAEAAAAAACAGQAG0ALB/7OfXL/+dSIApJiB0+18X0/3fDAACAAD+/x8HANj/N4D/AQD4/vt//x8A/yjb/QGAF8OLABb7/38PAMC/oKDgKDkQgP4RADAgMABm9gH7/z8GUMzhYAEAAAIAAOAE4R/ADQAAAAAAAHQAAw==",
+    "bits": "/0b0////D5gAFGIA8k7AQv//R/+1f/35fv+P/P7/JwoBAgDr/zeG/+9//AEA4PX/BTCpwQECAPzj/v/9/wXIH9G+fez/+bj9/7v/R+D3/+D//////////xf5HwMgAPAPQhqdiv4PAAIAgPGs/ufchwfwvgAAACIUOAwAf4EOhjhAeAEAAAAAACAGQAG0ALB/7OfXL/+dSIApJiB0+18X0/3fDAACAAD+/x8HANj/N4D/AQD4/vt//x8A/yjb/QGAF8OLABb7/38PAMC/oKDgKDkQgP4RADAgMABm9gH7/z8GUMzhYAEAAAIAAOAE4R/ADQAAAAAAAHRAAg==",
     "siteDeclarations": 1112,
     "reached": 588,
     "emittedMethods": 882,
@@ -280,6 +280,6 @@
       "sha256": "cc1fb1e23428097e6af6dd2e87f1cd1673e4b25491281d8896dccd8b8fe7a963"
     },
     "geometry": true,
-    "traceSha256": "82f980b8fc1dc31b5679027cac646794719dc82b449760bf421c028f021bd16c"
+    "traceSha256": "77cdbb79ba595f72b37ad830f6ffa67ca152aefd60708cb73eed7646007f1ecd"
   }
 }

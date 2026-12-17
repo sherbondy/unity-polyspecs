@@ -57,6 +57,21 @@ The [two full project scans](game-analysis.json) use **Analyze**. They do not bu
 3. Keep the full report private. Compare `summary.json` with the corresponding project in the scans. The source digest is SHA-256 over a UTF-8 list of C# files sorted by ordinal relative path. Each line contains the lowercase SHA-256, two spaces, the path starting at `Assets/` and a line feed. Check the digest against a clean checkout and compare each enabled scene byte for byte.
 4. Inspect `errors` and `warnings` by diagnostic code. A script count includes repeated instances. The method count measures compiled bodies across assemblies. Neither count proves execution.
 
+### Complete a Boat Attack race
+
+Run this independently of the build scans. Keep the game, generated Lens and captured frames private. The [driver](Interop/RegattaTrace.js) reads the original UI and race state. It sends rays through the screen controls and uses a fixed simulation step of 50 ms. A slow Simulator can take much longer than game time to finish.
+
+1. In the same clean Boat Attack copy, put [RegattaTrials.cs](Editor/RegattaTrials.cs) and `RegattaTrace.js` in `AgentScripts`. Run the C# script as above. This builds all four scenes with **Driving**, a 128-pixel texture limit and no automatic texture retries. Check the reported source hash, scene hashes and package signature.
+2. Open the resulting `Project/PolySpecs.esproj` in the SPECS Simulator. From this repository run the command below, replacing `$BUILD` with the absolute path to the export. Leave this preview open. A restart, a log gap or a Simulator warning invalidates the run.
+
+```bash
+node tools/accept.mjs "$BUILD/Project" regatta '4 new boats, throttle PASS' '4 new boats, throttle PASS' 220000
+node --test tests/game-window.test.mjs tests/regatta.test.mjs
+```
+
+3. Inspect the [race results](simulator/regatta.json). Check the menu taps, four gate times, lap time, place, rematch and throttle. The driver requires a reset clock and four new boats. Compare the elapsed milliseconds and frame count separately. Six sampled views check for changes in the game image. They cannot establish a pixel match to Unity.
+4. For a separate culling comparison, work in a private copy of the driver. Remove `observe(s,output);` and append [RegattaVisibility.js](Interop/RegattaVisibility.js). Rebuild and preview without recording a race result. At five stationary views, this compares every RGB pixel before, during and after disabling visibility culling. Expect zero changed pixels in the repeated captures and across the switch. A difference in repeated captures indicates that the frame is still moving.
+
 ## Reproduce player code and input checks
 
 Use a disposable Unity 6000.2.6f2 URP project with the bridge, Input System and Unity Pipeline. Save an empty scene before testing. For each check below, copy the indicated scripts from [Runtime](Runtime) to `Assets`. Place the linked Editor script and matching [trace](Interop) in `AgentScripts`. Run the Editor script with `script eval` in batch Edit Mode and open the resulting Lens in SPECS Simulator. Require the final trace and check the log for exceptions.
@@ -266,6 +281,38 @@ Use the path in `Builds/latest-play<mode>.txt` with the report label `music-<mod
 Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and run [CheckStarter.cs](Editor/CheckStarter.cs) with Unity Pipeline in Edit Mode. The script checks the three embedded packages, traverses serialized component references on active and inactive objects and analyzes every scene. The check requires PS146 for the measured layout in Ferry Desk, PS334 for the keyboard in Beacon Atlas and PS329 for the PC renderer’s ambient occlusion approximation. Export Orbit Foundry, open the generated project in Lens Studio and run `node tools/accept.mjs <path-to-Project> kit-starter "world attachments"`. This checks the associated SPK separately from the simulator run.
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
+
+## Compare scenes, job results and reflections
+
+Use an empty disposable URP project with a saved, empty active scene in batch Edit Mode. For **HighVolume** use an HDRP 17.2 project with the HDRP pipeline assigned in Graphics and Quality. Expect PS447 for Bloom and Visual Environment. Install the bridge, Unity Pipeline, Collections and Mathematics. Match the **Trial** column to the file prefix. Copy `Runtime/<Trial>Trial.cs` to `Assets`, the corresponding `Interop/<Trial>Trace.js` and `Editor/<Trial>Trials.cs` to `AgentScripts`. Run the C# Editor script with `script eval`. Keep its export directory as `$BUILD`.
+
+| Trial | Label | Required text | Wait for |
+| --- | --- | --- | --- |
+| [HudSizing](Runtime/HudSizingTrial.cs) | [scalescreen](simulator/scalescreen.json) | `steering, pinch and poke PASS` | `60 frames \|` |
+| [SceneCopies](Runtime/SceneCopiesTrial.cs) | [scenecopies](simulator/scenecopies.json) | `25 C# checks PASS` | `25 C# checks PASS` |
+| [Arithmetic](Runtime/ArithmeticTrial.cs) | [arithmetic](simulator/arithmetic.json) | `773 C# checks PASS` | `773 C# checks PASS` |
+| [Library](Runtime/LibraryTrial.cs) | [libraryapi](simulator/libraryapi.json) | `31 C# checks PASS` | `31 C# checks PASS` |
+| [HighVolume](Runtime/HighVolumeTrial.cs) | [highvolume](simulator/highvolume.json) | `30 C# checks PASS` | `30 C# checks PASS` |
+| [Extent](Runtime/ExtentTrial.cs) | [extent](simulator/extent.json) | `26 C# checks PASS` | `26 C# checks PASS` |
+| [StreamData](Runtime/StreamDataTrial.cs) | [streamdata](simulator/streamdata.json) | `43 C# checks PASS` | `43 C# checks PASS` |
+| [SpriteGrid](Runtime/SpriteGridTrial.cs) | [spritegrid](simulator/spritegrid.json) | `120 C# checks PASS` | `120 C# checks PASS` |
+| [Cube](Runtime/CubeTrial.cs) | [probebox](simulator/probebox.json) | `110 C# checks PASS` | `110 C# checks PASS` |
+| [CubeCapture](Runtime/CubeCaptureTrial.cs) | [cubecapture](simulator/cubecapture.json) | `Cubemap capture \|` | `60 frames \|` |
+| [Mirror](Runtime/MirrorTrial.cs) | [mirrorview](simulator/mirrorview.json) | `Mirror faces \| six directions` | `60 frames \|` |
+| [Water](Runtime/WaterTrial.cs) | [waterview](simulator/waterview.json) | `Water faces \| six directions` | `Water faces \| six directions` |
+| [ResidentCopy](Runtime/ResidentCopyTrial.cs) | [residentcopy](simulator/residentcopy.json) | `40 C# checks, player CPU 7 3 PASS` | `40 C# checks, player CPU 7 3 PASS` |
+
+Two runs require independent Unity measurements before opening the Lens.
+
+- **SceneCopies** needs an empty Build Profiles scene list. Export first. Run [SceneCopiesSetup](Editor/SceneCopiesSetup.cs) to populate the list with Jetty and Cove. Put [SceneCopies37](PlayMode/SceneCopies37.cs) in a Play Mode test assembly. Run only `SceneCopies37.Loads`. Save the NUnit XML to `$XML` and run `python3 -B tools/scene-reference.py "$BUILD" --play "$XML"`. Use a fresh project if you repeat this test.
+- **ResidentCopy** needs a macOS player using Metal. Include [ResidentCopyPlayer](Runtime/ResidentCopyPlayer.cs) with the trial and run [ResidentReference](Editor/ResidentReference.cs) with macOS active. Use the returned folder as `$PLAYER`. Read the executable name with `EXECUTABLE=$(plutil -extract CFBundleExecutable raw "$PLAYER/Check.app/Contents/Info.plist")`. Run `"$PLAYER/Check.app/Contents/MacOS/$EXECUTABLE" -batchmode -logFile "$PLAYER/device.log"`. Keep graphics enabled. Run `python3 -B tools/scene-reference.py "$BUILD" --player "$PLAYER"`. This records the player assembly hash. Compare the CPU values after copying a texture and a cube in the Editor, player and Lens.
+
+Open `$BUILD/Project/PolySpecs.esproj` in Lens Studio. Run the following for each export with its table values. Use the same bridge version for all measurements. The [verifier](../tools/scene-evidence.mjs) checks observer and source hashes, recomputes RGB differences and checks that a masked update preserves the other five faces.
+
+```bash
+node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
+node --test tests/scene-evidence.test.mjs
+```
 
 ## Reproduce camera checks
 

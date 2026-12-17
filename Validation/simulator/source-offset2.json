@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sourceoffset2",
-  "packageSha256": "3bbbaa986f8027507d98df8fa858c8e2dba0894fc5833ebba97bc87703a11b02",
-  "scriptSha256": "c56541f147db8c67977ab1060b02e21ba9e79db1707f0759fbd3baa3beddf052",
-  "packageBytes": 1989985,
+  "packageSha256": "233b434bf3c0cc2866415b0fcf699096b00a3d7eb67779cc5034d47883e95950",
+  "scriptSha256": "8c1f23213efa192f8313a69ebcd0ab58fce750ff9b343b0f108edaf813a4fc7a",
+  "packageBytes": 2003590,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 9657,
@@ -26,7 +26,7 @@
     "Project 66 active, 4 scripts, 4 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "caa924c157c40dbf1ad50e7853eb1d7eba3ffdc2c77df128cfb3ea18c656da62",
+    "id": "5849583baf81fa75055391ecc85a32a6ea459d4d6cec090cdb548a2c2dfc721b",
     "slots": 288,
     "methods": 174,
     "bits": "///v+//////v///zf/uf/7/////////////37P//7/9+//fz2///////v/////////////f/f///Pw==",
@@ -54,16 +54,16 @@
       },
       {
         "frame": 15,
-        "sha256": "3d1cd0352a956f747e2e77e2d7b8d2f39ce6335fef216724b713d1d7da143782",
+        "sha256": "c5a4910cdbda054f5857680f7db85d90ebee748b2898c1b1aa0fad6d528b8e93",
         "unity": 66,
         "lens": 66,
         "compared": 66,
         "withinTolerance": 66,
         "unmatchedUnity": 0,
         "unmatchedLens": 0,
-        "maxPosition": 0.000030015341583579405,
-        "maxDegrees": 0.0030543596773751494,
-        "maxScale": 0.000002678895599155931
+        "maxPosition": 0.000029923630384055158,
+        "maxDegrees": 0.003044626253787698,
+        "maxScale": 0.0000033675305585445245
       },
       {
         "frame": 30,
@@ -148,6 +148,6 @@
       "sha256": "7ab80736dc410905f3c10f314d9396b867424afff5126acf654c9608d191cd47"
     },
     "geometry": false,
-    "traceSha256": "3af739d4c3b31f8d2650d83165d6d1afe6ca3a243071c92323e7a904b97535c3"
+    "traceSha256": "654b938480315e54dc8262ad78115e6b82255d98b2e471ef28cda71d2fe2efff"
   }
 }

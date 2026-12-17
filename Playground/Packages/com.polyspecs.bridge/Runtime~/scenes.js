@@ -14,7 +14,7 @@ function polyScenes(M,S){
     const invalid=()=>({$type:sceneType,handle:0,name:'',path:'',buildIndex:-1,loaded:false});
     const persistent={...invalid(),handle:-1,name:'DontDestroyOnLoad',loaded:true};
     function make(entry,mode=0){
-        const scene={$type:sceneType,name:entry.name,path:entry.path,buildIndex:entry.index,handle:++handle,loaded:true,entry};
+        const scene={$type:sceneType,name:entry.name,path:entry.path,buildIndex:entry.index,handle:++handle,loaded:true,entry,camera:entry.camera};
         if(mode)S.scenePhysics.open(scene,mode);
         loaded.push(scene);return scene;
     }
@@ -24,9 +24,21 @@ function polyScenes(M,S){
         if(typeof target==='number')return catalog.find(e=>e.index===target);
         if(target?.$type===sceneType)return target.entry;
         if(typeof target!=='string')return null;
-        const path=target.replace(/\.unity$/i,'').toLowerCase();
-        return catalog.find(e=>e.path&&e.path.replace(/\.unity$/i,'').toLowerCase()===path||e.name.toLowerCase()===path);
+        const path=target.toLowerCase();
+        return path?catalog.find(e=>matches(e,path,false)):null;
     }
+    // The build catalogue accepts either the whole asset path with the
+    // extension, or a short name / Assets-relative path without it.
+    // GetSceneByName also accepts Assets/ but never appends an extension.
+    function matches(e,path,byName){
+        if(e.name?.toLowerCase()===path)return true;
+        const full=e.path?.toLowerCase();
+        if(!full)return false;
+        const stem=full.replace(/\.unity$/,'');
+        if((byName?stem:full)===path)return true;
+        return stem.startsWith('assets/')&&stem.slice(7)===path;
+    }
+    const exact=(entries,a)=>a&&typeof a==='string'?entries.find(s=>s.path?.toLowerCase()===a.toLowerCase()):null;
     function lookup(target){
         if(target?.$type===sceneType)return loaded.find(item=>item.handle===target.handle)||invalid();
         if(typeof target==='string'){
@@ -38,8 +50,10 @@ function polyScenes(M,S){
     }
     function create(name,options){
         if(!name||loaded.some(item=>item.name===name))throw S.exception('A runtime scene needs a unique nonempty name','System.ArgumentException');
-        const scene=make({...active.entry,index:-1,name,path:'',runtime:true},options?.localPhysicsMode);
-        S.broadcast(events.sceneLoaded,[scene,1]);
+        const scene=make({...active.entry,camera:active.camera,index:-1,name,path:'',runtime:true},options?.localPhysicsMode);
+        // CreateScene registers an empty runtime scene immediately. Only
+        // loading a scene asset invokes sceneLoaded. Active and unload
+        // notifications are still delivered for a created scene.
         return scene;
     }
     function root(n){while(n?.parent)n=S.map[n.parent];return n}
@@ -63,7 +77,7 @@ function polyScenes(M,S){
         const previous=active;active=scene;
         S.harmonics?.use(scene);
         for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','pointerOnly','dt'])
-            doc[k]=scene.entry[k];
+            doc[k]=k==='camera'?scene.camera:scene.entry[k];
         S.time.fixedDeltaTime=doc.dt;
         S.time.loadedAt=S.time.time;
         S.adapter.placement?.(doc);
@@ -89,9 +103,6 @@ function polyScenes(M,S){
         }
         const additive=(mode?.loadSceneMode??mode)===1;
         if(remove&&(loaded.length<=1||!lookup(target).loaded))return null;
-        if(additive&&!remove&&loaded.some(s=>s.entry===entry)){
-            S.adapter.log?.('A second instance of the same additive scene is unsupported');return null;
-        }
         if(queue.length>=64)throw Error('Too many pending scene operations');
         const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove,destination,physics:mode?.localPhysicsMode||0};
         queue.push(op);
@@ -109,7 +120,6 @@ function polyScenes(M,S){
                 unload(scene);
             }
         }else{
-            const old=lookup(op.entry.index);
             if(!op.additive){
                 S.ui?.reset();
                 S.input.held=S.input.down=S.input.up=false;S.input.target=0;
@@ -117,15 +127,15 @@ function polyScenes(M,S){
                 for(const scene of loaded.slice())unload(scene);
                 S.prune();
             }
-            if(!op.additive||!old.loaded){
-                const scene=make(op.entry,op.physics);
-                creating=scene;
-                try{
+            const scene=make(op.entry,op.physics);
+            creating=scene;
+            try{
+                S.loadNodes(groups.get(op.entry.index),remap=>{
+                    if(remap)scene.camera=remap[scene.camera]||scene.camera;
                     if(!op.additive)use(scene);
-                    S.loadNodes(groups.get(op.entry.index));
-                }finally{creating=null}
-                S.broadcast(events.sceneLoaded,[scene,+op.additive]);
-            }
+                });
+            }finally{creating=null}
+            S.broadcast(events.sceneLoaded,[scene,+op.additive]);
         }
         op.isDone=1;op.progress=1;
         S.broadcast(op.completed,[op]);
@@ -192,7 +202,10 @@ function polyScenes(M,S){
                 for(const n of roots(a))assign(n,b);
                 if(a===active)use(b);
                 unload(a);return;
-            case 'GetSceneByName':case 'GetSceneByPath':case 'GetSceneByBuildIndex':return lookup(a);
+            case 'GetSceneByName':return a&&loaded.find(item=>matches(item,a.toLowerCase(),true))||invalid();
+            case 'GetSceneByPath':return exact(loaded,a)||invalid();
+            case 'GetSceneByBuildIndex':return lookup(a);
+            case 'CanStreamedLevelBeLoaded':return +!!resolve(a);
             case 'GetSceneAt':return S.at(loaded,a);
             case 'SetActiveScene':return use(a);
             case 'MoveGameObjectToScene':return assign(a.$node,b);

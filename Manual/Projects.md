@@ -173,14 +173,24 @@ Start with an unmodified copy of the game. Keep Git LFS assets and the project's
 3. For these two projects, add `com.unity.cinemachine` and `com.unity.splines` under [Additional source packages](Packages.md#choose-additional-source-packages). Choose **Analyze**.
 4. Inspect the first blocked call in each system and the material warnings. When the build succeeds, compare the full action, visuals and audio with Unity.
 
-Both projects below stop at analysis. The checks used Unity 6000.2.6f2, URP 17.2.0 and the desktop player scripts. The C# files under `Assets` match the linked revisions. Counts describe diagnostics across a project, which can include multiple uses of the same unsupported API.
+The [project reports](../Validation/game-analysis.json) cover all enabled scenes. The checks used Unity 6000.2.6f2, URP 17.2.0 and the desktop player scripts. The C# files under `Assets` match the linked revisions. Counts describe diagnostics across a project, which can include multiple uses of the same unsupported API.
 
 | Source and entry scene | Scenes | Objects | Blocking diagnostics |
 | --- | ---: | ---: | ---: |
-| [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 1 |
+| [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 0 |
 | [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 4 |
 
-Boat Attack calls `ReflectionProbe.RenderProbe`. It needs cubemap rendering for the reflection. The Kit uses the legacy Post Processing Stack and exceeds the 16,384-object limit across its three scenes. Its post-processing components use a different API from [URP volumes](Volumes.md). Both games also have material, lighting and other warnings. Review the [analysis reports](../Validation/game-analysis.json) and plan visual checks for water, character shading and shadows.
+3D Game Kit exceeds the 16,384-object limit across the three scenes. Its installed Cinemachine package references the legacy Post Processing Stack. That API differs from [URP volumes](Volumes.md). Both games have material and lighting warnings. Plan visual checks for water, character shading and shadows.
+
+### Boat Attack
+
+**Allow time for a slow test.** The [signed Simulator run](../Validation/simulator/regatta.json) covered the menu, four boats, one lap, fourth place, a rematch and acceleration after restart. All 61 scripts under `Assets` and the four enabled scenes matched the original revision. The package measured 22,295,293 bytes.
+
+The lap took 75.9 seconds on the game clock. The full run took 33 minutes 44 seconds for 2,262 frames in Lens Studio, about 1.1 frames per second on the test Mac. Treat this as a gameplay check. Real-time performance on SPECS is unmeasured. The exported scene reported 1,187 material fallback warnings (PS103). Six views showed changing imagery. Water, vegetation, boat surfaces and lighting still need comparison with Unity.
+
+Use the four enabled scenes in their original order. Check **Game view on screen** to keep the perspective game camera. Under **Screen controls**, choose **Driving**. For the four-scene build, set the texture limit to 128. This small texture budget affects the entire game, including the interface.
+
+Pinch with your right hand to choose a race in the menu. Once the countdown finishes, pinch with your left hand and move it up to accelerate. Move left or right to turn while maintaining throttle. Pull back to brake or reverse. Release to return the stick to neutral. Use the right pointer again for **Rematch**.
 
 ## Check the original 2D projects
 

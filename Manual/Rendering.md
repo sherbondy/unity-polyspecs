@@ -76,7 +76,7 @@ The [signed test](../Validation/simulator/lit.json) assigns a material to a mesh
 
 Point, spot and directional lights support color, intensity, layer masks, local range and cone angles where applicable. Up to four light sources affect a draw. When more are active, the bridge estimates their strength at the object origin. PS107 calls attention to this limit. Split a long object or narrow the light masks if the wrong light wins. A local color-temperature change uses a sampled Unity curve when the project enables it.
 
-Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Glossy reflections use a directional approximation of that probe. Local reflection volumes, baked lightmaps, 3D shadow maps, screen-space occlusion and post effects are outside this path. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
+Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes the material can fall back to the environment. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
 
 For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
 
@@ -182,6 +182,16 @@ Use a material that reads vertex colors. Put the script on just one of two objec
 - Use `SetIndexBufferParams` with UInt16 or UInt32 and fill the buffer with `SetIndexBufferData`. Define the draw ranges with `SetSubMesh` or `SetSubMeshes`. Check the topology and base vertex of each range. Use triangles or quads.
 - For [GPU edits](GPU.md), set the buffer target before calling [GetVertexBuffer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mesh.GetVertexBuffer.html). Dispatch a compatible compute kernel. The graphics view can change independently of the CPU mesh. Release the handle after use and reacquire it after replacing a buffer.
 - The [vertex trial](../Validation/simulator/vertexroom.json) compares 31 values and four sets of nine pixels. It uses a shared base, a packed color stream, interleaved data and a compute dispatch. The comparison uses a Metal reference. Verify Vulkan on the glasses before depending on a particular layout.
+
+### Edit several meshes with jobs
+
+Use [AcquireReadOnlyMeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.AcquireReadOnlyMeshData.html) for a stable snapshot. In a Lens this can copy the mesh. Keep the set small and dispose it promptly. The upper bound is 4,096 meshes per array.
+
+1. Allocate writable [MeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.MeshData.html) with one entry per destination. Set vertex and index layouts before requesting typed views.
+2. Fill the views from C# or schedule a job and complete its dependency. Set the submesh ranges and bounds. Replacing a stream invalidates views into that stream.
+3. Pass the matching set of destinations to [ApplyAndDisposeWritableMeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.ApplyAndDisposeWritableMeshData.html). Discard the borrowed views after applying. Dispose the array yourself if you abandon it before applying.
+
+The [43-check mesh trial](../Validation/simulator/streamdata.json) covers multiple streams, jobs, snapshots, indices and LOD range data. The Lens draws the base mesh level. For camera-dependent switches between renderers, use an LODGroup. Check [bounds and resets](../Validation/simulator/extent.json) when a moving object disappears at the edge of the image. A custom [world bounds](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Renderer-bounds.html) override must track the object or be reset with `ResetBounds`.
 
 ## Draw lines and rays
 

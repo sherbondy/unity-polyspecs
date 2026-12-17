@@ -94,6 +94,7 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t.FullName is "UnityEngine.MeshLodRange" or "UnityEngine.Mesh+LodSelectionCurve")return true;
             if(t==typeof(UnityEngine.Rendering.VertexAttributeDescriptor)||t==typeof(UnityEngine.Rendering.SubMeshDescriptor)||
                t==typeof(UnityEngine.Rendering.RenderStateBlock)||t==typeof(UnityEngine.Rendering.ShaderTagId)||
                t==typeof(UnityEngine.Rendering.StencilState)||t==typeof(UnityEngine.Rendering.RasterState)||
@@ -130,13 +131,18 @@ namespace PolySpecs.Editor
                 UsesBuffers=true;
                 return "R.get("+value+")";
             }
-            if(owner==typeof(Mesh)){
+            if(owner==typeof(Mesh.MeshData)&&name.StartsWith("Get",StringComparison.Ordinal)){
+                UsesBuffers=true;
+                return "R.get("+value+")";
+            }
+            if(owner==typeof(Mesh)||owner==typeof(Mesh.MeshData)){
                 bool v2=element==typeof(Vector2)||key=="Unity.Mathematics.float2";
                 bool v3=element==typeof(Vector3)||key=="Unity.Mathematics.float3";
                 bool v4=element==typeof(Vector4)||key=="Unity.Mathematics.float4";
                 bool ok=name switch{
                     "SetVertexBufferParams"=>element==typeof(UnityEngine.Rendering.VertexAttributeDescriptor),
                     "SetSubMeshes"=>element==typeof(UnityEngine.Rendering.SubMeshDescriptor),
+                    "SetLods"=>element.FullName=="UnityEngine.MeshLodRange",
                     "SetVertexBufferData" or "SetIndexBufferData"=>true,
                     "SetVertices" or "SetNormals"=>v3,
                     "SetTangents"=>v4,

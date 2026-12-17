@@ -33,11 +33,21 @@ function polyPixels(M,S){
         }
         return fmt.plan(w,h,f,count,srgb);
     }
-    function make(args,mode){
-        const [width,height]=args,plan=settings(args,mode);
+    // All six faces share one allocation and lifetime. Use mip-major
+    // storage for CopyTexture, readback and NativeArray views.
+    function planes(plan,count){
+        if(count>1){
+            plan.bytes*=count;
+            for(const l of plan.levels){l.offset*=count;l.length*=count;l.depth=count}
+        }
+        return plan;
+    }
+    function make(args,mode,cube=false){
+        const [width,height]=args,plan=planes(settings(args,mode),cube?6:1);
         allocation(plan.bytes);
         const id=':pixels:'+(++next);
         const t={$type:'Texture2D',id,name:'',width,height,wrap:0,filter:1};
+        if(cube)Object.assign(t,{$type:'Cubemap',dimension:4,wrap:1,anisoLevel:1,updateCount:0});
         pool[id]=attach(t,plan,new Uint8Array(plan.bytes));
         return t;
     }
@@ -60,10 +70,10 @@ function polyPixels(M,S){
         if(t.data)return t;
         const w=t.sourceWidth??t.width,h=t.sourceHeight??t.height;
         if(!w||!h)fail('Reinitialize the empty texture before accessing its pixels');
-        const plan=fmt.plan(w,h,t.format??4,t.mipmapCount??1,t.sRGB!==false);
+        const plan=planes(fmt.plan(w,h,t.format??4,t.mipmapCount??1,t.sRGB!==false),t.$type==='Cubemap'?6:1);
         allocation(plan.bytes);
         const data=unpack(t,plan.bytes);
-        if(S.doc.readback&&!t.uploaded){t.uploaded=data.slice();t.uploadLevels=plan.levels}
+        if((S.doc.readback||S.compute||S.doc.targets)&&!t.uploaded){t.uploaded=data.slice();t.uploadLevels=plan.levels}
         return attach(t,plan,data);
     }
     function free(t){
@@ -73,6 +83,7 @@ function polyPixels(M,S){
     }
     function destroy(t){
         if(!t||pool[t.id]!==t)return;
+        if(t.dimension===4)S.cubes?.release(t);
         free(t);t.$dead=true;t.snapshot=t.uploaded=t.uploadLevels=null;delete pool[t.id];
         S.adapter.upload?.(t,null);
     }
@@ -122,10 +133,10 @@ function polyPixels(M,S){
         const channel=k=>mix(mix(a[k],b[k],x-i),mix(c[k],d[k],x-i),y-j);
         return color(channel('r'),channel('g'),channel('b'),channel('a'));
     }
-    function buildMips(t){
+    function buildMips(t,face=0){
         if(t.mipmapCount<2||fmt.compressed(t.format))return;
         for(let m=1;m<t.levels.length;m++){
-            const src=t.levels[m-1],dst=t.levels[m];
+            const src=slice(t,m-1,face),dst=slice(t,m,face);
             const u=src.width/dst.width,v=src.height/dst.height;
             const plain=t.format===1||t.format===3||t.format===4||t.format===5||t.format===14||t.format===62||t.format===63;
             if(plain&&(u===2||u===1)&&(v===2||v===1)){
@@ -146,14 +157,14 @@ function polyPixels(M,S){
             }
         }
     }
-    function rgba(t){
-        const l=t.levels[0],n=l.width*l.height;
-        if(t.format===4)return t.data.subarray(0,l.length);
+    function rgba(t,face=0){
+        const l=face||t.dimension===4?slice(t,0,face):t.levels[0],n=l.width*l.height;
+        if(t.format===4)return t.data.subarray(l.offset,l.offset+l.length);
         if(n>4194304)fail('RGBA8 upload exceeds 16 MiB');
         const result=t.encoded||(t.encoded=new Uint8Array(n*4));
         if(t.format===1){
             if(!t.whiteAlpha){result.fill(255);t.whiteAlpha=true}
-            for(let i=0;i<n;i++)result[i*4+3]=t.data[i];
+            for(let i=0;i<n;i++)result[i*4+3]=t.data[l.offset+i];
         }else{
             for(let i=0,j=0;i<n;i++){
                 const p=fmt.read(t,l,i);
@@ -219,7 +230,57 @@ function polyPixels(M,S){
         else for(let i=0;i<bytes.length;i+=4)
             fmt.write(t,t.levels[0],at++,bytes[i]/255,bytes[i+1]/255,bytes[i+2]/255,bytes[i+3]/255);
     }
+    // CopyTexture runs against the last upload. A second CPU copy is
+    // permitted only when both sides are readable. Neither side may
+    // implicitly Apply unrelated, uncommitted SetPixel or NativeArray edits.
+    function resident(t){
+        if(t.target||t.gpuFaces)return null;
+        if(readable(t))prepare(t);
+        if(t.dimension===4&&!t.uploaded)S.cubes.image(t);
+        const levels=t.uploadLevels||t.levels;
+        if(!levels||!t.uploaded&&!t.data)return null;
+        const data=t.uploaded||new Uint8Array(t.data.length);
+        return {...t,levels,data,view:new DataView(data.buffer,data.byteOffset,data.byteLength),
+            encoded:null,whiteAlpha:false};
+    }
+    function publish(t,gpu,base){
+        t.uploaded=gpu.data;t.uploadLevels=gpu.levels;
+        t.updateCount=((t.updateCount||0)+1)>>>0;
+        if(t.$volume)return;
+        if(!pool[t.id]){
+            const l=gpu.levels[0];t.width=l.width;t.height=l.height;
+            pool[t.id]=t;t.revision=(t.revision||0)+1;
+        }
+        if(t.dimension===4){t.revision=(t.revision||0)+1;return}
+        if(base&&(S.adapter.upload||S.doc.targets)){
+            // rgba() either returns the upload's base layer or a freshly
+            // encoded array. No reference to readable storage escapes.
+            const bytes=rgba(gpu);
+            if(S.doc.targets)t.snapshot=bytes;
+            S.adapter.upload?.(t,bytes);
+        }
+    }
+    function copyUploaded(src,dst,args,index){
+        if(src.target||dst.target||src.gpuFaces||dst.gpuFaces)return false;
+        const a=resident(src),b=src===dst?a:resident(dst);
+        if(!a||!b)return false;
+        const rest=[...args.slice(1,index),...args.slice(index+1)];
+        copyPixels(b,[a,...rest],true);
+        const cpu=t=>t.$volume?t.readable:readable(t);
+        if(cpu(src)&&cpu(dst)&&!(args.length===12&&fmt.compressed(src.format)))
+            copyPixels(dst,[src,...rest],true);
+        publish(dst,b,args.length<6||!args[index+2]);
+        return true;
+    }
+    function writeUploaded(t,bytes,x=0,y=0,width=t.width){
+        const gpu=resident(t);
+        if(!gpu)fail('No writable storage for texture copy');
+        for(let i=0;i<bytes.length;i+=width*4,y++)
+            row(gpu,y*gpu.levels[0].width+x,bytes.subarray(i,i+width*4));
+        publish(t,gpu,true);
+    }
     function apply(t,mips,discard){
+        if(t.$type==='Cubemap')return S.cubes.apply(t,mips,discard);
         if(mips)buildMips(t);
         const l=t.levels[0];
         if(!pool[t.id]){
@@ -227,10 +288,12 @@ function polyPixels(M,S){
             t.width=l.width;t.height=l.height;
             pool[t.id]=t;t.revision=(t.revision||0)+1;
         }
-        if(S.compute){t.uploaded=t.data.slice();t.uploadLevels=t.levels}
+        if(S.compute||S.doc.readback||S.doc.targets||t.uploaded){
+            t.uploaded=discard?t.data:t.data.slice();t.uploadLevels=t.levels;
+        }
         if(S.adapter.upload||S.doc.targets){
             const bytes=rgba(t);
-            if(S.doc.targets)t.snapshot=bytes.slice();
+            if(S.doc.targets)t.snapshot=t.format===4?t.uploaded.subarray(0,l.length):bytes.slice();
             S.adapter.upload?.(t,bytes);
         }
         if(discard)free(t);
@@ -288,9 +351,11 @@ function polyPixels(M,S){
         return pixels;
     }
     function unload(t){
+        if(t.dimension===4)S.cubes?.release(t);
         if(t.data||t.view)free(t);
         if(t.snapshot||t.uploaded)S.adapter.upload?.(t,null);
         t.snapshot=t.uploaded=t.uploadLevels=null;
     }
-    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,unload,copyStorage,copyPixels};
+    return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,unload,copyStorage,copyPixels,copyUploaded,writeUploaded,
+        make,free,slice,index,buildMips,fmt,views,planes};
 }

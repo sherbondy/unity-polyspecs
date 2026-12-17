@@ -263,5 +263,26 @@ function polyBuffers(M,S){
         const block={$type:'$storage',data,live:true,stride,version:0};
         return {$type:array,$struct:true,$buffer:true,block,start:0,size:data.length,version:0};
     }
-    return {call,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length};
+    // The scalar job compiler consumes the value's numeric fields before
+    // the next write. A record reference may never escape into user code.
+    // Keep the usual liveness, offset, GPU lock and bounds checks.
+    function numeric(x,i){
+        // NativeArray and NativeSlice are the only admitted argument
+        // types here. Neither can resize. A deferred NativeList view
+        // must still resolve its length when the job starts.
+        const a=check(x).data,n=x.deferred&&S.executingJob?a.length:x.size;
+        if((i|0)!==i||i<0||i>=n)bad('index '+i+' outside the collection');
+        const at=(x.start||0)+i;
+        return a.loadItem?a.loadItem(at):a[at];
+    }
+    function writeNumeric(x,i,value){
+        // The job compiler emits scalars and new object literals here.
+        // Never accept a borrowed struct or an arbitrary managed reference.
+        const a=check(x,true).data,n=x.deferred&&S.executingJob?a.length:x.size;
+        if((i|0)!==i||i<0||i>=n)bad('index '+i+' outside the collection');
+        const at=(x.start||0)+i;
+        if(a.storeItem)a.storeItem(at,value);
+        else a[at]=value;
+    }
+    return {call,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
 }

@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.phases",
-  "packageSha256": "de581f5920ab38cd6aeb4d60727036656033615f419fbf960add37c0257c68f5",
-  "scriptSha256": "2ec77b8a79941a4d970cd18901c7b6899e49efeb2d77857e1bb5cde8fa7132fc",
-  "packageBytes": 478812,
+  "packageSha256": "fb8aa19ea16b4860707f8b1df74da0fc2335791953e74cd4d45b8c4ac3a0f350",
+  "scriptSha256": "8fcfb4bdcde4dc486d94f8422e923c0656b5a9153f854cb2404d9d9d2503505f",
+  "packageBytes": 489483,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Phases | 100 checks, 300 measurements PASS"
   ],
   "usage": {
-    "id": "ba0df9e14096896405ecb3f4294e0a060b6516d0e99c9ef838881874b91368ec",
+    "id": "06ba894501d40ae066a25d777806d868b8e05465dd303c6e013778bc51611f1b",
     "slots": 27,
     "methods": 19,
     "bits": "///4/94/",

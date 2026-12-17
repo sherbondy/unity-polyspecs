@@ -80,7 +80,7 @@ Here `marker` is the button’s RectTransform. This assumes a full-image UV rect
 
 | Resource | Working limit | Advice |
 | --- | --- | --- |
-| Game color target | One 2D color surface, up to 1,024 pixels per edge | An oversized requested descriptor can keep its logical dimensions while Lens downsizes the surface. Keep both edges at or below the limit for readback. |
+| Game color target | A 2D surface or six square cube faces, up to 1,024 pixels per edge within the shared pool | An oversized requested descriptor can keep its logical dimensions while Lens downsizes the surface. Keep both edges at or below the limit for readback. |
 | Allocated game targets | 4,194,304 color pixels per scene runtime | Count simultaneously created textures, including temporaries. Four 1,024 × 1,024 surfaces fill the pool. Explicitly release unused textures. |
 | Active views | Eight, counting base, overlays, target cameras and custom draw destinations | Reuse a view or disable a feed. Extra internal screen resolve passes also cost GPU time. |
 | Precision | RGBA8 color and one sampled mip | HDR, MSAA, stencil, depth format and sRGB settings can differ from Unity. Shader format queries do not imply a matching attachment. |
@@ -128,6 +128,31 @@ To switch renderers, assign the renderer data assets on the URP asset used by th
 
 The [request trial](../Validation/simulator/renderrequests.json) checks 28 values, event order, target restoration and three output images. One image comes from a nested reflection camera. This covers 2D camera requests. A reflection probe that needs six cubemap faces is a separate workflow.
 
+## Capture a reflection
+
+For a glossy moving object, start with a baked probe on a small volume. Match the probe to the visible room, set **Importance** where volumes overlap and turn on **Box Projection** for a box-shaped interior. Walk the object across the boundary. Use [GetClosestReflectionProbes](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Renderer.GetClosestReflectionProbes.html) to inspect the chosen weights. PolySpecs uses the renderer bounds, overlap and priority to select up to two contributions. Edge blending and roughness can differ from Unity.
+
+### Refresh a probe on demand
+
+1. Set the probe to **Realtime** and **Via Scripting**. Start at 64 pixels per face. Exclude the reflecting object's layer from the probe to avoid feedback.
+2. Call [RenderProbe](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ReflectionProbe.RenderProbe.html) once after the scene changes. Keep the returned ID. A negative result means the capture could not start.
+3. In later frames check [IsFinishedRendering](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ReflectionProbe.IsFinishedRendering.html) with that ID before reading the result. Keep the probe alive throughout the capture. Each face consumes a camera view. With room in the eight-view budget, PolySpecs draws up to three faces per frame. Individual Faces requests one at a time. A busy stack can delay the result.
+4. Check a moving object and compare the seams between faces. Dynamic captures use RGBA8 color and a solid sky fallback. Faces can come from different moments. Glossy filtering approximates Unity's output. Compare the [static environment](../Validation/simulator/mirrorview.json) and [camera capture](../Validation/simulator/waterview.json) experiments for six directions.
+
+### Update a single face
+
+Create a square, single-sample render texture with `dimension = TextureDimension.Cube`. Call [Camera.RenderToCubemap](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.RenderToCubemap.html) with a face mask. Use `1 << (int)CubemapFace.PositiveX` for just +X or `63` for all faces. Success queues the requested faces. Wait for the view to render before sampling or copying its pixels. If timing matters, use a probe and poll its ID.
+
+A 256 × 256 cube reserves 393,216 color pixels. Keep space for the main view and any intermediate images. For imported lighting that never needs CPU reads, the exporter can pack the faces with RGBM encoding. PS452 reports this path. Each packed face gets a quarter of the texture edge budget, clamped to 16–256 pixels. For a readable cube use RGBA32 or RGBAHalf and keep the uncompressed face data within 16 MiB.
+
+The [capture comparison](../Validation/simulator/cubecapture.json) samples five pixels on each of six distinct faces, updates +X, checks all six again and copies −X to a 2D image. The [probe trial](../Validation/simulator/probebox.json) separately checks 110 C# values. These tests do not measure physical device cost or establish that an arbitrary water shader will work.
+
+### Keep uploaded pixels and CPU edits separate
+
+[Graphics.CopyTexture](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Graphics.CopyTexture.html) reads uploaded pixels. Call `Apply` first if the copy should include recent `SetPixel` changes. When both textures are readable, a copy can also update CPU storage. Avoid calling `Apply` on a destination with an older CPU copy because it can overwrite the GPU result. Specify face indices for a cube-to-2D copy. Use the base level as the destination of a GPU cubemap copy.
+
+In the [copy trial](../Validation/simulator/residentcopy.json), Unity's Editor and macOS player differed on the CPU values after a copy. The Lens matched the Metal player across 40 checks. Keep a player comparison for pipelines that mix CPU edits and GPU copies.
+
 ## Projection, reflection and cropping
 
 The [Camera bindings](https://polyspecs.dev/bindings/unityengine/#type-camera) group screen conversions, matrices, physical lenses and output settings. Use [WorldToViewportPoint](https://polyspecs.dev/bindings/unityengine/#type-camera--WorldToViewportPoint) to place a marker and [ViewportPointToRay](https://polyspecs.dev/bindings/unityengine/#type-camera--ViewportPointToRay) to undo that mapping. Camera queries operate in Unity units. The wearer’s head controls the final spatial view.
@@ -159,11 +184,11 @@ Use `Camera.TryGetCullingParameters` in a [custom render pass](RendererFeatures.
 
 ## Camera alternatives
 
-Two camera calls in the [public sample survey](Usage.md) need a different approach.
+Choose the destination and effect before scheduling an extra camera pass.
 
 | Call | How to adapt |
 | --- | --- |
-| `Camera.RenderToCubemap` | Bake a static environment in Unity. The 2D target path cannot render a cubemap or convert it to an equirectangular texture. |
+| `Camera.RenderToCubemap` | Use [a cube target and a face mask](#update-a-single-face). Supply an equirectangular asset separately if your effect needs one. |
 | `Camera.RenderWithShader` | Give the affected renderers supported materials. For a foreground over a background, map an explicit two-texture pass. |
 
 ## Troubleshooting

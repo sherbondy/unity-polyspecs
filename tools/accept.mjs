@@ -32,7 +32,9 @@ assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
-const result=logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
+const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
+const result=regatta?await (await import('./game-window.mjs')).followGame(logs,'4 new boats, throttle PASS',windowMs):
+    logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
 try{
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
@@ -122,6 +124,14 @@ try{
     if(['viewstudio','renderrequests','renderstamp','renderlist','vertexroom','lensoptics','colorgamma','colorlinear','colorhdr'].includes(label)){
         const {captureCamera}=await import('./camera-evidence.mjs');
         captureCamera(lines,proof,folder);
+    }
+    if(['scalescreen','scenecopies','arithmetic','libraryapi','highvolume','extent','streamdata','spritegrid','probebox','cubecapture','mirrorview','waterview','residentcopy'].includes(label)){
+        const {captureRendering}=await import('./scene-evidence.mjs');
+        captureRendering(lines,proof,folder);
+    }
+    if(regatta){
+        const {captureRegatta}=await import('./race-evidence.mjs');
+        captureRegatta(lines,proof,folder,report);
     }
     if(label==='texels'){
         const {captureTexture}=await import('./texture-evidence.mjs');

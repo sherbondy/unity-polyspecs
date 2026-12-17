@@ -17,6 +17,7 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        int cameraViewportWidth;
         readonly List<(int instance,Scene scene,JObject row)> scenePhysics=new List<(int,Scene,JObject)>();
         readonly List<(int instance,Scene scene,JObject row)> sceneScripts=new List<(int,Scene,JObject)>();
         readonly Dictionary<Type,int> execution=new Dictionary<Type,int>();
@@ -280,6 +281,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesCollections)data["collections"]=true;
                 if(scripts.UsesBuffers)data["buffers"]=true;
                 if(scripts.UsesMeshBuffers)data["meshBuffers"]=true;
+                if(scripts.UsesMeshData)data["meshData"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
                 if(scripts.UsesCanvasClipping)data["clip"]=true;
                 if(scripts.Creates("UI.Mask")||scripts.Creates("UI.RectMask2D"))data["canvasMasks"]=true;
@@ -419,7 +421,7 @@ namespace PolySpecs.Editor
                         foreach(var pair in disabledNoise)ParticleNoise(pair.emitter,pair.system);
                     }
                 }
-                if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||program.Contains("\"SetDirection\"")||
+                if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||program.Contains("\"UI.CanvasScaler\"")||program.Contains("\"SetDirection\"")||
                     program.Contains("\"get_pressEventCamera\"")||program.Contains("\"get_enterEventCamera\"")||
                     program.Contains("\"GetPixelAdjustedRect\"")){
                     data["canvasApi"]=true;data["layout"]=true;data["ui"]=true;
@@ -593,7 +595,8 @@ namespace PolySpecs.Editor
                 data["sceneShadows"]=true;
                 report.Warn("PS340","Lighting","The Lens uses one directional or spot shadow source. Verify shadow strength on receivers. Point shadows, bias, resolution and Unity cascade settings need review.");
             }
-            if(Standalone&&(canShadow||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
+            if(Standalone)ExportReflections();
+            if(Standalone&&(canShadow||scripts.UsesProbes||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
                 program.Contains("allowOcclusionWhenDynamic")||program.Contains("ProbeUsage"))){
                 for(int i=0;i<nodes.Count;i++)if(objects[i]&&objects[i].TryGetComponent<Renderer>(out var r))
                     nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,r.allowOcclusionWhenDynamic,
@@ -611,6 +614,11 @@ namespace PolySpecs.Editor
                 report.Warn("PS329",scene.name,"URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview.");
             if(Standalone)FinishKernels();
             if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
+            if(assets.cubeAtlases!=0){
+                report.textures+=assets.cubeAtlases;
+                report.Warn("PS452",scene.name,assets.cubeAtlases+" non-readable cubemaps use packed RGBM lighting up to 32, with a quarter of the texture edge budget per face (16–256). Readable cubemaps and GPU copy or readback paths keep separate face data.");
+            }
+            if(cameraViewportWidth>0&&data["viewportWidth"]==null)data["viewportWidth"]=cameraViewportWidth;
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
             if(assets.textureInfo.Count>0)data["textureInfo"]=assets.textureInfo;
@@ -793,6 +801,15 @@ namespace PolySpecs.Editor
                 n["q"]=V(view?view.transform.rotation:Quaternion.identity);
                 n["s"]=V(Vector3.one*units);
                 n["screenCanvas"]=new JArray(rt.rect.width,rt.rect.height);
+                if(Standalone&&canvas.renderMode==RenderMode.ScreenSpaceCamera&&!templates.Contains(t)&&
+                   cameraViewportWidth==0&&canvas.pixelRect.width>=1){
+                    // The camera canvas uses the same logical display as
+                    // Screen and input. A texture camera has its own resolution.
+                    // Give a root overlay, if present, the final say.
+                    var uiCamera=canvas.worldCamera;
+                    if(!uiCamera||!uiCamera.targetTexture&&uiCamera.rect==new Rect(0,0,1,1))
+                        cameraViewportWidth=Mathf.Clamp(Mathf.RoundToInt(canvas.pixelRect.width),1,32768);
+                }
                 if(Standalone&&canvas.renderMode==RenderMode.ScreenSpaceOverlay){
                     // The physical panel belongs to Lens presentation. Keep
                     // the logical Unity game view separate for scripts and
@@ -810,6 +827,7 @@ namespace PolySpecs.Editor
             {
                 if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
                 if(Standalone){
+                    if(renderer.renderingLayerMask!=1)n["renderingLayerMask"]=renderer.renderingLayerMask;
                     if(IsPlanarSurface(renderer))n["lit2D"]=true;
                     CapturePanelShader(renderer,n,path);
                 }
@@ -955,6 +973,7 @@ namespace PolySpecs.Editor
                 n["grid"]=new JObject{{"cellSize",V(grid.cellSize)},{"cellGap",V(grid.cellGap)},
                     {"cellLayout",(int)grid.cellLayout},{"cellSwizzle",(int)grid.cellSwizzle},{"enabled",grid.enabled}};
             }
+            if(Standalone&&go.TryGetComponent<ReflectionProbe>(out var probe))CaptureReflection(probe,n);
             if(go.TryGetComponent<Light>(out var light))
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
                     {"range",light.range},{"enabled",light.enabled},{"angle",light.spotAngle},{"inner",light.innerSpotAngle},
@@ -978,6 +997,7 @@ namespace PolySpecs.Editor
                 }
                 CameraSettings(cam,settings);
                 CaptureCameraStack(cam,n,path);
+                CapturePixelCamera(cam,n,path);
                 SortDistance(cam,settings);
                 n["projection"]=settings;
             }
@@ -1255,6 +1275,7 @@ namespace PolySpecs.Editor
             if(Standalone&&o is TextAsset file)return IncludeFile(file);
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
+            if(Standalone&&o is Cubemap cm)return new JObject{{"$texture",assets.TextureId(cm)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};
             if(Standalone&&o is ComputeShader compute)return ComputeReference(compute);
             if(Standalone&&(o is Texture3D||o is Texture2DArray))return VolumeReference((Texture)o);

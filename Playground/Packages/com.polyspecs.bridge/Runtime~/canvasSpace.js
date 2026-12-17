@@ -79,8 +79,8 @@ function polyCanvasSpace(M,S){
         if(root?.ui.eventCamera)return cam(S.map[root.ui.eventCamera]);
         return cam(S.map[S.doc.camera]);
     }
-    function resizeScreen(n){
-        if(!n.ui.screen||nearest(n,true)!==n)return;
+    function resizeScreen(n,align=true){
+        if(!n.ui?.screen||nearest(n,true)!==n)return;
         const u=n.ui,view=size(),scaleFactor=u.scaleFactor>0?u.scaleFactor:1;
         const dims=v2(view.x/scaleFactor,view.y/scaleFactor);
         n.raw={...n.raw,overlay:!u.screenCamera||!u.eventCamera,screenCanvas:[dims.x,dims.y]};
@@ -90,8 +90,77 @@ function polyCanvasSpace(M,S){
             S.layout.call('RectTransform','SetSizeWithCurrentAnchors',rect,[0,dims.x]);
             S.layout.call('RectTransform','SetSizeWithCurrentAnchors',rect,[1,dims.y]);
         }
-        S.alignScreens();
+        if(align)S.alignScreens();
     }
+    const scalerType='UI.CanvasScaler',scalers=new Set();
+    function attachScaler(n,data={}){
+        const c=S.attach(n,scalerType);
+        c.$enabled=data.enabled!==false;
+        c.settings={uiScaleMode:0,referencePixelsPerUnit:100,scaleFactor:1,
+            screenMatchMode:0,matchWidthOrHeight:0,physicalUnit:3,
+            fallbackScreenDPI:96,defaultSpriteDPI:96,dynamicPixelsPerUnit:1,...data,
+            referenceResolution:v2(...(data.referenceResolution||[800,600]))};
+        delete c.settings.enabled;
+        return c;
+    }
+    function snapshotScaler(c){
+        return {...c.settings,enabled:c.$enabled,referenceResolution:M.ar(c.settings.referenceResolution)};
+    }
+    function scaler(c,name,value){
+        const key=name.slice(4),cfg=c.settings;
+        if(!Object.prototype.hasOwnProperty.call(cfg,key))throw Error('Unsupported CanvasScaler.'+name);
+        if(name.startsWith('get_'))return M.copy(cfg[key]);
+        if(key==='referenceResolution'){
+            const limit=x=>Math.abs(x)<1e-5?(x<0?-1e-5:1e-5):x;
+            value=v2(limit(value.x),limit(value.y));
+        }
+        if(key==='scaleFactor')value=Math.max(.01,value);
+        if(key==='defaultSpriteDPI')value=Math.max(1,value);
+        cfg[key]=value;
+    }
+    function applyScaler(c,on=true){
+        const n=c.$node,u=n.ui;
+        if(!u||!n.components.Canvas||n.prefab||n.dead)return;
+        if(on&&nearest(n,true)!==n)return;
+        let scale=1,ppu=100;
+        if(on){
+            const k=c.settings;
+            ppu=k.referencePixelsPerUnit;
+            if(!u.screen)scale=k.dynamicPixelsPerUnit;
+            else if(k.uiScaleMode===1){
+                const view=size(),r=k.referenceResolution;
+                const x=view.x/r.x,y=view.y/r.y;
+                if(k.screenMatchMode===1)scale=Math.min(x,y);
+                else if(k.screenMatchMode===2)scale=Math.max(x,y);
+                else{
+                    const t=M.clamp(k.matchWidthOrHeight);
+                    scale=Math.pow(2,Math.log2(x)*(1-t)+Math.log2(y)*t);
+                }
+            }else if(k.uiScaleMode===2){
+                const units=[2.54,25.4,1,72,6][k.physicalUnit]||1;
+                scale=(S.adapter.dpi||k.fallbackScreenDPI)/units;
+                ppu*=units/k.defaultSpriteDPI;
+            }else scale=k.scaleFactor;
+        }
+        scale=Math.fround(scale);ppu=Math.fround(ppu);
+        if(Number.isFinite(scale)&&scale>0&&(!(Math.abs(c.lastScale-scale)<.000005)||
+            c.width!==S.screen.width||c.aspect!==S.doc.aspect||c.mode!==u.screen)){
+            c.lastScale=scale;c.width=S.screen.width;c.aspect=S.doc.aspect;c.mode=u.screen;
+            canvas(n,'set_scaleFactor',scale);
+        }
+        if(Number.isFinite(ppu)&&c.lastPixels!==ppu){
+            c.lastPixels=ppu;
+            if(ppu!==(u.referencePixels??100))canvas(n,'set_referencePixelsPerUnit',ppu);
+        }
+    }
+    function scaleActive(n,on){
+        const c=n.components[scalerType];
+        if(!c)return;
+        if(on&&c.$enabled&&!n.prefab&&!n.dead){
+            if(!scalers.has(c)){scalers.add(c);applyScaler(c)}
+        }else if(scalers.delete(c))applyScaler(c,false);
+    }
+    function refreshScalers(){for(const c of scalers)applyScaler(c)}
     function renderMode(n,value){
         if(value!==0&&value!==1&&value!==2)throw S.exception('Invalid canvas mode','System.ArgumentOutOfRangeException');
         const u=n.ui,screen=value!==2;
@@ -312,5 +381,6 @@ function polyCanvasSpace(M,S){
         }
         throw Error('Unsupported RectTransformUtility API '+name);
     }
-    return {call,eventCamera,pointer,intersect,nearest,ray,pixelRect:n=>pixelRect(n,nearest(n))};
+    return {call,eventCamera,pointer,intersect,nearest,ray,resizeScreen,
+        scaler,scaleActive,refreshScalers,attachScaler,snapshotScaler,pixelRect:n=>pixelRect(n,nearest(n))};
 }

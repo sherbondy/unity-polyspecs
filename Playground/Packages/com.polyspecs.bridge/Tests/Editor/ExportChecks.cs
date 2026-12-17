@@ -237,6 +237,33 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void CameraCanvasUsesItsPixelWidthForScreenAndScaler()
+        {
+            var root=new GameObject("UI camera",typeof(Camera));
+            var ui=new GameObject("Camera canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
+            try{
+                root.tag="MainCamera";
+                var cam=root.GetComponent<Camera>();
+                cam.orthographic=true;
+                var canvas=ui.GetComponent<Canvas>();
+                canvas.renderMode=RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera=cam;
+                canvas.planeDistance=5;
+                ui.GetComponent<CanvasScaler>().scaleFactor=2;
+                Canvas.ForceUpdateCanvases();
+                Assert.Greater(canvas.pixelRect.width,0);
+                var report=new BuildReport();
+                var compiler=new SceneCompiler(new BuildOptions{includeAudio=false},report);
+                compiler.Capture();
+                Assert.IsFalse(report.Failed,report.ToJson());
+                Assert.AreEqual(Mathf.RoundToInt(canvas.pixelRect.width),(int?)compiler.data["viewportWidth"]);
+            }finally{
+                UnityEngine.Object.DestroyImmediate(ui);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void NewGameScreenFitsTheDistanceAndAspect()
         {
             var root=new GameObject("Automatic screen",typeof(Camera),typeof(PolyScreen));
@@ -297,7 +324,57 @@ namespace PolySpecs.Checks.Editor
             finally{UnityEngine.Object.DestroyImmediate(root);}
         }
 
-        [TestCase("perspective","PS001")]
+        [TestCase("authored",true)]
+        [TestCase("build",true)]
+        [TestCase("volume",false)]
+        [TestCase("world",false)]
+        [TestCase("runtime",true)]
+        public void KeepsPerspectiveCameraPlacementExplicit(string source,bool display)
+        {
+            GameObject root=null;
+            try
+            {
+                if(source!="runtime"){
+                    root=new GameObject("Perspective",typeof(Camera)){tag="MainCamera"};
+                    var camera=root.GetComponent<Camera>();
+                    camera.depth=12;
+                    camera.orthographic=false;
+                    camera.fieldOfView=67;
+                    if(source=="authored")root.AddComponent<PolyScreen>().aspectRatio=1.7f;
+                    if(source=="volume")root.AddComponent<PolyVolume>();
+                }
+                bool force=source=="build"||source=="runtime"||source=="volume";
+                var options=new BuildOptions{
+                    gameView=force,displayAspect=force?1.4f:0f,screenWidth=source=="runtime" ? .84f:0f,
+                    screenControls=ScreenControls.Driving,includeAudio=false
+                };
+                var report=new BuildReport();
+                var compiler=new SceneCompiler(options,report);
+                // The runner may supply a default camera in its untitled scene.
+                // Pass the same null reference as a bundled scene without one.
+                if(source=="runtime")
+                    compiler.Placement(compiler.data,SceneManager.GetActiveScene(),null,null);
+                else compiler.Capture();
+                Assert.IsFalse(report.Failed,report.ToJson());
+                var doc=compiler.data;
+                Assert.AreEqual(display,(bool?)doc["display"]??false);
+                Assert.That((float)doc["ortho"],Is.Zero);
+                Assert.AreEqual(source=="runtime",(int)doc["camera"]==0);
+                Assert.That((float)doc["fov"],Is.EqualTo(source=="runtime"?40:67).Within(.001f));
+                if(display){
+                    Assert.That((float)doc["aspect"],Is.EqualTo(force?1.4f:1.7f).Within(.001f));
+                    Assert.IsTrue((bool)doc["xr"]["hands"]);
+                    if(source!="runtime")Assert.AreEqual("Driving",(string)doc["panelInput"]["mode"]);
+                    Assert.IsFalse((bool?)doc["pointerOnly"]??false);
+                }
+                if(source=="runtime"){
+                    Assert.IsTrue(report.issues.Any(i=>i.code=="PS318"));
+                    Assert.That((float)doc["screenWidth"],Is.EqualTo(84).Within(.001f));
+                }
+            }
+            finally{if(root)UnityEngine.Object.DestroyImmediate(root);}
+        }
+
         [TestCase("volume","PS001")]
         [TestCase("secondary","PS001")]
         [TestCase("aspect","PS311")]
@@ -312,7 +389,7 @@ namespace PolySpecs.Checks.Editor
                 root.tag="MainCamera";
                 root.GetComponent<Camera>().depth=12;
                 var panel=root.GetComponent<PolyScreen>();
-                root.GetComponent<Camera>().orthographic=conflict!="perspective";
+                root.GetComponent<Camera>().orthographic=true;
                 if(conflict=="volume")root.AddComponent<PolyVolume>();
                 if(conflict=="secondary"){
                     var other=new GameObject("Main",typeof(Camera)){tag="MainCamera"};

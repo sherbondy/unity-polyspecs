@@ -600,6 +600,7 @@ function polyAnimation(M,S){
         if(type==='Animator'){
             if(name==='GetBehaviour'||name==='GetBehaviours')
                 return listeners?listeners.lookup(c,name,args,generic):name==='GetBehaviour'?null:[];
+            if(name==='get_hasBoundPlayables')return +!!S.playables?.bound(c);
             if(name==='get_hasTransformHierarchy'||name==='get_hasRootMotion')return +c[name.slice(4)];
             if(name==='get_avatar'||name==='get_leftFeetBottomHeight'||name==='get_rightFeetBottomHeight')return c[name.slice(4)];
         }

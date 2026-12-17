@@ -1,0 +1,41 @@
+{
+  "label": "highvolume",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.highvolume",
+  "packageSha256": "abbdb2cfb4fce2c2a5c92dd629d1513664bedf02b9177a06efe8c45822c78e1b",
+  "scriptSha256": "192c5040a2f3b046a401c805444d88697e437332ccb913381f52d4601c05c2ea",
+  "packageBytes": 598676,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [
+    "PS447",
+    "PS447"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 3 methods | NDK",
+    "60 frames | 3 objects",
+    "HighVolume | 30 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/HighVolumeTrial.cs": "e245ad5dec51003cc05079f5906121b766558a317b945aae6783dac13bb6eacd",
+      "Editor/HighVolumeTrials.cs": "2d3e595fbc82d54ea8a9470dac808f7af8303d6f8d025a985036ca15e3b41cf5",
+      "Interop/HighVolumeTrace.js": "421e04c7108db5065f0590d28304f35305344d04043e695cc62fcb92fe904029"
+    },
+    "reference": {
+      "checks": 30,
+      "summary": "HighVolume PASS"
+    },
+    "samples": []
+  }
+}

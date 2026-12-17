@@ -57,6 +57,11 @@ namespace PolySpecs.Editor
                 imports??=new NativeImportTable();
                 return ","+Quote("pointer");
             }
+            if(method.DeclaringType==typeof(Cubemap)&&method.IsConstructor&&pars.Length>=3){
+                if(pars[1].ParameterType==typeof(TextureFormat))
+                    return pars[2].ParameterType==typeof(bool)?"":","+Quote("levels");
+                return ","+Quote(pars[1].ParameterType==typeof(GraphicsFormat)?"graphics":"default");
+            }
             if(method.IsConstructor||method.Name=="Reinitialize"){
                 if(pars.Length<3)return "";
                 if(pars[2].ParameterType==typeof(TextureFormat))
@@ -111,6 +116,10 @@ namespace PolySpecs.Editor
                 defaults[((int)f).ToString()]=(int)SystemInfo.GetGraphicsFormat(f);
             doc["defaultFormats"]=defaults;
             foreach(var pair in textureCache){
+                if(pair.Key is Cubemap cube&&cube){
+                    CubePixels(cube,(JObject)textureInfo[pair.Value],blocks);
+                    continue;
+                }
                 if(!(pair.Key is Texture2D t)||!t||(!t.isReadable&&!textureReadback))continue;
                 var info=(JObject)textureInfo[pair.Value];
                 if((int)info["sourceWidth"]==0||(int)info["sourceHeight"]==0){

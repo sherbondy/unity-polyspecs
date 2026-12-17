@@ -316,6 +316,12 @@ function polyValues(M,S) {
                     const r=product(x,q(a.x,a.y,a.z,name==='MultiplyVector'?0:1));
                     return name==='MultiplyPoint'?scale(r,1/r.w):v(r.x,r.y,r.z);
                 }
+                case 'Inverse3DAffine':{
+                    // Unity ignores the perspective row. A singular linear part
+                    // clears the destination, including its homogeneous entry.
+                    const result=inverse({...a,m30:0,m31:0,m32:0,m33:1});
+                    S.write(b,result);return +(result.m33===1);
+                }
                 case 'get_inverse':case 'Inverse':return inverse(x||a);
                 case 'get_transpose':case 'Transpose':return transpose(x||a);
                 case 'get_determinant':case 'Determinant':return determinant(x||a);

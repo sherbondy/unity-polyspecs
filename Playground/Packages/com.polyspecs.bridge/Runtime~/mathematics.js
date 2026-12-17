@@ -91,7 +91,9 @@ function polyNumerics(M,S){
             return sum;
         });
     }
-    const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
+    // math.min and max prefer the numeric operand over NaN and the
+    // second operand for ties, including positive and negative zero.
+    const clamp=(x,low,high)=>scalar.max(low,scalar.min(high,x));
     const operators={
         Addition:(x,y)=>x+y,Subtraction:(x,y)=>x-y,Multiply:mul,Division:(x,y,k)=>int(k)?S.divide(x,y,k==='uint'):x/y,
         Modulus:(x,y,k)=>{if(!y&&int(k))throw S.exception('Division by zero');return x%y},
@@ -233,5 +235,5 @@ function polyNumerics(M,S){
         polyNumericHashes(S.doc.numericHashes,{at,asWord,build,layout}):null;
     const random=typeof polyMathRandom==='function'&&S.doc.mathRandom?
         polyMathRandom(M,S,{build,typed,lane}):null;
-    return {call,zero};
+    return {call,zero,clamp};
 }

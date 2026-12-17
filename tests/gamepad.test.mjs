@@ -118,3 +118,71 @@ test('Pointer-only mode preserves left clicks and never steers just by aiming',(
     assert.equal(value(0).x,0);assert.equal(value(3).y,0);
     assert(!s.panel.enabled);
 });
+
+function driving(){
+    // An idle touch HUD still advertises a Gamepad, with zero controls.
+    const paths=['leftStick/x','rightTrigger','leftTrigger','leftStick','buttonSouth'];
+    const actions=paths.map(name=>({type:'action',name,kind:0,bindings:[{path:'<Gamepad>/'+name}]}));
+    const s=polyScene({v:1,xr:{hands:true},camera:1,aspect:16/9,display:true,hasDisplay:true,
+        panelInput:{mode:'Driving'},onScreen:true,input:actions,nodes:[
+            {id:1,camera:true,projection:{ortho:false,fov:55},enableActions:[0,1,2,3,4]},
+            {id:2,onScreen:[{path:'<Gamepad>/rightTrigger',enabled:true},
+                {path:'<Gamepad>/leftStick',range:40,mode:1,enabled:true}]}
+        ]},[]);
+    const step=()=>s.tick(1/60);
+    const screen=polyScreenMapping(s.doc.aspect);
+    function grip(x=0,y=0,held=true){
+        s.spatial.update({slot:1,x:.5+4.5*x/screen.width,y:.5+4.5*y/screen.height,held});
+        step();
+    }
+    const value=i=>s.actions.at(i).value;
+    step();
+    assert(s.actions.onScreen.busy());
+    assert(s.panel.driving);
+    return {s,grip,step,value};
+}
+
+test('Driving keeps full steering at full throttle and releases both axes on loss',()=>{
+    const {s,grip,step,value}=driving();
+    grip();
+    grip(.1,-.12);
+    assert.equal(value(0),0);
+    assert.equal(value(2),0);
+    grip(-1.1,1.1);
+    assert.equal(value(0),-1);
+    assert.equal(value(3).x,-1);
+    assert.equal(value(3).y,0);
+    assert.equal(value(1),1);
+    assert.equal(value(2),0);
+    assert.equal(value(4),0);
+    grip(.565,-1.1);
+    assert(Math.abs(value(0)-.5)<1e-5);
+    assert.equal(value(1),0);
+    assert.equal(value(2),1);
+    s.spatial.update({slot:1,cancel:true});
+    step();
+    assert.equal(s.panel.stick,null);
+    for(const i of [0,1,2,4])assert.equal(value(i),0);
+});
+
+test('Driving arbitrates gamepad, touch HUD and hand actuation independently',()=>{
+    const {s,grip,step,value}=driving();
+    s.actions.setGamepad({leftStick:[.75,0],leftTrigger:.87});
+    grip();
+    grip(-.565,.565);
+    assert.equal(value(0),.75);
+    assert(Math.abs(value(1)-.5)<1e-5);
+    assert(Math.abs(value(2)-.87)<1e-5);
+    grip(-1.01,.565);
+    assert.equal(value(0),-1);
+    const hud=s.map[2];
+    s.actions.onScreen.route(hud,'OnPointerDown',{pointerId:42});
+    step();
+    assert.equal(value(1),1);
+    s.actions.onScreen.route(hud,'OnPointerUp',{pointerId:42});
+    step();
+    assert(Math.abs(value(1)-.5)<1e-5);
+    s.actions.setGamepad(null);
+    grip(0,0,false);
+    for(const i of [0,1,2])assert.equal(value(i),0);
+});

@@ -173,7 +173,9 @@ for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/ranges','simulator/views',
     'live-geometry',...['renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
-        'colorhdr','lensoptics','viewstudio'].map(name=>'simulator/'+name),
+        'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
+        'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','extent','highvolume'
+    ].map(name=>'simulator/'+name),
     'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','package-imports','house-reference','simulator/house',

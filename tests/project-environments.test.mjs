@@ -21,6 +21,7 @@ test('the HDRP lab has a matching pair of original scene records for every confi
             const row=sceneResult({...entry,...profile},report,runner);
             assert(row.positions.compared>0&&row.pipelineComponents>0);
             assert(row.diagnostics.PS103>0,'verify any change in supported shaders');
+            assert(row.diagnostics.PS447>0,'flag missing HDRP output even when profile data matches');
         }
     }
     assert(!projectLab('tmp24urp').includes('HighDefinition'));
