@@ -3,6 +3,10 @@
   "mode": "Play Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.AnimationClockChecks.RecordClocks",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.BeaconChecks.InputFieldReceivesXRFocusAndSubmission",
       "result": "Passed"
     },
@@ -48,6 +52,10 @@
     },
     {
       "name": "PolySpecs.Checks.ControlMapChecks.CompareLabelsOverridesAndOperations",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.CueSheetChecks.FollowEvents",
       "result": "Passed"
     },
     {

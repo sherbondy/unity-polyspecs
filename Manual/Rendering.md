@@ -257,6 +257,8 @@ Author in Unity’s left-handed world coordinates. Leave a single perspective ca
 
 ## Animation
 
+[Drive a blend tree, trigger a footstep and queue a clip at runtime](Animation.md). Compare the weights at the same input before diagnosing a character’s skin or rig.
+
 For programmatic control, [blend two AnimationClips](Playables.md#blend-two-clips) with `AnimationMixerPlayable` or use a [Timeline](Playables.md#bind-a-timeline). Choose a [controller playable](https://polyspecs.dev/bindings/unityengine-animations/#type-animations-animatorcontrollerplayable) when transitions and parameters belong to an Animator Controller. An override controller can replace clips by name or object at runtime. Restore the original and inspect a second Animator before relying on shared overrides. See the [override test](../Validation/simulator/overrides.json).
 
 Use generic bone tracks for characters. Give every skin valid bind poses, a root bone and exported joints. The compiler retains and normalizes up to four influences per vertex. Compare the same pose in Unity and in the Lens. Inspect the tip of a long limb, where small errors are easiest to see.

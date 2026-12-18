@@ -191,9 +191,14 @@
   },
   "0.39.0": {
     "title": "Native 2D physics, UI Toolkit and material graphs",
-    "source": "6fc9bf875808056e31ece04b766c365bac867480"
+    "source": "6fc9bf875808056e31ece04b766c365bac867480",
+    "archive": "cf4a2c85234cbbc743cb7011d278055b9896db0b"
   },
   "0.40.0": {
-    "title": "Runtime sprites, texture atlases and image conversion"
+    "title": "Runtime sprites, texture atlases and image conversion",
+    "source": "cf4a2c85234cbbc743cb7011d278055b9896db0b"
+  },
+  "0.41.0": {
+    "title": "Animation events and 2D blend trees"
   }
 }

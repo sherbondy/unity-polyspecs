@@ -19,6 +19,18 @@ namespace PolySpecs.Editor
             if(motion)UsesClipPlayables=UsesAnimator=true;
         }
         internal bool UsesClipPlayables { get; private set; }
+        internal bool UsesClipEdits { get; private set; }
+        internal bool UsesLegacyAnimation { get; private set; }
+        internal void RequireLegacyAnimation()
+        {
+            UsesLegacyAnimation=true;
+            RequireClipEdits();
+        }
+        internal void RequireClipEdits()
+        {
+            UsesClipEdits=UsesCurves=UsesAnimationEvents=true;
+            RequireControllers();
+        }
         internal bool UsesPlayableFootIK { get; private set; }
         internal Action CapturePlayableClips;
         internal bool UsesOverrides { get; private set; }
@@ -65,6 +77,16 @@ namespace PolySpecs.Editor
             if(type=="Playables.PlayableDirector"||type=="Playables.PlayableAsset"||type=="Playables.PlayableBinding"||
                type.StartsWith("Timeline.",StringComparison.Ordinal)||type=="IExposedPropertyTable"||type=="ExposedReference`1")
                 RequireDirector();
+            if(type=="Animation"||type=="AnimationState")RequireLegacyAnimation();
+            if(type=="Animation"&&(name.Contains("cullingType")||name.Contains("animateOnlyIfVisible")))UsesAnimatorVisibility=true;
+            if(type=="AnimationClip"&&(name==".ctor"||name=="ClearCurves"||name=="EnsureQuaternionContinuity"||
+               name=="SetCurve"||name=="set_legacy"||name=="set_frameRate"||name=="set_wrapMode"||
+               name=="set_events"||name=="AddEvent"||name=="set_localBounds"||name=="get_localBounds"))RequireClipEdits();
+            if(type=="Motion"||type=="AnimationClip"&&name.StartsWith("get_has",StringComparison.Ordinal))RequireControllers();
+            if(type=="AnimationEvent"||type=="AnimationClip"&&(name=="get_events"||name=="set_events"||name=="AddEvent")){
+                UsesAnimationEvents=UsesAnimator=true;
+                if(type=="AnimationClip")RequireControllers();
+            }
             if(type=="Animations.AnimationClipPlayable")UsesPlayableFootIK=true;
             if(type=="Animations.AnimationClipPlayable"&&name=="SetApplyPlayableIK")
                 report.Warn("PS175",method.ToString(),"Foot IK is sampled during export. Standalone animation does not evaluate custom playable IK goals.");

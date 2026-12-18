@@ -152,7 +152,7 @@ Speed is the horizontal speed at the brake command. Stop offset is the final hor
 | Successful stops | 32 | 32 |
 | Scores and scoring steps matching Unity | 91 | 91 |
 | Both tires and body within 1 mm | 242 of 242 poses | 238 of 242 poses |
-| Largest tire position gap | 0.013 mm | 2.717 mm |
+| Largest tire position gap | 0.004 mm | 2.718 mm |
 
 **Scene** opens a separate physics scene for each trial. **Clone** instantiates an inactive template then enables the copy. Unity can visit the bodies in a different order in these two cases. The exporter preserves relative creation order for saved bodies. A clone starts with fresh mass properties and joint links. These small changes can matter after contact.
 

@@ -1066,10 +1066,13 @@ function polyBindings(M,S) {
             if(name==='get_running')return +!!x?.running;
             if(S.spatial&&x===S.spatial.subsystem&&(name==='Start'||name==='Stop'))return S.spatial.setRunning(name==='Start');
         }
+        if(type==='AnimationClip'&&S.clipPlayer?.edits&&(name==='.ctor'||name==='SetCurve'||name==='EnsureQuaternionContinuity'||
+           name==='ClearCurves'||name==='set_legacy'||name==='set_frameRate'||name==='set_wrapMode'||name.endsWith('_localBounds')))
+            return S.clipPlayer.edits.clipCall(name,x,args);
         if(S.clipPlayer&&(type==='AvatarMask'||type==='AnimatorOverrideController'||type==='Animator'&&name==='set_runtimeAnimatorController'||
            type==='AnimationClip'&&name==='SampleAnimation'||type==='RuntimeAnimatorController'&&x?.$type==='AnimatorOverrideController'))
             return S.clipPlayer.call(type,name,x,args);
-        if(S.animation&&(type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorTransitionInfo'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
+        if(S.animation&&(type==='AnimationEvent'||type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorTransitionInfo'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args,generic);
         if(S.terrain&&(type==='TerrainData'||type==='Terrain'||type==='TerrainLayer'||type==='TerrainCollider'&&
             name.endsWith('_terrainData')))return S.terrain.call(type,name,x,args);
@@ -2019,6 +2022,16 @@ function polyBindings(M,S) {
             if(name==='set_targetFrameRate'){frameRate=a;return}
             if(S.host)return S.host.application(name,a,b);
         }
+        if(type==='TrackedReference'){
+            // AnimationState can outlive the native state removed by its
+            // Animation. A retained wrapper then compares equal to null.
+            const live=h=>isAlive(h)&&(!h.owner||isAlive(h.owner))?h:null;
+            if(name==='op_Implicit')return +!!live(a);
+            if(name==='op_Equality')return +(live(a)===live(b));
+            if(name==='op_Inequality')return +(live(a)!==live(b));
+            if(name==='Equals')return +(live(x)===live(a));
+            if(name==='GetHashCode')return live(x)?identity(x):0;
+        }
         if(type==='Object') {
             switch(name){
                 case 'MarkDirty':
@@ -2061,6 +2074,7 @@ function polyBindings(M,S) {
                     return S.destroyObject(a,now);
                 }
                 case 'Instantiate':if(!isAlive(a))throw S.exception('Cannot clone a missing object');
+                    if(a.$type==='AnimationClip'&&S.clipPlayer?.edits)return S.clipPlayer.edits.split(a,a.name+'(Clone)',null,null,false,true);
                     if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.clone(a);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
                     if(a.$type==='Material'){
@@ -2329,7 +2343,7 @@ function polyBindings(M,S) {
                 if(generic==='Light')return S.addLight(n);
                 if(generic==='AI.NavMeshAgent'||generic==='AI.NavMeshObstacle')return S.nav.create(n,generic);
                 if(generic==='InputSystem.PlayerInput')return S.actions.addPlayer(n);
-                if(generic==='Animator')return S.animation.addAnimator(n);
+                if(generic==='Animator'||generic==='Animation')return S.animation.addAnimator(n,generic==='Animation');
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
                 if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);
                 if(generic.endsWith('Effector2D')||generic==='ConstantForce2D'){

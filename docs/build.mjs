@@ -10,6 +10,7 @@ import {clients,packageResults,references,trialNote} from './package-results.mjs
 import {archive} from './archive.mjs';
 import {stageManual} from './output.mjs';
 import {panelDemo} from './panel.mjs';
+import {blendExplorer} from './animation.mjs';
 import {spriteStudy} from './sprite-study.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
@@ -125,6 +126,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
+    if(path==='/animation/')body=body.replace(/(<h2>Choose a blend tree<\/h2>\s*<p>.*?<\/p>)/s,match=>match+blendExplorer());
     if(path==='/humanoid/')body=body.replace(/(<h2>Race the walkers<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stride());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
     if(path==='/text-input/')body=body.replace(/(<p>The <a [^>]+>Score Card trial<\/a>.*?<\/p>)/s,match=>match+scoreView());
@@ -185,7 +187,7 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','text-layout','simulator/ranges','simulator/views',
-    'live-geometry',...['sprite-default','sprite-layers','renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
+    'live-geometry',...['cue-sheet','sprite-default','sprite-layers','renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
         'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
         'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','entity','conversion',
         'discovery','capacity','packedgrid','mediapages','rayfield','crosswind','vista','rootstep','gate','handpad','signals','steps','wake','channels','extent','highvolume'
@@ -245,6 +247,7 @@ write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Expl
 // the browser-safe helpers, keeping native and host APIs out of the site.
 const browserHelpers=new Map(Object.entries({
     exceptionFilters:'exceptionFilters',i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
+    animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
     graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',
     mutableMeshes:'procedural',groundFeet:'groundFeet',characters:'characters',
@@ -273,6 +276,10 @@ function browserRuntime(modules,...scenes){
 await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
+        ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));
+        ctx.onLoad({filter:/.*/,namespace:'blends'},()=>({
+            contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/blendSpace.js')+'\nexport {polyBlendSpace}',loader:'js'
+        }));
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));
         ctx.onLoad({filter:/.*/,namespace:'text'},()=>({
             contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/utf8.js')+'\n'+

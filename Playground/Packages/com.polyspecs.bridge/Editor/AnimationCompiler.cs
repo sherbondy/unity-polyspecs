@@ -19,6 +19,17 @@ namespace PolySpecs.Editor
         // its own hierarchy, including inactive and instantiated children.
         readonly HashSet<RuntimeAnimatorController> uniqueControllers=new HashSet<RuntimeAnimatorController>();
         readonly List<GameObject> animationRoots=new List<GameObject>();
+        // A clip can be bound to different scene hierarchies and also
+        // appear in a serialized field. Its events belong to the asset.
+        readonly Dictionary<AnimationClip,int> eventSources=new Dictionary<AnimationClip,int>();
+        int EventSource(AnimationClip clip)
+        {
+            if(!eventSources.TryGetValue(clip,out int id)){
+                id=eventSources.Count;
+                eventSources.Add(clip,id);
+            }
+            return id;
+        }
         MonoBehaviour[] eventReceivers;
         int receiverCount=-1;
         MonoBehaviour[] EventReceivers()
@@ -93,6 +104,17 @@ namespace PolySpecs.Editor
             var value=new JObject{{"$type","AnimationClip"},{"name",clip.name},{"length",clip.length},{"isLooping",clip.isLooping}};
             if(!live){
                 if(clip.humanMotion)value["humanMotion"]=true;
+                if(clip.hasMotionCurves)value["hasMotionCurves"]=true;
+                if(clip.hasRootCurves)value["hasRootCurves"]=true;
+                if(clip.hasGenericRootTransform)value["hasGenericRootTransform"]=true;
+                if(clip.hasMotionFloatCurves)value["hasMotionFloatCurves"]=true;
+                var local=clip.localBounds;
+                if(local.center!=Vector3.zero)value["localCenter"]=V(local.center);
+                if(local.size!=Vector3.zero)value["localSize"]=V(local.size);
+                if(clip.averageDuration!=clip.length)value["averageDuration"]=clip.averageDuration;
+                if(clip.averageSpeed!=Vector3.zero)value["averageSpeed"]=V(clip.averageSpeed);
+                if(clip.apparentSpeed!=0)value["apparentSpeed"]=clip.apparentSpeed;
+                if(clip.averageAngularSpeed!=0)value["averageAngularSpeed"]=clip.averageAngularSpeed;
                 value["frameRate"]=clip.frameRate;value["legacy"]=clip.legacy;
                 value["wrapMode"]=(int)clip.wrapMode;value["empty"]=clip.empty;
                 clipReferences.Add((clip,value));
@@ -139,7 +161,9 @@ namespace PolySpecs.Editor
             }
             else if(go.TryGetComponent<Animation>(out var legacy))
             {
+                animationRoots.Add(go);
                 data["animation"]=true;
+                scripts.RequireLegacyAnimation();
                 node["animator"]=new ControllerCapture(this,go,path).LegacyData(legacy);
             }
             else if(animator){
@@ -148,6 +172,8 @@ namespace PolySpecs.Editor
                     {"mode",animator.updateMode.ToString()},{"physics",animator.animatePhysics},{"parameters",new JArray()},{"layers",new JArray()},{"clips",new JArray()}};
                 foreach(var key in human)node["animator"][key.Key]=key.Value;
             }
+            if(animator&&animator.keepAnimatorStateOnDisable)node["animator"]["keepOnHide"]=true;
+            if(animator&&animator.writeDefaultValuesOnDisable)node["animator"]["writeOnHide"]=true;
             if(animator&&animator.cullingMode!=AnimatorCullingMode.AlwaysAnimate){
                 node["animator"]["culling"]=(int)animator.cullingMode;
                 data["animationCull"]=true;
@@ -334,29 +360,67 @@ namespace PolySpecs.Editor
                     if(child.mirror)record["mirror"]=true;
                     children.Add(record);
                 }
-                if(tree.blendType!=BlendTreeType.Simple1D&&tree.blendType!=BlendTreeType.Direct)
-                    Warn("PS137","2D blend trees use normalized distance weights. Compare diagonal poses in preview.");
-                return new JObject{{"type",tree.blendType.ToString()},{"x",tree.blendParameter},{"y",tree.blendParameterY},{"children",children}};
+                var result=new JObject{{"type",tree.blendType.ToString()},{"x",tree.blendParameter},{"y",tree.blendParameterY},{"children",children}};
+                if(tree.blendType==BlendTreeType.Direct){
+                    // This checkbox is serialized by the controller inspector
+                    // and has no public runtime property in 6000.7.
+                    using var serialized=new SerializedObject(tree);
+                    if(serialized.FindProperty("m_NormalizedBlendValues")?.boolValue==true)result["normalize"]=true;
+                }else if(tree.blendType!=BlendTreeType.Simple1D){
+                    scene.data["blendSpaces"]=true;
+                    var positions=tree.children.Where(c=>c.motion).Select(c=>c.position).ToArray();
+                    bool directional=tree.blendType==BlendTreeType.FreeformDirectional2D;
+                    bool gradient=directional||tree.blendType==BlendTreeType.FreeformCartesian2D;
+                    if(gradient){
+                        var rows=BlendNeighborhood.Build(positions,directional);
+                        if(rows!=null)result["neighbors"]=JArray.FromObject(rows);
+                        else if(positions.Length>BlendNeighborhood.Limit)
+                            Warn("PS137","Large freeform tree "+tree.name+" evaluates all motion pairs. Check cost and out-of-range parameters.");
+                    }
+                    bool overlap=false;
+                    var lo=positions.Length==0?Vector2.zero:positions[0];var hi=lo;
+                    foreach(var point in positions){lo=Vector2.Min(lo,point);hi=Vector2.Max(hi,point);}
+                    for(int i=1;i<positions.Length&&!overlap;i++)
+                        for(int j=0;j<i;j++){
+                            var a=positions[i];var b=positions[j];
+                            if(a==b||tree.blendType==BlendTreeType.SimpleDirectional2D&&a.sqrMagnitude>0&&b.sqrMagnitude>0&&a.normalized==b.normalized||
+                               gradient&&Vector2.Distance(a,b)<.025f*Mathf.Max(hi.x-lo.x,hi.y-lo.y)){
+                                overlap=true;
+                                break;
+                            }
+                        }
+                    if(overlap)Warn("PS137","Blend tree "+tree.name+" has overlapping or tightly spaced motions. Compare clip weights near those positions.");
+                }
+                return result;
             }
 
             internal JObject LegacyData(Animation legacy)
             {
                 var states=new JArray();
-                int first=0;
+                var references=new JArray();
+                int first=-1;
                 foreach(AnimationState item in legacy)
                 {
                     if(!item.clip)continue;
                     if(legacy.clip==item.clip)first=states.Count;
-                    states.Add(new JObject{{"name",item.name},{"full",item.name},{"speed",item.speed},
-                        {"layer",item.layer},{"blendMode",(int)item.blendMode},{"weight",item.weight},
-                        {"motion",Clip(item.clip)},{"transitions",new JArray()},{"write",true},
-                        {"loop",item.wrapMode==WrapMode.Loop||item.clip.isLooping},
-                        {"wrap",(int)(item.wrapMode!=WrapMode.Default?item.wrapMode:item.clip.wrapMode)}});
+                    references.Add(scene.PlayableClipReference(item.clip));
+                    states.Add(new JObject{{"name",item.name},{"speed",item.speed},{"layer",item.layer},
+                        {"blendMode",(int)item.blendMode},{"weight",item.weight},{"motion",states.Count},
+                        {"wrap",(int)item.wrapMode}});
                 }
-                var layer=new JObject{{"name","Legacy"},{"states",states},{"initial",first},{"weight",1},{"any",new JArray()}};
-                return new JObject{{"legacy",true},{"name",legacy.name},{"parameters",new JArray()},{"layers",new JArray(layer)},{"clips",clips},
+                var layer=new JObject{{"name","Legacy"},{"states",states},{"initial",first}};
+                var result=new JObject{{"legacy",true},{"name",legacy.name},{"parameters",new JArray()},
+                    {"layers",new JArray(layer)},{"clipRefs",references},{"clips",new JArray()},
                     {"enabled",legacy.enabled},{"wrap",(int)legacy.wrapMode},{"speed",1},{"mode",legacy.updateMode.ToString()},
-                    {"physics",legacy.animatePhysics},{"play",legacy.playAutomatically&&legacy.clip}};
+                    {"physics",legacy.animatePhysics},{"auto",legacy.playAutomatically},{"play",legacy.playAutomatically&&first>=0}};
+                if(first<0&&legacy.clip)result["defaultClip"]=scene.PlayableClipReference(legacy.clip);
+                if(legacy.cullingType!=AnimationCullingType.AlwaysAnimate){
+                    result["legacyCull"]=(int)legacy.cullingType;
+                    scene.data["animationCull"]=true;
+                }
+                if(legacy.localBounds.size!=Vector3.zero)result["localSize"]=V(legacy.localBounds.size);
+                if(legacy.localBounds.center!=Vector3.zero)result["localCenter"]=V(legacy.localBounds.center);
+                return result;
             }
 
             bool relative;
@@ -598,37 +662,28 @@ namespace PolySpecs.Editor
                 if(omitted>0)Warn("PS118",clip.name+": skipped "+omitted+" unbound or unsupported channels, including "+example+".");
                 if(scene.Standalone)foreach(var signal in AnimationUtility.GetAnimationEvents(clip))
                 {
+                    // Preserve the clip's event list, including optional calls
+                    // without a current listener. Receivers belong to components
+                    // on the playing object and can change after instantiation.
+                    var name=signal.functionName??"";
+                    var item=new JObject{{"time",signal.time},{"functionName",name}};
+                    if(signal.messageOptions!=SendMessageOptions.RequireReceiver)item["messageOptions"]=(int)signal.messageOptions;
+                    if(signal.floatParameter!=0)item["floatParameter"]=signal.floatParameter;
+                    if(signal.intParameter!=0)item["intParameter"]=signal.intParameter;
+                    if(!string.IsNullOrEmpty(signal.stringParameter))item["stringParameter"]=signal.stringParameter;
+                    if(signal.objectReferenceParameter)item["objectReferenceParameter"]=scene.Reference(signal.objectReferenceParameter,path);
+                    events.Add(item);
+                    scene.data["animationEvents"]=true;
                     bool handled=false;
-                    var candidates=target?target.GetComponents<MonoBehaviour>():scene.EventReceivers();
-                    foreach(var script in candidates)
-                    {
-                        if(!script)continue;
-                        var type=script.GetType();
-                        var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
-                        var methods=type.GetMethods(flags).Where(m=>m.Name==signal.functionName&&!m.IsGenericMethod&&m.GetParameters().Length<=1&&
-                            m.DeclaringType!=typeof(MonoBehaviour)&&m.DeclaringType!=typeof(UnityEngine.Object)).ToArray();
-                        if(methods.Length!=1)continue;
-                        var callback=methods[0];
-                        if(!target&&!scene.scripts.IsGameMethod(callback))continue;
-                        var args=new JArray();
-                        if(callback.GetParameters().Length==1)
-                        {
-                            Type arg=callback.GetParameters()[0].ParameterType;
-                            if(arg==typeof(float))args.Add(signal.floatParameter);
-                            else if(arg==typeof(string))args.Add(signal.stringParameter);
-                            else if(arg==typeof(int)||arg.IsEnum)args.Add(signal.intParameter);
-                            else continue;
-                        }
-                        events.Add(new JObject{{"time",signal.time},{"method",scene.scripts.RegisterCallback(callback)},
-                            {"type",TypeKey(type)},{"args",args}});
-                        handled=true;
-                    }
+                    foreach(var script in target?target.GetComponents<MonoBehaviour>():scene.EventReceivers())
+                        if(script)handled|=scene.scripts.AnimationReceiver(script.GetType(),name);
                     if(!handled&&signal.messageOptions==SendMessageOptions.RequireReceiver)
-                        Warn("PS138","No portable receiver for "+clip.name+"."+signal.functionName+". Use zero arguments or one float, int or string.");
+                        Warn("PS138","Missing or ambiguous receiver for "+clip.name+"."+name+". Use a unique method on the animated object with no parameter or one float, int, enum, string, UnityEngine.Object or AnimationEvent.");
                 }
                 if(human<0&&!generic&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
                 var record=new JObject{{"name",clip.name},{"time",clip.length},{"legacy",clip.legacy},{"wrapMode",(int)clip.wrapMode},{"frameRate",clip.frameRate},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
+                record["eventSource"]=scene.EventSource(clip);
                 if(human>=0)record["human"]=human;
                 else if(generic)record["motionRoot"]=scene.GenericMotion(clip);
                 clips.Add(record);

@@ -803,6 +803,41 @@ async function render(browser,width,height){
     assert.equal(await brook.getAttribute('data-replay'),'false');
     assert.equal(await brook.getAttribute('data-collected'),'0');
     assert.deepEqual(errors,[]);
+    {
+        await go('/animation/#choose-a-blend-tree');
+        const study=one('[data-blend-study]'),mode=study.locator('select'),badge=study.locator('[data-match]');
+        const values=study.locator('[data-bar]:visible output');
+        assert.equal(await mode.inputValue(),'1');
+        assert.equal(await badge.textContent(),'Unity + Simulator match');
+        await study.locator('[data-point="4"]').click();
+        assert.deepEqual(await values.allTextContents(),['0%','50%','0%','0%','0%','50%','0%']);
+        await snap('animation',study);
+        await mode.selectOption('0');
+        assert.deepEqual(await values.allTextContents(),['0%','100%','0%','0%','0%']);
+        // Check all 33 measurements with the actual sliders, including the inputs
+        // outside the diamond formed by the four simple directional tracks.
+        const failed=await study.evaluate(root=>{
+            const {steps}=JSON.parse(root.querySelector('[data-weights]').textContent);
+            const fields=root.querySelectorAll('input'),select=root.querySelector('select');
+            const errors=[];
+            for(let mode=0;mode<3;mode++)for(const [x,y] of steps){
+                select.value=mode;
+                fields[0].value=x;fields[1].value=y;
+                fields[1].dispatchEvent(new Event('input'));
+                if(!root.querySelector('[data-match].bs-checked'))errors.push([mode,x,y]);
+            }
+            return errors;
+        });
+        assert.deepEqual(failed,[]);
+        await study.locator('input').first().press('ArrowLeft');
+        assert.equal(await badge.textContent(),'Calculated here');
+        const chart=study.locator('svg');
+        await chart.click();
+        assert.equal(await study.locator('input').first().inputValue(),'0.625');
+        await study.locator('[data-point="2"]').click();
+        assert.equal(await badge.textContent(),'Unity + Simulator match');
+        assert.deepEqual(errors,[]);
+    }
     await go('/humanoid/');
     const stride=one('[data-stride]');
     assert.deepEqual(errors,[]);

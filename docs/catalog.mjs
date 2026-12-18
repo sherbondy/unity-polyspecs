@@ -311,6 +311,7 @@ export function validation(){
         ]],
         ['Animation and navigation',[
             ['<a href="/rendering/#react-to-state-changes">State behaviours</a>','21 evaluations','<a href="/reports/actors.json">Controller callbacks</a> and nine lookup and identity checks.'],
+            ['<a href="/animation/">Cue Sheet</a>','60 callbacks','<a href="/reports/cue-sheet.json">1,294 observations</a> across clip events, 2D blend trees, runtime curves, playback and pooled characters.'],
             ['Animation','200 frames','Selected controller, transitions and tracks. Includes 40 blend frames.'],
             ['Skinning','8,925 vertices','A six-joint fixture sampled over 25 poses and compared to Unity BakeMesh.'],
             ['<a href="/humanoid/">Stride Sync</a>','2 Avatars, 1 clip','<a href="/reports/stride.json">Two cycles per rig</a>, ten joints, eight planted steps and six timing schedules. <a href="/reports/stride-motion.json">Lens Studio</a> and the <a href="/reports/kit-stride.json">installed SDK</a> test cancellation, pinch, poke, finish and reset.'],

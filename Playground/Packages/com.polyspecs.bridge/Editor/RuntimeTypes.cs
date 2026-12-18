@@ -22,7 +22,7 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","InputSystem.PlayerInput","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","LODGroup","Animator","Animation","InputSystem.PlayerInput","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
@@ -80,6 +80,74 @@ namespace PolySpecs.Editor
         readonly HashSet<Type> registering=new HashSet<Type>();
         readonly HashSet<Type> copyTypes=new HashSet<Type>();
         readonly HashSet<string> sent=new HashSet<string>(StringComparer.Ordinal);
+        internal bool UsesAnimationEvents { get; private set; }
+        readonly SortedSet<string> animationMessages=new SortedSet<string>(StringComparer.Ordinal);
+        bool dynamicAnimationEvents;
+
+        // Retain receivers using the same player assemblies and concrete
+        // types as SendMessage. A computed name can also target a component
+        // instantiated from Resources or attached after scene startup.
+        void AnimationName(string name)
+        {
+            UsesAnimationEvents=true;
+            if(dynamicAnimationEvents)return;
+            if(name==null)dynamicAnimationEvents=true;
+            else if(name.Length==0||!animationMessages.Add(name))return;
+            foreach(var type in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())
+                if(name!=null)AnimationReceiver(type,name);
+                else RegisterAnimationNames(type);
+        }
+        void RegisterAnimationNames(Type type)
+        {
+            if(!typeof(MonoBehaviour).IsAssignableFrom(type))return;
+            if(!dynamicAnimationEvents){
+                foreach(var name in animationMessages)AnimationReceiver(type,name);
+                return;
+            }
+            var names=new SortedSet<string>(StringComparer.Ordinal);
+            for(var t=type;t!=null&&t!=typeof(MonoBehaviour)&&scripts.Contains(t.Assembly);t=t.BaseType)
+                foreach(var m in t.GetMethods(Instance|BindingFlags.DeclaredOnly))
+                    if(CanReceive(m)&&!m.IsSpecialName&&!m.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
+                        names.Add(m.Name);
+            foreach(var key in names)AnimationReceiver(type,key);
+        }
+
+        internal bool AnimationReceiver(Type type,string name)
+        {
+            UsesAnimationEvents=true;
+            if(string.IsNullOrEmpty(name)||!typeof(MonoBehaviour).IsAssignableFrom(type))return false;
+            type=PlayerType(type);
+            if(types[TypeKey(type)] is JObject prior&&prior["$events"]?[name]!=null)return true;
+            for(var t=type;t!=null&&t!=typeof(MonoBehaviour);t=t.BaseType){
+                var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly)
+                    .Where(m=>m.Name==name&&CanReceive(m)&&!m.IsSpecialName).ToArray();
+                if(candidates.Length==0)continue;
+                if(candidates.Length!=1)return false;
+                var target=candidates[0];
+                var args=target.GetParameters();
+                var kind="";
+                if(args.Length==1){
+                    var p=args[0].ParameterType;
+                    if(p==typeof(AnimationEvent))kind="event";
+                    else if(p==typeof(int)||p.IsEnum)kind="intParameter";
+                    else if(p==typeof(float))kind="floatParameter";
+                    else if(p==typeof(string))kind="stringParameter";
+                    else if(typeof(UnityEngine.Object).IsAssignableFrom(p))kind="objectReferenceParameter";
+                    else return false;
+                }
+                if(!scripts.Contains(t.Assembly)&&!scripts.Contains(type.Assembly))return false;
+                Register(type);
+                var hooks=(JObject)types[TypeKey(type)];
+                if(hooks["$events"]==null)hooks["$events"]=new JObject();
+                var receiver=new JArray(Id(target),kind);
+                if(kind=="objectReferenceParameter"&&args[0].ParameterType!=typeof(UnityEngine.Object))
+                    receiver.Add(RuntimeKey(args[0].ParameterType));
+                hooks["$events"][name]=receiver;
+                return true;
+            }
+            return false;
+        }
+
         bool dynamicMessages;
         Dictionary<Type,int> orders;
 
@@ -176,6 +244,7 @@ namespace PolySpecs.Editor
                 if(key=="Camera")UsesTargets=true;
                 if(key=="LODGroup")UsesHost=UsesQuality=UsesLOD=true;
                 if(key=="Animator")UsesAnimator=true;
+                if(key=="Animation")RequireLegacyAnimation();
                 if(key=="InputSystem.PlayerInput")UsesInput=UsesInputUsers=UsesBindingDetails=UsesCollections=true;
                 if(key=="AI.NavMeshAgent"||key=="AI.NavMeshObstacle")RequireNavMesh();
                 if(key=="CustomCollider2D")UsesShapes2D=true;
@@ -342,6 +411,10 @@ namespace PolySpecs.Editor
         void FactoryCall(List<Instruction> il,int index,MethodBase call,MethodBase ownerMethod,MethodBody body,HashSet<int> targets)
         {
             var owner=call.DeclaringType;
+            if(owner==typeof(AnimationEvent)&&call.Name=="set_functionName"){
+                AnimationName(index>0&&!targets.Contains(il[index].offset)&&il[index-1].code=="ldstr"?il[index-1].operand as string:null);
+                return;
+            }
             if(owner!=typeof(GameObject)&&owner!=typeof(Component)&&owner!=typeof(ScriptableObject))return;
             bool asset=owner==typeof(ScriptableObject);
             if((asset&&call.Name=="CreateInstance")||(owner==typeof(GameObject)&&call.Name=="AddComponent")){

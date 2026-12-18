@@ -260,11 +260,14 @@ namespace PolySpecs.Editor
                 if(scripts.UsesValueContracts)data["valueContracts"]=true;
                 if(scripts.UsesComparisons)data["comparisons"]=true;
                 if(scripts.UsesAnimator)data["animation"]=true;
+                if(scripts.UsesAnimationEvents)data["animationEvents"]=true;
                 if(scripts.UsesAnimatorVisibility||data["animationCull"]!=null){
                     data["animationCull"]=true;
                     data["values"]=true;
                     data["clip"]=true;
                 }
+                if(scripts.UsesLegacyAnimation)data["legacyAnimation"]=true;
+                if(scripts.UsesClipEdits)data["clipEdits"]=true;
                 if(scripts.UsesClipPlayables)data["clipPlayables"]=true;
                 if(scripts.UsesLines)Lines();
                 if(scripts.UsesTrails)data["trails"]=true;

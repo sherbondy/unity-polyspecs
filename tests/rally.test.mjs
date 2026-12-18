@@ -5,6 +5,19 @@ import {Script,createContext} from 'node:vm';
 import {play} from '../tools/runtime.mjs';
 import {verifyCapture} from '../tools/installed-sample.mjs';
 
+test('braking results in the physics guide match both recorded courses',()=>{
+    const guide=readFileSync('Manual/Physics.md','utf8');
+    const {loaded,instantiated}=JSON.parse(readFileSync('Validation/rally-motion.json','utf8'));
+    const columns=[loaded.stats,instantiated.stats];
+    function row(title,cell){
+        const expected='| '+title+' | '+columns.map(cell).join(' | ')+' |';
+        assert(guide.includes(expected),expected);
+    }
+    row('Successful stops',s=>s.passes);
+    row('Both tires and body within 1 mm',s=>s.within1mm+' of '+s.poseCount+' poses');
+    row('Largest tire position gap',s=>s.maxTireMm.toFixed(3)+' mm');
+});
+
 test('Installed braking comparisons require the matching Unity course, signed package and capture',()=>{
     const expected={courseSha256:'a'.repeat(64),packageSha256:'b'.repeat(64),captureSha256:'c'.repeat(64)};
     verifyCapture({...expected},expected);

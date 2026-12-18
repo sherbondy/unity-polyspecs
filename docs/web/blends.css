@@ -1,0 +1,40 @@
+.blend-study{overflow:hidden;margin:1.2rem 0 1.65rem;border:1px solid var(--bound);border-radius:var(--round);background:var(--subtle);color:var(--text);font-size:.84rem;line-height:1.4;container-type:inline-size}
+.bs-title,.bs-title label,.bs-picks,.bs-controls label{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.bs-title,.bs-picks{padding:.75rem 1rem;color:var(--dim)}
+.bs-title{justify-content:space-between}
+.bs-title select{font:inherit;color:var(--text);background:var(--bg);padding:.46rem .5rem;border:1px solid var(--bound);border-radius:.44rem;max-width:100%}
+.bs-title [data-match]{font-size:.78rem}
+.bs-checked{color:var(--mint)}
+.bs-checked:before{content:"✓ ";font-weight:700}
+.bs-chart{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(9rem,1fr);gap:1.3rem;align-items:center;background:#10131b;color:#f7faff;padding:1rem;border-block:1px solid var(--bound)}
+.bs-chart svg{display:block;width:100%;aspect-ratio:340/330;cursor:crosshair;touch-action:none;user-select:none;background:#0d1016;border-radius:.6rem}
+.bs-chart text{fill:currentColor;font:500 12px var(--font);paint-order:stroke fill;stroke:#10131b;stroke-width:4px;text-anchor:middle}
+.bs-bars{display:grid;gap:.7rem}
+.bs-bars div:not([hidden]){display:grid;grid-template-columns:1fr auto;row-gap:.29rem}
+.bs-bars output,.bs-controls output{font:500 .79rem var(--mono);font-variant-numeric:tabular-nums}
+.bs-bars output{color:#dfe1e8}
+.bs-bars i,.bs-bars b{display:block;height:5px;border-radius:9px}
+.bs-bars i{grid-column:1/-1;overflow:hidden;background:#343946}
+.bs-controls{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;padding:.8rem 1rem}
+.bs-controls label{font-weight:600}
+.bs-controls input{flex:1;min-width:2rem;max-width:100%;height:1.7rem;cursor:pointer;accent-color:var(--link)}
+.bs-controls output{width:4em;text-align:right}
+.bs-picks{border-top:1px solid var(--bound);gap:.25rem}
+.bs-picks span{margin-right:auto}
+.bs-picks button{min-height:2.1rem;padding-inline:.62rem;border-radius:.38rem;color:var(--text)}
+.bs-picks button:hover{background:var(--bound)}
+.bs-picks button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+@container(max-width:32rem){
+    .bs-chart{grid-template-columns:1fr;gap:.95rem}
+    .bs-chart svg{max-width:22rem;justify-self:center}
+    .bs-chart text{font-size:14px}
+    .bs-bars{grid-template-columns:1fr 1fr;gap:.65rem 1rem;font-size:.78rem}
+    .bs-bars output{font-size:.72rem}
+    .bs-title{align-items:start;flex-direction:column}
+    .bs-picks span{width:100%;margin-bottom:.2rem}
+    .bs-picks button{padding-inline:.4rem}
+    .bs-controls{grid-template-columns:1fr;gap:.3rem}
+}
+@container(max-width:20rem){
+    .bs-chart text{font-size:15.5px}
+}

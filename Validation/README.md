@@ -203,6 +203,7 @@ The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted
 | [Live materials and graphics](live-material.json) | 27 native acknowledgements including the initial state, 16 frame updates, three asset refreshes and seven multi-touch steps | Unity Play Mode and Lens Studio Simulator over loopback |
 | [Geometry](geometry.json) | 1,440 rays and 1,048 contact comparisons, no classification disagreements | Sampled supported shapes. Full dynamics can diverge. |
 | [Animator events](simulator/loop.json) | 516 Unity state samples across five intervals, plus 120 Simulator values at 6 Hz | Six actors, loop boundaries, skipped states and zero-duration exits |
+| [Cue Sheet](simulator/cue-sheet.json) | 1,294 matching values, including 60 callbacks | Events, blend weights, pooling, legacy playback and runtime curves |
 | [Animation](animation.json) | 200 frames, including 40 blend frames, no state differences | Selected controller, parameters and tracks |
 | [Skin](skinning.json) | 8,925 vertex comparisons over 25 poses, maximum error below 0.000006 world units | One six-joint fixture compared with BakeMesh |
 | [Controller behaviour](behaviours.json) | 35 isolated C# files from 17 projects matched across 120 frames and 101 fixed steps | Selected public fields and trajectories. Surrounding projects excluded. |
@@ -562,6 +563,19 @@ For a keyboard round trip, open Beacon Atlas in Play Mode with a **private** hos
 Open **Playground** and choose **Window / TextMeshPro / Import TMP Essential Resources** if the project lacks TMP Settings. Wait for the fonts and materials to import. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
+
+### Compare animation playback
+
+Run the Playground Edit Mode and Play Mode tests in Unity 6.7 LTS. `BlendSpaceChecks` and `AnimationClockChecks` write their captures to `Playground/Builds/Captures`. Run both comparisons from the repository root.
+
+```bash
+node tools/blend-spaces.mjs
+node tools/animation-clocks.mjs
+```
+
+The first compares clip weights and poses on 107 trees. The second compares 654 snapshots, including state membership, times, weights and positions. Both use an absolute tolerance of 0.00001. See [animation coverage](../Manual/Animation.md#verify-the-export) for precision limits.
+
+For a separate Simulator check, run `CueSheetChecks` in Play Mode, then use `Validation/Editor/CueSheetTrials.cs` from the saved batch project. Open the exported project, run the SPECS Simulator and capture the Cue Sheet trace. Keep Unity’s reference outside the Lens. `tools/cue-sheet.mjs` verifies the source hashes and the comparison. Run `node --test tests/cue-sheet.test.mjs` to check the published recording.
 
 ### Check runtime sprite images
 

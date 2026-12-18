@@ -285,6 +285,7 @@ namespace PolySpecs.Editor
             foreach(var message in messages)RegisterMessage(t,message);
             foreach(var message in sent)RegisterReceiver(t,message);
             if(dynamicMessages)RegisterDynamicReceivers(t);
+            RegisterAnimationNames(t);
             for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)||IncludeGizmos&&
@@ -1463,6 +1464,7 @@ namespace PolySpecs.Editor
             if(type=="Sprite"&&name=="GetPhysicsOutline"&&m.GetParameters().Length==1||
                 type=="ImageConversion"&&name=="LoadImage"&&m.GetParameters().Any(p=>p.ParameterType.IsByRefLike))
                 UsesSpans=true;
+            if(type=="Object"&&name=="Instantiate"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(AnimationClip))RequireClipEdits();
             if(type=="Object"&&name=="Instantiate"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(Sprite))UsesSpriteApi=true;
             if(type=="Camera"&&name=="RenderToCubemap"&&m.GetParameters().Length>2)
                 throw new NotSupportedException("Stereoscopic RenderToCubemap requires separate left and right eye capture.");

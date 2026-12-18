@@ -2,7 +2,8 @@
 // by an output. Assets are shared, pose defaults are per target and graph.
 function polyClipPlayables(M,S){
     const {q,add,sub,qnorm,product,inv,rotate,vec,clamp}=M;
-    const {prepare,bindClip,poseAt,reference,relative,contribute,continuous,assign,tween,events,humans}=S.animation;
+    const {prepare,bindClip,poseAt,reference,relative,contribute,continuous,assign,tween,events,hasEvents,cues,humans}=S.animation;
+    const edits=S.doc.clipEdits?polyClipEdits(M,S,{cues}):null;
     const library=S.doc.clipLibrary||[],assets=[];
     const fail=message=>{throw S.exception('Animation: '+message)};
     function asset(info){
@@ -101,8 +102,11 @@ function polyClipPlayables(M,S){
     function bind(ctx,clip){
         if(!clip)return null;
         if(!clip.$clipData)fail('unbound clip '+clip.name);
-        if(!ctx.clips.has(clip))ctx.clips.set(clip,bindClip(clip.$clipData,ctx));
-        return ctx.clips.get(clip);
+        const raw=clip.$clipData,prior=ctx.clips.get(clip);
+        if(prior&&prior.revision===raw.revision)return prior;
+        const data=bindClip(raw,ctx);
+        ctx.clips.set(clip,data);
+        return data;
     }
     function at(clip,time,flags=0){
         const t=clip.time>0?time/clip.time:0;
@@ -214,10 +218,12 @@ function polyClipPlayables(M,S){
                     ctx.motion.set(n,humans.step(k,flags,from,to,active.loop));
                 }
                 if(n.settings)offset(ctx,pose,k,n.settings);
-                if(!initial&&k.events.length&&k.time>0){
+                if(!initial&&hasEvents(k)&&k.time>0){
                     const first=!ctx.seen.has(n);ctx.seen.add(n);
                     const from=n.previous/k.time,to=n.time/k.time;
-                    if(first||from!==to)events(rig,k,from,to,k.loop,first);
+                    if(first||from!==to)events(rig,k,from,to,active.loop,first,Infinity,cues&&{
+                        info:cues.clipInfo(n.clip,n.frame?.effectiveWeight??1),state:cues.emptyState()
+                    });
                 }
             }else{
                 const entries=[],ids=new Set();
@@ -311,7 +317,15 @@ function polyClipPlayables(M,S){
         const [a,b]=args;
         if(type==='AvatarMask')return maskCall(name,x,a,b);
         if(type==='AnimationClip'&&name==='SampleAnimation'){
-            const ctx=bindings(a.$node),pose=at(bind(ctx,x),b);
+            if(!a?.$node)throw S.exception('go','System.ArgumentNullException');
+            const ctx=bindings(a.$node),clip=bind(ctx,x);
+            let time=clip.time>0?b/clip.time:0;
+            if(x.wrapMode===4){
+                time-=2*Math.floor(time*.5);
+                if(time>1)time=2-time;
+            }else if(x.wrapMode===2||!x.wrapMode&&clip.loop)time-=Math.floor(time);
+            const seconds=x.wrapMode===4||x.wrapMode===2||!x.wrapMode&&clip.loop?time*clip.time:b;
+            const pose=poseAt(clip,clamp(time),{},0,false,seconds);
             for(const id of Object.keys(pose))assign(ctx.props[id],pose[id]);
             return;
         }
@@ -346,5 +360,5 @@ function polyClipPlayables(M,S){
         }
         fail(type+'.'+name);
     }
-    return {asset,call,evaluate,control,machine,createMachine,maskAsset,excludedPaths};
+    return {edits,asset,call,evaluate,control,machine,createMachine,maskAsset,excludedPaths};
 }

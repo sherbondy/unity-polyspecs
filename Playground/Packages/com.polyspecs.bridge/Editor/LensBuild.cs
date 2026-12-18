@@ -887,6 +887,8 @@ namespace PolySpecs.Editor
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["humanoid"]!=null||scene?.data["genericMotion"]!=null)js.AppendLine(Source("humanMotion.js"));
+            if(scene?.data["blendSpaces"]!=null)js.AppendLine(Source("blendSpace.js"));
+            if(scene?.data["animationEvents"]!=null)js.AppendLine(Source("animationEvents.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(scene?.data["stateBehaviours"]!=null)js.AppendLine(Source("stateBehaviours.js"));
             if(scene?.data["fabric"]!=null)js.AppendLine(Source("cloth.js"));
@@ -898,6 +900,8 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("navmesh.js"));
             }
             if(scene?.data["playables"]!=null)js.AppendLine(Source("playables.js"));
+            if(scene?.data["legacyAnimation"]!=null)js.AppendLine(Source("legacyAnimation.js"));
+            if(scene?.data["clipEdits"]!=null)js.AppendLine(Source("clipEdits.js"));
             if(scene?.data["clipPlayables"]!=null)js.AppendLine(Source("clipPlayables.js"));
             if(scene?.data["directors"]!=null)js.AppendLine(Source("directors.js"));
             if(live||scene?.data["pictures"]!=null)js.AppendLine(Source("pictures.js"));

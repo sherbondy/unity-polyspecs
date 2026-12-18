@@ -1436,6 +1436,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(n.animator){
             raw.animator={...n.animator.config,enabled:n.animator.$enabled,speed:n.animator.speed};
+            raw.animator.keepOnHide=n.animator.keepOnHide;raw.animator.writeOnHide=n.animator.writeOnHide;
             if(n.animator.human)raw.animator.humanRig=n.animator.human.index;
             if(n.animator.motion)raw.animator.rootMotion=n.animator.rootMotion;
         }
@@ -1734,6 +1735,7 @@ function polyScene(doc,program,adapter={},native=null) {
         return on;
     }
     function activateComponents(n,on,defer,only=null){
+        if(n.animator)S.animation.active(n.animator,on);
         if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
         if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
@@ -1837,7 +1839,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const n=item?.$node;
         if(!item||item.$dead||item.$dying||n?.dead||n?.dying)return;
         if(n?.prefab||item.$asset&&!item.$clone)throw exception('Cannot destroy a bundled template or asset');
-        const script=!!item.$record,animator=item.$type==='Animator'&&item===n?.animator;
+        const script=!!item.$record,animator=(item.$type==='Animator'||item.$type==='Animation')&&item===n?.animator;
         const speaker=n?.speakers?.includes(item),volume=n?.volumes?.includes(item);
         const fabric=!!n?.cloth&&item===n.cloth;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;

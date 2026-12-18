@@ -3,6 +3,10 @@
   "mode": "Edit Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.Editor.BlendSpaceChecks.RecordWeightsAndTransforms",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ImportedRead\",True)",
       "result": "Passed"
     },

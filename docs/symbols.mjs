@@ -33,10 +33,12 @@ export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+ver
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
-    UnityException:['Runtime/Export/Scripting/StackTrace.cs',55,'.ctor',62],
-    MissingComponentException:['Runtime/Export/Scripting/StackTrace.cs',88,'.ctor',95],
-    'Experimental.Rendering.GraphicsDeviceSettings':['Runtime/Export/Graphics/Graphics.bindings.cs',1691,'waitForPresentSyncPoint',1694],
-    'ParticleSystemJobs.IParticleSystemJobExtensions':['Modules/ParticleSystem/Managed/IJobParticleSystem.cs',868,'ScheduleBatch',924]
+    TrackedReference:['Runtime/Export/Scripting/TrackedReference.cs',18,
+        {op_Equality:25,op_Inequality:36,Equals:38,GetHashCode:39,op_Implicit:41}],
+    UnityException:['Runtime/Export/Scripting/StackTrace.cs',55,{'.ctor':62}],
+    MissingComponentException:['Runtime/Export/Scripting/StackTrace.cs',88,{'.ctor':95}],
+    'Experimental.Rendering.GraphicsDeviceSettings':['Runtime/Export/Graphics/Graphics.bindings.cs',1691,{waitForPresentSyncPoint:1694}],
+    'ParticleSystemJobs.IParticleSystemJobExtensions':['Modules/ParticleSystem/Managed/IJobParticleSystem.cs',868,{ScheduleBatch:924}]
 };
 function sourceReference(key,name){
     if(Object.hasOwn(textSources,key)){
@@ -46,9 +48,9 @@ function sourceReference(key,name){
         return ['Unity C# reference',sourceRoot+'Modules/TextCoreTextEngine/Managed/'+file+'#L'+line];
     }
     if(!Object.hasOwn(sourceOnly,key))return;
-    const [file,definition,method,member]=sourceOnly[key];
-    if(name&&name!==method)return;
-    return ['Unity C# reference',sourceRoot+file+'#L'+(name?member:definition)];
+    const [file,definition,members]=sourceOnly[key];
+    if(name&&!Object.hasOwn(members,name))return;
+    return ['Unity C# reference',sourceRoot+file+'#L'+(name?members[name]:definition)];
 }
 export function unityReference(refs,key,name){
     if(!Object.hasOwn(refs.types,key))return sourceReference(key,name);
