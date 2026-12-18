@@ -17,6 +17,8 @@ Build a game in Unity and export it as a Lens for Snap SPECS. PolySpecs translat
 
 To try the game without installing Unity, [play Orbit Foundry in your browser](https://polyspecs.dev/).
 
+For a game you can place in the room, [try Tide Bell](Manual/Tabletop.md). Start on a practice board, then use AR Foundation to detect a tabletop and save an anchor. Verify the saved location on glasses.
+
 ## How it works
 
 PolySpecs compiles the C# methods reachable from your scenes for a small JavaScript runtime. It bundles the assets and native modules the game uses. Lens Studio handles rendering and hand tracking, and the exported logic runs locally. [Compare the build modes](Manual/Workflow.md) and check which [gameplay tests pass in each release](Manual/Benchmark.md).

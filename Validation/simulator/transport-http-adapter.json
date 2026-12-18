@@ -1,0 +1,43 @@
+{
+  "label": "transport-http-adapter",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.httpadapter",
+  "packageSha256": "2750b06a02b7a3a117a0a1fc3ba2c423e8292ce6a54420219be927eba83d09bb",
+  "scriptSha256": "d9b1554de6df62c185c49f9c5349b0a3a335ddacb211db110b2dacf60e199229",
+  "packageBytes": 1546721,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 258024,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 299,
+  "diagnostics": [
+    "PS319",
+    "PS153",
+    "PS333",
+    "PS337",
+    "PS322"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 299 methods | NDK",
+    "60 frames | 2 objects",
+    "HTTP adapter | 65 transfers, 65 callbacks, 662 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
+  ],
+  "usage": {
+    "id": "9825655b2eec2e0cc455bee2612f7b938555a449abd58a6080ebf68385c87230",
+    "slots": 299,
+    "methods": 299,
+    "bits": "//////////////////9//+v///3///v//v+Jf///fweAgj//OXr///////////////7/3//+/59/9/+fvIaJ0JEP/+Z/5f8BM187",
+    "siteDeclarations": 299,
+    "reached": 260,
+    "emittedMethods": 299,
+    "entered": 241,
+    "enteredPublicDeclarations": 87
+  }
+}

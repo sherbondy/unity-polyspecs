@@ -127,7 +127,7 @@ function polyValueContracts(M,S){
         const fields=Object.keys(value).filter(k=>k[0]!=='$').sort();
         return JSON.stringify(fields.map(k=>[k,valueKey(value[k],level+1)]));
     }
-    function key(a){return 'box:'+name(a)+':'+valueKey(a.value)}
+    function key(a){return S.ar?.records?.owns(a.$type)?S.ar.records.key(a):'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
         if(a===b)return true;
         if(a?.$codec)return S.textConversion.equal(a,b);
@@ -135,6 +135,8 @@ function polyValueContracts(M,S){
         if(a?.$type==='UIElements.UniqueStyleString')return !!S.toolkit.call(a.$type,'Equals',a,[b]);
         if(a?.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.equal(a.$box?a.value:a,b?.$box?b.value:b);
         if(a?.$type==='Hash128'&&S.hashes)return !!S.hashes.call('Equals',a.$box?a.value:a,[b]);
+        if(a?.$type==='Pose')return !!S.call('Pose','Equals',a.$box?a.value:a,[b]);
+        if(S.ar?.values.owns(a?.$type))return S.ar.values.equal(a,b);
         if(a?.$type==='System.Guid'&&S.guids)return !!S.guids.call('Equals',a.$box?a.value:a,[b]);
         if(S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient'))return !!S.curves.call(a.$type,'Equals',a,[b]);
         const id=direct?null:override(a,'Equals');
@@ -165,6 +167,8 @@ function polyValueContracts(M,S){
         if(obj.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.hash(obj.$box?obj.value:obj);
         if(S.values?.isGrid(obj.$type))return S.values.gridHash(obj.$type,obj.$box?obj.value:obj);
         if(obj.$type==='Hash128'&&S.hashes)return S.hashes.code(obj.$box?obj.value:obj);
+        if(obj.$type==='Pose')return S.call('Pose','GetHashCode',obj.$box?obj.value:obj,[]);
+        if(S.ar?.values.owns(obj.$type))return S.ar.values.hash(obj);
         if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
         if(S.curves&&(obj.$type==='AnimationCurve'||obj.$type==='Gradient'))return S.curves.call(obj.$type,'GetHashCode',obj,[]);
         const id=direct?null:override(obj,'GetHashCode');
@@ -207,6 +211,8 @@ function polyValueContracts(M,S){
         if(type==='UIElements.UniqueStyleString')return value.text;
         if(S.values?.isGrid(type))return S.values.call(type,'ToString',value,[style]);
         if(type==='Hash128'&&S.hashes)return S.hashes.text(value);
+        if(type==='Pose')return S.call('Pose','ToString',value,[style]);
+        if(S.ar?.values.owns(type))return S.ar.values.call(type,'ToString',value,style?[style]:[]);
         if(type==='System.Guid'&&S.guids)return S.guids.format(value,style);
         if(type==='System.Char')return String.fromCharCode(value);
         if(type==='System.Boolean')return value?'True':'False';

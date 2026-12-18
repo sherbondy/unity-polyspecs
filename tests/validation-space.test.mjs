@@ -437,6 +437,47 @@ with TemporaryDirectory() as d:
 `]);
 });
 
+test('AR cleanup accepts only this lab’s export names, IDs and closed, unpinned outputs',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json, runpy
+prune = runpy.run_path('tools/clean-validation.py')['clean']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    base = root / '.work/Unity67/Playground/Builds'
+    settings = base.parent / 'ProjectSettings'
+    settings.mkdir(parents=True)
+    (settings / 'ProjectVersion.txt').write_text('version')
+    def make(index, label='cycle', package='validation.anchorcycle', kind='Surfaces'):
+        path = base / (kind + '-' + '%032x' % index)
+        item = path / label
+        item.mkdir(parents=True)
+        (item/'report.json').write_text(json.dumps(dict(packageId='dev.polyspecs.'+package,
+            mode='Standalone', unity='6000.7', objects=3, issues=[], sourceBytes=12)))
+        return path
+    old, live, other = map(make,range(3))
+    (base/'latest-world.txt').write_text(str(live))
+    (other/'house.asset').touch()
+    swapped = make(3,'anchors')
+    ok = make(4,'events','test.placement')
+    study = make(5,'practice','samples.tidebell.practice','Harbor')
+    demo = make(6,'tracked','samples.tidebell.tracked','Harbor')
+    (base/'latest-harbor.txt').write_text(str(demo))
+    other_game = make(7,'tracked','samples.tidebell.practice','Harbor')
+    unrelated = make(8,'tracked','samples.tidebell.tracked','Harbor')
+    (unrelated/'personal.wav').touch()
+    lock = base.parent/'Temp/UnityLockfile'
+    lock.parent.mkdir()
+    lock.touch()
+    assert prune(root, minutes=0, apply=True)['runs'] == 0
+    lock.unlink()
+    assert prune(root, minutes=0, apply=True)['runs'] == 3
+    assert not old.exists() and not ok.exists() and not study.exists()
+    assert all(p.exists() for p in (live, other, swapped, demo, other_game, unrelated))
+`]);
+});
+
 test('Sprite Press cleanup verifies the two labeled exports, package IDs and the current build pointer',()=>{
     execFileSync('python3',['-B','-c',`
 from pathlib import Path

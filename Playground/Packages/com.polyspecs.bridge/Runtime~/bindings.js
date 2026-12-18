@@ -72,6 +72,14 @@ function polyBindings(M,S) {
         const prefix=type==='Color'||type==='Color32'?'RGBA(':'(';
         return prefix+ar(x).map(n=>integral?String(n):n.toFixed(digits)).join(', ')+')';
     }
+    function poseText(x,f){
+        return '('+tupleText(x.position,f,'Vector3')+', '+tupleText(x.rotation,f,'Quaternion')+')';
+    }
+    function samePose(a,b){
+        const p=a?.$box?a.value:a,r=b?.$box?b.value:b;
+        return !!(p?.position&&r?.position&&p.rotation&&r.rotation&&
+            M.vector('Vector3','Equals',p.position,[r.position])&&M.quat('Equals',p.rotation,[r.rotation]));
+    }
     function format(x,f) {
         if(x===null||x===undefined)return '';
         if(x.$box)return S.boxes.label(x,f,format);
@@ -88,6 +96,7 @@ function polyBindings(M,S) {
         if(x.$type==='System.Decimal')return S.decimal.format(x,f);
         if(x.$node)return x.$node.name;
         if(x.$type==='System.Text.StringBuilder')return x.text;
+        if(x.position?.x!==undefined&&x.rotation?.w!==undefined&&!x.$type)return poseText(x,f);
         if(typeof x.x==='number'&&typeof x.y==='number'&&x.width===undefined)
             return tupleText(x,f,x.$type);
         if(typeof x.r==='number'&&typeof x.a==='number')return tupleText(x,f,'Color');
@@ -677,6 +686,7 @@ function polyBindings(M,S) {
     }
     function nextItem(x){
         if(x?.$box)x=x.value;
+        if(x?.$hostNext)return +x.$hostNext();
         if(x?.$nativeSequence)return +S.reactive.advance(x);
         if(x?.$next>=0)return +S.run(x.$next,[x]);
         if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
@@ -834,6 +844,24 @@ function polyBindings(M,S) {
             return S.send(n,name,a,second?null:b,(second?b:c)!==1);
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
         if(type==='System.Guid')return S.guids.call(name,target,args);
+        if(S.ar){
+            if(type==='SubsystemManager'&&generic?.startsWith('XR.ARSubsystems.'))
+                return S.ar.modules(generic,a,name==='GetSubsystemDescriptors');
+            if(x?.subsystemDescriptor&&x.manager?.subsystem===x&&
+                (type==='ISubsystem'||type.startsWith('SubsystemsImplementation.SubsystemWithProvider')))
+                return S.ar.service(x,name,args);
+            if(x?.id&&x.$type?.startsWith('XR.ARSubsystems.')&&name==='get_id')return x.id;
+            if(type.startsWith('XR.ARFoundation.')||type.startsWith('XR.ARSubsystems.')||
+                type.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList')||
+                type==='Unity.XR.CoreUtils.XROrigin'&&name==='get_TrackablesParent')
+                return S.ar.call(type,name,target,args,generic,param);
+            if((type.startsWith('System.Collections.')||type==='System.IDisposable')&&
+                (x?.$box?x.value:x)?.$type?.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList')){
+                const list=x.$box?x.value:x;
+                return S.ar.lists.call(list.$type,name,list,args);
+            }
+            if(name==='ToString'&&S.ar.values.owns(x?.$type))return S.ar.values.format(x.$box?x.value:x);
+        }
         if(name==='ToString'&&type==='System.Object'){
             if(S.panelData&&['Unity.Properties.PropertyPath','Unity.Properties.PropertyPathPart','UIElements.BindingId'].includes(x?.$type))
                 return S.panelData.call(x.$type,name,target,args,generic,param);
@@ -1368,6 +1396,8 @@ function polyBindings(M,S) {
         if(S.affordances&&type.startsWith('XR.Interaction.Toolkit.AffordanceSystem.'))return S.affordances.call(type,name,x,args,param);
         if(S.readers&&type.startsWith('XR.Interaction.Toolkit.Inputs.Readers.'))return S.readers.call(type,name,x,args,generic);
         if(S.comfort&&type.startsWith('XR.Interaction.Toolkit.Locomotion.Comfort.'))return S.comfort.call(type,name,x,a);
+        if(S.locomotion&&type==='Unity.XR.CoreUtils.ARTrackablesParentTransformChangedEventArgs')
+            return S.locomotion.call(type,name,target,args);
         if(S.locomotion&&(type==='Unity.XR.CoreUtils.XROrigin'||type.startsWith('XR.Interaction.Toolkit.Locomotion.')))
             return S.locomotion.call(type,name,x,args);
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
@@ -1443,6 +1473,11 @@ function polyBindings(M,S) {
             return value;
         }
         if(type==='Pose'){
+            if(name==='ToString')return poseText(x,a);
+            if(name==='Equals')return +samePose(x,a);
+            if(name==='op_Equality')return +samePose(a,b);
+            if(name==='op_Inequality')return +!samePose(a,b);
+            if(name==='GetHashCode')return M.vector('Vector3','GetHashCode',x.position,[])^(M.quat('GetHashCode',x.rotation,[])<<1);
             if(name==='get_identity')return {position:v(),rotation:q()};
             if(name==='GetTransformedBy'){
                 const parent=a.$node?world(a.$node):{p:a.position,q:a.rotation,s:v(1,1,1)};
@@ -1670,16 +1705,8 @@ function polyBindings(M,S) {
             return +(name.endsWith('Down')?input.down:name.endsWith('Up')?input.up:input.held);
         }
         if(type==='PlayerPrefs'){
-            if(S.storage&&typeof a==='string'&&a.startsWith(S.storage.prefix))throw S.exception('Reserved file storage key');
-            const storage=S.adapter.store;
-            if(!storage)return b===undefined?0:b;
-            if(name==='Save')return;
-            if(name==='DeleteKey'){storage.remove(a);return}
-            if(name==='HasKey')return +storage.has(a);
-            if(name.startsWith('Set')){storage.putString(a,String(b));return}
-            if(!storage.has(a))return b===undefined?(name==='GetString'?'':0):b;
-            const value=storage.getString(a);
-            return name==='GetString'?value:Number(value);
+            if(!S.preferences)S.preferences=polyPreferences(S);
+            return S.preferences(name,a,b);
         }
         if(type==='Gizmos'){
             if(S.gizmos)return S.gizmos.call(name,args);
@@ -2285,6 +2312,7 @@ function polyBindings(M,S) {
                     generic=a;
                 }
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
+                if(S.ar&&generic.startsWith('XR.ARFoundation.'))return S.ar.add(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
                 if(generic==='Rendering.Universal.PixelPerfectCamera'){
                     if(!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');

@@ -2,6 +2,8 @@
 
 A standalone preview and a live development player exercise different paths. Start with a standalone game so you can test tracking and placement independently of network latency.
 
+For [Tide Bell](Tabletop.md#place-the-harbor), compare the board to a physical reference, then close and reopen the Lens. Record whether tracking resumes at the same position and orientation. Keep anchor identifiers and images of your surroundings out of public reports.
+
 ## Pair with Lens Studio
 
 1. Open the exported `Project/PolySpecs.esproj`. Check the SPECS 27 preview and resolve script or asset errors in the Logger.

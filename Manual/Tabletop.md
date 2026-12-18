@@ -1,0 +1,97 @@
+# Place a game on a table
+
+Tide Bell is a two-scene Unity sample. Play a short boat course with either hand, then use AR Foundation to place the same game on a real surface and remember its location.
+
+## Play Tide Bell
+
+Aim at the gold bell. Pinch or click to send the boat there. You can drag to change course. Light all three rings, then press the water to play again.
+
+The browser preview runs the exported C# game and draws its mesh triangles on a canvas. Choose a hand to change the origin of the ray. Click, tap or drag across the water. You can also tab to a bell and press Enter. **Sound on** plays the Unity-generated notes. The room and anchor service are only used by the tracked scene.
+
+## Import the sample
+
+1. Open the [Arcade starter](Arcade.md) or [install the packages](Install.md), including **PolySpecs Arcade**. Use Unity 6.7 LTS.
+2. In **Window / Package Management / Package Manager**, select **Unity Registry**. Install **AR Foundation 6.7.1**. The sample uses the Input System. Set **Active Input Handling** to **Input System Package (New)** or **Both**.
+3. Under **In Project**, select **PolySpecs Arcade → Samples → Tide Bell → Import**. Save your scene and wait for scripts to compile.
+4. Choose **Tools / PolySpecs / Samples / Tide Bell / Practice board**. The builder opens a new Unity scene under **Assets** and generates the meshes and chimes alongside it. Repeating this step makes another copy.
+5. Enter Play Mode. Click each gold ring in turn. You should hear a different note at each bell. Test a restart after **Harbor lit**.
+
+![Unity camera view of the practice scene with the skiff at the bottom of the dial and the first target highlighted in gold.](../docs/public/images/tide-unity.png)
+
+Exit Play Mode and [export a standalone Lens](Start.md#3-build-and-inspect). Open its generated project in Lens Studio. Run the **Simulator** to check steering and restart. The practice board works without room tracking.
+
+![Lens Studio Preview of Tide Bell after ringing the first bell. The completed ring is mint and the next target is gold.](../docs/public/images/tide-lens.jpg)
+
+## Place the harbor
+
+1. Choose **Tools / PolySpecs / Samples / Tide Bell / Tracked tabletop**. Leave the scene at one metre per Unity unit. The XR Origin uses **Device**, with an enabled **Tracked Pose Driver** set to **Rotation And Position** on the camera.
+2. Open **Tools / PolySpecs / Build and Preview**, select **Standalone game** and analyze the scene. Keep it world locked. Leave **Follow Camera** and **Follow Viewer** off. Review [build diagnostics](https://polyspecs.dev/diagnostics/#PS475) and build.
+3. [Preview the same Lens on SPECS](Device.md). Scan a clear, flat table. Aim inside its measured boundary, at least 20 cm from every edge. The dashed mint circle shows where the 38 cm tray fits. A detected plane is an estimate. Keep the real space clear.
+4. Pinch once to place the tray. Release before steering. Walk around the table and check that the board stays in place as you move your head. Ring one bell. When tracking is lost the sample hides the game. Resuming a tracked pose should bring the same round back.
+5. To move, hold a pinch outside the water for 1.6 seconds. Release early to cancel. A completed hold erases this game's saved anchor and returns to surface selection.
+
+## Test a saved location
+
+**Saved** means the provider saved the anchor and the game kept its ID. **This session** lets you keep playing without a durable save. With **Saved** visible, close the Lens, open the same Lens again and scan the table. Check the center and rotation against a fixed mark. A new run starts with zero bells. A board at the room origin, a jump to the viewer or a different position is a failed restore even if the ID matches.
+
+The Simulator confirmed the storage operations. Both trackers remained in **Initializing** during the test. Physical plane detection, pose stability and restoration after relaunch are open device checks. Use the practice board to test steering without a localized room.
+
+## Adapt an existing Unity scene
+
+Start with one [XR Origin](https://docs.unity3d.com/Packages/com.unity.xr.core-utils@6.0/api/Unity.XR.CoreUtils.XROrigin.html), a tracked main camera and an **AR Session**. Put **AR Plane Manager**, **AR Raycast Manager** and **AR Anchor Manager** on the origin. Set **Detection Mode** to **Horizontal** for a tabletop. Set **Match Frame Rate** off. Preserve the camera offset hierarchy when moving the origin.
+
+Use a ray in Unity world space. An Input System hand pointer is relative to the tracking space. Transform its origin and direction once through the camera offset. A screen pointer can go through `Camera.ScreenPointToRay`. Use one path per press so a pinch and its projected tap cannot place two copies.
+
+The following method is from the sample. `hits` is a reusable `List<ARRaycastHit>`. `Inside` checks the distance to each segment in `ARPlane.boundary` so the rim stays inside the measured surface.
+
+```csharp
+bool Locate(out Pose point)
+{
+    point=Pose.identity;
+    if(!rays.Raycast(game.aim,hits,TrackableType.PlaneWithinPolygon))return false;
+    foreach(var hit in hits)
+    {
+        var plane=planes.GetPlane(hit.trackableId);
+        if(!plane||plane.trackingState!=TrackingState.Tracking||
+            plane.alignment!=PlaneAlignment.HorizontalUp||!Inside(plane,hit.pose.position))continue;
+        var forward=Vector3.ProjectOnPlane(hit.pose.position-game.eye.transform.position,Vector3.up);
+        if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+        point=new Pose(hit.pose.position,Quaternion.LookRotation(forward));
+        return true;
+    }
+    return false;
+}
+```
+
+Use the hit pose for placement. Keep movement, scoring and animation relative to the board. That way an updated anchor pose moves the course as a unit. [BellCourse.cs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Samples~/TideBell/BellCourse.cs) implements the entire game without references to an AR manager.
+
+### Save and reload a location
+
+- Call `TryAddAnchorAsync(pose)`. Check `result.status.IsSuccess()`, then wait for `result.value.trackingState == TrackingState.Tracking` before showing content.
+- Call `TrySaveAnchorAsync(anchor, token)`. Keep its returned `SerializableGuid` in the game save. Avoid saving the anchor's world position. The tracking origin may change on the next launch.
+- Call `TryLoadAnchorAsync(id, token)` in the next session. Keep the board hidden while the tracker is initializing or lost. Retry temporary failures. Let the player choose another location if the provider can no longer resolve it.
+- Use `TryRemoveAnchor` to stop tracking. Use `TryEraseAnchorAsync` to delete a saved location. Clear the game's key after successful erasure or a confirmed missing record. `PlayerPrefs.DeleteAll()` clears game preferences, including the game's key, while saved anchor records have a separate lifetime.
+
+[TableAnchor.cs](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Samples~/TideBell/TableAnchor.cs) shows the complete flow, including save failure, tracking loss and moving the board. If adding storage to your game, handle quota errors and keep a way to list and erase the locations you create.
+
+## What crosses the bridge
+
+The compiler reads scene components and translates reachable game methods. At runtime the Lens reports [tracked planes](https://developers.snap.com/lens-studio/features/ar-tracking/world/world-templates/world-tracking-planes) and [world anchors](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.AnchorModule.html). PolySpecs converts the measurements to Unity metres, maps IDs to trackables, and delivers manager events and subsystem changes. Check the [AR Foundation bindings](https://polyspecs.dev/bindings/unityengine-xr-arfoundation/) and [XR subsystem bindings](https://polyspecs.dev/bindings/unityengine-xr-arsubsystems/) against the members your game uses.
+
+| Unity path | Available in a standalone Lens | Check before relying on it |
+| --- | --- | --- |
+| [ARSession](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARSession.html) | Session state, tracking reason, pause and reset | The host controls installation, display timing and camera access. Camera image data and camera frame events are unavailable. |
+| [ARPlaneManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARPlaneManager.html) | Horizontal and vertical planes, transforms, bounds, boundary events, removal and plane mesh updates | Detection and classification depend on the host. A convex outline can include unmeasured gaps. Arbitrary alignment and plane subsumption are unavailable. |
+| [ARRaycastManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARRaycastManager.html) | World rays, screen points, sorted plane hits and tracked raycasts | Require a tracked polygon hit for the final placement. An estimated distance does not establish a physical surface. |
+| [ARAnchorManager](https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@6.7/api/UnityEngine.XR.ARFoundation.ARAnchorManager.html) | Asynchronous world anchors, tracking updates, save, load, enumerate and erase, including batch operations | Test status codes and tracking state separately. Synchronous creation, attachment to plane trackables and cross-device sharing are unavailable. |
+| Subsystems | Plane, raycast and anchor changes, session-relative poses, IDs, boundary and record reads | Native pointers have no portable value. Check provider descriptors at runtime. |
+
+## Read the test results
+
+Two Simulator runs used the same course and alternating hand rays. Each finished both rounds and a restart. The measurements below exclude 24 startup intervals. Neither recording met both [frame targets](Performance.md) of 30 fps and a p95 of 33.33 ms. [Compare the recordings](Performance.md#compare-simulator-runs).
+
+- The [embedded SDK](../Validation/simulator/tide-bell.json) averaged 30.080 fps with a frame p95 of 34.99 ms and a bridge update p95 of 1.44 ms. The signed test Lens was 1,206,393 bytes.
+- The [Package Manager import](../Validation/simulator/tide-import.json) averaged 30.035 fps with a frame p95 of 35.53 ms and a bridge update p95 of 1.39 ms. The signed test Lens was 1,206,326 bytes.
+- The [offline replay](../Validation/tide-session.json) exercised both standalone builds. A controlled surface and in-memory anchor provider tested an edge rejection, interrupted tracking, a fresh session, delayed localization and a canceled move. These tests supply synthetic measurements.
+- [Unity's AR Foundation sample scripts](https://github.com/Unity-Technologies/arfoundation-samples/tree/16489599d11baf15548b1d8b632bc455c65e07ca) ran in four small scenes with a controlled table. Each used a touch, a left hand and a right hand. Inspect [single placement](../Validation/simulator/surface-single.json), [multiple placement](../Validation/simulator/surface-multiple.json), [raycast events](../Validation/simulator/surface-events.json) and [anchored placement](../Validation/simulator/surface-anchors.json).
+- The [native anchor check](../Validation/simulator/surface-cycle.json) saved, resolved, enumerated and erased an anchor. The tracker reported no localized frames during two 360-frame observation windows. No device pose or frame rate is inferred from this run.

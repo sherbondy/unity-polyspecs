@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "737e45688a67d3d1e7c74709c8a45e827381859901f37cfe2f913773f011dd3d",
+  "sourcesSha256": "4979c410c640a0b0d8b2662ee4a5140f5b3c0971752e8966114a3f9a3f778f92",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11106,
-      "matchingNameUnused": 9146
+      "matchingName": 11118,
+      "matchingNameUnused": 9158
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13077,
-      "matchingNameUnused": 12690
+      "matchingName": 13121,
+      "matchingNameUnused": 12734
     },
     ".NET": {
       "methods": 24194,
@@ -17963,6 +17963,20 @@
         ]
       }
     },
+    "ISubsystemDescriptor": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_id": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "ImageConversion": {
       "totals": [
         20,
@@ -32810,6 +32824,11 @@
         0
       ],
       "members": {
+        "DeleteAll": [
+          1,
+          0,
+          0
+        ],
         "DeleteKey": [
           1,
           0,
@@ -33176,7 +33195,22 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "GetTransformedBy": [
+          2,
+          0,
+          0
+        ],
+        "ToString": [
           2,
           0,
           0
@@ -33197,6 +33231,16 @@
           0
         ],
         "get_up": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -44983,7 +45027,26 @@
         0
       ],
       "members": {
+        "GetSubsystemDescriptors": [
+          1,
+          0,
+          0
+        ],
         "GetSubsystems": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "SubsystemsImplementation.SubsystemDescriptorWithProvider": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_id": [
           1,
           0,
           0
@@ -45008,6 +45071,20 @@
           0
         ],
         "get_running": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "SubsystemsImplementation.SubsystemWithProvider`3": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_subsystemDescriptor": [
           1,
           0,
           0
@@ -101341,6 +101418,50 @@
         ]
       }
     },
+    "Unity.XR.CoreUtils.ARTrackablesParentTransformChangedEventArgs": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_Origin": [
+          1,
+          0,
+          0
+        ],
+        "get_TrackablesParent": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.XR.CoreUtils.Bindings.BindingsGroup": {
       "totals": [
         6,
@@ -101583,6 +101704,158 @@
         ]
       }
     },
+    "Unity.XR.CoreUtils.Collections.ReadOnlyListSpan`1": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Empty": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Slice": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.XR.CoreUtils.Collections.ReadOnlyListSpan`1+Enumerator": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ],
+        "get_end": [
+          1,
+          0,
+          0
+        ],
+        "get_start": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.XR.CoreUtils.Collections.ReadOnlyList`1": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Empty": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.XR.CoreUtils.TransformExtensions": {
       "totals": [
         7,
@@ -101649,6 +101922,11 @@
           0,
           0
         ],
+        "add_TrackablesParentTransformChanged": [
+          1,
+          0,
+          0
+        ],
         "get_Camera": [
           1,
           0,
@@ -101674,6 +101952,11 @@
           0,
           0
         ],
+        "get_CurrentTrackingOriginMode": [
+          1,
+          0,
+          0
+        ],
         "get_Origin": [
           1,
           0,
@@ -101689,7 +101972,37 @@
           0,
           0
         ],
+        "get_TrackablesParent": [
+          1,
+          0,
+          0
+        ],
+        "remove_TrackablesParentTransformChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_Camera": [
+          1,
+          0,
+          0
+        ],
+        "set_CameraFloorOffsetObject": [
+          1,
+          0,
+          0
+        ],
         "set_CameraYOffset": [
+          1,
+          0,
+          0
+        ],
+        "set_Origin": [
+          1,
+          0,
+          0
+        ],
+        "set_RequestedTrackingOriginMode": [
           1,
           0,
           0

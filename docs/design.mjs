@@ -1,4 +1,4 @@
-import {guideGroups,guideList,samples} from './content.mjs';
+import {guideGroups,guideList,samples,tabletop} from './content.mjs';
 import {apiGroups,apiPath} from './reference.mjs';
 import {bindingNav,directories} from './binding-tree.mjs';
 
@@ -23,6 +23,7 @@ const glyph={
     box:'<rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4 9v10q0 1 1 1h14q1 0 1-1V9m-10 4h4"/>',
     device:'<rect x="2" y="9" width="8" height="7" rx="2"/><rect x="14" y="9" width="8" height="7" rx="2"/><path d="m2 11 3-6m17 6-3-6m-9 6q2-2 4 0"/>',
     motion:'<ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-35 12 12)"/><path d="M5.5 11a6.5 6.5 0 1 1 .5 4"/>',
+    anchor:'<path d="m7 10-5 3v4l10 5 10-5v-4l-5-3M2 13l10 5 10-5m-10 5v4M16 6c0 3-4 8-4 8S8 9 8 6a4 4 0 1 1 8 0Z"/><circle cx="12" cy="6" r="1"/>',
     key:'<path d="M14.2 14.2a6 6 0 1 0-4.4-4.4L2 17.6V22h4v-3h3v-3h3z"/><circle cx="16.5" cy="7.5" r=".75"/>',
     expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
     list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/>',
@@ -33,7 +34,7 @@ export const icon=name=>`<svg aria-hidden="true" class="icon i-${name}" viewBox=
 const topLinks=[['/start/','Docs'],['/samples/','Samples'],['/api/','API reference'],['/support/','Compatibility']];
 const brand=`<a class="brand" href="/" aria-label="PolySpecs home">${mark}PolySpecs</a>`;
 const navlink=([url,label],active)=>`<a href="${url}"${active===url?' aria-current="page"':''}>${esc(label)}</a>`;
-export const samplePath=s=>'/samples/'+s.slug+'/';
+export const samplePath=s=>s.path??'/samples/'+s.slug+'/';
 export const pill=(path,label,kind='')=>`<a href="${path}" class="btn ${kind}">${label}</a>`;
 export const resultsFilter=(placeholder,facets=[])=>`<div class="filterbar">${icon('search')}<input type="search" data-filter placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"><output data-count aria-live="polite"></output></div>${facets.length?`<div class="facets" aria-label="Filter by subject">${['All',...facets].map((x,i)=>`<button type="button" aria-pressed="${i===0}" data-facet="${x}">${x}</button>`).join('')}</div>`:''}<p class="empty" data-empty hidden>No matches. Try a shorter term or clear your filters.</p>`;
 export const figure=(file,caption)=>`<figure><button type="button" data-zoom aria-label="Enlarge image · ${esc(caption)}"><img loading="lazy" decoding="async" alt="${esc(caption)}" src="/images/${file}"><span>${icon('expand')}</span></button><figcaption>${esc(caption)}</figcaption></figure>`;
@@ -102,8 +103,8 @@ export function home(version,block,example,parity){
         <a class="size-reading" href="/reports/arcade/orbit-foundry.json" title="Inspect the tested Lens"><strong>${(example.packageBytes/1e6).toFixed(2)} MB</strong> / 25 MB</a>
         <a class="stage-check" href="/benchmark/">Benchmark · ${passed} of ${parity.total} checks (${parity.releases[version].score}%) ${icon('arrow')}</a>
     </div></section>
-    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All ${samples.length} scenes</a></div>
-    <div class="sample-grid">${[samples[0],samples[1],samples[2]].map(sampleTile).join('')}</div></div></section>
+    <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">${samples.length} starter scenes + AR</a></div>
+    <div class="sample-grid">${[samples[0],samples[1],tabletop].map(sampleTile).join('')}</div></div></section>
     <section class="inner api-tease"><div><span class="eyebrow">C# in Unity</span><h2>Read a fingertip pose</h2><p>Ask for a tracked joint on each frame. If the tip goes out of view, hide its marker until tracking returns.</p>
     <div class="actions">${pill('/api/specshands/','SpecsHands API','primary')}<a href="/support/">Check compatibility</a></div></div>${block}</section></main>`;
 }
@@ -128,7 +129,7 @@ export function layout({path,title,description,body,category='',toc=[],wide=fals
     <script>try{document.documentElement.dataset.mode=localStorage.getItem('ps.mode')==='light'?'light':'dark'}catch{}</script>
     <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css"><script type="module" src="/assets/guide.js"></script>
-    ${path==='/packages/'?'<script type="module" src="/assets/packages.js"></script>':path==='/benchmark/'?'<script type="module" src="/assets/benchmark.js"></script>':path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/lightwell/'?'<script type="module" src="/assets/lightwell.js"></script>':path==='/audio/'?'<script type="module" src="/assets/echo.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/volumes/'?'<script type="module" src="/assets/volumes.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/humanoid/'?'<script type="module" src="/assets/stride.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':['/performance/','/text-input/'].includes(path)?'<script type="module" src="/assets/flight.js"></script>':path==='/forms/'?'<script type="module" src="/assets/desk.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
+    ${path==='/packages/'?'<script type="module" src="/assets/packages.js"></script>':path==='/benchmark/'?'<script type="module" src="/assets/benchmark.js"></script>':path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/tabletop/'?'<script type="module" src="/assets/tide-bell.js"></script>':path==='/lightwell/'?'<script type="module" src="/assets/lightwell.js"></script>':path==='/audio/'?'<script type="module" src="/assets/echo.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/volumes/'?'<script type="module" src="/assets/volumes.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/humanoid/'?'<script type="module" src="/assets/stride.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':['/performance/','/text-input/'].includes(path)?'<script type="module" src="/assets/flight.js"></script>':path==='/forms/'?'<script type="module" src="/assets/desk.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
     <body class="${isHome?'home':'guide'}"><a class="skip" href="#main">Skip to content</a>${header(path)}
     ${isHome?body:content(path,category,body,toc,wide)}
     <footer><div class="footer-inner"><div>${brand}<p>Independent, open-source tooling for Unity and Snap SPECS.</p></div>

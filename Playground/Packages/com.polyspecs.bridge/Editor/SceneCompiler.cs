@@ -508,8 +508,11 @@ namespace PolySpecs.Editor
                     data["keyNames"]=keys;
                 }
                 if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
-                if(scripts.UsesProjectActions)
-                    data["projectActions"]=inputs.Asset(UnityEngine.InputSystem.InputSystem.actions);
+                if(scripts.UsesProjectActions||inputs.data.Count!=0){
+                    var project=UnityEngine.InputSystem.InputSystem.actions;
+                    if(scripts.UsesProjectActions||inputs.References(project))
+                        data["projectActions"]=inputs.Asset(project);
+                }
                 if(playerMaps.Count!=0||scripts.UsesInputUsers)data["inputUsers"]=true;
                 if(scripts.UsesBindingDetails||playerMaps.Count!=0){
                     inputs.Details();
@@ -524,6 +527,18 @@ namespace PolySpecs.Editor
                     var blank=UnityEngine.InputSystem.InputActionAsset.FromJson("{}");
                     try{data["actionJson"]=JObject.Parse(blank.ToJson())["version"]==null?0:1;}
                     finally{UnityEngine.Object.DestroyImmediate(blank);}
+                }
+                if(scripts.UsesPreferences)data["preferences"]=true;
+                if(scripts.UsesAR){
+                    data["ar"]=new JObject{{"planes",scripts.UsesARPlanes},{"anchors",scripts.UsesARAnchors}};
+                    if(scripts.UsesARRecords)data["ar"]["records"]=true;
+                    if(scripts.ARLayouts!=null)data["ar"]["layouts"]=scripts.ARLayouts;
+                    if((scripts.UsesARPlanes||scripts.UsesARAnchors)&&
+                        ((int?)data["xr"]?["trackedCamera"]!=0||(bool?)data["followCamera"]==true||
+                         (bool?)data["followViewer"]==true||data["display"]!=null))
+                        report.Warn("PS476",scene.name,"For world-locked placement, use a spatial scene with an enabled Tracked Pose Driver (Rotation And Position) on the main camera. Disable Follow Camera and Follow Viewer.");
+                    if(scripts.UsesARPlanes||scripts.UsesARAnchors)
+                        report.Warn("PS475",scene.name,"Check world scale, plane tracking and localization on SPECS. The Simulator cannot certify physical placement or restore a real saved location.");
                 }
                 if(scripts.UsesBindingDetails||scripts.UsesGuid||playerMaps.Count!=0)data["guids"]=true;
                 if(scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count>0||data["readers"]!=null||data["onScreen"]!=null){
@@ -1148,6 +1163,7 @@ namespace PolySpecs.Editor
                 if(c is Behaviour rig&&(CaptureVolume(rig,n,path)||CaptureCameraRig(rig,n,path)||CapturePlanarLight(rig,n,path)||CapturePlanarCaster(rig,n,path)))continue;
                 if(GraphOutput(type,path))continue;
                 if(type.FullName==SpriteDriverType)continue; // Captured with its SpriteRenderer.
+                if(Standalone&&c is MonoBehaviour&&(CaptureTrackingSpace(c,n,path)||CaptureAR(c,n,path)))continue;
                 if(c is MonoBehaviour&&adapters.Any(adapter=>adapter.Capture(c,n,this,path)))continue;
                 if(c is Terrain surface){
                     CaptureTerrain(surface,n,path);

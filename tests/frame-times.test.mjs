@@ -20,8 +20,21 @@ function exercise(spacings,work=5000000,dt=1/60,host={measure:true,intervals:tru
     now=work+1;
     s.tick(dt);
     for(const spacing of spacings){now+=spacing;s.tick(dt)}
-    return {reports,logs};
+    return {reports,logs,state:s,advance(ms){now+=ms*1e6;s.tick(dt)}};
 }
+test('flushing the end of a replay includes a partial block exactly once and keeps later serial numbers',()=>{
+    const {state,logs,advance}=exercise([10000000,12000000,87000000,52000000]);
+    assert.equal(logs.filter(s=>s.includes('Frame intervals |')).length,1);
+    assert.equal(state.host.flushIntervals(),4);
+    assert.equal(state.host.flushIntervals(),4);
+    assert.deepEqual(readFrameLog(logs).entries.map(x=>x[0]),[10000000,12000000,87000000,52000000]);
+    advance(18);advance(13);
+    assert.equal(state.host.flushIntervals(),6);
+    assert.deepEqual(readFrameLog(logs).entries.slice(4),[[18000000,5000000],[13000000,5000000]]);
+    const n=exercise([10000000],2000000,1/60,{measure:true});
+    assert.equal(n.state.host.flushIntervals(),1);
+    assert.equal(n.logs.length,0);
+});
 test('wall clock drives the frame meter while a 60 Hz replay actually completes 20 updates per second',()=>{
     const {logs,reports}=exercise(Array(100).fill(50000000));
     assert.equal(reports.length,5);

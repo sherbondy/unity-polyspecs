@@ -6,6 +6,9 @@ import {createHash} from 'node:crypto';
 import {editorOf} from './unity-version.mjs';
 import {requireSimulation} from './simulator-receipt.mjs';
 import {boardAction,boardIdle,boardWindows,rallyWindows,wellPass,wellWindows} from './route-intervals.mjs';
+import {verifyTideBell,verifyImportedTide} from './tide-bell.mjs';
+import {surfaceResults} from './ar-placement.mjs';
+import {frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
 import {verifiedRun,verifiedPhysics} from './route-evidence.mjs';
 
 const read=file=>readFileSync(new URL('../Validation/'+file,import.meta.url));
@@ -141,13 +144,36 @@ function mean(window){
     return f;
 }
 
+// The observer samples each edge at the next beforeTick. Number interval
+// zero as the update completed before frame 2. Use every measured interval
+// once across first course, restart and second course.
+export function tableRuns(){
+    const [tide,...fixtures]=[verifyTideBell(),...surfaceResults()];
+    const wrap=(r,name,stage,windows={})=>{
+        const c=r.comparison;
+        return {name,stage,report:{...r,comparison:{...c,summary:c.full,sections:{play:c.play,...windows}}}};
+    };
+    const {clock,entries,replay,play}=tide.comparison;
+    const section=(start,end)=>frameSummary({source:'Simulator',clock,entries},{skip:start,count:end-start});
+    const afterWin=replay.wins[0]-1,second=replay.presses[4][0]-2;
+    const labels=['Single placement','Multiple placements','Raycast events','Anchored placement','Anchor storage'];
+    return [
+        wrap(tide,'Tide Bell','Two rounds and restart',{
+            first:section(play.skip,afterWin),restart:section(afterWin,second),second:section(second,entries.length)
+        }),
+        wrap(verifyImportedTide(),'Tide Bell from Package Manager','Two rounds and restart'),
+        ...fixtures.map((r,i)=>wrap(r,labels[i],i===4?'Save, resolve and erase':'Three controlled hits'))
+    ];
+}
+
 export function performanceTable(){
     const [script,native]=drivingResults();
     const runs=[
         [native,'Dusk Rally with native Box2D','driving','Drive and park'],
         [script,'Dusk Rally with script Box2D','driving','Drive and park'],
         [boardResult(),'Gem Hunter Match','play','Play the first move'],
-        [wellResult(),'Lightwell','play','Play all three boards']
+        [wellResult(),'Lightwell','play','Play all three boards'],
+        ...tableRuns().map(({report,name,stage})=>[report,name,'play',stage])
     ];
     const rows=runs.map(([r,title,part,stage])=>{
         const w=r.comparison.sections[part];
@@ -167,10 +193,12 @@ export function routeNote(){
     const driving=r=>r.comparison.sections.driving;
     const play=boardResult().comparison.sections.play;
     const puzzle=wellResult().comparison.sections.play;
+    const harbor=verifyTideBell().comparison.play;
     const {timing,rates}=catalogResults();
     return 'In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged '+
         mean(driving(native))+' fps with native Box2D and '+mean(driving(script))+' fps with script Box2D. '+
         'Playing the first move in Gem Hunter Match averaged '+mean(play)+' fps. '+
+        'Two [Tide Bell](Tabletop.md) rounds and a restart averaged '+mean(harbor)+' fps with a frame p95 of '+harbor.frameMs.p95.toFixed(2)+' ms. '+
         'All three Lightwell boards averaged '+mean(puzzle)+' fps with a frame p95 of '+puzzle.frameMs.p95.toFixed(2)+' ms. '+
         'Of '+Object.keys(rates).length+' short physics scenes, '+timing.meanPass+' averaged at least 30 fps. '+
         (timing.both===0?'None of them':timing.both+' also')+' kept at least 95% of frame intervals within 33.3 ms.';

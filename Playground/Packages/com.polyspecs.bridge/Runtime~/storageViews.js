@@ -26,6 +26,19 @@ function polyStorageViews(S){
                 for(const [key,offset,item] of members)item.write(view,pos+offset,value?.[key]);
             }};
         }
+        if(layout==='Guid')return {size:16,read(d,o){
+            return S.guids.call('.ctor',null,[Array.from(new Uint8Array(d.buffer,d.byteOffset+o,16))]);
+        },write(d,o,x){
+            const bytes=S.guids.call('ToByteArray',x||S.guids.value(),[]);
+            new Uint8Array(d.buffer,d.byteOffset+o,16).set(bytes);
+        }};
+        if(layout==='XRNativePtr')return {size:8,read(d,o){
+            if(d.getUint32(o,true)||d.getUint32(o+4,true))throw S.exception('Native XR pointers cannot cross the Lens boundary','System.NotSupportedException');
+            return 0;
+        },write(d,o,x){
+            if(x)throw S.exception('Native XR pointers cannot cross the Lens boundary','System.NotSupportedException');
+            d.setUint32(o,0,true);d.setUint32(o+4,0,true);
+        }};
         if(!scalars[layout])throw S.exception('Unsupported storage element '+layout);
         const [code,size]=scalars[layout];
         if(code.endsWith('Int64')){

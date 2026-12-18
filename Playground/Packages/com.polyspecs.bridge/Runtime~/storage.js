@@ -35,28 +35,13 @@ function polyStorage(M,S){
         if(!store.has(k))throw S.exception('Save file does not exist');
         return store.getString(k);
     }
-    // Native Lens stores reject resetting onStoreFull to null even though
-    // a newly created store returns null from the property getter.
-    function warn(){if(S.adapter.log)S.adapter.log('Persistent storage quota reached')}
     function write(k,value){
         const store=volume(k);
         value=value??'';
         if(store===stream)readonly();
         if(typeof value!=='string')throw S.exception('Invalid save file');
-        const previous=store.has(k)?store.getString(k):null;
-        let full=false;
-        const quota=typeof store.getMaxSizeInBytes==='function'&&typeof store.getSizeInBytes==='function';
-        const handler=quota?store.onStoreFull:null;
-        try{
-            if(quota)store.onStoreFull=()=>{full=true};
-            store.putString(k,value);
-            if(full||!store.has(k)||store.getString(k)!==value||
-                quota&&store.getSizeInBytes()>store.getMaxSizeInBytes())throw Error('storage quota exceeded');
-        }catch(err){
-            if(previous==null)store.remove(k);
-            else store.putString(k,previous);
-            throw S.exception('Cannot write save file: '+err.message);
-        }finally{if(quota)store.onStoreFull=typeof handler==='function'?handler:warn}
+        try{polyStoreWrite(store,k,value,S.adapter.log)}
+        catch(err){throw S.exception('Cannot write save file: '+err.message)}
     }
     // PersistentStorageSystem exposes strings. Keep normal UTF-8 saves
     // readable and preserve arbitrary binary bytes, including embedded NUL.

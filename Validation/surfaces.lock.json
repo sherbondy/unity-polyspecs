@@ -1,0 +1,30 @@
+{
+  "repo": "Unity-Technologies/arfoundation-samples",
+  "revision": "16489599d11baf15548b1d8b632bc455c65e07ca",
+  "files": {
+    "Assets/Scripts/Runtime/PressInputBase.cs": "7ee14fb3454d113887641a8f869688fb9ce6d0b7bdb3e13b842f02fa81c093e2",
+    "Assets/Scripts/Runtime/PlaceOnPlane.cs": "a115a55795dcbdc37bc7d911c7aadcae36158572e11870a2f1ab64eb223ec7d4",
+    "Assets/Scripts/Runtime/PlaceMultipleObjectsOnPlane.cs": "f7dc141ada6d1d383079852834dcf312f4821836ca7c7ab8df8a465ffcb6a0a7",
+    "Assets/Scripts/Runtime/Anchors/AnchorAddRemoveLogger.cs": "7e59b9967ae9557d4282e724338fa6e7cfe7d04e5128e29e4659e7fca901caa5",
+    "Assets/Scripts/Runtime/DisableVerticalPlanes.cs": "db28c5daddfc0815fb380908f1dbd53da97d9734ba58c582d1a72ad6a5fb103d",
+    "Assets/Scripts/Runtime/PlaneDetectionController.cs": "2237a58f72707ef3659b66ea4aacdf022e363d2c6a4312906b2f92027c882bb2",
+    "Assets/Scripts/Runtime/PlaneTrackingModeVisualizer.cs": "b19eac63efae0166c6c7f1e486367288611fe6f2c10fb4ff22014fcb590519a8",
+    "Assets/Scripts/Runtime/ARFeatheredPlaneMeshVisualizer.cs": "3c0924e6c5251b2152a5f4f1ab4c271a83b7b23a9d0178449410446a7026124d",
+    "Assets/Scripts/Runtime/Anchors/ARPlaceAnchor.cs": "821d1e62a3947f66df4494707d5130e95877eb9b5182e3a23ac68a3bbd693373",
+    "Assets/Scripts/Runtime/ARPlaceObject.cs": "afec37720e2289d200a2d43bf7d0644da04f87f284b3b05ae34b6575de2849fe",
+    "Assets/Scripts/Runtime/Events/ARRaycastHitEventAsset.cs": "3149d8a32eff00c38c306a3061ce73a79d1e56af9168ff6296fbccca87e2052e",
+    "Assets/Scripts/Runtime/Events/EventAsset.cs": "a6e28c7793b25a5b8649ec2f20bf64b86ac986935265c61a9b047f3116747bc6",
+    "Assets/Scripts/Runtime/Events/RaycastEventController.cs": "eec384d96d918c22be062acdf9e6f9902c753dd2f2bfb0c86b928cf3fe818a16",
+    "Assets/Scripts/Runtime/DebugInfoDisplayController.cs": "5ea8fa55b35dc3769be5912a6a66c6b3c9c4bbca45e689f5bf6edeeafe772941",
+    "Assets/Scripts/Runtime/Anchors/ARAnchorDebugVisualizer.cs": "48cda62934cf7de68cd5f93e97883545fda2945b07247513d6ff26182de74de6",
+    "Assets/Scripts/Runtime/InputActionReferences.cs": "c2477b2dc500dd33e3753a65c8e739aedd18c0b09f26a74d6dc458f751e32bd7",
+    "Assets/InputActions/AR Foundation Input Actions.inputactions": "55306d9fcf372c6bca8939148664612a2597349b093f0191d44ca8ce93cf1da4",
+    "Assets/InputActions/AR Foundation Input Actions.inputactions.meta": "579ed5fd5a7d91bbe1fadfaca56bbe2c4d34f165ee918bc38e642793992a9aaf",
+    "Assets/InputActions/Input Action References.asset": "c5cfa73a26b4fdcf4160a3e8f6d4d60483774190133c280320317ad12228c842",
+    "Assets/InputActions/Input Action References.asset.meta": "357b161cec5ecb77c54eddc387c6d855a29d43bb61a7346e004de6417f473680",
+    "Assets/Samples/XR Interaction Toolkit/3.4.0-pre.2/Starter Assets/XRI Default Input Actions.inputactions": "4aed19db9ce46ca9d638ea39abd79214c47c6eb4180f9d32bec6c375c6fbe592",
+    "Assets/Samples/XR Interaction Toolkit/3.4.0-pre.2/Starter Assets/XRI Default Input Actions.inputactions.meta": "71fec8f9d8b142cf8090b37e8e163d3d6a7d347160ed85a7f85301aaa5df9258",
+    "Assets/Scripts/Runtime/InputActionReferences.cs.meta": "c1ee3b08a9c6411eee0496426d961039f5af2c24fd443302835d5b515a93b28c",
+    "LICENSE.md": "51c9ac7e65cb8d7851bd82dfc0b5aefe160ae93c6a58d7a41e3c2b8e79bec942"
+  }
+}

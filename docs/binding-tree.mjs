@@ -8,6 +8,7 @@ const families=[
     ['input','Input System','cross','Devices, actions, touches and haptics'],
     ['hands','XR Hands and tracking','device','Joints, gestures, devices and XR Core Utilities'],
     ['xri','XR Interaction Toolkit','motion','Interactors, interactables, locomotion and feedback'],
+    ['ar','AR Foundation','anchor','Planes, raycasts, anchors and XR subsystems'],
     ['graphics','Rendering and 2D','sun','URP, tiles, sprite rigs, cameras and effects'],
     ['code','C# and .NET','code','Collections, math, jobs, profiling and LINQ'],
     ['sdk','PolySpecs','box','The bridge and its XR helpers'],
@@ -15,6 +16,7 @@ const families=[
 ];
 function family(ns){
     if(ns.startsWith(xri))return 'xri';
+    if(/^UnityEngine\.XR\.AR(Foundation|Subsystems)\b/.test(ns))return 'ar';
     if(ns.startsWith('UnityEngine.InputSystem'))return 'input';
     if(/^(UnityEngine|Unity)\.XR\b/.test(ns))return 'hands';
     if(ns==='Unity.Properties')return 'interface';

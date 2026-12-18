@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "practice",
+    "frames": 290,
+    "rounds": 1,
+    "notes": 3,
+    "restarted": true,
+    "unity": "6000.7.1f1",
+    "packageId": "dev.polyspecs.samples.tidebell.practice",
+    "packageBytes": 1204618,
+    "signatureVerified": true,
+    "sha256": "8b19312a9fe64dacd00b51957532348a57cc109da14e2532311c51b487ea60c9",
+    "scriptSha256": "d31a50c60752efe116e1efa60314496a86946e44e497b204d174af75d40ad753",
+    "sceneSha256": "d53a0f7ae55102cba49368008d17fe2c2eafe6c318994ffcae31d4ea215c8de5",
+    "methodsSha256": "660376e550d4f50b3340b6795507f4d3db31cd00a7b45a5794e2f43c67093371",
+    "diagnostics": [
+      "PS329"
+    ],
+    "chimes": [
+      {
+        "track": "71a2c9f538e3033cebb5",
+        "sha256": "330a724ec001c01bf67b9dc572f04ba17f6129bb008ab29fb27a1efc226af296"
+      },
+      {
+        "track": "51d800f163794f1a01fd",
+        "sha256": "526f415dfd3687717c7db775a8e626aa5f5d5b9baed474f84d911cf8b719be33"
+      },
+      {
+        "track": "ee830c536e233ad17ddc",
+        "sha256": "37075931c8d04996e71809adcd853985de179a8f32509c837f635930ab1f778a"
+      }
+    ]
+  },
+  {
+    "kind": "tracked",
+    "frames": 482,
+    "rounds": 1,
+    "notes": 3,
+    "restarted": true,
+    "sensor": "controlled table and in-memory anchor service",
+    "edgeRejected": true,
+    "trackingLoss": true,
+    "pendingHidden": true,
+    "newSession": true,
+    "shortHoldCanceled": true,
+    "relocated": true,
+    "unity": "6000.7.1f1",
+    "packageId": "dev.polyspecs.samples.tidebell.tracked",
+    "packageBytes": 1382690,
+    "signatureVerified": true,
+    "sha256": "3ec7c75be42a0b6a532bc37c8d42dd97385d65ccc40bf9db91968c98f9d4b25e",
+    "scriptSha256": "e93c876e7aa771a5c0f872b2a9cb5fb0376ec3ec28dc9b29443928fe2a88f623",
+    "sceneSha256": "e4bb6d8f26b524ed44cba9c1a8b25a67c2ea1d2dd75c5a1b534534fb6ee5bf9f",
+    "methodsSha256": "549e507fb74b9f73f226e56cef99f2c6431556a122b8804c7d1dfd822433a8f6",
+    "diagnostics": [
+      "PS475",
+      "PS329"
+    ]
+  }
+]

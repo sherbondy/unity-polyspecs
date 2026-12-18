@@ -160,7 +160,41 @@ function polyActions(M,S){
         }
         return profileCache={movement,keys:Array.from(keys).sort().join('').slice(0,6)};
     }
-    function read(c){
+    // One pinch can be exposed as both a hand control and the compatibility
+    // pointer. Only collapse the projected press for another enabled binding
+    // in the same asset. Scene UI, physical pointers, other players and the
+    // other hand keep their own device and callback histories.
+    const triggerPath=/^<(?:xrcontroller|handinteraction|xrhanddevice|metaaimhand|trackeddevice|hololenshand|khrsimplecontroller)>(?:\{(?:left|right)hand\})?\/\{?(?:trigger(?:button|pressed)?|pinch(?:touched|value|strengthindex)|indexpressed|select(?:pressed)?|pointeractivated|aimactivate(?:d|value))\}?$/i;
+    let handPresses=new WeakMap();
+    function projected(a,c){
+        if(!a.map||c.physical)return false;
+        const touch=c.device==='touchscreen';
+        if(touch){
+            if(!/^(?:(?:primarytouch|touch[0-9])\/)?(?:press|tap)$/.test(c.name))return false;
+        }else if(!((c.device==='pointer'||c.device==='mouse'||c.device==='pen')&&
+            /^(?:press|click|leftbutton|tip)$/.test(c.name))||sources.hasMouse())return false;
+        const side=touch?contacts().source(c.name):S.input.source;
+        if(side!==1&&side!==2)return false;
+        const slot=S.spatial?.slots[side];
+        if(!slot?.Tracked||slot.screenDirect)return false;
+        const owner=a.map.asset||a.map;
+        let routes=handPresses.get(owner);
+        if(!routes){
+            routes=[[],[],[]];
+            for(const map of owner.maps||[owner])for(const action of map.actions){
+                if(!action.enabled)continue;
+                for(const b of action.bindings){
+                    if(!b.path||!triggerPath.test(b.path)||bindings&&!bindings.accepts(action,b))continue;
+                    const source=control(b.path,action);
+                    if(!source.physical)routes[source.side].push(source);
+                }
+            }
+            handPresses.set(owner,routes);
+        }
+        return routes[side].some(sources.available)||routes[0].some(sources.available);
+    }
+    function read(c,action){
+        if(action&&projected(action,c))return 0;
         const touch=c.device==='touchscreen';
         if(c.stamp!==frame()||touch&&c.revision!==S.contacts.revision){
             c.stamp=frame();
@@ -209,9 +243,9 @@ function polyActions(M,S){
         }
     }
     const project=at(S.doc.projectActions);
-    const hooks={read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null},
+    const hooks={read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
         change(a){
-            profileCache=null;touchActions.remove(a);
+            profileCache=null;handPresses=new WeakMap();touchActions.remove(a);
             if(a.enabled)phases.cancel(a);
             if(a.map)a.map.handChannels=null;
             a.plan=null;
@@ -278,7 +312,7 @@ function polyActions(M,S){
                 const i=actions.indexOf(x);if(i!==-1)actions.splice(i,1);
             }
         }
-        profileCache=null;
+        profileCache=null;handPresses=new WeakMap();
         x.enabled=on;
         if(on){
             x.phase=1;x.pressed=false;x.plan=null;

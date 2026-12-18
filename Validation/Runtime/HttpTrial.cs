@@ -157,7 +157,11 @@ public sealed class HttpTrial : MonoBehaviour
         using (var r = UnityWebRequest.PostWwwForm(api, "a=b&c=3 x"))
         {
             yield return Send(r, "POST");
+#if UNITY_6000_7_OR_NEWER
+            Echo(r, "a=b&c=3%20x", FormType);
+#else
             Echo(r, "a%3db%26c%3d3%20x", FormType);
+#endif
         }
         stage = "WWWForm";
         var form = new WWWForm();

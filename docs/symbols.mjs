@@ -26,13 +26,14 @@ export function splitCall(call){
     return dot<1?[call,'']:[call.slice(0,dot),call.slice(dot+1)];
 }
 const vendors={addresses:'Addressables',srp:'SRP Core',srp175:'SRP Core',timeline:'Timeline',navigation:'AI Navigation',burst:'Burst',legacy:'XR Legacy Input Helpers',
-    xri:'XRI',xri31:'XRI',xri26:'XRI',urp12:'URP',input:'Input System',hands:'XR Hands',ugui:'uGUI',
+    ar:'AR Foundation',xri:'XRI',xri31:'XRI',xri26:'XRI',urp12:'URP',input:'Input System',hands:'XR Hands',ugui:'uGUI',
     urp:'URP',anim:'2D Animation',coreutils:'XR Core Utilities',cine:'Cinemachine',math:'Mathematics',vfx:'Visual Effect Graph',collections:'Collections'};
 export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+version.replace(/^6000\./,'6.');
 // Some public contracts only have entries in Unity's reference source.
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
+    'SubsystemsImplementation.SubsystemWithProvider\x603':['Modules/Subsystems/SubsystemWithProvider.cs',87,{subsystemDescriptor:96}],
     TrackedReference:['Runtime/Export/Scripting/TrackedReference.cs',18,
         {op_Equality:25,op_Inequality:36,Equals:38,GetHashCode:39,op_Implicit:41}],
     UnityException:['Runtime/Export/Scripting/StackTrace.cs',55,{'.ctor':62}],

@@ -314,5 +314,5 @@ function polyTouches(M,S,settings,screen,control){
         return byFinger.map(c=>({Source:c.touchId,Held:live(c),Tracked:!!c.phase,Canceled:c.phase===Canceled,
             Viewport:v2(c.position.x/width,c.position.y/height()),Up:c.up===current()}));
     }
-    return {tick,input,sample,end,read,call,stamp,suspend,gestureSlots,get revision(){return revision},get simulateMouse(){return asMouse}};
+    return {tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,get revision(){return revision},get simulateMouse(){return asMouse}};
 }

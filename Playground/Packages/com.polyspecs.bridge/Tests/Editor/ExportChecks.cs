@@ -175,6 +175,40 @@ namespace PolySpecs.Checks.Editor
             Check(0,qt+"\n"+fatal,"",1,false);
             Check(0,qt+" from exporter","",1,false);
             Check(1,qt,"",1,false);
+            const string analytics="E 15:21:50.290 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:78 Es::Blizzard::SCATokenProvider::onFinished] Failed to fetch SCA token: Host us-central1-gcp.api.snapchat.com not found";
+            Check(0,analytics,"",2,true);
+            Check(0,analytics,analytics,2,false);
+            Check(0,analytics+"\n"+fatal,"",1,false);
+            Check(0,analytics+" during export","",1,false);
+            Check(1,analytics,"",1,false);
+        }
+
+        [Test]
+        public void ProjectActionsIncludeIndirectReferencesButExcludeCopies()
+        {
+            var asset=ScriptableObject.CreateInstance<UnityEngine.InputSystem.InputActionAsset>();
+            UnityEngine.InputSystem.InputActionAsset clone=null;
+            UnityEngine.InputSystem.InputActionReference link=null;
+            try{
+                var map=UnityEngine.InputSystem.InputActionSetupExtensions.AddActionMap(asset,"Game");
+                var select=UnityEngine.InputSystem.InputActionSetupExtensions.AddAction(map,"Select",binding:"<Pointer>/press");
+                UnityEngine.InputSystem.InputActionSetupExtensions.AddActionMap(asset,"Menu");
+                clone=UnityEngine.InputSystem.InputActionAsset.FromJson(asset.ToJson());
+                link=UnityEngine.InputSystem.InputActionReference.Create(select);
+                var inputs=new ActionCatalog(new BuildReport());
+                Assert.IsFalse(inputs.References(null));
+                Assert.IsFalse(inputs.References(asset));
+                inputs.Reference(new UnityEngine.InputSystem.InputActionProperty(link),"Scene input");
+                Assert.IsTrue(inputs.References(asset));
+                Assert.IsFalse(inputs.References(clone));
+                Assert.That(inputs.data[inputs.Asset(asset)]["maps"].Count(),Is.EqualTo(2));
+                Assert.That(inputs.data.Count(t=>(string)t["type"]=="action"),Is.EqualTo(1));
+            }
+            finally{
+                if(link)UnityEngine.Object.DestroyImmediate(link);
+                if(clone)UnityEngine.Object.DestroyImmediate(clone);
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
         }
 
         static BuildOptions Profile()=>new BuildOptions

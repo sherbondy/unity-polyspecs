@@ -2,7 +2,7 @@
 // disconnected source differs from a tracked source whose value is zero.
 function polyActionDevices(M,S,settings,onScreen){
     const {v,v2,q,len,sub,clamp,copy}=M;
-    const handLayouts=new Set(['xrhanddevice','trackeddevice','handinteraction','metaaimhand','xrcontroller','hololenshand','khrsimplecontroller']);
+    const handLayouts=new Set(['xrhanddevice','trackeddevice','handinteraction','handinteractionposes','metaaimhand','xrcontroller','hololenshand','khrsimplecontroller']);
     const conventional=new Set(['mouse','pointer','touchscreen','keyboard','gamepad','joystick','pen','*']);
     const headLayouts=new Set(['xrhmd','handheldarinputdevice']);
     const axes=new Set(['primary2daxis','thumbstick','joystick','secondary2daxis','touchpad']);
@@ -141,8 +141,7 @@ function polyActionDevices(M,S,settings,onScreen){
         if(k==='deviceposition')k=base+'position';
         if(k==='devicerotation')k=base+'rotation';
         if(k==='trackingstate'||k==='istracked')k=base+k;
-        if(k==='pointerposition')k='aimposition';
-        if(k==='pointerrotation')k='aimrotation';
+        if(k.startsWith('pointer')&&k!=='pointeractivated')k='aim'+k.slice(7);
         if(k==='thumbstick'||k==='joystick')k='primary2daxis';
         if(k==='touchpad')k='secondary2daxis';
         if(channels&&channels[k]!==undefined)return channels[k];
@@ -172,6 +171,14 @@ function polyActionDevices(M,S,settings,onScreen){
             default:return 0;
         }
     }
+    // OpenXR exposes pose controls as both flat fields and nested
+    // PoseControl paths. Normalize only the device-side lookup. Keep the
+    // public binding path and the concrete control identity unchanged.
+    function posePath(layout,k){
+        if(layout!=='handinteractionposes'&&layout!=='handinteraction'&&layout!=='xrcontroller')return k;
+        const path=/^(pointer|aim|poke|pinch|grip|device)(?:pose)?\/(position|rotation|istracked|trackingstate)(\/.*)?$/.exec(k);
+        return path?path[1]+path[2]+(path[3]||''):k;
+    }
     function present(layout,side,k){
         if(axes.has(k)||/^(primary|secondary|menu)/.test(k))return !!injected[side]||!!S.spatial?.slots[side].Tracked;
         if(!S.spatial?.slots[side].Tracked)return false;
@@ -186,7 +193,7 @@ function polyActionDevices(M,S,settings,onScreen){
     }
     function available(c){
         if(handLayouts.has(c.device)){
-            const k=c.name.split('/')[0];
+            const k=posePath(c.device,c.name).split('/')[0];
             if(c.physical&&/^(grip|trigger)(button|pressed)?$/.test(k))return injected[c.side]?.[k]!==undefined;
             if(injected[c.side]?.[k]!==undefined)return true;
             return c.side?present(c.device,c.side,k):present(c.device,1,k)||present(c.device,2,k);
@@ -246,7 +253,7 @@ function polyActionDevices(M,S,settings,onScreen){
         return {raw,value:v2(raw.x*factor,raw.y*factor)};
     }
     function raw(c,delta,magnitude){
-        const k=c.name.replace(/^primarytouch\//,''),at=k.lastIndexOf('/');
+        const k=posePath(c.device,c.name.replace(/^primarytouch\//,'')),at=k.lastIndexOf('/');
         if(c.device==='eyegaze'||c.device==='androidmouseinteraction'&&k.startsWith('aim')){
             const rawPose=c.device==='eyegaze'?gaze:mouse?.pose;
             const pose=rawPose&&(S.spatial?.localPose(rawPose)||rawPose);

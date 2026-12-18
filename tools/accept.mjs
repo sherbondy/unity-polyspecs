@@ -41,7 +41,8 @@ try{
     // Always close the preview when a long-running window fails too.
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
-        logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
+        logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
+            ...(/^surface-/.test(label)||label==='tide-bell'||label==='tide-import'?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -51,6 +52,8 @@ try{
     const effectorSteps=label==='effectorsteps';
     const rallyTiming=label==='rally-script'||label==='rally-native';
     if(rallyTiming)assert.equal(report.packageId,'dev.polyspecs.trial.'+label.replace('-',''));
+    const surface=/^surface-(single|multiple|events|anchors|cycle)$/.test(label);
+    if(surface)assert.equal(waitFor,'Surfaces concluded');
     const wellTiming=label==='kit-well';
     if(wellTiming)assert.equal(report.packageId,'dev.polyspecs.consumer');
     const boardTiming=label==='gem-pace';
@@ -59,12 +62,13 @@ try{
     if(measurePhysics)assert.equal(report.packageId,'dev.polyspecs.dynamics'+Number(label.slice(-2)));
     const cueSheet=label==='cue-sheet';
     const spritePress=label==='sprite-layers'||label==='sprite-default';
-    const prints=cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
+    const harbor=label==='tide-bell'||label==='tide-import';
+    const prints=harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -134,6 +138,17 @@ try{
         const solver=solverMessages(prints);
         proof.comparison={...physicsSummary(prints,scenes.map(row=>row.name)),solver,sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(harbor){
+        assert.equal(waitFor,'Harbor concluded');
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureTideBell}=await import('./tide-bell.mjs');
+        captureTideBell(prints,proof,folder);
+    }
+    if(surface){
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureSurfaces}=await import('./ar-placement.mjs');
+        captureSurfaces(prints,proof,folder);
     }
     if(wellTiming){
         assert(!result.rotated,'Simulator log changed during recording');

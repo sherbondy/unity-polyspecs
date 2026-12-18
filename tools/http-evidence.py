@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = ROOT / 'Playground/Packages/com.polyspecs.bridge'
 OUT = ROOT / 'Validation/http-evidence.json'
 CASES = [
-    ('transfer', 'Transfer', 'transfer', 'TransferChecks.Construction', 215, None),
+    ('transfer', 'Transfer', 'transfer', 'TransferChecks.Construction', 250, None),
     ('requests', 'Request', 'web', 'WebChecks.WebReadInPlayMode', 22, None),
     ('localfiles', 'LocalRequest', 'localfiles', 'LocalRequestChecks.OfflineContent', 12, 5),
     ('http-direct', 'Http', 'http', 'HttpChecks.BasicGameTraffic', 202, 21),
@@ -56,7 +56,7 @@ def playmode(directory, name, test, checks, transfers, sources):
 
 def verify(directory=None):
     saved={} if directory else json.loads(OUT.read_text())
-    runtime=['byteText','webAssets','lensRead','requests','webForms','webValues','webHandlers','storage','utf8']
+    runtime=['byteText','webAssets','lensRead','requests','webForms','webValues','webHandlers','persistent','storage','utf8']
     common=[BRIDGE/'Runtime~'/(name+'.js') for name in runtime]
     common += [BRIDGE/'Editor/WebCompiler.cs', BRIDGE/'Editor/StorageCompiler.cs',
                BRIDGE/'Tools~/http-adapter.mjs', ROOT/'tools/http-lab.mjs']
@@ -64,15 +64,22 @@ def verify(directory=None):
     for key, source, xml, test, checks, transfers in CASES:
         folder=ROOT/'Validation'
         play=[folder/'Runtime'/(source+'Trial.cs'),folder/'PlayMode'/(test.partition('.')[0]+'.cs')]
+        if key=='localfiles':
+            fixture=folder/'Fixtures/archive-note.txt'
+            check(fixture.read_bytes()=='ø שלום 🌱\n'.encode(),'Expected the 17-byte UTF-8 fixture')
+            play.append(fixture)
         lens=[folder/'Editor'/(source+'Trials.cs'),folder/'Interop'/(source+'Trace.js')]
-        proof_path=folder/'simulator'/(key+'.json')
+        # The older, separate API inventory retains its own 6.2 receipt set.
+        label='transport-'+key
+        proof_path=folder/'simulator'/(label+'.json')
         proof=json.loads(proof_path.read_text())
-        check(proof['label']==key and proof['packageId']=='dev.polyspecs.tests.'+key.replace('-',''),key)
+        check(proof['label']==label and proof['packageId']=='dev.polyspecs.tests.'+key.replace('-',''),key)
+        check(proof['unity']=='6000.7.1f1','Expected the Unity 6.7 LTS target')
         check(proof['runner']=='Lens Studio Simulator' and proof['mode']=='Standalone',key)
         check(proof['signatureVerified'] is True and proof['errors']==0 and 0<proof['packageBytes']<=25_000_000,key)
         check(proof['methods']>0 and proof['scripts']>0 and proof['nativeBytes']>0, key)
         if key=='transfer':
-            marker=r'Transfer contracts \| 215 checks, requests, handlers, native data, encoding and multipart PASS'
+            marker=rf'Transfer contracts \| {checks} checks, requests, handlers, native data, encoding and multipart PASS'
         elif key=='requests':
             marker=r'HTTPS \| 22 checks, [1-9]\d{2,} bytes, GET, completion order, 404 and abort PASS'
         elif key=='localfiles':

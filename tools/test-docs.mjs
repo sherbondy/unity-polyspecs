@@ -320,6 +320,17 @@ async function render(browser,width,height){
     assert(await methodRow.locator('.method-counts').isVisible());
     await go('/bindings/');
     await snap('bindings');
+    await one('#group-ar summary').click();
+    await one('#group-ar a[href="/bindings/unityengine-xr-arfoundation/"]').click();
+    await page.waitForURL('**/bindings/unityengine-xr-arfoundation/');
+    const anchorManager=one('.bound-type[data-type="XR.ARFoundation.ARAnchorManager"]');
+    const anchorAPI=await anchorManager.locator('.type-handle a.type-doc').getAttribute('href');
+    assert.match(anchorAPI,/arfoundation@6\.7\/api\/UnityEngine\.XR\.ARFoundation\.ARAnchorManager\.html$/);
+    assert.equal(await anchorManager.locator(':scope > a.type-doc').getAttribute('href'),anchorAPI);
+    assert.match(await one('.ns-topic').filter({has:anchorManager}).locator(':scope > summary').innerText(),/Anchors/);
+    await one('.ns-tip a[href="/tabletop/#place-the-harbor"]').click();
+    await page.waitForURL('**/tabletop/#place-the-harbor');
+    await go('/bindings/');
     await one('#group-xri summary').click();
     await one('#group-xri a[href="/bindings/unityengine-xr-interaction-toolkit-interactors/"]').click();
     await page.waitForURL('**/bindings/unityengine-xr-interaction-toolkit-interactors/');
@@ -567,6 +578,37 @@ async function render(browser,width,height){
         readFileSync('Playground/Packages/com.polyspecs.samples/Runtime/EchoKeys.cs','utf8').trimEnd());
     await one('.game-source summary').click();
     assert.equal(await one('.game-source[open]').count(),0);
+    await go('/tabletop/');
+    {
+        const game=one('[data-tide]'),surface=game.locator('canvas');
+        await game.scrollIntoViewIfNeeded();
+        const score=n=>one('[data-tide][data-lit="'+n+'"]').waitFor();
+        const slot=n=>game.locator('[data-slot="'+n+'"]');
+        const bell=n=>game.locator('[data-bell="'+n+'"]');
+        await score(0);
+        await snap('tabletop-',game);
+        const aim=async i=>{
+            await surface.scrollIntoViewIfNeeded();
+            const b=await bell(i).boundingBox();
+            await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
+        };
+        assert.equal(await slot(1).getAttribute('aria-pressed'),'true');
+        await aim(0);
+        await score(1);
+        await slot(2).click();
+        assert.equal(await slot(1).getAttribute('aria-pressed'),'false');
+        assert.equal(await slot(2).getAttribute('aria-pressed'),'true');
+        await aim(1);
+        await score(2);
+        await bell(2).press('Enter');
+        await score(3);
+        await snap('tabletop-lit-',game);
+        assert.equal(await game.locator('[data-course]').textContent(),'Harbor lit');
+        await game.locator('[data-again]').click();
+        await score(0);
+        assert.equal(await game.locator('[data-bell]:visible').count(),3);
+        assert.deepEqual(errors,[]);
+    }
     await go('/lightwell/');
     {
         const game=one('[data-lightwell]');
@@ -1034,7 +1076,7 @@ async function render(browser,width,height){
         const gallery=one('[data-recordings]'),run=gallery.locator('[data-run]'),stage=gallery.locator('[data-stage]');
         const inspect=async(report,part)=>{
             const reportData=JSON.parse(readFileSync('Validation/simulator/'+report+'.json')).comparison;
-            const window=part?reportData.sections[part]:reportData.summary;
+            const window=part?(reportData.sections??reportData)[part]:reportData.summary??reportData.full;
             const chart=gallery.locator('[data-flight]'),range=chart.locator('input');
             assert.equal(await gallery.locator('[data-receipt]').getAttribute('href'),'/reports/'+report+'.json');
             assert.equal(await gallery.locator('[data-summary]').textContent(),
@@ -1066,6 +1108,17 @@ async function render(browser,width,height){
         await inspect('kit-well');
         await stage.selectOption({label:'Third puzzle'});
         await inspect('kit-well','third');
+        await run.selectOption({label:'Tide Bell'});
+        await inspect('tide-bell');
+        await stage.selectOption({label:'Play both rounds'});
+        await inspect('tide-bell','play');
+        await stage.selectOption({label:'Imported sample'});
+        await inspect('tide-import','play');
+        await run.selectOption({label:'AR Foundation'});
+        await stage.selectOption({label:'Multiple placements'});
+        await inspect('surface-multiple','play');
+        await stage.selectOption({label:'Anchor storage with startup'});
+        await inspect('surface-cycle');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');

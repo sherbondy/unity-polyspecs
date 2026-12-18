@@ -29,4 +29,8 @@ Open another folder under **Assets / PolySpecs Arcade**. To generate a fresh cop
 | [Glasswing](Touch.md) | Drag two lights with simultaneous touch input. |
 | [Field Notes](Cameras.md#play-field-notes) | Render a live viewfinder and capture a still image. |
 
+## Add a tracked tabletop
+
+[Tide Bell](Tabletop.md) is an optional sample in the Arcade package. Install **AR Foundation 6.7.1**, then use Package Manager to import **PolySpecs Arcade → Samples → Tide Bell**. In **Tools / PolySpecs / Samples / Tide Bell**, choose **Practice board** for the Editor or **Tracked tabletop** to place a boat course on a real plane.
+
 [Check supported features](Compatibility.md) before adapting a scene. The [MIT license](https://polyspecs.dev/license/) covers PolySpecs and its original samples.

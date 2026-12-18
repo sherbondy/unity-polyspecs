@@ -1,0 +1,48 @@
+.tide{
+    --deep:#091b2d;--pale:#d3ecf5;--fresh:#86f5ce;--foam:#ffdb84;
+    margin:1.2rem 0 1.5rem;background:radial-gradient(ellipse at 50% 44%,#133c55 0,#0c283e 48%,#091b2d 78%);
+    padding:clamp(14px,3%,23px);border:1px solid #325469;border-radius:18px;
+    color:#f7fbff;container-type:inline-size;box-sizing:border-box;color-scheme:dark;
+}
+.tide-head,.tide-line,.tide-deck,.tide-steps,.tide-slot{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.tide .tide-label{
+    display:block;color:#98cdde;font:560 11px/1.2 var(--mono);letter-spacing:.09em;text-transform:uppercase;
+}
+.tide .tide-head strong{display:block;color:inherit;font:620 22px/1.22 var(--font);margin:4px 0 0;letter-spacing:-.03em}
+.tide-steps i{border:2px solid #5e899e;box-shadow:inset 0 0 0 3px var(--deep);border-radius:100%;width:16px;height:16px}
+.tide-steps i[data-lit]{border-color:var(--fresh);background:var(--fresh)}
+.tide-steps i[data-next]{border-color:var(--foam);background:var(--foam)}
+.tide-stage{position:relative;width:100%;margin:auto;max-width:620px;isolation:isolate}
+.tide-stage canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.tide button{
+    display:block;min-height:44px;appearance:none;touch-action:manipulation;margin:0;border-radius:9px;
+    padding:0 14px;font:550 14px/1 var(--font);border:1px solid #47657b;color:var(--pale);
+    background:#113249;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.tide button:hover{filter:brightness(1.12)}
+.tide button[aria-pressed="true"],.tide button[data-again]{background:var(--fresh);color:#0a2933;border-color:var(--fresh)}
+.tide button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tide [data-bell]{
+    position:absolute;width:max(15%,44px);aspect-ratio:1;border:0;padding:0;transform:translate(-50%,-50%);
+    border-radius:100%;background:transparent;pointer-events:none;
+}
+.tide [data-bell]:focus-visible{outline:3px dashed #fff;outline-offset:0}
+.tide [hidden]{display:none}
+.tide-line{min-height:44px;justify-content:center;flex-wrap:wrap;color:var(--pale);font-size:15px;text-align:center}
+.tide-deck{padding-top:15px;margin-top:10px;border-top:1px solid #315066}
+.tide-slot{gap:6px}
+@container (max-width:360px){
+    .tide button{padding:0 8px;font-size:13px}
+    .tide .tide-head strong{font-size:19px}
+    .tide-line{font-size:14px}
+    .tide-steps{gap:6px}
+    .tide-steps i{width:14px;height:14px}
+    .tide-deck{gap:6px;flex-wrap:wrap}
+    .tide [data-bell]{padding:0}
+}
+@container (max-width:250px){
+    .tide-slot,.tide-deck>[data-chimes]{width:100%}
+    .tide-slot button{flex:1}
+}

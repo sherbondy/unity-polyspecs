@@ -4,7 +4,8 @@ const box=document.querySelector('[data-picker]');
 if(box){
     const field=name=>box.querySelector('[data-picker-'+name+']');
     const saved=new Map();
-    const store={getString:k=>saved.get(k),putString:(k,v)=>saved.set(k,v),has:k=>saved.has(k),remove:k=>saved.delete(k)};
+    const store={getString:k=>saved.get(k),putString:(k,v)=>saved.set(k,v),has:k=>saved.has(k),
+        getAllKeys:()=>Array.from(saved.keys()),remove:k=>saved.delete(k)};
     const s=polyScene(doc,program,{store});
     const driver=s.find('Buttons').scripts[0],p=driver.picker;
     const tick=(frames=1)=>{for(let i=0;i<frames;i++)s.tick(1/60)};

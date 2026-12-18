@@ -58,6 +58,7 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
+            if(ARManaged(type))return true;
             // UnityEvent serialization normalizes qualified type names in
             // both callback directions. Use the project's own string logic.
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&

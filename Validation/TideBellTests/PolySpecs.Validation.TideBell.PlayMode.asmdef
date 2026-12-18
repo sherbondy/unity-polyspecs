@@ -1,0 +1,12 @@
+{
+    "name": "PolySpecs.Validation.TideBell.PlayMode",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "PolySpecs.Arcade.TideBell"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

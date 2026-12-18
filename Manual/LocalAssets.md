@@ -2,6 +2,12 @@
 
 Use a direct Inspector reference for an object you always need. Use Resources for a small data file or Addressables for a prefab that you create and release during play. PolySpecs includes reachable assets in the signed Lens, so these paths work offline.
 
+## Save a setting
+
+Use [PlayerPrefs](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/PlayerPrefs.html) for small values. Read each key with its original type. For example, `GetInt("score", 0)` returns zero when the key is missing or holds a string. Integer, float and string setters write to Lens storage immediately. `Save()` is safe to call at a checkpoint. Catch `PlayerPrefsException` if the host rejects a write.
+
+Use `DeleteKey` to clear one value. `DeleteAll` resets game preferences without removing private files or the saved [anchor index](Tabletop.md#save-and-reload-a-location). To forget a physical location, erase the anchor before clearing your game's reference to it. Keep secrets out of preferences.
+
 ## Spawn a labeled crate
 
 This example loads a destination from a file, gives a crate that name and releases the instance after three seconds. It uses [Unity Addressables 2.7](https://docs.unity3d.com/Packages/com.unity.addressables@2.7/manual/index.html). You can skip that package in projects that only use Resources.

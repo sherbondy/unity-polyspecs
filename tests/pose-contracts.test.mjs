@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {polyScene,polyMath} from '../tools/runtime.mjs';
+
+test('Unity poses retain exact component equality, hash, format and key identity through boxing',()=>{
+    const s=polyScene({v:1,nodes:[],valueContracts:true,collections:true},[],{});
+    const {v,q,copy}=polyMath();
+    const call=(name,x,...args)=>s.call('Pose',name,x,args);
+    const p=call('.ctor',null,v(1,1,1),q());
+    const boxed=s.boxes.wrap('Pose',p),other=s.boxes.wrap('Pose',p);
+    assert.equal(call('GetHashCode',p),-236978176);
+    assert.equal(call('GetHashCode',call('get_identity',null)),1065353216);
+    assert.equal(call('ToString',p),'((1.00, 1.00, 1.00), (0.00000, 0.00000, 0.00000, 1.00000))');
+    assert.equal(call('ToString',p,'F3'),'((1.000, 1.000, 1.000), (0.000, 0.000, 0.000, 1.000))');
+    assert.equal(s.call('System.Object','ToString',boxed,[]),call('ToString',p));
+    assert.equal(s.boxes.hash(boxed),call('GetHashCode',p));
+    assert.ok(s.boxes.equal(boxed,other));
+    assert.ok(call('Equals',p,other));
+    assert.equal(call('Equals',p,null),0);
+    const neg=call('.ctor',null,v(1,1,1),q(0,0,0,-1));
+    assert.equal(call('op_Equality',null,p,neg),0);
+    assert.equal(call('op_Inequality',null,p,neg),1);
+    const dictionary='System.Collections.Generic.Dictionary`2',d=s.call(dictionary,'.ctor',null,[]);
+    s.call(dictionary,'Add',d,[p,42]);
+    const old=copy(p);
+    p.position.x=5;
+    assert.equal(s.call(dictionary,'get_Item',d,[old]),42);
+    assert.equal(s.call(dictionary,'ContainsKey',d,[p]),0);
+    assert.equal(s.call(dictionary,'ContainsKey',d,[neg]),0);
+    assert.equal(call('Equals',p,boxed),0);
+});

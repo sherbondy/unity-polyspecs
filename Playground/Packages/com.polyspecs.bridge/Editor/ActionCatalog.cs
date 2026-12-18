@@ -18,7 +18,7 @@ namespace PolySpecs.Editor
         readonly BuildReport report;
         readonly HashSet<string> optional=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public ActionCatalog(BuildReport target)=>report=target;
-        static readonly Regex HandPath=new Regex(@"^<(XRHandDevice|TrackedDevice|HandInteraction|MetaAimHand|XRController|HoloLensHand|KHRSimpleController|XRHMD|HandheldARInputDevice|EyeGaze|AndroidMouseInteraction)>(?:\{(?:Left|Right)Hand\})?/",RegexOptions.IgnoreCase);
+        static readonly Regex HandPath=new Regex(@"^<(XRHandDevice|TrackedDevice|HandInteraction|HandInteractionPoses|MetaAimHand|XRController|HoloLensHand|KHRSimpleController|XRHMD|HandheldARInputDevice|EyeGaze|AndroidMouseInteraction)>(?:\{(?:Left|Right)Hand\})?/",RegexOptions.IgnoreCase);
         static readonly Regex OtherPath=new Regex(@"^<(Pointer|Mouse|Touchscreen|Gamepad|Keyboard|Pen|Joystick|TouchscreenGestureInputController)>/",RegexOptions.IgnoreCase);
         static readonly Regex UsagePath=new Regex(@"^\*/\{(Submit|Cancel)\}$",RegexOptions.IgnoreCase);
         static readonly Regex Composite=new Regex(@"^(1DAxis|Axis|2DVector|Dpad|3DVector|Vector3Fallback|QuaternionFallback|ButtonFallback|IntegerFallback|OneModifier|TwoModifiers|ButtonWithOneModifier|ButtonWithTwoModifiers)(\([^()]*\))?$",RegexOptions.IgnoreCase);
@@ -63,6 +63,11 @@ namespace PolySpecs.Editor
             int index=data.Count;
             data.Add(record);ids.Add(source,index);return index;
         }
+        // Unity enables all maps on the project asset before Awake, including
+        // actions reached only through a serialized InputActionProperty. Keep
+        // independent assets (including copies with the same IDs) opt-in.
+        internal bool References(InputActionAsset asset)=>
+            asset&&(ids.ContainsKey(asset)||asset.actionMaps.Any(map=>ids.ContainsKey(map)));
         internal int Asset(InputActionAsset asset)
         {
             if(!asset)return -1;

@@ -26,6 +26,7 @@ import {flightView} from './flight.mjs';
 import {scoreView} from './scorecard.mjs';
 import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
+import {harbor} from './tide-bell.mjs';
 import {lightwell} from './lightwell.mjs';
 import {filterViewer} from './filters.mjs';
 import {volumeViewer} from './volumes.mjs';
@@ -117,6 +118,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
+    if(path==='/tabletop/')body=body.replace('<h2>Play Tide Bell</h2>',()=>'<h2>Play Tide Bell</h2>'+harbor());
     if(path==='/lightwell/')body=body.replace('<h2>Play Lightwell</h2>',()=>'<h2>Play Lightwell</h2>'+lightwell());
     if(path==='/audio/')body=body.replace('<h2>Play Echo Keys</h2>',()=>'<h2>Play Echo Keys</h2>'+echo());
     if(path==='/controls/')body=body.replace(/(<h2>Fly Updraft<\/h2>\s*<p>.*?<\/p>)/s,match=>match+updraft());
@@ -195,6 +197,8 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'discovery','capacity','packedgrid','mediapages','rayfield','crosswind','vista','rootstep','gate','handpad','signals','steps','wake','channels','extent','highvolume'
     ].map(name=>'simulator/'+name),
     'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
+    'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
+    'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','sample-imports67','package-imports','house-reference','house-reference67','simulator/house','simulator/house67',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
@@ -205,6 +209,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     ...['fileio','folders','binaryio','chario','linq','digest','forms','cooperation','exception','guideexamples','tasks','kernel','transition','coordinate','readback','uploads','memoryviews','stepper','mass','controls-chat','controls-menu',
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
+    ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
     'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
@@ -251,7 +256,7 @@ const browserHelpers=new Map(Object.entries({
     exceptionFilters:'exceptionFilters',i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
     animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
-    graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',
+    graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',preferences:'preferences',storage:'storage',
     mutableMeshes:'procedural',groundFeet:'groundFeet',characters:'characters',
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
     panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats'
@@ -265,6 +270,7 @@ function browserRuntime(modules,...scenes){
         if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
         if(doc.types?.$reflection)selected.add('typeInfo');
     }
+    if(selected.has('preferences')||selected.has('storage'))selected.add('persistent');
     const source=[...selected].map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');
     // Start the exact reduced bundle for each embedded game. Running tests
     // against the full host runtime can mask a missing browser dependency.
@@ -275,7 +281,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));
@@ -291,6 +297,18 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
             contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/display.js')+'\nexport {polyScreenMapping}',loader:'js'
         }));
+        ctx.onResolve({filter:/^polyspecs:harbor$/},()=>({path:'tide-bell',namespace:'tide-bell'}));
+        ctx.onLoad({filter:/.*/,namespace:'tide-bell'},()=>{
+            const modules=['math','codec','geometry','physics','visual','materialOps','cameras','bindings','engine',
+                'locomotion','environment','display','sounds','pcm','touches','touchActions','actionPipeline',
+                'actionDevices','actionPhases','input','spatial','interaction','tracking'];
+            const path='Examples/tide-bell/';
+            const scene=read(path+'scene.json'),program=read(path+'methods.js');
+            const runtime=browserRuntime(modules,[scene,program]);
+            const chimes=[1,2,3].map(i=>readFileSync(path+'bell-'+i+'.wav').toString('base64'));
+            return {contents:runtime+'\nconst doc='+scene+';\nconst program='+program+';\nconst waves='+JSON.stringify(chimes)+
+                ';\nexport {polyScene,polyMath,polyDecode,doc,program,waves};',loader:'js'};
+        });
         ctx.onResolve({filter:/^polyspecs:well$/},()=>({path:'lightwell',namespace:'circuit'}));
         ctx.onLoad({filter:/.*/,namespace:'circuit'},()=>{
             const modules=['math','tracking','codec','geometry','physics','visual','materialOps','bindings','spatial',
@@ -397,7 +415,7 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onResolve({filter:/^polyspecs:picker$/},()=>({path:'actions',namespace:'control'}));
         ctx.onLoad({filter:/.*/,namespace:'control'},()=>{
             const path='Validation/Fixtures/picker/';
-            const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','typography','collections',
+            const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','typography','collections','preferences',
                 'spatial','touches','touchActions','actionPipeline','actionDevices','actionPhases','guids','actionBindings','rebinding','input'];
             const scene=read(path+'scene.json'),program=read(path+'methods.js');
             const runtime=browserRuntime(modules,[scene,program]);

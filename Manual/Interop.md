@@ -2,6 +2,8 @@
 
 Use named messages where a portable Unity script needs a platform-specific operation. Keep interaction and game state in C#. Isolate Lens APIs in a small, reviewed JavaScript extension. Both standalone and live hosts support the channel.
 
+For plane detection, raycasts and world anchors, start with [AR Foundation](Tabletop.md). The standalone bridge calls the Lens providers for these operations. No message handler is needed.
+
 ## Round-trip a message
 
 Create **EchoProbe.cs** and attach it to a visible GameObject in a portable scene. Assign a TextMesh to the label. The bundled extension already responds to the topic `echo`.

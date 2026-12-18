@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
 LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms',
-        '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms', '.work/Unity67/Dynamics',
+        '.work/Unity67/World', '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms', '.work/Unity67/Dynamics',
         '.work/Unity67/Gem', '.work/Unity67/Harvest', '.work/Unity67/Bakery')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing', 'WindChimes', 'EchoKeys',
@@ -80,6 +80,23 @@ def generated(path, kind):
     if kind in ('XR-Survey', '2D-Survey'):
         return (bool(metadata(path / 'results.json').get('unity')) and
                 all(p.is_file() and not p.is_symlink() and p.suffix == '.json' for p in path.iterdir()))
+    if kind == 'Harbor':
+        items = list(path.iterdir())
+        return bool(items) and all(
+            p.name in ('practice', 'tracked') and direct(p) and p.is_dir() and bridge(p) and
+            metadata(p / 'report.json').get('packageId') == 'dev.polyspecs.samples.tidebell.' + p.name
+            for p in items)
+    if kind == 'Surfaces':
+        # AR trials use a temporary scene only. Keep the named input
+        # sources in Assets and reject a run with any extra child.
+        ids = {'single': 'test.placement', 'multiple': 'test.placement',
+               'events': 'test.placement', 'anchors': 'test.placement',
+               'cycle': 'validation.anchorcycle'}
+        items = list(path.iterdir())
+        return bool(items) and all(
+            p.name in ids and direct(p) and p.is_dir() and bridge(p) and
+            metadata(p / 'report.json').get('packageId') == 'dev.polyspecs.' + ids[p.name]
+            for p in items)
     if kind == 'SpritePress':
         return ({p.name for p in path.iterdir()} == {'sprite-default', 'sprite-layers'} and
                 all(direct(p) and p.is_dir() and bridge(p) and

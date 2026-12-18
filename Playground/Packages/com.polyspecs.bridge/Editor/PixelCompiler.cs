@@ -18,6 +18,8 @@ namespace PolySpecs.Editor
         string StorageLayout(Type type)
         {
             if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type));
+            if(type==typeof(Guid)){UsesGuid=true;return Quote("Guid");}
+            if(ARNamespace(type)&&type.IsValueType)ARType(type);
             if(type.IsPointer||type==typeof(IntPtr)||type==typeof(UIntPtr)||!type.IsValueType||
                 !UnsafeUtility.IsBlittable(type))
                 throw new NotSupportedException("Pixel data requires blittable elements without pointers. Found "+type);
@@ -35,9 +37,10 @@ namespace PolySpecs.Editor
                 // A blittable struct can still hold a raw pointer. Reject
                 // unsupported elements before passing them to SizeOf, which
                 // asserts in the Editor for non-value types.
-                var element=StorageLayout(field.FieldType);
+                var element=field.FieldType==typeof(IntPtr)&&field.Name=="m_NativePtr"&&
+                    type.Namespace=="UnityEngine.XR.ARSubsystems"?Quote("XRNativePtr"):StorageLayout(field.FieldType);
                 next=offset+UnsafeUtility.SizeOf(field.FieldType);
-                items.Add("["+Quote(field.Name)+","+offset+","+element+"]");
+                items.Add("["+Quote(ARField(type,field.Name))+","+offset+","+element+"]");
             }
             // A CLR fixed buffer declares one field for its first element and
             // reserves the remaining bytes via StructLayout.Size.

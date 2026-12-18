@@ -72,9 +72,22 @@ public sealed class TransferTrial : MonoBehaviour
         Request(UnityWebRequest.Head(Endpoint),"HEAD",false);
         Request(UnityWebRequest.Put(uri,bytes),"PUT",true,"XYZ");
         Request(UnityWebRequest.Put(Endpoint,"🌱"),"PUT",true,"🌱");
-        Request(UnityWebRequest.Post(Endpoint,"a=b"),"POST",true,"a%3db");
-        Request(UnityWebRequest.Post(uri,"a=b"),"POST",true,"a%3db");
-        Request(UnityWebRequest.PostWwwForm(uri,"a=b"),"POST",true,"a%3db");
+        // String forms and dictionary values use different escaping in 6.7.
+#if UNITY_6000_7_OR_NEWER
+        const string pair="a=b", repeated="a==b&&=x&key&", expression="q=hello%2bworld&x%252B=y=%c3%a9";
+#else
+        const string pair="a%3db", repeated="a%3d%3db%26%26%3dx%26key%26", expression="q%3dhello%2bworld%26x%252B%3dy%3d%c3%a9";
+#endif
+        Request(UnityWebRequest.Post(Endpoint,"a=b"),"POST",true,pair);
+        Request(UnityWebRequest.Post(uri,"a=b"),"POST",true,pair);
+        Request(UnityWebRequest.PostWwwForm(uri,"a=b"),"POST",true,pair);
+        Request(UnityWebRequest.PostWwwForm(Endpoint,"a==b&&=x&key&"),"POST",true,repeated);
+        Request(UnityWebRequest.PostWwwForm(uri,"q=hello+world&x%2B=y=é"),"POST",true,expression);
+        Request(UnityWebRequest.Post(Endpoint,"a+b=c&d","text/plain"),"POST",true,"a+b=c&d");
+        Request(UnityWebRequest.Post(uri,new Dictionary<string,string>{{"x&y","a=b&c"}}),"POST",true,"x%26y=a%3db%26c");
+        var escaped=new WWWForm();
+        escaped.AddField("x=y","a&b=c");
+        Request(UnityWebRequest.Post(Endpoint,escaped),"POST",true,"x%3dy=a%26b%3dc");
         Request(UnityWebRequest.Post(uri,"x=y","text/plain"),"POST",true,"x=y");
         Request(UnityWebRequest.Post(Endpoint,new Dictionary<string,string>{{"a","x y"}}),"POST",true,"a=x%20y");
         var www=new WWWForm();

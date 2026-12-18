@@ -1,0 +1,21 @@
+{
+    "name": "PolySpecs.Arcade.TideBell",
+    "rootNamespace": "PolySpecs.Arcade.TideBell",
+    "references": [
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.CoreUtils",
+        "Unity.Collections",
+        "Unity.InputSystem"
+    ],
+    "defineConstraints": [
+        "POLYSPECS_TIDEBELL_AR"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.arfoundation",
+            "expression": "[6.7.0,7.0.0)",
+            "define": "POLYSPECS_TIDEBELL_AR"
+        }
+    ]
+}

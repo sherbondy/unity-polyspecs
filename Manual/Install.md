@@ -21,6 +21,10 @@ For custom URP passes, check [Render Graph](RendererFeatures.md#adapt-a-custom-p
 3. Let Unity finish compiling. Repeat for **com.polyspecs.xr** to add hand tracking, then **com.polyspecs.samples** for the example scenes. Use matching versions.
 4. In **Project Settings / Player**, set **Active Input Handling** to **Input System Package (New)** or **Both**. Restart Unity if prompted.
 
+### Optional tabletop tracking
+
+For [Tide Bell](Tabletop.md), install **AR Foundation 6.7.1** from Unity Registry. Then open **PolySpecs Arcade → Samples → Tide Bell** in Package Manager and choose **Import**. The 22 starter scenes and the bridge work without this package.
+
 ## Check the installation
 
 Save your scene. Choose **Tools / PolySpecs / Samples / Orbit Foundry**. Enter Play Mode and open **Tools / PolySpecs / XR / Hands Simulator**. Choose **Right**, **Tracked** and **Ray**. Aim at the gold planet, pinch, move it to the middle ring and release. The counter should advance.

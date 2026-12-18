@@ -110,11 +110,27 @@ export function handle(request) {
 3. Add `https://api.example.com` to both **Web origins** and **HTTP adapter origins**. Every request to that origin takes this route. Add all origins in a controlled redirect chain to both lists.
 4. Build again. Test a HEAD, an OPTIONS and a redirect with `redirectLimit = 0`. Check your server logs for the inner method, status and byte count. A third-party service without this endpoint remains subject to the direct host’s limits.
 
+## Send a form
+
+In a coroutine, use a `Dictionary<string, string>` from `System.Collections.Generic` for values typed by players. Unity escapes the separators inside each key or value. For example, this sends `player=A%26B&team=red%3d1` in the Unity 6.7 comparison.
+
+```csharp
+var fields = new Dictionary<string, string>
+{
+    { "player", "A&B" },
+    { "team", "red=1" }
+};
+using var request = UnityWebRequest.Post(url, fields);
+yield return request.SendWebRequest();
+```
+
+If you already have a string of fields, Unity 6.7’s [`PostWwwForm(url, "a=b&c=3 x")`](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/unitywebrequest/postwwwform) keeps `=` and `&` as delimiters and sends `a=b&c=3%20x`. A literal plus sign becomes `%2b`. For an already encoded body, pass the string and its content type to the [three-argument `Post` overload](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/unitywebrequest/post). The Lens uses the form encoder compiled from your Unity installation. [Inspect the transfer checks](../Validation/simulator/transport-transfer.json).
+
 ## Redirects and cookies
 
 For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. Unity accepts positive limits up to 128. A higher value raises `ArgumentException`. Negative values become `-1`, which permits unlimited hops. Set a timeout for this case. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
 
-| Status | Next method and body in the Unity 6000.2 comparison |
+| Status | Next method and body in the Unity 6.7 comparison |
 | --- | --- |
 | 301, 308 | Keep the method and discard the upload. |
 | 302, 303 | Switch POST and PUT to GET. Keep other methods. Discard the upload. |
@@ -151,7 +167,7 @@ The byte limit applies to the downloaded payload. The host can buffer more befor
 
 ## Check the example
 
-The [combined guide test](../Validation/simulator/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](../Validation/http-evidence.json) covers 1,113 checks in Unity Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
+The [combined guide test](../Validation/simulator/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](../Validation/http-evidence.json) covers 1,148 checks in Unity 6.7 Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
 
 The [argument and lifetime check](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/headers.json) compares 78 checks and 309 values, including exceptions before and after a send. The [disposal test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/ownership.json) counts managed overrides reached through base handler references. The [AssetBundle tests](AssetBundles.md#check-the-evidence) cover file and HTTP transfers.
 

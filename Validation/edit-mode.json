@@ -227,6 +227,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ProjectActionsIncludeIndirectReferencesButExcludeCopies",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ResolvesAuthoredScreenAndBuildOverrides(False,False,True,False)",
       "result": "Passed"
     },

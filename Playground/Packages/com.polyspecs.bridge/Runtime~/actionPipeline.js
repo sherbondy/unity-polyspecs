@@ -99,7 +99,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         if(!a.plan)a.plan=compile(a);
         function remember(c){
             if(!available(c))return;
-            const v=read(c);
+            const v=read(c,a);
             if(!magnitude(v))return;
             if(!a.initial)a.initial=new Map();
             a.initial.set(c,v);
@@ -123,7 +123,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         for(const p of entry.parts){
             const c=p.c;
             if(!available(c))continue;
-            const raw=read(c);
+            const raw=read(c,action);
             if(idle(action,c,raw))continue;
             const value=process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
             if(!part||d>part.d||d===part.d&&c===previous)parts[p.key]={value,d,c};
@@ -177,7 +177,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             let current;
             if(entry.c){
                 if(!available(entry.c))continue;
-                const value=read(entry.c);
+                const value=read(entry.c,a);
                 if(idle(a,entry.c,value))continue;
                 current={value,used:entry.c,strength:magnitude(value)};
             }else current=composite(entry,a.activeControl,a);

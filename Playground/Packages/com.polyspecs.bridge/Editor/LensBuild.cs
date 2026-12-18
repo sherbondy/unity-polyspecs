@@ -826,6 +826,9 @@ namespace PolySpecs.Editor
             if(live||scene?.data["tiles"]!=null)js.AppendLine(Source("tiles.js"));
             if(scene?.data["ik"]!=null)js.AppendLine(Source("ik.js"));
             if(scene?.data["jsonData"]!=null)js.AppendLine(Source("jsonData.js"));
+            if(scene?.data["storage"]!=null||scene?.data["preferences"]!=null||scene?.data["ar"]?["anchors"]?.Value<bool>()==true)
+                js.AppendLine(Source("persistent.js"));
+            if(scene?.data["preferences"]!=null)js.AppendLine(Source("preferences.js"));
             if(scene?.data["storage"]!=null)js.AppendLine(Source("storage.js"));
             if(scene?.data["pixels"]!=null)js.AppendLine(Source("pixels.js"));
             if(scene?.data["imageAPI"]!=null)js.AppendLine(Source("imageConversion.js"));
@@ -913,6 +916,21 @@ namespace PolySpecs.Editor
             if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
             if(scene?.data["keyboard"]!=null)js.AppendLine(Source("textInput.js")).AppendLine(Source("keyboard.js"));
             if(scene?.data["guids"]!=null)js.AppendLine(Source("guids.js"));
+            if(scene?.data["ar"] is JObject ar){
+                js.AppendLine(Source("arValues.js"));
+                js.AppendLine(Source("arTracking.js"));
+                if(ar["records"]!=null)js.AppendLine(Source("arRecords.js"));
+                if((bool)ar["planes"]||(bool)ar["anchors"])js.AppendLine(Source("spaceCoords.js"));
+                if((bool)ar["planes"]){
+                    js.AppendLine(Source("arPlanes.js"));
+                    js.AppendLine(Source("lensPlanes.js"));
+                }
+                if((bool)ar["anchors"]){
+                    js.AppendLine(Source("arAnchors.js"));
+                    js.AppendLine(Source("anchorIndex.js"));
+                    js.AppendLine(Source("lensAnchors.js"));
+                }
+            }
             if(scene?.data["bindingDetails"]!=null)js.AppendLine(Source("actionBindings.js"));
             if(scene?.data["rebind"]!=null)js.AppendLine(Source("rebinding.js"));
             if(scene?.data["players"]!=null)js.AppendLine(Source("players.js"));
@@ -1148,10 +1166,11 @@ namespace PolySpecs.Editor
                 var errors=Regex.Matches(log,@"(?m)^[EF] \d\d:[^\r\n]*");
                 if(exitCode==0&&errors.Count==0)
                     return Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
-                // Studio can exit successfully with a late Qt HTTP/2 error.
+                // Studio can exit successfully with an independent Qt or analytics disconnect.
                 // Never approve that attempt or retry diagnostics from the exporter.
                 if(attempt==0&&exitCode==0&&errors.Count>0&&errors.Cast<Match>().All(m=>
-                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$"))){
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$")||
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: Host us-central1-gcp\.api\.snapchat\.com not found$"))){
                     File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);
                     continue;
                 }

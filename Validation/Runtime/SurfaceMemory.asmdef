@@ -1,0 +1,9 @@
+{
+    "name": "PolySpecs.Validation.SurfaceMemory",
+    "references": [
+        "Unity.XR.ARSubsystems",
+        "Unity.Collections"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

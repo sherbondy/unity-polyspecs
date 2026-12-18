@@ -1,0 +1,42 @@
+{
+  "label": "transport-transfer",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.transfer",
+  "packageSha256": "beb8cca7d319d26ad15b24f98da9e09e74e900d152dc8f289d601867cd6a8400",
+  "scriptSha256": "bb3d9d1cc498e1a96fbeabd87bd492f245ce6dc8a24a9e05a3af4d74a86f3cd9",
+  "packageBytes": 1375410,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 270,
+  "diagnostics": [
+    "PS153",
+    "PS333",
+    "PS337",
+    "PS332"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 270 methods | NDK",
+    "60 frames | 2 objects",
+    "Transfer contracts | 250 checks, requests, handlers, native data, encoding and multipart PASS"
+  ],
+  "usage": {
+    "id": "1e3bc59114f9ce6f098a93bf8df2f43f629ed5a472b40f3e27c730fa09b86243",
+    "slots": 315,
+    "methods": 270,
+    "bits": "////////////////////7////3r9///9///39QA8/k/8/YcGf/85+v///////////////////Z8//03eFScSpXr3zX7+FOB5NQA=",
+    "siteDeclarations": 315,
+    "reached": 270,
+    "emittedMethods": 270,
+    "entered": 211,
+    "enteredPublicDeclarations": 115
+  }
+}

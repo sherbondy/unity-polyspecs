@@ -10,7 +10,7 @@ import {qualified,memberName,splitCall,namespace} from '../docs/symbols.mjs';
 // Where a bundled package has no usable public DocFX index, link its
 // last documented API. An external link never certifies a runtime binding.
 const packages={
-    addresses:'com.unity.addressables@2.7',
+    addresses:'com.unity.addressables@2.7',ar:'com.unity.xr.arfoundation@6.7',
     xri:'com.unity.xr.interaction.toolkit@3.7',hands:'com.unity.xr.hands@1.10',
     input:'com.unity.inputsystem@6.7',ugui:'com.unity.ugui@2.7',math:'com.unity.mathematics@1.3',
     anim:'com.unity.2d.animation@12.0',cine:'com.unity.cinemachine@6.7',

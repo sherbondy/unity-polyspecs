@@ -8,7 +8,9 @@ import {catalog,apiPath,diagnosticIds,bindings,hooks} from './reference.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
 import {memberName,splitCall,namespace,namespaceReference,unityReference,sourceRoot} from './symbols.mjs';
-import {samples} from './content.mjs';
+import {samples,tabletop} from './content.mjs';
+import {surfaceResults} from '../tools/ar-placement.mjs';
+import {verifyTideBell,verifyImportedTide} from '../tools/tide-bell.mjs';
 import {recordedFilters} from '../tools/compare-filters.mjs';
 import {editorOf} from '../tools/unity-version.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
@@ -133,11 +135,45 @@ for(const sample of samples){
     assert.equal(build.scriptSha256,run.scriptSha256,sample.slug);
     assert(run.checkpoints.some(line=>line.startsWith('60 frames |')),sample.slug);
 }
-assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length);
+assert.equal((get('/samples/index.html').match(/class="sample-tile"/g)||[]).length,samples.length+1);
+for(const dir of ['/','/samples/']){
+    const page=get(dir+'index.html');
+    assert(page.includes('href="'+tabletop.path+'" data-item="Tide Bell'));
+}
+{
+    const page=get('/tabletop/index.html');
+    assert(page.includes('data-tide')&&page.includes('src="/assets/tide-bell.js"'));
+    assert(page.includes('/images/tide-unity.png')&&page.includes('/images/tide-lens.jpg'));
+    const tide=verifyTideBell(json('/reports/tide-bell.json'));
+    assert.deepEqual(tide,verifyTideBell());
+    const second=verifyImportedTide(json('/reports/tide-import.json'));
+    assert.deepEqual(second,verifyImportedTide());
+    assert(page.includes(second.comparison.play.fps.toFixed(3)+' fps')&&page.includes(second.comparison.play.frameMs.p95.toFixed(2)+' ms'));
+    const {play}=tide.comparison;
+    assert(page.includes(play.fps.toFixed(3)+' fps')&&page.includes(play.frameMs.p95.toFixed(2)+' ms'));
+    const surfaces=surfaceResults(kind=>json('/reports/surface-'+kind+'.json'));
+    assert.deepEqual(surfaces,surfaceResults());
+    assert.deepEqual(json('/reports/tide-session.json'),JSON.parse(readFileSync('Validation/tide-session.json')));
+}
 const panel=get('/2d/index.html');
 assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
 assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
 assert(get('/input/index.html').includes('data-ray-lab'));
+{
+    const page=get('/requests/index.html');
+    const {runs}=json('/reports/http-evidence.json');
+    let count=0;
+    for(const [label,record] of Object.entries(runs)){
+        const receipt=json('/reports/transport-'+label+'.json');
+        assert.equal(receipt.label,'transport-'+label);
+        assert.equal(receipt.packageSha256,record.packageSha256);
+        assert.equal(receipt.unity,record.unity);
+        count+=record.checks;
+    }
+    assert.equal(Object.keys(runs).length,5);
+    assert(page.includes(count.toLocaleString('en-US')+' checks'));
+    assert(page.includes('/reports/transport-transfer.json'));
+}
 assert(get('/rebinding/index.html').includes('data-picker'));
 assert(get('/ui/index.html').includes('data-drag-board'));
 assert(get('/volumes/index.html').includes('data-volume-lab'));
@@ -182,7 +218,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,94]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,94]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -192,7 +228,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,16);
+    assert.equal(reports.size,23);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){
@@ -745,7 +781,10 @@ for(const [key,slug,methods] of listing){
     assert.deepEqual(raw.sort(),memberList.sort(),key);
     const ref=reference(key);
     if(!ref)assert(undocumented.has(key),'Missing official type link for '+key);
-    else assert(body.includes('href="'+ref[1]+'"'),key);
+    else {
+        assert(ref[0]&&!ref[0].includes('undefined'),key+' reference label');
+        assert(body.includes('href="'+ref[1]+'"'),key);
+    }
     for(const method of memberList){
         const name=memberName(method);
         assert(ids.has(slug+'--'+name),key+'.'+name);
@@ -769,6 +808,7 @@ for(const [type,name,end] of [
     ['Unity.Collections.NativeArray\x601','Item','/Unity.Collections.NativeArray_1.Index_operator.html'],
     ['Unity.Collections.NativeList\x601','Length','/Unity.Collections.NativeList_1.Length.html'],
     ['Unity.Collections.NativeArray\x601+Enumerator',undefined,'/Unity.Collections.NativeArray_1.GetEnumerator.html'],
+    ['SubsystemsImplementation.SubsystemWithProvider\x603','subsystemDescriptor','/SubsystemWithProvider.cs#L96'],
     ['Unity.Jobs.JobHandle','Complete','/Unity.Jobs.JobHandle.Complete.html'],
     ['MonoBehaviour','OnParticleUpdateJobScheduled','/MonoBehaviour.OnParticleUpdateJobScheduled.html'],
     ['Unity.Mathematics.math','mul','/Unity.Mathematics.math-mul.html'],
@@ -971,6 +1011,20 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
     }
 }
 assert.deepEqual(history.map(r=>r.version),[kit.version,...Object.keys(archived).reverse().filter(v=>v!==kit.version)]);
+{
+    // Both replays refer to the same source release. Compare the recorded
+    // archive identities with that release even after a newer kit ships.
+    const a=verifyTideBell().comparison.install;
+    const b=verifyImportedTide().comparison.install;
+    assert.equal(a.version,b.version);
+    assert.equal(a.foundation,b.foundation);
+    const packages=b.version===kit.version?kit.packages:history.find(v=>v.version===b.version)?.packages;
+    assert.equal(packages?.length,3);
+    for(const [key,sha] of Object.entries(b.archives)){
+        const release=packages.find(p=>p.file===key+'-'+b.version+'.tgz');
+        assert.equal(sha,release?.sha256,'Tide Bell import '+key);
+    }
+}
 for(const [i,{version,title,sdk,arcade}] of history.entries()){
     assert(routes.get('/archive/').has('v-'+version.replaceAll('.','-')));
     assert.equal(title,versions[version].title);

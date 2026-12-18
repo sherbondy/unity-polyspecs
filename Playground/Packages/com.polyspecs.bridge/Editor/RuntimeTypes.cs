@@ -26,6 +26,8 @@ namespace PolySpecs.Editor
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
+            "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
+            "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARSession",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
             "XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController"
         };

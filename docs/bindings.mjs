@@ -108,7 +108,7 @@ function familyView({id,title,icon:glyph,caption,nodes}){
 function overview(page,index){
     const title='Standalone Unity bindings';
     const summary=`Find a Unity call, check its standalone binding and open the API reference. Browse ${format(total)} entries across ${format(count)} types and ${namespaces.length} namespaces.`;
-    const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.UIElements','UnityEngine.InputSystem','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors'];
+    const jumps=['UnityEngine','UnityEngine.UI','UnityEngine.UIElements','UnityEngine.InputSystem','UnityEngine.XR.Hands','UnityEngine.XR.Interaction.Toolkit.Interactors','UnityEngine.XR.ARFoundation'];
     const messages=hooks.map(name=>{
         const target=reference('MonoBehaviour',name);
         index(name,'Unity messages','/bindings/#message-'+name);
@@ -121,7 +121,7 @@ function overview(page,index){
         ${browser(true)}
         <div data-binding-hits hidden></div>
         <div data-directory>
-        <div class="ns-jumps">${jumps.map((n,i)=>`<a href="${namespacePath(n)}">${['UnityEngine','uGUI','UI Toolkit','Input System','XR Hands','XRI interactors'][i]}</a>`).join('')}</div>
+        <div class="ns-jumps">${jumps.map((n,i)=>`<a href="${namespacePath(n)}">${['UnityEngine','uGUI','UI Toolkit','Input System','XR Hands','XRI interactors','AR Foundation'][i]}</a>`).join('')}</div>
         <h2>Namespaces</h2>
         <div class="ns-groups">${tree.map(familyView).join('')}</div>
         <h2>Unity messages</h2>
@@ -365,6 +365,18 @@ const topics={
         ['Hover and selection',/Hover|Select/],
         ['Manager and activation',/./]
     ],
+    'UnityEngine.XR.ARFoundation':[
+        ['Planes and boundaries',/^ARPlane/],
+        ['Raycasts',/^ARRaycast/],
+        ['Anchors',/^ARAnchor/],
+        ['Sessions and trackables',/./]
+    ],
+    'UnityEngine.XR.ARSubsystems':[
+        ['Planes and boundaries',/Plane/],
+        ['Raycasts',/Raycast/],
+        ['Anchors and persistent IDs',/Anchor|Guid/],
+        ['Sessions, results and trackables',/./]
+    ],
     'UnityEngine.XR.Interaction.Toolkit.Interactors':[
         ['Groups and membership',/Group/],
         ['Poke, ray and socket',/Poke|Ray|NearFar|Socket/],
@@ -432,6 +444,8 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
         const warning=name==='UnityEngine.AddressableAssets'||name==='UnityEngine.ResourceManagement.AsyncOperations'?
             'Learn how to <a href="/local-assets/">load and release a local prefab</a>. Check group settings and register computed keys before export.':
+            id==='ar'?
+            'Try <a href="/tabletop/#place-the-harbor">placing the Tide Bell harbor</a> to see how a raycast hit becomes a tracked anchor.':
             name==='UnityEngine.Networking'?
             'Follow the <a href="/requests/">web requests guide</a> for approved origins, response limits and a coroutine that handles a failed request.':
             name==='UnityEngine.Jobs'?

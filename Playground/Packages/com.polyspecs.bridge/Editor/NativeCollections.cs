@@ -83,6 +83,14 @@ namespace PolySpecs.Editor
             if(!UnsafeUtility.IsUnmanaged(element)||element.IsPointer||element==typeof(IntPtr)||element==typeof(UIntPtr))
                 throw new NotSupportedException("Use unmanaged data without pointers or managed references.");
             if(InlineStorage(element))return;
+            if(element==typeof(Pose))return;
+            if(element==typeof(Guid)){UsesGuid=true;return;}
+            if(element.Namespace=="UnityEngine.XR.ARSubsystems"&&element.Name is
+                "BoundedPlane" or "TrackableId" or "XRAnchor" or "XRRaycast" or "XRRaycastHit" or
+                "XRResultStatus" or "SerializableGuid" or "XRSaveAnchorResult" or "XRLoadAnchorResult" or "XREraseAnchorResult"){
+                ARType(element);
+                return;
+            }
             if(element.IsGenericType&&element.Namespace=="Unity.Collections")
                 throw new NotSupportedException("Nested native containers are unsupported.");
             if(element.IsPrimitive||element.IsEnum||BufferElement(element))return;
@@ -128,6 +136,18 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
+            if(owner.Namespace=="UnityEngine.XR.ARSubsystems"){
+                if(owner.Name=="XRPlaneSubsystem"&&name=="GetBoundary"&&element==typeof(Vector2)&&p.ParameterType.IsByRef){
+                    UsesBuffers=true;
+                    return value;
+                }
+                if((owner.Name=="TrackableChanges`1"&&name is ".ctor" or "CopyFrom")||
+                    (owner.Name=="XRAnchorSubsystem"&&name is "TrySaveAnchorsAsync" or "TryLoadAnchorsAsync" or "TryEraseAnchorsAsync")){
+                    CheckNativeElement(element);
+                    UsesBuffers=true;
+                    return "R.get("+value+")";
+                }
+            }
             // Nullable<T> preserves the container handle. Its allocation is
             // shared, as for a normal struct copy, until a list snapshots it.
             if(owner.IsGenericType&&owner.GetGenericTypeDefinition()==typeof(Nullable<>)||

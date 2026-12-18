@@ -132,7 +132,8 @@ The default target uses Unity 6.7 LTS (6000.7.1f1) on Apple silicon, URP 17.7.0,
 | XR Interaction Toolkit | Partial | See below. Support depends on the rig, interaction layers and interaction type. |
 | [XRI focus](Controls.md#keep-focus-after-release) | Partial | Interaction groups, per-group target and interactor, first and last events, shared and exclusive focus, explicit transfer and cancellation. Supply a group for each independent hand. |
 | [XRI rays and grabs](Input.md) | Partial | Straight, projectile and Bézier paths, snap volumes, directional controls, selected grab transformers and stabilized visuals. Verify curved paths against narrow colliders. Custom filters, momentum and exact PhysX behavior are outside these tests. |
-| AR and interop | Partial | Lens messaging, tracked hand data and optional real-world surface result. Plane mapping, anchors, markers, cloud sessions, passthrough occlusion and other AR Foundation subsystems require adapters. |
+| [AR Foundation](Tabletop.md) | Partial | Session state, tracked planes, boundaries, mesh updates, raycasts, asynchronous anchors and local save, load and erase. Verify physical placement and restoration on glasses. Camera frames, depth occlusion, markers and shared anchors are unavailable through this path. |
+| [Lens interop](Interop.md) | Partial | Named messages, tracked hand data and optional real-world surface queries. |
 
 ## XR Interaction Toolkit
 

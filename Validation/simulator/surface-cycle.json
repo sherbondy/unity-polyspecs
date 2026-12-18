@@ -1,0 +1,3777 @@
+{
+  "label": "surface-cycle",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.validation.anchorcycle",
+  "packageSha256": "ac4d445df1adc1c10060e3258aa19c18f2ec5db6ba1161e69b1021288557060b",
+  "scriptSha256": "4048c65f85aa89f1c6bfc0455e9b255e4c8b12a30d6c00706276e4bc4e599b6e",
+  "packageBytes": 1021448,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 19,
+  "diagnostics": [
+    "PS475",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 19 methods | NDK | 1 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects"
+  ],
+  "comparison": {
+    "hardware": false,
+    "revision": "16489599d11baf15548b1d8b632bc455c65e07ca",
+    "sources": {
+      "Editor/ARPlacementTrials.cs": "cd14d4058b14833b0dbb201684d7837b266c88ea677e293060c6e397826caacf",
+      "Runtime/AnchorCycle.cs": "f6f5f739afeec4dc988e829954b4071ea4a74580869f8291ec439316cba111d5",
+      "Runtime/SurfaceReadback.cs": "645e10729a8c36c5b2e87202ad61b7e401b1a4b606c8ba168541f3158398eaa8",
+      "Runtime/SurfaceMemory.cs": "1fc976482101bcb4533bbe71c43215bd3dca2f0449655551dc584071b941e26c",
+      "Runtime/SurfaceMemory.asmdef": "1989f78b98b02a165983793484466ead34bdb280a965689f52dac67e43568c1e",
+      "Interop/AnchorCycleTrace.js": "57db7a87e87ee67d383229f01b8cfc96961bf56982ef60e0bbcbe9f826352af8",
+      "surfaces.lock.json": "d5236e0a9cf3f76bd5ee213b031e13edafd418aeb6373f2d535666073428d723"
+    },
+    "behaviours": [
+      "AnchorCycle"
+    ],
+    "outcome": "storage only, localization incomplete",
+    "records": [
+      {
+        "frame": 0,
+        "faults": 0,
+        "stage": 0,
+        "error": 0,
+        "created": 0,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 0,
+        "isolated": 0,
+        "deltas": 0,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 0,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "frame": 1,
+        "faults": 0,
+        "stage": 2,
+        "error": 0,
+        "created": 0,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 0,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 0,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "frame": 2,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 0,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 60,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 58,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 120,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 118,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 180,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 178,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 240,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 238,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 300,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 298,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 360,
+        "faults": 0,
+        "stage": 3,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 358,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 362,
+        "faults": 0,
+        "stage": 4,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 0,
+        "deltas": 1,
+        "batches": 0,
+        "callbacks": 0,
+        "addedWait": 360,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 364,
+        "faults": 0,
+        "stage": 5,
+        "error": 0,
+        "created": 1,
+        "removed": 0,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 1,
+        "batches": 1,
+        "callbacks": 0,
+        "addedWait": 360,
+        "restoredWait": 0,
+        "enumeration": 0,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 366,
+        "faults": 0,
+        "stage": 6,
+        "error": 0,
+        "created": 1,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 2,
+        "batches": 1,
+        "callbacks": 0,
+        "addedWait": 360,
+        "restoredWait": 0,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "frame": 368,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 0,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 420,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 52,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 480,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 112,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 540,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 172,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 600,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 232,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 660,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 292,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 720,
+        "faults": 0,
+        "stage": 7,
+        "error": 0,
+        "created": 2,
+        "removed": 1,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 352,
+        "enumeration": 1,
+        "cleanup": 0,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 0,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "state": 0,
+        "node": [
+          true,
+          true,
+          true
+        ],
+        "nonzero": false,
+        "read": "pending"
+      },
+      {
+        "frame": 731,
+        "faults": 0,
+        "stage": 7,
+        "error": 15,
+        "created": 2,
+        "removed": 2,
+        "addedState": 0,
+        "restoredState": 0,
+        "nativeFrames": 0,
+        "restoredFrames": 0,
+        "mode": 3,
+        "isolated": 1,
+        "deltas": 3,
+        "batches": 2,
+        "callbacks": 1,
+        "addedWait": 360,
+        "restoredWait": 360,
+        "enumeration": 1,
+        "cleanup": 1,
+        "largestPositionError": null,
+        "largestAngleError": null,
+        "finished": 1,
+        "enums": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "intervals": 730
+      }
+    ],
+    "clock": "ns",
+    "entries": [
+      [
+        109189667,
+        31827542
+      ],
+      [
+        61747083,
+        1195583
+      ],
+      [
+        37069000,
+        324250
+      ],
+      [
+        35003500,
+        309666
+      ],
+      [
+        35614542,
+        317042
+      ],
+      [
+        34271667,
+        290209
+      ],
+      [
+        34079458,
+        369000
+      ],
+      [
+        34883542,
+        317209
+      ],
+      [
+        33969083,
+        324000
+      ],
+      [
+        34304750,
+        302000
+      ],
+      [
+        33199708,
+        297791
+      ],
+      [
+        34387875,
+        301791
+      ],
+      [
+        34556292,
+        273667
+      ],
+      [
+        33630583,
+        321375
+      ],
+      [
+        33142417,
+        332375
+      ],
+      [
+        33560083,
+        299000
+      ],
+      [
+        34407917,
+        367542
+      ],
+      [
+        32835708,
+        335583
+      ],
+      [
+        32682125,
+        332166
+      ],
+      [
+        33665042,
+        306833
+      ],
+      [
+        33205375,
+        280750
+      ],
+      [
+        34108917,
+        336250
+      ],
+      [
+        31820125,
+        304167
+      ],
+      [
+        33739583,
+        293917
+      ],
+      [
+        34224125,
+        350583
+      ],
+      [
+        33048958,
+        310541
+      ],
+      [
+        33756167,
+        280542
+      ],
+      [
+        33096292,
+        302042
+      ],
+      [
+        32691958,
+        276083
+      ],
+      [
+        33888208,
+        301500
+      ],
+      [
+        33557792,
+        309667
+      ],
+      [
+        33232000,
+        310417
+      ],
+      [
+        32964208,
+        289125
+      ],
+      [
+        33498625,
+        277250
+      ],
+      [
+        34113167,
+        311000
+      ],
+      [
+        32894750,
+        327958
+      ],
+      [
+        32900417,
+        298625
+      ],
+      [
+        33632750,
+        326125
+      ],
+      [
+        32590166,
+        323666
+      ],
+      [
+        33761834,
+        312750
+      ],
+      [
+        33640791,
+        324583
+      ],
+      [
+        32047334,
+        288250
+      ],
+      [
+        33263208,
+        313750
+      ],
+      [
+        33782917,
+        294334
+      ],
+      [
+        33039000,
+        279542
+      ],
+      [
+        33511041,
+        291458
+      ],
+      [
+        33403792,
+        266333
+      ],
+      [
+        33690708,
+        333166
+      ],
+      [
+        33950542,
+        324167
+      ],
+      [
+        32674292,
+        301250
+      ],
+      [
+        33830666,
+        300708
+      ],
+      [
+        32959875,
+        273208
+      ],
+      [
+        33978042,
+        307958
+      ],
+      [
+        32459250,
+        270750
+      ],
+      [
+        33636250,
+        291792
+      ],
+      [
+        33751000,
+        301792
+      ],
+      [
+        33793333,
+        318125
+      ],
+      [
+        32817792,
+        319167
+      ],
+      [
+        33573583,
+        295333
+      ],
+      [
+        33396625,
+        346041
+      ],
+      [
+        32502125,
+        284083
+      ],
+      [
+        33875417,
+        316708
+      ],
+      [
+        32601792,
+        308625
+      ],
+      [
+        34478125,
+        312250
+      ],
+      [
+        32893083,
+        300167
+      ],
+      [
+        32388792,
+        312542
+      ],
+      [
+        50612416,
+        348791
+      ],
+      [
+        33885334,
+        371209
+      ],
+      [
+        32542083,
+        422458
+      ],
+      [
+        33595833,
+        370625
+      ],
+      [
+        32765167,
+        303042
+      ],
+      [
+        33449375,
+        297792
+      ],
+      [
+        33148417,
+        292084
+      ],
+      [
+        33934833,
+        388375
+      ],
+      [
+        34175250,
+        347250
+      ],
+      [
+        33115833,
+        339583
+      ],
+      [
+        32479084,
+        305000
+      ],
+      [
+        33425250,
+        328417
+      ],
+      [
+        33721708,
+        339958
+      ],
+      [
+        32996958,
+        328000
+      ],
+      [
+        33041375,
+        347000
+      ],
+      [
+        33258834,
+        371250
+      ],
+      [
+        33052500,
+        340834
+      ],
+      [
+        32877916,
+        365083
+      ],
+      [
+        32520792,
+        321917
+      ],
+      [
+        32419958,
+        325583
+      ],
+      [
+        32442334,
+        319334
+      ],
+      [
+        33402833,
+        317458
+      ],
+      [
+        32086333,
+        307166
+      ],
+      [
+        32942417,
+        289708
+      ],
+      [
+        33004917,
+        306500
+      ],
+      [
+        32683541,
+        301708
+      ],
+      [
+        33087834,
+        462042
+      ],
+      [
+        34301416,
+        297500
+      ],
+      [
+        33449667,
+        336500
+      ],
+      [
+        32951375,
+        305167
+      ],
+      [
+        33173167,
+        286334
+      ],
+      [
+        32758875,
+        313084
+      ],
+      [
+        32621041,
+        325750
+      ],
+      [
+        33566500,
+        309458
+      ],
+      [
+        33260709,
+        312959
+      ],
+      [
+        32303833,
+        288500
+      ],
+      [
+        33539583,
+        319875
+      ],
+      [
+        32807959,
+        311875
+      ],
+      [
+        33478375,
+        307542
+      ],
+      [
+        34763291,
+        383541
+      ],
+      [
+        32032417,
+        372750
+      ],
+      [
+        33330125,
+        324500
+      ],
+      [
+        33961292,
+        290917
+      ],
+      [
+        33755583,
+        333958
+      ],
+      [
+        34145167,
+        400667
+      ],
+      [
+        32550041,
+        338458
+      ],
+      [
+        32668750,
+        365708
+      ],
+      [
+        34175167,
+        380917
+      ],
+      [
+        32201417,
+        270625
+      ],
+      [
+        35145500,
+        384209
+      ],
+      [
+        32430000,
+        319959
+      ],
+      [
+        32221916,
+        329000
+      ],
+      [
+        33497500,
+        331583
+      ],
+      [
+        34176750,
+        320083
+      ],
+      [
+        33842417,
+        311292
+      ],
+      [
+        32332125,
+        358167
+      ],
+      [
+        33475458,
+        317375
+      ],
+      [
+        33520250,
+        330166
+      ],
+      [
+        32962667,
+        316708
+      ],
+      [
+        35452542,
+        399084
+      ],
+      [
+        32245041,
+        321166
+      ],
+      [
+        32866917,
+        337667
+      ],
+      [
+        32915958,
+        313291
+      ],
+      [
+        34378584,
+        335042
+      ],
+      [
+        34052416,
+        370625
+      ],
+      [
+        32379917,
+        297417
+      ],
+      [
+        32667792,
+        306584
+      ],
+      [
+        33543333,
+        302208
+      ],
+      [
+        32698917,
+        324917
+      ],
+      [
+        34871458,
+        360917
+      ],
+      [
+        32942958,
+        298208
+      ],
+      [
+        32729667,
+        303667
+      ],
+      [
+        33092458,
+        313500
+      ],
+      [
+        33940959,
+        350167
+      ],
+      [
+        33252208,
+        302250
+      ],
+      [
+        33208667,
+        384667
+      ],
+      [
+        33633166,
+        375125
+      ],
+      [
+        32904084,
+        346292
+      ],
+      [
+        33062166,
+        398416
+      ],
+      [
+        34704542,
+        415083
+      ],
+      [
+        33626167,
+        374292
+      ],
+      [
+        32073083,
+        298750
+      ],
+      [
+        32700333,
+        278583
+      ],
+      [
+        33910959,
+        326792
+      ],
+      [
+        34187958,
+        312667
+      ],
+      [
+        33265208,
+        297208
+      ],
+      [
+        33669417,
+        366000
+      ],
+      [
+        32642000,
+        291250
+      ],
+      [
+        32192917,
+        319250
+      ],
+      [
+        35725291,
+        328375
+      ],
+      [
+        32887417,
+        346083
+      ],
+      [
+        33492250,
+        312958
+      ],
+      [
+        33276333,
+        358125
+      ],
+      [
+        32862917,
+        292542
+      ],
+      [
+        34943125,
+        335375
+      ],
+      [
+        35357958,
+        314166
+      ],
+      [
+        33857959,
+        334084
+      ],
+      [
+        34064583,
+        280000
+      ],
+      [
+        33236833,
+        321250
+      ],
+      [
+        34408042,
+        325625
+      ],
+      [
+        33341250,
+        296167
+      ],
+      [
+        32976750,
+        324625
+      ],
+      [
+        33964042,
+        295917
+      ],
+      [
+        34136833,
+        315042
+      ],
+      [
+        34210417,
+        286125
+      ],
+      [
+        31909500,
+        360834
+      ],
+      [
+        31603416,
+        267708
+      ],
+      [
+        32518792,
+        293167
+      ],
+      [
+        32840000,
+        283958
+      ],
+      [
+        33371167,
+        338625
+      ],
+      [
+        33217916,
+        366958
+      ],
+      [
+        32940875,
+        305000
+      ],
+      [
+        32883042,
+        308958
+      ],
+      [
+        33501250,
+        287000
+      ],
+      [
+        33685708,
+        294416
+      ],
+      [
+        33665959,
+        331209
+      ],
+      [
+        33854375,
+        294542
+      ],
+      [
+        32678541,
+        304625
+      ],
+      [
+        33043625,
+        309125
+      ],
+      [
+        33261500,
+        297208
+      ],
+      [
+        32001292,
+        302083
+      ],
+      [
+        32524708,
+        287125
+      ],
+      [
+        32491625,
+        280833
+      ],
+      [
+        33218292,
+        291417
+      ],
+      [
+        33024250,
+        304000
+      ],
+      [
+        33296333,
+        296125
+      ],
+      [
+        32592834,
+        331000
+      ],
+      [
+        33652708,
+        284417
+      ],
+      [
+        34355125,
+        341375
+      ],
+      [
+        33684208,
+        305916
+      ],
+      [
+        32023959,
+        332500
+      ],
+      [
+        33132375,
+        330250
+      ],
+      [
+        32959291,
+        353541
+      ],
+      [
+        33456209,
+        357125
+      ],
+      [
+        35524000,
+        320459
+      ],
+      [
+        33088125,
+        322084
+      ],
+      [
+        32905583,
+        303292
+      ],
+      [
+        33114792,
+        327459
+      ],
+      [
+        32719333,
+        326083
+      ],
+      [
+        34494583,
+        308250
+      ],
+      [
+        33081625,
+        329250
+      ],
+      [
+        32990375,
+        303000
+      ],
+      [
+        32287459,
+        397917
+      ],
+      [
+        33927750,
+        317000
+      ],
+      [
+        34637083,
+        288125
+      ],
+      [
+        33679375,
+        400583
+      ],
+      [
+        33550333,
+        347458
+      ],
+      [
+        33424959,
+        311667
+      ],
+      [
+        34379375,
+        339709
+      ],
+      [
+        35334625,
+        357667
+      ],
+      [
+        32481500,
+        328125
+      ],
+      [
+        33466250,
+        313375
+      ],
+      [
+        33951333,
+        319958
+      ],
+      [
+        32342667,
+        278000
+      ],
+      [
+        32913791,
+        267833
+      ],
+      [
+        33954709,
+        429375
+      ],
+      [
+        33441583,
+        313708
+      ],
+      [
+        33042208,
+        289875
+      ],
+      [
+        33453250,
+        299458
+      ],
+      [
+        32933459,
+        331334
+      ],
+      [
+        33046916,
+        282625
+      ],
+      [
+        32734750,
+        275541
+      ],
+      [
+        32067250,
+        284458
+      ],
+      [
+        32543584,
+        313750
+      ],
+      [
+        33103208,
+        271083
+      ],
+      [
+        32597833,
+        327041
+      ],
+      [
+        33062167,
+        319292
+      ],
+      [
+        33003625,
+        295583
+      ],
+      [
+        32833292,
+        300625
+      ],
+      [
+        34854291,
+        317208
+      ],
+      [
+        32841500,
+        339125
+      ],
+      [
+        32993375,
+        313666
+      ],
+      [
+        33544042,
+        329625
+      ],
+      [
+        33163458,
+        307708
+      ],
+      [
+        34460792,
+        309792
+      ],
+      [
+        33296083,
+        315958
+      ],
+      [
+        33331542,
+        341583
+      ],
+      [
+        33191792,
+        304625
+      ],
+      [
+        33056375,
+        314125
+      ],
+      [
+        34134375,
+        342959
+      ],
+      [
+        33176458,
+        310208
+      ],
+      [
+        32803583,
+        291166
+      ],
+      [
+        32803792,
+        324125
+      ],
+      [
+        32946958,
+        312166
+      ],
+      [
+        34577375,
+        291833
+      ],
+      [
+        33545084,
+        271542
+      ],
+      [
+        32939583,
+        305792
+      ],
+      [
+        32995292,
+        298875
+      ],
+      [
+        33295916,
+        318875
+      ],
+      [
+        35012584,
+        341417
+      ],
+      [
+        34311291,
+        317333
+      ],
+      [
+        34032167,
+        310083
+      ],
+      [
+        34011917,
+        290542
+      ],
+      [
+        33406583,
+        271167
+      ],
+      [
+        34127333,
+        340541
+      ],
+      [
+        33286417,
+        288875
+      ],
+      [
+        32879917,
+        277792
+      ],
+      [
+        32553708,
+        309125
+      ],
+      [
+        34195167,
+        318625
+      ],
+      [
+        34041958,
+        275417
+      ],
+      [
+        33529750,
+        366042
+      ],
+      [
+        32683542,
+        338250
+      ],
+      [
+        32178875,
+        285417
+      ],
+      [
+        34103791,
+        330416
+      ],
+      [
+        33761875,
+        344375
+      ],
+      [
+        32770625,
+        293583
+      ],
+      [
+        33111834,
+        356750
+      ],
+      [
+        32990666,
+        309416
+      ],
+      [
+        33399500,
+        317208
+      ],
+      [
+        34145792,
+        299125
+      ],
+      [
+        32742958,
+        304291
+      ],
+      [
+        33117500,
+        356875
+      ],
+      [
+        33254042,
+        313375
+      ],
+      [
+        33115375,
+        308708
+      ],
+      [
+        34794917,
+        322959
+      ],
+      [
+        33554625,
+        312167
+      ],
+      [
+        32244958,
+        340292
+      ],
+      [
+        33201500,
+        289208
+      ],
+      [
+        32810250,
+        319042
+      ],
+      [
+        33843958,
+        304125
+      ],
+      [
+        32871542,
+        287000
+      ],
+      [
+        33159042,
+        301750
+      ],
+      [
+        33363041,
+        304416
+      ],
+      [
+        33477584,
+        360709
+      ],
+      [
+        34518416,
+        320000
+      ],
+      [
+        32539584,
+        317625
+      ],
+      [
+        33168083,
+        310250
+      ],
+      [
+        33032958,
+        283375
+      ],
+      [
+        32848292,
+        331000
+      ],
+      [
+        33726292,
+        331125
+      ],
+      [
+        33215500,
+        299584
+      ],
+      [
+        32496500,
+        324917
+      ],
+      [
+        32176750,
+        331792
+      ],
+      [
+        32139583,
+        310875
+      ],
+      [
+        33209833,
+        264458
+      ],
+      [
+        33356084,
+        398334
+      ],
+      [
+        33182458,
+        419167
+      ],
+      [
+        33311917,
+        294750
+      ],
+      [
+        33705041,
+        386041
+      ],
+      [
+        33764167,
+        332625
+      ],
+      [
+        33037167,
+        325459
+      ],
+      [
+        32670750,
+        371375
+      ],
+      [
+        33602708,
+        289500
+      ],
+      [
+        33756333,
+        306916
+      ],
+      [
+        33611584,
+        374209
+      ],
+      [
+        33016375,
+        287167
+      ],
+      [
+        32250166,
+        299041
+      ],
+      [
+        34320459,
+        325834
+      ],
+      [
+        32851666,
+        351708
+      ],
+      [
+        34767042,
+        315333
+      ],
+      [
+        32424167,
+        306000
+      ],
+      [
+        33072416,
+        315458
+      ],
+      [
+        32682500,
+        302916
+      ],
+      [
+        33559834,
+        316375
+      ],
+      [
+        34580458,
+        272875
+      ],
+      [
+        32586917,
+        276875
+      ],
+      [
+        32589833,
+        307333
+      ],
+      [
+        33379042,
+        295750
+      ],
+      [
+        33058083,
+        297958
+      ],
+      [
+        35051375,
+        333000
+      ],
+      [
+        32578292,
+        316334
+      ],
+      [
+        32457875,
+        266042
+      ],
+      [
+        34601666,
+        280791
+      ],
+      [
+        33357834,
+        268417
+      ],
+      [
+        32563166,
+        304458
+      ],
+      [
+        33615292,
+        314000
+      ],
+      [
+        32473500,
+        335042
+      ],
+      [
+        33742333,
+        325958
+      ],
+      [
+        32867250,
+        295500
+      ],
+      [
+        34270167,
+        333000
+      ],
+      [
+        32145167,
+        275209
+      ],
+      [
+        33824083,
+        321667
+      ],
+      [
+        34041083,
+        322125
+      ],
+      [
+        33134209,
+        305834
+      ],
+      [
+        33831833,
+        289250
+      ],
+      [
+        32812875,
+        327042
+      ],
+      [
+        33675042,
+        311375
+      ],
+      [
+        32393916,
+        330458
+      ],
+      [
+        33251875,
+        339666
+      ],
+      [
+        34960084,
+        331209
+      ],
+      [
+        33292666,
+        371416
+      ],
+      [
+        32605375,
+        293583
+      ],
+      [
+        32844792,
+        315083
+      ],
+      [
+        33853292,
+        323584
+      ],
+      [
+        34484041,
+        305083
+      ],
+      [
+        32650875,
+        282500
+      ],
+      [
+        33367709,
+        321875
+      ],
+      [
+        33149000,
+        413000
+      ],
+      [
+        32962708,
+        330625
+      ],
+      [
+        34437708,
+        299833
+      ],
+      [
+        32975000,
+        311583
+      ],
+      [
+        33394417,
+        458458
+      ],
+      [
+        33281833,
+        318083
+      ],
+      [
+        33513875,
+        375541
+      ],
+      [
+        34694334,
+        1055292
+      ],
+      [
+        38409041,
+        2815666
+      ],
+      [
+        42469084,
+        8087792
+      ],
+      [
+        34758083,
+        2639583
+      ],
+      [
+        31561125,
+        702917
+      ],
+      [
+        35785917,
+        2896542
+      ],
+      [
+        31802125,
+        1448917
+      ],
+      [
+        32235125,
+        341667
+      ],
+      [
+        32881625,
+        298542
+      ],
+      [
+        31601875,
+        282542
+      ],
+      [
+        33825916,
+        404250
+      ],
+      [
+        32583084,
+        399209
+      ],
+      [
+        31967833,
+        339875
+      ],
+      [
+        31965875,
+        424583
+      ],
+      [
+        32288750,
+        269583
+      ],
+      [
+        33365583,
+        282916
+      ],
+      [
+        32174875,
+        279583
+      ],
+      [
+        32756084,
+        317625
+      ],
+      [
+        32608750,
+        270834
+      ],
+      [
+        33574583,
+        262208
+      ],
+      [
+        34105375,
+        335667
+      ],
+      [
+        33302250,
+        309167
+      ],
+      [
+        32845417,
+        336000
+      ],
+      [
+        33389958,
+        341625
+      ],
+      [
+        33312167,
+        299667
+      ],
+      [
+        33628750,
+        294750
+      ],
+      [
+        33367458,
+        387083
+      ],
+      [
+        35422625,
+        295208
+      ],
+      [
+        31973708,
+        263000
+      ],
+      [
+        31874834,
+        272792
+      ],
+      [
+        33247750,
+        304209
+      ],
+      [
+        32725125,
+        304250
+      ],
+      [
+        33696208,
+        347125
+      ],
+      [
+        33861708,
+        294041
+      ],
+      [
+        33157334,
+        260250
+      ],
+      [
+        33920458,
+        301375
+      ],
+      [
+        32470417,
+        336417
+      ],
+      [
+        32770875,
+        314375
+      ],
+      [
+        31793416,
+        307083
+      ],
+      [
+        31971625,
+        287291
+      ],
+      [
+        32971542,
+        249125
+      ],
+      [
+        34131292,
+        327917
+      ],
+      [
+        33128750,
+        292042
+      ],
+      [
+        32505083,
+        304958
+      ],
+      [
+        32581958,
+        316916
+      ],
+      [
+        33195709,
+        322250
+      ],
+      [
+        31057291,
+        291875
+      ],
+      [
+        33022292,
+        402625
+      ],
+      [
+        32952042,
+        245084
+      ],
+      [
+        33678416,
+        283916
+      ],
+      [
+        34561167,
+        318750
+      ],
+      [
+        32320875,
+        261917
+      ],
+      [
+        33206958,
+        239750
+      ],
+      [
+        33054250,
+        342458
+      ],
+      [
+        32978500,
+        278416
+      ],
+      [
+        33931292,
+        324208
+      ],
+      [
+        33269917,
+        274834
+      ],
+      [
+        33440000,
+        314417
+      ],
+      [
+        33159416,
+        251708
+      ],
+      [
+        33566625,
+        317666
+      ],
+      [
+        34104584,
+        266500
+      ],
+      [
+        32560208,
+        304500
+      ],
+      [
+        33494333,
+        339041
+      ],
+      [
+        32788042,
+        264542
+      ],
+      [
+        33055708,
+        267333
+      ],
+      [
+        33962084,
+        290209
+      ],
+      [
+        33040666,
+        292708
+      ],
+      [
+        33021167,
+        258333
+      ],
+      [
+        33106958,
+        269916
+      ],
+      [
+        33507167,
+        287667
+      ],
+      [
+        33739167,
+        317917
+      ],
+      [
+        33744250,
+        276834
+      ],
+      [
+        32949791,
+        307208
+      ],
+      [
+        33230834,
+        310875
+      ],
+      [
+        33368833,
+        361042
+      ],
+      [
+        34834833,
+        289458
+      ],
+      [
+        32234209,
+        300042
+      ],
+      [
+        33177750,
+        352084
+      ],
+      [
+        32697833,
+        273875
+      ],
+      [
+        33411708,
+        279458
+      ],
+      [
+        33962584,
+        352667
+      ],
+      [
+        33046541,
+        275916
+      ],
+      [
+        33414000,
+        288500
+      ],
+      [
+        32921459,
+        260959
+      ],
+      [
+        33282458,
+        318042
+      ],
+      [
+        34490750,
+        299208
+      ],
+      [
+        32419292,
+        268500
+      ],
+      [
+        32681166,
+        273375
+      ],
+      [
+        34009250,
+        315125
+      ],
+      [
+        33828459,
+        279167
+      ],
+      [
+        33393333,
+        254583
+      ],
+      [
+        32974875,
+        276167
+      ],
+      [
+        33607583,
+        382166
+      ],
+      [
+        33550417,
+        268542
+      ],
+      [
+        33715958,
+        301583
+      ],
+      [
+        33558125,
+        284041
+      ],
+      [
+        32547584,
+        330709
+      ],
+      [
+        34213666,
+        339916
+      ],
+      [
+        32890917,
+        359833
+      ],
+      [
+        32300792,
+        394667
+      ],
+      [
+        34493375,
+        305917
+      ],
+      [
+        33196625,
+        287084
+      ],
+      [
+        33072166,
+        295541
+      ],
+      [
+        32750334,
+        359875
+      ],
+      [
+        33869166,
+        297958
+      ],
+      [
+        33536542,
+        348917
+      ],
+      [
+        34642750,
+        432042
+      ],
+      [
+        33348500,
+        314292
+      ],
+      [
+        33589625,
+        298875
+      ],
+      [
+        33619167,
+        355625
+      ],
+      [
+        33485666,
+        358208
+      ],
+      [
+        32856459,
+        304917
+      ],
+      [
+        33108916,
+        306958
+      ],
+      [
+        32752625,
+        292041
+      ],
+      [
+        32836500,
+        341500
+      ],
+      [
+        33608292,
+        380958
+      ],
+      [
+        32764500,
+        345208
+      ],
+      [
+        32411667,
+        320375
+      ],
+      [
+        34299875,
+        337167
+      ],
+      [
+        32148250,
+        297542
+      ],
+      [
+        33912791,
+        322625
+      ],
+      [
+        33971959,
+        305417
+      ],
+      [
+        34119416,
+        309500
+      ],
+      [
+        33012375,
+        288000
+      ],
+      [
+        32358375,
+        326250
+      ],
+      [
+        34474417,
+        312583
+      ],
+      [
+        33282792,
+        313875
+      ],
+      [
+        35322666,
+        412625
+      ],
+      [
+        32823875,
+        395291
+      ],
+      [
+        33282959,
+        337000
+      ],
+      [
+        34762166,
+        330750
+      ],
+      [
+        33791292,
+        299208
+      ],
+      [
+        32827375,
+        333833
+      ],
+      [
+        32676417,
+        358292
+      ],
+      [
+        32117333,
+        370792
+      ],
+      [
+        32493667,
+        288125
+      ],
+      [
+        32596083,
+        383750
+      ],
+      [
+        32484917,
+        310334
+      ],
+      [
+        33502625,
+        293834
+      ],
+      [
+        33520625,
+        296834
+      ],
+      [
+        34197958,
+        281333
+      ],
+      [
+        32218625,
+        290000
+      ],
+      [
+        33304500,
+        283958
+      ],
+      [
+        33624083,
+        297708
+      ],
+      [
+        32928417,
+        264167
+      ],
+      [
+        34827333,
+        314666
+      ],
+      [
+        32883417,
+        299417
+      ],
+      [
+        32380500,
+        302833
+      ],
+      [
+        33883583,
+        361458
+      ],
+      [
+        34196625,
+        367875
+      ],
+      [
+        34718375,
+        336416
+      ],
+      [
+        42012000,
+        588166
+      ],
+      [
+        44014750,
+        636625
+      ],
+      [
+        37621584,
+        302000
+      ],
+      [
+        32962791,
+        410541
+      ],
+      [
+        32139417,
+        303083
+      ],
+      [
+        30537875,
+        325208
+      ],
+      [
+        30813625,
+        310833
+      ],
+      [
+        31452417,
+        293959
+      ],
+      [
+        32770916,
+        328791
+      ],
+      [
+        33130334,
+        340584
+      ],
+      [
+        33096625,
+        462125
+      ],
+      [
+        34569375,
+        353334
+      ],
+      [
+        32903291,
+        329833
+      ],
+      [
+        33063709,
+        378042
+      ],
+      [
+        32919708,
+        339125
+      ],
+      [
+        32356000,
+        364625
+      ],
+      [
+        32321792,
+        263209
+      ],
+      [
+        32943458,
+        305667
+      ],
+      [
+        30807000,
+        315667
+      ],
+      [
+        32203917,
+        272709
+      ],
+      [
+        32031833,
+        340333
+      ],
+      [
+        32729333,
+        301041
+      ],
+      [
+        33104334,
+        280709
+      ],
+      [
+        33230291,
+        314208
+      ],
+      [
+        33762084,
+        301000
+      ],
+      [
+        32242416,
+        338291
+      ],
+      [
+        33125959,
+        289542
+      ],
+      [
+        33147083,
+        276083
+      ],
+      [
+        34212958,
+        295416
+      ],
+      [
+        34146459,
+        282167
+      ],
+      [
+        33450791,
+        317583
+      ],
+      [
+        33489167,
+        302208
+      ],
+      [
+        31721125,
+        304917
+      ],
+      [
+        32711167,
+        264917
+      ],
+      [
+        33722583,
+        263208
+      ],
+      [
+        33348583,
+        315916
+      ],
+      [
+        33009875,
+        290750
+      ],
+      [
+        33609250,
+        307458
+      ],
+      [
+        34026625,
+        304000
+      ],
+      [
+        34046500,
+        266583
+      ],
+      [
+        33283792,
+        286667
+      ],
+      [
+        32446000,
+        317625
+      ],
+      [
+        32454250,
+        283542
+      ],
+      [
+        33306292,
+        263167
+      ],
+      [
+        34408416,
+        289333
+      ],
+      [
+        31887167,
+        262708
+      ],
+      [
+        32915708,
+        276958
+      ],
+      [
+        32682375,
+        288208
+      ],
+      [
+        33613584,
+        276709
+      ],
+      [
+        34784666,
+        370750
+      ],
+      [
+        35088042,
+        302792
+      ],
+      [
+        33635500,
+        309292
+      ],
+      [
+        32859167,
+        365042
+      ],
+      [
+        33864958,
+        360583
+      ],
+      [
+        32716292,
+        322084
+      ],
+      [
+        33135625,
+        365334
+      ],
+      [
+        33068166,
+        334375
+      ],
+      [
+        33025792,
+        309042
+      ],
+      [
+        32766583,
+        282041
+      ],
+      [
+        34285459,
+        313084
+      ],
+      [
+        32485166,
+        315041
+      ],
+      [
+        32601125,
+        285916
+      ],
+      [
+        33272125,
+        267625
+      ],
+      [
+        32129167,
+        297583
+      ],
+      [
+        35633792,
+        308417
+      ],
+      [
+        32584916,
+        279041
+      ],
+      [
+        32681084,
+        319917
+      ],
+      [
+        33020541,
+        310416
+      ],
+      [
+        32380542,
+        356708
+      ],
+      [
+        33132292,
+        281334
+      ],
+      [
+        33085416,
+        305791
+      ],
+      [
+        32491959,
+        256584
+      ],
+      [
+        31747208,
+        416125
+      ],
+      [
+        32076250,
+        325208
+      ],
+      [
+        34016167,
+        293417
+      ],
+      [
+        32273000,
+        295125
+      ],
+      [
+        31745375,
+        312459
+      ],
+      [
+        32668708,
+        285667
+      ],
+      [
+        34304708,
+        360625
+      ],
+      [
+        34375459,
+        308084
+      ],
+      [
+        33004291,
+        301875
+      ],
+      [
+        33322334,
+        276250
+      ],
+      [
+        33595708,
+        317583
+      ],
+      [
+        33463042,
+        290625
+      ],
+      [
+        33178000,
+        279417
+      ],
+      [
+        33363208,
+        292667
+      ],
+      [
+        33803875,
+        297333
+      ],
+      [
+        32828750,
+        317292
+      ],
+      [
+        33411583,
+        289833
+      ],
+      [
+        33895209,
+        296167
+      ],
+      [
+        32822250,
+        341917
+      ],
+      [
+        32637250,
+        346250
+      ],
+      [
+        32715833,
+        281167
+      ],
+      [
+        34176875,
+        293333
+      ],
+      [
+        34669417,
+        337834
+      ],
+      [
+        33027000,
+        277292
+      ],
+      [
+        32637875,
+        300000
+      ],
+      [
+        32820125,
+        316209
+      ],
+      [
+        33778125,
+        305750
+      ],
+      [
+        33995416,
+        388208
+      ],
+      [
+        33349500,
+        338541
+      ],
+      [
+        32656042,
+        310500
+      ],
+      [
+        33806375,
+        270333
+      ],
+      [
+        33094958,
+        328875
+      ],
+      [
+        34543709,
+        289542
+      ],
+      [
+        32306916,
+        298041
+      ],
+      [
+        32635750,
+        304708
+      ],
+      [
+        33080625,
+        350916
+      ],
+      [
+        33470750,
+        322125
+      ],
+      [
+        35087250,
+        324041
+      ],
+      [
+        32723334,
+        279334
+      ],
+      [
+        32739833,
+        318250
+      ],
+      [
+        34016417,
+        311709
+      ],
+      [
+        33617875,
+        368459
+      ],
+      [
+        34216125,
+        365375
+      ],
+      [
+        33040291,
+        407666
+      ],
+      [
+        33075292,
+        256500
+      ],
+      [
+        32989000,
+        309875
+      ],
+      [
+        33572208,
+        301000
+      ],
+      [
+        33681750,
+        257333
+      ],
+      [
+        33070625,
+        311083
+      ],
+      [
+        32653042,
+        274917
+      ],
+      [
+        32864375,
+        310958
+      ],
+      [
+        33028250,
+        299708
+      ],
+      [
+        34236833,
+        289916
+      ],
+      [
+        32443917,
+        266042
+      ],
+      [
+        33689500,
+        276875
+      ],
+      [
+        33200750,
+        283208
+      ],
+      [
+        32342125,
+        365333
+      ],
+      [
+        35075917,
+        313875
+      ],
+      [
+        33392958,
+        307167
+      ],
+      [
+        33107208,
+        291375
+      ],
+      [
+        33573959,
+        381250
+      ],
+      [
+        32686166,
+        361083
+      ],
+      [
+        34402709,
+        399709
+      ],
+      [
+        34336708,
+        378833
+      ],
+      [
+        33924000,
+        337208
+      ],
+      [
+        32908750,
+        328042
+      ],
+      [
+        34009250,
+        318417
+      ],
+      [
+        36015458,
+        552375
+      ],
+      [
+        32753917,
+        323000
+      ],
+      [
+        33130625,
+        295500
+      ],
+      [
+        33055000,
+        333542
+      ],
+      [
+        33287042,
+        307625
+      ],
+      [
+        34674291,
+        275041
+      ],
+      [
+        32954542,
+        356083
+      ],
+      [
+        32863083,
+        308041
+      ],
+      [
+        33543500,
+        306125
+      ],
+      [
+        32715959,
+        311209
+      ],
+      [
+        33570041,
+        320166
+      ],
+      [
+        32700459,
+        309875
+      ],
+      [
+        32392208,
+        392917
+      ],
+      [
+        33111292,
+        314375
+      ],
+      [
+        33391791,
+        291916
+      ],
+      [
+        33881000,
+        269833
+      ],
+      [
+        33656334,
+        355584
+      ],
+      [
+        34361125,
+        285875
+      ],
+      [
+        33082375,
+        335250
+      ],
+      [
+        32934875,
+        314250
+      ],
+      [
+        35312625,
+        314584
+      ],
+      [
+        34200083,
+        284000
+      ],
+      [
+        33427708,
+        304125
+      ],
+      [
+        33455875,
+        288375
+      ],
+      [
+        33563167,
+        315750
+      ],
+      [
+        34495125,
+        365583
+      ],
+      [
+        31864833,
+        335416
+      ],
+      [
+        32377334,
+        322750
+      ],
+      [
+        33028375,
+        338292
+      ],
+      [
+        32347500,
+        306292
+      ],
+      [
+        33003208,
+        305167
+      ],
+      [
+        32316833,
+        319708
+      ],
+      [
+        32438375,
+        267625
+      ],
+      [
+        32501000,
+        302583
+      ],
+      [
+        32921250,
+        300083
+      ],
+      [
+        33768875,
+        386291
+      ],
+      [
+        32502125,
+        338916
+      ],
+      [
+        32014292,
+        338250
+      ],
+      [
+        32991667,
+        354459
+      ],
+      [
+        34048500,
+        308250
+      ],
+      [
+        34332541,
+        285875
+      ],
+      [
+        32291625,
+        293416
+      ],
+      [
+        32974334,
+        326125
+      ],
+      [
+        32980541,
+        272250
+      ],
+      [
+        33310250,
+        333958
+      ],
+      [
+        34669875,
+        305541
+      ],
+      [
+        32824500,
+        325750
+      ],
+      [
+        33329917,
+        361708
+      ],
+      [
+        32864000,
+        273125
+      ],
+      [
+        33061000,
+        306625
+      ],
+      [
+        34639792,
+        295625
+      ],
+      [
+        32965333,
+        315542
+      ],
+      [
+        33329167,
+        288209
+      ],
+      [
+        33212375,
+        303500
+      ],
+      [
+        33566166,
+        348583
+      ],
+      [
+        34578792,
+        327625
+      ],
+      [
+        33819500,
+        333042
+      ],
+      [
+        33378708,
+        334083
+      ],
+      [
+        33332417,
+        316708
+      ],
+      [
+        33275000,
+        317000
+      ],
+      [
+        34555042,
+        332959
+      ],
+      [
+        34253500,
+        349167
+      ],
+      [
+        33360041,
+        318750
+      ],
+      [
+        32737875,
+        355625
+      ],
+      [
+        32768542,
+        271083
+      ],
+      [
+        34015708,
+        286291
+      ],
+      [
+        33409000,
+        339875
+      ],
+      [
+        32532750,
+        267458
+      ],
+      [
+        33032917,
+        274042
+      ],
+      [
+        32357333,
+        278708
+      ],
+      [
+        34550792,
+        313375
+      ],
+      [
+        33262917,
+        290750
+      ],
+      [
+        34526291,
+        338541
+      ],
+      [
+        32994125,
+        291291
+      ],
+      [
+        33012417,
+        269917
+      ],
+      [
+        34277292,
+        315292
+      ],
+      [
+        33462541,
+        907291
+      ],
+      [
+        34957917,
+        430542
+      ],
+      [
+        34044083,
+        437083
+      ],
+      [
+        34222459,
+        520375
+      ]
+    ],
+    "full": {
+      "source": "Simulator",
+      "clock": "ns",
+      "available": 730,
+      "skip": 0,
+      "count": 730,
+      "elapsedNs": 24470249584,
+      "target": 30,
+      "fps": 29.832143619708493,
+      "frameMs": {
+        "mean": 33.520889841095894,
+        "p50": 33.2155,
+        "p95": 34.794917,
+        "p99": 37.621584,
+        "peak": 109.189667
+      },
+      "tickMs": {
+        "mean": 0.3869228150684932,
+        "p50": 0.312167,
+        "p95": 0.399084,
+        "p99": 1.055292,
+        "peak": 31.827542
+      },
+      "missed": 322,
+      "slowest": 1,
+      "meetsRate": false,
+      "meetsP95": false
+    },
+    "play": {
+      "source": "Simulator",
+      "clock": "ns",
+      "available": 730,
+      "skip": 24,
+      "count": 706,
+      "elapsedNs": 23551175542,
+      "target": 30,
+      "fps": 29.977272206262256,
+      "frameMs": {
+        "mean": 33.35860558356941,
+        "p50": 33.20075,
+        "p95": 34.758083,
+        "p99": 35.785917,
+        "peak": 50.612416
+      },
+      "tickMs": {
+        "mean": 0.34347584560906513,
+        "p50": 0.312166,
+        "p95": 0.398416,
+        "p99": 0.702917,
+        "peak": 8.087792
+      },
+      "missed": 304,
+      "slowest": 67,
+      "meetsRate": false,
+      "meetsP95": false
+    }
+  }
+}

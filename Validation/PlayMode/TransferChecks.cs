@@ -16,7 +16,7 @@ namespace PolySpecs.Measurements
                 yield return null;
                 Assert.IsTrue(test.complete,"Stopped after "+test.checks+" checks");
                 Assert.IsTrue(string.IsNullOrEmpty(test.failure),test.failure);
-                Assert.AreEqual(215,test.checks);
+                Assert.AreEqual(250,test.checks);
             }finally{Object.Destroy(obj);}
         }
     }

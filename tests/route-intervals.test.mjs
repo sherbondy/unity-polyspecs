@@ -173,7 +173,7 @@ test('Solver telemetry keeps exactly one positive startup and rejects fallback m
         assert.throws(()=>solverMessages(lines));
 });
 
-import {drivingResults,boardResult,fieldResult,catalogResults,wellResult,performanceTable} from '../tools/route-results.mjs';
+import {drivingResults,boardResult,fieldResult,catalogResults,wellResult,performanceTable,tableRuns} from '../tools/route-results.mjs';
 
 test('Both Dusk Rally solvers finish the route and poke reset under their own recorded clocks',()=>{
     for(const {comparison:c} of drivingResults()){
@@ -214,7 +214,7 @@ test('Every 60-update PhysicsExamples2D scene is timed with the native module th
 
 test('Each performance table row reports the actual frame and bridge windows',()=>{
     const rows=performanceTable().split('\n').slice(2);
-    const captures=[...drivingResults(),boardResult(),wellResult()];
+    const captures=[...drivingResults(),boardResult(),wellResult(),...tableRuns().map(r=>r.report)];
     assert.equal(rows.length,captures.length);
     for(const r of captures){
         const matches=rows.filter(line=>line.includes('/'+r.label+'.json'));

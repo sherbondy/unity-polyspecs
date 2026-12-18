@@ -1289,7 +1289,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             let choice=null;
             for(const n of state.lamps){
                 const l=n.light;
-                if(n.dead||n.prefab||!l.enabled||!l.shadows||!l.shadowStrength||!state.active(n))continue;
+                if(n.dead||n.prefab||!l.enabled||!l.shadows||!l.shadowStrength||!state.active(n)||state.ar?.located?.(n)===false)continue;
                 if(state.shadowRange(l.type==='Directional')===0)continue;
                 if(l.type==='Directional'){choice=n;break}
                 if(!choice&&l.type==='Spot')choice=n;
@@ -1324,7 +1324,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         state.hidden.clear();
         let back=null,reflections=null,axisX=null,axisY=null;
         for(const n of state.visible){
-            if(state.visibility&&!n.speakers&&!state.visibility.required(n)){
+            if(state.ar?.located?.(n)===false||state.visibility&&!n.speakers&&!state.visibility.required(n)){
                 const old=entries[n.id];
                 if(old&&old.last[0]!==false)update(old,n,false,state.doc,state,null);
                 continue;
@@ -1406,6 +1406,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     let meters=null;
     function mount(doc,program) {
         if(world)touchStream.reset();
+        world?.ar?.close();
         // A new snapshot replaces objects without recentering an anchored board.
         const preserve=stage&&!isNull(stage)&&world&&world.doc.name===doc.name;
         const previous=preserve&&stage.getTransform();
@@ -1470,6 +1471,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world=polyScene(doc,program,{report,gizmos,unhandled,sceneSliceMs:bridge||layoutOnly?0:16,
             randomSeed:()=>Math.floor(Math.random()*4294967296),
             links:doc.deepLinks&&!layoutOnly?polyDeepLinks(log):null,
+            environment:doc.ar&&!layoutOnly?polyAREnvironment(M,doc.ar,script,()=>root.getTransform(),child,log):null,
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
@@ -1609,6 +1611,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     event('OnDestroyEvent',()=>{
         disposed=true;content?.close();
         try{world?.host?.close()}catch(error){log('OnApplicationQuit failed '+error)}
+        world?.ar?.close();
         if(meters&&!isNull(meters))meters.destroy();
         if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
         if(world&&world.ui)world.ui.close();

@@ -201,9 +201,14 @@
   },
   "0.41.0": {
     "title": "Animation events and 2D blend trees",
-    "source": "14165bdea09a32fb866b213d6a10dae193a99098"
+    "source": "14165bdea09a32fb866b213d6a10dae193a99098",
+    "archive": "496952d01060bb2fa4a603e49afdeaf53054a03b"
   },
   "0.42.0": {
-    "title": "Grid games, compiled loops and shared storage"
+    "title": "Grid games, compiled loops and shared storage",
+    "source": "496952d01060bb2fa4a603e49afdeaf53054a03b"
+  },
+  "0.43.0": {
+    "title": "Tabletop placement and persistent anchors"
   }
 }

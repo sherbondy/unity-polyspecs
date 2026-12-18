@@ -1,7 +1,7 @@
 import {bindingPages,bindingPath} from './bindings.mjs';
 import {apiGroups,apiPath,catalog,diagnosticIds} from './reference.mjs';
 import {verifyAssigned} from '../tools/assigned-lights.mjs';
-import {samples} from './content.mjs';
+import {samples,tabletop} from './content.mjs';
 import {fixes} from './diagnostics.mjs';
 import {esc,icon,figure,samplePath,sampleTile,resultsFilter,pill} from './design.mjs';
 import {copyText,table,code,format,bytes} from './render.mjs';
@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const data=name=>JSON.parse(readFileSync('Validation/'+name+'.json','utf8'));
+const networkChecks=Object.values(data('http-evidence').runs).reduce((total,r)=>total+r.checks,0);
 const projects=data('projects.lock'),survey=data('survey'),scenes=data('scenes'),reports=data('arcade');
 export const poseExample=`using PolySpecs;
 using UnityEngine;
@@ -151,10 +152,11 @@ export function catalogPages(page,index,kit){
                 return `<div class="diagnostic" id="${k}" data-item="${esc(k+' '+fixes[k])}"><a href="#${k}"><code>${k}</code></a><p>${esc(fixes[k])}</p></div>`;
             }).join('')}</section>`;
         }).join(''));
-    const sl='Sample projects',intro='Download '+samples.length+' editable games and interaction tests in one Unity project. For an existing project, install the samples package.';
+    const sl='Sample projects',intro='Download '+samples.length+' editable games and interaction tests in one Unity project. Tide Bell is a separate import for projects using AR Foundation.';
+    const games=[...samples.slice(0,2),tabletop,...samples.slice(2)];
     page('/samples/',sl,intro,'Catalog',heading(sl,intro)+`<div class="actions">${pill('/downloads/'+kit.starter.file,'Download project · '+bytes(kit.starter.bytes),'primary')}<a href="/arcade/">Open the starter</a><a href="/install/">Install packages</a></div>`+
-        resultsFilter('Search by game, component or interaction',[...new Set(samples.map(s=>s.area))])+
-        `<div class="sample-grid">${samples.map(sampleTile).join('')}</div>`,true);
+        resultsFilter('Search by game, component or interaction',[...new Set(games.map(s=>s.area))])+
+        `<div class="sample-grid">${games.map(sampleTile).join('')}</div>`,true);
     for(const s of samples){
         const report=reports.find(r=>r.slug===s.slug);
         assert.ok(report?.signatureVerified,s.name);
@@ -285,13 +287,15 @@ export function validation(){
             ['<a href="/compute/">Unity Collections</a>','184 values','<a href="/reports/buffers.json">Array slices, live aliases, references, generated geometry and line readback</a>.'],
             ['Float precision','560 loops','<a href="/reports/precision.json">Seven scalar storage paths</a> and <a href="/reports/box-boundaries.json">1,920 Unity face contact cases</a> for axis-aligned static and dynamic boxes.'],
             ['<a href="/compute/#move-a-group-of-transforms">Transform jobs</a>','245 values','<a href="/reports/transform-jobs.json">Unity and Lens Studio</a> with missing transforms, shared arrays, world and local poses.'],
+            ['<a href="/tabletop/">Tide Bell</a>','2 rounds with hand rays','<a href="/reports/tide-bell.json">Embedded SDK</a>, <a href="/reports/tide-import.json">Package Manager import</a> and <a href="/reports/tide-session.json">offline tracking check</a>.'],
+            ['<a href="/tabletop/#read-the-test-results">AR Foundation</a>','12 controlled placements','<a href="/reports/surface-cycle.json">Native anchor storage</a> passed. Device localization is open.'],
             ['<a href="/lightwell/">Lightwell</a>','3 boards and 30 selections','<a href="/reports/kit-well.json">Fifteen ray and fifteen poke inputs</a> exercise hints, undo, reset, mesh changes and replay.'],
             ['<a href="/audio/#play-echo-keys">Echo Keys</a>','3 rounds and 12 answers','Repeat the <a href="/samples/echo-keys/">melody</a> by ray or poke. The <a href="/reports/kit-echo.json">game trace</a> checks the live spectrum, a miss, replay and reset.'],
             ['<a href="/audio/#fit-a-soundtrack">Soundtracks</a>','3 tracks under 3 MB','Compare <a href="/reports/music.json">signed sizes</a> for three tracks from Boat Attack. Check <a href="/reports/sample-data.json">PCM playback</a>, <a href="/reports/audio-meter.json">six FFT windows</a> and <a href="/reports/audio-download.json">16 local audio requests</a>.'],
             ['Trigger callbacks','4,608 gates','Compare 1,536 callbacks in <a href="/reports/lanes-physx.json">PhysX</a> and <a href="/reports/lanes-compact.json">compact physics</a>.'],
             ['String and key comparison','19,456 values','The <a href="/reports/lexical.json">Unity comparison</a> checks ordering, case, lookup and equality across cultures.'],
             ['<a href="/audio/">Audio sources</a>','25 values and 20 playback checks','Compare <a href="/reports/cues.json">two silent buffers</a> with <a href="/reports/muted.json">metadata only</a>. Four original scripts. Audible quality needs a device test.'],
-            ['<a href="/requests/">Web requests</a>','1,113 checks','<a href="/reports/http-evidence.json">Five Unity and Simulator runs</a> cover uploads, headers, redirects, local files, handlers and a <a href="/reports/requests.json">public HTTPS read</a>.'],
+            ['<a href="/requests/">Web requests</a>',networkChecks.toLocaleString('en-US')+' checks','<a href="/reports/http-evidence.json">Five Unity 6.7 and Simulator runs</a> cover uploads, headers, redirects, local files, handlers and a <a href="/reports/transport-requests.json">public HTTPS read</a>.'],
             ['<a href="/generation/">Seeded placement</a>','64 objects','<a href="/reports/seed.json">Transforms, copied sequences, text and hashes</a>. The <a href="/reports/kit-field.json">guide script</a> recreates the poses. A separate <a href="/reports/random.json">7,296 draws</a> compare stream state and values.'],
             ['<a href="/generation/#check-a-string-before-storing-it">Fixed storage</a>','132 integers · 18 strings','<a href="/reports/fixed.json">Inline values, sorting, overflow and UTF-8</a>. <a href="/reports/table.json">126 more integers</a> check sets, maps and queues.'],
             ['Unity Mathematics','178 values','<a href="/reports/numeric.json">Twelve cubes generated in C#</a> and <a href="/reports/numerics.json">a separate fixed-input overload comparison</a>.'],

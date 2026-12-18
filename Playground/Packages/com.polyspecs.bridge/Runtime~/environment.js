@@ -163,6 +163,15 @@ function polyEnvironment(M,S){
     let previous=-1,serial=0,chunk=0,chunkTime=0;
     const values=p.measure?[]:null,stream=p.intervals?[]:null;
     const clock=S.adapter.nanos?'ns':'ms';
+    // Run observers call this at a known frame boundary. Flushing never
+    // resets the clock, serial number or work counted by the application.
+    function flushIntervals(){
+        if(stream?.length){
+            if(S.adapter.log)S.adapter.log('Frame intervals | '+chunk+' '+stream.length+' '+stream.join(' '));
+            chunkTime=stream.length=0;
+        }
+        return serial;
+    }
     function delivery(end,spent){
         const bad=!Number.isSafeInteger(end)||!Number.isSafeInteger(start)||end<previous||start>end||start<previous;
         if(bad){
@@ -187,10 +196,7 @@ function polyEnvironment(M,S){
             stream.push(interval+':'+(end-start));
             chunkTime+=interval;
             // Keep records below the console line cap on both platforms.
-            if(stream.length>=24||chunkTime>=1e9){
-                if(S.adapter.log)S.adapter.log('Frame intervals | '+chunk+' '+stream.length+' '+stream.join(' '));
-                chunkTime=stream.length=0;
-            }
+            if(stream.length>=24||chunkTime>=1e9)flushIntervals();
         }
         if(!p.measure)return;
         values.push(interval);
@@ -303,7 +309,7 @@ function polyEnvironment(M,S){
         if(meters)meters.finish(Math.max(0,end-start));
         if(p.measure||p.intervals)delivery(end,spent);
     }
-    return {application,device,quality,scale,profile,meters,frames,begin,log,close,finish:timing?finish:null,
+    return {application,device,quality,scale,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
         shadowRange(directional){
             const pipeline=active(),level=levels[index];
             if(!level)return;

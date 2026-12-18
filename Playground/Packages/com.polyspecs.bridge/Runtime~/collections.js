@@ -4,7 +4,9 @@ function polyCollections(M,S) {
     const {copy}=M;
     const prefix='System.Collections.Generic.';
     function key(a){
+        if(S.ar?.records?.owns(a?.$type))return S.ar.records.key(a);
         if(a?.$box)return S.boxes.key(a);
+        if(S.ar&&(a?.$type===S.ar.values.track||a?.$type===S.ar.values.saved))return a.$type+':'+S.ar.values.format(a);
         if(a?.$type==='Hash128'&&S.hashes)return 'hash128:'+S.hashes.text(a);
         if(a?.$type==='BoundsInt')return 'bounds:'+key(a.position)+'/'+key(a.size);
         if(a?.$i64)return 'long:'+a.hi+':'+a.lo;
@@ -15,6 +17,8 @@ function polyCollections(M,S) {
             return 'v:'+M.ar(a).join(',');
         }
         if(a.r!==undefined&&a.g!==undefined)return 'c:'+M.ar(a).join(',');
+        if(!a.$type&&a.position?.x!==undefined&&a.rotation?.w!==undefined)
+            return 'pose:'+M.ar(a.position).join(',')+'/'+M.ar(a.rotation).join(',');
         if(a.$struct){
             const keys=Object.keys(a).filter(k=>k[0]!=='$').sort();
             if(keys.every(k=>a[k]==null||typeof a[k]!=='object'))return 't:'+a.$type+':'+JSON.stringify(keys.map(k=>a[k]));
@@ -65,6 +69,8 @@ function polyCollections(M,S) {
     }
     function items(x){
         if(x==null)throw S.exception('Null collection');
+        if(S.ar&&(x.$box?x.value:x)?.$type?.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList'))
+            return S.ar.lists.items(x.$box?x.value:x);
         // Read-only array structs passed through IEnumerable<T> are boxed.
         if(x.$box&&Array.isArray(x.value))x=x.value;
         if(Array.isArray(x))return x;

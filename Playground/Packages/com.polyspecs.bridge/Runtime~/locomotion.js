@@ -4,7 +4,7 @@ function polyLocomotion(M,S){
     const {v,q,vec,copy,add,sub,scale,dot,len,unit,rotate,product,inv,fromTo,look,axisAngle,qnorm,clamp,deg}=M;
     const U=v(0,1,0),F=v(0,0,1),providers=new Set(),volumes=new Set();
     const rootType='Unity.XR.CoreUtils.XROrigin';
-    const main=()=>S.map[S.doc.xr?.space],head=()=>S.map[S.doc.xr?.head]||S.map[S.doc.camera];
+    const main=()=>S.map[S.doc.xr?.space],head=()=>S.doc.xr?.head===null?null:S.map[S.doc.xr?.head]||S.map[S.doc.camera];
     const at=c=>c?.$node&&!c.$node.dead?c.$node:null;
     const live=c=>at(c)&&c.$enabled&&S.active(c.$node);
     const position=n=>S.world(n).p;
@@ -14,9 +14,10 @@ function polyLocomotion(M,S){
     let origin=null,mediator=null,previous=null,reference=null,neutral=null;
     function attach(n,raw){
         if(raw.xrSpace){
-            origin=S.component(n,rootType);
+            origin=S.component(n,rootType)||S.attach(n,rootType);
+            origin.$enabled=raw.xrSpace.enabled!==false;
             origin.CameraYOffset=raw.xrSpace.height||0;
-            origin.RequestedTrackingOriginMode=raw.xrSpace.mode||0;
+            requested(origin,raw.xrSpace.mode||0);
         }
         if(raw.motion)n.motion=raw.motion.map(data=>{
             const c=S.attach(n,data.type);
@@ -41,14 +42,92 @@ function polyLocomotion(M,S){
             }
         }
     }
+    // XR Core Utils parents trackables to the origin object, then places
+    // that child at the pose of the camera's parent. Only the latter moves
+    // with a floor offset. Physical head motion must never move the table.
+    const changeType='Unity.XR.CoreUtils.ARTrackablesParentTransformChangedEventArgs';
+    let holder=null;
+    function trackingRoot(){
+        const eye=head();
+        return S.doc.xr?.trackedCamera!==undefined&&eye&&S.map[eye.parent]||main();
+    }
+    function trackables(node){
+        if(!origin||node!==origin.$node||node.dead)return;
+        if(!holder||holder.dead){
+            holder=S.makeNode({name:'Trackables',parent:node.id,generated:true});
+            align();
+        }
+        return holder;
+    }
+    function align(){
+        if(!holder||holder.dead||!origin?.$enabled||!S.active(origin.$node))return;
+        const camera=head();
+        if(!camera||camera.dead)return;
+        const parent=S.map[camera.parent],wanted=parent?S.unityWorld(parent):{p:v(),q:q()};
+        const pose=S.unityWorld(holder);
+        const a=pose.q,b=wanted.q,sgn=dot(a,b)+a.w*b.w<0?-1:1;
+        if(len(sub(wanted.p,pose.p))>1e-6||
+            Math.max(Math.abs(a.x-b.x*sgn),Math.abs(a.y-b.y*sgn),Math.abs(a.z-b.z*sgn),Math.abs(a.w-b.w*sgn))>1e-6){
+            S.unityMove(holder,wanted.p);
+            S.unityTurn(holder,wanted.q);
+        }
+    }
+    function beforeRender(){
+        if(!holder||holder.dead||!origin?.$enabled||!S.active(origin.$node))return;
+        align();
+        const transform=component(holder);
+        if(S.call('Transform','get_hasChanged',transform,[])){
+            if(origin.parentChanged)S.broadcast(origin.parentChanged,[eventArgs(origin,transform)]);
+            if(holder&&!holder.dead)S.call('Transform','set_hasChanged',transform,[false]);
+        }
+    }
+    function eventArgs(source,parent){
+        if(!source||!parent)throw S.exception('Expected a live XR Origin and trackables parent','System.ArgumentNullException');
+        return {$type:changeType,$struct:true,Origin:source,TrackablesParent:parent};
+    }
+    function changed(name,target,a,b){
+        const x=S.get(target);
+        const equal=(v,w)=>{
+            if(w?.$box)w=w.value;
+            return w?.$type===changeType&&v.Origin===w.Origin&&v.TrackablesParent===w.TrackablesParent;
+        };
+        const hash=o=>o?S.call('Object','GetHashCode',o,[]):0;
+        switch(name){
+            case '.ctor':{
+                const value=eventArgs(a,b);
+                if(target?.$ref)S.write(target,value);
+                return value;
+            }
+            case 'get_Origin':return x.Origin;
+            case 'get_TrackablesParent':return x.TrackablesParent;
+            case 'Equals':return +equal(x,a);
+            case 'GetHashCode':return Math.imul(hash(x.Origin),486187739)+hash(x.TrackablesParent)|0;
+            case 'op_Equality':return +equal(a,b);
+            case 'op_Inequality':return +!equal(a,b);
+        }
+        throw Error(changeType+'.'+name);
+    }
+    function offset(floor,root,c){
+        if(!floor||floor===root||c.CurrentTrackingOriginMode!==1)return;
+        floor.p.y=c.CameraYOffset;
+        align();
+    }
+    function requested(c,mode){
+        // The Lens world tracker starts at the viewer. No measured floor
+        // transform is available from a device-relative session.
+        c.RequestedTrackingOriginMode=mode===1?1:0;
+        c.CurrentTrackingOriginMode=1;
+    }
     function start(){
-        const n=main();
+        if(origin&&S.ar)trackables(origin.$node);
+        const n=trackingRoot();
         if(!n||S.doc.display||S.doc.followCamera)return;
         previous=reference=S.world(n);
         neutral={p:vec(S.doc.origin),q:vec(S.doc.rotation)};
     }
     function rebase(){
-        const n=main();
+        beforeRender();
+        const n=trackingRoot();
         if(!previous||!n||n.dead)return;
         const w=S.world(n);
         if(w===previous)return;
@@ -56,7 +135,7 @@ function polyLocomotion(M,S){
         previous=w;
     }
     function placement(){
-        const n=main();
+        const n=trackingRoot();
         if(!reference||!n||n.dead||S.doc.display)return null;
         const w=S.world(n);
         if(w===reference)return null;
@@ -70,7 +149,7 @@ function polyLocomotion(M,S){
             providers.delete(c);
             if(mediator===c)mediator=null;
         }
-        if(origin?.$node===n){origin=null;previous=reference=null}
+        if(origin?.$node===n){origin=null;previous=reference=holder=null}
     }
     function ground(){
         const r=main(),eye=head();
@@ -242,12 +321,25 @@ function polyLocomotion(M,S){
     function originCall(name,c,a,b){
         const r=main(),eye=head(),floor=S.map[S.doc.xr?.trackingSpace];
         switch(name){
+            case 'get_TrackablesParent':return component(trackables(c.$node));
+            case 'add_TrackablesParentTransformChanged':case 'remove_TrackablesParentTransformChanged':
+                trackables(c.$node);
+                c.parentChanged=S.combine(c.parentChanged,a,name[0]==='r');return;
             case 'get_Origin':return component(r,'GameObject');
+            case 'set_Origin':S.doc.xr.space=at(a)?.id??null;return;
+            case 'set_Camera':S.doc.xr.head=at(a)?.id??null;align();return;
+            case 'set_CameraFloorOffsetObject':{
+                const n=at(a);
+                S.doc.xr.trackingSpace=n?.id??null;
+                offset(n,r,c);return;
+            }
             case 'get_Camera':return component(eye,'Camera');
             case 'get_CameraFloorOffsetObject':return component(floor,'GameObject');
             case 'get_CameraYOffset':return c.CameraYOffset;
             case 'set_CameraYOffset':
-                c.CameraYOffset=a;if(floor&&floor!==r&&c.RequestedTrackingOriginMode!==2)floor.p.y=a;return;
+                c.CameraYOffset=a;offset(floor,r,c);return;
+            case 'set_RequestedTrackingOriginMode':requested(c,a);offset(floor,r,c);return;
+            case 'get_CurrentTrackingOriginMode':return c.CurrentTrackingOriginMode;
             case 'get_RequestedTrackingOriginMode':return c.RequestedTrackingOriginMode;
         }
         if(!eye||!r)return 0;
@@ -266,6 +358,7 @@ function polyLocomotion(M,S){
     }
     function call(type,name,c,args){
         const [a,b]=args;
+        if(type===changeType)return changed(name,c,a,b);
         if(type===rootType)return originCall(name,c,a,b);
         if(name==='.ctor'||name==='Awake'||name==='OnEnable'||name==='OnDisable')return;
         if(S.movement&&S.movement.handles(name))return S.movement.call(c,name,a,b);
@@ -293,6 +386,6 @@ function polyLocomotion(M,S){
         }
         throw Error(type+'.'+name);
     }
-    return {attach,hydrate,dispose,start,placement,rebase,event,tick,call,selectable,ground,main,head,rotateBody,
+    return {attach,hydrate,dispose,start,placement,rebase,trackables,align,event,tick,call,selectable,ground,main,head,rotateBody,
         state,providers,body:()=>mediator?.bodyTransformer};
 }

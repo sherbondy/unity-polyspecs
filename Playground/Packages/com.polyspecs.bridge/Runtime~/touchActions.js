@@ -13,7 +13,7 @@ function polyTouchActions(M,S,pipeline,phases,control,read,magnitude){
         const byIndex=[];
         for(const path of pipeline.expand(b.path)){
             const c=control(path,action);
-            byIndex[Number(c.name[5])]={c,interactions:[],value:field?read(c):null};
+            byIndex[Number(c.name[5])]={c,interactions:[],value:field?read(c,action):null};
         }
         subscriptions.set(action,{field,byIndex});
     }
@@ -23,7 +23,7 @@ function polyTouchActions(M,S,pipeline,phases,control,read,magnitude){
             if(!a.enabled)continue;
             const entry=byIndex[index];
             if(!entry)continue;
-            const current=read(entry.c);
+            const current=read(entry.c,a);
             if(!field){phases.touch(a,entry.c,current);continue}
             if(phases.equal(current,entry.value))continue;
             entry.value=current;

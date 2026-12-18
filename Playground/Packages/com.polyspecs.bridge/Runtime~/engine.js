@@ -1,7 +1,8 @@
 // The scene document is data only. The method table comes from the local
 // export, never from a preview socket. A tick budget catches runaway scripts.
 function polyScene(doc,program,adapter={},native=null) {
-    if(doc.scenes)doc={...doc};
+    if(doc.locomotion)doc={...doc,xr:{...doc.xr}};
+    else if(doc.scenes)doc={...doc};
     if(doc.v!==1)throw Error('PolySpecs protocol version mismatch');
     const M=polyMath(native);
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
@@ -344,6 +345,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function zero(type) {
         if(type==='BoneWeight'||type==='U2D.SpriteBone')return S.spriteStreams?.zero(type)||{$type:type,$struct:true};
+        if(S.ar&&(type.startsWith('XR.ARSubsystems.')||type.startsWith('XR.ARFoundation.')))return S.ar.values.zero(type);
         if(type==='Hash128')return {$type:type,$struct:true,u64_0:0,u64_1:0};
         if(S.tasks&&S.tasks.value(type))return {$type:type,$struct:true};
         if(S.muscles&&(type.startsWith('Human')||type==='SkeletonBone')){
@@ -503,6 +505,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[S.receiver(x)]);
+        if(x?.$type==='XR.ARSubsystems.TrackableChanges`1')return S.ar.records.call(x.$type,'Dispose',target,[]);
         if(x?.$type==='HumanPoseHandler')return S.muscles.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='Unity.Profiling.ProfilerMarker+AutoScope')return S.host.profile(x.$type,'Dispose',x,[]);
         if(x?.$type==='System.Threading.SemaphoreSlim')return S.tasks.semaphore('Dispose',x,[]);
@@ -532,7 +535,7 @@ function polyScene(doc,program,adapter={},native=null) {
     };
     function matches(obj,type){
         if(obj==null)return false;
-        if(type==='System.Object'||S.boxes?.matches(obj,type))return true;
+        if(type==='System.Object'||S.boxes?.matches(obj,type)||S.ar?.matches(obj,type))return true;
         if(typeof obj==='string')return type==='System.String'||type==='System.IComparable'||type==='System.IEnumerable';
         if(typeof obj==='boolean')return type==='System.Boolean'||type==='System.ValueType';
         if(typeof obj==='number')return type==='System.ValueType'||type===(Number.isInteger(obj)?'System.Int32':'System.Double');
@@ -660,6 +663,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.workQueue)S.workQueue=polyWorkQueue(S);
     if(doc.tasks)S.tasks=polyTasks(S);
     if(doc.awaitables)S.awaits=polyAwaitables(S);
+    if(doc.ar)S.ar=polyARTracking(M,S);
     if(doc.readback)S.readbacks=polyReadback(M,S);
     if(doc.spawn)S.spawn=polySpawn(M,S);
     if(doc.voices)S.sounds=polySounds(M,S,mixers);
@@ -1169,6 +1173,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.cameraRig?.virtual&&(type==='Unity.Cinemachine.CinemachineVirtualCameraBase'||type==='Unity.Cinemachine.ICinemachineCamera'))return n.cameraRig.virtual;
         if(type==='U2D.IK.Solver2D')return n.ikSolver||null;
         if(type==='InputSystem.OnScreen.OnScreenControl')return n.onScreen?.[0]||null;
+        if(n.ar&&S.ar){
+            const item=n.ar.find(c=>S.ar.matches(c,type));if(item)return item;
+        }
         if(type==='GridLayout')return n.grid||n.tilemap||null;
         if(type==='RectTransform'){
             if(!n.raw.rect&&!n.rect)return null;
@@ -1333,6 +1340,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.vignette&&S.comfort)S.comfort.attach(n,raw.vignette);
         if(S.locomotion)S.locomotion.attach(n,raw);
         if(S.rig)S.rig.attach(n,raw);
+        if(raw.ar&&S.ar)S.ar.attach(n,raw);
         if(S.actions)S.actions.attach(n,raw);
         if(S.ui)S.ui.attach(n,raw);
         if(raw.responses)S.affordances.attach(n,raw.responses);
@@ -1410,6 +1418,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.locomotion)S.locomotion.hydrate(n,remap);
         if(n.responses)S.affordances.hydrate(n,remap);
         if(S.rig)S.rig.hydrate(n,remap);
+        if(n.ar&&S.ar)S.ar.hydrate(n,remap);
         if(S.ui)S.ui.hydrate(n,remap);
         if(n.document)S.toolkit.hydrate(n);
         if(n.triggers)n.triggers.forEach((c,i)=>{
@@ -1845,16 +1854,18 @@ function polyScene(doc,program,adapter={},native=null) {
         const fabric=!!n?.cloth&&item===n.cloth;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
-        if(!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        const arComponent=n?.ar?.includes(item);
+        if(!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
+            else if(n&&!arComponent&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(arComponent){S.ar.dispose(n,item);return}
         if(fabric){S.fabric.detach(n);return}
         if(worldLabel){S.worldText.detach(n);return}
         if(volume){S.post.detach(item);return}
@@ -1883,6 +1894,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.responses)S.affordances.dispose(n);
         if(n.video)S.video.dispose(n.video);
         if(S.rig)S.rig.dispose(n);
+        if(S.ar)S.ar.dispose(n);
         if(n.animator){
             S.animation.listeners?.release(n.animator);
             n.animator.asset?.bound?.delete(n.animator);
@@ -1975,7 +1987,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function moveNext(r){
         while(r.stack.length&&!r.done){
             const it=r.stack[r.stack.length-1];
-            if(!(it.$nativeSequence?S.reactive.advance(it):run(it.$next,[it]))){r.stack.pop();continue}
+            if(!S.nextItem(it)){r.stack.pop();continue}
             if(r.done)return;
             const wait=it['<>2__current'];
             if(wait&&wait.$next>=0){
@@ -2093,6 +2105,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(paused===value)return;
         S.paused=paused=value;
+        if(S.ar)S.ar.pause(value);
         if(!keepBudget)budget=workLimit;
         if(S.host)S.host.focus(!value);
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
@@ -2220,6 +2233,7 @@ function polyScene(doc,program,adapter={},native=null) {
             S.legacy.tick();
         }
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
+        if(S.ar){S.locomotion?.align();S.ar.tick()}
         if(S.video)S.video.tick();
         if(S.requests)S.requests.tick();
         if(S.softInput)S.softInput.tick();

@@ -80,6 +80,7 @@ namespace PolySpecs.Editor
         internal bool UsesPanelMotion {get;private set;}
         internal bool UsesStyleNames {get;private set;}
         internal bool UsesCloth {get;private set;}
+        internal bool UsesPreferences {get;private set;}
         internal bool UsesStyleSheets {get;private set;}
         internal bool ReadsStyleSheets {get;private set;}
         internal bool UsesPainter {get;private set;}
@@ -244,8 +245,9 @@ namespace PolySpecs.Editor
 
         internal void Register(Type t)
         {
-            IncludeModule(t.Assembly);
-            scripts.Add(t.Assembly);
+            bool ordinary=!ARPackage(t);
+            IncludeModule(t.Assembly,ordinary);
+            if(ordinary)scripts.Add(t.Assembly);
             t=PlayerType(t);
             var name=TypeKey(t);
             if(types[name]!=null)return;
@@ -287,7 +289,7 @@ namespace PolySpecs.Editor
             foreach(var message in sent)RegisterReceiver(t,message);
             if(dynamicMessages)RegisterDynamicReceivers(t);
             RegisterAnimationNames(t);
-            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&scripts.Contains(c.Assembly);c=c.BaseType)
+            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&(scripts.Contains(c.Assembly)||ARManaged(c));c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)||IncludeGizmos&&
                         (m.Name=="OnDrawGizmos"||m.Name=="OnDrawGizmosSelected")&&m.GetParameters().Length==0)
@@ -523,6 +525,7 @@ namespace PolySpecs.Editor
             Observe(t);
             int width=FloatWidth(t);
             if(width!=0)return FloatBuilder(width)+(width==4?"(0,0,0,0)":"()");
+            if(ARType(t))return "R.ar.values.zero("+Quote(TypeKey(t))+(t.IsGenericType?","+Quote(TypeKey(t.GetGenericArguments()[0])):"")+")";
             if(t==typeof(Vector2Int))return "R.v2()";
             if(t==typeof(Vector3Int))return "R.v()";
             if(t==typeof(RectInt))return "({x:0,y:0,width:0,height:0})";
@@ -1429,6 +1432,12 @@ namespace PolySpecs.Editor
             if(AddressOperation(m,t,name,self,args) is string raw)return raw;
             if(NativeMemoryCall(m,t,name,self,arguments,ctor) is string pointerOp)return pointerOp;
             if(TaskCall(m,t,type,name,self,args) is string taskCode)return taskCode;
+            if(ARType(t)){
+                if(type is "XR.ARSubsystems.XRPlaneSubsystem" or "XR.ARSubsystems.XRRaycastSubsystem" or "XR.ARSubsystems.XRAnchorSubsystem")
+                    UsesARRecords=true;
+                if(type=="XR.ARSubsystems.TrackableChanges`1"&&name==".ctor"&&m.GetParameters().Length==9)ARLayout(t);
+            }
+            if((name=="AddComponent"||name=="GetComponent")&&m.IsGenericMethod)ARType(m.GetGenericArguments()[0]);
             ContractCall(m,t,name);
             TypeRequest(t,name);
             // Native constructor results still participate in CLR casts and
@@ -1611,7 +1620,8 @@ namespace PolySpecs.Editor
             if(type.StartsWith("Unity.XR.CoreUtils.Bindings.",StringComparison.Ordinal)||
                type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal))UsesReactive=true;
             if(type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal))UsesCurves=true;
-            if(type=="Unity.XR.CoreUtils.XROrigin"||type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
+            if(type=="Unity.XR.CoreUtils.XROrigin"||type=="Unity.XR.CoreUtils.ARTrackablesParentTransformChangedEventArgs"||
+               type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
                 UsesLocomotion=true;UsesHands=true;
             }
             if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput")UsesConstraints=true;
@@ -1648,6 +1658,7 @@ namespace PolySpecs.Editor
                 if(t==typeof(Uri)&&m.GetParameters().Any(p=>p.ParameterType==typeof(bool)||p.ParameterType.IsByRefLike))
                     throw new NotSupportedException("Use HTTP(S) strings, UriKind and optional base URIs.");
             }
+            if(type=="PlayerPrefs")UsesPreferences=true;
             if(type=="TextAsset"||type=="ResourceRequest")UsesFiles=true;
             if(type=="Resources"&&name is not ("Load" or "LoadAll" or "LoadAsync" or "GetBuiltinResource")){
                 UsesResourceIndex=UsesFiles=true;
@@ -1781,7 +1792,7 @@ namespace PolySpecs.Editor
             }
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
-               type.StartsWith("XR.",StringComparison.Ordinal)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+               type.StartsWith("XR.",StringComparison.Ordinal)&&!ARNamespace(t)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
             // The native base callbacks are empty. A managed override may call base.
             if(t==typeof(StateMachineBehaviour)&&name.StartsWith("OnState",StringComparison.Ordinal)&&!dispatch)return "void 0";
             if(!ctor&&name==".ctor"&&(type=="Rendering.Universal.ScriptableRendererFeature"||type=="Rendering.ContextItem"))return "void 0";
@@ -1983,8 +1994,20 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use the Texture overload for a single map.");
             if(type=="Shader"&&name=="Find")
                 report.Warn("PS167",m.ToString(),"Shader.Find retains literal shader names resolved by Unity, exported material shaders and built-in mappings. Check isSupported and preview custom rendering.");
-            if(type=="SubsystemManager"&&(!m.IsGenericMethod||TypeKey(m.GetGenericArguments()[0])!="XR.Hands.XRHandSubsystem"))
-                throw new NotSupportedException("Only the XRHandSubsystem is exposed.");
+            if(type=="SubsystemManager"){
+                var requestedType=m.IsGenericMethod?m.GetGenericArguments()[0]:null;
+                var key=requestedType==null?"":TypeKey(requestedType);
+                var descriptor=name=="GetSubsystemDescriptors";
+                if(descriptor&&key.EndsWith("Descriptor",StringComparison.Ordinal))
+                    key=key.Substring(0,key.Length-"Descriptor".Length);
+                if(key is "XR.ARSubsystems.XRAnchorSubsystem" or "XR.ARSubsystems.XRPlaneSubsystem" or
+                    "XR.ARSubsystems.XRRaycastSubsystem" or "XR.ARSubsystems.XRSessionSubsystem"){
+                    ARType(requestedType);
+                    UsesCollections=true;
+                }
+                else if(descriptor||key!="XR.Hands.XRHandSubsystem")
+                    throw new NotSupportedException("Query XR Hands or the session, plane, raycast and anchor subsystems exposed by AR Foundation.");
+            }
             if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
                 (pars.Length!=2||pars[0].ParameterType!=typeof(Vector3[]).MakeByRefType()))
                 throw new NotSupportedException("Use the GetLinePoints overload with a Vector3 array.");
@@ -2069,6 +2092,9 @@ namespace PolySpecs.Editor
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=Quote(generic);
+            if(type=="XR.ARSubsystems.TrackableChanges`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
+            if(type=="XR.ARSubsystems.BoundedPlane"&&name==".ctor"&&pars.Length>=9)
+                typeArgument=Quote(TypeKey(pars[8].ParameterType));
             if(t==typeof(decimal)&&m is MethodInfo dc)typeArgument=Quote(TypeKey(dc.ReturnType));
             if(type=="AddressableAssets.AssetReferenceT`1"||type=="ResourceManagement.AsyncOperations.AsyncOperationHandle`1")
                 typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
@@ -2125,7 +2151,7 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use a retained method with a receiver and a managed argument array.");
             if((t==typeof(string)||t==typeof(StringBuilder))&&pars.Any(p=>p.ParameterType.IsPointer))
                 throw new NotSupportedException("Use a managed string, character or character array.");
-            if((web||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
+            if((web||ARNamespace(t)||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
             if(type=="System.Threading.AsyncLocal`1"&&name==".ctor")second=","+Default(t.GetGenericArguments()[0]);
             // callvirt should reach an authored uGUI event override. An
             // explicit base.OnSubmit/OnSelect is a direct call and must stop
