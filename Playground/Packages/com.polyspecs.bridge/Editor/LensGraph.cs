@@ -62,7 +62,10 @@ namespace PolySpecs.Editor
                     var param=shader.inputs[i];
                     if(vertex?param.vertex:param.pixel)Connect(param.slot+"Input",Level(i+4),param.Sampler);
                 }
-                code.AppendLine(vertex?"            output_vec3 point;":"            output_vec4 result;");
+                if(vertex){
+                    foreach(var outputPort in shader.vertexOutputs)
+                        code.Append("            output_vec3 ").Append(outputPort.slot).AppendLine(";");
+                }else code.AppendLine("            output_vec4 result;");
                 code.Append(shader.Glsl(vertex));
                 code.AppendLine("            void main() {");
                 code.Append(vertex?shader.Vertex:shader.Pixel);
@@ -71,7 +74,10 @@ namespace PolySpecs.Editor
                 if(!vertex)return block;
                 int output=block.IndexOf("        result:\n",StringComparison.Ordinal);
                 int next=block.IndexOf("      PositionX:",output,StringComparison.Ordinal);
-                block=block.Substring(0,output)+"        point:\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0]\n"+block.Substring(next);
+                var vertexPorts=new StringBuilder();
+                foreach(var entry in shader.vertexOutputs)
+                    vertexPorts.Append("        ").Append(entry.slot).Append(":\n          IOType: 1\n          Variable: [0.0, 0.0, 0.0]\n");
+                block=block.Substring(0,output)+vertexPorts+block.Substring(next);
                 return block.Replace("Stage:\n          ItemIndex: 1","Stage:\n          ItemIndex: 0")
                     .Replace("ID:\n          Variable: 0","ID:\n          Variable: 1").Replace("PositionY: 91","PositionY: -480");
             }
@@ -79,7 +85,11 @@ namespace PolySpecs.Editor
             if(shader.Vertex.Length>0){
                 int id=shader.inputs.Count+4,level=Level(id);
                 extra.Append(NewNode(Stage(true),2,id,level));
-                final=final.Replace("        WorldPosition:\n","        WorldPosition:\n          Connection0:\n            NodeLevelID: "+level+"\n            PortID: point\n");
+                foreach(var entry in shader.vertexOutputs){
+                    string slot="        "+entry.port+":\n";
+                    if(!final.Contains(slot))throw new InvalidDataException("No vertex output in this Lens Studio preset.");
+                    final=final.Replace(slot,slot+"          Connection0:\n            NodeLevelID: "+level+"\n            PortID: "+entry.slot+"\n");
+                }
             }
             return Range(0,c)+Stage(false)+final+extra+preset.Substring(flags).Replace("  IsSubGraph3: true\n","  IsSubGraph3: true\n"+tags);
         }

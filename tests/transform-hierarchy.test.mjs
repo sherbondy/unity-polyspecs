@@ -48,3 +48,40 @@ test('a retained scale stays pinned across unsynchronized edits of a sheared par
     assert.notDeepEqual(next.s,first.s);
     assert.notDeepEqual(next.shear.m,first.shear.m);
 });
+
+test('Point and vector projection preserve operation order down a moving, nonuniform hierarchy',()=>{
+    const M=polyMath(),{v,ar,add,sub,mul,div,rotate,inv}=M;
+    const nodes=Array.from({length:23},(_,i)=>({
+        id:i+1,parent:i,p:[Math.cos(i),Math.sin(i),i*.04],
+        q:ar(M.axisAngle(i*31,v(i%3,1,-i*.08))),
+        s:[i%3?-1.1:.8,.95+i/200,i%2?1:-.75]
+    }));
+    const S=polyScene({v:1,nodes},[]);
+    function reference(n,p,inverse,vector){
+        const parent=S.map[n.parent];
+        if(inverse){
+            if(parent)p=reference(parent,p,true,vector);
+            return div(rotate(inv(n.q),vector?p:sub(p,n.p)),n.s);
+        }
+        p=rotate(n.q,mul(n.s,p));
+        if(!vector)p=add(n.p,p);
+        return parent?reference(parent,p,false,vector):p;
+    }
+    for(const index of [1,2,6,11,23]){
+        const n=S.map[index];
+        for(const inverse of [false,true])for(const vector of [false,true])
+            for(const p of [Object.freeze(v(2,-3,7)),{x:-3,y:1},n.p,n.s]){
+                const before={...p};
+                const wanted=reference(n,p,inverse,vector);
+                const projected=S.project(n,p,inverse,vector);
+                assert.deepEqual(ar(projected),ar(wanted));
+                assert.deepEqual({...p},before);
+                assert.notEqual(projected,p);
+                S.map[1].p.x+=.0625;
+            }
+        n.s.y=0;
+    }
+    S.map[1].parent=23;
+    assert.throws(()=>S.project(S.map[23],v()),/depth or cycle/);
+    assert.throws(()=>S.project(S.map[23],v(),true),/depth or cycle/);
+});

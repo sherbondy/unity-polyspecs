@@ -1,5 +1,5 @@
 {
-  "source": "Unity 6000.2.6f2 Edit Mode and offline PolySpecs runtime",
+  "source": "Unity 6000.7.1f1 Edit Mode and offline PolySpecs runtime",
   "units": "millimetres and degrees",
   "scope": "Synthetic surfaces, hulls, primitives and 2D mechanisms. Matches compare target or absence. Numeric errors use matched hits only.",
   "ray": {
@@ -112,22 +112,22 @@
     "samples": 56,
     "within1mm": 56,
     "sameIterations": 56,
-    "maxPositionErrorMm": 0.0014
+    "maxPositionErrorMm": 0.0017
   },
   "joints": {
     "bodies": 19,
     "steps": 100,
     "samples": 1900,
     "within1mmAnd1deg": 1900,
-    "maxPositionErrorMm": 0.0297,
-    "maxAngleErrorDegrees": 0.004
+    "maxPositionErrorMm": 0.021,
+    "maxAngleErrorDegrees": 0.0013
   },
   "effectors": {
     "bodies": 14,
     "steps": 60,
     "samples": 840,
     "within1mmAnd1deg": 840,
-    "maxPositionErrorMm": 0.0989,
+    "maxPositionErrorMm": 0.0959,
     "maxAngleErrorDegrees": 0.0232
   }
 }

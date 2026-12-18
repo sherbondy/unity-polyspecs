@@ -127,6 +127,11 @@ namespace PolySpecs.Editor
             var key=TypeKey(t);
             if(types["$factory"]==null)types["$factory"]=new JObject();
             var table=(JObject)types["$factory"];
+            if(asset&&key=="UIElements.VectorImage"){
+                UsesPainter=UsesToolkit=true;
+                table[key]=new JObject{{"kind","asset"}};
+                return;
+            }
             if(asset&&key is "TextCore.Text.TextSettings" or "TextCore.Text.TextStyleSheet"){
                 RequireTextCore();
                 table[key]=new JObject{{"kind","asset"}};
@@ -455,6 +460,37 @@ namespace PolySpecs.Editor
                 else if(types["$data"]?[TypeKey(t)] is JObject data)CopyShape(t,data);
             }
         }
+        // Dictionary fields opt into Unity serialization even when public.
+        // The managed comparer belongs to the initializer and is never data.
+        internal static bool DictionaryField(FieldInfo field)
+        {
+            if(!ClosedFamily(field.FieldType,typeof(Dictionary<,>)))return true;
+#if UNITY_6000_7_OR_NEWER
+            return field.IsDefined(typeof(SerializeField),false)&&!field.IsDefined(typeof(SerializeReference),false);
+#else
+            return false;
+#endif
+        }
+
+        internal string SerializedKey(Type key)
+        {
+            key=PlayerType(key);
+            ComparisonSlots(key,false,false);
+            return RuntimeKey(key);
+        }
+
+        void CopyDictionaryTypes(Type t)
+        {
+            if(ClosedFamily(t,typeof(Dictionary<,>))){
+                var parts=t.GetGenericArguments();
+                SerializedKey(parts[0]);
+                foreach(var part in parts)CopyDictionaryTypes(part);
+            }else if(t.IsArray)CopyDictionaryTypes(t.GetElementType());
+            else if(ClosedFamily(t,typeof(List<>)))CopyDictionaryTypes(t.GetGenericArguments()[0]);
+            else if(t.IsSerializable&&scripts.Contains(t.Assembly)&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&Serialized(t))
+                CopyShape(t,(JObject)types["$data"][TypeKey(t)]);
+        }
+
         void CopyShape(Type type,JObject entry)
         {
             if(!copyTypes.Add(type))return;
@@ -474,6 +510,13 @@ namespace PolySpecs.Editor
                     bool reference=f.IsDefined(typeof(SerializeReference),false);
                     if(!reference&&!f.IsPublic&&!f.IsDefined(typeof(SerializeField),false))continue;
                     var t=f.FieldType;
+                    if(ClosedFamily(t,typeof(Dictionary<,>))){
+                        if(DictionaryField(f)){
+                            CopyDictionaryTypes(t);
+                            fields.Add(f.Name);
+                        }
+                        continue;
+                    }
                     if(t.IsArray){
                         if(t.GetArrayRank()!=1)continue;
                         t=t.GetElementType();

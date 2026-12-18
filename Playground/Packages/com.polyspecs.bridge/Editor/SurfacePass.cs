@@ -161,9 +161,9 @@ namespace PolySpecs.Editor
 
         // A separate native material per attribute layout. Simple surfaces
         // do not fetch four blank maps, tangent data or vertex colors.
-        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false)
+        internal static List<string> ForwardKeys(int count,bool fog,bool reflections)
         {
-            var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ"};
+            var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ","viewAxis"};
             if(reflections)for(int i=0;i<2;i++){
                 keys.Add("probeOrigin"+i);keys.Add("probeData"+i);
                 keys.Add("probeMin"+i);keys.Add("probeMax"+i);
@@ -173,6 +173,113 @@ namespace PolySpecs.Editor
             for(int i=0;i<count;i++){
                 keys.Add("lamp"+i);keys.Add("power"+i);keys.Add("cone"+i);
             }
+            return keys;
+        }
+
+        // Both ordinary Lit materials and Shader Graph fragments provide
+        // the same surface inputs in Unity working space. Keep BRDF, scene
+        // lighting, reflections, fog and output encoding in one place.
+        internal static void ShadeForward(int count,bool layer,bool fog,bool reflections,
+            Action<string,string> Texture,Action<string> Emit,Action<string> ToLinear,bool specular=false)
+        {
+            void Axis(string name,string source,bool point=false){
+                string field=point?"":".xyz";
+                string row="vec3(dot(axisXInput"+field+", "+source+"), dot(axisYInput"+field+", "+source+
+                    "), dot(axisZInput"+field+", "+source+"))";
+                Emit("vec3 "+name+" = "+(point?row:"normalize("+row+")")+";");
+            }
+            void Sky(string name,string axis){
+                Emit("vec4 "+name+"A = vec4("+axis+",1.0);");
+                Emit("vec4 "+name+"B = vec4("+axis+".x * "+axis+".y, "+axis+".x * "+axis+".z, "+
+                    axis+".y * "+axis+".z, "+axis+".x * "+axis+".x - "+axis+".y * "+axis+".y);");
+                Emit("vec3 "+name+" = max(vec3(0.0),vec3(dot(sky0Input,"+name+"A),dot(sky1Input,"+name+
+                    "A),dot(sky2Input,"+name+"A)) + vec3(dot(sky3Input,"+name+"B),dot(sky4Input,"+name+
+                    "B),dot(sky5Input,"+name+"B)) + sky6Input.rgb * ("+axis+".z * "+axis+".z));");
+            }
+            Axis("N","basisN");
+            Axis("V","system.getViewVector()");
+            // Orthographic rays are parallel in Unity, even when the Lens
+            // displays this camera on an angled surface in the world.
+            Emit("if(viewAxisInput.w>0.5) V=viewAxisInput.xyz;");
+            if(count>0||fog||reflections){
+                Emit("vec4 point = vec4(system.getSurfacePositionWorldSpace(),1.0);");
+                Axis("P","point",true);
+            }
+            Sky("indirect","N");
+            Emit("vec3 reflected = reflect(-V,N);");
+            Sky("environment","reflected");
+            if(reflections){
+                Emit("environment *= sky6Input.w * max(0.0,1.0-probeData0Input.x-probeData1Input.x);");
+                ProbeLight(Texture,Emit,0);
+                ProbeLight(Texture,Emit,1);
+            }else Emit("environment *= sky6Input.w;");
+            Emit("float width = max(0.0078125,rough*rough);");
+            Emit("float a2 = width*width;");
+            Emit(specular?"vec3 f0 = specColor;":"vec3 f0 = mix(vec3(0.04),albedo,metal);");
+            Emit(specular?"vec3 dye = albedo * (1.0-reflectivity);":"vec3 dye = albedo * (0.96*(1.0-metal));");
+            Emit("float fv = 1.0-clamp(dot(N,V),0.0,1.0);");
+            Emit(specular?"vec3 edge = vec3(clamp(1.0 + reflectivity - rough,0.0,1.0));":
+                "vec3 edge = vec3(clamp(1.04 + 0.96*metal - rough,0.0,1.0));");
+            Emit("vec3 bounce = mix(f0,edge,fv*fv*fv*fv) * (responseInput.w / (1.0+a2));");
+            // Unity shades the source in linear light before blending.
+            // Supply a premultiplied source and an independent coverage
+            // to the Lens framebuffer. Leave opaque cutouts fully solid.
+            Emit("float alpha = mix(1.0,clamp(coverage,0.0,1.0),blendInfoInput.x);");
+            Emit("float specAlpha = mix(alpha,1.0,blendInfoInput.y);");
+            Emit("dye *= alpha;");
+            Emit("f0 *= specAlpha;");
+            Emit("vec3 rgb = (indirect*dye + environment*bounce*specAlpha)*ao + emissive*specAlpha;");
+            Emit("if (blendInfoInput.w>0.5) rgb+=vec3(1.0-alpha);");
+            // Mobile GGX with a combined visibility and Fresnel term.
+            // Both positions and distances here use the Unity scene space.
+            for(int i=0;i<count;i++){
+                string lamp="lamp"+i+"Input",power="power"+i+"Input",cone="cone"+i+"Input";
+                Emit("if ("+lamp+".w > 0.0) {");
+                Emit("    vec3 L = "+lamp+".xyz;");
+                Emit("    float amount = 1.0;");
+                Emit("    if ("+power+".w > 0.0) {");
+                Emit("        vec3 delta = L - P;");
+                Emit("        float radius2 = max(dot(delta,delta),0.000061);");
+                Emit("        L = delta * inversesqrt(radius2);");
+                Emit("        float edgeFade = radius2*"+power+".w;");
+                Emit("        float beam = clamp(dot("+cone+",vec4(L,1.0)),0.0,1.0);");
+                Emit("        float fade = max(0.0,1.0-edgeFade*edgeFade)*beam;");
+                Emit("        amount = fade*fade/radius2;");
+                Emit("    }");
+                Emit("    vec3 hsum = L + V;");
+                Emit("    vec3 halfway = hsum * inversesqrt(max(dot(hsum,hsum),0.000001));");
+                Emit("    float nh = clamp(dot(N,halfway),0.0,1.0);");
+                Emit("    float lh = clamp(dot(L,halfway),0.0,1.0);");
+                Emit("    float q = (a2-1.0)*nh*nh + 1.00001;");
+                Emit("    float lobe = min(1000.0,a2/(q*q*max(0.1,lh*lh)*(4.0*width+2.0)));");
+                Emit("    rgb += (dye+f0*(lobe*responseInput.z))*("+power+".rgb * (amount*max(dot(N,L),0.0)));");
+                Emit("}");
+            }
+            if(fog){
+                Emit("if (hazeTermsInput.w > 0.5) {");
+                Emit("    float dist = max(0.0, dot(vec4(P,1.0),hazePlaneInput));");
+                Emit("    float optical = dist * hazeTermsInput.z;");
+                Emit("    float transmission = hazeTermsInput.w < 1.5 ? clamp((hazeTermsInput.y-dist)/max(0.00001,hazeTermsInput.y-hazeTermsInput.x),0.0,1.0) : exp(hazeTermsInput.w < 2.5 ? -optical : -(optical*optical));");
+                Emit("    rgb = mix(hazeColorInput.rgb, rgb, transmission);");
+                Emit("}");
+            }
+            Emit("rgb=max(rgb,vec3(0.0));");
+            if(layer){
+                Texture("layerTex","Previous layer");
+                Emit("vec4 behind=layerTexInput.sample(system.getScreenUVCoord());");
+                Emit("vec3 backdrop=behind.rgb;");
+                ToLinear("backdrop");
+                Emit("float weight=alpha*(1.0-blendInfoInput.z);");
+                Emit("rgb=blendInfoInput.w>0.5?rgb*backdrop:rgb+backdrop*(1.0-weight);");
+                Emit("alpha=weight+behind.a*(1.0-weight);");
+            }
+            Emit("if (glowInput.w>0.5) rgb=mix(12.92*rgb,1.055*pow(rgb,vec3(0.416666667))-0.055,step(vec3(0.0031308),rgb));");
+            Emit(layer?"result=vec4(rgb,alpha);":"result=vec4(rgb,alpha*(1.0-blendInfoInput.z));");
+        }
+
+        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false)
+        {
+            var keys=ForwardKeys(count,fog,reflections);
             string slot=layout==2?"mappedNormal":layout==1?"mapped":"painted";
             if(layer)slot+="Layer";
             inputs.AppendLine("// @input Asset.Material "+slot);
@@ -183,20 +290,6 @@ namespace PolySpecs.Editor
                     // Do not gamma correct normal, occlusion or gloss maps.
                     Emit("if (glowInput.w > 0.5) "+value+" = mix("+value+" / 12.92, pow(max(("+value+
                         " + 0.055) / 1.055,vec3(0.0)),vec3(2.4)),step(vec3(0.04045),"+value+"));");
-                }
-                void Axis(string name,string source,bool point=false){
-                    string field=point?"":".xyz";
-                    string row="vec3(dot(axisXInput"+field+", "+source+"), dot(axisYInput"+field+", "+source+
-                        "), dot(axisZInput"+field+", "+source+"))";
-                    Emit("vec3 "+name+" = "+(point?row:"normalize("+row+")")+";");
-                }
-                void Sky(string name,string axis){
-                    Emit("vec4 "+name+"A = vec4("+axis+",1.0);");
-                    Emit("vec4 "+name+"B = vec4("+axis+".x * "+axis+".y, "+axis+".x * "+axis+".z, "+
-                        axis+".y * "+axis+".z, "+axis+".x * "+axis+".x - "+axis+".y * "+axis+".y);");
-                    Emit("vec3 "+name+" = max(vec3(0.0),vec3(dot(sky0Input,"+name+"A),dot(sky1Input,"+name+
-                        "A),dot(sky2Input,"+name+"A)) + vec3(dot(sky3Input,"+name+"B),dot(sky4Input,"+name+
-                        "B),dot(sky5Input,"+name+"B)) + sky6Input.rgb * ("+axis+".z * "+axis+".z));");
                 }
                 Emit("vec2 uv = system.getSurfaceUVCoord0();");
                 Emit("vec4 texel = baseTexture.sample(uv);");
@@ -232,81 +325,7 @@ namespace PolySpecs.Editor
                     Emit("float nz = sqrt(max(1.0-dot(xy,xy),0.000001));");
                     Emit("basisN = basisN*nz + responseInput.x*(normalize(system.getSurfaceTangentWorldSpace())*xy.x + normalize(system.getSurfaceBitangentWorldSpace())*xy.y);");
                 }
-                Axis("N","basisN");
-                Axis("V","system.getViewVector()");
-                if(count>0||fog||reflections){
-                    Emit("vec4 point = vec4(system.getSurfacePositionWorldSpace(),1.0);");
-                    Axis("P","point",true);
-                }
-                Sky("indirect","N");
-                Emit("vec3 reflected = reflect(-V,N);");
-                Sky("environment","reflected");
-                if(reflections){
-                    Emit("environment *= sky6Input.w * max(0.0,1.0-probeData0Input.x-probeData1Input.x);");
-                    ProbeLight(Texture,Emit,0);
-                    ProbeLight(Texture,Emit,1);
-                }else Emit("environment *= sky6Input.w;");
-                Emit("float width = max(0.0078125,rough*rough);");
-                Emit("float a2 = width*width;");
-                Emit("vec3 f0 = mix(vec3(0.04),albedo,metal);");
-                Emit("vec3 dye = albedo * (0.96*(1.0-metal));");
-                Emit("float fv = 1.0-clamp(dot(N,V),0.0,1.0);");
-                Emit("vec3 edge = vec3(clamp(1.04 + 0.96*metal - rough,0.0,1.0));");
-                Emit("vec3 bounce = mix(f0,edge,fv*fv*fv*fv) * (responseInput.w / (1.0+a2));");
-                // Unity shades the source in linear light before blending.
-                // Supply a premultiplied source and an independent coverage
-                // to the Lens framebuffer. Leave opaque cutouts fully solid.
-                Emit("float alpha = mix(1.0,clamp(coverage,0.0,1.0),blendInfoInput.x);");
-                Emit("float specAlpha = mix(alpha,1.0,blendInfoInput.y);");
-                Emit("dye *= alpha;");
-                Emit("f0 *= specAlpha;");
-                Emit("vec3 rgb = (indirect*dye + environment*bounce*specAlpha)*ao + emissive*specAlpha;");
-                Emit("if (blendInfoInput.w>0.5) rgb+=vec3(1.0-alpha);");
-                // Mobile GGX with a combined visibility and Fresnel term.
-                // Both positions and distances here use the Unity scene space.
-                for(int i=0;i<count;i++){
-                    string lamp="lamp"+i+"Input",power="power"+i+"Input",cone="cone"+i+"Input";
-                    Emit("if ("+lamp+".w > 0.0) {");
-                    Emit("    vec3 L = "+lamp+".xyz;");
-                    Emit("    float amount = 1.0;");
-                    Emit("    if ("+power+".w > 0.0) {");
-                    Emit("        vec3 delta = L - P;");
-                    Emit("        float radius2 = max(dot(delta,delta),0.000061);");
-                    Emit("        L = delta * inversesqrt(radius2);");
-                    Emit("        float edgeFade = radius2*"+power+".w;");
-                    Emit("        float beam = clamp(dot("+cone+",vec4(L,1.0)),0.0,1.0);");
-                    Emit("        float fade = max(0.0,1.0-edgeFade*edgeFade)*beam;");
-                    Emit("        amount = fade*fade/radius2;");
-                    Emit("    }");
-                    Emit("    vec3 hsum = L + V;");
-                    Emit("    vec3 halfway = hsum * inversesqrt(max(dot(hsum,hsum),0.000001));");
-                    Emit("    float nh = clamp(dot(N,halfway),0.0,1.0);");
-                    Emit("    float lh = clamp(dot(L,halfway),0.0,1.0);");
-                    Emit("    float q = (a2-1.0)*nh*nh + 1.00001;");
-                    Emit("    float lobe = min(1000.0,a2/(q*q*max(0.1,lh*lh)*(4.0*width+2.0)));");
-                    Emit("    rgb += (dye+f0*(lobe*responseInput.z))*("+power+".rgb * (amount*max(dot(N,L),0.0)));");
-                    Emit("}");
-                }
-                if(fog){
-                    Emit("if (hazeTermsInput.w > 0.5) {");
-                    Emit("    float dist = max(0.0, dot(vec4(P,1.0),hazePlaneInput));");
-                    Emit("    float optical = dist * hazeTermsInput.z;");
-                    Emit("    float transmission = hazeTermsInput.w < 1.5 ? clamp((hazeTermsInput.y-dist)/max(0.00001,hazeTermsInput.y-hazeTermsInput.x),0.0,1.0) : exp(hazeTermsInput.w < 2.5 ? -optical : -(optical*optical));");
-                    Emit("    rgb = mix(hazeColorInput.rgb, rgb, transmission);");
-                    Emit("}");
-                }
-                Emit("rgb=max(rgb,vec3(0.0));");
-                if(layer){
-                    Texture("layerTex","Previous layer");
-                    Emit("vec4 behind=layerTexInput.sample(system.getScreenUVCoord());");
-                    Emit("vec3 backdrop=behind.rgb;");
-                    ToLinear("backdrop");
-                    Emit("float weight=alpha*(1.0-blendInfoInput.z);");
-                    Emit("rgb=blendInfoInput.w>0.5?rgb*backdrop:rgb+backdrop*(1.0-weight);");
-                    Emit("alpha=weight+behind.a*(1.0-weight);");
-                }
-                Emit("if (glowInput.w>0.5) rgb=mix(12.92*rgb,1.055*pow(rgb,vec3(0.416666667))-0.055,step(vec3(0.0031308),rgb));");
-                Emit(layer?"result=vec4(rgb,alpha);":"result=vec4(rgb,alpha*(1.0-blendInfoInput.z));");
+                ShadeForward(count,layer,fog,reflections,Texture,Emit,ToLinear);
             },parameters:keys.ToArray());
         }
     }

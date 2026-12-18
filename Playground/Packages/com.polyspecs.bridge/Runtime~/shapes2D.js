@@ -147,7 +147,7 @@ function polyShapes2D(M,S){
             const records=cooked(shape,frame);
             if(name==='GetShapeBounds')return bounds(a,c,frame,records,b,x.$node,x.shape.skin2D);
             if(name==='GetShapeHash')return hash(records);
-            if(name==='CreateMesh')return S.meshes.collider(records,frame,args);
+            if(name==='CreateMesh')return S.meshes.collider(records,frame,args,x.shape.triangulation);
             return replace(a,records,b,c,frame.matrix);
         }
         if(name==='.ctor')return {$type:type,records:[],matrix:identity()};

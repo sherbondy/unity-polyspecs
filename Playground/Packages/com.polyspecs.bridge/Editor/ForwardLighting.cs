@@ -124,6 +124,13 @@ namespace PolySpecs.Editor
                 {"limit",count},{"linear",QualitySettings.activeColorSpace==ColorSpace.Linear},
                 {"linearIntensity",GraphicsSettings.lightsUseLinearIntensity},
                 {"sky",Probe(RenderSettings.ambientProbe,RenderSettings.reflectionIntensity)}};
+            if(Standalone&&assets.forward&&data["probes"]?["sky"]==null&&
+                (RenderSettings.reflectionIntensity>0||scripts.UsesAmbient)&&
+                (spatialPrograms.Values.Any(p=>p?.forward==true)||nodes.Any(n=>(n["parts"] as JArray)?.Any(p=>
+                    (bool?)p["lit"]==true&&(bool?)p["noEnvironment"]!=true)==true))){
+                var atlas=assets.SceneReflection(ReflectionProbe.defaultTexture as Cubemap);
+                if(atlas!=null)data["forward"]["reflectionAtlas"]=atlas;
+            }
             if(GraphicsSettings.lightsUseColorTemperature&&(live||lights.Any(n=>(bool?)n["light"]["useTemperature"]==true)||
                 program.Contains("ColorTemperature")||program.Contains("colorTemperature"))){
                 // Adaptively sample the Editor's color-temperature curve so

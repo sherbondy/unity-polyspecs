@@ -24,17 +24,29 @@ namespace PolySpecs.Editor
         static readonly HashSet<Assembly> loadedImages = new HashSet<Assembly>();
         static string imageKey;
 
+        internal static BuildTarget ManagedTarget(ScriptTarget choice,BuildTarget active)=>choice switch {
+            ScriptTarget.Active=>active,
+            ScriptTarget.Linux64=>BuildTarget.StandaloneLinux64,
+            _=>throw new ArgumentOutOfRangeException(nameof(choice))
+        };
+
+        // Keep callback and export builds aligned. Leave Editor assemblies
+        // and the project's PlayerSettings untouched.
+        internal static string[] PlayerDefines()=>new[]{"POLYSPECS","POLYSPECS_STANDALONE"};
+
         // Unity unloads this static cache on script reload. Switching build
         // targets, changing defines or replacing script assemblies invalidates
         // the key. Unity owns the incremental compiler cache under Library.
-        internal void PreparePlayerCode()
+        internal void PreparePlayerCode(ScriptTarget choice)
         {
             var sources = scripts.Where(a=>sourceNames.Contains(a.GetName().Name)).OrderBy(a=>a.FullName,StringComparer.Ordinal).ToArray();
+            var target=ManagedTarget(choice,EditorUserBuildSettings.activeBuildTarget);
+            report.playerTarget=target.ToString();
             if(playerModules.Count==0)return;
-            var target = EditorUserBuildSettings.activeBuildTarget;
             var group = BuildPipeline.GetBuildTargetGroup(target);
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
-            var key = target + ":" + PlayerSettings.GetScriptingDefineSymbols(named) + ":" +
+            var defines=PlayerDefines();
+            var key=target+":"+string.Join(";",defines)+":"+PlayerSettings.GetScriptingDefineSymbols(named)+":"+
                 string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +
                 string.Join(";",sources.Select(a=>a.GetName().Name+"="+a.ManifestModule.ModuleVersionId.ToString("N")));
             if (key!=imageKey)
@@ -44,10 +56,10 @@ namespace PolySpecs.Editor
                 try
                 {
                     var result = PlayerBuildInterface.CompilePlayerScripts(new ScriptCompilationSettings {
-                        target=target, group=group, options=ScriptCompilationOptions.None
+                        target=target, group=group, options=ScriptCompilationOptions.None, extraScriptingDefines=defines
                     },dir);
                     if (result.assemblies==null || result.assemblies.Count==0)
-                        throw new InvalidOperationException("Unity did not produce player assemblies. Inspect compiler errors for the active build target.");
+                        throw new InvalidOperationException("Unity did not produce player assemblies for "+target+". Inspect the player compiler errors.");
                     // Some package assemblies first become reachable while
                     // capturing a scene, nested prefab or ScriptableObject.
                     // Retain the current player bytes in memory for those
@@ -76,7 +88,6 @@ namespace PolySpecs.Editor
             // must follow player defines too, without reclassifying component
             // types that already have an engine implementation.
             IncludeModule(typeof(UnityEngine.UI.Graphic).Assembly,false);
-            report.playerTarget=target.ToString();
         }
 
         void IncludeModule(Assembly source,bool gameCode=true)
@@ -156,7 +167,7 @@ namespace PolySpecs.Editor
             var owner=PlayerType(field.DeclaringType);
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
             var other=owner.GetField(field.Name,flags);
-            found=other!=null&&!other.IsInitOnly&&!other.IsNotSerialized&&!DelegateField(other.FieldType)&&
+            found=other!=null&&!other.IsInitOnly&&!other.IsNotSerialized&&!DelegateField(other.FieldType)&&DictionaryField(other)&&
                 (other.IsPublic||other.IsDefined(typeof(UnityEngine.SerializeField),false)||
                     other.IsDefined(typeof(UnityEngine.SerializeReference),false));
             if(found&&SignatureType(field.FieldType)!=SignatureType(other.FieldType)){

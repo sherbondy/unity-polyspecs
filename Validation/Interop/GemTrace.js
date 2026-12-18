@@ -4,12 +4,25 @@ function polyExtension(){}
 polyExtension.beforeTick=(function(){
     let phase=0,at=0,from,to,moves,high=0,heldFrames=0,refracted=0;
     const math=polyMath();
-    let previous=-1,lastProgress=0;
+    let previous=-1,lastProgress=0,ready=0,finished=0;
     function check(value,message){
         if(!value)throw Error("FAIL level probe "+message);
     }
     return function(s,submit,entries){
-        if(phase===8)return;
+        const timing=entries&&s.doc.host?.intervals;
+        const mark=action=>print('[PolySpecs] Board timing | '+action+' '+s.time.frameCount);
+        if(phase===8){
+            // The interval recorder flushes at least once per 24 updates.
+            // Wait for the block containing the final action. The analyzer
+            // excludes the drain from both the route and the playable window.
+            if(timing&&s.time.frameCount-finished>=24){
+                mark('drained');
+                print('[PolySpecs] Board timing complete PASS');
+                phase++;
+            }
+            return;
+        }
+        if(phase>8)return;
         const t=s.time.unscaledTime;
         if(entries&&(phase!==previous||t-lastProgress>=5)){
             print('[PolySpecs] Board step '+phase+' frame '+s.time.frameCount+' ms '+Math.round(t*1000));
@@ -40,6 +53,7 @@ polyExtension.beforeTick=(function(){
             if(t<1.4)return;
             const entry=s.nodes.find(n=>n.name==='LevelEntry'&&n.control&&s.active(n));
             if(!entry)return;
+            if(timing&&phase===1)mark('select');
             ray(s.world(entry).p,phase===1);
             phase++;at=t+.09;
             return;
@@ -47,7 +61,9 @@ polyExtension.beforeTick=(function(){
         const b=scriptOf('Board'),level=scriptOf('LevelData');
         if(!b||!level)return;
         if(phase===3){
-            if(!b.m_InputEnabled||!b.m_PossibleSwaps.length||!b.m_BoardWasInit||b.m_SinceLastHint<1.6)return;
+            if(!b.m_InputEnabled||!b.m_PossibleSwaps.length||!b.m_BoardWasInit)return;
+            if(timing&&!ready){ready=s.time.frameCount;mark('ready')}
+            if(b.m_SinceLastHint<1.6)return;
             const move=b.m_PossibleSwaps[b.m_PickedSwap];
             const world=cell=>s.call('Grid','GetCellCenterWorld',b.m_Grid,[cell]);
             from=world(move.StartPosition);
@@ -55,8 +71,13 @@ polyExtension.beforeTick=(function(){
             moves=level['<RemainingMove>k__BackingField'];
             check(b.CellContent.map.size>30&&moves>0,'board startup');
             ray(from);
-        }else if(phase===4)ray(from,true);
-        else if(phase===5)ray(to,true);
+        }else if(phase===4){
+            if(timing)mark('press');
+            ray(from,true);
+        }else if(phase===5){
+            if(timing)mark('swipe');
+            ray(to,true);
+        }
         else if(phase===6)ray(to,false);
         else{
             if(level['<RemainingMove>k__BackingField']===moves||b.m_SwapStage||!b.m_InputEnabled||s.time.frameCount<62)return;
@@ -66,6 +87,7 @@ polyExtension.beforeTick=(function(){
                 check(refracted>0,'no visible refraction batch');
                 print('[PolySpecs] Hold '+heldFrames+' and refraction '+refracted+' effect frames PASS');
             }
+            if(timing){finished=s.time.frameCount;mark('settled')}
             submit({slot:2,cancel:true});
             print('[PolySpecs] Level select, '+b.CellContent.map.size+' cells, ray swipe, move spent, peak '+high+' blocks PASS');
         }

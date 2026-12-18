@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:planar": "node tools/test-planar.mjs",
     "release:summary": "node tools/release-summary.mjs --write",
     "release:check": "python3 -B tools/verify-release.py",
     "release:trial": "python3 -B tools/verify-release.py --trial",

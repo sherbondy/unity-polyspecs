@@ -128,3 +128,44 @@ test('dispose in Unity ends Queue and Stack cursors but leaves array, List and H
         assert.equal(current(),first,name);
     }
 });
+
+test('direct List additions retain capacity, struct copies and version checks of ordinary calls',()=>{
+    const s=polyScene({v:1,types:{},nodes:[],collections:true,valueContracts:true},[]);
+    const list=cls+'List`1',call=(op,x,...args)=>s.call(list,op,x,args);
+    const a=call('.ctor',null,3),b=call('.ctor',null,3);
+    const cursor=call('GetEnumerator',a);
+    for(let i=0;i<17;i++){
+        const value=v(i,i-3,i*4);
+        s.collections.addList(a,value);
+        call('Add',b,value);
+        value.x=-1;
+        assert.equal(a[i].x,i);
+        assert.equal(call('get_Capacity',a),call('get_Capacity',b));
+        assert.equal(a.$version,b.$version);
+        assert.equal(s.collections.containsGrid(a,v(i,i-3,i*4),true),1);
+        assert.equal(s.collections.containsGrid(a,v(i,i-3,-3),true),0);
+        assert.equal(s.collections.containsGrid(a,v(i,i-3,-3),false),1);
+        assert.equal(s.collections.containsGrid(a,v(i+1,i-3,i*4),false),0);
+    }
+    assert.throws(()=>s.nextItem(cursor),/modified/);
+    for(const x of [s.boxes.tag([],'System.Int32[]'),s.collections.readOnly(b)])
+        assert.throws(()=>s.collections.addList(x,1),e=>e.$type==='System.NotSupportedException');
+    const full=[];
+    full.length=1000000;
+    assert.throws(()=>s.collections.addList(full,0),/capacity/);
+    assert.equal(full.length,1000000);
+    assert.equal(full.$version,undefined);
+});
+test('read-only address use initializes an absent struct field once and checks null receivers',()=>{
+    const s=polyScene({v:1,types:{},nodes:[],values:true},[]);
+    const inherited={bounds:{x:5,width:20}};
+    const value=Object.create(inherited);
+    const f=s.structField(value,'bounds','RectInt');
+    assert.equal(f.width,0);
+    assert.equal(f.x,0);
+    assert.equal(value.bounds,f);
+    f.width=5;
+    assert.equal(s.structField(value,'bounds','RectInt'),f);
+    assert.equal(inherited.bounds.width,20);
+    assert.throws(()=>s.structField(null,'bounds','RectInt'),e=>e.$type==='System.NullReferenceException');
+});

@@ -1,0 +1,97 @@
+:root {
+    --foundation: rgb(29, 51, 67);
+    --line-height: 28px;
+}
+.bay {
+    --paint: rgb(19, 114, 77);
+    --pitch: 1.75;
+    --counter: 6;
+    --alive: true;
+    --idle: false;
+    --tone: #529fd1;
+    --columns: 58%;
+    --weight: bold;
+    --badge: "Plum";
+    --name: mint;
+    --title-size: 24px;
+    --spring: 230ms;
+    --rectangle: 12px 32px;
+    --compass: row-reverse;
+    --sky: var(--paint);
+    --icon: url("Planet.png");
+    --local-ink: var(--foundation);
+    background-color: var(--sky);
+}
+#Dock {
+    --ink: var(--paint);
+    --stamp: var(--badge);
+    --fee: var(--missing-count, 7);
+    --copy: var(--sky);
+    --dock: var(--unavailable, var(--title-size, 17px));
+    --quiet: var(--idle);
+    --caption: var(--tone);
+    --label: var(--name);
+    --enabled: var(--alive);
+    --base: var(--foundation);
+    --texture: var(--icon);
+    color: var(--ink);
+    background-color: var(--absent, rgb(18, 53, 94));
+    font-size: var(--dock);
+    width: var(--columns);
+    height: var(--line-height);
+    margin: var(--rectangle);
+    flex-direction: var(--compass);
+}
+.bay.fall {
+    --badge: "Lake";
+    --paint: rgb(201, 108, 76);
+    --columns: 71%;
+    --title-size: 31px;
+    --alive: false;
+    --pitch: 2.5;
+}
+#Dock.hover {
+    --ink: #6935ae;
+    --quiet: true;
+    --fee: 0;
+    --paint: rgb(198, 63, 60);
+}
+
+#Rack {
+    width: 240px;
+    height: 56px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+#Item {
+    --share: 2;
+    --limit: 124px;
+    --badge: url("Planet.png");
+    flex: var(--share) 1 18px;
+    min-width: 12%;
+    max-width: var(--limit);
+    min-height: 16px;
+    max-height: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-overflow-position: start;
+    background-image: var(--badge);
+    -unity-slice-left: 12;
+    -unity-slice-right: 14;
+    -unity-slice-top: 7;
+    -unity-slice-bottom: 8;
+    -unity-slice-scale: 1.25px;
+}
+#Fill {
+    flex: 1;
+}
+#Rack.compact {
+    width: 100px;
+}
+#Rack.compact #Item {
+    --share: 1;
+    --limit: 72px;
+    -unity-slice-top: 11;
+    overflow: visible;
+    -unity-text-overflow-position: end;
+}

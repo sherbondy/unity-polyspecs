@@ -18,11 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
 LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms',
-        '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms',
+        '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms', '.work/Unity67/Dynamics',
         '.work/Unity67/Gem', '.work/Unity67/Harvest', '.work/Unity67/Bakery')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing', 'WindChimes', 'EchoKeys',
-          'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles'}
+          'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles', 'rally-pace'}
 EXTRA = {'report.json', 'methods.js', 'scene.json', 'PolySpecs.spk', 'Licenses.txt', 'build.log',
          'reference.json', 'unity.json', 'rays.json', 'panel.json', 'wing.log.json', 'unity.bin',
          'unity.png', 'wing.png', 'chimes.png', 'echo.png', 'trials.json', 'supplemental.json', 'batches.json', 'checks.json'}

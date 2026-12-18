@@ -200,7 +200,7 @@ This project is a stress test. A signed 10.66 MB Lens used 121.35 MB of extra fi
 
 ## Check the original 2D projects
 
-The [source comparison](../Validation/sample-imports.json) covers the packages used for the full-game replays below. All 105 original scripts, 10 scenes and 143 prefabs matched the archives byte for byte. Twelve materials and five settings assets differed. Check the render pipeline, UI panels and build scene list after import.
+The [Unity 6.7 import comparison](../Validation/sample-imports67.json) checks both projects against their original Asset Store archives. All 102 scripts, 10 scenes and 143 prefabs matched byte for byte. Twelve materials and six settings assets changed during import and setup. Check the render pipeline, default volume, UI panels and build scene list. The [Unity 6.2 comparison](../Validation/sample-imports.json) covers the other Happy Harvest package used for the gameplay tests.
 
 ## Gem Hunter Match
 
@@ -218,9 +218,9 @@ The [offline gameplay test](../Validation/board.json) used ray input at 15, 30, 
 | Follow the game’s hints on all three levels | 15 | 8 | Level 2 at each rate, plus level 1 at 90 and 120 Hz |
 | Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 90 Hz |
 
-The [five-scene build](../Validation/simulator/gem-scenes.json) measures 18,977,855 bytes with 269 translated methods. The [11 clips](../Validation/board.json) include nine stereo tracks. Seven use Vorbis and four use PCM. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](../Validation/simulator/gem-scenes.json) measures 10,215,990 bytes with 269 translated methods at a texture limit of 2048. The [11 clips](../Validation/board.json) include nine stereo tracks. Seven use Vorbis and four use PCM. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. The renderer reported both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. The test counts each visible effect batch on every update. Several can appear in one frame. Inspect the final pixels separately.
+**First interaction.** [Inspect the timing](Performance.md#compare-simulator-runs). Playing the first move averaged 28.73 fps with a 197 ms peak interval, below the 30 fps target. Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. The renderer reported both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. The test counts each visible effect batch on every update. Several can appear in one frame. Inspect the final pixels separately.
 
 ## Happy Harvest
 

@@ -22,6 +22,7 @@ import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
 import {flightView} from './flight.mjs';
 import {scoreView} from './scorecard.mjs';
+import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
 import {filterViewer} from './filters.mjs';
 import {volumeViewer} from './volumes.mjs';
@@ -121,7 +122,9 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/humanoid/')body=body.replace(/(<h2>Race the walkers<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stride());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
     if(path==='/text-input/')body=body.replace(/(<p>The <a [^>]+>Score Card trial<\/a>.*?<\/p>)/s,match=>match+scoreView());
-    if(path==='/performance/')body=body.replace(/(<h2>Inspect a flight<\/h2>\s*<p>.*?<\/p>)/s,match=>match+flightView());
+    if(path==='/performance/')body=body
+        .replace(/(<h2>Inspect a flight<\/h2>\s*<p>.*?<\/p>)/s,match=>match+flightView())
+        .replace(/(<h2>Compare Simulator runs<\/h2>\s*<p>.*?<\/p>)/s,match=>match+recordingView());
     if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
@@ -195,6 +198,8 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
+    'Fixtures/physics-rate','simulator/rally-native','simulator/rally-script','simulator/gem-pace','simulator/effectorsteps',
+    'simulator/customstyles','simulator/enamel','simulator/cargo',
     ...Object.keys(JSON.parse(read('Validation/renderer-cases.json'))).map(name=>{
         if(!/^[a-z]+$/.test(name))throw Error('Invalid renderer feature trial');
         return 'simulator/urp-'+name;
@@ -355,10 +360,14 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onLoad({filter:/.*/,namespace:'observatory'},args=>{
             const desk=args.path==='ferry-desk',path='Examples/'+args.path+'/';
             const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','collections','typography',
-                'display','panelEvents','toolkit','painter','panelData','ui','navigation','clipping','scroll','spatial','interaction','tracking'];
-            if(desk)modules.push('textInput','textFields','panelStyles','panelMotion','panelScrollers','listViews');
+                'display','panelEvents','toolkit','painter','ui','navigation','clipping','scroll','spatial','interaction','tracking'];
+            const data=read(path+'scene.json'),features=JSON.parse(data);
+            for(const [flag,module] of Object.entries({
+                styleSheets:'panelStyles',panelMotion:'panelMotion',panelData:'panelData',
+                scrollers:'panelScrollers',lists:'listViews',editFields:'textFields',keyboard:'textInput'
+            }))if(features[flag]!=null)modules.push(module);
             const trace='function rehearsal(print){\n'+read('Validation/Interop/'+(desk?'FerryDesk':'SkyDial')+'Trace.js')+'\nreturn polyExtension.beforeTick;\n}';
-            const scene=read(path+'scene.json'),program=read(path+'methods.js');
+            const scene=data,program=read(path+'methods.js');
             const runtime=browserRuntime(modules,[scene,program]);
             return {contents:runtime+'\n'+trace+'\nconst doc='+scene+';\nconst program='+program+';\nexport {polyScene,polyScreenMapping,doc,program,rehearsal};',loader:'js'};
         });

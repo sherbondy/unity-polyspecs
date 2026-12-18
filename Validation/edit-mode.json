@@ -449,6 +449,130 @@
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnreadablePlayerTableStaysVisibleToStrictBuildsAndTextureRetries",
       "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.PrefabInstancesRetainTheirOwnContactOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(Binary)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(Empty)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(OverflowId)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(ZeroId)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.IncidentLightUniformFollowsItsShaderStage(False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.IncidentLightUniformFollowsItsShaderStage(True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InlineMathIsTypedAndPrivateToItsStage",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(Branch)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(ExcessArguments)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(ExtraEntryPoint)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(Include)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(InvalidSwizzle)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(Loop)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(NonFiniteLiteral)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(ShortConstructor)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(SystemCall)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(UnclosedComment)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.InvalidInlineCodeCannotEnterAGeneratedMaterial(UninitializedValue)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.LitGraphUsesSceneLightsProbesFogAndUnconnectedBlockValues(0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.LitGraphUsesSceneLightsProbesFogAndUnconnectedBlockValues(1)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.RejectExternalFunctionsMalformedPortsAndUnsupportedLighting",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SelectsTheActivePipelineAndItsOwnModel(\"UniversalLitSubTarget\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SelectsTheActivePipelineAndItsOwnModel(\"UniversalSpriteCustomLitSubTarget\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SelectsTheActivePipelineAndItsOwnModel(\"UniversalSpriteLitSubTarget\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SelectsTheActivePipelineAndItsOwnModel(\"UniversalSpriteUnlitSubTarget\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SelectsTheActivePipelineAndItsOwnModel(\"UniversalUnlitSubTarget\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SurfaceViewUsesOneProjectionBindingForLitAndUnlit(False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.SurfaceViewUsesOneProjectionBindingForLitAndUnlit(True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.UnlitMeshSkipsForwardBindingsAndPerRendererSpriteTint",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.UnlitNormalUsesTangentFrameAndInversePlacementWithoutBrightnessScaling",
+      "result": "Passed"
     }
   ]
 }

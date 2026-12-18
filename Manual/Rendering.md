@@ -30,6 +30,26 @@ The images cover one controlled setup. The desktop renderer in this project also
 
 The standalone build uses generated [Lens material code nodes](https://developers.snap.com/lens-studio/features/graphics/materials/material-editor/code-node/code-node-reference) with the exported maps. Its lighting model follows the metallic workflow described in [Unity’s URP lighting functions](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.universal/ShaderLibrary/BRDF.hlsl). For Standard and URP Simple Lit, compare a representative asset. Their appearance follows the portable metallic implementation. PS104 identifies features such as specular maps, parallax and extra detail layers that need separate treatment. PS105 flags blend or depth choices that need a visual check.
 
+## Translate a mesh Shader Graph
+
+1. Assign a URP **Lit** or **Unlit** [Shader Graph](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.7/manual/index.html) to a MeshRenderer or SkinnedMeshRenderer. For sprites, use the [2D graph guide](Panels.md#bring-over-a-shader-graph).
+2. Run **Analyze**. PS170 identifies a generated Lens material. PS171 means the renderer uses a fallback. Read the first unsupported operation in the message. If the graph has several targets, check the active Universal target.
+3. Build a small scene that uses the same material on two objects. Change a color or texture through the shared material, then override one renderer with a [property block](#change-a-material-from-c). Check both objects after clearing the block.
+4. Compare edges, specular highlights and silhouettes in Unity and Preview. Switch the game camera between perspective and orthographic projection. In an orthographic view the direction to the viewer stays parallel across a flat surface.
+
+The compiler follows connected ports through selected subgraphs, samples textures, applies UV transforms and translates supported vertex and fragment math. Lit graphs accept metallic or specular workflow, smoothness, occlusion, emission and normal inputs. A graph can also read the main light direction, use boolean or enum keywords, and clip pixels by alpha. A [signed material test](../Validation/simulator/enamel.json) changes colors, roughness, keywords and vertex positions over three captures. At 42 probe locations, the maximum channel differences from Unity were 1 for unlit, 3 for lit and 0 for cutout edges, on a 0–255 scale.
+
+### Check a Custom Function node
+
+Choose **String** for simple math. A node with a Vector3 input named `basePigment` and a Vector3 output named `shade` can use this body.
+
+```hlsl
+float3 pigment = saturate(basePigment);
+shade = pigment * pigment;
+```
+
+PolySpecs parses a subset of scalar and vector expressions, local declarations, swizzles, assignments and conditions. File includes, loops, global shader state, arbitrary HLSL passes and clear coat need another implementation. The mesh compiler checks for at most 64 inputs and 12 samplers including lighting. Check the actual build after adding maps or probes.
+
 ## Blend transparent layers
 
 When the project uses linear color, try **Advanced settings / Linear transparency** in the Unity build window. Select the transparent teal surface in the comparison above and switch the same option on and off. Look at the difference where the background shows through the tint.
@@ -76,7 +96,7 @@ The [signed test](../Validation/simulator/lit.json) assigns a material to a mesh
 
 Point, spot and directional lights support color, intensity, layer masks, local range and cone angles where applicable. Up to four light sources affect a draw. When more are active, the bridge estimates their strength at the object origin. PS107 calls attention to this limit. Split a long object or narrow the light masks if the wrong light wins. A local color-temperature change uses a sampled Unity curve when the project enables it.
 
-Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes the material can fall back to the environment. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
+Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes, forward-lit surfaces can sample the default reflection. With no explicit sky texture, a standalone build captures a filtered RGBM atlas with up to 64 pixels per face and seven mip levels. Compare bright highlights at different smoothness values. PS452 reports packing and PS465 flags an ambient-only fallback if the capture fails. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
 
 For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
 

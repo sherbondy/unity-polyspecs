@@ -252,5 +252,5 @@ function polyLightPass(M,root,camera,child,xyz,rot,geometry,texture,log){
             else if(e.visible!==false){e.visible=false;e.obj.enabled=false}
         }
     }
-    return {update,buffer:n=>n.raw.lit2D?slots.get(n.lightingKey):null};
+    return {update,buffer:n=>(n.paint?.view||n.raw).lit2D?slots.get(n.lightingKey):null};
 }

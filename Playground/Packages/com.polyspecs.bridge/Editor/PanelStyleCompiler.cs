@@ -142,6 +142,19 @@ namespace PolySpecs.Editor
             string key=SheetKey(name);
             JToken a=values[0];
             bool Number(JToken n)=>n.Type==JTokenType.Float||n.Type==JTokenType.Integer;
+            if(key=="borderWidth"||key=="borderColor"||key=="borderRadius"){
+                if(values.Length>4)return false;
+                var sides=key=="borderRadius"?new[]{"TopLeft","TopRight","BottomRight","BottomLeft"}:new[]{"Top","Right","Bottom","Left"};
+                var declared=new JObject();
+                for(int index=0;index<4;index++){
+                    int slot=index>=values.Length?(index==3&&values.Length>1?1:0):index;
+                    string end=key.Substring(6);
+                    string property="border-"+System.Text.RegularExpressions.Regex.Replace(sides[index],"(?<=[a-z])([A-Z])","-$1").ToLowerInvariant()+"-"+end.ToLowerInvariant();
+                    if(!StyleProperty(property,new[]{words[slot]},new[]{values[slot]},declared))return false;
+                }
+                foreach(var item in declared)output[item.Key]=item.Value;
+                return true;
+            }
             if(key=="margin"||key=="padding"){
                 if(values.Length>4||values.Any(n=>!Number(n)&&!(n is JObject)))return false;
                 output[key+"Top"]=a;output[key+"Right"]=values.Length>1?values[1]:a;
@@ -166,19 +179,41 @@ namespace PolySpecs.Editor
                 case "display":return EnumValue<UIE.DisplayStyle>();
                 case "visibility":return EnumValue<UIE.Visibility>();
                 case "position":return EnumValue<UIE.Position>();
+                case "flexWrap":return EnumValue<UIE.Wrap>();
                 case "flexDirection":return EnumValue<UIE.FlexDirection>();
-                case "alignItems":case "alignSelf":return EnumValue<UIE.Align>();
+                case "alignItems":case "alignSelf":case "alignContent":return EnumValue<UIE.Align>();
                 case "justifyContent":return EnumValue<UIE.Justify>();
                 case "unityTextAlign":return EnumValue<TextAnchor>();
+                case "whiteSpace":return EnumValue<UIE.WhiteSpace>();
+                case "cursor":
+                    if(words[0]==null)return false;
+                    output[key]=words[0];return true;
+                case "overflow":
+                    if(words[0]=="scroll"){output[key]=1;return true;}
+                    return EnumValue<UIE.Overflow>();
+                case "textOverflow":return EnumValue<UIE.TextOverflow>();
+                case "unityTextOverflowPosition":return EnumValue<UIE.TextOverflowPosition>();
+                case "unityOverflowClipBox":return EnumValue<UIE.OverflowClipBox>();
+                case "unityBackgroundScaleMode":return EnumValue<ScaleMode>();
+                case "unityTextGenerator":
+                    if(words[0] is not ("standard" or "advanced"))return false;
+                    output[key]=words[0]=="advanced"?1:0;return true;
+                case "unitySliceTop":case "unitySliceBottom":case "unitySliceLeft":case "unitySliceRight":case "unitySliceScale":
+                    if(!Number(a))return false;
+                    output[key]=a;return true;
                 case "unityFontStyle":key="unityFontStyleAndWeight";return EnumValue<FontStyle>();
-                case "backgroundColor":case "color":case "unityBackgroundImageTintColor":
+                case "borderTopColor":case "borderRightColor":case "borderBottomColor":case "borderLeftColor":
+                case "unityTextOutlineColor":case "backgroundColor":case "color":case "unityBackgroundImageTintColor":
                     if(a is JArray){output[key]=a;return true;}
                     if(words[0]=="transparent"){output[key]=V(Color.clear);return true;}
                     if(words[0]!=null&&ColorUtility.TryParseHtmlString(words[0],out var tint)){output[key]=V(tint);return true;}
                     return false;
-                case "opacity":case "fontSize":case "flexGrow":case "flexShrink":case "rotate":
+                case "borderTopWidth":case "borderRightWidth":case "borderBottomWidth":case "borderLeftWidth":
+                case "unityTextOutlineWidth":case "opacity":case "fontSize":case "flexGrow":case "flexShrink":case "rotate":
                     if(!Number(a))return false;
                     output[key]=a;return true;
+                case "borderTopLeftRadius":case "borderTopRightRadius":case "borderBottomRightRadius":case "borderBottomLeftRadius":case "flexBasis":
+                case "minWidth":case "minHeight":case "maxWidth":case "maxHeight":
                 case "left":case "top":case "bottom":case "right":case "width":case "height":
                 case "paddingLeft":case "paddingTop":case "paddingBottom":case "paddingRight":
                 case "marginLeft":case "marginTop":case "marginBottom":case "marginRight":
@@ -280,13 +315,179 @@ namespace PolySpecs.Editor
                     default:return null;
                 }
             }
+            var references=so.FindProperty("assets");
+            var scaled=so.FindProperty("scalableImages");
+            var paths=so.FindProperty("resourcePaths");
+            UnityEngine.Object StyleAsset(int kind,int index)
+            {
+                if(index<0)return null;
+                if(kind==6)return references!=null&&index<references.arraySize?
+                    references.GetArrayElementAtIndex(index).objectReferenceValue:null;
+                if(kind==12){
+                    if(scaled==null||index>=scaled.arraySize)return null;
+                    var images=scaled.GetArrayElementAtIndex(index);
+                    var standard=images.FindPropertyRelative("normalImage")?.objectReferenceValue;
+                    return standard?standard:images.FindPropertyRelative("highResolutionImage")?.objectReferenceValue;
+                }
+                // Newer importers store a path and optional sub-asset name.
+                // A resource reference in the older schema directly indexes strings.
+                int sub=-1;
+                if(paths!=null&&index<paths.arraySize){
+                    var entry=paths.GetArrayElementAtIndex(index);
+                    sub=entry.FindPropertyRelative("subAssetNameIndex")?.intValue??-1;
+                    index=entry.FindPropertyRelative("pathIndex")?.intValue??index;
+                }
+                if(index<0||index>=strings.arraySize)return null;
+                string resource=strings.GetArrayElementAtIndex(index).stringValue;
+                if(string.IsNullOrEmpty(resource))return null;
+                if(sub>=0&&sub<strings.arraySize){
+                    string child=strings.GetArrayElementAtIndex(sub).stringValue;
+                    if(!string.IsNullOrEmpty(child))return Resources.LoadAll(resource).FirstOrDefault(x=>x.name==child);
+                }
+                return Resources.Load(resource);
+            }
+            // Retain typed values for ICustomStyle and declarations using
+            // var(). Substitution depends on matching selectors at runtime.
+            JArray Tokens(SerializedProperty[] sequence,ref int offset,int end,int depth=0)
+            {
+                if(depth>32||end-offset>512)return null;
+                var result=new JArray();
+                while(offset<end){
+                    var entry=sequence[offset++];
+                    int kind=entry.FindPropertyRelative("m_ValueType").intValue;
+                    int index=entry.FindPropertyRelative("valueIndex").intValue;
+                    switch(kind){
+                        case 1:{
+                            var words=new[]{"inherit","initial","auto","unset","true","false","none","cover","contain"};
+                            if(index<0||index>=words.Length)return null;
+                            result.Add(new JArray(kind,words[index]));break;
+                        }
+                        case 2:case 4:
+                            result.Add(new JArray(kind,Decode(entry)));break;
+                        case 3:{
+                            var item=dimensions.GetArrayElementAtIndex(index);
+                            result.Add(new JArray(kind,item.FindPropertyRelative("value").floatValue,
+                                item.FindPropertyRelative("unit").intValue));break;
+                        }
+                        case 5:case 6:case 12:{
+                            var asset=StyleAsset(kind,index);
+                            if(!asset)return null;
+                            var token=new JArray(6,Reference(asset,path+"/style asset"));
+                            if(kind==12){
+                                var high=scaled.GetArrayElementAtIndex(index).FindPropertyRelative("highResolutionImage")?.objectReferenceValue;
+                                if(high&&high!=asset)token.Add(Reference(high,path+"/style asset @2x"));
+                            }
+                            result.Add(token);break;
+                        }
+                        case 7:case 9:{
+                            string text=strings.GetArrayElementAtIndex(index).stringValue;
+                            var row=new JArray(kind,text);
+                            if(kind==7){
+                                if(text=="transparent")row.Add(V(Color.clear));
+                                else if(ColorUtility.TryParseHtmlString(text,out var color))row.Add(V(color));
+                            }
+                            result.Add(row);break;
+                        }
+                        case 10:{
+                            if(index!=1||offset+1>=end)return null;
+                            var argc=sequence[offset++];
+                            var arg=sequence[offset++];
+                            if(argc.FindPropertyRelative("m_ValueType").intValue!=2||
+                                arg.FindPropertyRelative("m_ValueType").intValue!=8)return null;
+                            float count=floats.GetArrayElementAtIndex(argc.FindPropertyRelative("valueIndex").intValue).floatValue;
+                            var row=new JArray(8,strings.GetArrayElementAtIndex(arg.FindPropertyRelative("valueIndex").intValue).stringValue);
+                            if(count>1){
+                                if(offset>=end||sequence[offset++].FindPropertyRelative("m_ValueType").intValue!=11)return null;
+                                var fallback=Tokens(sequence,ref offset,end,depth+1);
+                                if(fallback==null||fallback.Count==0)return null;
+                                row.Add(fallback);
+                            }else if(count!=1)return null;
+                            result.Add(row);break;
+                        }
+                        case 11:result.Add(new JArray(11));break;
+                        default:return null;
+                    }
+                }
+                return result;
+            }
+            JArray Expression(string name,JArray operands)
+            {
+                var key=SheetKey(name);
+                Type choices=key switch{
+                    "display"=>typeof(UIE.DisplayStyle),"visibility"=>typeof(UIE.Visibility),"position"=>typeof(UIE.Position),
+                    "flexDirection"=>typeof(UIE.FlexDirection),"flexWrap"=>typeof(UIE.Wrap),
+                    "alignItems" or "alignSelf" or "alignContent"=>typeof(UIE.Align),
+                    "overflow"=>typeof(UIE.Overflow),"textOverflow"=>typeof(UIE.TextOverflow),
+                    "unityTextOverflowPosition"=>typeof(UIE.TextOverflowPosition),
+                    "unityOverflowClipBox"=>typeof(UIE.OverflowClipBox),"unityBackgroundScaleMode"=>typeof(ScaleMode),
+                    "whiteSpace"=>typeof(UIE.WhiteSpace),"justifyContent"=>typeof(UIE.Justify),"unityTextAlign"=>typeof(TextAnchor),"unityFontStyle"=>typeof(FontStyle),
+                    "transition" or "transitionProperty" or "transitionDelay" or "transitionDuration" or
+                        "transitionTimingFunction"=>typeof(UIE.EasingMode),
+                    _=>null
+                };
+                if(choices==null&&key is not ("textShadow" or "unityTextOutline" or "unityTextOutlineWidth" or "unityTextOutlineColor" or
+                    "color" or "backgroundColor" or "unityBackgroundImageTintColor" or
+                    "cursor" or "backgroundImage" or "flex" or "flexBasis" or "minWidth" or "minHeight" or "maxWidth" or "maxHeight" or
+                    "unitySliceTop" or "unitySliceBottom" or "unitySliceLeft" or "unitySliceRight" or "unitySliceScale" or
+                    "opacity" or "fontSize" or "flexGrow" or "flexShrink" or "rotate" or "translate" or "scale" or "transformOrigin" or
+                    "borderWidth" or "borderRadius" or "borderColor" or "flexBasis" or
+                    "borderTopWidth" or "borderRightWidth" or "borderBottomWidth" or "borderLeftWidth" or
+                    "borderTopColor" or "borderRightColor" or "borderBottomColor" or "borderLeftColor" or
+                    "borderTopLeftRadius" or "borderTopRightRadius" or "borderBottomRightRadius" or "borderBottomLeftRadius" or
+                    "margin" or "padding" or "left" or "top" or "right" or "bottom" or "width" or "height" or
+                    "paddingLeft" or "paddingTop" or "paddingBottom" or "paddingRight" or
+                    "marginLeft" or "marginRight" or "marginTop" or "marginBottom"))return null;
+                var row=new JArray(key=="unityFontStyle"?"unityFontStyleAndWeight":key,operands);
+                if(choices!=null){
+                    var map=new JObject();
+                    foreach(string word in Enum.GetNames(choices)){
+                        if(choices==typeof(UIE.EasingMode))map[word.ToLowerInvariant()]=word;
+                        else map[word.ToLowerInvariant()]=Convert.ToInt32(Enum.Parse(choices,word));
+                    }
+                    row.Add(map);
+                }
+                return row;
+            }
             var propertySets=new JArray();
             fields["declarations"]=propertySets;
             foreach(var rule in Items(rules)){
                 var properties=new JObject();
+                var variables=new JObject();
+                var plan=new JArray();
+                void Flush(){
+                    if(properties.HasValues)plan.Add(properties);
+                    properties=new JObject();
+                }
                 foreach(var p in Items(rule.FindPropertyRelative("m_Properties"))){
                     var name=PropertyName(p);
-                    var values=Items(p.FindPropertyRelative("m_Values")).Select(Decode).ToArray();
+                    var sequence=Items(p.FindPropertyRelative("m_Values")).ToArray();
+                    bool variable=name.StartsWith("--",StringComparison.Ordinal);
+                    bool keyword=sequence.Length==1&&sequence[0].FindPropertyRelative("m_ValueType").intValue==1;
+                    if(keyword&&sequence[0].FindPropertyRelative("valueIndex").intValue==1){
+                        string key=SheetKey(name);
+                        if(key=="backgroundColor"){properties[key]=V(Color.clear);continue;}
+                        if(key=="unityFontDefinition"){properties[key]=JValue.CreateNull();continue;}
+                        if(key=="cursor"){properties[key]="default";continue;}
+                        if(key is "paddingRight" or "paddingLeft" or "paddingTop" or "paddingBottom" or
+                            "marginRight" or "marginLeft" or "marginTop" or "marginBottom"){properties[key]=0;continue;}
+                    }
+                    if(variable||name=="text-shadow"||name=="-unity-text-outline"||name=="transform-origin"||
+                        name is "flex" or "background-image"||name=="cursor"&&(sequence.Length>1||sequence.Length==1&&sequence[0].FindPropertyRelative("m_ValueType").intValue is 5 or 6 or 12)||keyword&&name is ("flex-basis" or "min-width" or "min-height" or
+                            "max-width" or "max-height" or "width" or "height" or "left" or "top" or "right" or "bottom")||
+                        sequence.Any(v=>v.FindPropertyRelative("m_ValueType").intValue==10)){
+                        int offset=0;
+                        var tokens=Tokens(sequence,ref offset,sequence.Length);
+                        if(tokens==null||tokens.Count==0){warnings.Add(name);continue;}
+                        if(variable)variables[name]=tokens;
+                        else{
+                            var expression=Expression(name,tokens);
+                            if(expression==null){warnings.Add(name);continue;}
+                            Flush();
+                            plan.Add(expression);
+                        }
+                        continue;
+                    }
+                    var values=sequence.Select(Decode).ToArray();
                     if(name=="transition"||name.StartsWith("transition-",StringComparison.Ordinal)){
                         if(!TransitionProperty(name,values,properties))warnings.Add(name);
                         continue;
@@ -297,6 +498,11 @@ namespace PolySpecs.Editor
                     var words=values.Select(v=>v?.Type==JTokenType.String?v.ToString():null).ToArray();
                     if(!StyleProperty(name,words,values,properties))warnings.Add(name);
                 }
+                if(plan.Count>0){
+                    Flush();
+                    properties["$plan"]=plan;
+                }
+                if(variables.HasValues)properties["$vars"]=variables;
                 propertySets.Add(properties);
             }
             foreach(var (complex,index) in Selectors()){

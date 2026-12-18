@@ -30,19 +30,90 @@ namespace PolySpecs.Editor
 
         readonly List<(Component component,JObject record)> solverOrder2D=new List<(Component,JObject)>();
 
-        // In a saved scene the first body visited in a connected assembly
-        // need not be the first child in the Hierarchy. Preserve relative
-        // file order, never an instance ID, GUID or a machine-local value.
+        readonly List<(Component component,JObject record)> collisionOrder2D=new List<(Component,JObject)>();
+
+        // A prefab child can have its own serialized scene record. Its file
+        // number orders the contact proxies. The source component ID alone
+        // is shared by every copy of the prefab. No IDs leave the editor.
+        internal static Dictionary<(ulong container,ulong source),ulong> SceneComponentIds(System.IO.TextReader stream)
+        {
+            var result=new Dictionary<(ulong,ulong),ulong>();
+            static bool Number(string text,int start,out ulong value)
+            {
+                value=0;
+                if(start<=0||start>=text.Length)return false;
+                int end=start;
+                bool negative=text[end]=='-';
+                if(negative)end++;
+                int digits=end;
+                while(end<text.Length&&text[end]>='0'&&text[end]<='9')end++;
+                if(end==digits||end<text.Length&&text[end]!=','&&text[end]!='}'&&text[end]!=' ')return false;
+                if(!ulong.TryParse(text.AsSpan(digits,end-digits),System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,out value)||value==0)return false;
+                if(negative)value=unchecked(0UL-value);
+                return true;
+            }
+            // Only the two top-level ID fields of a stripped record are
+            // needed. Skip nested fields, ambiguous keys and binary scenes.
+            if(stream.Peek()!='%')return result;
+            string line;
+            ulong local=0,source=0;
+            const string prefab="  m_PrefabInstance: {fileID: ";
+            const string origin="  m_CorrespondingSourceObject: {fileID: ";
+            while((line=stream.ReadLine())!=null){
+                if(line.StartsWith("--- ",StringComparison.Ordinal)){
+                    source=local=0;
+                    if(line.StartsWith("--- !u!",StringComparison.Ordinal)&&line.EndsWith(" stripped",StringComparison.Ordinal))
+                        Number(line,line.IndexOf('&')+1,out local);
+                }else if(local!=0){
+                    if(line.StartsWith(origin,StringComparison.Ordinal))Number(line,origin.Length,out source);
+                    else if(line.StartsWith(prefab,StringComparison.Ordinal)){
+                        if(source!=0&&Number(line,prefab.Length,out var container)){
+                            var key=(container,source);
+                            result[key]=result.ContainsKey(key)?0:local;
+                        }
+                        local=0;
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Entity IDs are recyclable and may be allocated in a different
+        // order on each load. Use scene-local serialization order instead.
         void CaptureSolverOrder2D()
         {
-            var saved=solverOrder2D.Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path)).ToArray();
-            if(saved.Length<2)return;
-            var ids=new GlobalObjectId[saved.Length];
-            GlobalObjectId.GetGlobalObjectIdsSlow(saved.Select(e=>e.component).ToArray(),ids);
-            int rank=0;
-            foreach(int i in Enumerable.Range(0,saved.Length).Where(i=>ids[i].targetObjectId!=0)
-                .OrderBy(i=>ids[i].targetPrefabId).ThenBy(i=>ids[i].targetObjectId))
-                saved[i].record["solverOrder"]=++rank;
+            var saved=solverOrder2D.Select(e=>(e.component,e.record,key:"solverOrder"))
+                .Concat(collisionOrder2D.Select(e=>(e.component,e.record,key:"proxyOrder")))
+                .Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path));
+            foreach(var group in saved.GroupBy(e=>e.component.gameObject.scene)){
+                var rows=group.ToArray();
+                if(rows.Length<2)continue;
+                var ids=new GlobalObjectId[rows.Length];
+                GlobalObjectId.GetGlobalObjectIdsSlow(rows.Select(e=>e.component).ToArray(),ids);
+                Dictionary<(ulong,ulong),ulong> local=null;
+                if(ids.Any(id=>id.targetPrefabId!=0)){
+                    var path=FileUtil.GetPhysicalPath(group.Key.path);
+                    if(System.IO.File.Exists(path)){
+                        try{
+                            using var reader=System.IO.File.OpenText(path);
+                            local=SceneComponentIds(reader);
+                        }catch(Exception e)when(e is System.IO.IOException||e is UnauthorizedAccessException){
+                            report.Warn("PS459",group.Key.path,"Cannot read prefab contact order. Using the scene object IDs.");
+                        }
+                    }
+                }
+                (ulong,ulong) Rank(int i){
+                    var id=ids[i];
+                    var key=(id.targetPrefabId,id.targetObjectId);
+                    if(local!=null&&local.TryGetValue(key,out var serial)&&serial!=0)return (0UL,serial);
+                    return key;
+                }
+                foreach(var slots in Enumerable.Range(0,rows.Length).Where(i=>ids[i].targetObjectId!=0).GroupBy(i=>rows[i].key)){
+                    int rank=0;
+                    foreach(int i in slots.OrderBy(Rank))rows[i].record[slots.Key]=++rank;
+                }
+            }
         }
 
         void SelectSolver2D()
@@ -55,10 +126,15 @@ namespace PolySpecs.Editor
             bool manual=(program.Contains("\"Physics2D\"")||program.Contains("\"PhysicsScene2D\""))&&(program.Contains("imulationMode")||program.Contains("imulationLayers")||program.Contains("\"Simulate\""));
             if(options.physics2D==PhysicsBackend2D.Compact)
             {
-                if(joints||manual||effectors)report.Error("PS119","Build","Joint2D, 2D effectors and manual simulation require Adaptive or Box2D under 2D physics.");
+                if(joints||manual||effectors)report.Error("PS119","Build","Joint2D, 2D effectors and manual simulation require Adaptive, Box2D or Accelerated under 2D physics.");
                 return;
             }
-            if(options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
+            bool accelerate=options.physics2D==PhysicsBackend2D.Accelerated;
+            if(accelerate&&!options.native){
+                report.Error("PS462","Build","Accelerated 2D physics needs native modules. Enable native modules or use Box2D.");
+                return;
+            }
+            if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
             CaptureSolverOrder2D();
             data["world2D"]=new JObject{
                 {"autoSyncTransforms",Physics2D.autoSyncTransforms},{"simulationMode",(int)Physics2D.simulationMode},
@@ -81,6 +157,7 @@ namespace PolySpecs.Editor
                 {"maxTranslation",Physics2D.maxTranslationSpeed},
                 {"maxRotation",Physics2D.maxRotationSpeed}
             };
+            if(accelerate)data["world2D"]["nativeStep"]=true;
         }
 
         static JObject JointValue(object value)

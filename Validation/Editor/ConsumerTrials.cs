@@ -62,19 +62,28 @@ void TrackCourse(string path){
 void Export(string label,string extension=null){
     // Keep every unexpected diagnostic fatal. Also verify that strict
     // export refuses the documented host limitations before signing.
-    string expected=label=="kit-desk"?"PS146":label=="kit-beacon"?"PS334":label=="kit-echo"?"PS369":null;
+    var expected=new List<string>();
+    if(label=="kit-desk")expected.Add("warning PS146");
+    if(label=="kit-beacon")expected.Add("warning PS334");
+    if(label=="kit-echo")expected.Add("warning PS369");
     var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
-    if(expected!=null){
-        var strict=LensBuild.Analyze(options);
-        if(!strict.Failed||!strict.issues.Select(i=>i.severity+" "+i.code)
-            .SequenceEqual(new[]{"warning "+expected,"error PS304"}))
-            throw new InvalidDataException("Expected strict analysis to reject "+expected+". "+strict.ToJson());
-        options.warningsAsErrors=false;
+    const string environment="environment/Default-Skybox-Cubemap";
+    var strict=LensBuild.Analyze(options);
+    if(strict.assets.TryGetValue(environment,out var atlas)){
+        if(atlas!=32*64*64)throw new InvalidDataException("Check default skybox allocation for "+label);
+        expected.Add("warning PS452");
     }
+    bool reject=expected.Count!=0;
+    var diagnostics=reject?expected.Concat(new[]{"error PS304"}):expected.AsEnumerable();
+    if(strict.Failed!=reject||!strict.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(diagnostics))
+        throw new InvalidDataException("Unexpected strict analysis for "+label+". "+strict.ToJson());
+    options.warningsAsErrors=!reject;
     var result=LensBuild.Build(Path.Combine(root,label),options);
-    if(expected!=null&&!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(new[]{"warning "+expected}))
-        throw new InvalidDataException("Expected only the documented "+expected+" notice. "+result.ToJson());
+    if(!result.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected)||
+       result.assets.ContainsKey(environment)!=strict.assets.ContainsKey(environment)||
+       result.assets.TryGetValue(environment,out var bytes)&&bytes!=atlas)
+        throw new InvalidDataException("Build differs from analysis for "+label+". "+result.ToJson());
     if(!result.accepted||!result.signatureVerified||result.packageBytes>BuildOptions.MaximumBytes)
         throw new InvalidDataException(result.ToJson());
     if(label=="kit-pulse"){

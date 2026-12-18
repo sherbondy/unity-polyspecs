@@ -18,11 +18,14 @@ var start=Path.GetFileNameWithoutExtension(entries[0].path);
 if(start!="Init"&&start!="MainMenu")throw new InvalidOperationException("Expected the original sample build order.");
 // Explicit opt-in for the original scripts with synthetic contact input.
 // Use a project-local extension from Validation/Interop, never sample code.
-var trace=File.Exists("Builds/2d-selection.txt")&&File.ReadAllText("Builds/2d-selection.txt").Trim()=="trace";
+var route=File.Exists("Builds/2d-selection.txt")?File.ReadAllText("Builds/2d-selection.txt").Trim():"full";
+var timing=route=="timing";
+if(timing&&start!="Init")throw new InvalidOperationException("Use the Gem Hunter Init scene for this timing route.");
+var trace=timing||route=="trace";
 var root=Path.GetFullPath((trace?"Builds/Trace-":"Builds/Full-")+Guid.NewGuid().ToString("N"));
 try{
     if(entries[0].path!=original)EditorSceneManager.OpenScene(entries[0].path,OpenSceneMode.Single);
-    var options=new BuildOptions{includeBuildScenes=true,includeAudio=true,textureLimit=start=="Init"?2048:1024,
+    var options=new BuildOptions{recordFrameIntervals=timing,includeBuildScenes=true,includeAudio=true,textureLimit=start=="Init"?2048:1024,
         screenKeys=start=="MainMenu"?"Q E F5 F9":"",
         packageId="dev.polyspecs.trial."+start.ToLowerInvariant()};
     if(trace)options.extension=Path.GetFullPath("AgentScripts/"+(start=="Init"?"GemTrace.js":"FarmTrace.js"));

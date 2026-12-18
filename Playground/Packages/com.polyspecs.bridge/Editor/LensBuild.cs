@@ -35,6 +35,7 @@ namespace PolySpecs.Editor
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
                 report.Error("PS301","Version","Use three decimal numbers such as 1.0.0.");
+            if(!Enum.IsDefined(typeof(ScriptTarget),options.scriptTarget))report.Error("PS306","Build","Unknown standalone script target.");
             if(!Enum.IsDefined(typeof(PlayerProfile),options.playerProfile))report.Error("PS306","Build","Unknown runtime player profile.");
             if(!Enum.IsDefined(typeof(PhysicsBackend3D),options.physics3D))report.Error("PS306","Build","Unknown 3D physics backend.");
             if(options.physics3D==PhysicsBackend3D.PhysX&&!options.native&&options.mode==BuildMode.Standalone)
@@ -79,10 +80,10 @@ namespace PolySpecs.Editor
                 report.Warn("PS319","Experimental HTTP","Unencrypted HTTP is for private development only. Switch to HTTPS and disable Experimental HTTP before distribution.");
             var compiler=new SceneCompiler(options,report);
             if(options.mode==BuildMode.Standalone){
-                try { compiler.scripts.PreparePlayerCode(); }
+                try { compiler.scripts.PreparePlayerCode(options.scriptTarget); }
                 catch(Exception e) {
                     var reason=e is System.Reflection.TargetInvocationException?e.GetBaseException().Message:e.Message;
-                    report.Error("PS323","Player scripts","Could not prepare the active target's player assemblies. "+reason);
+                    report.Error("PS323","Player scripts","Could not prepare the selected player assemblies. "+reason);
                     return compiler;
                 }
             }
@@ -134,7 +135,7 @@ namespace PolySpecs.Editor
                                 (source,dest)=>RunStudio(chosen.lensStudio,source,dest));
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
                                 compiler?.data["fontEngine"]?["native"]!=null,
-                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler));
+                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler),compiler?.data["world2D"]?["nativeStep"]!=null);
                             bool over=report.packageBytes>chosen.Budget;
                             bool smaller=chosen.fitTextures&&report.textureLimit>64&&report.textures>0;
                             checks.Add(new JObject{{"textureLimit",report.textureLimit},{"audio",chosen.audioEncoding.ToString()},
@@ -578,7 +579,7 @@ namespace PolySpecs.Editor
                 int count=live?4:(int)scene.data["forward"]["limit"];
                 js.AppendLine(Source("forward.js"));
                 bool fog=live||scene?.data["fog"]!=null;
-                bool reflections=scene?.data["probes"]!=null;
+                bool reflections=scene?.data["probes"]!=null||scene?.data["forward"]?["reflectionAtlas"]!=null;
                 ForwardSurface(assets,presets,js,count,0,false,fog,reflections);
                 if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections);
                 if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections);
@@ -665,6 +666,7 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("capsules2D.js"));
                 js.AppendLine(Source("joints2D.js"));
                 if(scene.data["effectors2D"]!=null)js.AppendLine(Source("effectors2D.js"));
+                if(scene.data["world2D"]["nativeStep"]!=null)js.AppendLine(Source("planar.js"));
                 js.AppendLine(Source("world2D.js"));
             }
             if(scene?.data["sweeps"]!=null||scene?.data["characters"]!=null||scene?.data["xr"]?["rig"]!=null)
@@ -913,6 +915,7 @@ namespace PolySpecs.Editor
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
             if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
+            if(scene?.data["world2D"]?["nativeStep"]!=null)IncludeNotice("planar","Box2D native");
             if(live&&options.encryptedLan){
                 IncludeNotice("noble-ciphers","@noble/ciphers");
                 IncludeNotice("noble-hashes","@noble/hashes");
@@ -924,7 +927,7 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
             js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
-            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null",clothLibrary="null";
+            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null",clothLibrary="null",planarLibrary="null";
             if(options.native)
             {
                 var dir=Path.Combine(assets,"NativeModules");
@@ -967,6 +970,13 @@ namespace PolySpecs.Editor
                 if(scene?.plugin!=null){
                     scene.plugin.Build(dir,report);
                     pluginLibrary="requireAsset('./NativeModules/libpolyspecsplugins.so')";
+                }
+                if(scene?.data["world2D"]?["nativeStep"]!=null){
+                    foreach(string file in new[]{"libpolyspecsplanar.so","libpolyspecsplanar.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                    planarLibrary="requireAsset('./NativeModules/libpolyspecsplanar.so')";
                 }
                 if(scene?.data["fabric"]!=null){
                     foreach(string file in new[]{"libpolyspecscloth.so","libpolyspecscloth.dylib"}){
@@ -1062,7 +1072,7 @@ namespace PolySpecs.Editor
                 }
                 js.AppendLine("};");
             }
-            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
+            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(planarLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary:clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
@@ -1128,6 +1138,7 @@ namespace PolySpecs.Editor
             opts.addressableKeys=Option("-polyAddressableKeys","");
             opts.bluetoothGamepad=bool.Parse(Option("-polyBluetoothGamepad","false"));
             opts.displayAspect=float.Parse(Option("-polyAspect","0"),System.Globalization.CultureInfo.InvariantCulture);
+            opts.scriptTarget=(ScriptTarget)Enum.Parse(typeof(ScriptTarget),Option("-polyScriptTarget","Active"),true);
             opts.playerProfile=(PlayerProfile)Enum.Parse(typeof(PlayerProfile),Option("-polyPlayerProfile","Mobile"),true);
             opts.physics3D=(PhysicsBackend3D)Enum.Parse(typeof(PhysicsBackend3D),Option("-polyPhysics3D","Adaptive"),true);
             opts.physics2D=(PhysicsBackend2D)Enum.Parse(typeof(PhysicsBackend2D),Option("-polyPhysics2D","Adaptive"),true);

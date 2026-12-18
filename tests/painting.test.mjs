@@ -181,3 +181,462 @@ test('Invalid custom drawing fails before invalid values reach a Lens mesh',()=>
     ];
     for(const [draw,error] of cases)assert.throws(()=>setup(draw).tick(),error);
 });
+
+function clip(op,...loops){
+    op('BeginPath');
+    for(const loop of loops)polygon(op,loop);
+    op('PushClip');
+}
+function solid(op,rect){
+    op('BeginPath');
+    polygon(op,rect);
+    op('Fill');
+}
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' vs '+b);
+
+test('Painter2D uses the saved clip, nested intersections and the restored parent in drawing order',()=>{
+    const app=setup(({op})=>{
+        clip(op,box(15,15,70,40).reverse());
+        op('LineTo',pt(999,0));
+        solid(op,box(0,0,100,100));
+        clip(op,box(40,30,100,40));
+        solid(op,box(0,0,100,100));
+        op('PopClip');
+        solid(op,box(0,0,100,100));
+        op('PopClip');
+        solid(op,box(0,0,100,100));
+    });
+    app.tick();
+    near(area(app.picture()),2800+1125+2800+10000);
+    assert.equal(app.context.painter.clips.length,0);
+    app.redraw();
+    near(area(app.picture()),16725);
+});
+
+test('concave, crossed, overlapping and hollow clip paths keep one layer of coverage',()=>{
+    const cases=[
+        [[box(0,0,40,40),box(10,8,10,20).reverse()],1400],
+        [[box(0,0,40,40),box(30,0,30,30)],2200],
+        [[box(0,0,20,20),box(30,0,30,30)],1300],
+        [[[pt(0,0),pt(10,20),pt(10,0),pt(0,20)]],100],
+        [[[pt(0,0),pt(60,0),pt(60,10),pt(20,10),pt(20,20),pt(0,20)]],800]
+    ];
+    for(const [loops,expected] of cases){
+        const app=setup(({op})=>{
+            clip(op,...loops);
+            op('set_fillColor',red);
+            solid(op,box(-5,-10,90,100));
+        });
+        app.tick();
+        near(area(app.picture()),expected);
+    }
+});
+
+test('clipped strokes preserve the gradient, alpha and area at both new endpoints',()=>{
+    const app=setup(({op})=>{
+        clip(op,box(20,10,65,50));
+        op('set_lineWidth',6);
+        op('set_strokeGradient',{
+            colorKeys:[{time:0,color:{r:0,g:1,b:0}},{time:1,color:{r:1,g:0,b:0}}],
+            alphaKeys:[{time:0,alpha:0},{time:1,alpha:1}]
+        });
+        op('BeginPath');op('MoveTo',pt(0,28));op('LineTo',pt(100,28));op('Stroke');
+    });
+    app.tick();
+    const p=app.picture();
+    near(area(p),390);
+    const v=p.vertices;
+    for(let i=0;i<v.length;i+=12){
+        const t=(v[i]+240)/100;
+        assert.ok(t>=.199999&&t<=.850001);
+        near(v[i+8],t);near(v[i+9],1-t);near(v[i+11],t);
+    }
+});
+
+test('empty and disjoint intersections cannot escape the current draw, raw allocations ignore clips',()=>{
+    const app=setup(({op,call,ctx})=>{
+        clip(op);
+        solid(op,box(0,0,100,100));
+        op('PopClip');
+        clip(op,box(0,0,20,20));
+        clip(op,box(70,0,30,20));
+        solid(op,box(0,0,100,100));
+        const h=call('MeshGenerationContext','Allocate',ctx,3,3,null);
+        for(const [x,y] of [[0,0],[8,0],[0,3]])
+            call('MeshWriteData','SetNextVertex',h,{position:{x,y,z:0},tint:red,uv:pt(0,0)});
+        call('MeshWriteData','SetAllIndices',h,[0,1,2]);
+    });
+    app.tick();
+    near(area(app.picture()),12);
+    assert.equal(app.context.painter.clips.length,0);
+});
+
+
+test('dash pattern reads and writes respect span ranges, destination capacity and snapshot semantics',()=>{
+    const app=setup(({op})=>{
+        const original=[19,3,5,2,1,42];
+        const span=(values,first,length)=>({$type:'System.Span`1',values,first,length});
+        op('SetDashPattern',span(original,1,4));
+        original[1]=111;
+        assert.equal(op('GetDashPattern',span(null,0,0)),4);
+        const copy=new Array(6).fill(-1);
+        assert.equal(op('GetDashPattern',span(copy,2,2)),0);
+        assert.ok(copy.every(v=>v===-1));
+        assert.equal(op('GetDashPattern',span(copy,1,4)),4);
+        assert.deepEqual(copy,[-1,3,5,2,1,-1]);
+        op('set_dashPattern',span([2,-1],0,2));
+        assert.equal(op('GetDashPattern',span(null,0,0)),0);
+        op('SetDashPattern',0,.0001);
+        assert.equal(op('GetDashPattern',span(null,0,0)),0);
+        op('SetDashPattern',2,5);
+        assert.equal(op('GetDashPattern',span(null,0,0)),2);
+        op('SetDashPattern',span([9],0,1));
+        assert.equal(op('GetDashPattern',span(null,0,0)),1);
+    });
+    app.tick();
+});
+
+test('dash and gap lengths advance along the line, with wraparound, odd repeats and solid fallback',()=>{
+    for(const [pattern,offset,length,visible] of [
+        // At offset +2 the visible intervals over [0,25] are [0,4], [8,14] and [18,24].
+        [[6,4],0,23,15],[[6,4],2,25,16],[[6,4],-2,23,13],[[6,4],22,25,16],
+        [[3,2,1],0,24,12],[[2,0],0,23,23],[[4],0,23,23],[[2,-1],0,23,23],[[0,0],0,23,23]
+    ]){
+        const app=setup(({op})=>{
+            op('set_lineWidth',2);
+            if(pattern.length===2)op('SetDashPattern',...pattern);else op('SetDashPattern',pattern);
+            op('set_dashOffset',offset);
+            assert.equal(op('get_dashOffset'),offset);
+            op('BeginPath');op('MoveTo',pt(0,22));
+            op('LineTo',pt(1,22));op('LineTo',pt(10,22));op('LineTo',pt(length,22));
+            op('Stroke');
+        });
+        app.tick();
+        near(area(app.picture()),2*visible);
+    }
+});
+
+test('zero-length dashes can produce round dots and clipped gradients follow the full path',()=>{
+    const dots=setup(({op})=>{
+        op('set_lineWidth',6);op('set_lineCap',1);op('SetDashPattern',0,12);
+        op('MoveTo',pt(5,5));op('LineTo',pt(30,5));op('Stroke');
+    });
+    dots.tick();
+    const dottedArea=area(dots.picture());
+    assert.ok(dottedArea>79&&dottedArea<=Math.PI*27);
+    const line=setup(({op})=>{
+        clip(op,box(45,5,40,20));
+        op('set_strokeGradient',{
+            colorKeys:[{time:0,color:{r:0,g:0,b:0}},{time:1,color:{r:1,g:0,b:0}}],
+            alphaKeys:[{time:0,alpha:1},{time:1,alpha:1}]
+        });
+        op('set_lineWidth',4);op('SetDashPattern',10,10);
+        op('BeginPath');op('MoveTo',pt(0,12));op('LineTo',pt(100,12));op('Stroke');
+    });
+    line.tick();
+    near(area(line.picture()),80);
+    const v=line.picture().vertices;
+    for(let j=0;j<v.length;j+=12)near(v[j+8],(v[j]+240)/100);
+});
+
+test('closed strokes retain the join at the contour origin and invalid dash patterns are bounded',()=>{
+    const app=setup(({op})=>{
+        op('set_lineWidth',2);op('SetDashPattern',15,5);op('set_dashOffset',7);
+        op('BeginPath');polygon(op,box(10,10,30,30));op('Stroke');
+    });
+    app.tick();
+    near(area(app.picture()),180);
+    const bad=setup(({op})=>op('SetDashPattern',NaN,1));
+    assert.throws(()=>bad.tick(),/non-finite dash/);
+});
+
+
+const vectorImage='UIElements.VectorImage';
+const vectorOptions={types:{$factory:{[vectorImage]:{kind:'asset'}}}};
+
+test('detached vector images capture their own coordinates, winding and retained geometry after Clear and Dispose',()=>{
+    let saved,clone;
+    const app=setup(({call,s,ctx})=>{
+        saved=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+        const painter=call('Painter2D','.ctor',null);
+        const draw=(name,...args)=>call('Painter2D',name,painter,...args);
+        assert.equal(call('VectorImage','get_width',saved),0);
+        draw('set_fillColor',red);
+        solid(draw,box(-14,35,20,40));
+        assert.equal(draw('SaveToVectorImage',saved),1);
+        assert.equal(call('VectorImage','get_width',saved),20);
+        assert.equal(call('VectorImage','get_height',saved),40);
+        clone=s.call('Object','Instantiate',null,[saved]);
+        draw('Clear');
+        assert.equal(draw('get_lineWidth'),1);
+        assert.equal(draw('SaveToVectorImage',saved),1);
+        assert.equal(call('VectorImage','get_width',saved),0);
+        assert.equal(call('VectorImage','get_width',clone),20);
+        s.release(painter);draw('Dispose');
+        assert.throws(()=>draw('BeginPath'),/context/);
+        call('MeshGenerationContext','DrawVectorImage',ctx,null,pt(0,0),{unit:0,value:0},pt(1,1));
+        call('MeshGenerationContext','DrawVectorImage',ctx,clone,pt(110,170),{unit:0,value:90},pt(-2,1.5));
+    },vectorOptions);
+    app.tick();
+    const p=app.picture();
+    near(area(p),2400);
+    const x=[],y=[];
+    for(let i=0;i<p.vertices.length;i+=12){
+        x.push(p.vertices[i]+240);y.push(150-p.vertices[i+1]);
+        near(p.vertices[i+9],.1);
+    }
+    near(Math.min(...x),50);near(Math.max(...x),110);
+    near(Math.min(...y),130);near(Math.max(...y),170);
+});
+
+test('panel painters do not support saving or clearing their caller’s drawing',()=>{
+    const app=setup(({op,s})=>{
+        const image=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+        solid(op,box(5,30,10,15));
+        op('Clear');
+        assert.equal(op('SaveToVectorImage',image),0);
+    },vectorOptions);
+    app.tick();
+    near(area(app.picture()),150);
+});
+
+
+test('Image switches between a vector, a texture and a sprite without a stale batch or tint',()=>{
+    const {s,root,tick}=setup(()=>{},vectorOptions);
+    const call=(type,fn,target,...args)=>s.call('UIElements.'+type,fn,target,args);
+    const image=call('Image','.ctor',null);
+    Object.assign(image.style,{width:90,height:90});
+    call('VisualElement','Add',root,image);
+    const painter=call('Painter2D','.ctor',null);
+    const draw=(fn,...args)=>call('Painter2D',fn,painter,...args);
+    const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+    const read=()=>image.paint.nodes[0].parts[0].picture;
+    draw('set_fillColor',red);
+    solid(draw,box(10,30,50,25));
+    assert.equal(draw('SaveToVectorImage',asset),1);
+    call('Image','set_vectorImage',image,asset);
+    assert.equal(call('Image','get_vectorImage',image),asset);
+    assert.equal(call('Image','get_sprite',image),null);
+    assert.equal(call('Image','get_image',image),null);
+    tick();
+    const first=read();
+    near(area(first),4050);
+    assert.equal(image.node.parts[0].texture,undefined);
+    assert.equal(image.node.parts[0].color.a,0);
+    tick();
+    assert.equal(read(),first);
+    call('Image','set_scaleMode',image,0);
+    tick();
+    near(area(read()),8100);
+    call('Image','set_scaleMode',image,1);
+    call('Image','set_tintColor',image,{r:.75,g:.5,b:.8,a:.5});
+    tick();
+    const crop=read();
+    near(area(crop),8100);
+    for(let i=0;i<crop.vertices.length;i+=12){
+        assert(Math.abs(crop.vertices[i])<=45.00001&&Math.abs(crop.vertices[i+1])<=45.00001);
+        near(crop.vertices[i+8],.75);near(crop.vertices[i+9],.05);near(crop.vertices[i+11],.4);
+    }
+    const texture={$type:'Texture2D',id:'stone',width:2,height:2};
+    call('Image','set_image',image,texture);tick();
+    assert.equal(image.paint.nodes.length,0);
+    assert.equal(image.node.parts[0].texture,'stone');
+    assert.equal(call('Image','get_vectorImage',image),null);
+    assert.equal(call('Image','get_sprite',image),null);
+    assert.equal(call('Image','get_image',image),texture);
+    const sprite={$type:'Sprite',texture:'wood',quad:83,rect:[0,0,45,90]};
+    call('Image','set_sprite',image,sprite);tick();
+    assert.equal(call('Image','get_sprite',image),sprite);
+    assert.equal(call('Image','get_image',image),null);
+    assert.equal(image.node.parts[0].texture,'wood');
+    call('Image','set_vectorImage',image,asset);
+    call('Image','set_scaleMode',image,2);
+    tick();
+    near(area(read()),4050);
+    assert.equal(image.node.parts[0].texture,undefined);
+    draw('Clear');
+    solid(draw,box(30,45,5,5));
+    draw('SaveToVectorImage',asset);
+    call('VisualElement','MarkDirtyRepaint',image);
+    tick();
+    near(area(read()),8100);
+    draw('Dispose');
+    call('Image','set_vectorImage',image,null);tick();
+    assert.equal(image.paint.nodes.length,0);
+});
+
+test('a VectorImage background paints even if the element has no drawing callback',()=>{
+    const {s,root,tick}=setup(()=>{},vectorOptions);
+    const call=(type,fn,target,...args)=>s.call('UIElements.'+type,fn,target,args);
+    const tile=call('VisualElement','.ctor',null);
+    Object.assign(tile.style,{width:64,height:32});
+    call('VisualElement','Add',root,tile);
+    const painter=call('Painter2D','.ctor',null);
+    const draw=(fn,...args)=>call('Painter2D',fn,painter,...args);
+    const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+    solid(draw,box(-3,-4,50,25));
+    draw('SaveToVectorImage',asset);
+    const bg=call('Background','FromVectorImage',null,asset);
+    call('IStyle','set_backgroundImage',tile.style,bg);tick();
+    assert.equal(call('Background','get_vectorImage',bg),asset);
+    near(area(tile.paint.nodes[0].parts[0].picture),2048);
+    call('IStyle','set_backgroundImage',tile.style,null);tick();
+    assert.equal(tile.paint.nodes.length,0);
+});
+
+test('Image UVs map source pixels from the upper left and survive an unrelated null setter',()=>{
+    const {s,root,tick}=setup(()=>{},vectorOptions);
+    const image=s.call('UIElements.Image','.ctor',null,[]);
+    const op=(fn,...a)=>s.call('UIElements.Image',fn,image,a);
+    Object.assign(image.style,{width:100,height:100});
+    s.call('UIElements.VisualElement','Add',root,[image]);
+    const sheet={$type:'Texture2D',id:'sheet',width:400,height:200};
+    op('set_image',sheet);
+    op('set_sourceRect',{x:100,y:25,width:200,height:50});
+    op('set_sprite',null);
+    tick();
+    assert.equal(op('get_image'),sheet);
+    assert.deepEqual({...op('get_uv')},{x:.25,y:.625,width:.5,height:.25});
+    assert.deepEqual({...op('get_sourceRect')},{x:100,y:25,width:200,height:50});
+    assert.deepEqual(Array.from(image.node.rect),[-50,-12.5,100,25]);
+    assert.deepEqual(Array.from(image.node.parts[0].uv),[.5,.25,.25,.625]);
+    op('set_scaleMode',1);
+    tick();
+    assert.deepEqual(Array.from(image.node.parts[0].uv),[.125,.25,.4375,.625]);
+    const uv=op('get_uv');
+    uv.x=0;
+    assert.equal(op('get_uv').x,.25);
+    op('set_uv',uv);
+    tick();
+    assert.deepEqual(Array.from(image.node.parts[0].uv),[.125,.25,.1875,.625]);
+    op('set_image',null);
+    assert.deepEqual({...op('get_uv')},{x:0,y:0,width:1,height:1});
+    assert.deepEqual({...op('get_sourceRect')},{x:0,y:0,width:0,height:0});
+});
+
+test('cropping a retained vector image clips to the chosen subrect and excludes the other half',()=>{
+    const {s,root,tick}=setup(()=>{},vectorOptions);
+    const call=(type,fn,target,...args)=>s.call('UIElements.'+type,fn,target,args);
+    const image=call('Image','.ctor',null);
+    Object.assign(image.style,{width:80,height:120});
+    call('VisualElement','Add',root,image);
+    const painter=call('Painter2D','.ctor',null);
+    const draw=(fn,...args)=>call('Painter2D',fn,painter,...args);
+    const asset=s.call('ScriptableObject','CreateInstance',null,[],vectorImage);
+    draw('set_fillColor',red);solid(draw,box(-30,30,50,25));
+    draw('set_fillColor',{r:0,g:1,b:0,a:1});solid(draw,box(20,30,50,25));
+    draw('SaveToVectorImage',asset);
+    call('Image','set_vectorImage',image,asset);
+    for(const left of [0,50,0]){
+        call('Image','set_sourceRect',image,{x:left,y:0,width:50,height:25});
+        tick();
+        const p=image.paint.nodes[0].parts[0].picture;
+        near(area(p),3200);
+        for(let i=0;i<p.vertices.length;i+=12){
+            assert(Math.abs(p.vertices[i])<=40.0001&&Math.abs(p.vertices[i+1])<=20.0001);
+            near(p.vertices[i+8],left?0:1);
+        }
+    }
+});
+
+
+const sky={r:0,g:0,b:1,a:1},sun={r:1,g:0,b:0,a:1};
+function samplePicture(p,x,y){
+    const v=p.vertices,ix=p.indices;
+    for(let i=ix.length-3;i>=0;i-=3){
+        const a=ix[i]*12,b=ix[i+1]*12,c=ix[i+2]*12;
+        const bx=v[b]-v[a],by=v[b+1]-v[a+1],cx=v[c]-v[a],cy=v[c+1]-v[a+1];
+        const det=bx*cy-by*cx;
+        if(Math.abs(det)<1e-9)continue;
+        const dx=x-240-v[a],dy=150-y-v[a+1];
+        const u=(dx*cy-dy*cx)/det,w=(bx*dy-by*dx)/det;
+        if(u<-1e-6||w<-1e-6||u+w>1.000001)continue;
+        return [8,9,10,11,6,7].map(j=>v[a+j]*(1-u-w)+v[b+j]*u+v[c+j]*w);
+    }
+    return null;
+}
+
+test('FillGradient maps linear clamp, repeat and mirrored stops in painter space before clipping',()=>{
+    for(const mode of [0,1,2]){
+        const app=setup(({call,op})=>{
+            const gradient=call('FillGradient','MakeLinearGradient',null,sun,sky,pt(40,0),pt(100,0),mode);
+            op('set_fillGradient',gradient);
+            const end=call('FillGradient','get_end',gradient);
+            end.x=400;
+            call('FillGradient','set_end',gradient,pt(500,0));
+            assert.equal(op('get_fillGradient').end.x,100);
+            assert.equal(op('get_fillGradient').gradient,gradient.gradient);
+            op('BeginPath');polygon(op,box(5,20,200,40));op('PushClip');
+            solid(op,box(0,0,240,80));op('PopClip');
+            op('set_fillColor',red);
+            solid(op,box(5,90,220,20));
+        },{curves:true});
+        app.tick();
+        const p=app.picture();
+        assert.equal(samplePicture(p,10,10),null);
+        near(area(p),200*40+220*20);
+        near(samplePicture(p,18,94)[3],.8);
+        for(const x of [7,33,43,67,99,101,137,159,162,192]){
+            const t=(x-40)/60;
+            const u=mode===0?t-Math.floor(t):mode===1?Math.max(0,Math.min(1,t)):1-Math.abs(t-2*Math.floor(t/2)-1);
+            const rgba=samplePicture(p,x,37);
+            near(rgba[0],1-u);
+            near(rgba[2],u);
+            near(rgba[3],1);
+        }
+    }
+});
+
+test('radial gradients preserve an off-centre focus, a clamped rim and color changes inside a large triangle',()=>{
+    const app=setup(({call,op})=>{
+        const g=call('FillGradient','MakeRadialGradient',null,sun,sky,pt(100,75),50,pt(120,75),1);
+        op('set_fillGradient',g);
+        assert.equal(call('FillGradient','get_gradientType',g),1);
+        solid(op,box(0,0,200,150));
+    },{curves:true});
+    app.tick();
+    const p=app.picture();
+    near(area(p),30000);
+    for(const [x,y,at] of [[120,75,0],[85,75,.5],[135,75,.5],[36,75,1],[190,20,1],[120,95,20/Math.sqrt(2100)]]){
+        const rgb=samplePicture(p,x,y);
+        assert(Math.abs(rgb[2]-at)<.012,rgb[2]+' vs '+at);
+    }
+});
+
+test('gradient strokes preserve intermediate stops, opacity and path distance across a clip',()=>{
+    const app=setup(({call,op,s})=>{
+        const g=s.call('Gradient','.ctor',null,[]);
+        s.call('Gradient','set_colorKeys',g,[[{color:sun,time:0},{color:{r:0,g:1,b:0,a:1},time:.4},{color:sky,time:1}]]);
+        s.call('Gradient','set_alphaKeys',g,[[{alpha:.2,time:0},{alpha:1,time:1}]]);
+        const ink=call('FillGradient','MakeLinearGradient',null,g,pt(20,40),pt(120,40),1);
+        op('set_strokeFillGradient',ink);
+        op('set_lineWidth',10);
+        op('BeginPath');polygon(op,box(30,10,100,100));op('PushClip');
+        op('BeginPath');op('MoveTo',pt(10,40));op('LineTo',pt(180,40));op('Stroke');
+    },{curves:true});
+    app.tick();
+    const p=app.picture();
+    near(area(p),1000);
+    near(samplePicture(p,60,40)[1],1);
+    near(samplePicture(p,70,40)[3],.6);
+    near(samplePicture(p,90,40)[2],.5);
+    assert.equal(samplePicture(p,29,40),null);
+});
+
+test('texture fills retain the unclipped UV mapping and do not leak a texture into subsequent commands',()=>{
+    const app=setup(({op})=>{
+        const texture={$type:'Texture2D',id:'paper',width:20,height:10};
+        op('set_fillTexture',texture);
+        assert.equal(op('get_fillTexture'),texture);
+        op('BeginPath');polygon(op,box(60,40,40,60));op('PushClip');
+        solid(op,box(10,10,200,120));op('PopClip');
+        op('set_fillColor',red);
+        solid(op,box(110,30,10,30));
+    });
+    app.tick();
+    const p=app.picture();
+    assert.equal(p.texture,'paper');
+    const s=samplePicture(p,70,40);
+    near(s[4],.3);near(s[5],.75);
+    assert.equal(app.picture(1).texture,undefined);
+});

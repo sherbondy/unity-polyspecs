@@ -153,7 +153,79 @@ function adjacent(js) {
     if(changes!==5)throw Error('Review edge adjacency layout '+changes);
     return js;
 }
+// A compound rigid body can contribute more pairs than fit in a single
+// continuous solve. Sort candidates before adding them to the contact
+// graph. Sorting just the island misses the contacts dropped at its limit.
+// Body edges are prepended, so the solver visits the resulting pairs in
+// reverse registration order. Keep unrelated BVH pairs in their slots.
+function compareFixture(a,b){
+    if(a===b)return 0;
+    const x=a.m_userData,y=b.m_userData;
+    const groupA=a.m_body.m_type===0?0:x?.cell!=null?1:2;
+    const groupB=b.m_body.m_type===0?0:y?.cell!=null?1:2;
+    return groupA-groupB||
+        (x?.source?.shape.source.proxyOrder||0)-(y?.source?.shape.source.proxyOrder||0)||
+        (x?.cell||0)-(y?.cell||0)||
+        (a.m_proxies[0]?.treeNode.id||0)-(b.m_proxies[0]?.treeNode.id||0);
+}
+function orderCompoundPairs(pairs,count){
+    let slots,sorted,edges;
+    for(let i=0;i<count;i++){
+        const p=pairs[i],a=p[0].userData.fixture,b=p[1].userData.fixture;
+        if(!a.m_body.polyCompound&&!b.m_body.polyCompound){
+            // Only sort newly discovered segments against the same
+            // opposing fixture. New pairs do not displace existing
+            // contacts on a reversal or reorder unrelated islands.
+            const first=a.m_shape?.m_type===1&&a.m_body.m_type===0;
+            if(!first&&(b.m_shape?.m_type!==1||b.m_body.m_type!==0))continue;
+            const x=first?a:b,y=first?b:a;
+            const d=x.m_userData;
+            if(d?.cell==null||!d.source||y.m_userData?.cell!=null)continue;
+            if(!edges)edges=new Map();
+            let targets=edges.get(d.source);
+            if(!targets)edges.set(d.source,targets=new Map());
+            let entry=targets.get(y);
+            if(!entry)targets.set(y,entry={indices:[],records:[]});
+            entry.indices.push(i);entry.records.push({cell:d.cell,p});
+            continue;
+        }
+        if(!slots){slots=[];sorted=[]}
+        if(compareFixture(a,b)>0){
+            const first=p[0];p[0]=p[1];p[1]=first;
+        }
+        slots.push(i);sorted.push(p);
+    }
+    if(edges)for(const t of edges.values())for(const {indices,records} of t.values()){
+        if(indices.length<2)continue;
+        records.sort((a,b)=>a.cell-b.cell);
+        for(let j=0;j<indices.length;j++)pairs[indices[j]]=records[j].p;
+    }
+    if(!sorted||sorted.length<2)return;
+    sorted.sort((a,b)=>compareFixture(a[0].userData.fixture,b[0].userData.fixture)||
+        compareFixture(a[1].userData.fixture,b[1].userData.fixture));
+    for(let i=0;i<slots.length;i++)pairs[slots[i]]=sorted[i];
+}
+function firstCompoundContact(candidate,prev){
+    // Only break an exact TOI tie. Never move a later impact ahead of
+    // an earlier one, or change the priority of unrelated contact pairs.
+    let a=candidate.m_fixtureA,b=candidate.m_fixtureB,c=prev.m_fixtureA,d=prev.m_fixtureB;
+    if(!(a.m_body.polyCompound||b.m_body.polyCompound)||
+       !(c.m_body.polyCompound||d.m_body.polyCompound))return false;
+    if(compareFixture(a,b)>0){const f=a;a=b;b=f}
+    if(compareFixture(c,d)>0){const f=c;c=d;d=f}
+    return (compareFixture(a,c)||compareFixture(b,d))<0;
+}
+function broadPhase(js) {
+    const marker='// Send pairs to caller';
+    if(js.split(marker).length!==2)throw Error('Review Box2D proxy-pair loop');
+    return js.replace(marker,'orderCompoundPairs(this.m_pairBuffer,this.m_pairCount);')+
+        '\n'+compareFixture+'\n'+orderCompoundPairs+'\n';
+}
 function continuous(js) {
+    const earliest='if (alpha < minAlpha) {';
+    if(js.split(earliest).length!==2)throw Error('Review Box2D impact selection');
+    js=js.replace(earliest,'if (alpha < minAlpha || (alpha===minAlpha && alpha<1 && firstCompoundContact(c,minContact))) {')+
+        '\n'+compareFixture+'\n'+firstCompoundContact+'\n';
     const collide='this.m_contactManager.Collide();';
     if(js.split(collide).length!==2)throw Error('Review sub-step collision phase');
     js=js.replace(collide,'if (!step.config.reuseContacts) '+collide);
@@ -177,6 +249,21 @@ function islands(js) {
     if(js.split(marker).length!==3)throw Error('Review island contact order');
     js=js.replace(marker,'orderCells(this.m_contacts,this.m_contactCount);'+marker);
     js+=`
+// A moving edge or sharp corner supplies independent constraints. Keep
+// the original pair lifetime only when rolling over a continuous seam.
+function rolling(contacts,first,end,left){
+    const side=left?'m_fixtureA':'m_fixtureB';
+    const f=contacts[first][side],s=f.m_shape;
+    if(s.m_type!==1||f.m_body.m_type!==0||
+       contacts[first][left?'m_fixtureB':'m_fixtureA'].m_userData.cell!=null)return false;
+    const x=s.m_vertex2.x-s.m_vertex1.x,y=s.m_vertex2.y-s.m_vertex1.y;
+    for(let j=first+1;j<end;j++){
+        const r=contacts[j][side],v=r.m_shape;
+        if(v.m_type!==1||Math.abs(f.m_userData.cell-r.m_userData.cell)>1||
+           x*(v.m_vertex2.x-v.m_vertex1.x)+y*(v.m_vertex2.y-v.m_vertex1.y)<=0)return false;
+    }
+    return true;
+}
 function orderCells(contacts,count) {
     for(let i=0;i<count;){
         const a=contacts[i].m_fixtureA.m_userData,b=contacts[i].m_fixtureB.m_userData;
@@ -184,7 +271,7 @@ function orderCells(contacts,count) {
         if(a&&b&&(a.cell!=null||b.cell!=null)){
             while(end<count&&contacts[end].m_fixtureA.m_userData?.source===a.source&&
                 contacts[end].m_fixtureB.m_userData?.source===b.source)end++;
-            if(end>i+1){
+            if(end>i+1&&!rolling(contacts,i,end,true)&&!rolling(contacts,i,end,false)){
                 const sorted=contacts.slice(i,end).sort((x,y)=>
                     (y.m_fixtureA.m_userData.cell||0)-(x.m_fixtureA.m_userData.cell||0)||
                     (y.m_fixtureB.m_userData.cell||0)-(x.m_fixtureB.m_userData.cell||0));
@@ -204,6 +291,15 @@ function orderCells(contacts,count) {
     if (changes !== 8) throw Error('Review island integration layout ' + changes);
     // Project the affected velocity after each joint, including its warm
     // start. A final position clamp would suppress the anchor correction.
+    // Unity integrates translation at float precision. A one-ulp change
+    // determines whether a free-moving slider coasts to its stop or engages
+    // the hard limit before applying the next velocity impulse.
+    let translations=0;
+    js=js.replace(/c\.AddScaled\(h, v\);/g,()=>{
+        translations++;
+        return 'const f=Math.fround;c.x=f(f(c.x)+f(f(h)*f(v.x)));c.y=f(f(c.y)+f(f(h)*f(v.y)));';
+    });
+    if(translations!==2)throw Error('Review translation integration '+translations);
     let jointUpdates=0;
     js=js.replace(/this\.m_joints\[([ij])\]\.(?:Init|Solve)VelocityConstraints\(solverData\);/g,(line,index)=>{
         jointUpdates++;
@@ -223,12 +319,21 @@ function projectVelocity(body,data) {
 `;
     return js;
 }
+// Expand a moving proxy by two displacements. A wider prediction
+// registers a future pair too early on a change of direction. This changes
+// the order of friction impulses at a seam, even with identical vertices.
+function sweptBounds(js){
+    const key='b2_common_1.b2_aabbMultiplier * displacement.';
+    if(js.split(key).length!==3)throw Error('Review broad phase prediction');
+    return js.replaceAll(key,'2 * displacement.');
+}
 const physics = {
     name: 'unity-physics2d',
     setup(b) {
-        b.onLoad({filter: /b2_(contact_solver|contact|island|world|collide_edge|collide_polygon|wheel_joint|revolute_joint|prismatic_joint)\.js$/}, async ({path}) => {
+        b.onLoad({filter: /b2_(contact_solver|contact|island|world|broad_phase|dynamic_tree|collide_edge|collide_polygon|wheel_joint|revolute_joint|prismatic_joint)\.js$/}, async ({path}) => {
             const js = await readFile(path, 'utf8');
-            const transform = path.endsWith('world.js') ? continuous : path.endsWith('island.js') ? islands : path.endsWith('prismatic_joint.js') ? sliders :
+            const transform = path.endsWith('dynamic_tree.js') ? sweptBounds : path.endsWith('broad_phase.js') ? broadPhase :
+                path.endsWith('world.js') ? continuous : path.endsWith('island.js') ? islands : path.endsWith('prismatic_joint.js') ? sliders :
                 path.endsWith('revolute_joint.js') ? hinges : path.endsWith('wheel_joint.js') ? wheels : path.endsWith('collide_edge.js') ? adjacent :
                 path.endsWith("b2_collide_polygon.js") ? polygonContacts : path.endsWith("b2_contact.js") ? manifold : contacts;
             return { contents: transform(js), loader: 'js' };
@@ -242,7 +347,7 @@ const { outputFiles } = await build({
     // Only Box2D's optional profile counters use the browser timer.
     define: { 'performance.now': 'Date.now' }, lineLimit: 1000,
     platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'ascii',
-    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
+    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, edge registration and swept bounds, compound pair order, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
 });
 const js = outputFiles[0].text;
 if (/\b(?:require|eval|Function)\s*\(/.test(js)) throw Error('Dynamic code in physics bundle');

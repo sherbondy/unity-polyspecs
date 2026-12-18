@@ -89,3 +89,97 @@ test('2D direct writes cancel the matching target and retain the velocity after 
         near(body('get_position').x,x+.25/32,'second position');
     }
 });
+
+test('Unity 6.7 actor removal distinguishes pooled 3D motion from a recreated 2D body',()=>{
+    for(const two of [false,true]){
+        const type=two?'Rigidbody2D':'Rigidbody';
+        const s=polyScene({v:1,physicsVersion:67,world2D:{simulationMode:2},sync3D:false,nodes:[
+            {id:1,p:[0,2,0]},
+            {id:2,parent:1,p:[3,4,0],q:Object.values(euler(0,0,90)),body:{d2:two,gravity:0,mass:6}}
+        ]},[]);
+        const n=s.map[2],body=s.component(n,type),root=s.map[1].components.GameObject;
+        const call=(name,...args)=>s.call(type,name,body,args);
+        const enable=on=>s.call('GameObject','SetActive',root,[on]);
+        call('set_linearVelocity',v(4,5,6));
+        call('set_angularVelocity',two?6:v(.2,4.5,2));
+        if(two){
+            call('set_simulated',0);
+            near(call('get_linearVelocity').x,4,'unsimulated');
+            call('set_simulated',1);
+        }else{
+            call('set_solverIterations',18);
+            call('set_maxLinearVelocity',78);
+        }
+        enable(0);
+        call('set_position',v(7,8,9));
+        call('set_rotation',two?47:euler(0,0,47));
+        call('set_linearVelocity',v(2,3,4));
+        call('set_angularVelocity',two?20:v(4,5,6));
+        call('set_mass',8);
+        near(call('get_position').y,two?6:0,'inactive y');
+        near(two?call('get_rotation'):call('get_rotation').w,two?90:1,'inactive rotation');
+        near(call('get_worldCenterOfMass').y,0,'inactive centre');
+        near(call('get_linearVelocity').x,0,'inactive velocity');
+        near(call('get_mass'),8,'inactive mass');
+        near(s.world(n).p.y,6,'unchanged Transform');
+        if(!two){
+            assert.equal(call('get_solverIterations'),0);
+            call('set_solverIterations',22);
+            call('set_centerOfMass',v(2,3,1));
+            near(call('get_centerOfMass').x,0,'inactive local centre');
+        }
+        enable(1);
+        near(call('get_position').x,3,'restored x');near(call('get_position').y,6,'restored y');
+        near(call('get_linearVelocity').x,two?0:4,'restored velocity');
+        near(two?call('get_angularVelocity'):call('get_angularVelocity').z,two?0:2,'restored angular');
+        near(call('get_mass'),8,'restored mass');
+        if(!two){
+            assert.equal(call('get_solverIterations'),18);
+            assert.equal(call('get_maxLinearVelocity'),1e16);
+            near(call('get_centerOfMass').x,2,'restored local centre');
+        }
+    }
+});
+
+test('Two planar actors in one hierarchy publish independent world poses across edits and reparenting',()=>{
+    for(const autoSyncTransforms of [false,true]){
+        const d2={mass:1,d2:true,gravity:0,angularDrag:0,drag:0};
+        const S=polyScene({v:1,world2D:{simulationMode:2,autoSyncTransforms},nodes:[
+            {id:1,p:[1,-2,0],body:{...d2,solverOrder:0}},
+            {id:2,parent:1,p:[2,4,0]},
+            {id:3,parent:2,p:[2,1,6],body:{...d2,solverOrder:5},
+                shapes:[{center:[0,0,0],size:[.25,.25,0],d2:true,enabled:true}]},
+            {id:4,p:[-2,3,0]}
+        ]},[]);
+        const parent=S.map[1],child=S.map[3];
+        const call=(n,name,...args)=>S.call('Rigidbody2D',name,S.component(n,'Rigidbody2D'),args);
+        call(parent,'set_linearVelocity',v(2,-4));
+        call(parent,'set_angularVelocity',55);
+        call(child,'set_linearVelocity',v(-3,1));
+        call(child,'set_angularVelocity',-25);
+        const expected=[5,3,0],step=.02;
+        for(let i=0;i<75;i++){
+            if(i===17){
+                child.p.x+=2;
+                const w=S.world(child);
+                expected[0]=w.p.x;expected[1]=w.p.y;
+            }
+            if(i===33){
+                child.parent=4;
+                S.move(child,v(-4,2,6));
+                S.turn(child,euler(0,0,170));
+                expected.splice(0,3,-4,2,170);
+            }
+            S.call('Physics2D','Simulate',null,[step]);
+            expected[0]-=step*3;expected[1]+=step;expected[2]-=step*25;
+            const w=S.world(child),f=S.physics.shape(child,child.shapes[0]);
+            const pos=call(child,'get_position');
+            for(const [what,p] of [['Transform',w.p],['body',pos],['shape',f.center]]){
+                near(p.x,expected[0],what+' x '+i);
+                near(p.y,expected[1],what+' y '+i);
+            }
+            near(w.p.z,6,'presentation z '+i);
+            near(Math.sin((angles(w.q).z-expected[2])*Math.PI/360),0,'angle '+i);
+        }
+    }
+});

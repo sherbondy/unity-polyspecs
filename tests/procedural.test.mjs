@@ -168,3 +168,52 @@ test('Invalid draw references, channels, sizes, masks and truncated or trailing 
         assert.equal(s.meshes.pool[0],undefined);
     }
 });
+
+function colliderData(vertices,indices){
+    const bytes=Buffer.alloc(8+vertices.length*4+indices.length*2);
+    bytes.writeUInt32LE(vertices.length/2,0);
+    bytes.writeUInt32LE(indices.length,4);
+    let i=8;
+    for(const value of vertices){bytes.writeFloatLE(value,i);i+=4}
+    for(const index of indices){bytes.writeUInt16LE(index,i);i+=2}
+    return bytes.toString('base64');
+}
+test('Captured collider topology follows the current physics body, respects flags and isolates writable copies',()=>{
+    const points=[-.5,-1,1.5,-1,1.5,3,-.5,3],plain=[0,2,1,0,3,2],alt=[1,0,3,1,3,2];
+    const saved={records:[[2,0,points.map(x=>x+.0000005)]],plain:0,delaunay:1};
+    let reads=0;
+    const s=polyScene({v:1,shapes2D:true,mutableMeshes:[],values:true,polygons:true,world2D:{},colliderMeshes:true,
+        colliderTriangles:[colliderData(points,plain),colliderData(points,alt)],nodes:[
+            {id:1,p:[3,6,0],q:Object.values(euler(0,0,90)),body:{d2:true,bodyType:2,kinematic:true},
+                shapes:[{kind:'BoxCollider2D',d2:true,center:[.5,1,0],size:[2,4,1],triangulation:saved}]}]},
+    [],{bytes:data=>{reads++;return Buffer.from(data,'base64')}});
+    const n=s.map[1],c=s.component(n,'Collider2D');
+    const mesh=(...args)=>s.call('Collider2D','CreateMesh',c,args);
+    for(const p of [0,1])for(const r of [0,1])for(const d of [0,1]){
+        const m=mesh(p,r,d);
+        near(area(m),-8);
+        assert.deepEqual([...m.parts[0].indices],d?alt:plain);
+        near(m.bounds.center.x,(r?-1:.5)+p*3);near(m.bounds.center.y,(r?.5:1)+p*6);
+        const edit=s.call('Mesh','get_vertices',m,[]);edit[1].x=11;
+        s.call('Mesh','set_vertices',m,[edit]);
+        s.call('Object','DestroyImmediate',null,[m]);
+    }
+    assert.equal(reads,8);
+    s.call('Collider2D','set_offset',c,[v2(.75,1)]);
+    near(mesh(0,0).bounds.center.x,.75);
+    s.call('Collider2D','set_offset',c,[v2(.5,1)]);
+    s.call('Transform','set_localScale',s.component(n,'Transform'),[v(2,1,1)]);
+    near(area(mesh(0,0)),-8);
+    s.call('Physics2D','SyncTransforms',null,[]);
+    near(area(mesh(0,0)),-16);
+    s.call('Transform','set_localScale',s.component(n,'Transform'),[v(1,1,1)]);
+    s.call('Physics2D','SyncTransforms',null,[]);
+    s.call('GameObject','SetActive',n.components.GameObject,[0]);
+    assert.equal(mesh(0,0),null);assert.equal(reads,9);
+    s.call('GameObject','SetActive',n.components.GameObject,[1]);
+    near(area(mesh(0,0)),-8);assert.equal(reads,10);
+    s.call('Rigidbody2D','set_simulated',s.component(n,'Rigidbody2D'),[0]);
+    near(area(mesh(0,0)),-8);assert.equal(reads,11);
+    s.call('Collider2D','set_enabled',c,[0]);
+    assert.equal(mesh(0,0),null);
+});

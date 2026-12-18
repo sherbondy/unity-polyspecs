@@ -191,15 +191,16 @@ function polyScreenPad(M,S){
         }
     }
     for(const key of movement)keys[key]={held:false};
+    const modifiers=()=>(keys.shift?.held?1:0)|(keys.ctrl?.held?2:0)|(keys.alt?.held?4:0)|(keys.command?.held?8:0);
     function keyEvents(push){
-        const flags=(keys.shift?.held?1:0)|(keys.ctrl?.held?2:0)|(keys.alt?.held?4:0);
+        const flags=modifiers();
         const aliases={esc:'escape',shift:'leftshift',ctrl:'leftcontrol',alt:'leftalt'};
         for(const name of Object.keys(keys)){
             const key=keys[name];
             if(key.down===frame()||key.up===frame())push(aliases[name]||name,key.down===frame(),flags);
         }
     }
-    return Object.assign(pad,{route,buttonAt,assigned,absolute,legacy,tick,keyEvents,
+    return Object.assign(pad,{route,buttonAt,assigned,absolute,legacy,tick,keyEvents,modifiers,
         steering:i=>owner===i,
         hover:b=>states.some(st=>st.hover===b),
         direction:key=>movement.has(key)||key.startsWith('leftstick/')||key.startsWith('dpad/'),
@@ -1143,7 +1144,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         // the pass between bursts, including during the initial delay.
         if(aspect&&doc.captureLayer!=null){
             requiresScene=false;
-            if(doc.panelShaders)for(const n of state.visible)if(n.visible&&!n.culled&&n.raw.readsBackdrop){requiresScene=true;break}
+            if(doc.panelShaders)for(const n of state.visible)if(n.visible&&!n.culled&&(n.paint?.view||n.raw).readsBackdrop){requiresScene=true;break}
             if(!backdrop||backdrop.aspect!==aspect)
                 backdrop={aspect,texture:renderTexture(1024,1024/aspect)};
             resizeGame(backdrop,aspect,state.host?.scale()??1);
@@ -1223,7 +1224,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         cache.set(key,set);return set;
     }
     function assign(n,e){
-        const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!n.raw.readsBackdrop&&
+        const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!(n.paint?.view||n.raw).readsBackdrop&&
             (n.lightLayer??n.sortLayer??0)<=config.captureLayer);
         const reject=exclusions(n,e);
         if(e.maskVersion===maskVersion&&e.layer===n.layer&&e.behind===behind&&e.reject===reject&&e.graphDraw===n.graphDraw)return;

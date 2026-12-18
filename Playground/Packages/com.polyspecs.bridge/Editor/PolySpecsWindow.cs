@@ -245,7 +245,7 @@ namespace PolySpecs.Editor
                     $"{options.playerProfile}   /   2D {options.physics2D}   /   3D {options.physics3D}"))
                 {
                     options.playerProfile=(PlayerProfile)EditorGUILayout.EnumPopup(new GUIContent("Player profile","Mobile reports Android for touch input. Embedded reports EmbeddedLinuxArm64. This changes Application.platform only."),options.playerProfile);
-                    options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
+                    options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints. Accelerated adds the native Box2D module for compatible rigid bodies and keeps the script solver available."),options.physics2D);
                     options.physics3D=(PhysicsBackend3D)EditorGUILayout.EnumPopup(new GUIContent("3D physics","Adaptive adds native PhysX for moving bodies and detailed physics queries. Compact uses portable contacts."),options.physics3D);
                 }
                 string controls=ObjectNames.NicifyVariableName(options.screenControls.ToString());
@@ -325,6 +325,9 @@ namespace PolySpecs.Editor
             if(Section(ref sources,"Scenes and code",options.runUnityBuild?scenes+" + callbacks":scenes))
             {
                 options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                if(options.mode==BuildMode.Standalone)
+                    options.scriptTarget=(ScriptTarget)EditorGUILayout.EnumPopup(new GUIContent("Script target",
+                        "Select Unity player defines for C#. Linux64 uses portable Linux code without switching the project's active target. The player profile controls Application.platform."),options.scriptTarget);
                 if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
                     "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
                 options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",

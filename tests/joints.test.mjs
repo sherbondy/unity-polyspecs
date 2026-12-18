@@ -124,3 +124,48 @@ test('Removing a 2D body or a single delayed collider keeps the object and its o
     assert.equal(s.physics.pairs2D().length,0);
     assert(alive(go)&&alive(body));
 });
+
+test('Unity 6.7 joint limits preserve the public fields and report the boundary at solve time',()=>{
+    const rows=JSON.parse(readFileSync('Validation/Fixtures/joint-limits.json','utf8'));
+    assert.equal(rows.length,8);
+    let values=0;
+    for(const {hinge,speed,limits:[min,max],series} of rows){
+        const kind=hinge?'HingeJoint2D':'SliderJoint2D';
+        const limits={min,max,$struct:true,$type:hinge?'JointAngleLimits2D':'JointTranslationLimits2D'};
+        const s=polyScene({v:1,world2D:{},nodes:[{
+            id:1,p:[0,0,0],body:{d2:true,mass:1,gravity:0,angularDrag:.05},
+            joints2D:[{kind,enabled:true,anchor:[0,0],connectedAnchor:[0,0],angle:0,
+                useLimits:true,limits,useConnectedAnchor:true,motor:{motorSpeed:0,maxMotorTorque:10000}}],
+            shapes:[{kind:'BoxCollider2D',center:[0,0,0],size:[1,1,1],d2:true}]
+        }]},[]);
+        const n=s.map[1],j=n.joints2D[0].$joint,b=n.body;
+        if(hinge)b.angular.z=speed*Math.PI/180;
+        else b.velocity.x=speed*.01;
+        const frames=[0,1,2,5,10,20];
+        assert.equal(series.length,frames.length);
+        for(let k=0;k<=20;k++){
+            if(k)s.physics.step(.02);
+            const i=frames.indexOf(k);
+            if(i<0)continue;
+            const w=s.world(n);
+            const sample=hinge?
+                [2*Math.atan2(w.q.z,w.q.w)*180/Math.PI,j.jointAngle,b.angular.z*180/Math.PI,j.limitState]:
+                [w.p.x,j.jointTranslation,b.velocity.x,j.limitState];
+            for(const [field,value] of sample.entries()){
+                const expected=series[i][field];
+                if(field===3)assert.equal(value,expected);
+                else assert(Math.abs(value-expected)<(hinge?.0002:.00001),
+                    [kind,min,max,k,field,value,expected].join(' '));
+                values++;
+            }
+        }
+        const {steps}=s.physics.planar;
+        assert.equal(steps[process.env.POLYSPECS_TEST_PLANAR==='1'?'native':'script'],20);
+        assert.deepEqual([j.limits.min,j.limits.max],[min,max]);
+        const reversed={...j.limits,min:4,max:2};
+        s.call(kind,'set_limits',n.joints2D[0],[reversed]);
+        assert.equal(reversed.max,2);
+        assert.deepEqual([j.limits.min,j.limits.max],[4,hinge?2:4]);
+    }
+    assert.equal(values,192);
+});

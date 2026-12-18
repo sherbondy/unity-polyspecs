@@ -34,20 +34,81 @@ namespace PolySpecs.Editor
                 }
                 switch(kind){
                     case "Property":return Property(context,node);
+                    case "Keyword":return Keyword(context,node);
+                    case "CustomFunction":return Inline(context,node,port);
+                    case "Swizzle":return ChannelMask(At(0),node);
+                    case "NormalStrength":{
+                        string n=At(0).As(3),s=At(1).As(1);
+                        return new Expr("vec3("+n+".xy * "+s+",mix(1.0,"+n+".z,clamp("+s+",0.0,1.0)))",3);
+                    }
+                    case "NormalBlend":{
+                        string a=At(0).As(3),b=At(1).As(3);
+                        if((int?)node["m_BlendMode"]==1){
+                            var t=Temp(new Expr(a+" + vec3(0.0,0.0,1.0)",3));
+                            var u=Temp(new Expr(b+" * vec3(-1.0,-1.0,1.0)",3));
+                            return new Expr(t+" * (dot("+t+","+u+") / max("+t+".z,0.000001)) - "+u,3);
+                        }
+                        var v=Temp(new Expr("vec3("+a+".xy + "+b+".xy, "+a+".z * "+b+".z)",3));
+                        return new Expr(v+" * inversesqrt(max(dot("+v+","+v+"),0.000001))",3);
+                    }
+                    case "Fresnel":{
+                        return new Expr("pow(1.0-clamp(dot(normalize("+At(0).As(3)+"),normalize("+At(1).As(3)+")),0.0,1.0),"+At(2).As(1)+")");
+                    }
+                    case "ViewDirection":return View((int?)node["m_Space"]??2);
+                    case "MainLightDirection":{
+                        if(!graph.mesh)throw Gap("main directional light outside mesh pass");
+                        graph.mainLight=true;
+                        var sun=graph.inputs.FirstOrDefault(i=>i.slot=="sunDirection");
+                        if(sun==null){
+                            sun=new PanelShader.Input{key="sunDirection",kind="forward",slot="sunDirection",width=4};
+                            graph.inputs.Add(sun);
+                        }
+                        if(vert)sun.vertex=true;else sun.pixel=true;
+                        return new Expr("sunDirectionInput.xyz",3);
+                    }
+                    case "TangentVector":case "BitangentVector":return Tangent((int?)node["m_Space"]??0,kind=="BitangentVector");
                     case "SubGraph":return Sub(context,node,port);
+                    case "RedirectNodeData":return At(0);
+                    case "InverseLerp":{
+                        var a=At(0);var b=At(1);var value=At(2);
+                        int n=Resolve(a,b,value);
+                        return new Expr("("+value.As(n)+" - "+a.As(n)+") / ("+b.As(n)+" - "+a.As(n)+")",n);
+                    }
                     case "Texture2DAsset":return ConstantTexture(node["m_Texture"]);
                     case "LightTexture":return Light((int?)node["m_BlendStyle"]??0);
+                    case "SampleTexture2DLOD":
                     case "SampleTexture2D":{
-                        if(vert||(int?)node["m_MipSamplingMode"]>0||context.source.Edge(node,3)!=null)
-                            throw Gap("custom sampler, mip level or vertex texture");
+                        bool lod=kind=="SampleTexture2DLOD";
+                        // Lens textures currently carry a single encoded level.
+                        // Vertex sampling must explicitly target level zero.
+                        if((vert&&!lod)||(int?)node["m_MipSamplingMode"]>0||
+                            lod&&(context.source.Edge(node,4)!=null||(double?)context.source.Pin(node,4)?["m_Value"]!=0))
+                            throw Gap("mip level or vertex texture");
                         var tex=At(1);var uv=At(2);
                         if(tex.width!=0)throw Gap("texture sample source");
                         string key=Key(Id(node),-992);
                         if(!context.registers.TryGetValue(key,out var sample)){
-                            sample=Temp(new Expr(tex+".sample("+uv.As(2)+")",4));
                             var binding=graph.inputs.FirstOrDefault(p=>p.slot+"Input"==tex.code);
+                            var sampler=context.source.Edge(node,3);
+                            if(sampler!=null){
+                                var state=context.source.Follow(sampler["m_Node"]);
+                                int filter=(int?)state["m_filter"]??0,wrap=(int?)state["m_wrap"]??0;
+                                if(binding==null||Kind(state)!="SamplerState"||filter<0||filter>1||wrap<0||wrap>2||
+                                    (int?)state["m_aniso"]>0)throw Gap("custom sampler");
+                                if(binding.filter!=-1&&(binding.filter!=filter||binding.wrap!=wrap))throw Gap("conflicting sampler states");
+                                binding.filter=filter;binding.wrap=wrap;
+                            }
+                            if(binding?.tiling==true){
+                                var st=Binding(binding.key+"_ST","tiling",4,new JArray(1,1,0,0));
+                                uv=Temp(new Expr(uv.As(2)+" * "+st+".xy + "+st+".zw",2));
+                            }
+                            sample=Temp(new Expr(tex+".sample("+uv.As(2)+")",4));
                             if(binding?.kind=="light")sample=Temp(new Expr("vec4("+sample+".rgb * 4.0, "+sample+".a)",4));
-                            else if((int?)node["m_TextureType"]==1){
+                            else if((int?)node["m_TextureType"]==1&&(int?)node["m_NormalMapSpace"]==1){
+                                if(binding!=null)binding.kind="normal";
+                                sample=Temp(new Expr("vec4("+sample+".rgb * 2.0 - 1.0,"+sample+".a)",4));
+                            }else if((int?)node["m_TextureType"]==1){
+                                if(binding!=null)binding.kind="normal";
                                 var xy=Temp(new Expr("vec2("+sample+".r * "+sample+".a,"+sample+".g) * 2.0 - 1.0",2));
                                 sample=Temp(new Expr("vec4("+xy+", sqrt(max(0.0, 1.0-dot("+xy+","+xy+"))), "+sample+".a)",4));
                             }else if(graph.linear){
@@ -57,10 +118,12 @@ namespace PolySpecs.Editor
                             context.registers[key]=sample;
                         }
                         if(port==0)return sample;
-                        if(port<4||port>7)throw Gap("texture channel");
-                        return Swizzle(sample,port-4);
+                        int first=lod?5:4;
+                        if(port<first||port>=first+4)throw Gap("texture channel");
+                        return Swizzle(sample,port-first);
                     }
                     case "VertexColor":
+                        if(graph.mesh){graph.colors=true;return new Expr("system.getSurfaceColor()",4);}
                         if(!vert)tint=true;
                         return new Expr(ColorInput,4);
                     case "ScreenPosition":
@@ -71,11 +134,12 @@ namespace PolySpecs.Editor
                         return new Expr("vec4(system.getSurfaceUVCoord0(), 0.0, 0.0)",4);
                     case "Time":{
                         if(port<0||port>4)throw Gap("time port");
+                        if(port==4)return Binding("smooth","smooth",1);
                         var clock=Binding("time","time",4);
                         return Swizzle(clock,Math.Min(port,3));
                     }
                     case "Position":return Position((int?)node["m_Space"]??0);
-                    case "NormalVector":return new Expr("system.getSurfaceNormalObjectSpace() * vec3(1.0,1.0,-1.0)",3);
+                    case "NormalVector":return graph.mesh?Normal((int?)node["m_Space"]??0):new Expr("system.getSurfaceNormalObjectSpace() * vec3(1.0,1.0,-1.0)",3);
                     case "Transform":{
                         var conversion=node["m_Conversion"];
                         return Transform(At(0),(int)conversion["from"],(int)conversion["to"],(int?)node["m_ConversionType"]??0,
@@ -111,6 +175,7 @@ namespace PolySpecs.Editor
                     }
                     case "SquareRoot":return Unary("sqrt");
                     case "Exponential":return Unary((int?)node["m_ExponentialBase"]==1?"exp2":"exp");
+                    case "DegreesToRadians":return Unary("radians");case "RadiansToDegrees":return Unary("degrees");
                     case "Sine":return Unary("sin");case "Cosine":return Unary("cos");
                     case "Tangent":return Unary("tan");case "Arctangent":return Unary("atan");
                     case "Arcsine":return Unary("asin");case "Arccosine":return Unary("acos");
@@ -175,6 +240,25 @@ namespace PolySpecs.Editor
                 if(from==4)from=2;
                 if(to==4)to=2;
                 if(from==to)return expr.Cast(3);
+                if(graph.mesh&&(kind==1||kind==2)){
+                    if(from==3&&(to==2||to==0)){
+                        var world=OutOfTangent(expr,normalize);
+                        return to==0?Transform(world,2,0,kind,normalize):world;
+                    }
+                    if(to==3&&(from==2||from==0)){
+                        var world=from==0?Transform(expr,0,2,kind,normalize):expr;
+                        var tangent=InTangent(ToLens(world,normalize));
+                        return normalize?new Expr("normalize("+tangent+")",3):tangent;
+                    }
+                }
+                if(graph.mesh&&kind==2&&(from==0&&to==2||from==2&&to==0)){
+                    library.Add("rotation");
+                    string factor=Binding("scale","scale",3).code;
+                    string turn=Binding("rotation","rotation",4).code;
+                    string normal=from==0?"psTurn("+turn+", "+expr.As(3)+" / "+factor+")":
+                        "psTurn(vec4(-"+turn+".xyz,"+turn+".w), "+expr.As(3)+") * "+factor;
+                    return new Expr(normalize?"normalize("+normal+")":normal,3);
+                }
                 if((from!=0&&from!=2)||(to!=0&&to!=2)||kind>1)throw Gap("transform space");
                 library.Add("rotation");
                 string p=expr.As(3);

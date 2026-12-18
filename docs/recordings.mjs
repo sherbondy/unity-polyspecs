@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {boardResult,catalogResults,drivingResults} from '../tools/route-results.mjs';
+import {frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
+import {intervalView} from './web/interval-view.js';
+
+function windowFor(run,name,part){
+    const src=run.comparison;
+    const slice=part?src.sections[part]:src.summary;
+    const {skip,count}=slice;
+    const entries=src.entries.slice(skip,skip+count);
+    // The slider addresses a local slice. Its visible interval numbers
+    // stay aligned with the full report, including scene transitions.
+    const summary=frameSummary({entries,clock:src.clock,source:slice.source});
+    assert.equal(summary.elapsedNs,slice.elapsedNs);
+    assert.equal(summary.slowest+skip,slice.slowest);
+    assert.equal(summary.missed,slice.missed);
+    assert.match(run.label,/^[a-z0-9-]+$/);
+    return {name,entries,summary,report:run.label,first:skip+1};
+}
+function stages(run,labels){
+    return [windowFor(run,'Entire recording'),...Object.entries(labels).map(([k,v])=>windowFor(run,v,k))];
+}
+
+export function recordings(){
+    const [script,native]=drivingResults(),gem=boardResult();
+    const {runs,timing}=catalogResults();
+    const rally={startup:'Start',driving:'Drive and park',overshoot:'Overshoot the first stop',recovery:'Reverse and recover',
+        middle:'Second stop',finish:'Final stop',poke:'Poke to reset'};
+    const board={startup:'Load and select',transition:'Open the board',play:'Play the first move',
+        interaction:'Swipe and resolve',cascade:'Resolve the cascade'};
+    const scenes=runs.flatMap(p=>Object.keys(p.comparison.sections).map(name=>windowFor(p,name,name)));
+    const compare='Select a stage, then switch between the two Box2D solvers. The chart keeps the same stage so you can compare the cost of driving, braking and resetting.';
+    const sets=[
+        {name:'Dusk Rally · Native',hint:compare,rows:stages(native,rally)},
+        {name:'Dusk Rally · Script',hint:compare,rows:stages(script,rally)},
+        {name:'Gem Hunter Match',hint:'Choose Play the first move, then Slowest. Compare the bridge time during the swipe with the time it takes the board to settle.',rows:stages(gem,board)},
+        {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes}
+    ];
+    return {sets,timing};
+}
+
+export function recordingView(){
+    const {sets}=recordings();
+    const first=sets[0].rows[0];
+    const names=sets.map((g,i)=>`<option value="${i}">${g.name}</option>`).join('');
+    const windowNames=sets[0].rows.map((d,i)=>`<option value="${i}">${d.name}</option>`).join('');
+    return `<div class="recordings" data-recordings>
+        <div class="run-select">
+            <label>Recording<select data-run>${names}</select></label>
+            <label><span data-stage-label>Stage</span><select data-stage>${windowNames}</select></label>
+        </div>
+        <div data-chart>${intervalView(first)}</div>
+        <div class="run-source"><span aria-live="polite" data-summary>Intervals 1–${first.entries.length}</span>
+            <a href="/reports/${first.report}.json" data-receipt>Open the run report</a></div>
+        <p data-run-hint>${sets[0].hint}</p>
+        <script type="application/json" data-timing>${JSON.stringify(sets).replaceAll('<','\\u003c')}</script>
+    </div>`;
+}

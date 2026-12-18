@@ -246,3 +246,23 @@ test('Archived colliders reject missing references, bad offsets, damaged partiti
         assert.throws(()=>play(path,new Map(),{},pair).tick(3),/Invalid mesh collider archive/);
     }
 });
+
+test('Scaled convex penetration uses the correct Unity version in both argument orders',()=>{
+    const app=play(path),s=app.state,P=s.physics;
+    const n=s.find('Scaled'),mesh=P.shape(n,n.shapes[0]);
+    const r=queries[310];
+    assert.equal(r.label,'Scaled');
+    assert.equal(s.doc.physicsVersion,67);
+    const sphere=P.placed(app.script('SurfaceProbe').ball,vec(r.p),q());
+    const check=(depth,normal)=>{
+        const forward=P.penetration(sphere,mesh),reverse=P.penetration(mesh,sphere);
+        assert(Math.abs(depth-forward.penetration)<1e-5);
+        assert(Math.abs(depth-reverse.penetration)<1e-5);
+        close(forward.normal,vec(normal));
+        close(reverse.normal,scale(vec(normal),-1));
+    };
+    check(r.gap,r.normal);
+    // Same position, scale, mesh and orientation captured in 6000.2.6f2.
+    delete s.doc.physicsVersion;
+    check(.341435045,[-.5937391,.0615766048,.8022982]);
+});

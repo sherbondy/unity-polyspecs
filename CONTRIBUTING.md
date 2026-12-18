@@ -20,6 +20,20 @@ npm run check:docs
 
 The [CI workflow](.github/workflows/checks.yml) includes the native builds. The [validation guide](Validation/README.md) covers the Unity test suites, recorded comparisons and upstream source revisions. Match each test to the behavior you’re changing. For example, a rendering change needs a Lens Studio comparison in addition to runtime tests.
 
+### Test native 2D physics
+
+The normal suite checks the script solver. With CMake, a C++20 compiler, Git and Node development headers installed, run the same mechanics on the native driver.
+
+```sh
+headers="$(node -p 'require("node:path").resolve(process.execPath,"../../include/node")')"
+test -f "$headers/node_api.h"
+python3 -B Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py \
+  .work/planar-sdk --targets host --node-include "$headers" --jobs 3
+npm run test:planar
+```
+
+Use the path to your Node include directory if your headers are installed separately. The build fetches the pinned Box2D source, applies the same solver changes as the Lens build and runs CTest. The [comparison procedure](Validation/README.md#physicsexamples2d) covers independent Unity captures. Use the [frame recordings](Manual/Performance.md#compare-simulator-runs) to check the actual cost in the Simulator.
+
 ## Preview the manual
 
 ```sh

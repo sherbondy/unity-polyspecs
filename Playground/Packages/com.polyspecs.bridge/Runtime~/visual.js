@@ -6,6 +6,7 @@ function polyVisual(M,S){
     const textures=Object.create(null),shared=Object.create(null);
     const sprites=(S.doc.sprites||[]).map((raw,index)=>Object.assign({index,$type:'Sprite'},raw));
     const users=Object.create(null);
+    const litSprite={lit2D:true},plainSprite={};
     const ids=Object.assign(Object.create(null),S.doc.shaderProperties||{});
     const names=Object.create(null);
     for(const key in ids)names[ids[key]]=key;
@@ -94,8 +95,13 @@ function polyVisual(M,S){
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             instanced:!!x.instanced,users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
         if(x.distanceField||S.doc.materialDefaults?.[id]?.distanceField)m.distanceField=true;
+        if(x.meshShader){
+            m.meshShader=x.meshShader;m.preserve=x.preserve;m.cull=x.cull;m.zwrite=x.zwrite;m.ztest=x.ztest;
+            m.keywords=new Set(x.keywords||[]);
+        }
         if(x.copyPass||x.$copyMaterial)m.$copyMaterial=true;
         if(ops)ops.init(m,x,id);
+        else if(S.doc.spriteShaders)m.panelName=x.panelName||x.shader;
         if(S.features)S.features.initColor(m,x,id);
         for(const key in m.values){
             const a=m.values[key];
@@ -129,6 +135,7 @@ function polyVisual(M,S){
             // Renderer material properties are independent from the Sprite,
             // Tilemap or ParticleSystem color supplied by its vertex stream.
             n.paint={source};n.paintParts=[n.paint];
+            if(S.doc.spriteShaders)n.paint.layout=raw.kind==='SpriteRenderer'?'sprite':'batch';
             set(n.paint,asset(source),false);
         }
         if(!n.parts)return;
@@ -143,6 +150,7 @@ function polyVisual(M,S){
             if(!users[id])users[id]=new Set();
             users[id].add(p);
             if(shared[id])set(p,shared[id],false);
+            else if(S.doc.paints?.[id]?.meshShader)set(p,asset(p.source),false);
         }
         if(raw.block||raw.indexed){
             const unpack=values=>{
@@ -155,6 +163,7 @@ function polyVisual(M,S){
         }
     }
     function cloneParts(from,to){
+        if(from.paint?.material&&to.paint)set(to.paint,from.paint.material,false);
         if(!to.parts)return;
         for(let i=0;i<from.parts.length;i++){
             const src=from.parts[i],dst=to.parts[i];
@@ -183,13 +192,27 @@ function polyVisual(M,S){
             p.mapVersion=(p.mapVersion||0)+1;
             p.noEnvironment=m.noEnvironment;p.noHighlights=m.noHighlights;
         }
+        if(p.layout){
+            // Immutable renderer records can be shared by prefab instances.
+            // Keep the selected program and its pass requirements per slot.
+            const name=m.shader?.name??m.panelName;
+            p.view=S.doc.spriteShaders[name]?.[p.layout]??
+                (name?.includes('Sprite-Lit')||name?.includes('Sprite-Light')?litSprite:plainSprite);
+        }
+        p.meshShader=m.meshShader;p.preserve=m.preserve;
         p.distanceField=m.distanceField;
         p.legacyLine=m.legacyLine;p.customQueue=m.customQueue;p.channels=m.channels;
-        const st=o['@_BaseMap_ST']??o['@_MainTex_ST']??m.values?.['@_BaseMap_ST']??m.values?.['@_MainTex_ST'];
+        const primary=p.meshShader&&S.doc.panelShaders[p.meshShader].mainTexture;
+        const slot=primary&&'@'+primary+'_ST';
+        const st=slot?o[slot]??m.values[slot]:
+            o['@_BaseMap_ST']??o['@_MainTex_ST']??m.values?.['@_BaseMap_ST']??m.values?.['@_MainTex_ST'];
         if(st&&(st.x!==undefined||st.r!==undefined)){
             const uv=ar(st);
             if(!p.uv||uv.some((value,i)=>p.uv[i]!==value))p.uv=uv;
         }else p.uv=m.uv;
+        // Graphs consume raw mesh UVs and apply each property's own ST
+        // exactly once at the corresponding texture sample.
+        if(p.meshShader){p.graphUV=p.uv;p.uv=null}
         p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
     }
     function set(p,m,instance){
@@ -315,7 +338,7 @@ function polyVisual(M,S){
         }
         const lit=name==='Standard'||name==='Universal Render Pipeline/Lit'||name==='Universal Render Pipeline/Simple Lit';
         const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(name);
-        const supported=!!S.doc.compositors?.[name]||!!S.doc.blitKernels?.[name]?.passes||lit||transparent||
+        const supported=!!S.doc.spriteShaders?.[name]||!!S.doc.spatialShaders?.[name]||!!S.doc.compositors?.[name]||!!S.doc.blitKernels?.[name]?.passes||lit||transparent||
             ['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(name);
         if(!supported&&fromFind&&!retained)return null;
         const result=ops?ops.shader(name,lit,transparent):{$type:'Shader',name,lit,transparent,color:color(1,1,1,1)};
@@ -414,7 +437,7 @@ function polyVisual(M,S){
             return sprite(x.$node,a?a.index:-1);
         }
         if(type==='Renderer'){
-            const n=x.$node,parts=n.paintParts||n.parts||[],slots=n.slots||parts;
+            const n=x.$node,parts=n.paintParts||n.parts||[],slots=n.paintParts||n.slots||parts;
             if(name==='HasPropertyBlock')return +(!!n.block||parts.some(p=>p.localBlock||p.overrides));
             if(name==='GetPropertyBlock'){
                 const values=b===undefined?n.block:slots[b]?.localBlock;
@@ -452,8 +475,14 @@ function polyVisual(M,S){
         if(name==='get_isEmpty')return +!Object.keys(x.values).length;
         if(name.endsWith('TextureScale')||name.endsWith('TextureOffset')){
             const index=name.endsWith('Scale')?0:2;
-            if(name.startsWith('get')||name.startsWith('Get'))return v2(x.uv[index],x.uv[index+1]);
-            const value=b||a;x.uv=x.uv.slice();x.uv[index]=value.x;x.uv[index+1]=value.y;
+            const image=x.meshShader&&S.doc.panelShaders[x.meshShader].mainTexture;
+            const map=name[0]==='G'||name[0]==='S'?propertyName(a):image||'_MainTex',key='@'+map+'_ST';
+            const main=image?image===map:map==='_MainTex'||map==='_BaseMap';
+            const uv=x.values?.[key]?ar(x.values[key]):main?x.uv.slice():[1,1,0,0];
+            if(name.startsWith('get')||name.startsWith('Get'))return v2(uv[index],uv[index+1]);
+            const value=b||a;uv[index]=value.x;uv[index+1]=value.y;
+            if(main)x.uv=uv;
+            if(!main||x.values[key]||x.meshShader)x.values[key]=M.q(...uv);
             return refresh(x);
         }
         if(name.endsWith('Array')){
@@ -470,13 +499,21 @@ function polyVisual(M,S){
             if(name==='SetMatrix'){x.values[key]=copy(b);return}
             return copy(x.values[key])||S.values.call('Matrix4x4','get_identity',null,[]);
         }
-        const property=name.endsWith('_color')?'color':name.endsWith('_mainTexture')?'texture':uniform(a);
+        const graph=x.meshShader&&S.doc.panelShaders[x.meshShader];
+        const property=graph?.mainColor?
+            '@'+(name.endsWith('_color')?graph.mainColor:name.endsWith('_mainTexture')?graph.mainTexture:propertyName(a)):
+            name.endsWith('_color')?'color':name.endsWith('_mainTexture')?'texture':uniform(a);
+        // Preserve both spellings while a block is unbound. A renderer may
+        // share it between a built-in shader and a graph with independent
+        // _BaseMap and _MainTex properties.
+        const exact=block&&S.doc.spatialShaders&&!property.startsWith('@')?'@'+propertyName(a):null;
         let record=block||property.startsWith('@')?x.values:x,key=property;
         // Unity stores true integers separately from the legacy SetInt
         // (a float slot). A block can carry several types at the same ID.
         const desired=name.endsWith('Integer')?'i':name.endsWith('Texture')?'t':
             name.endsWith('Vector')||name.endsWith('Color')||name.endsWith('_color')?'v':'f';
-        const raw=record[property];
+        if(exact&&name.startsWith('Get')&&exact in record)key=exact;
+        const raw=record[key];
         const primary=raw===undefined?undefined:raw===null||typeof raw==='string'?'t':typeof raw==='number'?'f':'v';
         if(name==='HasProperty'){
             if(property in record||!block&&ops?.field(x,propertyName(a)))return 1;
@@ -508,17 +545,20 @@ function polyVisual(M,S){
         const value=name.startsWith('set_')?a:b;
         record[key]=desired==='t'?value&&value.id:key==='roughness'?1-value:
             block&&name==='SetVector'&&record[key]?.r!==undefined?color(...ar(value)):copy(value);
+        if(exact&&key===property)x.values[exact]=property==='roughness'?1-record[key]:record[key];
         if(!block)refresh(x);
     }
     function propertyName(k){return typeof k==='number'?names[k]||String(k):k}
     function property(p,key,value){
-        const k=uniform(key);
+        const graph=p.meshShader&&S.doc.panelShaders[p.meshShader];
+        const k=graph?.mainColor?'@'+propertyName(key):uniform(key);
         if(value!==undefined){
             const values=p.overrides||(p.overrides=Object.create(null));
             values[k]=k==='roughness'?1-value:copy(value);
             get(p,false);apply(p);
         }
-        let result=p.overrides?.[k]??p[k]??p.material?.values?.[k]??p.values?.[k];
+        let result=p.overrides&&k in p.overrides?p.overrides[k]:
+            graph?.mainColor?p.material?.values[k]:p[k]??p.material?.values?.[k]??p.values?.[k];
         if(Array.isArray(result))result=color(...result);
         return result!==undefined&&k==='roughness'?1-result:result;
     }
@@ -543,5 +583,5 @@ function polyVisual(M,S){
         }else return false;
         return true;
     }
-    return {globalParameter,init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
+    return {globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
 }

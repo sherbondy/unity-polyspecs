@@ -30,6 +30,7 @@ namespace PolySpecs.Editor
                     throw Gap("missing or oversized graph source");
                 return File.OpenText(physical);
             }
+            internal readonly JArray targets;
             internal Source(string file,TextReader provided=null)
             {
                 using var stream=provided??Open(file);
@@ -45,6 +46,7 @@ namespace PolySpecs.Editor
                     if(Kind(item)=="GraphData")graph=item;
                 }
                 if(graph==null)throw Gap("legacy graph");
+                targets=graph["m_ActiveTargets"] as JArray;
                 foreach(var node in graph["m_Nodes"])nodes.Add(Follow(node));
                 foreach(var edge in graph["m_Edges"]){
                     var input=edge["m_InputSlot"];
@@ -64,24 +66,48 @@ namespace PolySpecs.Editor
             internal int width;
             internal Texture texture;
             internal JToken fallback;
-            internal bool vertex,pixel;
+            internal bool vertex,pixel,tiling,global;
+            internal int defaultMap,filter=-1,wrap=-1;
             internal bool Sampler=>width==0;
-            internal JArray Describe()=>new JArray(slot,key,kind,width);
+            internal JArray Describe()
+            {
+                var row=new JArray(slot,key,kind,width);
+                if(global)row.Add(1);
+                if(defaultMap!=0||filter>=0||wrap>=0)row.Add(defaultMap);
+                if(filter>=0||wrap>=0){row.Add(filter);row.Add(wrap);}
+                return row;
+            }
         }
         internal readonly string id;
-        internal readonly bool lit,batch,linear;
+        internal readonly bool lit,batch,linear,mesh,forward;
+        internal bool tangent,colors,specular,transparent,clip,overrideSurface,axes,mainLight,viewDirection;
+        internal int blend,face=2,normalSpace,zwrite,ztest=4;
+        internal bool preserve;
         internal readonly List<Input> inputs=new List<Input>();
         readonly Dictionary<string,Source> sources=new Dictionary<string,Source>();
         readonly Source root;
         readonly Stage fragment,vertex;
         internal bool UsesScene=>inputs.Any(i=>i.kind=="back");
-        internal bool UsesNormals=>inputs.Any(i=>i.kind=="normal");
-        internal bool UsesMasks=>inputs.Any(i=>i.kind=="mask");
+        internal bool UsesNormals=>!mesh&&inputs.Any(i=>i.kind=="normal");
+        internal bool UsesMasks=>!mesh&&inputs.Any(i=>i.kind=="mask");
         internal bool UsesLighting=>lit||inputs.Any(i=>i.kind=="light");
+        internal readonly List<(string slot,string port)> vertexOutputs=new List<(string,string)>();
         internal string Vertex=>vertex.Code;
         internal string Pixel=>fragment.Code;
         internal string Glsl(bool vert)=>(vert?vertex:fragment).Helpers;
-        internal JObject Describe()=>new JObject{{"parameters",new JArray(inputs.Select(i=>i.Describe()))},{"lit",lit}};
+        internal JObject Describe()
+        {
+            var info=new JObject{{"parameters",new JArray(inputs.Where(i=>i.kind!="forward").Select(i=>i.Describe()))},{"lit",lit}};
+            if(mesh){
+                info["mesh"]=true;info["forward"]=forward;
+                if(tangent)info["tangent"]=true;
+                if(colors)info["colors"]=true;
+                if(axes&&!forward)info["axes"]=true;
+                if(viewDirection&&!forward)info["viewDirection"]=true;
+                if(mainLight)info["mainLight"]=true;
+            }
+            return info;
+        }
         internal static string Key(string id,int slot)=>id+":"+slot;
         internal static string Kind(JToken obj)
         {
@@ -112,6 +138,34 @@ namespace PolySpecs.Editor
             var guid=(string)obj[reference]?["guid"];
             return Guid.TryParseExact(guid,"N",out _)?AssetDatabase.GUIDToAssetPath(guid):null;
         }
+        static JObject Universal(Source source)
+        {
+            // Shader Graph can keep inactive pipelines and subtargets on
+            // disk. Follow the selected graph, including after a URP change.
+            if(source.targets!=null)
+                return source.targets.Select(source.Follow).FirstOrDefault(o=>Kind(o)=="UniversalTarget");
+            return source.objects.Values.FirstOrDefault(o=>Kind(o)=="UniversalTarget");
+        }
+
+        static string ActiveModel(Source source)
+        {
+            var active=Universal(source);
+            if(active?["m_ActiveSubTarget"]!=null)return Kind(source.Follow(active["m_ActiveSubTarget"]));
+            if(source.targets!=null||active!=null)throw Gap("missing active universal target");
+            // Older graphs carried the model directly. Accept an unambiguous
+            // entry only, so a stale model cannot silently change lighting.
+            var models=source.objects.Values.Select(Kind)
+                .Where(t=>t.EndsWith("SubTarget",StringComparison.Ordinal)).Distinct().Take(2).ToArray();
+            if(models.Length!=1)throw Gap("missing or ambiguous lighting target");
+            return models[0];
+        }
+
+        internal static bool SpriteTarget(string file,TextReader provided=null)
+        {
+            var model=ActiveModel(new Source(file,provided));
+            return model is "UniversalSpriteLitSubTarget" or "UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget";
+        }
+
         Source Load(string file)
         {
             if(!sources.TryGetValue(file,out var result)){
@@ -120,22 +174,26 @@ namespace PolySpecs.Editor
             }
             return result;
         }
-        internal PanelShader(string name,string file,bool colors,TextReader provided=null)
+        internal PanelShader(string name,string file,bool colors,TextReader provided=null,bool mesh=false)
         {
             id=name;batch=colors;linear=QualitySettings.activeColorSpace==ColorSpace.Linear;
             root=provided==null?Load(file):new Source(file,provided);
-            var targets=root.objects.Values.Select(Kind).Where(t=>t.EndsWith("SubTarget",StringComparison.Ordinal)).ToArray();
-            lit=targets.Contains("UniversalSpriteLitSubTarget");
-            if(!lit&&!targets.Any(t=>t=="UniversalSpriteCustomLitSubTarget"||t=="UniversalSpriteUnlitSubTarget"||t=="UniversalUnlitSubTarget"))
+            this.mesh=mesh;
+            string target=mesh?null:ActiveModel(root);
+            lit=target=="UniversalSpriteLitSubTarget";
+            if(mesh){
+                forward=ConfigureMesh();
+            }else if(!lit&&target is not ("UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget" or "UniversalUnlitSubTarget"))
                 throw Gap("unsupported lighting target");
             vertex=new Stage(this,true);
             fragment=new Stage(this,false);
             vertex.Build();fragment.Build();
-            if(inputs.Count(i=>i.Sampler)>8||inputs.Count>40)throw Gap("material parameter limit");
+            if(inputs.Count(i=>i.Sampler)>(mesh?12:8)||inputs.Count>(mesh?64:40))throw Gap("material parameter limit");
         }
-        internal void Finish(JArray styles)
+        internal void Finish(JArray styles,int lights=0,bool fog=false,bool probes=false)
         {
-            fragment.Finish(styles);
+            if(mesh)fragment.FinishMesh(lights,fog,probes);
+            else fragment.Finish(styles);
             if(inputs.Count(i=>i.Sampler)>12)throw Gap("material texture limit");
         }
         internal static PanelShader Compile(string name,string file,bool colors)=>new PanelShader(name,file,colors);
@@ -207,6 +265,10 @@ namespace PolySpecs.Editor
                 if(kind.StartsWith("Texture2D",StringComparison.Ordinal))
                     return ConstantTexture(pin["m_Texture"]??pin["m_DefaultTexture"]);
                 if(kind=="PositionMaterialSlot")return Position((int?)pin["m_Space"]??0);
+                if(graph.mesh&&kind=="NormalMaterialSlot")return Normal((int?)pin["m_Space"]??0);
+                if(graph.mesh&&kind=="TangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,false);
+                if(graph.mesh&&kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
+                if(graph.mesh&&kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
                 if(kind=="GradientInputMaterialSlot")return new Expr("",-1,(JObject)pin["m_Gradient"]);
                 return Literal(pin["m_Value"],Math.Max(1,width));
             }
@@ -280,6 +342,14 @@ namespace PolySpecs.Editor
                 if(string.IsNullOrEmpty(key))key=(string)property["m_DefaultReferenceName"];
                 if(string.IsNullOrEmpty(key)||key.Length>256)throw Gap("property reference");
                 if(size==0){
+                    if(graph.mesh){
+                        int mode=(int?)property["m_DefaultType"]??0;
+                        var tex=Binding(key,mode==3?"normal":"texture",0);
+                        var p=graph.inputs.First(i=>i.key==key&&i.Sampler);
+                        p.defaultMap=mode;
+                        p.tiling=(bool?)property["useTilingAndOffset"]??false;
+                        return tex;
+                    }
                     if(key=="_MainTex"||key=="_BaseMap")return new Expr("baseTexture",0);
                     string role=key=="_CameraSortingLayerTexture"?"back":key=="_MaskTex"?"mask":
                                 key=="_NormalMap"||key=="_BumpMap"?"normal":"texture";
@@ -292,7 +362,13 @@ namespace PolySpecs.Editor
                     for(int i=0;i<size;i++)a.Add((float?)val?["xyzw"[i].ToString()]??(float?)val?["rgba"[i].ToString()]??0);
                     val=a;
                 }
-                return Binding(key,type.StartsWith("Color",StringComparison.Ordinal)?"color":"value",size,val);
+                bool color=type.StartsWith("Color",StringComparison.Ordinal);
+                var value=Binding(key,color?"color":"value",size,val);
+                if(graph.mesh&&graph.linear&&color&&(int?)property["m_ColorMode"]!=1){
+                    library.Add("decode");
+                    return new Expr("vec4(psLinear("+value+".rgb),"+value+".a)",4);
+                }
+                return value;
             }
             Expr Block(string name,Expr fallback)
             {
@@ -310,12 +386,27 @@ namespace PolySpecs.Editor
             internal void Build()
             {
                 if(vert){
-                    if(Wired("VertexDescription.Normal")||Wired("VertexDescription.Tangent"))throw Gap("vertex normal or tangent changes");
-                    if(!Wired("VertexDescription.Position"))return;
-                    var p=Block("VertexDescription.Position",default);
-                    Emit("point = (system.getMatrixWorld() * vec4("+p.As(3)+" * vec3(1.0,1.0,-1.0), 1.0)).xyz;");
+                    if(Wired("VertexDescription.Position")){
+                        var p=Block("VertexDescription.Position",default);
+                        graph.vertexOutputs.Add(("point","WorldPosition"));
+                        Emit("point = (system.getMatrixWorld() * vec4("+p.As(3)+" * vec3(1.0,1.0,-1.0), 1.0)).xyz;");
+                    }
+                    if(Wired("VertexDescription.Normal")){
+                        var n=Block("VertexDescription.Normal",default);
+                        graph.vertexOutputs.Add(("meshNormal","WorldNormal"));
+                        // Left multiplication by the inverse is the inverse
+                        // transpose, including nonuniform object scale.
+                        Emit("meshNormal = normalize((vec4("+n.As(3)+" * vec3(1.0,1.0,-1.0),0.0) * system.getMatrixWorldInverse()).xyz);");
+                    }
+                    if(Wired("VertexDescription.Tangent")){
+                        var t=Block("VertexDescription.Tangent",default);
+                        graph.tangent=true;
+                        graph.vertexOutputs.Add(("meshTangent","WorldTangent"));
+                        Emit("meshTangent = normalize((system.getMatrixWorld() * vec4("+t.As(3)+" * vec3(1.0,1.0,-1.0),0.0)).xyz);");
+                    }
                     return;
                 }
+                if(graph.mesh){BuildMesh();return;}
                 if(Wired("SurfaceDescription.SpriteColor")){
                     // Sprite graphs saved before the separate Alpha block.
                     var sprite=Block("SurfaceDescription.SpriteColor",default).Cast(4);

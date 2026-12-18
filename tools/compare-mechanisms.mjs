@@ -1,31 +1,16 @@
 // Use only the private validated Unity projects created by mechanisms.py.
 // Never publish the per-body exports, generated Lenses or upstream source.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {resolve,sep} from 'node:path';
+import {writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {fromProject,polyScene,root} from './runtime.mjs';
-import {matchingEditor} from './unity-version.mjs';
+import {matchingEditor,editorOf} from './unity-version.mjs';
+import {capture,project,pin,json,hash,local} from './mechanism-lab.mjs';
+import {nativePlanar} from './planar-host.mjs';
+import {verifiedPhysics} from './route-evidence.mjs';
 
-const project='Unity-Technologies/PhysicsExamples2D';
-const json=path=>JSON.parse(readFileSync(path,'utf8'));
-const pin=json(resolve(root,'Validation/projects.lock.json'))[project];
-const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
-function local(name,type){
-    const base=realpathSync(resolve(root,'.work',name));
-    assert.equal(readFileSync(resolve(base,'AgentScripts/source-pin.txt'),'utf8'),pin);
-    const exports=resolve(base,'Builds');
-    const dir=realpathSync(readFileSync(resolve(exports,'latest-'+type+'.txt'),'utf8').trim());
-    assert(dir.startsWith(exports+sep));
-    return dir;
-}
-function capture(dir){
-    const rows=json(resolve(dir,'trials.json'));
-    assert.equal(rows.length,94);
-    assert.equal(new Set(rows.map(row=>row.name)).size,94);
-    for(const {name} of rows)assert(/^[A-Za-z0-9_ ()-]+$/.test(name),name);
-    return rows;
-}
+assert(process.env.POLYSPECS_TEST_PLANAR!=='1','Run without POLYSPECS_TEST_PLANAR to compare both solvers');
+const accelerated=nativePlanar();
 const metrics=()=>({samples:0,within1mmAnd1deg:0,within1cmAnd1deg:0,maxPositionErrorMm:0,maxAngleErrorDegrees:0});
 function update(counter,d,a){
     counter.samples++;
@@ -34,7 +19,7 @@ function update(counter,d,a){
     counter.maxPositionErrorMm=Math.max(counter.maxPositionErrorMm,1000*d);
     counter.maxAngleErrorDegrees=Math.max(counter.maxAngleErrorDegrees,a);
 }
-function compare(dir,rows,file='reference.json'){
+function compare(dir,rows,file='reference.json',native=false){
     // Always use the first direct capture as the primary reference. Record
     // the spread across all runs separately. Never select a best match.
     const repeats=file==='reference.json'?5:1;
@@ -56,7 +41,8 @@ function compare(dir,rows,file='reference.json'){
         const ref=refs[0];
         const results=extra.map(()=>true);
         let pGap=0,rGap=0;
-        const s=polyScene(doc,[]);
+        doc.world2D.nativeStep=native;
+        const s=polyScene(doc,[],native?accelerated:{});
         const bodies=Array.from({length:test.bodies},(_,i)=>s.find('Body '+i));
         const live=new Set(bodies.filter(n=>s.active(n)&&n.body.simulated&&n.body.bodyType===0));
         assert.equal(live.size,test.dynamic,test.name);
@@ -97,6 +83,9 @@ function compare(dir,rows,file='reference.json'){
                 max=Math.max(max,d);turn=Math.max(turn,da);
             }
         }
+        const counts=s.physics.planar.steps;
+        assert.equal(counts.script,native?0:100,test.name);
+        assert.equal(counts.native,native?100:0,test.name);
         for(let k=0;k<repeats;k++)if(results[k])extra[k].within1cmAnd1deg++;
         if(results.every(Boolean))every++;
         if(pGap<=.01&&rGap<=1){
@@ -115,14 +104,15 @@ function compare(dir,rows,file='reference.json'){
             scope:'Maximum pairwise differences between Unity runs at the same body and step. A stable scene stays within 1 cm and 1 degree. List changes over 1 mm, 0.1 degree or differing pass outcomes.',
             runs:extra,differences}};
 }
-function run(dir,rows){
+function run(dir,rows,native=false){
+    let steps=0;
     let compiled=0,ran=0,frames=0,peakObjects=0,animated=0,immediate=0;
     const failures=[];
     for(const row of rows){
         if(row.status!=='compiled'){failures.push(row.name);continue}
         assert.equal(row.missing,0);
         compiled++;if(row.imgui)immediate++;
-        const app=fromProject(resolve(dir,row.name,'Project')),s=app.state;
+        const app=fromProject(resolve(dir,row.name,'Project'),native?accelerated:{}),s=app.state;
         let movement=false;
         try{
             for(let i=0;i<120;i++){
@@ -135,6 +125,14 @@ function run(dir,rows){
                 }
                 frames++;
             }
+            assert.equal(s.exceptionCount||0,0,row.name);
+            assert(!app.logs.some(line=>line.startsWith('Physics2D | script solver:')),row.name);
+            if(s.physics.planar){
+                assert(s.doc.world2D.nativeStep,row.name);
+                const n=s.physics.planar.steps;
+                assert.equal(native?n.script:n.native,0,row.name);
+                steps+=native?n.native:n.script;
+            }
             if(movement)animated++;
             ran++;
         }catch(error){
@@ -142,12 +140,13 @@ function run(dir,rows){
         }
     }
     return {scope:'Independent generated Bridge.js programs. Original behaviours and prefabs. 120 frames at 60 Hz in the local JS runner. No renderer or input. Successful runs require finite active rigidbody motion and no thrown exception.',
-        compiled,ran,frames,peakObjects,scenesWithMotion:animated,immediate,failures};
+        backend:native?'native':'script',compiled,ran,frames,steps,peakObjects,scenesWithMotion:animated,immediate,failures};
 }
 function simulator(dir,rows){
     const batches=json(resolve(dir,'batches.json'));
     const labels=[],sizes=[];
-    let frames=0,scenes=0,controls=0;
+    let frames=0,scenes=0,controls=0,native=0;
+    const rates={};
     for(const batch of batches){
         assert.equal(batch.label,'physics-'+String(labels.length+1).padStart(2,'0'));
         assert.equal(batch.start,scenes);
@@ -163,6 +162,12 @@ function simulator(dir,rows){
         const doc=json(resolve(path,'scene.json'));
         const input=rows.slice(scenes,scenes+batch.scenes);
         assert.deepEqual(doc.scenes.map(entry=>entry.name),input.map(item=>item.name));
+        assert.equal(proof.warningCount,0);
+        for(const file of ['Editor/DynamicsBundles.cs','Interop/DynamicsTrace.js'])
+            assert.equal(proof.comparison.sources[file],hash(resolve(root,'Validation',file)));
+        const measured=verifiedPhysics(proof.comparison,input.map(item=>item.name));
+        Object.assign(rates,measured.reports);
+        native+=measured.native;
         const ui=input.filter(item=>item.imgui).length;
         const steps=batch.scenes*60;
         assert(proof.checkpoints.includes(batch.scenes+' scenes | '+steps+' frames | '+ui+' controls | physics catalog PASS'));
@@ -170,8 +175,13 @@ function simulator(dir,rows){
         sizes.push(batch.bytes);labels.push(batch.label);
     }
     assert.equal(scenes,rows.length);
+    assert.equal(Object.keys(rates).length,scenes);
+    const timed=Object.values(rates);
+    const timing={scope:'First scene has 59 intervals between its 60 updates. Each later scene includes the transition and 60 updates. Functional results are independent of the 30 fps mean and 95th-percentile targets.',
+        target:30,meanPass:timed.filter(t=>t.meetsRate).length,
+        p95Pass:timed.filter(t=>t.meetsP95).length,both:timed.filter(t=>t.meetsP95&&t.meetsRate).length,rates};
     return {scope:'Lens Studio Simulator. Multi-scene builds at 16:9 with the macOS native module. 60 frames per scene, finite active body checks, three IMGUI edits and generated mesh counts. Signed SPKs verified separately.',
-        labels,scenes,frames,controls,smallestBytes:Math.min(...sizes),largestBytes:Math.max(...sizes)};
+        labels,scenes,frames,controls,native,timing,smallestBytes:Math.min(...sizes),largestBytes:Math.max(...sizes)};
 }
 const physics=local('Mechanisms','trials'),behaviours=local('Dynamics','behaviours');
 const dataRows=capture(physics),codeRows=capture(behaviours);
@@ -180,10 +190,10 @@ assert.deepEqual(codeRows.map(r=>r.name),dataRows.map(r=>r.name));
 // while previous captures still exist under Builds.
 const versions=(base,rows)=>rows.filter(r=>r.status!=='no-dynamic')
     .map(r=>json(resolve(base,r.name,'report.json')));
-const unity=matchingEditor([...versions(physics,dataRows),...versions(behaviours,codeRows)]);
+const unity=matchingEditor([...versions(physics,dataRows),...versions(behaviours,codeRows)],editorOf());
 const report={project,commit:pin,unity,subset:'OldPhysics2D',scenes:codeRows.length,
     inputs:'Scenes, prefabs, physics materials and 48 example C# files. No third-party visual assets, audio or project settings. No visual parity or hardware claim.',
-    reference:compare(physics,dataRows)};
+    reference:compare(physics,dataRows),accelerated:compare(physics,dataRows,'reference.json',true)};
 report.reference.capture='OpenPreviewScene on the original scene. All body types, active states and starting poses checked against the exporter.';
 const control=compare(physics,dataRows,'reparented.json');
 assert.equal(control.compared,report.reference.compared);
@@ -192,6 +202,13 @@ report.reparented={capture:'Earlier protocol retained for comparison. Moving all
     compared:control.compared,within1cmAnd1deg:control.within1cmAnd1deg,dynamic:control.dynamic,misses:control.misses};
 if(!process.argv.includes('--reference-only')){
     report.behaviours=run(behaviours,codeRows);
+    report.acceleratedBehaviours=run(behaviours,codeRows,true);
+    for(const baseline of [report.behaviours,report.acceleratedBehaviours]){
+        assert.equal(baseline.ran,94);
+        assert.deepEqual(baseline.failures,[]);
+        assert(baseline.steps>0);
+    }
+    assert.equal(report.behaviours.steps,report.acceleratedBehaviours.steps);
     report.simulator=simulator(local('Dynamics','series'),codeRows);
 }
 const data=JSON.stringify(report,(_,value)=>typeof value==='number'?Number(value.toFixed(4)):value,2)+'\n';

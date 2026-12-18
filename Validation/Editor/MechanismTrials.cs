@@ -11,11 +11,33 @@ using UnityEditor.SceneManagement;
 using PolySpecs.Editor;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+var lab=Path.GetDirectoryName(Application.dataPath).Replace('\\','/');
+var validation=lab.EndsWith("/.work/Unity67/Mechanisms")?"../../../Validation/":"../../Validation/";
 var pin=File.ReadAllText("AgentScripts/source-pin.txt");
-if(!Application.dataPath.EndsWith("/.work/Mechanisms/Assets")||
-   pin!=(string)JObject.Parse(File.ReadAllText("../../Validation/projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
+if(!(lab.EndsWith("/.work/Mechanisms")||lab.EndsWith("/.work/Unity67/Mechanisms"))||
+   pin!=(string)JObject.Parse(File.ReadAllText(validation+"projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
    Directory.GetFiles("Assets","*.cs",SearchOption.AllDirectories).Any())
     throw new Exception("Use tools/mechanisms.py in a private project without external scripts.");
+if(!Application.isBatchMode||Application.isPlaying||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty)throw new Exception("Wait for a clean batch project");
+// Entity IDs change on reload. Persist only relative ranks within each
+// component class to compare registration across independent world loads.
+object Registration(Scene scene){
+    int[] Ranks<T>(T[] parts) where T:Component {
+        #if UNITY_6000_4_OR_NEWER
+        var order=parts.OrderBy(v=>v.GetEntityId());
+#else
+        var order=parts.OrderBy(v=>v.GetInstanceID());
+#endif
+        var values=order.Select((v,i)=>new{v,i}).ToDictionary(a=>a.v,a=>a.i+1);
+        return parts.Select(v=>values[v]).ToArray();
+    }
+    var roots=scene.GetRootGameObjects();
+    return new{
+        body=Ranks(roots.SelectMany(g=>g.GetComponentsInChildren<Rigidbody2D>(true)).ToArray()),
+        collider=Ranks(roots.SelectMany(g=>g.GetComponentsInChildren<Collider2D>(true)).ToArray()),
+        joint=Ranks(roots.SelectMany(g=>g.GetComponentsInChildren<Joint2D>(true)).ToArray())
+    };
+}
 var prev=SceneManager.GetActiveScene();
 var dir=Path.GetFullPath("Builds/Trials-"+Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(dir);
@@ -59,7 +81,9 @@ foreach(string path in files)
         Physics2D.SyncTransforms();
         var opts=new PolySpecs.Editor.BuildOptions{includeAudio=false,native=false,packageId="dev.polyspecs.mechanisms"};
         string folder=Path.Combine(dir,label);
+        var placement=Registration(scene);
         var report=LensBuild.Build(folder,opts,false);
+        File.WriteAllText(Path.Combine(folder,"loaded-order.json"),JsonConvert.SerializeObject(placement));
         row["diagnostics"]=new JArray(report.issues.Select(item=>item.code).Distinct().OrderBy(id=>id));
         if(report.Failed){row["status"]="export";continue;}
         void Record(Scene world,Rigidbody2D[] targets,string file){
@@ -87,6 +111,7 @@ foreach(string path in files)
                 Vector2.Distance(b.position,bodies[i].position)>.0001f||
                 Mathf.Abs(Mathf.DeltaAngle(b.rotation,bodies[i].rotation))>.001f).Any())
                 throw new Exception("Source and export no longer agree on body order or initial pose.");
+            File.WriteAllText(Path.Combine(folder,$"reference-order-{run}.json"),JsonConvert.SerializeObject(Registration(original)));
             Record(original,loaded,run==0?"reference.json":$"reference-{run}.json");
             EditorSceneManager.ClosePreviewScene(original);
             original=default;

@@ -122,9 +122,19 @@ Open **Tools / PolySpecs / Build and Preview**, choose a standalone build, then 
 | --- | --- | --- |
 | Adaptive | Adds the Box2D module for dynamic bodies, compiled Rigidbody2D references, joints, effectors, ConstantForce2D or manual simulation. Otherwise uses compact contacts. | Most projects, including games with 3D interaction and a flat score panel. |
 | Box2D | Includes the full planar solver even if no dynamic body is present at export. | A runtime extension creates the first body, or you need consistent behavior across builds. |
+| Accelerated | Uses a native Box2D world and keeps the script solver available for fallback. Requires native modules. | Games with many active bodies. [Compare Dusk Rally](Performance.md#compare-simulator-runs) to see the trade-off in frame time. |
 | Compact | Small collision and trigger solver. PS119 blocks joints, effectors and manual simulation. | A game that needs a handful of triggers and can tolerate simpler contact responses. |
 
 Pass `-polyPhysics2D Adaptive` on the [command line](Build.md) or set `BuildOptions.physics2D` to `PhysicsBackend2D.Adaptive`. The 3D solver is separate. Play to Lens runs gameplay in Unity, so always test physics again in a standalone build.
+
+### Test native 2D physics
+
+1. Enable **Include native module** and choose **Accelerated** for **2D physics**, or pass `-polyPhysics2D Accelerated`. A build without native modules reports PS462.
+2. Check the signed package size. The Dusk Rally timing build occupied 1,485,443 bytes with native Box2D and 1,370,456 with script Box2D. Your other scripts and assets affect both totals.
+3. In Preview, search for `Physics2D | native Box2D available`. This confirms that the module loaded. Watch for `Physics2D | script solver` during play. It gives the reason when the world switches to the script solver.
+4. Compare a landing or other contact that affects the score. Record [frame intervals](Performance.md#record-a-gameplay-window) and repeat the interaction on SPECS.
+
+The accelerated solver keeps a native world per 2D simulation. It transfers changed fixtures, joint settings and body state at the physics step. A world can switch to script execution if a shape, constraint or packet exceeds the native limits. Check [the effector trial](../Validation/simulator/effectorsteps.json) for one example with 60 native steps and 840 poses.
 
 ## Park at a checkpoint
 
@@ -287,16 +297,15 @@ These are short, controlled comparisons. A different timing sequence can change 
 
 The [94-scene study](../Validation/mechanisms.json) uses the OldPhysics2D folder in [PhysicsExamples2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a). It separates execution from numerical agreement.
 
-- **Execution.** With the example scripts, the local runner checked each exported scene for 120 frames. The Simulator switched through the scenes in 12 batches, 60 frames each. These checks look for exceptions and invalid motion, plus selected mesh and control changes. They exclude upstream visual assets, audio and project settings.
-- **Motion.** The script-free test opened each original scene directly in an isolated Unity physics world. It compared the first step and every tenth step through step 100. The first capture put 3,811 of 3,861 dynamic poses within 1 cm and 1° of Unity. In 51 of 54 scenes, every sampled pose passed. The other 40 scenes had no active dynamic body without their scripts.
-- **Repeatability.** We captured all scenes in Unity five times. PolySpecs passed every capture for 50 of the 54 scenes. Unity’s own results stayed within those limits between captures for 51 scenes. The separate control that moves objects into a new scene passed 48 of 54. Moving the original hierarchy can change contact order and legacy composite geometry.
+- **Execution.** Both solvers ran the 48 original scripts for 120 updates per scene on the Mac. The Simulator switched through 12 signed builds with 60 updates per scene and 9,704 native physics steps. These runs check for exceptions and invalid motion, plus selected meshes and controls. They exclude the upstream visual assets, audio and project settings. [Inspect the frame intervals](Performance.md#compare-simulator-runs).
+- **Motion.** With scripts disabled, 54 scenes contain active dynamic bodies. Both solvers matched all 351 first steps within 1 cm and 1°. We compared step one and each tenth step through step 100. In the first Unity capture, both solvers matched 3,847 of 3,861 sampled poses and all poses in 52 scenes.
+- **Repeatability.** Both solvers matched every sample across all five Unity captures in 51 of 54 scenes. Three scenes exceeded the limits between Unity captures. These remain open.
 
-| Scene | PolySpecs passes against five Unity captures | What to investigate |
+| Scene | Passes against five captures per solver | Largest spread between Unity captures |
 | --- | --- | --- |
-| `CircleCollider2D` | 2 of 5 | Unity’s captures differed by up to 13.2 mm and 1.23° after rolling contacts. |
-| `CompositeCollider2D_Stacked` | 0 of 5 | Unity was stable. PolySpecs drifted by up to 92.8 mm and 2.18°. The scene has overlapping child and composite colliders. |
-| `HingeJoint2D_Limits` | 0 of 5 | The assembly diverged between Unity runs and in the exported result. Check the first limit impact. |
-| `RelativeJoint2D_AngularOffset` | 0 of 5 | The first cross-engine comparison diverged by up to 8.47 m and 175.2°. Repeated Unity runs differed by up to 9.96 m. |
+| `CircleCollider2D` | 3 of 5 | 25.03 mm and 2.42° |
+| `HingeJoint2D_Limits` | 0 of 5 | 162.05 mm and 62.35° |
+| `RelativeJoint2D_AngularOffset` | 0 of 5 | 1.99 m and 164.84° |
 
 The comparisons count every miss, including cases where Unity itself varied. For outcomes that decide a win or collision, compare contact events and scores as well as poses. See the [scene report](../Validation/mechanisms.json) for all five runs and the reparenting control.
 

@@ -12,6 +12,21 @@ function polyMaterialOps(M,doc,S){
             value.schema=doc.materialSchemas?.[name];
             value.queue=doc.shaderInfo?.[name]?.queue??value.queue;
             if(lit)value.values={'@_EmissionColor':M.color(0,0,0,1),'@_BumpScale':1,'@_OcclusionStrength':1,'@_Cutoff':.5};
+            const sprite=doc.spriteShaders?.[name],mesh=doc.spatialShaders?.[name];
+            const id=mesh||sprite?.sprite?.shader||sprite?.batch?.shader,graph=id&&doc.panelShaders[id];
+            if(graph){
+                const defaults=graph.defaults;
+                if(defaults)Object.assign(value,defaults);
+                if(mesh)value.meshShader=mesh;
+                value.lit=!!graph.forward;
+                value.queue=doc.shaderInfo?.[name]?.queue??(value.transparent?3000:2000);
+                value.values=Object.assign(Object.create(null),defaults?.values);
+                for(const key in value.values){
+                    const a=value.values[key];
+                    if(Array.isArray(a))value.values[key]=defaults.vectors?.includes(key)?
+                        M.q(a[0],a[1],a[2]??0,a[3]??0):M.color(...a);
+                }
+            }
             shaders.set(name,value);
         }
         return shaders.get(name);
@@ -103,7 +118,12 @@ function polyMaterialOps(M,doc,S){
         m.declared=x.declared||data?.properties;
         m.queue=x.queue??data?.queue??(m.transparent?3000:2000);
         m.customQueue=x.customQueue;
-        if(data?.values)Object.assign(m.values,data.values);
+        if(data?.values){
+            // The mesh compiler has the channel-aware image IDs. The
+            // reflection catalog may also have a generic sRGB readback.
+            const bound=x.meshShader||doc.spriteShaders?.[m.shader.name]?{...m.values}:null;
+            Object.assign(m.values,data.values,bound);
+        }
         if(data?.numericLanes)for(const [key,index,kind] of data.numericLanes){
             const value=kind===0?NaN:kind*Infinity;
             if(index<0)m.values[key]=value;
@@ -126,7 +146,11 @@ function polyMaterialOps(M,doc,S){
             case 'set_shaderKeywords':m.keywords=new Set(a||[]);break;
             case 'set_shader':
                 if(!a||a.$type!=='Shader')throw Error('A supported shader is required');
-                m.shader=a;m.lit=a.lit;m.transparent=a.transparent;m.highlight=m.falloff=m.depthOnly=m.legacyLine=false;
+                m.meshShader=doc.spatialShaders?.[a.name];
+                m.shader=a;m.lit=m.meshShader?!!doc.panelShaders[m.meshShader].forward:a.lit;m.transparent=a.transparent;m.highlight=m.falloff=m.depthOnly=m.legacyLine=false;
+                if(m.meshShader){
+                    m.preserve=a.preserve;m.cull=a.cull;m.zwrite=a.zwrite;m.ztest=a.ztest;m.blend=a.blend;
+                }
                 m.declared=null;m.queue=a.queue;m.customQueue=undefined;
                 m.values=Object.assign(Object.create(null),a.values||{},m.values);
                 break;

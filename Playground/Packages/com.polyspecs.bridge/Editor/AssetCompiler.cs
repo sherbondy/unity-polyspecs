@@ -20,7 +20,7 @@ namespace PolySpecs.Editor
         public readonly JObject meshes=new JObject(), textures=new JObject();
         internal readonly Dictionary<string,VideoSource> videos=new Dictionary<string,VideoSource>();
         public readonly Dictionary<string,byte[]> sounds=new Dictionary<string,byte[]>();
-        readonly Dictionary<(Mesh mesh,bool tangent),List<(int sub,string id)>> meshCache=new Dictionary<(Mesh,bool),List<(int,string)>>();
+        readonly Dictionary<(Mesh mesh,bool tangent,bool color),List<(int sub,string id)>> meshCache=new Dictionary<(Mesh,bool,bool),List<(int,string)>>();
         public readonly JArray sprites=new JArray();
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
@@ -101,7 +101,7 @@ namespace PolySpecs.Editor
             }
             return ms.ToArray();
         }
-        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null)
+        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null,byte[] colors=null)
         {
             if(ix.Length==0 || ix.Length%3!=0 || ix.Any(x=>x>=p.Length))throw new InvalidDataException("Invalid triangle indices.");
             var vertices=Pack(p,n,uv);
@@ -114,10 +114,15 @@ namespace PolySpecs.Editor
                 if(tangent.Length!=p.Length*4)throw new InvalidDataException("Tangent count does not match positions.");
                 id+="T"+Hash(tangent).Substring(0,16);
             }
+            if(colors!=null){
+                if(colors.Length!=p.Length*4)throw new InvalidDataException("Color count does not match positions.");
+                id+="C"+Hash(colors).Substring(0,16);
+            }
             if(meshes[id]==null)
             {
                 meshes[id]=new JObject{{"v",Convert.ToBase64String(vertices)},{"i",Convert.ToBase64String(bytes)}};
                 if(skin!=null)meshes[id]["skin"]=skin;
+                if(colors!=null)meshes[id]["color32"]=Convert.ToBase64String(colors);
                 if(tangent!=null)meshes[id]["tangent"]=Convert.ToBase64String(tangent);
                 if(morph!=null){
                     meshes[id]["morph"]=morph;
@@ -125,7 +130,7 @@ namespace PolySpecs.Editor
                 }
                 report.meshes++;
                 report.triangles+=ix.Length/3;
-                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
+                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(colors?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
             }
             return id;
         }
@@ -160,8 +165,9 @@ namespace PolySpecs.Editor
                 }
                 return parts;
             }
-            bool withTangent=materials.Any(UsesBump);
-            if(!dynamic&&meshCache.TryGetValue((mesh,withTangent),out var existing))return Draw(existing);
+            bool withTangent=materials.Any(m=>UsesBump(m)||tangentMaterials.Contains(m));
+            bool withColor=materials.Any(colorMaterials.Contains);
+            if(!dynamic&&meshCache.TryGetValue((mesh,withTangent,withColor),out var existing))return Draw(existing);
             var chunks=new List<(int,string)>();
             using var data=MeshUtility.AcquireReadOnlyMeshData(mesh);
             var m=data[0];
@@ -171,6 +177,9 @@ namespace PolySpecs.Editor
             bool hasTangent=withTangent&&m.HasVertexAttribute(VertexAttribute.Tangent);
             using var tangents=new NativeArray<Vector4>(hasTangent?m.vertexCount:0,Allocator.Temp);
             if(hasTangent)m.GetTangents(tangents);
+            bool hasColor=withColor&&m.HasVertexAttribute(VertexAttribute.Color);
+            using var colors=new NativeArray<Color32>(hasColor?m.vertexCount:0,Allocator.Temp);
+            if(hasColor)m.GetColors(colors);
             m.GetVertices(positions);
             if(m.HasVertexAttribute(VertexAttribute.Normal))m.GetNormals(normals);
             if(m.HasVertexAttribute(VertexAttribute.TexCoord0))m.GetUVs(0,uvs);
@@ -197,7 +206,15 @@ namespace PolySpecs.Editor
                         for(int j=0;j<ix.Count;j++)ix[j]=checked((ushort)indices[j]);
                     }
                     byte[] tangent=withTangent?TangentFrame(p,n,uv,ix,source,tangents):null;
-                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent);
+                    byte[] tint=null;
+                    if(withColor){
+                        tint=new byte[source.Count*4];
+                        for(int i=0;i<source.Count;i++){
+                            var c=hasColor?colors[source[i]]:new Color32(255,255,255,255);
+                            tint[i*4]=c.r;tint[i*4+1]=c.g;tint[i*4+2]=c.b;tint[i*4+3]=c.a;
+                        }
+                    }
+                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent,tint);
                     if(clothChunks!=null)clothChunks.Add(source.ToArray());
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
@@ -209,16 +226,18 @@ namespace PolySpecs.Editor
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
-                        if(skin!=null||morph!=null||withTangent||clothVertices!=null)source.Add(idx);
+                        if(skin!=null||morph!=null||withTangent||withColor||clothVertices!=null)source.Add(idx);
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);
                 }
                 if(ix.Count>0)Flush();
             }
-            if(!dynamic)meshCache[(mesh,withTangent)]=chunks;
+            if(!dynamic)meshCache[(mesh,withTangent,withColor)]=chunks;
             return Draw(chunks);
         }
+        internal readonly HashSet<Material> tangentMaterials=new HashSet<Material>();
+        internal readonly HashSet<Material> colorMaterials=new HashSet<Material>();
         internal readonly HashSet<Material> panelMaterials=new HashSet<Material>();
         readonly List<(Material mat,string path,string shader)> reduced=new List<(Material,string,string)>();
         internal void FinishSurfaces()

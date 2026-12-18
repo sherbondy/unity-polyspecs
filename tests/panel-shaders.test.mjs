@@ -86,3 +86,63 @@ test('Shader defaults restore infinite and NaN lanes without sharing mutable arr
         assert.equal(values['@_Strength'],0);
     }
 });
+
+function brushScene(ops=true){
+    const slot=(id,angle)=>({id,paint:2,shader:angle?'stripe':'leaf',kind:angle?'Tilemaps.TilemapRenderer':'SpriteRenderer',
+        p:[id,0,0],parts:[{color:[0,1,0,1],texture:'sprite'}]});
+    const graph=(key,scale)=>({parameters:[[key,'_Weight','value',1]],defaults:{
+        transparent:true,values:{'@_Weight':scale}}});
+    return polyScene({v:1,materialOps:ops,
+        paints:{2:{materialId:2,shader:'Leaf',name:'Brush',color:[1,1,1,1],values:{'@_Weight':7}}},
+        panelShaders:{leaf:graph('ps0',1),stripe:graph('ps1',1),pool:graph('ps2',2),wave:graph('ps3',2)},
+        spriteShaders:{
+            Leaf:{sprite:{shader:'leaf',lit2D:true},batch:{shader:'stripe',lit2D:true}},
+            Pool:{sprite:{shader:'pool',readsBackdrop:true},batch:{shader:'wave',readsBackdrop:true}}
+        },nodes:[slot(1,false),slot(2,true),slot(3,false)]},[]);
+}
+test('One shared sprite graph selects a different vertex layout for tile batches without material reflection',()=>{
+    const s=brushScene(false);
+    const [a,b]=[s.map[1],s.map[2]];
+    assert.equal(a.paint.material,b.paint.material);
+    assert.equal(a.paint.view.shader,'leaf');
+    assert.equal(b.paint.view.shader,'stripe');
+    s.call('Material','SetFloat',a.paint.material,['_Weight',3]);
+    const draw=pass(),item={pass:{}};
+    draw(s,item,b,{},null,null,true);
+    assert.equal(item.pass.ps1.x,3);
+    draw(s,item,a,{},null,null,true);
+    assert.equal(item.pass.ps0.x,3);
+});
+test('Changing a sprite shader swaps lighting, backdrop and uniforms while preserving the instance and vertex color',()=>{
+    const s=brushScene(),[a,b,c]=[s.map[1],s.map[2],s.map[3]];
+    const r=(n,method,...args)=>s.call('Renderer',method,s.component(n,'Renderer'),args);
+    const shared=r(a,'get_sharedMaterial'),local=r(c,'get_material');
+    assert.equal(shared,b.paint.material);
+    assert.notEqual(local,shared);
+    const pool=s.call('Shader','Find',null,['Pool']);
+    assert.equal(pool.name,'Pool');
+    assert.notEqual(pool.supported,false);
+    assert.equal(s.call('Shader','Find',null,['NotInTheProject']),null);
+    const fresh=s.call('Material','.ctor',null,[pool]);
+    assert.equal(s.call('Material','GetFloat',fresh,['_Weight']),2);
+    s.call('Material','set_shader',shared,[pool]);
+    assert.equal(a.paint.view.shader,'pool');
+    assert(!a.paint.view.lit2D&&a.paint.view.readsBackdrop);
+    assert.equal(b.paint.view.shader,'wave');
+    assert.equal(c.paint.view.shader,'leaf');
+    assert(c.paint.view.lit2D&&!c.paint.view.readsBackdrop);
+    assert.equal(a.parts[0].color.g,1);
+    assert.equal(a.parts[0].texture,'sprite');
+    assert.equal(a.raw.shader,'leaf');
+    const item={pass:{}},draw=pass();
+    draw(s,item,a,{},null,null,true);
+    assert.equal(item.pass.ps2.x,7);
+    r(a,'set_sharedMaterial',fresh);
+    draw(s,item,a,{},null,null,false);
+    assert.equal(item.pass.ps2.x,2);
+    s.call('Material','set_shader',fresh,[s.call('Shader','Find',null,['Sprites/Default'])]);
+    assert(!a.paint.view.shader&&!a.paint.view.lit2D&&!a.paint.view.readsBackdrop);
+    assert.equal(b.paint.view.shader,'wave');
+    r(a,'set_sharedMaterial',local);
+    assert.equal(a.paint.view.shader,'leaf');
+});

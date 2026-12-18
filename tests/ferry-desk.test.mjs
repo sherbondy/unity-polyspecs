@@ -9,7 +9,13 @@ import {panelInput} from '../docs/web/sky-input.js';
 
 test('Ferry Desk keeps all imported selectors, grouped declarations and per-element inline styles',()=>{
     const {doc}=loadExample('ferry-desk');
-    const sheets=doc.assets.filter(s=>s.type.endsWith('StyleSheet'));
+    const themes=doc.assets.filter(a=>a.type==='UIElements.ThemeStyleSheet');
+    assert.deepEqual(themes.map(t=>t.name).sort(),['UnityDefaultRuntimeTheme','default']);
+    const root=themes.find(t=>t.name==='UnityDefaultRuntimeTheme'),base=themes.find(t=>t.name==='default');
+    assert.deepEqual(root.fields.imports,[{$asset:doc.assets.indexOf(base)}]);
+    const button=base.fields.rules.find(r=>r.parts.length===1&&r.parts[0][1]==='.unity-button');
+    assert(button&&Object.keys(base.fields.declarations[button.index]).length>0);
+    const sheets=doc.assets.filter(s=>s.type==='UIElements.StyleSheet');
     assert.deepEqual(sheets.map(s=>s.name).sort(),['Daylight','Dusk']);
     for(const {fields:{rules,declarations}} of sheets){
         assert.equal(rules.length,22);

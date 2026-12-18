@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
+import {boardAction} from './route-intervals.mjs';
 
 const [path,cycles='6']=process.argv.slice(2);
 assert(path&&Number.isInteger(+cycles)&&+cycles>=1&&+cycles<=50,'Pass a mounted Project directory and 1 to 50 cycles');
@@ -48,14 +49,14 @@ for(const previewName of ['Preview 1','Simulator']){
             assert.equal(result.deviceAppsSeen?.length||0,0);
             const lines=result.prints.map(x=>x.split('[PolySpecs] ')[1]).filter(Boolean);
             const backend=previewName==='Simulator'?'NDK':'portable';
-            assert(lines.some(l=>l.includes('ready | '+proof.objects+' objects')&&l.includes(proof.methods+' methods | '+backend)));
+            assert.equal(lines.filter(l=>l.includes('ready | '+proof.objects+' objects')&&l.includes(proof.methods+' methods | '+backend)).length,1,'Expected one board startup');
             assert(!lines.some(x=>/FAULT|FAIL|Exception/.test(x)));
             const matches=lines.map(x=>/^Hold (\d+) and refraction (\d+) effect frames PASS$/.exec(x)).filter(Boolean);
             assert.equal(matches.length,1);
             assert.deepEqual([...new Set(progress.map(p=>p[0]))],[0,1,2,3,4,5,6,7]);
             assert(progress.every((p,i)=>!i||p[1]>progress[i-1][1]&&p[2]>=progress[i-1][2]),
                 'Non-monotonic board progress in cycle '+cycle+' '+previewName+' '+JSON.stringify(progress));
-            assert(lines.some(x=>/^Level select, 85 cells, ray swipe, move spent, peak \d+ blocks PASS$/.test(x)));
+            assert.equal(lines.filter(x=>boardAction.test(x)).length,1,'Expected one move');
             const holdFrames=Number(matches[0][1]),refractionFrames=Number(matches[0][2]);
             assert(holdFrames>0&&refractionFrames>0);
             runs.push({cycle,backend,holdFrames,refractionFrames,progress});

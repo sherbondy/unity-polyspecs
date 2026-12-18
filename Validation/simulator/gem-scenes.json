@@ -1,16 +1,16 @@
 {
   "label": "gem-scenes",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trial.init",
-  "packageSha256": "0650c6b6c9a792a89768ced33f972c920fc772c090b86286dc6cef0aad7e9c1f",
-  "scriptSha256": "2212c575d5a02882ae4bfd39a010f77c773727ba67dcbebae29c363634a1ae32",
-  "packageBytes": 19047345,
+  "packageSha256": "3e3934f8b608776dab965ed4b7eabce674ea0241b7f468f43c5eff5409190567",
+  "scriptSha256": "dedfb07566bc9ca36f1158fe93c265304dd5da256f7fb2da612e4b33cb3d85cf",
+  "packageBytes": 10215990,
   "signatureVerified": true,
   "meshCount": 156,
   "triangles": 3855,
-  "textures": 66,
+  "textures": 67,
   "nativeBytes": 219616,
   "objects": 476,
   "scripts": 33,
@@ -18,7 +18,12 @@
   "diagnostics": [
     "PS002",
     "PS152",
+    "PS195",
+    "PS195",
+    "PS147",
     "PS146",
+    "PS147",
+    "PS147",
     "PS146",
     "PS146",
     "PS160",
@@ -51,14 +56,20 @@
     "PS155",
     "PS155",
     "PS153",
+    "PS147",
+    "PS147",
+    "PS147",
+    "PS147",
+    "PS147",
+    "PS147",
     "PS195",
     "PS003"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Init ready | 476 objects | 7 meshes | 269 methods | NDK | 127 runtime objects",
+    "Init ready | 476 objects | 7 meshes | 269 methods | NDK | 133 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
-    "60 frames | 432 objects"
+    "60 frames | 438 objects"
   ]
 }

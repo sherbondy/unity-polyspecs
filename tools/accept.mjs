@@ -47,12 +47,19 @@ try{
     const cloth=/^cloth-(30|50|60|90|api)$/.test(label)&&report.packageId==='dev.polyspecs.tests.fabric';
     const card=label==='scorecard'&&report.packageId==='dev.polyspecs.tests.scorecard';
     const timing=card||label==='intervals'&&report.packageId==='dev.polyspecs.tests.intervals';
-    const prints=source||cloth||timing?projectPrints(result,waitFor):result.prints;
+    const effectorSteps=label==='effectorsteps';
+    const rallyTiming=label==='rally-script'||label==='rally-native';
+    if(rallyTiming)assert.equal(report.packageId,'dev.polyspecs.trial.'+label.replace('-',''));
+    const boardTiming=label==='gem-pace';
+    if(boardTiming)assert.equal(report.packageId,'dev.polyspecs.trial.init');
+    const measurePhysics=/^physics-(?:0[1-9]|1[0-2])$/.test(label);
+    if(measurePhysics)assert.equal(report.packageId,'dev.polyspecs.dynamics'+Number(label.slice(-2)));
+    const prints=source||cloth||timing||boardTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&!timing&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&!timing&&!boardTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -88,6 +95,48 @@ try{
         proof.comparison={name:'Basins',sources:Object.fromEntries(sources.map(k=>[k,hash(readFileSync('Validation/'+k))])),
             reference:hash(ref),overloads,count,used,peakMicrons};
     }
+    if(effectorSteps){
+        assert(!result.rotated,'Simulator log changed during recording');
+        assert(report.nativePlanar&&report.packageId==='dev.polyspecs.tests.effectorsteps');
+        const {effectorSummary}=await import('./route-intervals.mjs');
+        const sources=['Interop/EffectorSteps.js','Editor/EffectorTrials.cs'];
+        const trace=readFileSync('Validation/Interop/EffectorSteps.js','utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Effector runner changed');
+        const raw=readFileSync(join(parent,'..','reference.json'));
+        const reference=JSON.parse(raw);
+        assert.equal(reference.unity,proof.unity);
+        proof.comparison={...effectorSummary(prints,reference),reference:hash(raw),
+            sources:Object.fromEntries(sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(rallyTiming){
+        assert(!result.rotated,'Simulator log changed during recording');
+        const backend=label.slice('rally-'.length);
+        assert.equal(report.nativePlanar,backend==='native');
+        const {rallySummary}=await import('./route-intervals.mjs');
+        const sources=['Editor/RallyCadenceTrials.cs','Interop/RallyTrace.js'];
+        const trace=readFileSync('Validation/Interop/RallyTrace.js','utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Driving inputs differ from the signed course');
+        proof.comparison={...rallySummary(prints,backend),sources:Object.fromEntries(
+            sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(measurePhysics){
+        assert(!result.rotated,'Simulator log changed during recording');
+        const {physicsSummary,solverMessages}=await import('./route-intervals.mjs');
+        const sources=['Editor/DynamicsBundles.cs','Interop/DynamicsTrace.js'];
+        const scenes=JSON.parse(readFileSync(join(parent,'scene.json'),'utf8')).scenes;
+        const trace=readFileSync('Validation/Interop/DynamicsTrace.js','utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Physics runner differs from the signed project');
+        const solver=solverMessages(prints);
+        proof.comparison={...physicsSummary(prints,scenes.map(row=>row.name)),solver,sources:Object.fromEntries(
+            sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(boardTiming){
+        assert(!result.rotated,'Simulator log changed during recording');
+        const {boardSummary}=await import('./route-intervals.mjs');
+        const sources=['Editor/BuildSamples2D.cs','Interop/GemTrace.js'];
+        proof.comparison={...boardSummary(prints),sources:Object.fromEntries(
+            sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
     if(timing){
         const {readFrameLog,frameSummary}=await import('../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs');
         const goal=card?'Score Card | 30 scoreboard updates PASS':'Updraft | hover, cancelled drag, two hands, ray, poke, midair reset and 3 deliveries PASS';
@@ -122,6 +171,10 @@ try{
             Object.assign(proof.comparison,{reference:hash(ref),maxError:error,
                 updates:frameSummary(run,{skip:63,count:300})});
         }
+    }
+    if(['cargo','enamel','customstyles'].includes(label)){
+        const {captureStudy}=await import('./study-evidence.mjs');
+        captureStudy(lines,proof,folder);
     }
     if(label==='desk-trace'){
         assert.equal(proof.packageId,'dev.polyspecs.desk');

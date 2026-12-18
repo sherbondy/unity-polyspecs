@@ -16,7 +16,8 @@ namespace PolySpecs.Editor
         internal string MeshBasis(Mesh mesh)
         {
             foreach(bool tangent in new[]{false,true})
-                if(meshCache.TryGetValue((mesh,tangent),out var chunks)&&chunks.Count==1&&
+                foreach(bool color in new[]{false,true})
+                if(meshCache.TryGetValue((mesh,tangent,color),out var chunks)&&chunks.Count==1&&
                    chunks[0].sub==0&&mesh.subMeshCount==1)return chunks[0].id;
             return null;
         }

@@ -69,7 +69,13 @@ describe('BuildMode',{
     Live:'Build a paired host for Unity Play Mode. Keep its endpoint and pairing data private.',
     Standalone:'Compile supported gameplay and referenced content into a Lens that runs without the Unity host.'
 });
-describe('BuildOptions',{MaximumBytes:'Hard ceiling of 25,000,000 bytes for the final signed package. The default working budget is smaller.'});
+describe('ScriptTarget',{
+    Active:'Compile with the player defines for the active build target. Use this for the same C# branches as the current project.',
+    Linux64:'Compile the StandaloneLinux64 branches without changing the active target. Check platform-specific asset preparation when PS463 appears.'
+});
+describe('BuildOptions',{
+    scriptTarget:'Select player defines for managed scripts. Unity build callbacks keep using the active project target.',
+    MaximumBytes:'Hard ceiling of 25,000,000 bytes for the final signed package. The default working budget is smaller.'});
 describe('BuildReport',{
     emittedDeclarations:'Maps public CLR declarations to the indices of their emitted method bodies. Use the runtime trace to see which bodies actually ran.',
     playerRankedScripts:'Script components matched to the serialized player for callback ordering at equal priority.',
@@ -81,7 +87,9 @@ describe('BuildReport',{
     meshes:'Number of mesh resources counted by the exporter. Instances can share a resource.',
     methods:'Translated method count. This includes reachable helper methods in the compiled program.',
     mode:'Build mode used when the report was produced.',
-    nativeBytes:'Bytes attributed to the packaged native module. Check physX to identify the selected 3D solver.',
+    nativeBytes:'Packaged native library bytes. Check physX for 3D and nativePlanar for 2D physics.',
+    nativePlanar:'The package contains native Box2D. Check the Preview log to see whether this world is running the native or script solver.',
+    playerTarget:'Target that supplied the player defines for C# compilation. Check this against the branches you expect to run in the Lens.',
     objects:'Exported scene and prefab object count. Runtime instantiation can increase the active count.',
     packageId:'Reverse-DNS identifier checked against the built Lens.',
     payloadBytes:'Size of the package payload checked by the verifier. Use packageBytes for the final size gate.',
@@ -101,6 +109,7 @@ describe('Issue',{
 });
 describe('PhysicsBackend2D',{
     Adaptive:'Select Box2D for scenes that require planar dynamics and the smaller contact path for simpler scenes.',
+    Accelerated:'Load the native 2D solver and retain script Box2D for fallback. Requires native modules.',
     Box2D:'Always include the planar rigid body and joint solver. Useful for runtime-created mechanisms.',
     Compact:'Limit planar physics to simple contacts and triggers. The exporter rejects unsupported joint and effector workloads.'
 });

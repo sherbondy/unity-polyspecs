@@ -6,7 +6,7 @@ Start with your existing Unity project. Keep the package source, assembly defini
 
 1. Install the dependency in Unity as usual. Confirm that it works in the active player build, outside any `UNITY_EDITOR` condition.
 2. Choose a scene with one observable action. For a tween, record the final position and completion event. For an IK solver, include elbows, knees and the target pose.
-3. In **Tools / PolySpecs / Build and Preview**, select **Standalone game**. Set any required [web origins](Requests.md). Check the [player profile](Build.md#choose-a-player-profile) if the package branches on the runtime platform.
+3. In **Tools / PolySpecs / Build and Preview**, select **Standalone game**. Set any required [web origins](Requests.md). In [Scenes and code](Build.md#choose-a-player-profile), use **Script target** for compile-time platform defines and **Player profile** for branches that read `Application.platform` at runtime.
 4. Run **Analyze**. Review the named member, component and shader diagnostics. Then choose **Build SPK**. Open the export in Lens Studio, select the SPECS Simulator and repeat the action.
 5. Compare input, timing, rendered output and the result of the action. Check the same flow on glasses before shipping. Use [Play to Lens](Player.md) to isolate differences between Unity gameplay and standalone execution.
 

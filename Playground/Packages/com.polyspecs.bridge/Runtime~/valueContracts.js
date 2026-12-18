@@ -115,6 +115,9 @@ function polyValueContracts(M,S){
     function key(a){return 'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
         if(a===b)return true;
+        if(a?.$codec)return S.textConversion.equal(a,b);
+        if((a?.$type==='UIElements.TextShadow'||a?.$type==='UIElements.StyleTextShadow'||a?.$type==='UIElements.AuthoringIdPath'||a?.$type==='UIElements.Length'||a?.$type==='UIElements.StyleLength'||a?.$type==='UIElements.TransformOrigin'||a?.$type==='UIElements.StyleTransformOrigin'))return !!S.toolkit.call(a.$type,'Equals',a,[b]);
+        if(a?.$type==='UIElements.UniqueStyleString')return !!S.toolkit.call(a.$type,'Equals',a,[b]);
         if(a?.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.equal(a.$box?a.value:a,b?.$box?b.value:b);
         if(a?.$type==='Hash128'&&S.hashes)return !!S.hashes.call('Equals',a.$box?a.value:a,[b]);
         if(a?.$type==='System.Guid'&&S.guids)return !!S.guids.call('Equals',a.$box?a.value:a,[b]);
@@ -124,8 +127,26 @@ function polyValueContracts(M,S){
         if(!a?.$box||!b?.$box||name(a)!==name(b))return false;
         return key(a)===key(b);
     }
+    // Unity's Mono player profile uses two alternating UTF-16 lanes for
+    // an ordinal string. A zero code unit terminates this legacy hash.
+    function stringHash(text){
+        let even=5381,odd=5381;
+        for(let i=0;i<text.length;i+=2){
+            const a=text.charCodeAt(i);
+            if(!a)break;
+            even=Math.imul(even,33)^a;
+            const b=text.charCodeAt(i+1);
+            if(!b)break;
+            odd=Math.imul(odd,33)^b;
+        }
+        return (even+Math.imul(odd,1566083941))|0;
+    }
     function hash(obj,direct=false){
+        if(typeof obj==='string')return stringHash(obj);
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
+        if(obj.$codec)return S.textConversion.hash(obj);
+        if((obj.$type==='UIElements.TextShadow'||obj.$type==='UIElements.StyleTextShadow'||obj.$type==='UIElements.AuthoringIdPath'||obj.$type==='UIElements.Length'||obj.$type==='UIElements.StyleLength'||obj.$type==='UIElements.TransformOrigin'||obj.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(obj.$type,'GetHashCode',obj,[]);
+        if(obj.$type==='UIElements.UniqueStyleString')return (obj.$box?obj.value:obj).id;
         if(obj.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.hash(obj.$box?obj.value:obj);
         if(obj.$type==='Hash128'&&S.hashes)return S.hashes.code(obj.$box?obj.value:obj);
         if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
@@ -156,7 +177,7 @@ function polyValueContracts(M,S){
                 return v|0;
             }
         }
-        const text=typeof obj==='string'?obj:obj.$box?key(obj):valueKey(obj);
+        const text=obj.$box?key(obj):valueKey(obj);
         let h=5381;
         for(let i=0;i<text.length;i++)h=(Math.imul(h,33)^text.charCodeAt(i))|0;
         return h;
@@ -166,6 +187,8 @@ function polyValueContracts(M,S){
         const id=direct?null:override(obj,'ToString');
         if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
         if(isEnum(type))return S.enumName(type,value);
+        if((type==='UIElements.Length'||type==='UIElements.StyleLength'||type==='UIElements.TransformOrigin'||type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(type,'ToString',value,[]);
+        if(type==='UIElements.UniqueStyleString')return value.text;
         if(type==='Hash128'&&S.hashes)return S.hashes.text(value);
         if(type==='System.Guid'&&S.guids)return S.guids.format(value,style);
         if(type==='System.Char')return String.fromCharCode(value);

@@ -135,8 +135,9 @@ function polyValues(M,S) {
                 const l=x||a,r=x?a:b;
                 return +((!!r&&l.x===r.x&&l.y===r.y&&l.width===r.width&&l.height===r.height)===(name!=='op_Inequality'));
             }
-            const left=z=>Math.min(z.x,z.x+z.width),bottom=z=>Math.min(z.y,z.y+z.height);
-            const right=z=>Math.max(z.x,z.x+z.width),top=z=>Math.max(z.y,z.y+z.height);
+            const extent=n=>integer?n|0:n;
+            const left=z=>Math.min(z.x,extent(z.x+z.width)),bottom=z=>Math.min(z.y,extent(z.y+z.height));
+            const right=z=>Math.max(z.x,extent(z.x+z.width)),top=z=>Math.max(z.y,extent(z.y+z.height));
             const low=integer?v2(left(x),bottom(x)):v2(x.x,x.y),high=integer?v2(right(x),top(x)):v2(x.x+x.width,x.y+x.height);
             if(name.startsWith('get_')){
                 if(p==='size')return v2(x.width,x.height);
@@ -155,8 +156,8 @@ function polyValues(M,S) {
                     for(const [axis,k] of [['x','width'],['y','height']]){
                         if(p.length>3&&p[0]!==axis)continue;
                         const value=p.length>3?a:a[axis];
-                        if(p.toLowerCase().endsWith('min')){x[k]=high[axis]-value;x[axis]=value}
-                        else x[k]=value-x[axis];
+                        if(p.toLowerCase().endsWith('min')){x[k]=extent(high[axis]-value);x[axis]=value}
+                        else x[k]=extent(value-x[axis]);
                     }
                 }else x[p]=a;
                 return;
@@ -164,7 +165,7 @@ function polyValues(M,S) {
             if(name==='Contains')return +['x','y'].every(k=>b&&high[k]<low[k]?a[k]<=low[k]&&a[k]>high[k]:a[k]>=low[k]&&a[k]<high[k]);
             if(name==='Overlaps')return integer||b?+(left(a)<right(x)&&right(a)>left(x)&&top(a)>bottom(x)&&bottom(a)<top(x)):
                 +(a.x<high.x&&a.x+a.width>low.x&&a.y+a.height>low.y&&a.y<high.y);
-            if(name==='SetMinMax')return set(rect(a.x,a.y,b.x-a.x,b.y-a.y));
+            if(name==='SetMinMax')return set(rect(a.x,a.y,extent(b.x-a.x),extent(b.y-a.y)));
         }
         if(type==='Bounds'||type==='BoundsInt'){
             const integer=type==='BoundsInt',keys=axes.slice(0,3);

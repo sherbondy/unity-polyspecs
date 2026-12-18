@@ -34,6 +34,11 @@ namespace PolySpecs.Editor
         {
             if(data["toolkit"]==null){
                 data["toolkit"]=new JObject{{"graphic",assets.Quad(UnitGraphic,Color.white)[0]},{"reticle",assets.Reticle()}};
+                if(typeof(UnityEngine.UIElements.VisualElement).GetMethod("GetClassNames",Type.EmptyTypes)!=null)
+                    data["toolkit"]["uniqueNames"]=true;
+#if UNITY_6000_7_OR_NEWER
+                data["toolkit"]["styleVersion"]=67;
+#endif
                 data["ui"]=true;
                 data["scroll"]=true;
                 data["clip"]=true;
@@ -152,24 +157,86 @@ namespace PolySpecs.Editor
         }
         internal static bool UsesPanelCollider(GameObject owner)
         {
-            if(!owner.TryGetComponent<UIE.UIDocument>(out var doc)||!doc.panelSettings)return false;
-            using var settings=new SerializedObject(doc.panelSettings);
+            UIE.PanelSettings panel=owner.TryGetComponent<UIE.UIDocument>(out var doc)?doc.panelSettings:null;
+#if UNITY_6000_7_OR_NEWER
+            if(!panel&&owner.TryGetComponent<UIE.PanelRenderer>(out var renderer))panel=renderer.panelSettings;
+#endif
+            if(!panel)return false;
+            using var settings=new SerializedObject(panel);
             return settings.FindProperty("m_RenderMode")?.intValue==1&&
                 settings.FindProperty("m_ColliderUpdateMode")?.intValue==0;
         }
+#if UNITY_6000_7_OR_NEWER
+        static JObject AuthorPath(UIE.AuthoringIdPath p)=>new JObject{
+            {"$type","UIElements.AuthoringIdPath"},{"$struct",true},{"ids",new JArray(p.path.ToArray())}
+        };
+        void CapturePanelRenderer(JObject n,UIE.PanelRenderer renderer,string path)
+        {
+            n["kind"]="UIElements.PanelRenderer";
+            if(!Standalone){
+                report.Warn("PS146",path,"Use a standalone export to render a UI Toolkit panel.");
+                return;
+            }
+            Toolkit()["authoring"]=true;
+            data["styleSheets"]=true;
+            CapturePanel(n,renderer,path,renderer.enabled,renderer.sortingOrder,renderer.panelSettings,
+                renderer.visualTreeAsset,renderer.parentUI);
+            var entry=(JObject)n["document"];
+            entry["renderer"]=true;
+            entry["pivotReferenceSize"]=(int)renderer.pivotReferenceSize;
+            entry["position"]=(int)renderer.position;
+            entry["screenSpaceOffset"]=V(renderer.screenSpaceOffset);
+            entry["trackScreenSpacePosition"]=renderer.trackScreenSpacePosition;
+            entry["generateAccessibilityHierarchy"]=renderer.generateAccessibilityHierarchy;
+            if(renderer.parentUI)entry["parentUI"]=Reference(renderer.parentUI,path);
+            if(renderer.trackScreenSpacePosition||renderer.parentUI)
+                report.Warn("PS162",path,"Check placement for nested or camera-tracked panels. The standalone layout uses the exported panel bounds.");
+        }
+        // Unity exposes TryGetChild but no key enumerator. Read only the
+        // authoring IDs from the temporary table. Resolve each child via
+        // Unity and keep its entire path, including template instances.
+        static Dictionary<UIE.VisualElement,int[]> AuthoredElements(UIE.VisualTreeAsset asset,UIE.VisualElement target)
+        {
+            asset.CloneTree(target,out var table);
+            using(table){
+                var index=new Dictionary<UIE.VisualElement,int[]>{{target,new[]{0}}};
+                var field=typeof(UIE.VisualElementAssetReferenceTable.DocumentNode).GetField("m_Children",
+                    BindingFlags.NonPublic|BindingFlags.Instance);
+                void Document(UIE.VisualElementAssetReferenceTable.DocumentNode node,int[] prefix)
+                {
+                    if(prefix.Length>64)throw new NotSupportedException("Split deeply nested UXML templates.");
+                    if(!(field?.GetValue(node) is System.Collections.IDictionary children))
+                        throw new NotSupportedException("Cannot read this Editor's UI Toolkit reference table. Check the targeted Unity version.");
+                    foreach(int key in children.Keys){
+                        if(!node.TryGetChild(key,out var child)||child.visualElement==null)continue;
+                        var ids=new int[prefix.Length+1];
+                        Array.Copy(prefix,ids,prefix.Length);
+                        ids[prefix.Length]=key;
+                        index[child.visualElement]=ids;
+                        if(child is UIE.VisualElementAssetReferenceTable.DocumentNode inner)Document(inner,ids);
+                    }
+                }
+                Document(table.root,Array.Empty<int>());
+                return index;
+            }
+        }
+#endif
         void CaptureDocument(JObject n,UIE.UIDocument doc,string path)
         {
             if(!Standalone){
                 report.Warn("PS146",path,"UIDocument requires a standalone UI Toolkit export. The object preview does not capture panel pixels.");
                 return;
             }
+            CapturePanel(n,doc,path,doc.enabled,doc.sortingOrder,doc.panelSettings,doc.visualTreeAsset,doc.parentUI);
+        }
+        void CapturePanel(JObject n,Component doc,string path,bool enabled,float order,UIE.PanelSettings panel,
+            UIE.VisualTreeAsset tree,bool nested)
+        {
             Toolkit();
-            if(!defaultPanel)defaultPanel=doc.panelSettings;
-            var panel=doc.panelSettings;
+            if(!defaultPanel)defaultPanel=panel;
             var settings=panel?Reference(panel,path):JValue.CreateNull();
-            var tree=doc.visualTreeAsset;
             if(tree)documents.Add(tree);
-            var entry=new JObject{{"enabled",doc.enabled},{"order",doc.sortingOrder},{"settings",settings},
+            var entry=new JObject{{"enabled",enabled},{"order",order},{"settings",settings},
                 {"asset",tree?Reference(tree,path):JValue.CreateNull()}};
             n["document"]=entry;
             if(panel){
@@ -188,7 +255,7 @@ namespace PolySpecs.Editor
                         entry["space"]["isTrigger"]=so.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
                     }
                     entry["layout"]=PanelLayout(tree,panel,path,null,doc);
-                    if(mode==0||doc.parentUI)
+                    if(mode==0||nested)
                         report.Warn("PS162",path,"Check dynamic sizing or nested world-space documents. Bounds use the measured layout.");
                 }else if(!tree||panel!=defaultPanel)entry["layout"]=PanelLayout(tree,panel,path);
             }
@@ -196,8 +263,56 @@ namespace PolySpecs.Editor
             // document has no template to flatten or stylesheet to resolve.
             if(tree)report.Warn("PS146",path,"UI Toolkit uses a measured UXML layout. Check font metrics, flex changes, class styles, scrolling and panel placement.");
         }
+        void CaptureVectorImage(UIE.VectorImage image,JObject fields,string path)
+        {
+            Toolkit();
+            data["painter"]=true;
+            // VectorImage keeps its indexed geometry private. Read the
+            // serialized fields from the editor that imported this asset.
+            const BindingFlags all=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            object Read(string name)=>typeof(UIE.VectorImage).GetField(name,all)?.GetValue(image);
+            var size=Read("size") is Vector2 bounds?bounds:Vector2.zero;
+            fields["width"]=size.x;
+            fields["height"]=size.y;
+            var batches=new JArray();
+            fields["draws"]=batches;
+            if(!(Read("vertices") is Array values)||!(Read("indices") is ushort[] order)){
+                if(size.sqrMagnitude>0)report.Error("PS460",path,"The Editor did not expose the vector image geometry for "+image.name+".");
+                return;
+            }
+            if(order.Length==0)return;
+            if(values.Length>65535||order.Length%3!=0||order.Length>1048575||order.Any(i=>i>=values.Length)){
+                report.Error("PS460",path,"Invalid or oversized VectorImage geometry for "+image.name+".");
+                return;
+            }
+            var item=values.GetType().GetElementType();
+            var position=item.GetField("position",all);
+            var uv=item.GetField("uv",all);
+            var tint=item.GetField("tint",all);
+            if(position==null||uv==null||tint==null){
+                report.Error("PS460",path,"Unsupported VectorImage vertex layout in "+image.name+".");
+                return;
+            }
+            var packed=new JArray();
+            foreach(object vertex in values){
+                var p=(Vector3)position.GetValue(vertex);
+                var t=(Vector2)uv.GetValue(vertex);
+                var c=(Color32)tint.GetValue(vertex);
+                packed.Add(p.x);packed.Add(p.y);packed.Add(0);
+                packed.Add(0);packed.Add(0);packed.Add(1);
+                packed.Add(t.x);packed.Add(t.y);
+                packed.Add(c.r/255f);packed.Add(c.g/255f);packed.Add(c.b/255f);packed.Add(c.a/255f);
+            }
+            batches.Add(new JObject{{"vertices",packed},{"indices",new JArray(order)}});
+            if(Read("atlas") is Texture2D atlas&&atlas)
+                report.Warn("PS461",path,"Vector image "+image.name+" has an atlas. Check the vertex colors in Preview. Imported gradient and texture settings need their original atlas.");
+        }
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
+            if(asset is UIE.VectorImage vector){
+                CaptureVectorImage(vector,fields,path);
+                return true;
+            }
             if(asset is UIE.StyleSheet sheet){
                 CaptureStyleSheet(sheet,fields,path);
                 return true;
@@ -209,6 +324,12 @@ namespace PolySpecs.Editor
                 return true;
             }
             if(asset is UIE.PanelSettings panel){
+#if UNITY_6000_7_OR_NEWER
+                fields["extraVertexChannels"]=(int)panel.extraVertexChannels;
+                fields["renderMode"]=(int)panel.renderMode;
+                if(panel.themeStyleSheet&&AssetDatabase.GetAssetPath(panel.themeStyleSheet).EndsWith(".tss",StringComparison.OrdinalIgnoreCase))
+                    fields["themeStyleSheet"]=Reference(panel.themeStyleSheet,path);
+#endif
                 fields["resolution"]=V(panel.referenceResolution);
                 fields["sortingOrder"]=panel.sortingOrder;
                 fields["match"]=panel.match;
@@ -238,10 +359,44 @@ namespace PolySpecs.Editor
                 }
             }
         }
+#if UNITY_6000_7_OR_NEWER
+        readonly HashSet<UnityEngine.TextCore.Text.FontAsset> staticPanelFonts=new HashSet<UnityEngine.TextCore.Text.FontAsset>();
+        // Resolve inherited USS before asking Unity to shape text. The
+        // Advanced Text Generator cannot use static atlas assets. Change
+        // only the transient measurement tree, never the author's document
+        // or font asset. Respect explicitly selected Standard generators.
+        void ResolvePanelFonts(UIE.IPanel panel,UIE.VisualElement root,string path)
+        {
+            var apply=panel.GetType().GetMethod("ApplyStyles",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,
+                null,Type.EmptyTypes,null);
+            if(apply==null)return;
+            apply.Invoke(panel,null);
+            var affected=new List<UIE.TextElement>();
+            var pending=new Stack<UIE.VisualElement>();
+            pending.Push(root);
+            while(pending.Count>0){
+                var element=pending.Pop();
+                if(element is UIE.TextElement text){
+                    var style=text.resolvedStyle;
+                    var font=style.unityFontDefinition.fontAsset;
+                    if(style.unityTextGenerator==TextGeneratorType.Advanced&&font&&
+                        font.atlasPopulationMode==UnityEngine.TextCore.Text.AtlasPopulationMode.Static){
+                        affected.Add(text);
+                        if(staticPanelFonts.Add(font))report.Warn("PS195",path,
+                            "Unity cannot shape static font '"+font.name+"' with the Advanced Text Generator. "+
+                            "PolySpecs measured this text with the Standard generator. Compare wrapping and baseline in Preview.");
+                    }
+                }
+                var children=element.hierarchy;
+                for(int i=children.childCount-1;i>=0;i--)pending.Push(children[i]);
+            }
+            foreach(var text in affected)text.style.unityTextGenerator=TextGeneratorType.Standard;
+        }
+#endif
         // Ask Unity's own style and layout system to resolve templates, class
         // selectors, inherited values, image assets and flex geometry. The
         // transient panel never shares a render target with the authored panel.
-        JObject PanelLayout(UIE.VisualTreeAsset source,UIE.PanelSettings original,string path,List<UIE.StyleSheet> inherited=null,UIE.UIDocument world=null)
+        JObject PanelLayout(UIE.VisualTreeAsset source,UIE.PanelSettings original,string path,List<UIE.StyleSheet> inherited=null,Component world=null)
         {
             var settings=original?Object.Instantiate(original):ScriptableObject.CreateInstance<UIE.PanelSettings>();
             settings.hideFlags=HideFlags.HideAndDontSave;
@@ -268,7 +423,12 @@ namespace PolySpecs.Editor
                     measuredDoc.ApplyModifiedPropertiesWithoutUndo();
                 }
                 doc.panelSettings=settings;
-                if(inherited==null)doc.visualTreeAsset=source;
+                Dictionary<UIE.VisualElement,int[]> authored=null;
+                bool retainIds=false;
+#if UNITY_6000_7_OR_NEWER
+                retainIds=source&&(bool?)data["toolkit"]?["authoring"]==true;
+#endif
+                if(inherited==null&&!retainIds)doc.visualTreeAsset=source;
                 go.SetActive(true);
                 var root=doc.rootVisualElement;
                 var panel=root?.panel;
@@ -279,9 +439,15 @@ namespace PolySpecs.Editor
                     frame.style.alignItems=UIE.Align.FlexStart;
                     frame.style.left=frame.style.top=0;
                     root.Add(frame);
-                    root=source.Instantiate();
+                    root=retainIds?new UIE.TemplateContainer():source.Instantiate();
+#if UNITY_6000_7_OR_NEWER
+                    if(retainIds)authored=AuthoredElements(source,root);
+#endif
                     frame.Add(root);
                 }else{
+#if UNITY_6000_7_OR_NEWER
+                    if(retainIds)authored=AuthoredElements(source,root);
+#endif
                     var sheets=new List<UIE.StyleSheet>();
                     for(int i=0;i<root.styleSheets.count;i++)sheets.Add(root.styleSheets[i]);
                     if(source)themes[source]=sheets;
@@ -289,6 +455,9 @@ namespace PolySpecs.Editor
                 var layout=panel?.GetType().GetMethod("ValidateLayout",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,
                     null,Type.EmptyTypes,null);
                 if(layout==null)throw new NotSupportedException("This Unity version cannot measure UI Toolkit panels.");
+#if UNITY_6000_7_OR_NEWER
+                ResolvePanelFonts(panel,root,path);
+#endif
                 void Measure()=>layout.Invoke(panel,null);
                 Measure();
                 int count=0;
@@ -308,7 +477,34 @@ namespace PolySpecs.Editor
                         {"rect",new JArray(Finite(r.x),Finite(r.y),Finite(r.width),Finite(r.height))},
                         {"classes",new JArray(ExportClassNames(element))},{"display",(int)display},
                         {"direction",(int)s.flexDirection},{"position",(int)s.position}};
+                    if(authored!=null&&authored.TryGetValue(element,out var ids))node["authoringPath"]=new JArray(ids);
                     RecordStyles(element,node);
+                    if(element is UIE.TextElement){
+                        node["whiteSpace"]=(int)s.whiteSpace;
+                        if(s.unityTextOutlineWidth>0){
+                            node["unityTextOutlineWidth"]=s.unityTextOutlineWidth;
+                            node["unityTextOutlineColor"]=V(s.unityTextOutlineColor);
+                        }
+                        var shadow=s.textShadow;
+                        if(shadow.color.a>0){
+                            node["textShadow"]=new JObject{{"offset",V(shadow.offset)},{"color",V(shadow.color)},{"blurRadius",shadow.blurRadius}};
+                            if(shadow.blurRadius>0)warnings.Add("text shadow blur");
+                        }
+                    }
+                    void Metric(string name,float val){if(float.IsFinite(val)&&val>0)node[name]=val;}
+                    void Ink(string name,Color c){if(c.a>0)node[name]=V(c);}
+                    Metric("borderTopWidth",s.borderTopWidth);
+                    Metric("borderRightWidth",s.borderRightWidth);
+                    Metric("borderBottomWidth",s.borderBottomWidth);
+                    Metric("borderLeftWidth",s.borderLeftWidth);
+                    Metric("borderTopLeftRadius",s.borderTopLeftRadius);
+                    Metric("borderTopRightRadius",s.borderTopRightRadius);
+                    Metric("borderBottomRightRadius",s.borderBottomRightRadius);
+                    Metric("borderBottomLeftRadius",s.borderBottomLeftRadius);
+                    Ink("borderTopColor",s.borderTopColor);
+                    Ink("borderRightColor",s.borderRightColor);
+                    Ink("borderBottomColor",s.borderBottomColor);
+                    Ink("borderLeftColor",s.borderLeftColor);
                     CapturePanelBindings(element,node,path,warnings);
                     if(s.visibility==UIE.Visibility.Hidden)node["visibility"]=1;
                     if(s.opacity<1)node["opacity"]=s.opacity;
@@ -327,6 +523,26 @@ namespace PolySpecs.Editor
                     if(!element.enabledSelf)node["enabled"]=false;
                     if(element.pickingMode==UIE.PickingMode.Ignore)node["ignore"]=true;
                     if(s.alignSelf!=UIE.Align.Auto)node["self"]=(int)s.alignSelf;
+                    if(s.flexShrink!=1)node["shrink"]=Finite(s.flexShrink);
+                    void Limit(string key,UIE.StyleFloat value)
+                    {
+                        if(value.keyword==UIE.StyleKeyword.Undefined&&float.IsFinite(value.value))node[key]=value.value;
+                    }
+                    Limit("minWidth",s.minWidth);Limit("maxWidth",s.maxWidth);
+                    Limit("minHeight",s.minHeight);Limit("maxHeight",s.maxHeight);
+#if UNITY_6000_7_OR_NEWER
+                    if(s.overflow!=UIE.Overflow.Visible)node["overflow"]=(int)s.overflow;
+#else
+                    if(element.style.overflow.value==UIE.Overflow.Hidden)node["overflow"]=1;
+#endif
+                    if(s.textOverflow==UIE.TextOverflow.Ellipsis)node["textOverflow"]=1;
+                    if(s.unityTextOverflowPosition!=UIE.TextOverflowPosition.End)node["unityTextOverflowPosition"]=(int)s.unityTextOverflowPosition;
+                    if(s.unityTextGenerator!=UnityEngine.TextGeneratorType.Standard)node["unityTextGenerator"]=(int)s.unityTextGenerator;
+                    if(s.unitySliceLeft!=0)node["unitySliceLeft"]=s.unitySliceLeft;
+                    if(s.unitySliceRight!=0)node["unitySliceRight"]=s.unitySliceRight;
+                    if(s.unitySliceBottom!=0)node["unitySliceBottom"]=s.unitySliceBottom;
+                    if(s.unitySliceTop!=0)node["unitySliceTop"]=s.unitySliceTop;
+                    if(s.unitySliceScale!=1)node["unitySliceScale"]=Finite(s.unitySliceScale);
                     if(s.alignItems!=UIE.Align.Stretch)node["alignItems"]=(int)s.alignItems;
                     if(s.flexWrap!=UIE.Wrap.NoWrap){
                         node["wrap"]=(int)s.flexWrap;
@@ -341,24 +557,41 @@ namespace PolySpecs.Editor
                     if(s.backgroundColor.a>0)node["background"]=V(s.backgroundColor);
                     if(s.scale.value!=Vector3.one)node["scale"]=V(s.scale.value);
                     if(s.translate!=Vector3.zero)node["translate"]=V(s.translate);
+                    var pivot=s.transformOrigin;
+                    if(pivot!=new Vector3(element.layout.width*.5f,element.layout.height*.5f,0)&&
+                        !float.IsNaN(pivot.x)&&!float.IsNaN(pivot.y)&&!float.IsNaN(pivot.z))node["origin"]=V(pivot);
                     if(s.rotate.angle.value!=0)node["rotation"]=s.rotate.angle.ToDegrees();
                     var image=s.backgroundImage;
+                    var vector=image.vectorImage;
                     Sprite sprite=image.sprite;
                     Texture texture=image.texture;
                     if(element is UIE.Image picture){
+                        if(picture.vectorImage)vector=picture.vectorImage;
                         if(picture.sprite)sprite=picture.sprite;
                         if(picture.image)texture=picture.image;
                         node["tint"]=V(picture.tintColor);
                         node["scaleMode"]=(int)picture.scaleMode;
+                        if(picture.sprite)node["sourceImage"]=Reference(picture.sprite,path);
+                        else if(picture.image)node["sourceImage"]=Reference(picture.image,path);
+                        var region=picture.uv;
+                        if(region!=new Rect(0,0,1,1))node["uv"]=new JArray(region.x,region.y,region.width,region.height);
                         if(sprite)node["imageSize"]=V(sprite.rect.size);
                         else if(texture)node["imageSize"]=new JArray(texture.width,texture.height);
-                    }else if(sprite||texture)node["tint"]=V(s.unityBackgroundImageTintColor);
+                    }else if(sprite||texture||vector){
+                        node["tint"]=V(s.unityBackgroundImageTintColor);
+                        if(sprite)node["imageSize"]=new JArray(sprite.rect.width,sprite.rect.height);
+                        else if(texture)node["imageSize"]=new JArray(texture.width,texture.height);
+#pragma warning disable CS0618
+                        node["unityBackgroundScaleMode"]=(int)s.unityBackgroundScaleMode.value;
+#pragma warning restore CS0618
+                    }
+                    if(vector)node["vector"]=ScriptableReference(vector,path);
                     if(sprite)node["graphic"]=new JObject{{"mesh",assets.PanelMesh(sprite)},{"texture",assets.TextureId(sprite.texture)}};
                     else if(texture is Texture2D tex){
                         var part=assets.Quad(UnitGraphic,Color.white)[0];
                         part["texture"]=assets.TextureId(tex);node["graphic"]=part;
                     }
-                    if(image.vectorImage||image.renderTexture||texture&&!(texture is Texture2D))warnings.Add("vector images or render textures");
+                    if(image.renderTexture||texture&&!(texture is Texture2D))warnings.Add("render textures");
                     if(element is UIE.TextElement text){
                         node["text"]=text.text;node["fontSize"]=Finite(s.fontSize,14);node["color"]=V(s.color);
                         node["align"]=(int)s.unityTextAlign;

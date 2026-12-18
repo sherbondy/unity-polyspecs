@@ -127,12 +127,16 @@ function polyHarmonics(M,S){
         S.fog=current.fog;
         update();
     }
+    function sun(){
+        const lamp=typeof current.sun==='number'?S.component(S.map[current.sun],'Light'):current.sun;
+        return lamp&&!lamp.$node?.dead?lamp:null;
+    }
     function setting(name,a){
         const key=name.slice(4),k=key==='ambientLight'?'ambientSkyColor':key;
         if(name.startsWith('get_')){
             if(k==='sun'){
-                const sun=typeof current.sun==='number'?S.component(S.map[current.sun],'Light'):current.sun;
-                if(sun&&!sun.$node?.dead)return sun;
+                const selected=sun();
+                if(selected)return selected;
                 // Automatic selection follows the active directional lamp
                 // with the highest color-weighted intensity across scenes.
                 let best=null,score=-Infinity;
@@ -161,5 +165,5 @@ function polyHarmonics(M,S){
         if(k.startsWith('ambient')||k==='reflectionIntensity')update();
     }
     use(null);
-    return {empty,equal,hash,call,setting,use,get sky(){return sky}};
+    return {empty,equal,hash,call,setting,use,get sky(){return sky},get explicitSun(){return sun()}};
 }

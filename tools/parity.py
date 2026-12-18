@@ -322,8 +322,19 @@ def rigid(data):
 
 
 def mechanisms(data):
-    r = data['reference']['repetitions']
-    return data['reference']['compared'] == 54 and r['count'] >= 5 and r['stableAndAlwaysWithin'] == 54
+    def accurate(result):
+        r = result['repetitions']
+        samples = result['dynamic']['samples']
+        return (result['compared'] == result['within1cmAnd1deg'] == 54 and not result['misses']
+                and len(r['runs']) == r['count'] >= 5 and samples > 0
+                and r['stableScenes'] == r['alwaysWithin1cmAnd1deg'] == r['stableAndAlwaysWithin'] == 54
+                and all(run['within1cmAnd1deg'] == 54 and run['dynamic']['samples'] ==
+                        run['dynamic']['within1cmAnd1deg'] == samples for run in r['runs']))
+
+    # Both solvers must clear the same captures. Inconsistent Editor runs
+    # count as unresolved even if one repetition matches every trajectory.
+    return (accurate(data['reference']) and accurate(data['accelerated'])
+            and data['reference']['dynamic']['samples'] == data['accelerated']['dynamic']['samples'])
 
 
 def arcade(rows):

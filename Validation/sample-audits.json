@@ -1,6 +1,6 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.38.0",
+  "release": "0.39.0",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -12,12 +12,13 @@
       "objects": 136,
       "methods": 118,
       "errors": 0,
-      "warnings": 4,
+      "warnings": 5,
       "diagnostics": {
         "PS105": 1,
         "PS329": 1,
         "PS333": 1,
-        "PS340": 1
+        "PS340": 1,
+        "PS452": 1
       }
     },
     {
@@ -27,7 +28,7 @@
       "objects": 4224,
       "methods": 1036,
       "errors": 0,
-      "warnings": 89,
+      "warnings": 90,
       "diagnostics": {
         "PS105": 1,
         "PS153": 1,
@@ -39,7 +40,8 @@
         "PS327": 2,
         "PS329": 1,
         "PS333": 1,
-        "PS340": 1
+        "PS340": 1,
+        "PS452": 1
       }
     },
     {
@@ -49,10 +51,11 @@
       "objects": 523,
       "methods": 1061,
       "errors": 0,
-      "warnings": 14,
+      "warnings": 16,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
+        "PS170": 1,
         "PS226": 1,
         "PS324": 1,
         "PS325": 2,
@@ -61,7 +64,8 @@
         "PS335": 1,
         "PS340": 1,
         "PS421": 2,
-        "PS437": 1
+        "PS437": 1,
+        "PS452": 1
       }
     },
     {
@@ -71,12 +75,14 @@
       "objects": 926,
       "methods": 1308,
       "errors": 0,
-      "warnings": 28,
+      "warnings": 31,
       "diagnostics": {
         "PS105": 10,
         "PS152": 1,
         "PS153": 1,
         "PS167": 1,
+        "PS170": 1,
+        "PS171": 1,
         "PS178": 1,
         "PS226": 1,
         "PS324": 1,
@@ -88,7 +94,8 @@
         "PS340": 1,
         "PS345": 1,
         "PS421": 2,
-        "PS437": 1
+        "PS437": 1,
+        "PS452": 1
       }
     },
     {
@@ -98,11 +105,14 @@
       "objects": 360,
       "methods": 1479,
       "errors": 0,
-      "warnings": 26,
+      "warnings": 30,
       "diagnostics": {
         "PS146": 6,
         "PS153": 1,
         "PS167": 1,
+        "PS170": 1,
+        "PS171": 1,
+        "PS195": 1,
         "PS226": 1,
         "PS231": 1,
         "PS324": 2,
@@ -116,7 +126,8 @@
         "PS337": 1,
         "PS340": 1,
         "PS421": 2,
-        "PS437": 1
+        "PS437": 1,
+        "PS452": 1
       }
     },
     {
@@ -126,10 +137,12 @@
       "objects": 968,
       "methods": 1583,
       "errors": 0,
-      "warnings": 20,
+      "warnings": 24,
       "diagnostics": {
         "PS153": 1,
         "PS167": 1,
+        "PS170": 2,
+        "PS171": 1,
         "PS218": 1,
         "PS226": 1,
         "PS231": 1,
@@ -143,7 +156,8 @@
         "PS337": 1,
         "PS340": 1,
         "PS421": 2,
-        "PS437": 1
+        "PS437": 1,
+        "PS452": 1
       }
     },
     {
@@ -153,16 +167,17 @@
       "objects": 118,
       "methods": 96,
       "errors": 0,
-      "warnings": 20,
+      "warnings": 28,
       "diagnostics": {
         "PS002": 1,
         "PS146": 2,
+        "PS147": 7,
         "PS152": 1,
         "PS153": 1,
         "PS155": 11,
         "PS160": 1,
         "PS170": 1,
-        "PS195": 1,
+        "PS195": 2,
         "PS228": 1
       }
     },
@@ -173,13 +188,14 @@
       "objects": 157,
       "methods": 21,
       "errors": 0,
-      "warnings": 9,
+      "warnings": 11,
       "diagnostics": {
         "PS003": 1,
         "PS146": 1,
         "PS155": 3,
         "PS160": 1,
         "PS170": 2,
+        "PS195": 2,
         "PS228": 1
       }
     },
@@ -235,9 +251,11 @@
       "objects": 3,
       "methods": 5,
       "errors": 0,
-      "warnings": 2,
+      "warnings": 4,
       "diagnostics": {
         "PS146": 1,
+        "PS147": 1,
+        "PS195": 1,
         "PS228": 1
       }
     },
@@ -248,10 +266,11 @@
       "objects": 74,
       "methods": 137,
       "errors": 0,
-      "warnings": 12,
+      "warnings": 13,
       "diagnostics": {
         "PS002": 1,
         "PS146": 1,
+        "PS147": 1,
         "PS155": 6,
         "PS170": 1,
         "PS195": 2,

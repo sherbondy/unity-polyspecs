@@ -36,8 +36,9 @@ export function flight(record=JSON.parse(readFileSync('Validation/simulator/inte
 }
 
 export function flightNote({summary:s}=flight()){
-    const verdict=s.meetsRate&&s.meetsP95?'met':'missed';
+    const result=s.meetsRate?'met':'missed',tail=s.meetsP95?'within':'above';
+    const rate=s.fps!==30&&s.fps.toFixed(2)==='30.00'?(s.fps<30?'just under 30':'just over 30'):s.fps.toFixed(2);
     return 'The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. '+
-        'It '+verdict+' the 30 fps target at **'+s.fps.toFixed(2)+' fps** over '+s.count+' intervals, '+
-        'with a 95th percentile of '+s.frameMs.p95.toFixed(2)+' ms per frame. Device performance remains a separate check.';
+        'It '+result+' the 30 fps average target at **'+rate+' fps** over '+s.count+' intervals. '+
+        'Frame p95 was '+s.frameMs.p95.toFixed(2)+' ms, '+tail+' the 33.3 ms budget. Device performance remains a separate check.';
 }

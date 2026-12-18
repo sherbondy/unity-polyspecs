@@ -100,6 +100,25 @@ world = copy.deepcopy(original['mechanisms'])
 world['reference']['within1cmAnd1deg'] = 54
 world['reference']['repetitions']['count'] = 1
 assert 'box' not in p.evaluate({**original, 'mechanisms': world})
+for mode in ['reference', 'accelerated']:
+    trial = world[mode]
+    trial.update(compared=54, within1cmAnd1deg=54, misses=[])
+    captures = trial['repetitions']
+    captures.update(count=5, stableScenes=54, alwaysWithin1cmAnd1deg=54, stableAndAlwaysWithin=54)
+    for run in captures['runs']:
+        run['within1cmAnd1deg'] = 54
+        run['dynamic']['within1cmAnd1deg'] = run['dynamic']['samples']
+assert p.mechanisms(world)
+for mode in ['reference', 'accelerated']:
+    short = copy.deepcopy(world)
+    short[mode]['repetitions']['runs'].pop()
+    assert not p.mechanisms(short)
+    miss = copy.deepcopy(world)
+    miss[mode]['repetitions']['runs'][4]['dynamic']['within1cmAnd1deg'] -= 1
+    assert not p.mechanisms(miss)
+    unstable = copy.deepcopy(world)
+    unstable[mode]['repetitions']['stableScenes'] -= 1
+    assert not p.mechanisms(unstable)
 for case, name in [('assets', 'address'), ('assets', 'lookup'), ('spatial', 'spatial')]:
     assert case in p.evaluate(original)
     for field, value in [('scriptSha256', '0'*64), ('packageSha256', '1'*64),

@@ -8,17 +8,33 @@ function polyToolkit(M,S){
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
     const painter=S.doc.painter?polyPainter(M,S,unit):null;
     const number=value=>typeof value==='number'?value:(value?.value??0);
-    const size=(value,extent,fallback)=>value==null||value.keyword?fallback:value.unit===1?value.value*extent*.01:number(value);
+    const size=(value,extent,fallback)=>value==null||value.keyword||value.unit===2||value.unit===3?fallback:value.unit===1?value.value*extent*.01:number(value);
     const short=type=>type?.startsWith(api)?type.slice(api.length):type;
     const isText=e=>['TextElement','Label','Button','Toggle','DropdownField'].includes(e.kind);
     const key=type=>short(type)?.replace(/Event(?:\x601)?$/,'');
     const inTree=(a,b)=>{for(let p=b;p;p=p.parent)if(p===a)return true;return false};
     const enabled=e=>e&&e.enabled!==false&&(!e.parent||enabled(e.parent));
-    const dirty=e=>{if(e?.panel)e.panel.dirty=true};
-    const input=polyPanelEvents(M,S,enabled,dirty,bounds);
+    const paintKeys=new Set(['opacity','backgroundColor','unityBackgroundImageTintColor',
+        'scale','translate','rotate','transformOrigin']);
+    const offsets=new Set(['left','top','right','bottom']);
+    // A style transition on an isolated leaf can reuse the exact layout
+    // inputs of its last visit. Absolute offsets cannot move a sibling,
+    // but can change a ScrollView's content bounds. All other changes,
+    // including class/selector edits, supersede the paint queue.
+    function dirty(e,field){
+        const panel=e?.panel;
+        if(!panel||panel.dirty)return;
+        const last=e.placement;
+        if(field&&last&&last.epoch===panel.epoch&&!e.children.length&&
+            (paintKeys.has(field)||offsets.has(field)&&(e.style.position??e.raw.position)===1&&!e.parent.body)){
+            if(!panel.updates)panel.updates=new Set();
+            panel.updates.add(e);
+        }else panel.dirty=true;
+    }
+    const input=polyPanelEvents(M,S,enabled,dirty,coords,interactive);
     const {emit,pointer}=input;
     const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
-    const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions):null;
+    const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue):null;
     const motion=S.doc.panelMotion?polyPanelMotion(M,S,read,dirty):null;
     const fields=S.doc.editFields?polyTextFields(M,S,input,dirty,enabled,unit):null;
     const lists=S.doc.lists?polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit):null;
@@ -38,6 +54,136 @@ function polyToolkit(M,S){
             out.axis=axis?copy(axis):v(0,0,1);
         }
         return out;
+    }
+    const isLength=k=>/^(?:left|top|right|bottom|width|height|(?:min|max)(?:Width|Height)|border(?:Top|Bottom)(?:Left|Right)Radius|fontSize|flexBasis|(?:margin|padding)(?:Left|Right|Top|Bottom))$/.test(k);
+    const lengthValue=(value=0,unit=0)=>({$type:api+'Length',$struct:true,
+        value:Math.fround(Math.max(-8388608,Math.min(8388608,value))),unit});
+    const asLength=a=>typeof a==='number'?Number.isNaN(a)?lengthValue(0,3):lengthValue(a):lengthValue(a?.value,a?.unit);
+    const lengthKeyword=a=>a.unit===2||a.unit===3?a.unit:0;
+    const equalLength=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(lengthKeyword(a)||a.value===b.value);
+    const lengthHash=a=>Math.imul(M.floatHash(a.value),397)^a.unit;
+    function lengthString(n){
+        if(!n||!Number.isFinite(n))return String(n);
+        const digits=Number(n.toPrecision(7));
+        if(Math.abs(digits)>=.0001&&Math.abs(digits)<1e7)return String(digits);
+        const [mantissa,power]=digits.toExponential().split('e');
+        return mantissa+'E'+(Number(power)<0?'-':'+')+String(Math.abs(Number(power))).padStart(2,'0');
+    }
+    const showLength=a=>a.unit===2?'auto':a.unit===3?'none':lengthString(a.value)+(a.unit?'%':a.value?'px':'');
+    const styleLength=(value,keyword=0)=>({$type:api+'StyleLength',$struct:true,$style:true,value,keyword});
+    function dimension(kind,name,x,a,b,param,set){
+        const style=kind==='StyleLength',read=t=>t?.$box?t.value:t;
+        x=read(x);a=read(a);b=read(b);
+        if(name==='Percent'||name==='Pixels')return lengthValue(a,name==='Percent'?1:0);
+        if(name==='Auto'||name==='None')return lengthValue(0,name==='Auto'?2:3);
+        if(name==='IsAuto'||name==='IsNone')return +(x.unit===(name==='IsAuto'?2:3));
+        if(name==='.ctor'||name==='op_Implicit'){
+            if(!style)return set(name==='op_Implicit'?asLength(a):lengthValue(a,b));
+            if(param===api+'StyleKeyword')return set(styleLength(lengthValue(),a));
+            const value=asLength(a);
+            return set(styleLength(value,lengthKeyword(value)));
+        }
+        if(name==='get_value')return style?asLength(x.value):x.value??x;
+        if(name==='get_unit')return x.unit??0;
+        if(name==='get_keyword')return x.keyword;
+        if(name==='set_value'){
+            if(style){x.value=asLength(a);x.keyword=lengthKeyword(x.value)}
+            else x.value=lengthValue(a).value;
+            return;
+        }
+        if(name==='set_unit'){x.unit=a;return}
+        if(name==='set_keyword'){
+            x.keyword=a;if(a)x.value=lengthValue(0,a===2||a===3?a:0);
+            return;
+        }
+        if(name==='GetHashCode')return style?Math.imul(lengthHash(asLength(x.value)),397)^x.keyword:lengthHash(x);
+        if(name==='ToString'){
+            if(style&&x.keyword)return ['Undefined','Null','Auto','None','Initial'][x.keyword];
+            return showLength(style?asLength(x.value):x);
+        }
+        if(name==='Equals'){b=a;a=x}
+        const match=style?b?.$style&&a.keyword===b.keyword&&equalLength(asLength(a.value),asLength(b.value)):equalLength(a,b);
+        return +(name==='op_Inequality'?!match:!!match);
+    }
+    function dimensionStyle(owner,k,resolved){
+        if(!resolved){
+            const pending=owner.transitions?.get(k);
+            const inline=Object.prototype.hasOwnProperty.call(owner.style,k);
+            const value=pending?pending.target:inline?owner.style[k]:null;
+            const key=pending?.clear||value==null?1:value.keyword||0;
+            return styleLength(key?lengthValue():asLength(value),key);
+        }
+        const value=read(owner,k);
+        if(k==='width'||k==='height')return owner.bounds[k];
+        const pw=owner.parent?.bounds.width??owner.panel?.width??0;
+        const ph=owner.parent?.bounds.height??owner.panel?.height??0;
+        if(k==='left'||k==='top')return owner.local?.[k==='left'?'x':'y']??0;
+        if(k==='right')return pw-(owner.local?.x||0)-owner.bounds.width;
+        if(k==='bottom')return ph-(owner.local?.y||0)-owner.bounds.height;
+        if(k==='fontSize')return size(value,owner.parent?number(read(owner.parent,k)):16,16);
+        if(k.endsWith('Radius'))return edgeSize(owner,k,owner.bounds.width,owner.bounds.height);
+        if(lower.includes(k)||upper.includes(k)){
+            const v=owner.style[k]??owner.raw[k];
+            const keyword=v==null?(lower.includes(k)?2:3):v.keyword||lengthKeyword(v);
+            const p=owner.parent,margin=p?spacing(p,'padding',pw):zeros;
+            const space=k.endsWith('Width')?pw-margin[0]-margin[2]:ph-margin[1]-margin[3];
+            return {$type:api+'StyleFloat',$style:true,$struct:true,keyword,value:keyword?0:size(v,Math.max(0,space),0)};
+        }
+        if(k==='flexBasis'){
+            const row=(owner.parent?.style.flexDirection??owner.parent?.raw.direction??0)>=2;
+            const length=owner.style.flexBasis??owner.raw.flexBasis;
+            const span=owner.parent?spacing(owner.parent,'padding',pw):zeros;
+            const area=row?pw-span[0]-span[2]:ph-span[1]-span[3];
+            const keyword=S.doc.toolkit.styleVersion>=67?0:length==null||length.unit===2?2:0;
+            return {$type:api+'StyleFloat',$style:true,$struct:true,keyword,value:size(length,Math.max(0,area),0)};
+        }
+        const part=k.startsWith('margin')?'margin':'padding';
+        return spacing(owner,part,pw)[['Left','Top','Right','Bottom'].indexOf(k.slice(part.length))];
+    }
+    function pixels(value,percent=false){
+        return {$type:api+'Length',$struct:true,value,unit:percent?1:0};
+    }
+    function originValue(x=pixels(50,true),y=pixels(50,true),z=0){
+        return {$type:api+'TransformOrigin',$struct:true,x:typeof x==='number'?pixels(x):copy(x),
+            y:typeof y==='number'?pixels(y):copy(y),z};
+    }
+    function resolvedOrigin(e){
+        const {width:w,height:h}=e.bounds,value=e.style.transformOrigin;
+        if(!value&&!e.raw.origin)return v(w/2,h/2,0);
+        if(!value)return vec(e.raw.origin);
+        return v(size(value.x,w,w/2),size(value.y,h,h/2),value.z||0);
+    }
+    function originMethod(kind,name,x,a,b,c,param,set){
+        const style=kind==='StyleTransformOrigin',type=api+kind;
+        const read=t=>t?.$box?t.value:t;
+        x=read(x);a=read(a);b=read(b);
+        if(name==='Initial')return originValue();
+        if(name==='.ctor'||name==='op_Implicit'){
+            if(!style)return set(originValue(a,b,c));
+            const keyword=param===api+'StyleKeyword';
+            return set({$type:type,$struct:true,$style:true,keyword:keyword?a:0,value:keyword?originValue(0,0):copy(a)});
+        }
+        if(name.startsWith('get_'))return style&&name==='get_value'&&x.keyword?originValue():copy(x[name.slice(4)]);
+        if(name.startsWith('set_')){
+            x[name.slice(4)]=copy(a);
+            if(name==='set_value')x.keyword=0;
+            return;
+        }
+        const raw=t=>style?t.value:t;
+        if(name==='GetHashCode'){
+            const len=lengthHash;
+            const p=raw(x),h=Math.imul(len(p.x),793)^Math.imul(len(p.y),791)^Math.imul(M.floatHash(p.z),571);
+            return style?Math.imul(h,397)^x.keyword:h;
+        }
+        if(name==='ToString'){
+            if(style&&x.keyword)return ['Undefined','Null','Auto','None','Initial'][x.keyword];
+            const p=raw(x),format=showLength;
+            return format(p.x)+' '+format(p.y)+' '+lengthString(p.z);
+        }
+        if(name==='Equals'){b=a;a=x}
+        const same=equalLength;
+        const l=raw(a),r=b&&raw(b),equal=!!r&&(!style||a.keyword===b.keyword)&&same(l.x,r.x)&&same(l.y,r.y)&&l.z===r.z;
+        return +(name==='op_Inequality'?!equal:equal);
     }
     function panelRotation(e){
         const r=e.style.rotate;
@@ -125,16 +271,97 @@ function polyToolkit(M,S){
         if(e.kind==='Toggle')body.text=(e.mixed?'—  ':e.value?'✓  ':'○  ')+e.text;
         if(e.kind==='DropdownField')body.text=e.mixed?'—':String(e.value??'');
     }
+    // Unity assigns class IDs in the current scripting domain. Never persist
+    // one in an export. Startup order and the loaded styles can change it.
+    const keyType=api+'UniqueStyleString';
+    const interned=new Map([[null,0],['',1]]);
+    const styleText=value=>value?.$type===keyType?(value.$box?value.value:value).text:value??null;
+    function styleId(text){
+        let id=interned.get(text);
+        if(id===undefined){id=interned.size;interned.set(text,id)}
+        return id;
+    }
+    function styleKey(value){
+        const text=styleText(value);
+        return {$type:keyType,$struct:true,id:styleId(text),text};
+    }
+    function unique(name,receiver,args,set){
+        const [a,b]=args,x=receiver?.$box?receiver.value:receiver;
+        const other=key=>key?.$type===keyType?(key.$box?key.value:key).id:-1;
+        switch(name){
+            case '.ctor':return set(styleKey(a));
+            case 'get_id':case 'GetHashCode':return x.id;
+            case 'get_IsNull':return +(x.id===0);
+            case 'get_IsEmpty':return +(x.id===1);
+            case 'IsNullOrEmpty':return +(x.id<2);
+            case 'IsSame':return +(x.text===(a??null));
+            case 'TryGet':{
+                const found=interned.has(a??null);
+                S.write(b,styleKey(found?a:null));
+                return +found;
+            }
+            case 'op_Equality':return +(other(a)===other(b));
+            case 'op_Inequality':return +(other(a)!==other(b));
+            case 'Equals':return +(x.id===other(a));
+            case 'ToString':return x.text;
+        }
+        throw Error('Unknown style string operation '+name);
+    }
+    // The same class set is also populated by native controls and USS.
+    // Record IDs on insertion, not when an enumeration happens to run.
+    class StyleClasses extends Set{
+        add(item){
+            const text=styleText(item);
+            if(text&&!this.has(text)){styleId(text);super.add(text);this.version=(this.version||0)+1}
+            return this;
+        }
+        delete(text){
+            if(!super.delete(text))return false;
+            this.version=(this.version||0)+1;
+            return true;
+        }
+        clear(){
+            if(this.size){super.clear();this.version=(this.version||0)+1}
+        }
+    }
+    function readClasses(e,keys){
+        const items=Array.from(e.classes);
+        if(keys||S.doc.toolkit.uniqueNames)items.sort((a,b)=>interned.get(a)-interned.get(b));
+        return keys?items.map(styleKey):items;
+    }
+    function editClasses(e,name,args,param){
+        const [a,b]=args,before=e.classes.size;
+        if(name==='AddToClassList'){
+            if(a==null&&param==='System.String[]')throw S.exception('Missing class names','System.NullReferenceException');
+            if(a?.$type==='System.ReadOnlySpan`1'){
+                for(let i=0;i<a.length;i++)e.classes.add(a.values[a.first+i]);
+            }else for(const key of Array.isArray(a)?a:args)e.classes.add(key);
+        }else{
+            const text=styleText(a);
+            if(!text)return;
+            if(name==='RemoveFromClassList')e.classes.delete(text);
+            else{
+                styleId(text);
+                if(name==='ToggleInClassList'?!e.classes.has(text):b)e.classes.add(text);
+                else e.classes.delete(text);
+            }
+        }
+        if(before!==e.classes.size)dirty(e);
+    }
     function element(raw={},parent=null,instance=null){
+        if(raw.name)styleId(raw.name);
         const type=raw.type||api+'VisualElement',kind=short(type);
         const e=Object.assign(instance||{},{$type:instance?.$type||type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
-            classes:new Set(raw.classes||[]),children:[],enabled:raw.enabled!==false,ignore:!!raw.ignore,
+            classes:new StyleClasses(raw.classes||[]),children:[],enabled:raw.enabled!==false,ignore:!!raw.ignore,
             handlers:Object.create(null),text:raw.text||'',value:raw.value??0,
             low:raw.low??0,high:raw.high??1,choices:(raw.choices||[]).slice(),index:raw.index??0,
             style:Object.create(null),bounds:{x:0,y:0,width:0,height:0}});
         e.tabIndex=raw.tabIndex||0;
         e.focusable=raw.focusable??['Button','Toggle','Slider','SliderInt','DropdownField','TextField'].includes(kind);
         e.tooltip=raw.tooltip||'';e.usageHints=raw.usageHints||0;
+        if(raw.vector)e.image=S.decode(raw.vector);
+        if(raw.sourceImage)e.initialImage=S.decode(raw.sourceImage);
+        if(raw.uv)e.uv={x:raw.uv[0],y:raw.uv[1],width:raw.uv[2],height:raw.uv[3]};
         if(kind==='ProgressBar'){e.high=raw.high??100;e.title=raw.title||''}
         if(kind==='ListView'&&lists)lists.setup(e,raw);
         if(scrollers)scrollers.setup(e,raw);
@@ -157,7 +384,9 @@ function polyToolkit(M,S){
         return clone;
     }
     function attach(n,raw){
-        const c=S.attach(n,api+'UIDocument');
+        const key=api+(raw.document.renderer?'PanelRenderer':'UIDocument');
+        const c=n.components[key]||S.attach(n,key);
+        c.renderer=!!raw.document.renderer;
         c.$enabled=raw.document.enabled!==false;c.order=raw.document.order||0;n.document=c;
     }
     function hydrate(n){
@@ -165,8 +394,15 @@ function polyToolkit(M,S){
         c.asset=S.decode(raw.asset);c.settings=S.decode(raw.settings);
         const layout=raw.layout||c.asset?.layout||{},space=c.space=raw.space?{...raw.space}:null;
         const width=(space?.mode&&space.width)||layout.width||1080,height=(space?.mode&&space.height)||layout.height||720;
-        c.root=element(layout.root||{rect:[0,0,width,height]});
-        const panel=c.panel={document:c,width,height,dirty:true,root:c.root,shown:false,draw:null};
+        if(c.renderer){
+            c.connected=false;
+            c.parentUI=S.decode(raw.parentUI)||null;
+            c.position=raw.position||0;c.pivotReferenceSize=raw.pivotReferenceSize||0;
+            c.trackScreenSpacePosition=!!raw.trackScreenSpacePosition;
+            c.generateAccessibilityHierarchy=!!raw.generateAccessibilityHierarchy;
+            c.screenSpaceOffset=raw.screenSpaceOffset?v2(...raw.screenSpaceOffset):v2();
+        }
+        const panel=c.panel={document:c,width,height,dirty:true,root:null,shown:false,draw:null};
         if(space?.autoCollider){
             panel.collider=S.addShape(n,{panelCollider:true,kind:'BoxCollider',trigger:!!space.isTrigger,enabled:false});
             if(n.target){
@@ -175,17 +411,376 @@ function polyToolkit(M,S){
                 if(provider&&!provider.pokeCollider)provider.pokeCollider=panel.collider;
             }
         }
-        visit(c.root,e=>{e.panel=panel;if(e.list)lists.attach(e);if(scrollers)scrollers.attach(e);if(S.panelData)S.panelData.attach(e)});
         panels.add(panel);
+        bindTree(c,layout);
+    }
+    // Panel events are target-only. Notify each member of the subtree
+    // once, even if a listener reparents a sibling during dispatch.
+    function panelChange(e,attach){
+        const panel=e.panel;
+        if(!panel)return;
+        const name=attach?'AttachToPanel':'DetachFromPanel';
+        const detail=attach?{originPanel:null,destinationPanel:panel}:{originPanel:panel,destinationPanel:null};
+        const recipients=[];
+        visit(e,z=>{
+            // The first style resolution belongs to the new attachment
+            // even when the same selectors match after reinsertion.
+            z.selectorCache=null;z.placement=null;
+            panel.updates?.delete(z);
+            if(attach&&z.styleMatches)z.styleMatches=null;
+            if(z.handlers[name]?.length)recipients.push(z);
+        });
+        for(const z of recipients)if(z.panel===panel&&inTree(e,z)&&!z.sendingPanelChange){
+            z.sendingPanelChange=true;
+            try{emit(z,name,detail,false,true)}
+            finally{z.sendingPanelChange=false}
+        }
     }
     function release(n){
         const panel=n.document?.panel;
         if(!panel)return;
         panels.delete(panel);
+        unbindTree(n.document,true);
+    }
+    // Paths are local to a UXML document. A nested template contributes
+    // another path segment, so two instances can reuse the same child ID.
+    function referenceTable(target,source=target){
+        const type=api+'VisualElementAssetReferenceTable',root={$type:type+'+DocumentNode',visualElement:target,children:new Map()};
+        const table={$type:type,root};
+        visit(source,e=>{
+            const ids=e.raw.authoringPath;
+            if(!ids?.length||ids.length===1&&ids[0]===0)return;
+            let next=root;
+            for(const id of ids){
+                if(!next.children.has(id))next.children.set(id,{$type:type+'+ElementNode',children:new Map()});
+                next.$type=type+'+DocumentNode';
+                next=next.children.get(id);
+            }
+            next.visualElement=e;
+        });
+        return table;
+    }
+    function resolvePath(root,path,type){
+        const ids=path?.ids;
+        if(!root||!ids?.length)return null;
+        let node=root;
+        if(ids.length!==1||ids[0]!==0)for(const id of ids){
+            node=node.children.get(id);
+            if(!node)return null;
+        }
+        const e=node.visualElement;
+        if(!e||e.released)return null;
+        const t=short(type);
+        return !t||t==='VisualElement'||e.kind===t||t==='TextElement'&&isText(e)||S.matches(e,type)?e:null;
+    }
+    function referenceCall(name,x,args,type){
+        const [a,b,c]=args;
+        if(name==='get_root')return x.root;
+        if(name==='get_visualElement')return x.visualElement;
+        if(name==='set_visualElement'){x.visualElement=a;return}
+        if(name==='TryGetChild'){
+            const child=x.children.get(a);
+            S.write(b,child||null);return +!!child;
+        }
+        if(name==='TryGetReference'){
+            const value=c?resolvePath(a,b,type):resolvePath(x.root,a,type);
+            S.write(c||b,value);return +!!value;
+        }
+        if(name==='Dispose'||name==='ReleaseToPool'){
+            x.root=null;x.visualElement=null;x.children?.clear();
+        }
+    }
+    function resolveReference(r){
+        const c=r.panelRenderer;
+        if(!c?.panel?.references||r.value||r.unloading)return;
+        const e=resolvePath(c.panel.references.root,r.authoringPath);
+        if(!e)return;
+        if(r.elementType&&!resolvePath(c.panel.references.root,r.authoringPath,r.elementType))
+            throw S.exception('Wrong type for authored UI element','System.InvalidCastException');
+        r.value=e;
+        if(r.resolved)S.broadcast(r.resolved,[e]);
+    }
+    function unloadReference(r){
+        if(!r.value||r.unloading)return;
+        r.unloading=true;
+        const previous=r.value;
+        try{if(r.unloaded)S.broadcast(r.unloaded,[previous])}
+        finally{r.value=null;r.unloading=false}
+    }
+    function samePath(a,b){
+        const l=a?.ids||[],r=b?.ids||[];
+        return l.length===r.length&&l.every((n,i)=>n===r[i]);
+    }
+    function pathHash(ids){
+        if(!ids.length)return 0;
+        if(ids.length===1)return ids[0];
+        // Stable value identity across script contexts. HashCode seeds in
+        // the Editor vary by process. Never persist these as object IDs.
+        let h=0;
+        for(const id of ids)h=Math.imul(h,397)^id;
+        return h;
+    }
+    function pathCall(name,x,a,set){
+        if(name==='.ctor'){
+            if(a===null)throw S.exception('pathIds','System.ArgumentNullException');
+            return set({$type:api+'AuthoringIdPath',$struct:true,ids:a||[]});
+        }
+        const path=x?.$box?x.value:x,ids=path?.ids||[];
+        if(name==='get_path')return {$type:'System.ReadOnlySpan\x601',$struct:true,values:ids,first:0,length:ids.length};
+        if(name==='ToString')return 'AuthoringIdPath ['+ids.join(',')+']';
+        if(name==='GetHashCode')return pathHash(ids);
+        const value=a?.$box?a.value:a;
+        return +(value?.$type===api+'AuthoringIdPath'&&samePath(path,value));
+    }
+    function listenReference(r,enable){
+        const c=r.panelRenderer;
+        if(r.watching===enable)return;
+        r.watching=enable;
+        if(!c)return;
+        if(enable){(c.references||(c.references=new Set())).add(r);resolveReference(r)}
+        else c.references?.delete(r);
+    }
+    function elementReference(type,name,x,a,b,generic){
+        if(name==='.ctor')return {$type:type,panelRenderer:a||null,elementType:generic,
+            authoringPath:b||{$type:api+'AuthoringIdPath',$struct:true,ids:[]}};
+        if(name==='get_panelRenderer')return x.panelRenderer;
+        if(name==='get_authoringPath')return copy(x.authoringPath);
+        if(name==='Equals')return +(!!a&&a.panelRenderer===x.panelRenderer&&samePath(a.authoringPath,x.authoringPath));
+        if(name==='Dispose'){listenReference(x,false);unloadReference(x);return}
+        if(name==='SetReference'){
+            if(a===x.panelRenderer&&samePath(b,x.authoringPath))return;
+            const was=x.watching;
+            listenReference(x,false);x.authoringPath=copy(b);
+            unloadReference(x);x.panelRenderer=a;
+            if(was&&(x.resolved||x.unloaded))listenReference(x,true);
+            return;
+        }
+        if(!a)throw S.exception('callback','System.ArgumentNullException');
+        const remove=name.startsWith('Unregister'),key=name.includes('Unloaded')?'unloaded':'resolved';
+        x[key]=S.combine(x[key],a,remove);
+        if(!remove&&key==='resolved'&&x.value)S.broadcast(a,[x.value]);
+        listenReference(x,!!(x.resolved||x.unloaded));
+    }
+    function setBuffer(e,name,a,b,c,param){
+        if(name==='EnsureTextCapacity'){
+            if(a<0)throw S.exception('capacity','System.ArgumentOutOfRangeException');
+            if(e.panel&&a>(e.scratch?.length||0))e.scratch=new Uint16Array(a);
+            return;
+        }
+        let value;
+        if(name==='SetTextUtf8'){
+            const decode=S.textConversion;
+            value=decode('Encoding','GetString',decode('Encoding','get_UTF8',null,[]),[a],'span');
+        }else if(param==='System.Single'||param==='System.Int32'){
+            value=S.numbers.format(param,a,b);
+        }else if(param==='System.Text.StringBuilder')value=a?.text||'';
+        else{
+            if(a==null)throw S.exception('sourceText','System.ArgumentNullException');
+            const array=param==='System.Char[]',first=array?b:a.first||0,length=array?c:a.length,values=array?a:a.values;
+            if(first<0||length<0||first+length>(a.source?.length??values?.length??0))
+                throw S.exception('sourceText range','System.ArgumentOutOfRangeException');
+            if(typeof a.source==='string')value=a.source.slice(first,first+length);
+            else{
+                if((e.panel||e.scratch)&&length>(e.scratch?.length||0))e.scratch=new Uint16Array(length);
+                value='';
+                for(let i=0;i<length;i+=1024){
+                    S.step();
+                    const chunk=values.slice(first+i,first+Math.min(length,i+1024));
+                    if(e.scratch){
+                        e.scratch.set(chunk,i);value+=String.fromCharCode(...e.scratch.subarray(i,i+chunk.length));
+                    }else value+=String.fromCharCode(...chunk);
+                }
+            }
+        }
+        if(e.maxLength>=0&&value.length>e.maxLength){
+            let end=e.maxLength;
+            if(end&&value.charCodeAt(end-1)>>10===54&&value.charCodeAt(end)>>10===55)end--;
+            value=value.slice(0,end);
+        }
+        return call(api+'TextElement','set_text',e,[value]);
+    }
+    function plainShadow(){
+        return {$type:api+'TextShadow',$struct:true,color:color(0,0,0,0),offset:v2(),blurRadius:0};
+    }
+    function shadowValue(x){
+        if(!x)return plainShadow();
+        if(!Array.isArray(x.color))return x;
+        return {$type:api+'TextShadow',$struct:true,color:color(...x.color),offset:v2(...x.offset),blurRadius:x.blurRadius};
+    }
+    function shadowCall(kind,name,x,a,b,param,set){
+        const style=kind==='StyleTextShadow',unwrap=o=>o?.$box?o.value:o;
+        x=unwrap(x);a=unwrap(a);b=unwrap(b);
+        if(name==='.ctor'||name==='op_Implicit'){
+            if(!style)return set(plainShadow());
+            const keyword=param===api+'StyleKeyword';
+            return set({$type:api+kind,$struct:true,$style:true,value:keyword?plainShadow():copy(a),keyword:keyword?a:0});
+        }
+        if(name==='get_value')return x.keyword?plainShadow():copy(x.value);
+        if(name==='get_keyword')return x.keyword||0;
+        if(name==='set_value'){x.value=copy(a);x.keyword=0;return}
+        if(name==='set_keyword'){x.keyword=a;return}
+        if(name==='ToString'){
+            if(style&&x.keyword)return ['Undefined','Null','Auto','None','Initial'][x.keyword];
+            const {color:c,offset:p,blurRadius:r}=style?x.value:x;
+            return 'offset=('+p.x.toFixed(2)+', '+p.y.toFixed(2)+'), blurRadius='+r+', color=RGBA('+
+                [c.r,c.g,c.b,c.a].map(t=>t.toFixed(3)).join(', ')+')';
+        }
+        if(name==='GetHashCode'){
+            const {color:c,offset:p,blurRadius:r}=style?x.value:x;
+            const buf=new Float32Array(1),bits=new Int32Array(buf.buffer);
+            const h=v=>{buf[0]=v;return !v?0:bits[0]};
+            const mix=(a,b)=>(Math.imul(a,-1521134295)+b)|0;
+            const vector=h(p.x)^(h(p.y)<<2),rgba=h(c.r)^(h(c.g)<<2)^(h(c.b)>>2)^(h(c.a)>>1);
+            const hash=mix(mix(mix(1500536833,vector),h(r)),rgba);
+            return style?mix(mix(917506989,x.keyword||0),hash):hash;
+        }
+        if(name==='Equals'){b=a;a=x}
+        const l=style?a?.value:a,r=style?b?.value:b;
+        const same=!!(l?.color&&r?.color&&(!style||a.keyword===b.keyword)&&l.offset.x===r.offset.x&&l.offset.y===r.offset.y&&
+            l.blurRadius===r.blurRadius&&['r','g','b','a'].every(k=>l.color[k]===r.color[k]));
+        return +(name==='op_Inequality'?!same:same);
+    }
+    function prepareCaption(e,n,alpha){
+        const s=e.style,r=e.raw;
+        const line=s.unityTextOutlineColor??r.unityTextOutlineColor??clear,ink=Array.isArray(line)?color(...line):line;
+        const width=Math.max(0,s.unityTextOutlineWidth??r.unityTextOutlineWidth??0);
+        const shade=shadowValue(s.textShadow??r.textShadow),p=shade.offset,c=shade.color;
+        const wrap=s.whiteSpace??r.whiteSpace??0;
+        const settings=n.label.appearance,params=[wrap,width,ink.r,ink.g,ink.b,ink.a*alpha,p.x,p.y,c.r,c.g,c.b,c.a*alpha,shade.blurRadius];
+        if((s.overflow??r.overflow)===1)params.push(1,s.textOverflow??r.textOverflow??0,s.unityTextOverflowPosition??r.unityTextOverflowPosition??0);
+        if(!settings||params.length!==settings.length||params.some((v,i)=>v!==settings[i]))n.label.appearance=params;
+    }
+    function connected(c){
+        return !!(c?.panel&&c.$enabled&&!c.$node.dead&&S.active(c.$node)&&(!c.renderer||c.settings));
+    }
+    function notifyPanel(c){
+        if(!c.renderer||!c.panel||c.rebuilding||!c.root)return;
+        const active=connected(c);
+        if(active===c.connected)return;
+        c.connected=active;
+        if(!active){
+            panelChange(c.root,false);
+            visit(c.root,e=>input.detach(e));
+            return;
+        }
+        panelChange(c.root,true);
+        const current=c.root;
+        // References resolve before the first UI reload notification. Keep
+        // a snapshot so a callback can remove itself or retarget a reference.
+        if(c.references)for(const ref of [...c.references])if(ref.panelRenderer===c)resolveReference(ref);
+        if(!connected(c)||c.root!==current)return;
+        if(c.reload)S.broadcast(c.reload,[c,current]);
+        if(c.versioned&&connected(c)&&c.root===current)S.broadcast(c.versioned,[c,current,c.version]);
+    }
+    function bindTree(c,layout){
+        const panel=c.panel;
+        c.root=panel.root=element(layout.root||{rect:[0,0,panel.width,panel.height]});
+        if(c.renderer){
+            c.root.renderer=c;
+            c.version=(c.version||1)+1;
+            if(c.asset)panel.references=referenceTable(c.root);
+            if(c.root.sheets&&c.settings?.themeStyleSheet&&!c.root.sheets.includes(c.settings.themeStyleSheet))c.root.sheets.unshift(c.settings.themeStyleSheet);
+        }
+        visit(c.root,e=>{e.panel=panel;if(e.list)lists.attach(e);if(scrollers)scrollers.attach(e);if(S.panelData)S.panelData.attach(e)});
+        panel.dirty=true;
+    }
+    function unbindTree(c,disposing){
+        const panel=c.panel,root=panel.root;
+        if(!root)return;
+        if(c.renderer){
+            c.connected=false;
+            if(c.references)for(const ref of [...c.references])if(ref.panelRenderer===c){
+                unloadReference(ref);
+                if(disposing)c.references.delete(ref);
+            }
+            panel.references=null;
+            root.renderer=null;
+        }
+        panelChange(root,false);
         for(const item of scheduled)if(item.e.panel===panel)scheduled.delete(item);
-        visit(panel.root,transitions.detach);
-        visit(panel.root,e=>{input.detach(e);if(motion)motion.release(e);if(e.list)lists.detach(e);if(scrollers)scrollers.detach(e);if(S.panelData)S.panelData.detach(e);e.panel=null});
+        visit(root,transitions.detach);
+        visit(root,e=>{
+            input.detach(e);
+            if(motion)motion.release(e);
+            if(e.list)lists.detach(e);
+            if(scrollers)scrollers.detach(e);
+            if(S.panelData)S.panelData.detach(e);
+            e.released=!!c.renderer;e.scratch=null;e.selectorCache=null;e.placement=null;e.panel=null;e.node=e.knob=e.track=e.body=e.paint=null;
+        });
         if(panel.draw)S.dispose(panel.draw);
+        panel.draw=null;panel.focus=null;panel.shown=false;
+        c.root=panel.root=null;
+    }
+    function replaceTree(c,asset,force=false){
+        if(!force&&asset===c.asset)return;
+        if(c.rebuilding){c.nextAsset=asset;return}
+        c.rebuilding=true;
+        try{
+            unbindTree(c,false);
+            c.asset=asset;
+            const layout=asset?.layout||{},p=c.panel;
+            p.width=(c.space?.mode&&c.space.width)||layout.width||p.width;
+            p.height=(c.space?.mode&&c.space.height)||layout.height||p.height;
+            bindTree(c,layout);
+        }finally{c.rebuilding=false}
+        if(c.nextAsset!==undefined){
+            const next=c.nextAsset;
+            delete c.nextAsset;
+            if(next!==asset){replaceTree(c,next);return}
+        }
+        notifyPanel(c);
+    }
+    function changeTheme(c,before,after){
+        const root=c.root;
+        if(root?.sheets){
+            const i=before?root.sheets.indexOf(before):-1;
+            if(i!==-1)root.sheets.splice(i,1);
+            if(after&&!root.sheets.includes(after))root.sheets.unshift(after);
+            dirty(root);
+        }
+        if(c.panel)c.panel.dirty=true;
+    }
+    function renderCall(name,x,a,param){
+        const k=name.slice(4);
+        if(name==='FindPanelRenderer'){
+            for(let e=a;e;e=e.parent)if(e.renderer)return e.renderer;
+            return null;
+        }
+        if(name==='RegisterUIReloadCallback'||name==='UnregisterUIReloadCallback'){
+            if(!a)throw S.exception('callback','System.ArgumentNullException');
+            const versioned=param!==api+'PanelRenderer+UIReloadCallback';
+            const key=versioned?'versioned':'reload',remove=name.startsWith('Unregister');
+            x[key]=S.combine(x[key],a,remove);
+            if(!remove&&x.connected)S.broadcast(a,versioned?[x,x.root,x.version]:[x,x.root]);
+            return;
+        }
+        if(name==='set_visualTreeAsset')return replaceTree(x,a);
+        if(name==='set_panelSettings'){
+            if(x.settings===a)return;
+            const before=x.settings;
+            x.settings=a;
+            x.panel.extra=null;
+            changeTheme(x,before?.themeStyleSheet,a?.themeStyleSheet);
+            notifyPanel(x);return;
+        }
+        if(name.startsWith('get_')){
+            if(k==='panelSettings')return x.settings;
+            if(k==='visualTreeAsset')return x.asset;
+            const space=x.space||x.placement;
+            if(k==='worldSpaceSize')return v2(space?.width??x.panel.width,space?.height??x.panel.height);
+            if(k==='worldSpaceSizeMode')return space?.mode||0;
+            if(k==='pivot')return space?.pivot||0;
+            return copy(x[k]);
+        }
+        if(k==='worldSpaceSize'||k==='worldSpaceSizeMode'||k==='pivot'){
+            const size=x.space||(x.placement||(x.placement={}));
+            if(k==='worldSpaceSize'){size.width=a.x;size.height=a.y}
+            else size[k==='worldSpaceSizeMode'?'mode':'pivot']=a;
+            const layout=x.asset?.layout;
+            x.panel.width=(size.mode&&size.width)||layout?.width||x.panel.width;
+            x.panel.height=(size.mode&&size.height)||layout?.height||x.panel.height;
+        }else x[k]=copy(a);
+        x.panel.dirty=true;
     }
     function remove(e){
         if(!e.parent||e.removing)return;
@@ -193,14 +788,18 @@ function polyToolkit(M,S){
         const parent=e.parent;
         const index=parent.children.indexOf(e);
         if(index<0){e.removing=false;return}
-        parent.children.splice(index,1);
+        panelChange(e,false);
+        const at=parent.children.indexOf(e);
+        if(at===-1){e.removing=false;return}
+        parent.children.splice(at,1);
         dirty(parent);
         if(e.node)S.dispose(e.node);
         visit(e,transitions.detach);
-        visit(e,z=>{input.detach(z);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
+        visit(e,z=>{input.detach(z);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);z.placement=null;z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
         e.parent=null;e.removing=false;
     }
     function insert(parent,e,index){
+        if(e?.removing)throw S.exception('Reparenting an element while it detaches');
         if(!e||inTree(e,parent))throw S.exception('Cannot create a cycle in a visual tree');
         if(index<0||index>parent.children.length)throw S.exception('Child index out of bounds');
         remove(e);
@@ -215,6 +814,7 @@ function polyToolkit(M,S){
         if(variant)apply(e,variant);
         visit(e,z=>{z.panel=parent.panel;if(z.list&&z.panel)lists.attach(z);if(scrollers&&z.panel)scrollers.attach(z);if(S.panelData)S.panelData.attach(z)});
         e.dynamic=true;
+        panelChange(e,true);
         dirty(parent);
     }
     function query(base,type,name,classes){
@@ -267,7 +867,7 @@ function polyToolkit(M,S){
     function opts(e){
         const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',Toggle:'Toggle',DropdownField:'Dropdown'}[e.kind];
         if(!type&&!e.row&&!e.manipulators?.length&&!Object.keys(e.handlers).some(name=>
-            (name==='Click'||name.startsWith('Pointer'))&&e.handlers[name].length))return null;
+            (name==='Click'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length))return null;
         const value=e.kind==='DropdownField'?e.index:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
             whole:e.kind==='SliderInt',options:e.kind==='DropdownField'?e.choices:null,panel:unit.mesh,
@@ -310,14 +910,155 @@ function polyToolkit(M,S){
         }
         return n;
     }
+    const whole=()=>({x:0,y:0,width:1,height:1});
+    const imageKey=image=>image?.$type===api+'VectorImage'?'vectorImage':image?.$type==='Sprite'?'sprite':'image';
+    const selected=e=>e.image===undefined?e.initialImage:e.image;
+    function region(e){
+        const img=selected(e),cur=e.uv||whole();
+        if(!img||img.$type==='Sprite')return {x:0,y:0,width:0,height:0};
+        const w=img.sourceWidth||img.width||0,h=img.sourceHeight||img.height||0;
+        return {x:cur.x*w,y:(1-cur.y-cur.height)*h,width:cur.width*w,height:cur.height*h};
+    }
+    function setRegion(e,r){
+        const img=selected(e);
+        if(img?.$type==='Sprite'){S.adapter.log?.('Cannot set sourceRect on a sprite image');return}
+        const w=img?.sourceWidth||img?.width,h=img?.sourceHeight||img?.height;
+        e.uv=w&&h?{x:r.x/w,y:1-(r.height+r.y)/h,width:r.width/w,height:r.height/h}:whole();
+        dirty(e);
+    }
+    function background(asset){
+        if(asset?.$type===api+'Background'||asset?.sprite||asset?.vectorImage||asset?.renderTexture||asset?.texture&&!asset?.$asset)return asset;
+        const b={$type:api+'Background',$struct:true};
+        if(asset)b[asset.$type==='Sprite'?'sprite':asset.$type===api+'VectorImage'?'vectorImage':asset.$type==='RenderTexture'?'renderTexture':'texture']=asset;
+        return b;
+    }
     function graphic(e){
         const value=e.style.backgroundImage??e.image;
         if(value===undefined)return e.raw.graphic;
         if(!value)return null;
-        const tex=value.$type==='Sprite'?value:value.texture||value.sprite||value;
+        if(value.$type===api+'VectorImage'||value.vectorImage)return null;
+        const tex=value.$type==='Sprite'?value:value.texture||value.sprite||value.renderTexture||value;
         if(tex.$type==='Sprite')return {mesh:tex.quad??unit.mesh,texture:tex.texture};
         if(tex.id)return {mesh:unit.mesh,texture:tex.id};
         return null;
+    }
+    const sides=['Top','Right','Bottom','Left'],corners=['TopLeft','TopRight','BottomRight','BottomLeft'];
+    const borderWidth=sides.map(k=>'border'+k+'Width'),borderColor=sides.map(k=>'border'+k+'Color');
+    const borderRadius=corners.map(k=>'border'+k+'Radius');
+    function edgeSize(e,key,w,h){
+        const value=size(e.style[key]??e.raw[key],w,0);
+        return Math.max(0,key.endsWith('Radius')?Math.min(value,Math.min(w,h)*.5):value);
+    }
+    function roundedEdge(e,part,w,h,alpha,graphic){
+        const n=e.node;
+        const styled=borderRadius.some(k=>e.style[k]||e.raw[k])||borderWidth.some(k=>e.style[k]||e.raw[k]);
+        function clearEdge(){
+            if(!e.edge)return;
+            e.edge=null;n.parts.length=1;part.picture=null;n.ui.painted=false;
+        }
+        if(!styled||!(w>0&&h>0)){clearEdge();return}
+        const widths=borderWidth.map(k=>edgeSize(e,k,w,h)),radii=borderRadius.map(k=>edgeSize(e,k,w,h));
+        if(widths.every(x=>!x)&&radii.every(x=>!x)){clearEdge();return}
+        const colors=borderColor.map(k=>{const c=e.style[k]??e.raw[k]??clear;return Array.isArray(c)?c:ar(c)});
+        const uv=part.uv||[1,1,0,0];
+        const signature=[w,h,...widths,...radii,...colors.flat(),...uv,...n.rect];
+        if(e.edge&&signature.every((v,i)=>v===e.edge[i])){
+            if(n.parts[1])n.parts[1].color.a=alpha;
+            return;
+        }
+        // Walk the perimeter clockwise in the panel's top-down coordinates.
+        // The inner ellipse is inset independently on each axis. Duplicate
+        // the seam vertices to avoid interpolating adjacent border colors.
+        const sx=Math.min(1,w/(widths[1]+widths[3])),sy=Math.min(1,h/(widths[0]+widths[2]));
+        const [t,r,b,l]=[widths[0]*sy,widths[1]*sx,widths[2]*sy,widths[3]*sx];
+        const outer=[],inner=[],which=[];
+        function corner(k,cx,cy,dx,dy){
+            const radius=radii[k],rx=Math.max(0,radius-dx),ry=Math.max(0,radius-dy);
+            const count=radius?2*Math.max(1,Math.min(24,Math.ceil(Math.sqrt(radius)*.8))):0;
+            for(let j=0;j<=count;j++){
+                const angle=Math.PI*.5*(k-2+(count?j/count:0)),x=Math.cos(angle),y=Math.sin(angle);
+                outer.push([cx*(w-2*radius)+radius+radius*x,cy*(h-2*radius)+radius+radius*y]);
+                inner.push([cx?(w-r-rx)+rx*x:l+rx+rx*x,cy?(h-b-ry)+ry*y:t+ry+ry*y]);
+                which.push(j===count||j>=count*.5?k:(k+3)%4);
+            }
+        }
+        corner(0,0,0,l,t);corner(1,1,0,r,t);corner(2,1,1,r,b);corner(3,0,1,l,b);
+        const base={stride:8,vertices:[],indices:[]},edge={stride:12,vertices:[],indices:[]};
+        function vertex(batch,p,c){
+            const x=p[0]-w*.5,y=h*.5-p[1],data=batch.vertices,i=data.length/batch.stride;
+            const a=(x-n.rect[0])/(n.rect[2]||1),b=(y-n.rect[1])/(n.rect[3]||1);
+            data.push(x,y,0,0,0,1,a*uv[0]+uv[2],b*uv[1]+uv[3]);
+            if(c)data.push(c[0],c[1],c[2],c[3]);
+            return i;
+        }
+        function tri(batch,i,j,k){
+            const a=batch.vertices,s=batch.stride,p=i*s,q=j*s,r=k*s;
+            const cross=(a[q]-a[p])*(a[r+1]-a[p+1])-(a[q+1]-a[p+1])*(a[r]-a[p]);
+            if(cross< -1e-9)batch.indices.push(i,j,k);
+            else if(cross>1e-9)batch.indices.push(i,k,j);
+        }
+        vertex(base,[w*.5,h*.5]);
+        for(const p of outer)vertex(base,p);
+        for(let i=0;i<outer.length;i++){
+            const j=(i+1)%outer.length,side=which[i],c=colors[side];
+            tri(base,0,i+1,j+1);
+            if(widths[side]<=0||c[3]<=0)continue;
+            const a=vertex(edge,outer[i],c),d=vertex(edge,outer[j],c),g=vertex(edge,inner[j],c),f=vertex(edge,inner[i],c);
+            tri(edge,a,d,g);tri(edge,a,g,f);
+        }
+        n.ui.painted=true;e.edge=signature;part.picture=base;
+        if(edge.indices.length)n.parts[1]={...rawPart(),color:color(1,1,1,alpha),picture:edge};
+        else n.parts.length=1;
+    }
+    function clipping(e,n,w){
+        if(!S.ui.clipping||e.body)return;
+        const crop=(e.style.overflow??e.raw.overflow)===1;
+        if(!crop&&!n.ui.mask)return;
+        if(!n.ui.mask)S.ui.clipping.attach(n,n.ui);
+        const m=n.ui.mask;
+        m.component.$enabled=crop;
+        const content=(e.style.unityOverflowClipBox??e.raw.unityOverflowClipBox)===1;
+        const p=content?spacing(e,'padding',w):zeros;
+        const edges=e.style,raw=e.raw;
+        m.padding[0]=p[0]+(edges.borderLeftWidth??raw.borderLeftWidth??0);
+        m.padding[1]=p[3]+(edges.borderBottomWidth??raw.borderBottomWidth??0);
+        m.padding[2]=p[2]+(edges.borderRightWidth??raw.borderRightWidth??0);
+        m.padding[3]=p[1]+(edges.borderTopWidth??raw.borderTopWidth??0);
+    }
+    function imageSize(tex){
+        const a=tex?.texture||tex?.sprite||tex?.renderTexture||tex;
+        return a?.rect?.slice(2)||[a?.sourceWidth||a?.width||0,a?.sourceHeight||a?.height||0];
+    }
+    // Texture UVs are bottom-up. Retain one continuous mesh at the corner
+    // seams and shrink opposing margins together on undersized controls.
+    function slicedBackground(e,part,w,h,graphic){
+        const n=e.node;
+        const source=e.style.backgroundImage??e.image;
+        const sides=['Left','Bottom','Right','Top'];
+        const insets=sides.map(side=>Math.max(0,e.style['unitySlice'+side]??e.raw['unitySlice'+side]??0));
+        const scale=Math.max(0,e.style.unitySliceScale??e.raw.unitySliceScale??1);
+        const dims=source?imageSize(source):e.raw.imageSize;
+        if(!graphic||!dims?.[0]||!dims[1]||!w||!h||!scale||!insets.some(Boolean)){
+            if(e.slice){part.picture=null;e.slice=null;n.ui.painted=false}
+            return;
+        }
+        const uv=part.uv||[1,1,0,0];
+        const stamp=[w,h,scale,...insets,...dims,...uv];
+        if(e.slice&&stamp.every((v,i)=>v===e.slice[i]))return;
+        const batch={stride:8,vertices:[],indices:[]};
+        function band(len,px,l,r){
+            const src=Math.min(1,px/(l+r||1)),dst=Math.min(scale,len/(l+r||1));
+            return {p:[0,l*dst,len-r*dst,len],uv:[0,l*src/px,1-r*src/px,1]};
+        }
+        const x=band(w,dims[0],insets[0],insets[2]),y=band(h,dims[1],insets[1],insets[3]);
+        for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+            batch.vertices.push(x.p[i]-w*.5,y.p[j]-h*.5,0,0,0,1,x.uv[i]*uv[0]+uv[2],y.uv[j]*uv[1]+uv[3]);
+            if(i&&j&&x.p[i]>x.p[i-1]&&y.p[j]>y.p[j-1]){
+                const k=j*4+i;
+                batch.indices.push(k-5,k-1,k,k-5,k,k-4);
+            }
+        }
+        n.ui.painted=true;e.slice=stamp;part.picture=batch;
     }
     function paint(e,parent,w,h,alpha,order){
         const n=e.node||draw(e,parent),style=e.style,raw=e.raw;
@@ -325,9 +1066,12 @@ function polyToolkit(M,S){
         n.order=order;n.ui.order=order;
         const part=n.parts[0],bg=graphic(e);
         part.mesh=bg?.mesh??unit.mesh;part.texture=bg?.texture;
-        if(e.kind==='Image'){
-            const img=e.image,mode=e.scaleMode??raw.scaleMode??2;
-            const [iw,ih]=img?.rect?.slice(2)||(!img&&raw.imageSize)||[img?.sourceWidth||img?.width,img?.sourceHeight||img?.height];
+        if(e.kind==='Image'||bg||part.uv){
+            const img=style.backgroundImage??e.image;
+            const mode=e.kind==='Image'?e.scaleMode??raw.scaleMode??2:style.unityBackgroundScaleMode??raw.unityBackgroundScaleMode??0;
+            const uv=e.uv||whole();
+            const dims=!img&&raw.imageSize||imageSize(img);
+            const iw=Math.abs(dims[0]*uv.width),ih=Math.abs(dims[1]*uv.height);
             let sx=1,sy=1;
             if(bg&&iw>0&&ih>0&&w>0&&h>0){
                 if(mode===2){
@@ -338,7 +1082,9 @@ function polyToolkit(M,S){
                     sx=w/(iw*fill);sy=h/(ih*fill);
                 }
             }
-            if(!part.uv||part.uv[0]!==sx||part.uv[1]!==sy)part.uv=[sx,sy,(1-sx)*.5,(1-sy)*.5];
+            const ox=uv.x+uv.width*(1-sx)*.5,oy=uv.y+uv.height*(1-sy)*.5;
+            sx*=uv.width;sy*=uv.height;
+            if(!part.uv||part.uv[0]!==sx||part.uv[1]!==sy||part.uv[2]!==ox||part.uv[3]!==oy)part.uv=[sx,sy,ox,oy];
         }
         let shade=bg?style.unityBackgroundImageTintColor||e.tint||raw.tint||white:style.backgroundColor||raw.background;
         if(e.row&&e.skin?.backgroundColor==null){
@@ -350,11 +1096,16 @@ function polyToolkit(M,S){
         if(!shade)shade=['Button','ProgressBar','DropdownField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
         if(!Array.isArray(shade))shade=ar(shade);
         part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
+        roundedEdge(e,part,w,h,alpha,bg);
+        if(e.edge)e.slice=null;
+        else if(e.slice||bg)slicedBackground(e,part,w,h,bg);
+        clipping(e,n,w);
         if(n.label){
             n.ui.alignment=style.unityTextAlign??raw.align??4;
             const source=style.color||raw.color||white,ink=Array.isArray(source)?source:ar(source);
             n.label.color=color(ink[0],ink[1],ink[2],ink[3]*alpha);
-            n.label.size=number(style.fontSize??raw.fontSize)||16;
+            n.label.size=dimensionStyle(e,'fontSize',true)||16;
+            prepareCaption(e,n,alpha);
             const fontStyle=style.unityFontStyleAndWeight??raw.fontStyle??0;
             n.label.weight=(fontStyle&1)?700:400;n.label.italic=!!(fontStyle&2);
             n.label.text=e.kind==='DropdownField'?String(e.value??''):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
@@ -405,19 +1156,77 @@ function polyToolkit(M,S){
         const width=extent??e.parent?.bounds.width??0;
         return [size(a,width,raw[0]),size(b,width,raw[1]),size(c,width,raw[2]),size(d,width,raw[3])];
     }
+    const lower=['minWidth','minHeight'],upper=['maxWidth','maxHeight'];
+    function constrained(e,axis,span,length){
+        const min=size(e.style[lower[axis]]??e.raw[lower[axis]],span,0);
+        const max=size(e.style[upper[axis]]??e.raw[upper[axis]],span,Infinity);
+        return Math.max(0,min,Math.min(max,length));
+    }
+    function participates(e){
+        const s=e.style;
+        return s.flexBasis!=null||s.flexGrow!=null||s.flexShrink!=null||
+            s.minWidth!=null||s.maxWidth!=null||s.minHeight!=null||s.maxHeight!=null;
+    }
+    // Break lines at the hypothetical (clamped) size. Share the free span
+    // using each base size, freezing items that hit minimums and maximums.
+    // Revisit the remaining items so unused space goes to their siblings.
+    function distribute(line,axis,span){
+        const items=line.items,grow=line.size<span;
+        let pool=span,weight=0,factors=0;
+        for(const item of items){
+            const {c,basis,m}=item;
+            const factor=grow?c.style.flexGrow??c.raw.grow??0:c.style.flexShrink??c.raw.shrink??1;
+            const target=item.length-m[axis]-m[axis+2];
+            if(!(factor>0)||(grow?basis>target:basis<target)){
+                pool-=item.length;continue;
+            }
+            pool-=basis+m[axis]+m[axis+2];
+            item.factor=factor;
+            factors+=factor;
+            item.weight=grow?factor:factor*basis;
+            weight+=item.weight;
+        }
+        const start=pool;
+        for(let count=0;weight>1e-7&&count<=items.length;count++){
+            const extra=factors<1&&Math.abs(start*factors)<Math.abs(pool)?start*factors:pool;
+            let violation=0;
+            for(const item of items)if(item.weight){
+                const value=item.basis+extra*item.weight/weight;
+                item.size=constrained(item.c,axis,span,value);
+                item.violation=item.size-value;
+                violation+=item.violation;
+                item.length=item.size+item.m[axis]+item.m[axis+2];
+            }
+            if(Math.abs(violation)<1e-6)break;
+            let changed=false;
+            for(const item of items)if(item.weight&&item.violation*violation>0){
+                pool+=item.basis-item.size;
+                weight-=item.weight;
+                factors-=item.factor;
+                item.weight=0;
+                changed=true;
+            }
+            if(!changed)break;
+        }
+        line.size=items.reduce((size,item)=>size+item.length,0);
+    }
     function flexLines(e,flow,row,extent){
         const a=row?0:1,b=1-a,p=spacing(e,'padding',extent[0]);
-        const available=Math.max(0,extent[a]-p[a]-p[a+2]);
+        const spans=[Math.max(0,extent[0]-p[0]-p[2]),Math.max(0,extent[1]-p[1]-p[3])];
+        const available=spans[a];
         const lines=[];
         let line;
         for(const c of flow){
             const r=c.raw.rect||zeros,m=spacing(c,'margin'),delta=c.adjust||zeros;
-            const dims=[size(c.style.width,extent[0],r[2]+delta[2]),size(c.style.height,extent[1],r[3]+delta[3])];
+            const dims=[size(c.style.width,spans[0],r[2]+delta[2]),size(c.style.height,spans[1],r[3]+delta[3])];
+            const basis=Math.max(0,size(c.style.flexBasis,available,dims[a]));
+            dims[a]=constrained(c,a,available,basis);
+            dims[b]=constrained(c,b,spans[b],dims[b]);
             const length=dims[a]+m[a]+m[a+2],breadth=dims[b]+m[b]+m[b+2];
-            if(!line||e.raw.wrap&&available>0&&line.size+length>available+.01){
+            if(!line||(e.style.flexWrap??e.raw.wrap)&&available>0&&line.size+length>available+.01){
                 line={size:0,cross:0,items:[]};lines.push(line);
             }
-            line.items.push({c,m,length,breadth});line.size+=length;
+            line.items.push({c,m,length,breadth,basis});line.size+=length;
             line.cross=Math.max(line.cross,breadth);
         }
         return lines;
@@ -427,20 +1236,26 @@ function polyToolkit(M,S){
         const r=e.raw,p=spacing(e,'padding',w),a=row?0:1,b=1-a,dims=[w,h];
         const lines=flexLines(e,e.lines,row,dims);
         const span=dims[a]-p[a]-p[a+2],space=dims[b]-p[b]-p[b+2];
+        const wrap=e.style.flexWrap??r.wrap;
         const free=space-lines.reduce((n,l)=>n+l.cross,0);
         const reverse=(e.style.flexDirection??r.direction??0)%2===1;
         const justify=e.style.justifyContent??r.justify??0;
-        const align=r.alignContent??1;
-        let cross=p[b]+(align===2?free*.5:align===3?free:0);
-        if(r.wrap===2)lines.reverse();
+        const align=e.style.alignContent??r.alignContent??1;
+        let cross=p[b]+(!wrap?0:align===2?free*.5:align===3?free:0);
+        if((e.style.flexWrap??r.wrap)===2)lines.reverse();
         for(const line of lines){
+            distribute(line,a,Math.max(0,span));
             const n=line.items.length,gap=span-line.size;
             const step=justify===3&&n>1?gap/(n-1):justify===4?gap/n:justify===5?gap/(n+1):0;
             let pos=justify===1?gap*.5:justify===2?gap:justify===4?step*.5:justify===5?step:0;
-            const breadth=align===4?line.cross+Math.max(0,free)/lines.length:line.cross;
+            const breadth=!wrap?Math.max(0,space):align===4?line.cross+Math.max(0,free)/lines.length:line.cross;
             for(const {c,m,length,breadth:itemSize} of line.items){
                 const slot=c.style.alignSelf||c.raw.self||e.style.alignItems||r.alignItems||4;
                 const point=c.slot=[0,0];
+                point[a+2]=Math.max(0,length-m[a]-m[a+2]);
+                const explicit=c.style[b?'height':'width'];
+                const stretch=slot===4&&explicit==null&&!c.raw.rect?.[b+2];
+                point[b+2]=constrained(c,b,space,(stretch?breadth:itemSize)-m[b]-m[b+2]);
                 point[a]=p[a]+(reverse?span-pos-length:pos)+m[a];
                 point[b]=cross+m[b]+(slot===2?.5:slot===3?1:0)*(breadth-itemSize);
                 pos+=length+step;
@@ -456,7 +1271,8 @@ function polyToolkit(M,S){
         // previously empty image can have one or both dimensions at zero.
         if(e.kind==='Image'&&e.image&&e.parent){
             const img=e.image,par=e.parent.raw,pr=par.rect||zeros,m=raw.margin||zeros,pp=par.padding||zeros;
-            const dims=img.rect?.slice(2)||[img.sourceWidth||img.width,img.sourceHeight||img.height];
+            const portion=region(e);
+            const dims=img.rect?.slice(2)||[Math.abs(portion.width),Math.abs(portion.height)];
             for(let k=0;k<2;k++)if(!r[k+2]&&dims[k]>0&&e.style[k?'height':'width']==null){
                 const room=pr[k+2]-m[k]-m[k+2]-pp[k]-pp[k+2];
                 e.adjust[k+2]=room>0?Math.min(room,dims[k]):dims[k];
@@ -483,7 +1299,7 @@ function polyToolkit(M,S){
             }
         }
         const grow=e.style.flexGrow??raw.grow??0;
-        if(raw.wrap&&flow.every(c=>c.dynamic)&&!e.body){
+        if(((e.style.flexWrap??raw.wrap)||flow.some(participates))&&flow.every(c=>c.dynamic)&&!e.body){
             e.lines=flow;
             // A populated UXML template already reserves the line area.
             // After Clear and Instantiate, replace that area only once.
@@ -516,8 +1332,25 @@ function polyToolkit(M,S){
             if(align===3)delta[cross]-=delta[cross+2];
         }
     }
-    function layout(panel){
+    function layout(panel,partial=false){
         const {width,height,document:c}=panel;
+        let order;
+        if(partial){
+            const queued=panel.updates;
+            panel.updates=null;
+            for(const e of queued){
+                const r=e.placement;
+                if(e.panel!==panel||!r||r.epoch!==panel.epoch||e.children.length||!e.node){
+                    panel.dirty=true;
+                    break;
+                }
+                order=r.order;
+                place(e,r.parent,r.pw,r.ph,r.ox,r.oy,r.alpha,r.dx,r.dy);
+            }
+            return;
+        }
+        panel.updates=null;
+        panel.epoch={};
         const doc=S.doc,z=doc.display?(S.map[doc.camera]?.projection?.near||.3)+.25:55/doc.scale;
         const sx=doc.ortho*2*doc.aspect/width,sy=doc.ortho*2/height;
         const px=c.space?1/c.space.pixels:doc.display?(c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy)):Math.min(z*.50/width,z*.62/height);
@@ -546,15 +1379,21 @@ function polyToolkit(M,S){
         panel.dirty=false;
         if(styles)styles.tree(c.root);
         reflow(c.root);
-        let order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
+        order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
         function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
             const hidden=(style.display??raw.display)===1||(style.visibility??raw.visibility)===1;
             if(hidden){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
+            // The epoch also invalidates hidden descendants and recycled
+            // list rows that are skipped during a later full layout.
+            if(!partial&&e.parent&&!e.children.length&&!e.body&&!e.row&&!e.bar&&!e.entry&&!e.list&&
+                !e.generate&&!e.paint&&(e.kind==='VisualElement'||e.kind==='Image'||e.kind==='Label')){
+                e.placement={epoch:panel.epoch,parent,pw,ph,ox,oy,alpha,dx,dy,order};
+            }
             if(e.appliedFrame==null)e.appliedFrame=S.time.frameCount;
             const adjust=e.adjust||zeros;
-            const w=e.row?pw-(e.row.view.scrolling?.gutter||0):e.slot?.[2]??Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
-            const h=e.row?e.row.height:e.slot?.[3]??Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
+            const w=e.row?pw-(e.row.view.scrolling?.gutter||0):e.slot?.[2]??constrained(e,0,pw,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            const h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
             const trans=style.translate,xform=raw.translate||zeros;
             const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
             const x=e.row?tx:size(style.left,pw,style.right!=null?pw-w-size(style.right,pw,0):dx+adjust[0])+tx;
@@ -563,12 +1402,20 @@ function polyToolkit(M,S){
             e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x:x-tx,y:y-ty,width:w,height:h};
             const node=paint(e,parent,w,h,opacity,order+=4);
             if(e.bar){scrollers.paint(e,w,h,opacity,order+1);order+=4}
-            if(painter&&(e.generate||e.paint))painter.render(e,w,h,opacity,order+1);
+            if(painter){
+                const image=style.backgroundImage??e.image;
+                const vector=image?.$type===api+'VectorImage'?image:image?.vectorImage;
+                if(e.generate||e.paint||vector)painter.render(e,w,h,opacity,order+1,vector);
+            }
             node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,number(trans?.z??xform[2]));
             const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
-            node.s=v(a[0],a[1],1);
+            node.s=v(a[0],a[1],a[2]??1);
             const rot=panelRotation(e);
             node.q=q(-rot.x,rot.y,-rot.z,rot.w);
+            if(style.transformOrigin||raw.origin){
+                const origin=resolvedOrigin(e),offset=v(origin.x-w/2,h/2-origin.y,origin.z);
+                node.p=add(node.p,sub(offset,rotate(node.q,M.mul(node.s,offset))));
+            }
             S.enable(node,true);
             if(e.list&&lists.update(e,h)&&styles)for(const item of e.children)styles.tree(item);
             if(e.list&&e.scrolling)e.scrolling.gutter=scrollers.gutter(e,w,h);
@@ -620,8 +1467,14 @@ function polyToolkit(M,S){
         if(scrollers)scrollers.tick();
         if(lists)lists.tick();
         for(const panel of panels){
-            const c=panel.document,visible=!!(c.$enabled&&S.active(c.$node));
+            const c=panel.document;
+            if(c.renderer){
+                if(c.root?.released&&connected(c))replaceTree(c,c.asset,true);
+                notifyPanel(c);
+            }
+            const visible=connected(c)&&!!c.root;
             if(visible&&styles)styles.pointers(panel);
+            if(visible&&!panel.dirty&&panel.updates?.size)layout(panel,true);
             if(visible&&panel.dirty)layout(panel);
             else if(visible&&!c.space&&S.doc.display&&panel.draw){
                 const camera=S.map[S.doc.camera];
@@ -644,8 +1497,13 @@ function polyToolkit(M,S){
         const style=e.style,raw=e.raw;
         if(style[k]!==undefined)return k==='rotate'&&typeof style[k]==='number'?rotation(style[k]):style[k];
         if(k==='backgroundColor'||k==='color')return color(...(k==='color'?raw.color||white:raw.background||clear));
+        if(k==='textShadow')return shadowValue(raw.textShadow);
+        if(k==='unityTextOutlineColor')return color(...(raw.unityTextOutlineColor||clear));
         if(k==='backgroundImage')return raw.graphic||null;
+        if(k==='flexWrap')return raw.wrap??0;
+        if(k.startsWith('border')&&k.endsWith('Color'))return color(...(raw[k]||clear));
         if(k==='unityBackgroundImageTintColor')return color(...(raw.tint||white));
+        if(k==='transformOrigin')return raw.origin?originValue(...raw.origin):originValue();
         if(k==='rotate')return rotation(raw.rotation||0);
         if(k==='translate')return {x:{value:raw.translate?.[0]||0,unit:0},y:{value:raw.translate?.[1]||0,unit:0},z:0};
         if(k==='scale')return transform(e,'get_scale','scale');
@@ -655,6 +1513,8 @@ function polyToolkit(M,S){
         if(k==='width'||k==='height')return e.bounds[k];
         if(k==='left'||k==='top')return e.local?.[k==='left'?'x':'y']||0;
         if(k==='flexGrow')return raw.grow||0;
+        if(k==='flexShrink')return raw.shrink??1;
+        if(k==='unitySliceScale')return raw[k]??1;
         if(k==='flexDirection')return raw.direction||0;
         return raw[k]??0;
     }
@@ -715,7 +1575,25 @@ function polyToolkit(M,S){
             const pressed=slot.poke||!!slot.capture,over=!!slot.hover;
             const tint=pressed?color(1,.87,.26):slot.direct?color(.41,.83,1):over?color(.35,1,.76):color(.94,.96,1,.83);
             const diameter=(pressed?.007:over?.012:.009)*scaleFactor;
-            ring.p=point;ring.q=S.world(panel.draw).q;ring.s=v(diameter,diameter,1);ring.parts[0].color=tint;S.enable(ring,true);
+            const aim=slot.hit?.n?.element?.style.cursor;
+            const shape=aim?.shape;
+            ring.q=S.world(panel.draw).q;
+            const icon=ring.parts[0],map=aim?.texture;
+            if(map?.id){
+                icon.mesh=unit.mesh;icon.texture=map.id;
+                const [iw,ih]=imageSize(map),unitSize=diameter/Math.max(1,iw,ih);
+                const hot=aim.hotspot||v2();
+                ring.s=v(iw*unitSize,ih*unitSize,1);
+                ring.p=add(point,rotate(ring.q,v((iw/2-hot.x)*unitSize,(hot.y-ih/2)*unitSize,0)));
+                icon.color=pressed?tint:color(1,1,1);
+            }else{
+                icon.mesh=S.doc.toolkit.reticle;icon.texture=undefined;
+                ring.p=point;
+                const x=shape==='resize-horizontal',y=shape==='resize-vertical';
+                ring.s=v(diameter*(x?1.4:y?.65:1),diameter*(y?1.4:x?.65:1),1);
+                icon.color=tint;
+            }
+            S.enable(ring,shape!=='none');
             const tip=S.spatial.pose(i,10)?.position,thumb=S.spatial.pose(i,5)?.position;
             if(slot.direct||!tip){S.enable(beam,false);continue}
             const start=thumb?scale(add(tip,thumb),.5):tip,dir=sub(point,start),distance=M.len(dir);
@@ -726,26 +1604,62 @@ function polyToolkit(M,S){
             beam.parts[0].color=color(tint.r,tint.g,tint.b,over?.68:.4);S.enable(beam,true);
         }
     }
-    function bounds(e){
-        const r={...e.bounds};
-        for(let child=e,p=e.parent;p;child=p,p=p.parent)if(p.body&&!child.fixedInView){r.x+=p.body.p.x;r.y-=p.body.p.y}
-        return r;
+    // Panel coordinates use the top left in pixels, with +Y down. The
+    // display plane can follow a camera or a world-space UIDocument, so stop
+    // at the plane. Traverse each transform separately to preserve shear.
+    function point(e,x,y,inverse,local=false){
+        const {width:w,height:h}=e.bounds,panel=e.panel;
+        if(!e.node||!panel?.draw){
+            const r=local?e.local||e.bounds:e.bounds,d=inverse?-1:1;
+            return v2(x+d*r.x,y+d*r.y);
+        }
+        const cp=panel.draw;
+        if(local){
+            const n=e.node;
+            const p=add(n.p,rotate(n.q,M.mul(n.s,v(x-w/2,h/2-y))));
+            return v2(p.x+(e.parent?.bounds.width??panel.width)/2,(e.parent?.bounds.height??panel.height)/2-p.y);
+        }
+        function through(n,p){
+            if(!n||n===cp)return p;
+            const parent=S.map[n.parent];
+            if(inverse)return M.div(rotate(M.inv(n.q),sub(through(parent,p),n.p)),n.s);
+            return through(parent,add(n.p,rotate(n.q,M.mul(n.s,p))));
+        }
+        const pw=panel.width/2,ph=panel.height/2;
+        if(inverse){
+            const p=through(e.node,v(x-pw,ph-y));
+            return v2(w/2+p.x,h/2-p.y);
+        }
+        const p=through(e.node,v(x-w/2,h/2-y));
+        return v2(pw+p.x,ph-p.y);
     }
     function coords(e,value,direction){
-        const t=bounds(e),x=value.x+direction*t.x,y=value.y+direction*t.y;
-        return value.width===undefined?v2(x,y):{x,y,width:value.width,height:value.height};
+        const calc=(x,y)=>point(e,x,y,direction<0,direction===0);
+        const {x,y,width:w,height:h}=value,a=calc(x,y);
+        if(w===undefined)return a;
+        const b=calc(x+w,y),c=calc(x,y+h),d=calc(x+w,y+h);
+        const left=Math.min(a.x,b.x,c.x,d.x),top=Math.min(a.y,b.y,c.y,d.y);
+        return {x:left,y:top,width:Math.max(a.x,b.x,c.x,d.x)-left,height:Math.max(a.y,b.y,c.y,d.y)-top};
     }
-    function findAt(panel,pos){
+    function bounds(e,direction=1){
+        return coords(e,{x:0,y:0,width:e.bounds.width,height:e.bounds.height},direction);
+    }
+    function findAt(panel,pos,all=null){
         let found=null;
-        visit(panel.root,e=>{
-            const r=bounds(e);
-            for(let q=e.parent;q;q=q.parent)if(q.body){
-                const v=bounds(q);
-                if(pos.x<v.x||pos.y<v.y||pos.x>v.x+v.width||pos.y>v.y+v.height)return;
+        function pick(e){
+            if(!e.node||!S.active(e.node)||!e.node.s.x||!e.node.s.y)return;
+            const p=coords(e,pos,-1);
+            const hit=p.x>=0&&p.x<e.bounds.width&&p.y>=0&&p.y<e.bounds.height;
+            if(hit&&!e.ignore){found=e;if(all)all.push(e)}
+            if(e.body&&!hit)return;
+            const mask=e.node.ui?.mask;
+            if(mask?.component.$enabled){
+                const [l,b,r,t]=mask.padding;
+                if(!hit||p.x<l||p.y<t||p.x>=e.bounds.width-r||p.y>=e.bounds.height-b)return;
             }
-            if(!e.ignore&&e.node&&S.active(e.node)&&pos.x>=r.x&&pos.x<r.x+r.width&&pos.y>=r.y&&pos.y<r.y+r.height)found=e;
-        });
-        return found;
+            for(const child of e.children)pick(child);
+        }
+        if(panel.root)pick(panel.root);if(all)all.reverse();return found;
     }
     function events(e,event,fn,remove=false,trickle=false,user=false,arg=null,once=false,valueType=null){
         const handlers=e.handlers[event]||(e.handlers[event]=[]);
@@ -775,7 +1689,11 @@ function polyToolkit(M,S){
     function call(type,name,target,args,generic,param,eventValue){
         const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
-        if(kind==='MeshGenerationContext'||kind==='MeshWriteData'||kind==='Painter2D')return painter.call(kind,name,x,args);
+        if(kind==='UniqueStyleString')return unique(name,x,args,set);
+        if(kind==='FillGradient'||kind==='VectorImage'||kind==='MeshGenerationContext'||kind==='MeshWriteData'||kind==='Painter2D')return painter.call(kind,name,x,args);
+        if(styles&&(name==='get_customStyle'||kind==='ICustomStyle'||kind==='CustomStyleProperty`1'))
+            return styles.custom(kind,name,x,args,generic,param,eventValue,set);
+        if(kind==='PanelChangedEventBase`1'||kind==='AttachToPanelEvent'||kind==='DetachFromPanelEvent')return x[k]??null;
         if(styles&&(name==='get_styleSheets'||kind==='VisualElementStyleSheetSet'))return styles.call(name,x,args);
         if(motion&&(kind.startsWith('Experimental.')||kind==='IExperimentalFeatures'||name==='get_experimental'))
             return motion.call(kind,name,target,x,args,generic,param);
@@ -804,7 +1722,14 @@ function polyToolkit(M,S){
             if(name==='Equals')return +(x===a);
             if(name.startsWith('op_'))return +((a===b)===(name==='op_Equality'));
         }
+        if(kind==='PanelRenderer')return renderCall(name,x,a,param);
+        if(kind==='AuthoringIdPath')return pathCall(name,x,a,set);
+        if(kind==='TextElement'&&(name==='SetText'||name==='SetTextUtf8'||name==='EnsureTextCapacity'))return setBuffer(x,name,a,b,c,param);
+        if(kind==='StyleTextShadow'||kind==='TextShadow')return shadowCall(kind,name,x,a,b,param,set);
+        if(kind==='VisualElementReference'||kind==='VisualElementReference`1')return elementReference(type,name,x,a,b,generic);
+        if(kind.startsWith('VisualElementAssetReferenceTable'))return referenceCall(name,x,args,generic);
         if(kind==='UIDocument'){
+            if(name==='set_visualTreeAsset'||name==='set_panelSettings')return renderCall(name,x,a,param);
             if(name==='get_rootVisualElement')return x.root;
             if(name==='get_panelSettings')return x.settings;
             if(name==='get_visualTreeAsset')return x.asset;
@@ -826,7 +1751,16 @@ function polyToolkit(M,S){
             x.panel.dirty=true;return;
         }
         if(kind==='PanelSettings'){
-            if(get)return k==='referenceResolution'?vec(x.resolution):x[k];
+            if(get)return k==='referenceResolution'?vec(x.resolution):x[k]??(k==='themeStyleSheet'?null:0);
+            if(k==='themeStyleSheet'||k==='extraVertexChannels'){
+                const before=x[k];if(before===a)return;
+                x[k]=a;
+                for(const p of panels)if(p.document.settings===x){
+                    if(k==='themeStyleSheet')changeTheme(p.document,before,a);
+                    else{p.extra=null;p.dirty=true}
+                }
+                return;
+            }
             if(k==='match'&&x.match!==a){
                 x.match=clamp(a);
                 for(const panel of panels)if(panel.document.settings===x)panel.dirty=true;
@@ -835,7 +1769,14 @@ function polyToolkit(M,S){
         }
         if(kind==='VisualTreeAsset'){
             const tree=template(x);
-            if(a?.children){for(const child of tree.children.slice())insert(a,child,a.children.length);return}
+            if(a?.children){
+                const table=b&&!c?referenceTable(a,tree):null;
+                const start=a.children.length,count=tree.children.length;
+                for(const child of tree.children.slice())insert(a,child,a.children.length);
+                if(c){S.write(b,start);S.write(c,count)}
+                else if(b)S.write(b,table);
+                return;
+            }
             return tree;
         }
         if(kind==='UQueryExtensions'){
@@ -852,24 +1793,55 @@ function polyToolkit(M,S){
         }
         if(kind==='IStyle'||kind==='IResolvedStyle'){
             const owner=x.$owner;
+            if(get&&isLength(k))return dimensionStyle(owner,k,kind==='IResolvedStyle');
+            if(get&&k==='textShadow'&&kind==='IStyle'){
+                const value=owner.style.textShadow,inline=Object.prototype.hasOwnProperty.call(owner.style,k);
+                return {$type:api+'StyleTextShadow',$style:true,$struct:true,value:inline&&value?copy(value):plainShadow(),keyword:inline&&value?0:1};
+            }
+            if(get&&k==='transformOrigin'){
+                if(kind==='IResolvedStyle')return resolvedOrigin(owner);
+                const pending=owner.transitions?.get(k),inline=Object.prototype.hasOwnProperty.call(owner.style,k);
+                const val=pending?pending.target:inline?owner.style[k]:null;
+                const keyword=pending?.clear||!val?1:val.keyword||0;
+                return {$type:api+'StyleTransformOrigin',$struct:true,$style:true,keyword,value:keyword?originValue(0,0):originValue(val.x,val.y,val.z)};
+            }
+            if(get&&kind==='IResolvedStyle'&&k==='unityBackgroundScaleMode')
+                return {$type:api+'StyleEnum`1',$struct:true,$style:true,value:read(owner,k),keyword:0};
+            if(get&&kind==='IStyle'&&['cursor','unitySliceTop','unitySliceRight','unitySliceBottom','unitySliceLeft',
+                'unitySliceScale','overflow','unityTextGenerator','textOverflow','unityOverflowClipBox','unityTextOverflowPosition',
+                'unityBackgroundScaleMode','backgroundImage'].includes(k)){
+                const inline=Object.prototype.hasOwnProperty.call(owner.style,k);
+                const v=inline?owner.style[k]:null;
+                const empty=k==='backgroundImage'?background():k==='cursor'?{$type:api+'Cursor',hotspot:v2(),texture:null}:0;
+                return {$struct:true,$style:true,keyword:v==null?1:v.keyword||0,value:v==null||v.keyword?empty:copy(v)};
+            }
             if(get)return transitions.style(owner,k,kind==='IResolvedStyle');
             return write(owner,k,a?.$style?a.keyword?{keyword:a.keyword}:a.value:a);
         }
-        if(kind==='Length'){
-            if(name==='Percent')return {value:a,unit:1};
-            if(name==='.ctor'||name==='op_Implicit')return set({$type:type,value:a,unit:b||0});
-            if(get)return x[k];
-            x[k]=a;return;
-        }
+        if(kind==='TransformOrigin'||kind==='StyleTransformOrigin')return originMethod(kind,name,x,a,b,c,param,set);
+        if(kind==='Length'||kind==='StyleLength')return dimension(kind,name,x,a,b,param,set);
         if(kind==='Translate'||kind==='Scale'){
             if(name==='.ctor')return set(kind==='Scale'?{$type:type,value:copy(a)}:{$type:type,x:a,y:b,z:c||0});
             return copy(x[k]);
         }
-        if(kind==='Background')return get?x[k]:{[name==='FromSprite'?'sprite':'texture']:a};
+        if(kind==='Cursor'){
+            if(get)return k==='hotspot'?copy(x.hotspot||v2()):x[k]??null;
+            if(name.startsWith('set_'))return set({...x,[k]:k==='hotspot'?copy(a):a});
+        }
+        if(kind==='Background'){
+            if(get)return x[k]??null;
+            if(name.startsWith('set_')){
+                const value={...x,[k]:a};
+                if(a)for(const other of ['sprite','texture','vectorImage','renderTexture'])if(other!==k)value[other]=null;
+                return set(value);
+            }
+            return background(a);
+        }
         if(transitions.types.has(kind))return transitions.call(kind,name,x,a,b,param,set);
         if(kind.startsWith('Style')){
             if(name==='.ctor'||name==='op_Implicit'){
                 const keyword=param===api+'StyleKeyword';
+                if(kind==='StyleBackground'&&!keyword)return set({$type:type,$struct:true,$style:true,value:background(a),keyword:0});
                 if(kind==='StyleRotate'&&!keyword)return set({$style:true,value:rotation(a),keyword:0});
                 return set({$style:true,value:keyword?null:kind==='StyleScale'&&a?.value?a.value:a,keyword:keyword?a:0});
             }
@@ -878,7 +1850,25 @@ function polyToolkit(M,S){
             x[k]=copy(a);return;
         }
         if(kind==='ITransform')return transform(x.$owner,name,k,a);
-        if(kind==='IPanel')return name==='Pick'?findAt(x,a):x.root;
+        if(kind==='IPanel'){
+            if(name==='Pick')return findAt(x,a);
+            if(name==='PickAll'){if(b)b.length=0;return findAt(x,a,b)}
+            if(k==='contextType')return 0;
+            if(k==='extraVertexChannels'){
+                if(get)return x.extra??x.document.settings?.extraVertexChannels??0;
+                x.extra=a;x.dirty=true;return;
+            }
+            if(k==='isDirty')return +!!(x.dirty||x.updates?.size);
+            if(k==='scaledPixelsPerPoint')return x.density||1;
+            return x.root;
+        }
+        if(name==='get_resourcesReleased')return +!!x.released;
+        if(name==='ReleaseResources'){
+            if(x.released)return;
+            visit(x,e=>{e.released=true;input.detach(e);if(motion)motion.release(e)});
+            for(const item of scheduled)if(item.e.released)scheduled.delete(item);
+            return;
+        }
         if(kind==='RuntimePanelUtils'){
             const xy=name==='ScreenToPanel'?b:S.call('Camera','WorldToScreenPoint',c,[b]);
             return v2(xy.x*a.width/S.call('Screen','get_width',null,[]),xy.y*a.height/S.call('Screen','get_height',null,[]));
@@ -886,13 +1876,14 @@ function polyToolkit(M,S){
         if(kind==='VisualElementExtensions'||kind==='VisualElementTransformExtensions'){
             if(name==='StretchToParentSize'){write(a,'width',{value:100,unit:1});write(a,'height',{value:100,unit:1});return}
             if(name==='AddManipulator'||name==='RemoveManipulator'){
-                if(name==='AddManipulator'||a===b.target)input.setTarget(b,name==='AddManipulator'?a:null);
+                if(name==='AddManipulator'||a===input.getTarget(b))input.setTarget(b,name==='AddManipulator'?a:null);
                 interactive(a);return;
             }
             if(name==='ChangeCoordinatesTo')return coords(b,coords(a,c,1),-1);
             return coords(a,b,name==='WorldToLocal'?-1:1);
         }
-        if(['Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','EventBase',
+        if(['PointerManipulator','MouseManipulator','ManipulatorActivationFilter','MouseEventBase`1','IMouseEvent',
+            'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','EventBase',
             'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','TimerState'].includes(kind)||
             kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
             return input.call(kind,name,x,args,param);
@@ -1001,7 +1992,7 @@ function polyToolkit(M,S){
             case 'get_resolvedStyle':return x.resolved;
             case 'get_transform':return x.transform;
             case 'get_parent':return x.parent;
-            case 'get_panel':return x.panel;
+            case 'get_panel':return x.panel?.document.renderer&&!x.panel.document.connected?null:x.panel;
             case 'get_contentContainer':return x.list?null:x.scrollOwner||x;
             case 'get_schedule':return x;
             case 'get_childCount':return x.children.length;
@@ -1060,19 +2051,17 @@ function polyToolkit(M,S){
                 const [l,t,rgt,b]=['Left','Top','Right','Bottom'].map((k,i)=>size(x.style['padding'+k],r.width,pad[i]));
                 return {x:l,y:t,width:Math.max(0,r.width-l-rgt),height:Math.max(0,r.height-t-b)};
             }
-            case 'get_localBound':return {...x.bounds,x:0,y:0};
+            case 'get_localBound':return bounds(x,0);
             case 'get_visible':return +!read(x,'visibility');
             case 'set_visible':return write(x,'visibility',+!a);
             case 'get_pickingMode':return +x.ignore;
             case 'set_pickingMode':x.ignore=!!a;if(x.node)S.ui.target(x.node,!!x.node.control&&!x.ignore);dirty(x);return;
-            case 'AddToClassList':case 'RemoveFromClassList':case 'ToggleInClassList':case 'EnableInClassList':{
-                const add=name==='AddToClassList'||name==='ToggleInClassList'&&!x.classes.has(a)||name==='EnableInClassList'&&b;
-                if(add)x.classes.add(a);else x.classes.delete(a);
-                dirty(x);return;
-            }
-            case 'ClassListContains':return +x.classes.has(a);
-            case 'ClearClassList':x.classes.clear();dirty(x);return;
-            case 'GetClasses':return Array.from(x.classes);
+            case 'AddToClassList':case 'RemoveFromClassList':case 'ToggleInClassList':case 'EnableInClassList':
+                return editClasses(x,name,args,param);
+            case 'ClassListContains':return +x.classes.has(styleText(a));
+            case 'ClearClassList':if(x.classes.size){x.classes.clear();dirty(x)}return;
+            case 'GetClasses':return readClasses(x,false);
+            case 'GetClassNames':return readClasses(x,true);
             case 'get_clickable':return x.clickable||null;
             case 'set_clickable':return input.setButton(x,a);
             case 'remove_clicked':case 'add_clicked':{
@@ -1093,17 +2082,26 @@ function polyToolkit(M,S){
             case 'set_scaleMode':x.scaleMode=a;dirty(x);return;
             case 'get_tintColor':return x.tint||color(...(x.raw.tint||white));
             case 'set_tintColor':x.tint=copy(a);dirty(x);return;
-            case 'set_sprite':case 'set_image':x.image=a;dirty(x);return;
-            case 'get_sprite':case 'get_image':return x.image||null;
+            case 'set_vectorImage':case 'set_sprite':case 'set_image':
+                if(a||imageKey(selected(x))===k)x.image=a;
+                if(!selected(x))x.uv=null;
+                dirty(x);return;
+            case 'get_vectorImage':case 'get_sprite':case 'get_image':
+                return imageKey(selected(x))===k?selected(x)||null:null;
+            case 'get_uv':return {...(x.uv||whole())};
+            case 'set_uv':x.uv={...a};dirty(x);return;
+            case 'get_sourceRect':return region(x);
+            case 'set_sourceRect':setRegion(x,a);return;
         }
         if(get)return x[k]??null;
         if(name.startsWith('set_')){
             if(x[k]===a)return;
+            if(k==='name'&&a)styleId(a);
             x[k]=a;
             if(S.panelData)S.panelData.changed(x,k);
             dirty(x);return;
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {attach,hydrate,release,refresh,tick,feedback,pointer,control,call,panels,input,fields,lists,motion,styles};
+    return {attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,lists,motion,styles,styleKey};
 }

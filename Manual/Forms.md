@@ -92,10 +92,48 @@ The sample starts with [Dusk.uss](https://github.com/sherbondy/unity-polyspecs/b
 
 Prefer simple class, name and type selectors. Inline styles take precedence. Test `:hover`, `:active`, `:disabled` and `:focus` by moving between controls. PS146 flags a measured panel. PS195 names style declarations or selectors that need review. Compare dynamic changes as well as the first frame. See [USS transitions and cancellation](Toolkit.md#animate-a-menu), [animation bindings](https://polyspecs.dev/bindings/unityengine-uielements-experimental/) and [drawing and pointer capture](Toolkit.md).
 
+## Read custom USS values
+
+Put the variable on the container, then assign a custom property on the element whose callback reads it. Here the label uses the same ink as the dock.
+
+```css
+.bay { --paint: rgb(19, 114, 77); }
+#Dock { --ink: var(--paint, #206447); }
+```
+
+Register the callback before adding the control to the panel. When you switch a class or change a style sheet, check the resolved value after layout.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UIElements;
+
+public class Dock : VisualElement
+{
+    static readonly CustomStyleProperty<Color> Ink = new("--ink");
+    readonly Label caption = new("Ready");
+
+    public Dock()
+    {
+        name = "Dock";
+        Add(caption);
+        RegisterCallback<CustomStyleResolvedEvent>(e =>
+        {
+            if (e.target == this && e.customStyle.TryGetValue(Ink, out var tint))
+                caption.style.color = tint;
+        });
+    }
+}
+```
+
+Use a [typed custom property](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.CustomStyleProperty_1.html) matching the value. A child can use a variable through `var()` even when its own `customStyle` has no entry for that name. Use a fallback for an optional token.
+
+For a flexible row, resize the panel until a child reaches its minimum or maximum width. The remaining children should redistribute the available space. Check that a clipped child stops receiving pointer events outside the clip. For a nine-slice background, verify that the corners keep their shape at the smallest size. PS460 and PS461 flag vector artwork that needs review.
+
 ## Check the result
 
 | Test | What to compare |
 | --- | --- |
+| [Custom styles](../Validation/simulator/customstyles.json) | Six stages, event order, 90 style values and 144 layout values, with a [sample style sheet](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/BannerLab/Palette.uss). |
 | [Ferry Desk](../Validation/simulator/desk-trace.json) · [package installation](../Validation/simulator/kit-desk.json) | Five keyboard sessions, ray and poke, theme colors, three passes and a fresh shift. |
 | [Text and number input](../Validation/simulator/entry.json) | Ten events including delayed commits and focus changes, using a helper from Unity’s Multiplayer Samples Bitesize. |
 | [Departures](../Validation/simulator/manifest.json) | Seven elements for 144 entries, 15 binds and eight releases before paging. A ray and a poke move 64 pixels each way. |

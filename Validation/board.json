@@ -8,10 +8,10 @@
     90,
     120
   ],
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "methods": 269,
-  "packageBytes": 19047345,
-  "sha256": "0650c6b6c9a792a89768ced33f972c920fc772c090b86286dc6cef0aad7e9c1f",
+  "packageBytes": 10215990,
+  "sha256": "3e3934f8b608776dab965ed4b7eabce674ea0241b7f468f43c5eff5409190567",
   "audio": true,
   "soundtrack": {
     "clips": 11,
@@ -112,8 +112,8 @@
       "frames": 4955,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 689,
-      "peakBlocks": 192127
+      "peakNodes": 695,
+      "peakBlocks": 181330.75
     },
     {
       "hz": 60,
@@ -133,8 +133,8 @@
       "frames": 4955,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 633,
-      "peakBlocks": 109133
+      "peakNodes": 639,
+      "peakBlocks": 103332.5
     },
     {
       "hz": 60,
@@ -154,8 +154,8 @@
       "frames": 4110,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 674,
-      "peakBlocks": 270905
+      "peakNodes": 680,
+      "peakBlocks": 255970
     },
     {
       "hz": 30,
@@ -175,8 +175,8 @@
       "frames": 2533,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 688,
-      "peakBlocks": 182935
+      "peakNodes": 694,
+      "peakBlocks": 172821.5
     },
     {
       "hz": 30,
@@ -196,8 +196,8 @@
       "frames": 2533,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 617,
-      "peakBlocks": 108809
+      "peakNodes": 623,
+      "peakBlocks": 102051.75
     },
     {
       "hz": 30,
@@ -217,8 +217,8 @@
       "frames": 2272,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 674,
-      "peakBlocks": 270905
+      "peakNodes": 680,
+      "peakBlocks": 255970
     },
     {
       "hz": 15,
@@ -238,8 +238,8 @@
       "frames": 1278,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 732,
-      "peakBlocks": 196260
+      "peakNodes": 738,
+      "peakBlocks": 185361.5
     },
     {
       "hz": 15,
@@ -259,8 +259,8 @@
       "frames": 1416,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 645,
-      "peakBlocks": 116342
+      "peakNodes": 651,
+      "peakBlocks": 109777.5
     },
     {
       "hz": 15,
@@ -280,8 +280,8 @@
       "frames": 1186,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 710,
-      "peakBlocks": 270905
+      "peakNodes": 716,
+      "peakBlocks": 255970
     },
     {
       "hz": 90,
@@ -301,8 +301,8 @@
       "frames": 7650,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 688,
-      "peakBlocks": 194175
+      "peakNodes": 694,
+      "peakBlocks": 183310.25
     },
     {
       "hz": 90,
@@ -322,8 +322,8 @@
       "frames": 7650,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 633,
-      "peakBlocks": 119659
+      "peakNodes": 639,
+      "peakBlocks": 113231
     },
     {
       "hz": 90,
@@ -343,8 +343,8 @@
       "frames": 6138,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 674,
-      "peakBlocks": 270905
+      "peakNodes": 680,
+      "peakBlocks": 255970
     },
     {
       "hz": 120,
@@ -364,8 +364,8 @@
       "frames": 10154,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 688,
-      "peakBlocks": 195126
+      "peakNodes": 694,
+      "peakBlocks": 184285
     },
     {
       "hz": 120,
@@ -385,8 +385,8 @@
       "frames": 10154,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 633,
-      "peakBlocks": 119659
+      "peakNodes": 639,
+      "peakBlocks": 113231
     },
     {
       "hz": 120,
@@ -406,8 +406,8 @@
       "frames": 8150,
       "maxLayoutError": 0.0799999999999983,
       "checkedRects": 6,
-      "peakNodes": 674,
-      "peakBlocks": 270905
+      "peakNodes": 680,
+      "peakBlocks": 255970
     }
   ],
   "objective": [
@@ -429,8 +429,8 @@
       "frames": 4786,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 630,
-      "peakBlocks": 133201
+      "peakNodes": 636,
+      "peakBlocks": 125876
     },
     {
       "hz": 30,
@@ -450,8 +450,8 @@
       "frames": 2446,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 630,
-      "peakBlocks": 133202
+      "peakNodes": 636,
+      "peakBlocks": 125874
     },
     {
       "hz": 15,
@@ -471,8 +471,8 @@
       "frames": 864,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 630,
-      "peakBlocks": 135870
+      "peakNodes": 636,
+      "peakBlocks": 128066.75
     },
     {
       "hz": 90,
@@ -492,8 +492,8 @@
       "frames": 7146,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 629,
-      "peakBlocks": 134256
+      "peakNodes": 635,
+      "peakBlocks": 127058
     },
     {
       "hz": 120,
@@ -513,8 +513,8 @@
       "frames": 9486,
       "maxLayoutError": 0.5,
       "checkedRects": 3,
-      "peakNodes": 630,
-      "peakBlocks": 134256
+      "peakNodes": 636,
+      "peakBlocks": 127058
     }
   ]
 }

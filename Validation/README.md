@@ -645,7 +645,7 @@ To compare UI Toolkit transitions, install [TransitionTrial.cs](Runtime/Transiti
 
 For Animator timing, run [LoopTrials](Editor/LoopTrials.cs) in Playground. Copy its scene, method and reference files to [the loop fixture](Fixtures/loop/) and open the generated project. Run `node tools/accept.mjs <Project> loop "Loop |" " sampled"` and `node --test tests/animation.test.mjs`. At each frame the comparison checks both event counts, whether the action holds control and whether the Animator is idle.
 
-For the private board, run `node tools/board.mjs "$GEM" --verify` against the signed gameplay build. It checks six cold starts before playing all 20 board runs. For the harvest control, use `node tools/farm.mjs "$HARVEST" --assigned-lights --cold-start` to insert a 2.15-second stall on the first outdoor frame. Use `--assigned-lights --low-rate` for a separate stress test of digital movement, animation events, two harvested items and an inventory reload at 3, 4, 5, 6, 7, 8 and 10 Hz. Both options leave the benchmark records unchanged. After the standard control run, `node tools/farm.mjs "$HARVEST" --assigned-lights --write-stress` repeats all eight schedules and writes [separate results](farm-stress.json). Each must complete all four stages and restore inventory from the same signed build without an exception.
+For the private board, run [MeasureBoardUI.cs](Editor/MeasureBoardUI.cs) in Unity to get independent layout bounds. Then run `node tools/board.mjs "$GEM" --verify` against the signed gameplay build. It checks six cold starts before playing all 20 board runs. For the harvest control, use `node tools/farm.mjs "$HARVEST" --assigned-lights --cold-start` to insert a 2.15-second stall on the first outdoor frame. Use `--assigned-lights --low-rate` for a separate stress test of digital movement, animation events, two harvested items and an inventory reload at 3, 4, 5, 6, 7, 8 and 10 Hz. Both options leave the benchmark records unchanged. After the standard control run, `node tools/farm.mjs "$HARVEST" --assigned-lights --write-stress` repeats all eight schedules and writes [separate results](farm-stress.json). Each must complete all four stages and restore inventory from the same signed build without an exception.
 
 Use [BuildSamplesXR](Editor/BuildSamplesXR.cs) and [BuildSamples2D](Editor/BuildSamples2D.cs) on isolated local imports. The original launch reports have no test extension. The [input drivers](Interop/) run on separately signed copies. The offline tools use the generated JavaScript without native rendering. Run `node tools/board.mjs <gem-project> --verify` to compare every replay against the recorded runs, or `node tools/farm.mjs <harvest-project>` after export. Keep private scenes and binaries outside Git.
 
@@ -708,9 +708,20 @@ All 182 scores, stamp times and brake-zone checks agreed, as did both tire conta
 
 #### PhysicsExamples2D
 
-The [94-scene report](mechanisms.json) covers the OldPhysics2D folder from the pinned Unity repository. The individual scripted exports ran for 11,280 frames locally and the 12 [Simulator batches](simulator/physics-01.json) completed 5,640 frames. The larger cases took longer than the default log window. A passing batch checks finite values, scene changes and specific mesh or UI actions. It provides no minimum frame rate. In the script-free run, 51 of 54 scenes with dynamic bodies met both tolerance limits in the first Unity capture. Five independent captures yielded 51, 50, 50, 50 and 51 passes. The intersection is 50 scenes. Separate same-engine comparisons identify three scenes with more than 1 cm or 1° of spread between Unity runs. `CompositeCollider2D_Stacked` exceeded tolerance despite a stable Unity baseline. The [manual](../Manual/Physics.md) lists all four cases. A separate reparenting control preserves the earlier protocol for comparison.
+The [94-scene report](mechanisms.json) covers OldPhysics2D at the pinned revision in [projects.lock.json](projects.lock.json). Each solver ran the original scripts for 11,280 local updates. The 12 [signed Simulator batches](simulator/physics-01.json) completed 5,640 updates and 9,704 native steps. These runs check finite body motion, scene changes, selected meshes and three control edits. [Inspect timing by scene](../Manual/Performance.md#compare-simulator-runs). Of 94 short windows, 48 averaged at least 30 fps. None kept 95% of intervals within 33.3 ms.
 
-For a new local capture, use the pinned checkout in [projects.lock.json](projects.lock.json). Review its scripts first. Run `python3 tools/mechanisms.py` and `python3 tools/mechanisms.py --scripts` to stage two private projects. Keep their source, scene data, simulator captures and builds out of Git. With the bridge installed, evaluate [MechanismTrials](Editor/MechanismTrials.cs) in the data-only project, then [DynamicsTrials](Editor/DynamicsTrials.cs) and [DynamicsBundles](Editor/DynamicsBundles.cs) in the scripted one. Use [the trace](Interop/DynamicsTrace.js) and verify the 12 Simulator checkpoints and package signatures before running `node tools/compare-mechanisms.mjs --write`. The script verifies hashes and scene ordering before releasing aggregate results.
+The separate motion test disables scripts. The script and native solvers each matched 3,847 of 3,861 dynamic poses in the first Unity capture. The criterion is **every sampled pose within 1 cm and 1° for both solvers across five captures**. Of 54 scenes, 51 met it. All three misses also varied between Unity captures. The [comparison table](../Manual/Physics.md#what-happened-on-unitys-own-examples) lists their maximum spread.
+
+1. Review the pinned code. Run `python3 tools/mechanisms.py --unity67` and `python3 tools/mechanisms.py --unity67 --scripts` to stage separate private projects for Unity 6.7. Keep the projects, source assets and generated builds out of Git.
+2. Install the bridge. Run [MechanismTrials](Editor/MechanismTrials.cs) in the data-only project, then [DynamicsTrials](Editor/DynamicsTrials.cs) and [DynamicsBundles](Editor/DynamicsBundles.cs) in the scripted one. Use [DynamicsTrace](Interop/DynamicsTrace.js) for the signed builds.
+3. Check each signature and capture the complete Simulator output through `Physics timing complete PASS`. A 60-update scene can include multiple fixed physics steps per update. The [route reader](../tools/route-intervals.mjs) checks the scene order and separates elapsed frame intervals from work inside the bridge.
+4. Build the local [Box2D driver](../Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py) with `--targets host` and the Node headers. Set `POLYSPECS_PLANAR_DRIVER` to the resulting `host/planar_driver.node`. Run `npm run test:planar` and `node tools/compare-mechanisms.mjs --unity67 --write`. Compare the aggregate and run reports before publishing.
+
+#### Short game and material checks
+
+- [Dusk Rally](Editor/RallyCadenceTrials.cs) compares the same controls on both solvers. Check all three stops, an overshoot and recovery, the time display and a poke to reset. The [lap fixtures](Fixtures/rally-laps) include a two-step change in brake timing. The [native](simulator/rally-native.json) and [script](simulator/rally-script.json) recordings measure elapsed frames in the Simulator.
+- [Gem Hunter Match](simulator/gem-pace.json) times loading, opening the board, the first move and the cascade. The full recording includes startup. See the [frame budget](../Manual/Performance.md#compare-simulator-runs) for the shorter windows.
+- [Cargo](simulator/cargo.json) compares serialized fields and dictionary behavior. [Styles](simulator/customstyles.json) compares colors, layout and event order. [Enamel](simulator/enamel.json) compares three Unity renders with sampled Lens pixels while changing materials and clipping. Recheck the original tolerances using `node --test tests/scene-studies.test.mjs`.
 
 ### 2D visual comparisons and editable terrain
 
@@ -723,7 +734,7 @@ Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples importe
 
 The [effect visibility test](gem-effects.json) counts visible batches on each update across six Preview refreshes and six Simulator launches. A frame can include multiple batches. The JSON keys `holdFrames` and `refractionFrames` store these totals. Open the [signed swipe build](simulator/gem-swipe.json) locally and run `node tools/repeat-effects.mjs <Project> 6 --write`. The tool verifies build and script digests and retains numeric observations. Finish all six Preview runs before starting the Simulator. Each run allows 195 seconds for reload and execution with a 36-second game-time limit. An error, a missing effect or an interrupted swipe fails the run.
 
-Run `python3 -B tools/sample-imports.py "<archive folder>"` against the original Asset Store downloads. Keep the Unity imports in `.work/TwoD/Gem` and `.work/TwoD/Harvest`. The [source comparison](sample-imports.json) matched 448 of 453 Gem Hunter Match files and 947 of 959 Happy Harvest files, including every supplied script, scene and prefab. Twelve materials, three render pipeline settings and two panel settings differ. The Gem Hunter Match test copy also needed a Level1 build settings reference. Use [verify-sample-import.py](../tools/verify-sample-import.py) with `--verbose` for a private list of differences. No sample assets are published.
+Use `python3 -B tools/sample-imports.py --unity67 "<archive folder>"` for the private copies in `.work/Unity67/Gem` and `.work/Unity67/Harvest`. If the downloads are separate, add `--gem-store "<Gem archive folder>"`. The [Unity 6.7 comparison](sample-imports67.json) matched 446 of 453 Gem Hunter Match files and 909 of 920 Happy Harvest files. Twelve materials and six settings assets differ. The test copy also needed a Level1 build settings reference. All scripts, scenes and prefabs match. Use [verify-sample-import.py](../tools/verify-sample-import.py) with `--verbose` to review private paths. Omit `--unity67` for the [separate comparison](sample-imports.json) in `.work/TwoD`. Keep the original packages and imported assets private.
 
 ### Reproduce the house light comparison
 
@@ -803,7 +814,7 @@ Use a clean, saved scene in the disposable SampleLab project. ConsumerTrials ret
 
 ### Compare the installed games
 
-After ConsumerTrials and the `kit-rally` and `kit-port` Simulator checks, copy [RallyCaptureChecks.cs](../Playground/Assets/BridgeChecks/PlayMode/RallyCaptureChecks.cs) into an isolated test assembly under SampleLab’s Assets. Reference `PolySpecs`, `PolySpecs.XR`, `PolySpecs.Arcade`, `UnityEngine.UI`, `Unity.InputSystem` and `Unity.XR.Interaction.Toolkit`, with the Test Framework enabled. Both Play Mode tests use the generated scene named in `Builds/latest-rally-scene.txt`. This matters because two generated courses can have different orderings in Unity itself.
+After ConsumerTrials and the `kit-rally` and `kit-port` Simulator checks, copy [RallyCaptureChecks.cs](../Playground/Assets/BridgeChecks/PlayMode/RallyCaptureChecks.cs) into an isolated test assembly under SampleLab’s Assets. Reference `PolySpecs`, `PolySpecs.XR`, `PolySpecs.Arcade`, `UnityEngine.UI`, `Unity.InputSystem` and `Unity.XR.Interaction.Toolkit`, with the Test Framework enabled. Run all three Play Mode tests on the generated scene named in `Builds/latest-rally-scene.txt`. Two generated courses can resolve contacts in a different order in Unity. Each braking test saves a `.source` file with SHA-256 hashes of the Unity scene, the signed package and the recording. Repeat these tests after every export. The comparison rejects stale or mixed captures.
 
 Run `node tools/rally-motion.mjs --consumer --write` and `node tools/port-motion.mjs --consumer --write` with the host PhysX driver built. These verify hashes against the Simulator records and run the exact installed JavaScript against the same inputs. The [braking](installed-rally.json) and [crane](installed-port.json) summaries are separate from the Playground results.
 
@@ -912,11 +923,11 @@ node Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs run.log \
 
 | Run | Scene | fps | Frame p95 (ms) | Bridge p95 (ms) | Over budget |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Cube | 29.999 | 34.30 | 0.13 | 89 |
-| 2 | With hands | 29.929 | 36.01 | 0.21 | 92 |
-| 3 | Updraft | 29.982 | 35.33 | 2.23 | 77 |
-| 4 | With hands | 29.983 | 34.47 | 0.14 | 99 |
-| 5 | Cube | 30.039 | 35.36 | 0.16 | 81 |
+| 1 | Cube | 29.994 | 35.08 | 0.15 | 75 |
+| 2 | With hands | 30.003 | 34.84 | 0.16 | 82 |
+| 3 | Updraft | 29.984 | 34.52 | 2.12 | 84 |
+| 4 | With hands | 30.028 | 34.89 | 0.17 | 80 |
+| 5 | Cube | 29.976 | 34.91 | 0.17 | 91 |
 
 The runs clustered near 30 fps. Each exceeded the frame budget more than 5% of the time, including the cube alone. This comparison measures Simulator update pacing on one Mac. It cannot identify the cause of a missed frame or establish the device frame rate.
 

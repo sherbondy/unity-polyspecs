@@ -148,3 +148,12 @@ test('the five Simulator runs use the same measurement window and repeat the sam
         assert(manual.includes(row),row);
     }
 });
+
+test('An average near 30 fps and a long tail have independent release verdicts',()=>{
+    const data={fps:29.9999,frameMs:{p95:33.8},meetsRate:false,meetsP95:false,count:180};
+    const note=changes=>flightNote({summary:{...data,...changes}});
+    assert.match(note(),/missed .*just under 30 fps.*above the 33.3 ms budget/);
+    assert.match(note({fps:30.0001,meetsRate:true}),/met .*just over 30 fps.*above the 33.3 ms budget/);
+    assert.match(note({fps:30,meetsRate:true,meetsP95:true,frameMs:{p95:33}}),/met .*30.00 fps.*within the 33.3 ms budget/);
+    assert.match(note({fps:28.5,meetsP95:true,frameMs:{p95:32}}),/missed .*28.50 fps.*within the 33.3 ms budget/);
+});

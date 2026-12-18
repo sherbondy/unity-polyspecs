@@ -1,0 +1,284 @@
+{
+  "label": "enamel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.enamel",
+  "packageSha256": "88dc66c989e4d1a9eb9b93124a3835bb47c8de530321d575ff6df54db1b409f3",
+  "scriptSha256": "e173181a06ff615f0a1bc6bc7f9c690a6f8dfa14ba2cee79aca5627c37d8876e",
+  "packageBytes": 767557,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 4,
+  "textures": 3,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [
+    "PS170",
+    "PS170",
+    "PS167",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 2 meshes | 2 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/EnamelProbe.cs": "b4c5f601f90b75429da61bfa4efdaa1de69c3d3e7e4e2eca94a9cd472eca65d7",
+      "Editor/EnamelTrials.cs": "dd54bc6a1ce0eaaa127a82fab370e8a45f8e09a7a8ac2abecb5f2d487b9c7cd2",
+      "Interop/EnamelTrace.js": "83e9a539bfce37a0460167c97dc39dfb45945dc3c5341115683944489bf317b9",
+      "Fixtures/Surface Studies/Clay.shadergraph": "390bc8717dcb0684ff2c96b00522080d5e463d19d8ef184e84a5196d03fd892d",
+      "Fixtures/Surface Studies/Stencil Ink.shadergraph": "67ccba713cb948116b457b0a9d98459e6501f1c8496a438a4422efd7a1f9b6eb"
+    },
+    "unity": "353349b6ffd43d4c321125ac96fcf13a0cb5c4a979a0b6a9378b061efe86542c",
+    "marker": "Enamel | three phases, twelve material checks and 42 pixel samples recorded",
+    "observed": {
+      "snapshots": [
+        {
+          "frame": 36,
+          "checks": 7,
+          "pixels": [
+            [
+              12,
+              191,
+              25
+            ],
+            [
+              3,
+              105,
+              9
+            ],
+            [
+              16,
+              222,
+              31
+            ],
+            [
+              7,
+              150,
+              17
+            ],
+            [
+              31,
+              42,
+              195
+            ],
+            [
+              12,
+              18,
+              107
+            ],
+            [
+              38,
+              50,
+              227
+            ],
+            [
+              22,
+              31,
+              154
+            ],
+            [
+              254,
+              145,
+              105
+            ],
+            [
+              130,
+              76,
+              79
+            ],
+            [
+              254,
+              145,
+              105
+            ],
+            [
+              254,
+              145,
+              105
+            ],
+            [
+              9,
+              10,
+              13
+            ],
+            [
+              9,
+              10,
+              13
+            ]
+          ]
+        },
+        {
+          "frame": 85,
+          "checks": 10,
+          "pixels": [
+            [
+              201,
+              23,
+              7
+            ],
+            [
+              111,
+              7,
+              2
+            ],
+            [
+              234,
+              28,
+              10
+            ],
+            [
+              159,
+              15,
+              4
+            ],
+            [
+              3,
+              170,
+              168
+            ],
+            [
+              1,
+              92,
+              91
+            ],
+            [
+              5,
+              198,
+              195
+            ],
+            [
+              2,
+              133,
+              132
+            ],
+            [
+              216,
+              115,
+              85
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              215,
+              115,
+              85
+            ],
+            [
+              215,
+              115,
+              85
+            ],
+            [
+              111,
+              7,
+              2
+            ],
+            [
+              9,
+              10,
+              13
+            ]
+          ]
+        },
+        {
+          "frame": 130,
+          "checks": 12,
+          "pixels": [
+            [
+              12,
+              191,
+              25
+            ],
+            [
+              3,
+              105,
+              9
+            ],
+            [
+              16,
+              222,
+              31
+            ],
+            [
+              7,
+              150,
+              17
+            ],
+            [
+              174,
+              155,
+              12
+            ],
+            [
+              95,
+              84,
+              3
+            ],
+            [
+              203,
+              181,
+              16
+            ],
+            [
+              137,
+              122,
+              7
+            ],
+            [
+              216,
+              115,
+              85
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              215,
+              115,
+              85
+            ],
+            [
+              215,
+              115,
+              85
+            ],
+            [
+              9,
+              10,
+              13
+            ],
+            [
+              95,
+              84,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    "result": {
+      "checks": 12,
+      "pixels": 42,
+      "maximum": {
+        "unlit": 1,
+        "lit": 3,
+        "edge": 0
+      }
+    }
+  }
+}

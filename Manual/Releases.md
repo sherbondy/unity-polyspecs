@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.38.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.39.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 
@@ -8,9 +8,11 @@ PolySpecs 0.38.0 includes the Unity bridge, XR integration and 21 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 112 [Edit Mode](../Validation/edit-mode.json) and 68 [Play Mode](../Validation/play-mode.json) checks. The 21 signed [Arcade builds](../Validation/arcade.json) range from 0.91 to 1.97 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 143 [Edit Mode](../Validation/edit-mode.json) and 68 [Play Mode](../Validation/play-mode.json) checks. The 21 signed [Arcade builds](../Validation/arcade.json) range from 0.92 to 2.09 MB. The benchmark also includes results from earlier Unity versions.
 
-The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps target at **29.51 fps** over 264 intervals, with a 95th percentile of 35.40 ms per frame. Device performance remains a separate check.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.08 fps with native Box2D and 29.85 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 28.73 fps. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+
+The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 
 The [original package scenes](Packages.md#compare-the-scenes) use Unity 6000.2.6f2 for both references. Each score includes all 84 scenes.
 
@@ -51,11 +53,11 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
-- [Open Arcade in Unity 6.7 LTS](Install.md) and [find build settings by task](Build.md#find-a-setting). Follow the [object lookup example](Objects.md#look-up-a-live-object) to work with `EntityId`.
-- [Update a TextMeshPro score](Text.md#update-a-textmeshpro-score) in Unity 6.7. Compare both text generators and measure the redraws. [Reuse a 2D query buffer](Physics.md#reuse-a-2d-query-buffer) to check collisions without replacing the result array each frame.
-- [Run Ferry Desk](Forms.md#play-ferry-desk) to try UI Toolkit styles, field validation and changing lists. Compare the form in the Editor and Lens Studio.
-- [Keep your Input Manager controls](Input.md#keep-existing-input-manager-controls) and map the actions to hands. Try a short [Gem Hunter Match](Projects.md#gem-hunter-match) session to check a swipe, a cascade and the move counter.
-- [Host larger media separately](Build.md#host-large-media-separately). Verify the downloaded files and [measure gameplay frame times](Performance.md#choose-a-representative-interaction) before expanding the scene. The 25 MB limit applies to the signed Lens.
+- [Compare Simulator recordings](Performance.md#compare-simulator-runs). Inspect a move in Gem Hunter Match, switch between native and script Box2D in Dusk Rally, or look up a physics scene by name. Compare whole frames and time inside the bridge separately.
+- [Choose an accelerated 2D solver](Physics.md) and [combine curved colliders](Panels.md#edit-a-combined-collider). Both solvers matched 51 of 54 dynamic scenes across all five Unity captures. The other three stay in the denominator.
+- [Translate a mesh Shader Graph](Rendering.md#translate-a-mesh-shader-graph). Check face culling, color, clipping and highlights after changing a material from C#.
+- [Read USS variables](Forms.md#read-custom-uss-values), check a flexible row at its minimum width and [serialize a dictionary](Objects.md#keep-a-dictionary-on-a-component) with a custom comparer.
+- [Select managed script defines](Build.md#choose-a-player-profile) independently of the runtime profile. Keep the active Unity target for asset preparation.
 
 Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

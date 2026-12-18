@@ -66,6 +66,7 @@ namespace PolySpecs.Editor
         }
         void ContractCall(MethodBase method,Type owner,string name)
         {
+            if(owner==typeof(string)&&name=="GetHashCode")UsesValueContracts=true;
             if(owner==typeof(object)||owner==typeof(ValueType)){
                 if(name!=".ctor")UsesValueContracts=true;
                 if(name=="ToString"||name=="Equals"||name=="GetHashCode")ObjectSlot(name);

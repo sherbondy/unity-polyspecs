@@ -9,3 +9,7 @@ Playground/**/*.unity whitespace=-blank-at-eol
 
 # Retain the exact upstream notices compared by the native build.
 Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt -text whitespace=-blank-at-eol
+
+# Shader Graph separates serialized records with a blank line, including
+# the last one. Keep the bytes hashed by the Unity comparison.
+Validation/Fixtures/**/*.shadergraph -text whitespace=-blank-at-eof

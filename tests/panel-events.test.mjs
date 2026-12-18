@@ -124,3 +124,73 @@ test('Button Clickable replacement, event information, default cancellation and 
     s.call(button,'set_clickable',go,[null]);
     hit(go,true);hit(go,false);assert.equal(received.length,3);
 });
+
+test('managed PointerManipulator attaches callbacks to the current target and releases only the hand that started a drag',()=>{
+    const {s,go,stop,hit,fn}=setup(),p='UIElements.PointerManipulator',m='UIElements.MouseManipulator';
+    const f='UIElements.ManipulatorActivationFilter',ext='UIElements.VisualElementExtensions';
+    const receive=[],owners=[];
+    const tracker={$type:'DragProbe'};
+    s.call(p,'.ctor',tracker,[]);
+    const filter=s.zero(f);
+    s.call(f,'set_button',filter,[0]);s.call(f,'set_clickCount',filter,[1]);
+    const activators=s.call(m,'get_activators',tracker,[]);
+    activators.push(filter);
+    const handler=fn(evt=>{
+        if(s.call(p,'CanStartManipulation',tracker,[evt])){
+            receive.push(evt.pointerId);
+            s.call(capture,'CapturePointer',tracker.target,[evt.pointerId]);
+        }
+    });
+    const pair=register=>fn(obj=>{
+        const node=s.call('UIElements.Manipulator','get_target',obj,[]);
+        owners.push((register?'+':'-')+node.name);
+        s.call('UIElements.CallbackEventHandler',register?'RegisterCallback':'UnregisterCallback',
+            node,[handler,0],'UIElements.PointerDownEvent','UIElements.EventCallback`1');
+    }).id;
+    s.doc.types={$manipulators:{DragProbe:{attach:pair(true),detach:pair(false)}}};
+    s.call(ext,'AddManipulator',null,[go,tracker]);
+    assert.equal(tracker.target===go,true);
+    hit(go);hit(go,true);
+    assert.deepEqual(receive,[24]);
+    assert.equal(s.call(p,'CanStopManipulation',tracker,[{pointerId:23}]),0);
+    assert.equal(s.call(p,'CanStopManipulation',tracker,[{pointerId:24}]),1);
+    hit(go);
+    s.call(ext,'AddManipulator',null,[stop,tracker]);
+    hit(go);hit(go,true);hit(go);
+    assert.deepEqual(receive,[24]);
+    hit(stop,false,0,0,1);hit(stop,true,0,0,1);
+    assert.deepEqual(receive,[24,23]);
+    hit(stop,false,0,0,1);
+    s.call(ext,'RemoveManipulator',null,[go,tracker]);
+    assert.equal(tracker.target===stop,true);
+    s.call(ext,'RemoveManipulator',null,[stop,tracker]);
+    assert.equal(tracker.target,null);
+    assert.deepEqual(owners,['+'+go.name,'-'+go.name,'+'+stop.name,'-'+stop.name]);
+    hit(stop);hit(stop,true);hit(stop);
+    assert.deepEqual(receive,[24,23]);
+});
+
+test('activation filters check minimum clicks, all modifier combinations, and the original mouse button',()=>{
+    const {s}=setup(),f='UIElements.ManipulatorActivationFilter',m='UIElements.MouseManipulator';
+    const filter=s.zero(f),call=(name,...args)=>s.call(f,name,filter,args);
+    call('set_button',1);call('set_clickCount',2);
+    for(let mask=0;mask<16;mask++){
+        call('set_modifiers',mask);
+        for(let flags=0;flags<16;flags++){
+            const e={button:1,clickCount:3,shiftKey:flags&1,ctrlKey:flags&2,altKey:flags&4,commandKey:flags&8};
+            assert.equal(call('Matches',e),+(flags===mask));
+            assert.equal(call('Matches',{...e,button:0}),0);
+            assert.equal(call('Matches',{...e,clickCount:1}),0);
+        }
+    }
+    const obj={$type:'MouseProbe'};
+    s.call(m,'.ctor',obj,[]);
+    s.call(m,'get_activators',obj,[]).push(filter);
+    assert.equal(s.call(m,'CanStartManipulation',obj,[{button:1,clickCount:2,modifiers:15}]),1);
+    assert.equal(s.call(m,'CanStopManipulation',obj,[{button:1}]),1);
+    assert.equal(s.call(m,'CanStopManipulation',obj,[{button:0}]),0);
+    assert.equal(s.call(m,'CanStopManipulation',obj,[null]),0);
+    assert.equal(call('Matches',null),0);
+    assert.equal(call('Equals',{...filter}),1);
+    assert.equal(call('op_Inequality',filter,{...filter,modifiers:2}),1);
+});

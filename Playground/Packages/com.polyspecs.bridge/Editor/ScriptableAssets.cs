@@ -69,7 +69,7 @@ namespace PolySpecs.Editor
                 foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly)){
                     if(field.IsLiteral||field.IsNotSerialized||field.IsInitOnly||ScriptCompiler.DelegateField(field.FieldType))continue;
                     if(field.IsPublic||field.IsDefined(typeof(SerializeField),false)||field.IsDefined(typeof(SerializeReference),false))
-                        if(scripts.HasPlayerField(field))yield return field;
+                        if(ScriptCompiler.DictionaryField(field)&&scripts.HasPlayerField(field))yield return field;
                 }
         }
 

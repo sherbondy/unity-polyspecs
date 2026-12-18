@@ -11,8 +11,10 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PolySpecs.Editor;
 
-if(!Application.dataPath.EndsWith("/.work/Dynamics/Assets")||
-    File.ReadAllText("AgentScripts/source-pin.txt")!=(string)JObject.Parse(File.ReadAllText("../../Validation/projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
+var lab=Path.GetDirectoryName(Application.dataPath).Replace('\\','/');
+var validation=lab.EndsWith("/.work/Unity67/Dynamics")?"../../../Validation/":"../../Validation/";
+if(!Application.isBatchMode||Application.isPlaying||!(lab.EndsWith("/.work/Dynamics")||lab.EndsWith("/.work/Unity67/Dynamics"))||
+    File.ReadAllText("AgentScripts/source-pin.txt")!=(string)JObject.Parse(File.ReadAllText(validation+"projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
     Directory.GetFiles("Assets","*.cs",SearchOption.AllDirectories).Length!=48)
     throw new Exception("Use the private physics script lab.");
 var files=Directory.GetFiles("Assets/Bench/Scenes","*.unity",SearchOption.AllDirectories)
@@ -33,10 +35,11 @@ for(int i=0;i<files.Length;i+=8){
         SceneManager.SetActiveScene(initial);
         Physics2D.SyncTransforms();
         var options=new PolySpecs.Editor.BuildOptions{
-            native=true,includeAudio=false,displayAspect=16f/9f,
+            native=true,includeAudio=false,displayAspect=16f/9f,recordFrameIntervals=true,
+            physics2D=PolySpecs.Editor.PhysicsBackend2D.Accelerated,
             packageId="dev.polyspecs.dynamics"+index,
             additionalScenes=files.Skip(i+1).Take(7).ToArray(),
-            extension=Path.GetFullPath("../../Validation/Interop/DynamicsTrace.js")
+            extension=Path.GetFullPath("AgentScripts/DynamicsTrace.js")
         };
         var report=LensBuild.Build(Path.Combine(dir,id),options);
         var row=new JObject{{"label",id},{"start",i},{"scenes",options.additionalScenes.Length+1},

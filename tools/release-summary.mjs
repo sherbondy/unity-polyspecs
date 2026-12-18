@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {flightNote} from './flight.mjs';
+import {routeNote} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
 import {fileURLToPath} from 'node:url';
 
@@ -111,7 +112,7 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'),target+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'),target+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=usageSummary(usage,parity);
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');

@@ -19,10 +19,12 @@ namespace PolySpecs.Editor
         {
             if(record["parts"] is not JArray parts||parts.Count==0||!renderer.HasPropertyBlock())return;
             var block=new MaterialPropertyBlock();
+            var materials=graphMaterials.Count==0?null:renderer.sharedMaterials;
             JObject Read()
             {
                 if(block.isEmpty)return null;
                 var values=new JObject();
+                if(materials!=null)SpatialBlock(values,block,materials);
                 foreach(string key in BlockColors)
                     if(block.HasColor(key))values[key=="_BaseColor"||key=="_Color"||key=="_MainColor"?"color":"@"+key]=V(block.GetColor(key));
                 foreach(string key in BlockScalars)

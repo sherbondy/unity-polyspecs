@@ -12,8 +12,12 @@ export function verifyReceiptTarget(previous,proof){
 }
 
 export function requireComparison(proof,label,application,entry='MonoBehaviour'){
+    return requireSimulation(proof,label,'dev.polyspecs.tests.'+application,entry);
+}
+
+export function requireSimulation(proof,label,packageId,entry='MonoBehaviour'){
     assert.equal(proof.label,label);
-    assert.equal(proof.packageId,'dev.polyspecs.tests.'+application);
+    assert.equal(proof.packageId,packageId);
     assert.equal(proof.runner,'Lens Studio Simulator');
     assert.equal(proof.mode,'Standalone');
     assert.equal(proof.signatureVerified,true);

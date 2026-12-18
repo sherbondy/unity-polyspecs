@@ -959,6 +959,11 @@
           "signature": "float screenWidth"
         },
         {
+          "name": "scriptTarget",
+          "kind": "Field",
+          "signature": "ScriptTarget scriptTarget"
+        },
+        {
           "name": "textureLimit",
           "kind": "Field",
           "signature": "int textureLimit"
@@ -1116,6 +1121,11 @@
           "name": "nativeImports",
           "kind": "Field",
           "signature": "int nativeImports"
+        },
+        {
+          "name": "nativePlanar",
+          "kind": "Field",
+          "signature": "bool nativePlanar"
         },
         {
           "name": "objects",
@@ -1299,6 +1309,11 @@
       "family": "enum",
       "interfaces": [],
       "members": [
+        {
+          "name": "Accelerated",
+          "kind": "Value",
+          "signature": "Accelerated = 3"
+        },
         {
           "name": "Adaptive",
           "kind": "Value",
@@ -1539,6 +1554,25 @@
           "name": "PointerOnly",
           "kind": "Value",
           "signature": "PointerOnly = 1"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "ScriptTarget",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Active",
+          "kind": "Value",
+          "signature": "Active = 0"
+        },
+        {
+          "name": "Linux64",
+          "kind": "Value",
+          "signature": "Linux64 = 1"
         }
       ]
     },

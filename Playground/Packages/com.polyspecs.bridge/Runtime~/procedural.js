@@ -393,8 +393,8 @@ function polyProcedural(M,S){
         }
         return result;
     }
-    function interleaved(draw,tangent=false,extended=false){
-        const {mesh:m,part,data}=draw,uv=part.uv||[1,1,0,0],tint=m.colors.length!==0;
+    function interleaved(draw,tangent=false,extended=false,requireColors=false){
+        const {mesh:m,part,data}=draw,uv=part.uv||[1,1,0,0],tint=requireColors||m.colors.length!==0;
         const authored=tangent&&m.tangents.length===m.vertexCount;
         const count=data.source?data.source.length:m.vertexCount;
         const out=Array(count*(8+(tint?4:0)+(tangent?4:0)+(extended?2:0)));
@@ -419,7 +419,7 @@ function polyProcedural(M,S){
             out[k++]=a?.x||0;out[k++]=a?.y||0;out[k++]=a?-a.z:1;
             out[k++]=(t?.x||0)*uv[0]+uv[2];out[k++]=(t?.y||0)*uv[1]+uv[3];
             if(tint){
-                const c=m.colors[i];
+                const c=m.colors[i]||{r:1,g:1,b:1,a:1};
                 out[k++]=c.r;out[k++]=c.g;out[k++]=c.b;out[k++]=c.a;
             }
             if(extended){out[k++]=t?.z||0;out[k++]=t?.w||0}
@@ -432,8 +432,53 @@ function polyProcedural(M,S){
         }
         return out;
     }
-    function collider(records,frame,args){
-        const result=polyColliderMesh(M,records,frame,args);
+    // Compare actual cooked shapes, including scale and child transforms.
+    // A moved static collider or an edited path must not reuse stale points.
+    // Capsule endpoints may be reversed. Polygon paths may start at any
+    // vertex, in either winding. Edge chains preserve their direction.
+    function matchesShape(current,stored){
+        const [kind,radius,points]=stored,a=current.p,n=points.length;
+        // Unity stores body-local vertices after single-precision world
+        // transforms. A rotated box can gain a fraction of a micrometre.
+        const close=(x,y)=>Math.fround(x)===Math.fround(y)||Math.abs(x-y)<=1e-6;
+        if(current.type!==kind||n!==a.length||Math.fround(current.r||0)!==Math.fround(radius))return false;
+        function same(from,step){
+            for(let i=0,j=from;i<n;i+=2,j=(j+step+n)%n)
+                if(!close(a[i],points[j])||!close(a[i+1],points[j+1]))return false;
+            return true;
+        }
+        if(same(0,2))return true;
+        if(kind===1)return same(2,2);
+        if(kind===2)for(let j=0;j<n;j+=2)if(same(j,2)||same(j,-2))return true;
+        return false;
+    }
+    function captured(saved,records,frame,[position,rotation,delaunay]){
+        if(!saved||!records.length||records.length!==saved.records.length)return;
+        const id=delaunay?saved.delaunay:saved.plain;
+        if(id<0||!records.every((r,i)=>matchesShape(r,saved.records[i])))return;
+        const bytes=S.adapter.bytes(S.doc.colliderTriangles[id]);
+        const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+        const count=view.getUint32(0,true),size=view.getUint32(4,true),stride=count>65535?4:2;
+        if(!count||count>262144||!size||size%3||8+count*8+size*stride!==bytes.length)
+            bad('invalid 2D collider topology');
+        // Each CreateMesh result can be edited or destroyed independently.
+        const vertices=new Array(count),indices=new Array(size);
+        let at=8;
+        for(let i=0;i<count;i++,at+=8){
+            let p=v(view.getFloat32(at,true),view.getFloat32(at+4,true));
+            if(rotation)p=M.rotate(frame.q,p);
+            if(position)p=add(p,frame.pos);
+            vertices[i]=p;
+        }
+        for(let i=0;i<size;i++,at+=stride){
+            const k=stride===2?view.getUint16(at,true):view.getUint32(at,true);
+            if(k>=count)bad('invalid 2D collider index');
+            indices[i]=k;
+        }
+        return {vertices,indices};
+    }
+    function collider(records,frame,args,saved){
+        const result=captured(saved,records,frame,args)||polyColliderMesh(M,records,frame,args);
         if(!result.indices.length)return null;
         const m=create('Collider Mesh');
         m.vertices=result.vertices;m.vertexCount=m.vertices.length;

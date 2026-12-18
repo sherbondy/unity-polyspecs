@@ -3,13 +3,14 @@
 // convex cell for physics and two oriented edges for tracing the boundary.
 // All inputs and outputs are in the attached Rigidbody2D's local frame.
 function polyContourUnion(groups,offset=0,minimum=0,compare=true){
-    const eps=1e-6,round=x=>Math.round(x*1e6)*1e-6;
+    const rounded=groups.some(g=>g.rounded);
+    const scale=rounded?10000000:1e6,eps=1/scale,round=x=>Math.round(x*scale)*eps;
     // A decomposed sprite can end one float short of the grid line.
     // Merge those nearly identical endpoints before computing the sweep.
     // Otherwise a microscopic crack leaves two long collision edges.
     // Prefer a power-of-two step so binary sprite and grid fractions
     // remain on shared diagonals after snapping.
-    const weld=offset>eps?Math.pow(2,Math.floor(Math.log2(Math.min(.0001,offset)))):eps;
+    const weld=!rounded&&offset>eps?Math.pow(2,Math.floor(Math.log2(Math.min(.0001,offset)))):eps;
     const snap=x=>Math.round(x/weld)*weld;
     const events=new Map(),active=new Set(),parts=[],points=new Map(),rows=new Map();
     function event(y){
@@ -49,7 +50,7 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
             const x=snap(path[k]),x2=snap(path[j]);
             const rising=y2>y;
             const e={y:rising?y:y2,x:rising?x:x2,m:(x2-x)/(y2-y),index:mergeOnly?0:i,
-                sign:(rising?1:-1)*(area<0?-1:1)};
+                sign:(rising?1:-1)*(area<0&&!groups[i].oriented?-1:1)};
             event(e.y).start.push(e);event(rising?y2:y).end.push(e);
         }
     }
@@ -165,7 +166,7 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
     function redundant(a,b,c){
         const u=b.x-a.x,v=b.y-a.y,x=c.x-b.x,y=c.y-b.y;
         if(u*x+v*y<0)return false;
-        const limit=Math.max(eps*2,minimum);
+        const limit=Math.max(rounded?eps:eps*2,minimum);
         return Math.abs(u*y-v*x)<=limit*Math.max(Math.abs(u+x),Math.abs(v+y));
     }
     const loops=[];
@@ -198,6 +199,48 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
         loops.push({path,area:Math.abs(area)});
     }
     loops.sort((a,b)=>b.area-a.area||b.path[1]-a.path[1]||b.path[0]-a.path[0]);
+    // A flip can leave two regions meeting at a crossing. Follow the
+    // scan direction through the crossing. This can join two regions
+    // into one self-touching path or leave a separate hole. Ordinary
+    // corner contacts have no crossing edges and stay disconnected.
+    if(offset===0&&loops.length>1&&groups.some(g=>g.op===4)){
+        const byPoint=new Map(),vertices=[];
+        function opposite(a,b){
+            return a.x*b.x+a.y*b.y<0&&
+                Math.abs(a.x*b.y-a.y*b.x)<=4*eps*(Math.hypot(a.x,a.y)+Math.hypot(b.x,b.y));
+        }
+        const side=p=>Math.sign(p.y||-p.x);
+        for(const {path:p} of loops){
+            const first=vertices.length,len=p.length;
+            for(let i=0;i<len;i+=2){
+                const x=p[i],y=p[i+1],key=x+','+y;
+                const node={x,y,next:i+2===len?first:vertices.length+1,
+                    before:{x:p[(i+len-2)%len]-x,y:p[(i+len-1)%len]-y},
+                    after:{x:p[(i+2)%len]-x,y:p[(i+3)%len]-y}};
+                vertices.push(node);
+                if(side(node.before)!==side(node.after))continue;
+                const other=byPoint.get(key);
+                if(!other)byPoint.set(key,node);
+                else if(opposite(node.before,other.before)&&opposite(node.after,other.after)){
+                    const next=node.next;
+                    node.next=other.next;
+                    other.next=next;
+                }
+            }
+        }
+        loops.length=0;
+        for(const first of vertices){
+            if(first.seen)continue;
+            const path=[];
+            let node=first;
+            do{
+                node.seen=true;
+                path.push(node.x,node.y);
+                node=vertices[node.next];
+            }while(node!==first);
+            loops.push({path});
+        }
+    }
     // Combine bands across complete shared edges while the outside
     // stays convex. This keeps an extruded octagon one physics shape
     // instead of exposing its temporary internal edges to contacts.
@@ -235,7 +278,7 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
             for(let i=0;i<path.length;i+=2)out.push(-sign*path[i+1],sign*path[i]);
             return out;
         }
-        const rotated=groups.map(g=>({op:g.op,paths:g.paths.map(p=>quarter(p,1))}));
+        const rotated=groups.map(g=>({...g,paths:g.paths.map(p=>quarter(p,1))}));
         const other=polyContourUnion(rotated,offset,minimum,false).pieces;
         if(other.length<hulls.length)return {paths:loops.map(x=>x.path),pieces:other.map(p=>quarter(p,-1))};
     }

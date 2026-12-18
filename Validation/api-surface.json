@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "8827ad2d0354e53e12bbaf6f98400b1218a079b4d13669f1188c00729c8c2897",
+  "sourcesSha256": "c17a8a786d2da842e8b99b568c0400e5ea4cb9824ae474431760bf099fa5c188",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 10587,
-      "matchingNameUnused": 8627
+      "matchingName": 10871,
+      "matchingNameUnused": 8911
     },
     "Unity packages": {
       "methods": 35861,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4080,
-      "matchingNameUnused": 2639
+      "matchingName": 4082,
+      "matchingNameUnused": 2640
     },
     "UniTask": {
       "methods": 1835,
@@ -53280,6 +53280,11 @@
           4,
           2
         ],
+        "GetHashCode": [
+          2,
+          1,
+          1
+        ],
         "IndexOf": [
           10,
           6,
@@ -64726,6 +64731,11 @@
         0
       ],
       "members": {
+        "FromRenderTexture": [
+          1,
+          0,
+          0
+        ],
         "FromSprite": [
           1,
           0,
@@ -64736,12 +64746,47 @@
           0,
           0
         ],
+        "FromVectorImage": [
+          1,
+          0,
+          0
+        ],
+        "get_renderTexture": [
+          1,
+          0,
+          0
+        ],
         "get_sprite": [
           1,
           0,
           0
         ],
         "get_texture": [
+          1,
+          0,
+          0
+        ],
+        "get_vectorImage": [
+          1,
+          0,
+          0
+        ],
+        "set_renderTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_sprite": [
+          1,
+          0,
+          0
+        ],
+        "set_texture": [
+          1,
+          0,
+          0
+        ],
+        "set_vectorImage": [
           1,
           0,
           0
@@ -65529,6 +65574,88 @@
           0
         ],
         "TryGetConverterGroup": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.Cursor": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "get_hotspot": [
+          1,
+          0,
+          0
+        ],
+        "get_texture": [
+          1,
+          0,
+          0
+        ],
+        "set_hotspot": [
+          1,
+          0,
+          0
+        ],
+        "set_texture": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.CustomStyleProperty`1": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.CustomStyleResolvedEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_customStyle": [
           1,
           0,
           0
@@ -66463,6 +66590,20 @@
         ]
       }
     },
+    "UIElements.ICustomStyle": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetValue": [
+          9,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.IDataSourceViewHashProvider": {
       "totals": [
         1,
@@ -66504,6 +66645,75 @@
           0
         ],
         "set_target": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.IMouseEvent": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
+        "get_button": [
+          1,
+          0,
+          0
+        ],
+        "get_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
+          1,
+          0,
+          0
+        ],
+        "get_localMousePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
+        "get_mouseDelta": [
+          1,
+          0,
+          0
+        ],
+        "get_mousePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_pressedButtons": [
+          1,
+          0,
+          0
+        ],
+        "get_shiftKey": [
           1,
           0,
           0
@@ -66584,6 +66794,26 @@
           0,
           0
         ],
+        "PickAll": [
+          1,
+          0,
+          0
+        ],
+        "get_contextType": [
+          1,
+          0,
+          0
+        ],
+        "get_isDirty": [
+          1,
+          0,
+          0
+        ],
+        "get_scaledPixelsPerPoint": [
+          1,
+          0,
+          0
+        ],
         "get_visualTree": [
           1,
           0,
@@ -66598,12 +66828,32 @@
         0
       ],
       "members": {
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
         "get_button": [
           1,
           0,
           0
         ],
         "get_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
           1,
           0,
           0
@@ -66624,6 +66874,11 @@
           0
         ],
         "get_localPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
           1,
           0,
           0
@@ -66652,6 +66907,11 @@
           1,
           0,
           0
+        ],
+        "get_shiftKey": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -66662,6 +66922,11 @@
         0
       ],
       "members": {
+        "get_alignContent": [
+          1,
+          0,
+          0
+        ],
         "get_alignItems": [
           1,
           0,
@@ -66682,6 +66947,66 @@
           0,
           0
         ],
+        "get_borderBottomColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderLeftColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderLeftWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderRightColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderRightWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopWidth": [
+          1,
+          0,
+          0
+        ],
         "get_bottom": [
           1,
           0,
@@ -66697,6 +67022,11 @@
           0,
           0
         ],
+        "get_flexBasis": [
+          1,
+          0,
+          0
+        ],
         "get_flexDirection": [
           1,
           0,
@@ -66708,6 +67038,11 @@
           0
         ],
         "get_flexShrink": [
+          1,
+          0,
+          0
+        ],
+        "get_flexWrap": [
           1,
           0,
           0
@@ -66748,6 +67083,26 @@
           0
         ],
         "get_marginTop": [
+          1,
+          0,
+          0
+        ],
+        "get_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_minHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_minWidth": [
           1,
           0,
           0
@@ -66797,7 +67152,17 @@
           0,
           0
         ],
+        "get_textOverflow": [
+          1,
+          0,
+          0
+        ],
         "get_top": [
+          1,
+          0,
+          0
+        ],
+        "get_transformOrigin": [
           1,
           0,
           0
@@ -66832,7 +67197,37 @@
           0,
           0
         ],
+        "get_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
         "get_unityFontStyleAndWeight": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceBottom": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceLeft": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceRight": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceScale": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceTop": [
           1,
           0,
           0
@@ -66842,7 +67237,32 @@
           0,
           0
         ],
+        "get_unityTextGenerator": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOutlineColor": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOutlineWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOverflowPosition": [
+          1,
+          0,
+          0
+        ],
         "get_visibility": [
+          1,
+          0,
+          0
+        ],
+        "get_whiteSpace": [
           1,
           0,
           0
@@ -66861,6 +67281,11 @@
         0
       ],
       "members": {
+        "get_alignContent": [
+          1,
+          0,
+          0
+        ],
         "get_alignItems": [
           1,
           0,
@@ -66881,6 +67306,66 @@
           0,
           0
         ],
+        "get_borderBottomColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderBottomWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderLeftColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderLeftWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderRightColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderRightWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopColor": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_borderTopWidth": [
+          1,
+          0,
+          0
+        ],
         "get_bottom": [
           1,
           0,
@@ -66891,7 +67376,17 @@
           0,
           0
         ],
+        "get_cursor": [
+          1,
+          0,
+          0
+        ],
         "get_display": [
+          1,
+          0,
+          0
+        ],
+        "get_flexBasis": [
           1,
           0,
           0
@@ -66907,6 +67402,11 @@
           0
         ],
         "get_flexShrink": [
+          1,
+          0,
+          0
+        ],
+        "get_flexWrap": [
           1,
           0,
           0
@@ -66951,7 +67451,32 @@
           0,
           0
         ],
+        "get_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_minHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_minWidth": [
+          1,
+          0,
+          0
+        ],
         "get_opacity": [
+          1,
+          0,
+          0
+        ],
+        "get_overflow": [
           1,
           0,
           0
@@ -66996,7 +67521,22 @@
           0,
           0
         ],
+        "get_textOverflow": [
+          1,
+          0,
+          0
+        ],
+        "get_textShadow": [
+          1,
+          0,
+          0
+        ],
         "get_top": [
+          1,
+          0,
+          0
+        ],
+        "get_transformOrigin": [
           1,
           0,
           0
@@ -67031,7 +67571,42 @@
           0,
           0
         ],
+        "get_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
         "get_unityFontStyleAndWeight": [
+          1,
+          0,
+          0
+        ],
+        "get_unityOverflowClipBox": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceBottom": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceLeft": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceRight": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceScale": [
+          1,
+          0,
+          0
+        ],
+        "get_unitySliceTop": [
           1,
           0,
           0
@@ -67041,12 +67616,42 @@
           0,
           0
         ],
+        "get_unityTextGenerator": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOutlineColor": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOutlineWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_unityTextOverflowPosition": [
+          1,
+          0,
+          0
+        ],
         "get_visibility": [
           1,
           0,
           0
         ],
+        "get_whiteSpace": [
+          1,
+          0,
+          0
+        ],
         "get_width": [
+          1,
+          0,
+          0
+        ],
+        "set_alignContent": [
           1,
           0,
           0
@@ -67071,6 +67676,66 @@
           0,
           0
         ],
+        "set_borderBottomColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderBottomWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderLeftColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderLeftWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderRightColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderRightWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopColor": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopLeftRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopRightRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_borderTopWidth": [
+          1,
+          0,
+          0
+        ],
         "set_bottom": [
           1,
           0,
@@ -67081,7 +67746,17 @@
           0,
           0
         ],
+        "set_cursor": [
+          1,
+          0,
+          0
+        ],
         "set_display": [
+          1,
+          0,
+          0
+        ],
+        "set_flexBasis": [
           1,
           0,
           0
@@ -67097,6 +67772,11 @@
           0
         ],
         "set_flexShrink": [
+          1,
+          0,
+          0
+        ],
+        "set_flexWrap": [
           1,
           0,
           0
@@ -67141,7 +67821,32 @@
           0,
           0
         ],
+        "set_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "set_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_minHeight": [
+          1,
+          0,
+          0
+        ],
+        "set_minWidth": [
+          1,
+          0,
+          0
+        ],
         "set_opacity": [
+          1,
+          0,
+          0
+        ],
+        "set_overflow": [
           1,
           0,
           0
@@ -67186,7 +67891,22 @@
           0,
           0
         ],
+        "set_textOverflow": [
+          1,
+          0,
+          0
+        ],
+        "set_textShadow": [
+          1,
+          0,
+          0
+        ],
         "set_top": [
+          1,
+          0,
+          0
+        ],
+        "set_transformOrigin": [
           1,
           0,
           0
@@ -67221,7 +67941,42 @@
           0,
           0
         ],
+        "set_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
         "set_unityFontStyleAndWeight": [
+          1,
+          0,
+          0
+        ],
+        "set_unityOverflowClipBox": [
+          1,
+          0,
+          0
+        ],
+        "set_unitySliceBottom": [
+          1,
+          0,
+          0
+        ],
+        "set_unitySliceLeft": [
+          1,
+          0,
+          0
+        ],
+        "set_unitySliceRight": [
+          1,
+          0,
+          0
+        ],
+        "set_unitySliceScale": [
+          1,
+          0,
+          0
+        ],
+        "set_unitySliceTop": [
           1,
           0,
           0
@@ -67231,7 +67986,32 @@
           0,
           0
         ],
+        "set_unityTextGenerator": [
+          1,
+          0,
+          0
+        ],
+        "set_unityTextOutlineColor": [
+          1,
+          0,
+          0
+        ],
+        "set_unityTextOutlineWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_unityTextOverflowPosition": [
+          1,
+          0,
+          0
+        ],
         "set_visibility": [
+          1,
+          0,
+          0
+        ],
+        "set_whiteSpace": [
           1,
           0,
           0
@@ -67594,12 +68374,27 @@
           0,
           0
         ],
+        "get_sourceRect": [
+          1,
+          0,
+          0
+        ],
         "get_sprite": [
           1,
           0,
           0
         ],
         "get_tintColor": [
+          1,
+          0,
+          0
+        ],
+        "get_uv": [
+          1,
+          0,
+          0
+        ],
+        "get_vectorImage": [
           1,
           0,
           0
@@ -67614,12 +68409,27 @@
           0,
           0
         ],
+        "set_sourceRect": [
+          1,
+          0,
+          0
+        ],
         "set_sprite": [
           1,
           0,
           0
         ],
         "set_tintColor": [
+          1,
+          0,
+          0
+        ],
+        "set_uv": [
+          1,
+          0,
+          0
+        ],
+        "set_vectorImage": [
           1,
           0,
           0
@@ -67685,7 +68495,47 @@
           0,
           0
         ],
+        "Auto": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "IsAuto": [
+          1,
+          0,
+          0
+        ],
+        "IsNone": [
+          1,
+          0,
+          0
+        ],
+        "None": [
+          1,
+          0,
+          0
+        ],
         "Percent": [
+          1,
+          0,
+          0
+        ],
+        "Pixels": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
           1,
           0,
           0
@@ -67700,7 +68550,22 @@
           0,
           0
         ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
         "op_Implicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_unit": [
           1,
           0,
           0
@@ -67809,6 +68674,70 @@
         ]
       }
     },
+    "UIElements.ManipulatorActivationFilter": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Matches": [
+          2,
+          0,
+          0
+        ],
+        "get_button": [
+          1,
+          0,
+          0
+        ],
+        "get_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_button": [
+          1,
+          0,
+          0
+        ],
+        "set_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "set_modifiers": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.MeshGenerationContext": {
       "totals": [
         10,
@@ -67822,6 +68751,11 @@
           0
         ],
         "DrawMesh": [
+          1,
+          0,
+          0
+        ],
+        "DrawVectorImage": [
           1,
           0,
           0
@@ -67882,6 +68816,94 @@
         ]
       }
     },
+    "UIElements.MouseEventBase`1": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
+        "get_button": [
+          1,
+          0,
+          0
+        ],
+        "get_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
+          1,
+          0,
+          0
+        ],
+        "get_currentTarget": [
+          1,
+          0,
+          0
+        ],
+        "get_localMousePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
+        "get_mouseDelta": [
+          1,
+          0,
+          0
+        ],
+        "get_mousePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_pressedButtons": [
+          1,
+          0,
+          0
+        ],
+        "get_shiftKey": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseManipulator": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_activators": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.Painter2D": {
       "totals": [
         28,
@@ -67889,6 +68911,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Arc": [
           1,
           0,
@@ -67909,7 +68936,17 @@
           0,
           0
         ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
         "ClosePath": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
           1,
           0,
           0
@@ -67930,6 +68967,11 @@
           0
         ],
         "QuadraticCurveTo": [
+          1,
+          0,
+          0
+        ],
+        "SaveToVectorImage": [
           1,
           0,
           0
@@ -68011,6 +69053,25 @@
         ]
       }
     },
+    "UIElements.PanelChangedEventBase`1": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_destinationPanel": [
+          1,
+          0,
+          0
+        ],
+        "get_originPanel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.PanelSettings": {
       "totals": [
         40,
@@ -68033,7 +69094,17 @@
           0,
           0
         ],
+        "get_themeStyleSheet": [
+          1,
+          0,
+          0
+        ],
         "set_match": [
+          1,
+          0,
+          0
+        ],
+        "set_themeStyleSheet": [
           1,
           0,
           0
@@ -68095,12 +69166,32 @@
         0
       ],
       "members": {
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
         "get_button": [
           1,
           0,
           0
         ],
         "get_clickCount": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
           1,
           0,
           0
@@ -68130,6 +69221,11 @@
           0,
           0
         ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
         "get_pointerId": [
           1,
           0,
@@ -68151,6 +69247,11 @@
           0
         ],
         "get_pressure": [
+          1,
+          0,
+          0
+        ],
+        "get_shiftKey": [
           1,
           0,
           0
@@ -68661,6 +69762,55 @@
         ]
       }
     },
+    "UIElements.StyleCursor": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "get_keyword": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_keyword": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.StyleEnum`1": {
       "totals": [
         14,
@@ -68817,6 +69967,21 @@
       "members": {
         ".ctor": [
           3,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
           0,
           0
         ],
@@ -69116,6 +70281,134 @@
         ]
       }
     },
+    "UIElements.StyleTextShadow": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_keyword": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_keyword": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.StyleTransformOrigin": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_keyword": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_keyword": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.StyleTranslate": {
       "totals": [
         16,
@@ -69392,6 +70685,40 @@
         ]
       }
     },
+    "UIElements.TextShadow": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.TextValueField`1": {
       "totals": [
         6,
@@ -69523,6 +70850,80 @@
         ]
       }
     },
+    "UIElements.TransformOrigin": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Initial": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_x": [
+          1,
+          0,
+          0
+        ],
+        "get_y": [
+          1,
+          0,
+          0
+        ],
+        "get_z": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_x": [
+          1,
+          0,
+          0
+        ],
+        "set_y": [
+          1,
+          0,
+          0
+        ],
+        "set_z": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.TransitionEventBase`1": {
       "totals": [
         4,
@@ -69613,12 +71014,22 @@
           0,
           0
         ],
+        "set_panelSettings": [
+          1,
+          0,
+          0
+        ],
         "set_pivot": [
           1,
           0,
           0
         ],
         "set_sortingOrder": [
+          1,
+          0,
+          0
+        ],
+        "set_visualTreeAsset": [
           1,
           0,
           0
@@ -69755,6 +71166,30 @@
       "members": {
         ".ctor": [
           3,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.VectorImage": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_height": [
+          1,
+          0,
+          0
+        ],
+        "get_width": [
+          1,
           0,
           0
         ]
@@ -69998,6 +71433,11 @@
           0
         ],
         "get_contentRect": [
+          1,
+          0,
+          0
+        ],
+        "get_customStyle": [
           1,
           0,
           0

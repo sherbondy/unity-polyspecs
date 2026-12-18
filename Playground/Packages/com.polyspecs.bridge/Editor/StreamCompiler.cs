@@ -61,6 +61,20 @@ namespace PolySpecs.Editor
                 (pars.Length==6&&pars[5]==typeof(bool)?"true":"false")+");}";
         }
 
+        internal bool UsesLatin1 {get;private set;}
+        internal static string Latin1BestFit()
+        {
+            // Read the installed player profile once. Store only deviations
+            // from the normal question-mark fallback as code-unit pairs.
+            var table=new char[65536];
+            for(int i=0;i<table.Length;i++)table[i]=(char)i;
+            byte[] bytes=Encoding.GetEncoding(28591).GetBytes(table);
+            if(bytes.Length!=table.Length)throw new NotSupportedException("Unexpected Latin-1 conversion table size.");
+            var pairs=new StringBuilder();
+            for(int i=256;i<table.Length;i++)if(bytes[i]!=63)pairs.Append(table[i]).Append((char)bytes[i]);
+            return pairs.ToString();
+        }
+
         internal bool UsesTextConversion {get;private set;}
         void TaskEnvironment()=>UsesScheduling=UsesTasks=UsesCollections=true;
 
@@ -158,6 +172,7 @@ namespace PolySpecs.Editor
             // Cached encodings are returned through Encoding's static members,
             // but array stores, type tests and overloads see the concrete type.
             if(encoding){
+                if(name=="GetEncoding")UsesLatin1=true;
                 foreach(var source in new[]{typeof(UTF8Encoding),typeof(UnicodeEncoding),typeof(UTF32Encoding),typeof(ASCIIEncoding),
                     typeof(Encoding).Assembly.GetType("System.Text.Latin1Encoding")})
                     if(source!=null)runtimeSources.Add(source);

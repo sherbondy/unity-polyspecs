@@ -47,6 +47,85 @@ namespace PolySpecs.Editor
         static bool SupportedShape(Collider2D c)=>c is BoxCollider2D||c is CircleCollider2D||c is CapsuleCollider2D||
             c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is TilemapCollider2D;
 
+        readonly List<(Collider2D collider,JObject shape,string path)> meshSources2D=
+            new List<(Collider2D,JObject,string)>();
+
+        // CreateMesh can preserve nearly coincident vertices that disappear
+        // from an analytic outline. Copy Unity's own two triangulations in
+        // rigidbody-local coordinates. Rotation and position stay dynamic.
+        internal static string CaptureColliderMesh(Collider2D source,bool delaunay)
+        {
+            Mesh mesh=null;
+            try{
+                mesh=source.CreateMesh(false,false,delaunay);
+                if(!mesh||mesh.vertexCount==0)return null;
+                if(mesh.vertexCount>262144||mesh.subMeshCount!=1||mesh.GetTopology(0)!=MeshTopology.Triangles)
+                    throw new NotSupportedException("Unexpected collider mesh layout.");
+                var vertices=mesh.vertices;
+                var triangles=mesh.triangles;
+                if(triangles.Length==0)return null;
+                using var stream=new System.IO.MemoryStream();
+                using var buffer=new System.IO.BinaryWriter(stream);
+                buffer.Write(vertices.Length);
+                buffer.Write(triangles.Length);
+                foreach(var v in vertices){
+                    if(!float.IsFinite(v.x)||!float.IsFinite(v.y)||v.z!=0)
+                        throw new NotSupportedException("Invalid planar vertex.");
+                    buffer.Write(v.x);
+                    buffer.Write(v.y);
+                }
+                foreach(int index in triangles){
+                    if((uint)index>=(uint)vertices.Length)throw new NotSupportedException("Invalid collider index.");
+                    if(vertices.Length>65535)buffer.Write(index);
+                    else buffer.Write((ushort)index);
+                }
+                return Convert.ToBase64String(stream.ToArray());
+            }finally{
+                if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
+            }
+        }
+
+        void CaptureColliderMeshes2D()
+        {
+            data["colliderMeshes"]=true;
+            var payloads=new JArray();
+            var ids=new Dictionary<string,int>(StringComparer.Ordinal);
+            int Store(string payload){
+                if(string.IsNullOrEmpty(payload))return -1;
+                if(!ids.TryGetValue(payload,out int index)){
+                    index=payloads.Count;
+                    ids[payload]=index;
+                    payloads.Add(payload);
+                }
+                return index;
+            }
+            var group=new PhysicsShapeGroup2D();
+            var points=new List<Vector2>();
+            foreach(var (collider,shape,path) in meshSources2D){
+                if(!collider||UnityEditor.EditorUtility.IsPersistent(collider)||!collider.isActiveAndEnabled||
+                    shape["merged"]!=null)continue;
+                try{
+                    int count=ReadColliderShapes(collider,group);
+                    if(count==0)continue;
+                    var records=new JArray();
+                    for(int i=0;i<count;i++){
+                        var item=group.GetShape(i);
+                        var xy=new JArray();
+                        points.Clear();
+                        group.GetShapeVertices(i,points);
+                        foreach(var pt in points){xy.Add(pt.x);xy.Add(pt.y);}
+                        records.Add(new JArray((int)item.shapeType,item.radius,xy));
+                    }
+                    string ordinary=CaptureColliderMesh(collider,false),improved=CaptureColliderMesh(collider,true);
+                    if(ordinary!=null||improved!=null)
+                        shape["triangulation"]=new JObject{{"records",records},{"plain",Store(ordinary)},{"delaunay",Store(improved)}};
+                }catch(Exception error)when(error is UnityException||error is NotSupportedException||error is ArgumentException){
+                    report.Warn("PS464",path,"Collider2D.CreateMesh uses runtime triangulation. "+error.Message);
+                }
+            }
+            if(payloads.Count!=0)data["colliderTriangles"]=payloads;
+        }
+
         // Empty composite and tilemap colliders can be populated later.
         // Unity 6000.2 can log an invalid range for GetShapes on an empty group.
         internal static int ReadColliderShapes(Collider2D collider,PhysicsShapeGroup2D group)
@@ -121,9 +200,10 @@ namespace PolySpecs.Editor
                     output["useDelaunayMesh"]=composite.useDelaunayMesh;
                     var sources=new List<Collider2D>();
                     composite.GetCompositedColliders(sources);
-                    if(sources.Any(x=>!(x is PolygonCollider2D||x is BoxCollider2D||x is TilemapCollider2D)||Id(x.transform)==0)){
+                    if(sources.Any(x=>!(x is PolygonCollider2D||x is BoxCollider2D||x is CircleCollider2D||
+                        x is CapsuleCollider2D||x is TilemapCollider2D)||Id(x.transform)==0)){
                         output["fixedComposite"]=true;
-                        report.Warn("PS127",path,"Composite keeps the baked paths. Use box, polygon or tilemap sources inside the exported hierarchy for runtime regeneration.");
+                        report.Warn("PS127",path,"Composite keeps the baked paths. Use box, circle, capsule, polygon or tilemap sources inside the exported hierarchy for runtime regeneration.");
                     }
                     data["composites"]=true;
                 }

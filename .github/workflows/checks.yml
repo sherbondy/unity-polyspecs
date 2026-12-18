@@ -25,7 +25,7 @@ jobs:
       - run: node tools/bundle-physics.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
       - run: node tools/math-bindings.mjs --check
-      - name: Build the pinned Recast and NvCloth modules and run their native checks
+      - name: Build the pinned Recast, NvCloth and Box2D modules and run their native checks
         run: |
           headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
           test -f "$headers/node_api.h"
@@ -33,6 +33,9 @@ jobs:
           test -f .work/nav-sdk/host/nav_driver.node
           CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-cloth.py .work/cloth-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/cloth-sdk/host/cloth_driver.node
+          CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py .work/planar-sdk --targets host --jobs 3 --node-include "$headers"
+          test -f .work/planar-sdk/host/planar_driver.node
+      - run: npm run test:planar
       - name: Check the pinned audio encoder and streaming decoder on Linux
         run: python3 Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py .work/audio-sdk --targets host --jobs 3
       - run: node tools/rally-motion.mjs

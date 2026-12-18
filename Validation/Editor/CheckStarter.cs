@@ -44,6 +44,11 @@ try
         if(scene.name=="Echo Keys")expected.Add("warning PS369");
         if(report.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",System.StringComparison.Ordinal)))
             expected.Add("warning PS329");
+        if(report.assets.TryGetValue("environment/Default-Skybox-Cubemap",out var bytes))
+        {
+            if(bytes!=32*64*64)throw new System.Exception("Unexpected default environment size");
+            expected.Add("warning PS452");
+        }
         if(!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))
             throw new System.Exception("Unexpected starter diagnostic. "+report.ToJson());
         if(report.Failed||scene.isDirty||missing!=0||broken.Count!=0)

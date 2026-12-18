@@ -65,6 +65,8 @@ For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.
 
 [Inspect third-party packages](Manual/Packages.md) with the same player code your game uses. PolySpecs tests UniTask, DOTween, Final IK, Damage Numbers Pro and TextMesh Pro without editing their source. The [scene comparison](Manual/Packages.md#compare-the-scenes) includes export blockers and differences at each checkpoint.
 
+[Check the frame budget](Manual/Performance.md#compare-simulator-runs) with a short interaction. Aim for at least **30 fps** in the Simulator and watch the slowest frames. Compare Dusk Rally with script and native Box2D, then run the same route on SPECS.
+
 The [fixed benchmark](Manual/Benchmark.md) measures 40 scenarios across releases. Use the [current release notes](Manual/Releases.md) for the percentages, test scope and remaining work.
 
 ## Develop PolySpecs

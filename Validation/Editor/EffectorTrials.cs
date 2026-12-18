@@ -84,8 +84,19 @@ try{
     Body("Stream",108,-2,0);
     probe.trace=true;Physics2D.SyncTransforms();
     opts.extension=Path.GetFullPath("../Validation/Interop/EffectorTrace.js");
+    if(File.Exists("AgentScripts/EffectorTrace.js"))opts.extension=Path.GetFullPath("AgentScripts/EffectorTrace.js");
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.issues};
+    // Export the same unstepped scene with the native solver. Keep the
+    // reference outside the Lens so that comparison uses independent data.
+    var accelerated=Path.Combine(dir,"Accelerated");
+    opts.physics2D=PhysicsBackend2D.Accelerated;
+    opts.packageId="dev.polyspecs.tests.effectorsteps";
+    opts.native=true;
+    opts.extension=Path.Combine(Path.GetDirectoryName(opts.extension),"EffectorSteps.js");
+    var second=LensBuild.Build(accelerated,opts);
+    if(!second.accepted||!second.signatureVerified||!second.nativePlanar)
+        throw new InvalidDataException(second.ToJson());
     var scene=preview.GetPhysicsScene2D();
     if(!scene.IsValid()||scene==Physics2D.defaultPhysicsScene)throw new Exception("Isolated physics scene required");
     SceneManager.MoveGameObjectToScene(root,preview);
@@ -102,7 +113,7 @@ try{
     var names=bodies.Select(b=>b.name).ToArray();
     File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,names,probe.checks,rows}));
     File.WriteAllText("Builds/latest-effectors.txt",dir);
-    return new{dir,report.Failed,report.methods,report.issues};
+    return new{dir,report.Failed,report.methods,report.issues,accelerated,second.packageBytes,second.sha256};
 }finally{
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(trial,true);

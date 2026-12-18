@@ -18,9 +18,9 @@ function polyPainter(M,S,unit){
     };
     const radians=a=>a.value*[tau/360,tau/400,1,tau][a.unit];
     function create(e,w,h){
-        const ctx={$type:'UIElements.MeshGenerationContext',element:e,w,h,batches:[],active:true,writes:[],count:0};
+        const ctx={$type:'UIElements.MeshGenerationContext',element:e,w,h,batches:[],active:true,writes:[],count:0,clipWork:0};
         ctx.painter={$type:'UIElements.Painter2D',ctx,lineWidth:1,lineJoin:0,lineCap:0,miterLimit:10,
-            strokeColor:black(),fillColor:black(),strokeGradient:null,paths:[],path:null};
+            strokeColor:black(),fillColor:black(),strokeGradient:null,fillTexture:null,fillGradient:fillValue(),strokeFillGradient:fillValue(),paths:[],path:null,clips:[],dashes:[],dashOffset:0};
         return ctx;
     }
     // Keep the order of path fills, strokes and allocated meshes. Adjacent
@@ -197,7 +197,7 @@ function polyPainter(M,S,unit){
         return spans.every((s,i)=>!i||s.lo>=spans[i-1].hi);
     }
     const intercept=(e,y)=>e.x+(y-e.lo)*e.dx;
-    function sweep(b,ctx,paths,c,odd){
+    function sweep(paths,odd,span){
         const edges=[],breaks=new Set();
         for(const q of paths)for(let i=0;i<q.length;i++){
             const a=q[i],d=q[(i+1)%q.length];
@@ -236,30 +236,360 @@ function polyPainter(M,S,unit){
                 n+=edge.s;
                 if(odd?n%2:n){if(!start)start=edge}
                 else if(start){
-                    if(edge.at-start.at>epsilon)quad(b,ctx,point(intercept(start,top),top),point(intercept(edge,top),top),
-                        point(intercept(edge,bottom),bottom),point(intercept(start,bottom),bottom),c);
+                    if(edge.at-start.at>epsilon)span(point(intercept(start,top),top),point(intercept(edge,top),top),
+                        point(intercept(edge,bottom),bottom),point(intercept(start,bottom),bottom));
                     start=null;
                 }
             }
         }
     }
-    function fill(p,rule){
+    // Freeze the current path. Convex regions need a single intersection.
+    // The nonzero fill sweep decomposes holes and self-intersections into
+    // nonoverlapping trapezoids, so translucent fills are applied once.
+    function pushClip(p){
+        const {ctx}=p,paths=p.paths.filter(q=>q.length>=3),pieces=[];
+        function region(poly){
+            const vertices=poly.map(a=>point(a.x-ctx.w/2,ctx.h/2-a.y));
+            const edges=[];
+            let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity,area=0;
+            for(let i=0;i<vertices.length;i++){
+                const a=vertices[i],b=vertices[(i+1)%vertices.length];
+                left=Math.min(left,a.x);right=Math.max(right,a.x);
+                low=Math.min(low,a.y);high=Math.max(high,a.y);
+                area+=cross(diff(a,vertices[0]),diff(b,vertices[0]));
+                if(a.x!==b.x||a.y!==b.y)edges.push({x:a.x,y:a.y,u:b.x-a.x,v:b.y-a.y});
+            }
+            if(area!==0)pieces.push({left,right,low,high,edges,sign:Math.sign(area)});
+        }
+        if(paths.length){
+            if(disjoint(paths)&&paths.every(convex))paths.forEach(region);
+            else sweep(paths,false,(a,b,c,d)=>region([a,b,c,d]));
+        }
+        p.clips.push(pieces);
+    }
+    // Clip each shaded triangle against a convex region. Interpolate the
+    // entire stream, including colors and opacity at stroke intersections.
+    function cut(poly,region,ctx){
+        let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+        for(const a of poly){
+            left=Math.min(left,a[0]);right=Math.max(right,a[0]);
+            low=Math.min(low,a[1]);high=Math.max(high,a[1]);
+        }
+        if(left>=region.right||right<=region.left||low>=region.high||high<=region.low)return null;
+        for(const edge of region.edges){
+            if((ctx.clipWork+=poly.length)>4000000)fail('clip too complex');
+            let a=poly[poly.length-1];
+            let last=((a[1]-edge.y)*edge.u-(a[0]-edge.x)*edge.v)*region.sign;
+            const next=[];
+            for(const b of poly){
+                const now=((b[1]-edge.y)*edge.u-(b[0]-edge.x)*edge.v)*region.sign;
+                if((last<0&&now>0)||(last>0&&now<0)){
+                    const t=last/(last-now),v=[];
+                    for(let i=0;i<12;i++)v.push(a[i]+(b[i]-a[i])*t);
+                    next.push(v);
+                }
+                if(now>=0)next.push(b);
+                a=b;last=now;
+            }
+            if(next.length<3)return null;
+            poly=next;
+        }
+        return poly;
+    }
+    function fillValue(){
+        return {$type:'UIElements.FillGradient',$struct:true,gradient:null,gradientType:0,addressMode:0,
+            start:v2(),end:v2(),center:v2(),focus:v2(),radius:0};
+    }
+    function gradientCall(name,x,args){
+        const k=name.slice(4);
+        if(name.startsWith('get_'))return k==='gradient'?x[k]:copy(x[k]);
+        if(name.startsWith('set_')){x[k]=k==='gradient'?args[0]:copy(args[0]);return}
+        const value=fillValue(),linear=name==='MakeLinearGradient';
+        let at=0;
+        if(args[0]?.r!==undefined){
+            value.gradient=S.curves.call('Gradient','.ctor',null,[]);
+            const keys=[0,1].map(i=>({$type:'GradientColorKey',time:i,color:copy(args[i])}));
+            S.curves.call('Gradient','set_colorKeys',value.gradient,[keys]);
+            at=2;
+        }else value.gradient=args[at++];
+        if(linear){
+            value.start=copy(args[at++]);value.end=copy(args[at++]);
+        }else{
+            value.gradientType=1;
+            value.center=copy(args[at++]);value.radius=args[at++];value.focus=copy(args[at++]);
+        }
+        value.addressMode=args[at]??1;
+        return value;
+    }
+    function textured(mesh,texture){
+        const v=mesh.vertices;
+        let x=Infinity,y=Infinity,r=-Infinity,t=-Infinity;
+        for(let i=0;i<v.length;i+=12){
+            x=Math.min(x,v[i]);r=Math.max(r,v[i]);
+            y=Math.min(y,v[i+1]);t=Math.max(t,v[i+1]);
+        }
+        for(let i=0;i<v.length;i+=12){
+            v[i+6]=(v[i]-x)/(r-x||1);v[i+7]=(v[i+1]-y)/(t-y||1);
+            for(let j=8;j<12;j++)v[i+j]=1;
+        }
+        mesh.texture=texture.id;
+    }
+    // Keep the color field in painter coordinates. Splitting at color and
+    // alpha keys avoids dark bands on wide triangles and preserves a hard
+    // address seam. Subdivide curved regions only where the field bends.
+    function shaded(mesh,ctx,style){
+        const g=style.gradient,wrap=style.addressMode===0,mirror=style.addressMode===2;
+        const radial=style.gradientType===1,r=Math.abs(style.radius),focus=copy(style.focus);
+        const axis=diff(style.end,style.start),extent=dot(axis,axis);
+        let dir=diff(style.center,focus);
+        if(radial&&r>epsilon&&dot(dir,dir)>=r*r){
+            const d=r*.999/Math.sqrt(dot(dir,dir));
+            dir=point(dir.x*d,dir.y*d);
+            focus.x=style.center.x-dir.x;focus.y=style.center.y-dir.y;
+        }
+        const denom=r*r-dot(dir,dir);
+        function field(x,y){
+            const p=point(x+ctx.w/2,ctx.h/2-y);
+            if(!radial)return extent?dot(diff(p,style.start),axis)/extent:0;
+            if(r<=epsilon)return 0;
+            const d=diff(p,focus),u=dot(d,dir);
+            return (Math.sqrt(Math.max(0,u*u+dot(d,d)*denom))-u)/denom;
+        }
+        function shade(t){
+            if(wrap)t-=Math.floor(t);
+            else if(mirror)t=1-Math.abs(t-2*Math.floor(t/2)-1);
+            return S.curves.gradient(g,clamp(t));
+        }
+        const raw=mesh.vertices,idx=mesh.indices,cache=[];
+        mesh.vertices=[];mesh.indices=[];
+        const stops=Array.from(new Set([0,1,...g.colorKeys.map(c=>c.time),...g.alphaKeys.map(c=>c.time)])).sort((a,b)=>a-b);
+        function make(x,y,t=field(x,y)){
+            if(!Number.isFinite(t))fail('invalid gradient');
+            return {x,y,t};
+        }
+        const at=i=>cache[i]||(cache[i]=make(raw[i*12],raw[i*12+1]));
+        function split(poly,t,low){
+            const dest=[];
+            let a=poly[poly.length-1],inside=low?a.t<=t:a.t>=t;
+            for(const b of poly){
+                const next=low?b.t<=t:b.t>=t;
+                if(next!==inside){
+                    const w=(t-a.t)/(b.t-a.t);
+                    dest.push(make(a.x+(b.x-a.x)*w,a.y+(b.y-a.y)*w,t));
+                }
+                if(next)dest.push(b);
+                a=b;inside=next;
+            }
+            return dest;
+        }
+        function surface(poly){
+            if(poly.length<3)return;
+            room(mesh,poly.length,3*(poly.length-2));
+            const start=mesh.vertices.length/12;
+            const center=poly.reduce((n,b)=>n+b.t,0)/poly.length;
+            for(const p of poly){
+                const adjusted=wrap||g.mode===1?p.t+(center-p.t)*.000001:p.t;
+                const c=shade(adjusted);
+                mesh.vertices.push(p.x,p.y,0,0,0,1,0,0,c.r,c.g,c.b,c.a);
+            }
+            for(let i=2;i<poly.length;i++)face(mesh,start,start+i-1,start+i);
+        }
+        function triangle(a,b,c,depth){
+            S.step();
+            const lo=Math.min(a.t,b.t,c.t),hi=Math.max(a.t,b.t,c.t);
+            // The focal distance is convex. Its extrema along an edge
+            // cannot hide a local maximum between two equal endpoints.
+            if(radial&&depth<10){
+                const ab=make((a.x+b.x)*.5,(a.y+b.y)*.5);
+                const bc=make((b.x+c.x)*.5,(b.y+c.y)*.5);
+                const ca=make((c.x+a.x)*.5,(c.y+a.y)*.5);
+                const error=Math.max((a.t+b.t)*.5-ab.t,(b.t+c.t)*.5-bc.t,(c.t+a.t)*.5-ca.t);
+                if(!wrap&&!mirror&&lo>=1){
+                    const center=make((a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3);
+                    if(2*center.t-(a.t+b.t+c.t)/3>=1&&lo-3*error>=1)return surface([a,b,c]);
+                }
+                if(error>.004&&Math.max(dist(a,b),dist(b,c),dist(c,a))>.75){
+                    triangle(a,ab,ca,depth+1);triangle(ab,b,bc,depth+1);
+                    triangle(bc,c,ca,depth+1);triangle(ab,bc,ca,depth+1);
+                    return;
+                }
+            }
+            const begin=mirror||wrap?Math.floor(lo):0,end=mirror||wrap?Math.floor(hi):0;
+            if(end-begin>65535||!Number.isSafeInteger(begin)||!Number.isSafeInteger(end))fail('gradient span too large');
+            let rest=[a,b,c];
+            for(let i=begin;i<=end;i++){
+                const reverse=mirror&&Math.abs(i%2)===1;
+                for(let j=0;j<stops.length;j++){
+                    if(j===0&&i>begin)continue;
+                    const t=i+(reverse?1-stops[stops.length-1-j]:stops[j]);
+                    if(t<=lo||t>=hi)continue;
+                    surface(split(rest,t,true));
+                    rest=split(rest,t,false);
+                }
+            }
+            surface(rest);
+        }
+        for(let i=0;i<idx.length;i+=3)triangle(at(idx[i]),at(idx[i+1]),at(idx[i+2]),0);
+    }
+    function paint(p,draw,rule){
+        const gradient=draw===fill?p.fillGradient:p.strokeFillGradient;
+        const active=draw===fill?p.fillMode:p.strokeMode;
+        const texture=active==='fillTexture'?p.fillTexture:null;
+        const colored=(active==='fillGradient'||active==='strokeFillGradient')&&gradient?.gradient;
+        if(!p.clips.length&&!colored&&!texture)return draw(p,rule);
+        const ctx=p.ctx;
+        if(p.clips.some(parts=>!parts.length))return;
+        const mesh={vertices:[],indices:[]};
+        draw(p,rule,mesh);
+        if(colored)shaded(mesh,ctx,gradient);
+        else if(texture)textured(mesh,texture);
+        clipped(p,mesh);
+    }
+    function clipped(p,mesh){
+        const ctx=p.ctx,vertices=[],slots=new Map();
+        function get(i){
+            return vertices[i]||(vertices[i]=mesh.vertices.slice(i*12,i*12+12));
+        }
+        function put(b,a){
+            let id=slots.get(a);
+            if(id===undefined){
+                room(b,1,0);
+                id=b.vertices.length/12;
+                b.vertices.push(...a);
+                slots.set(a,id);
+            }
+            return id;
+        }
+        for(let i=0;i<mesh.indices.length;i+=3){
+            let pieces=[[get(mesh.indices[i]),get(mesh.indices[i+1]),get(mesh.indices[i+2])]];
+            for(const regions of p.clips){
+                const next=[];
+                for(const poly of pieces)for(const r of regions){
+                    if(++ctx.clipWork>4000000)fail('clip too complex');
+                    const result=cut(poly,r,ctx);
+                    if(result)next.push(result);
+                }
+                pieces=next;
+                if(!pieces.length)break;
+            }
+            for(const poly of pieces){
+                const b=batch(ctx,{id:mesh.texture});
+                room(b,0,3*(poly.length-2));
+                const start=put(b,poly[0]);
+                let previous=put(b,poly[1]);
+                for(let j=2;j<poly.length;j++){
+                    const current=put(b,poly[j]);
+                    face(b,start,previous,current);
+                    previous=current;
+                }
+            }
+        }
+    }
+    function fill(p,rule,target){
         const ctx=p.ctx,c=p.fillColor,paths=p.paths.filter(q=>q.length>=3);
         if(!paths.length)return;
-        const b=batch(ctx);
+        const b=target||batch(ctx);
         if(disjoint(paths)&&paths.every(convex)){
             for(const q of paths)fan(b,ctx,q[0],q.slice(1),c);
-        }else sweep(b,ctx,paths,c,rule===1);
+        }else sweep(paths,rule===1,(a,d,e,f)=>quad(b,ctx,a,d,e,f,c));
     }
 
-    function stroke(p){
+    function setPattern(p,args){
+        const values=args.length===2?args:args[0],buffer=Array.isArray(values)?values:values.values;
+        const first=Array.isArray(values)?0:values.first,pattern=[];
+        let total=0;
+        for(let i=0;i<values.length;i++){
+            S.step();
+            const length=buffer[first+i];
+            if(!Number.isFinite(length))fail('non-finite dash length');
+            if(length<0&&values.length>1){p.dashes=[];return}
+            pattern.push(length);
+            total+=length;
+        }
+        p.dashes=pattern.length>1&&total<Math.fround(.001)?[]:pattern;
+    }
+    function readPattern(p,destination){
+        const n=p.dashes.length;
+        if(!destination.length)return n;
+        if(destination.length<n){S.adapter.log?.('Painter2D.GetDashPattern destination too small');return 0}
+        const direct=Array.isArray(destination);
+        for(let i=0;i<n;i++){
+            S.step();
+            S.put(direct?destination:destination.values,direct?i:destination.first+i,p.dashes[i]);
+        }
+        return n;
+    }
+    // Distance along the original path drives both the pattern and gradient.
+    // Preserve bends within a dash so joins and caps only occur at true ends.
+    function splitStroke(p){
+        const pattern=p.dashes;
+        if(pattern.length<2)return p.paths;
+        if(!Number.isFinite(p.dashOffset))fail('invalid dash offset');
+        const n=pattern.length,period=pattern.reduce((a,b)=>a+b,0)*(n%2?2:1);
+        const result=[];
+        let work=0;
+        for(const path of p.paths){
+            if(path.length<2)continue;
+            const begin=result.length;
+            let index=0,phase=p.dashOffset%period;
+            if(phase<0)phase+=period;
+            while(phase>0&&phase>=pattern[index%n]){
+                if(++work>131072)fail('dash pattern too complex');
+                phase-=pattern[index++%n];
+            }
+            let remain=pattern[index%n]-phase,run=null,base=0;
+            for(let i=0;i<path.length-(path.closed?0:1);i++){
+                const a=path[i],b=path[(i+1)%path.length],length=dist(a,b),unit=dir(a,b);
+                if(!unit)continue;
+                let position=0;
+                while(position<length){
+                    if(++work>131072)fail('dash pattern too complex');
+                    const delta=Math.min(remain,length-position);
+                    if(index%2===0){
+                        const start=position===0?a:plus(a,unit,position);
+                        if(delta>0){
+                            if(!run){run=[start];run.distance=base+position;result.push(run)}
+                            run.push(delta===length-position?b:plus(start,unit,delta));
+                        }else if(p.lineCap===1){
+                            const dot=[start];
+                            dot.distance=base+position;result.push(dot);
+                        }
+                    }else if(delta>0)run=null;
+                    position+=delta;
+                    remain-=delta;
+                    if(remain<=0)remain=pattern[++index%n];
+                }
+                base+=length;
+            }
+            // On a closed contour the first and last visible intervals
+            // may be one continuous dash crossing the initial vertex.
+            const head=result[begin],tail=result[result.length-1];
+            if(path.closed&&head?.length>1&&tail.length>1&&head[0]===path[0]&&tail[tail.length-1]===path[0]){
+                if(head===tail){head.pop();head.closed=true}
+                else{
+                    for(let j=1;j<head.length;j++)tail.push(head[j]);
+                    result[begin]=tail;result.pop();
+                }
+            }
+            for(let j=begin;j<result.length;j++)result[j].extent=base;
+        }
+        return result;
+    }
+    function stroke(p,rule,target){
         const ctx=p.ctx,r=p.lineWidth/2;
         if(r<=0)return;
         if(!Number.isFinite(r))fail('invalid stroke width');
-        const b=batch(ctx);
-        const ink=t=>p.strokeGradient?S.curves.gradient(p.strokeGradient,t):p.strokeColor;
-        for(const q of p.paths){
-            if(q.length<2)continue;
+        const b=target||batch(ctx);
+        for(const q of splitStroke(p)){
+            const ink=length=>{
+                if(!p.strokeGradient)return p.strokeColor;
+                const at=(length+(q.distance||0))/(q.extent||total);
+                return S.curves.gradient(p.strokeGradient,at>1?at-1:at);
+            };
+            if(q.length<2){
+                if(q.extent&&q.length&&p.lineCap===1)fan(b,ctx,q[0],arcPoints(q[0],r,0,tau),ink(0));
+                continue;
+            }
             const segs=[];
             let length=0;
             for(let i=0;i<q.length-(q.closed?0:1);i++){
@@ -272,6 +602,7 @@ function polyPainter(M,S,unit){
                 length+=span;
             }
             if(!segs.length)continue;
+            const total=length;
             // Share inner corners between adjacent strips. The outer corner
             // is a miter, a bevel or a circular fan according to lineJoin.
             for(let i=q.closed?0:1;i<segs.length;i++){
@@ -289,27 +620,90 @@ function polyPainter(M,S,unit){
                     const from=l.end[outside],to=h.start[outside];
                     const start=Math.atan2(from.y-pivot.y,from.x-pivot.x);
                     const edge=p.lineJoin===2?arcPoints(pivot,r,start,turn):[from,to];
-                    fan(b,ctx,h.start[inside],edge,ink(h.t/length));
+                    fan(b,ctx,h.start[inside],edge,ink(h.t));
                 }
             }
             for(const s of segs)quad(b,ctx,s.start[0],s.start[1],s.end[1],s.end[0],
-                ink(s.t/length),ink((s.t+s.span)/length));
+                ink(s.t),ink(s.t+s.span));
             if(!q.closed&&p.lineCap===1){
                 const first=segs[0],last=segs[segs.length-1];
                 const angle=s=>Math.atan2(s.normal.y,s.normal.x);
                 fan(b,ctx,first.a,arcPoints(first.a,r,angle(first),Math.PI),ink(0));
-                fan(b,ctx,last.d,arcPoints(last.d,r,angle(last)+Math.PI,Math.PI),ink(1));
+                fan(b,ctx,last.d,arcPoints(last.d,r,angle(last)+Math.PI,Math.PI),ink(length));
             }
         }
     }
+    function reset(p){
+        const ctx=p.ctx;
+        ctx.current=null;
+        ctx.batches.length=0;
+        ctx.count=ctx.clipWork=0;
+        Object.assign(p,create(null,0,0).painter,{ctx});
+    }
+    // Detached coordinates use the same reflected Y axis as a panel of
+    // size zero. Take a snapshot in positive-down image coordinates,
+    // independent of further painting, disposal or a change of panel size.
+    function save(p,image){
+        const ctx=p.ctx;
+        if(ctx.element){S.adapter.log?.('SaveToVectorImage requires a detached Painter2D');return 0}
+        if(!image||image.$dead)throw S.exception('Missing VectorImage','System.NullReferenceException');
+        let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,count=0;
+        const draws=[];
+        for(const b of ctx.batches){
+            if(!b.indices.length)continue;
+            const v=b.vertices;
+            count+=v.length/12;
+            if(count>65535)fail('vector image vertex budget exceeded');
+            if(!v.every(Number.isFinite))fail('non-finite vertex');
+            for(let i=0;i<v.length;i+=12){
+                left=Math.min(left,v[i]);right=Math.max(right,v[i]);
+                top=Math.min(top,-v[i+1]);bottom=Math.max(bottom,-v[i+1]);
+            }
+            draws.push({texture:b.texture,vertices:v.slice(),indices:b.indices.slice()});
+        }
+        for(const b of draws)for(let i=0;i<b.vertices.length;i+=12){
+            b.vertices[i]-=left;
+            b.vertices[i+1]=-b.vertices[i+1]-top;
+        }
+        image.draws=draws;
+        image.width=count?right-left:0;
+        image.height=count?bottom-top:0;
+        return 1;
+    }
+    function drawVector(ctx,image,offset,angle,scale){
+        if(!image||image.$dead||!image.draws)return;
+        const r=radians(angle),cos=Math.cos(r),sin=Math.sin(r);
+        if(!Number.isFinite(cos+sin+offset.x+offset.y+scale.x+scale.y))fail('invalid image transform');
+        for(const item of image.draws){
+            const b=batch(ctx,{id:item.texture}),v=item.vertices,base=b.vertices.length/12,idx=item.indices;
+            room(b,v.length/12,idx.length);
+            for(let i=0;i<v.length;i+=12){
+                const x=v[i]*scale.x,y=v[i+1]*scale.y;
+                b.vertices.push(offset.x+cos*x-sin*y-ctx.w/2,ctx.h/2-offset.y-sin*x-cos*y,
+                    0,0,0,1,v[i+6],v[i+7],v[i+8],v[i+9],v[i+10],v[i+11]);
+            }
+            for(let i=0;i<idx.length;i+=3)face(b,base+idx[i],base+idx[i+1],base+idx[i+2]);
+        }
+    }
     function call(kind,name,x,args){
+        if(kind==='FillGradient')return gradientCall(name,x,args);
+        if(kind==='VectorImage'){
+            if(name==='.ctor')return S.createAsset('UIElements.VectorImage');
+            if(name==='get_width'||name==='get_height')return x[name.slice(4)]||0;
+        }
+        if(kind==='Painter2D'&&name==='.ctor')return create(null,0,0).painter;
         const ctx=kind==='MeshGenerationContext'?x:x?.ctx;
+        if(kind==='Painter2D'&&name==='Dispose'){
+            if(ctx?.active){reset(x);ctx.active=false}
+            return;
+        }
         if(!ctx?.active)fail('context is only valid while generating visual content');
         const [a,b,c,d,e]=args;
         if(kind==='MeshGenerationContext'){
             if(name==='get_visualElement')return x.element;
             if(name==='get_painter2D')return x.painter;
             if(name==='Allocate')return allocate(x,a,b,c);
+            if(name==='DrawVectorImage')return drawVector(x,a,b,c,d);
             if(name==='DrawMesh'){
                 const vertices=stream(a),indices=stream(b);
                 const h=allocate(x,vertices.length,indices.length,c);
@@ -328,11 +722,18 @@ function polyPainter(M,S,unit){
             }
         }
         if(kind==='Painter2D'){
+            if(name==='SetDashPattern'||name==='set_dashPattern')return setPattern(x,args);
+            if(name==='GetDashPattern')return readPattern(x,a);
             const k=name.slice(4);
-            if(name.startsWith('get_'))return k==='strokeGradient'?x[k]:copy(x[k]);
+            const shared=k==='strokeGradient'||k==='fillTexture';
+            if(name.startsWith('get_'))return shared?x[k]:copy(x[k]);
             if(name.startsWith('set_')){
-                if(k==='strokeColor')x.strokeGradient=null;
-                x[k]=k==='strokeGradient'?a:copy(a);return;
+                if(k==='strokeColor'||k==='strokeGradient'||k==='strokeFillGradient'){
+                    x.strokeMode=k;
+                    if(k!=='strokeGradient')x.strokeGradient=null;
+                }
+                if(k==='fillColor'||k==='fillGradient'||k==='fillTexture')x.fillMode=k;
+                x[k]=shared?a:copy(a);return;
             }
             switch(name){
                 case 'BeginPath':x.paths=[];x.path=null;return;
@@ -343,15 +744,57 @@ function polyPainter(M,S,unit){
                 case 'ArcTo':return tangent(x,a,b,c);
                 case 'QuadraticCurveTo':return bezier(x,a,b);
                 case 'BezierCurveTo':return bezier(x,a,b,c);
-                case 'Stroke':return stroke(x);
-                case 'Fill':return fill(x,a);
+                case 'SaveToVectorImage':return save(x,a);
+                case 'Clear':
+                    if(ctx.element)S.adapter.log?.('Clear requires a detached Painter2D');
+                    else reset(x);
+                    return;
+                case 'PushClip':return pushClip(x);
+                case 'PopClip':
+                    if(!x.clips.length)S.adapter.log?.('Painter2D.PopClip requires a matching PushClip');
+                    else x.clips.pop();
+                    return;
+                case 'Stroke':return paint(x,stroke);
+                case 'Fill':return paint(x,fill,a);
             }
         }
         fail('unhandled '+kind+'.'+name);
     }
-    function generate(e,w,h){
+    function imageLayers(e,ctx,image){
+        if(!image||image.$dead||!image.width||!image.height||!ctx.w||!ctx.h)return;
+        const {w,h}=ctx,mode=e.scaleMode??e.raw.scaleMode??2;
+        const uv=e.uv||{x:0,y:0,width:1,height:1};
+        const tw=image.width*uv.width,th=image.height*uv.height;
+        if(!tw||!th)return;
+        let sx=w/Math.abs(tw),sy=h/Math.abs(th);
+        if(mode===2)sx=sy=Math.min(sx,sy);
+        if(mode===1)sx=sy=Math.max(sx,sy);
+        sx*=Math.sign(tw);sy*=Math.sign(th);
+        const dx=(w-sx*tw)/2,dy=(h-sy*th)/2;
+        const offset=point(dx-sx*uv.x*image.width,dy-sy*(1-uv.y-uv.height)*image.height);
+        const tint=e.style.unityBackgroundImageTintColor||e.tint||e.raw.tint;
+        const scale=tint&&(Array.isArray(tint)?tint:[tint.r,tint.g,tint.b,tint.a]);
+        const crop=mode===1||uv.x||uv.y||uv.width!==1||uv.height!==1;
+        const staging=crop?create(null,w,h):ctx;
+        drawVector(staging,image,offset,{unit:0,value:0},point(sx,sy));
+        if(scale)for(const batch of staging.batches){
+            for(let i=0;i<batch.vertices.length;i+=12)
+                for(let k=0;k<4;k++)batch.vertices[i+8+k]*=scale[k];
+        }
+        if(crop){
+            const p=ctx.painter,x=Math.max(0,dx),y=Math.max(0,dy);
+            const before=p.paths;
+            p.paths=[[point(x,y),point(w-x,y),point(w-x,h-y),point(x,h-y)]];
+            pushClip(p);
+            p.paths=before;
+            for(const mesh of staging.batches)clipped(p,mesh);
+            p.clips.pop();
+        }
+    }
+    function generate(e,w,h,image){
         const ctx=create(e,w,h);
         try{
+            if(image)imageLayers(e,ctx,image);
             if(e.generate&&w>0&&h>0)S.broadcast(e.generate,[ctx]);
             for(const a of ctx.writes)if(a.v!==a.vertexCount||a.i!==a.indexCount)
                 fail('incomplete mesh allocation');
@@ -360,14 +803,17 @@ function polyPainter(M,S,unit){
         }finally{
             ctx.active=false;
             ctx.writes.length=0;ctx.batches.length=0;
-            ctx.current=ctx.element=null;ctx.painter.paths=[];ctx.painter.path=null;
+            ctx.current=ctx.element=null;ctx.painter.paths=[];ctx.painter.path=null;ctx.painter.clips.length=0;
         }
     }
-    function render(e,w,h,alpha,order){
+    function render(e,w,h,alpha,order,vector){
         const cache=e.paint||(e.paint={nodes:[]}),nodes=cache.nodes;
-        if(e.repaint||cache.w!==w||cache.h!==h||cache.generate!==e.generate){
+        const image=vector&&!vector.$dead?vector:null,tint=image&&(e.style.unityBackgroundImageTintColor||e.tint);
+        if(e.repaint||cache.w!==w||cache.h!==h||cache.generate!==e.generate||
+            cache.draws!==image?.draws||cache.tint!==tint||cache.mode!==e.scaleMode||cache.uv!==e.uv){
             e.repaint=false;
-            const batches=generate(e,w,h);
+            const batches=generate(e,w,h,image);
+            cache.draws=image?.draws;cache.tint=tint;cache.mode=e.scaleMode;cache.uv=e.uv;
             cache.w=w;cache.h=h;cache.generate=e.generate;
             while(nodes.length>batches.length)S.dispose(nodes.pop());
             for(let i=0;i<batches.length;i++){

@@ -12,6 +12,15 @@ namespace PolySpecs.Editor
     /// <summary>How the resulting Lens runs.</summary>
     public enum BuildMode { Standalone, Live, GeometryOnly }
 
+    /// <summary>Choose Unity's player defines for managed standalone scripts. Neither choice changes the open project.</summary>
+    public enum ScriptTarget
+    {
+        /// <summary>Compile for the current Unity build target.</summary>
+        Active,
+        /// <summary>Use Unity's StandaloneLinux64 C# branch, including UNITY_STANDALONE_LINUX.</summary>
+        Linux64
+    }
+
     /// <summary>Compatibility value for Application.platform. Affects player logic, never the target ABI.</summary>
     public enum PlayerProfile
     {
@@ -53,7 +62,9 @@ namespace PolySpecs.Editor
         /// <summary>Always include the full planar solver.</summary>
         Box2D,
         /// <summary>Use the small contact solver. Incompatible with joints.</summary>
-        Compact
+        Compact,
+        /// <summary>Try the native Box2D module and retain script Box2D for unsupported shapes and constraints.</summary>
+        Accelerated
     }
 
     /// <summary>Control layout for a standalone game panel.</summary>
@@ -80,6 +91,8 @@ namespace PolySpecs.Editor
         public string nativePluginRoots = "";
         /// <summary>Platform identity used by runtime Application.platform checks.</summary>
         public PlayerProfile playerProfile = PlayerProfile.Mobile;
+        /// <summary>Managed player compilation target. Application.platform and Lens native compilation are independent.</summary>
+        public ScriptTarget scriptTarget = ScriptTarget.Active;
         /// <summary>Choose whether to include the Box2D simulation in the standalone Lens.</summary>
         public PhysicsBackend2D physics2D;
         /// <summary>Select native PhysX or compact 3D simulation.</summary>
@@ -221,6 +234,8 @@ namespace PolySpecs.Editor
         /// <summary>Measured signed bytes, encoding and texture limit for every budget attempt.</summary>
         public readonly List<JObject> sizeChecks = new List<JObject>();
         public long payloadBytes, nativeBytes;
+        /// <summary>Whether the signed package contains the native Box2D stepping module.</summary>
+        public bool nativePlanar;
         public int objects, meshes, triangles, textures, scripts, methods;
         public long sourceBytes, packageBytes, budgetBytes;
         /// <summary>Binary media bytes fetched per cold start, separate from the signed Lens size.</summary>

@@ -518,6 +518,9 @@ namespace PolySpecs.Editor
             Observe(t);
             int width=FloatWidth(t);
             if(width!=0)return FloatBuilder(width)+(width==4?"(0,0,0,0)":"()");
+            if(t==typeof(Vector2Int))return "R.v2()";
+            if(t==typeof(Vector3Int))return "R.v()";
+            if(t==typeof(RectInt))return "({x:0,y:0,width:0,height:0})";
             if(InlineStorage(t))return InlineDefault(t);
             if(TypeKey(t)=="Unity.Collections.Unicode+Rune")return "R.fixedValues.rune(0)";
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Nullable<>))return "null";
@@ -690,7 +693,68 @@ namespace PolySpecs.Editor
             }
             static bool NeedsCopy(Type type)=>type.IsValueType&&!type.IsPrimitive&&!type.IsEnum||
                 type.IsGenericParameter||type==typeof(object);
-            static string Value(string expression,Type type)=>NeedsCopy(type)?"R.val("+expression+")":NumericSlot(expression,type);
+            // Only borrow a struct when the next instruction consumes it
+            // inline without mutating or retaining it. Never pass raw storage
+            // through a managed call, a branch, a pointer or a by-ref return.
+            // Elide an address only when a constructor consumes it directly
+            // in this basic block. Keep by-ref calls, dup, branching arguments,
+            // exception boundaries and untyped memory on the regular path.
+            var localGridStores=new Dictionary<int,string>();
+            var gridReads=new HashSet<int>();
+            bool LocalGridStore(int index,Type type,string storage)
+            {
+                if(memory||type!=typeof(Vector2Int)&&type!=typeof(Vector3Int)&&type!=typeof(RectInt))return false;
+                int slot=il[index].height;
+                for(int n=index+1;n<il.Count&&n<=index+48;n++){
+                    var op=il[n];
+                    if(targets.Contains(op.offset)||op.height<=slot)return false;
+                    int consume;
+                    if(op.code is "call" or "callvirt" or "newobj"){
+                        if(op.operand is not MethodBase use)return false;
+                        int count=use.GetParameters().Length;
+                        consume=count+(!use.IsStatic&&op.code!="newobj"?1:0);
+                        if(op.height-consume==slot&&op.code=="call"&&use.IsConstructor&&use.DeclaringType==type&&
+                            (type==typeof(RectInt)?count==4:count==2||count==3)&&use.GetParameters().All(p=>p.ParameterType==typeof(int))){
+                            localGridStores.Add(n,storage);
+                            return true;
+                        }
+                    }else{
+                        if(op.opcode.FlowControl!=FlowControl.Next)return false;
+                        var pops=op.opcode.StackBehaviourPop;
+                        if(pops==StackBehaviour.Varpop)return false;
+                        consume=pops==StackBehaviour.Pop0?0:pops.ToString().Split('_').Length;
+                    }
+                    if(op.height-consume<=slot)return false;
+                }
+                return false;
+            }
+            bool InlineGridRead(int index,Type type,bool address)
+            {
+                if(memory||index+1>=il.Count||!(type==typeof(RectInt)||type==typeof(Vector2Int)||type==typeof(Vector3Int)))return false;
+                var next=il[index+1];
+                if(targets.Contains(next.offset))return false;
+                if(next.code is not ("call" or "callvirt")||next.operand is not MethodInfo read||read.IsStatic)return false;
+                if(address){
+                    if(read.DeclaringType!=type||read.GetParameters().Length!=0||read.ReturnType!=typeof(int))return false;
+                    return type==typeof(RectInt)
+                        ?read.Name is "get_x" or "get_y" or "get_width" or "get_height" or "get_xMin" or "get_yMin" or "get_xMax" or "get_yMax"
+                        :read.Name is "get_x" or "get_y" or "get_z";
+                }
+                if(type==typeof(RectInt)||read.Name is not ("Contains" or "Add"))return false;
+                var collection=read.DeclaringType;
+                return collection==(type==typeof(Vector3Int)?typeof(List<Vector3Int>):typeof(List<Vector2Int>))&&
+                    read.GetParameters() is { Length:1 } p&&p[0].ParameterType==type;
+            }
+            // Argument and local slots already contain a single evaluated
+            // value. Copy the known fields without probing unrelated layouts.
+            // Keep individual snapshots for ref aliases and array elements.
+            static string Value(string expression,Type type)
+            {
+                if(type==typeof(Vector2Int))return "({x:"+expression+".x,y:"+expression+".y})";
+                if(type==typeof(Vector3Int))return "({x:"+expression+".x,y:"+expression+".y,z:"+expression+".z})";
+                if(type==typeof(RectInt))return "({x:"+expression+".x,y:"+expression+".y,width:"+expression+".width,height:"+expression+".height})";
+                return NeedsCopy(type)?"R.val("+expression+")":NumericSlot(expression,type);
+            }
             var parameters=method.GetParameters();
             for(int index=0;index<il.Count;index++)
             {
@@ -724,6 +788,14 @@ namespace PolySpecs.Editor
                         !method.IsStatic&&slot==0?method.DeclaringType:parameters[slot-(method.IsStatic?0:1)].ParameterType;
                     string address=storage+"["+n+"]";
                     if(op.StartsWith("st",StringComparison.Ordinal))Emit(address+"="+Value(Pop(),local)+";");
+                    else if(InlineGridRead(index,local,op.EndsWith("a",StringComparison.Ordinal))&&
+                        (storage=="l"||method.IsStatic||slot!=0)){
+                        if(op.EndsWith("a",StringComparison.Ordinal))gridReads.Add(index+1);
+                        Push(address);
+                    }else if(storage=="l"&&op=="ldloca"&&LocalGridStore(index,local,address)){
+                        // Reserve the stack slot without materializing a ref.
+                        height++;
+                    }
                     else if(op.EndsWith("a",StringComparison.Ordinal)){
                         string reference="R.ref("+storage+","+n+")";
                         Push(memory?MarkReference(reference,local):reference);
@@ -853,7 +925,15 @@ namespace PolySpecs.Editor
                     case "endfilter":Emit("return R.truth("+Pop()+");");break;
                     case "rethrow":Emit("throw h"+Handler(i.offset,ExceptionHandlingClauseOptions.Clause,ExceptionHandlingClauseOptions.Filter)+";");break;
                     case "br":Emit("p="+v+";continue;");break;
-                    case "brtrue":case "brfalse": Emit("if("+(op=="brfalse"?"!":"")+"R.truth("+Pop()+")){p="+v+";continue;}");break;
+                    case "brtrue":case "brfalse":{
+                        var condition=Pop();
+                        // I4 covers integers, comparisons and managed bool.
+                        // Object references (including the empty string) and
+                        // non-finite floats still require CLI truth testing.
+                        if(i.input!=NumberKind.I4)condition="R.truth("+condition+")";
+                        Emit("if("+(op=="brfalse"?"!":"")+condition+"){p="+v+";continue;}");
+                        break;
+                    }
                     case "switch":Emit("x=["+string.Join(",",(int[])v)+"]["+Pop()+"];if(x!==undefined){p=x;continue;}");break;
                     case "ldlen":Push("R.length("+Pop()+")");break;
                     case "newarr":{
@@ -936,6 +1016,13 @@ namespace PolySpecs.Editor
                             var value=JsonConvert.SerializeObject(field.GetValue(null));
                             Push(op=="ldsflda"?"R.ref(["+value+"],0)":value);break;
                         }
+                        if(field.IsStatic&&field.DeclaringType?.FullName=="UnityEngine.UIElements.UniqueStyleString"&&
+                            field.Name is "Null" or "Empty"&&(op=="ldsfld"||op=="ldsflda")){
+                            UsesToolkit=true;
+                            string literal=field.Name=="Null"?"null":"\"\"";
+                            string styleKey="R.toolkit.styleKey("+literal+")";
+                            Push(op=="ldsflda"?"R.ref(["+styleKey+"],0)":styleKey);break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(UnityEngine.UIElements.BindingId)&&
                            field.Name=="Invalid"&&(op=="ldsfld"||op=="ldsflda")){
                             RequirePanelData();
@@ -1001,6 +1088,13 @@ namespace PolySpecs.Editor
                             field.DeclaringType.IsValueType?"R.get("+owner+")":owner;
                         if(storing)Emit("R.set("+receiver+","+Quote(key)+","+NumericSlot(assigned,field.FieldType)+");");
                         else if(op.EndsWith("a",StringComparison.Ordinal)){
+                            if(InlineGridRead(index,field.FieldType,true)){
+                                gridReads.Add(index+1);
+                                TrackValue(field.FieldType);
+                                Observe(field.FieldType);
+                                Push("R.structField("+receiver+","+Quote(key)+","+Quote(TypeKey(field.FieldType))+")");
+                                break;
+                            }
                             var reference="R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")";
                             Push(memory?MarkReference(reference,field.FieldType):reference);
                         }
@@ -1104,6 +1198,14 @@ namespace PolySpecs.Editor
                             call=TranslateCall(direct,false,constrainedType.IsValueType?self:"R.get("+self+")",args,!constrainedType.IsValueType);
                         else try {
                             call=TranslateCall(callee,ctor,self,args,op=="callvirt",GeneratedClip(il,index,targets,callee));
+                            if(localGridStores.TryGetValue(index,out string store)){
+                                var value=GridValueCall(callee.DeclaringType,callee.Name,true,self,args);
+                                if(value==null||call!="R.write("+self+","+value+")")throw new InvalidProgramException("Grid constructor mismatch");
+                                call=store+"="+value;
+                            }else if(gridReads.Contains(index)){
+                                // Receiver is a value loaded for an immediate getter.
+                                call=call.Replace("R.get("+self+")",self);
+                            }
                             if(op=="callvirt"&&callee is MethodInfo native)
                                 call=NativeVirtual(native,self,args,call);
                         }
@@ -1170,6 +1272,24 @@ namespace PolySpecs.Editor
         // The grid coordinates below are signed Int32, including wraparound.
         string GridValueCall(Type t,string name,bool ctor,string self,string[] args)
         {
+            if(t==typeof(RectInt)){
+                if(name==".ctor"&&args.Length==4){
+                    string value="({x:"+args[0]+"|0,y:"+args[1]+"|0,width:"+args[2]+"|0,height:"+args[3]+"|0})";
+                    return ctor?value:"R.write("+self+","+value+")";
+                }
+                if(name is "set_x" or "set_y" or "set_width" or "set_height")
+                    return "(R.get("+self+")."+name.Substring(4)+"="+args[0]+"|0)";
+                if(name is "set_xMin" or "set_yMin" or "set_xMax" or "set_yMax"){
+                    string start="x."+name[4],extent=name[4]=='x'?"x.width":"x.height";
+                    // A negative extent reverses the endpoints. Unity keeps
+                    // the larger endpoint for a Min assignment, but uses the
+                    // stored origin for Max. Addition wraps before ordering.
+                    string change=name.EndsWith("Min",StringComparison.Ordinal)
+                        ?extent+"=(Math.max("+start+",("+start+"+"+extent+")|0)-"+args[0]+")|0,"+start+"="+args[0]+"|0"
+                        :extent+"=("+args[0]+"-"+start+")|0";
+                    return "(x=R.get("+self+"),"+change+")";
+                }
+            }
             if(t==typeof(RectInt)&&name.StartsWith("get_",StringComparison.Ordinal)){
                 string key=name.Substring(4);
                 if(key is "x" or "y" or "width" or "height")return "R.get("+self+")."+key;
@@ -1184,15 +1304,8 @@ namespace PolySpecs.Editor
                 if(name=="get_Count")return self+".length";
                 // List<T>.Contains uses the exact equality of these two
                 // built-in integer structs. No custom comparer is involved.
-                if(name=="Contains"&&args.Length==1){
-                    string p=args[0];
-                    return "+("+self+".some(i=>i.x==="+p+".x&&i.y==="+p+".y"+
-                        (t==typeof(List<Vector3Int>)?"&&i.z==="+p+".z":"")+"))";
-                }
-                // Keep capacity, mutation counters and struct copy semantics
-                // in the same implementation used by every other List<T>.
-                if(name=="Add"&&args.Length==1)
-                    return "R.collections.call(\"System.Collections.Generic.List`1\",\"Add\","+self+",["+args[0]+"])";
+                if(name=="Contains"&&args.Length==1)
+                    return "R.collections.containsGrid("+self+","+args[0]+","+(t==typeof(List<Vector3Int>)?"true":"false")+")";
             }
             if(t!=typeof(Vector2Int)&&t!=typeof(Vector3Int))return null;
             bool third=t==typeof(Vector3Int);
@@ -1468,10 +1581,20 @@ namespace PolySpecs.Editor
                 type=="Physics"&&(name.EndsWith("_clothGravity",StringComparison.Ordinal)||name.Contains("_interCollision")))
                 UsesCloth=true;
             if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
+            if(type=="UIElements.TextElement"&&name=="SetTextUtf8")UsesTextConversion=UsesValueContracts=UsesSpans=true;
+            if(type=="UIElements.TextElement"&&name=="SetText"){
+                var sourceType=m.GetParameters()[0].ParameterType;
+                if(sourceType==typeof(int)||sourceType==typeof(float))
+                    UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=needsDatePatterns=true;
+                if(sourceType.IsByRefLike)UsesSpans=true;
+                if(sourceType==typeof(StringBuilder))UsesManagedText=true;
+            }
             if(type is "UIElements.StylePropertyName" or "UIElements.StylePropertyNameCollection" ||
                 (type is "UIElements.IStyle" or "UIElements.IResolvedStyle")&&name.EndsWith("_transitionProperty",StringComparison.Ordinal))
                 UsesStyleNames=true;
-            if(type=="UIElements.VisualElementStyleSheetSet"||type=="UIElements.VisualElement"&&name=="get_styleSheets")
+            if(type is "UIElements.VisualElementStyleSheetSet" or "UIElements.ICustomStyle" or "UIElements.CustomStyleProperty`1" or "UIElements.CustomStyleResolvedEvent"||
+                type=="UIElements.VisualElement"&&name is "get_styleSheets" or "get_customStyle"||
+                type=="UIElements.CallbackEventHandler"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="UIElements.CustomStyleResolvedEvent")
                 ReadsStyleSheets=UsesStyleSheets=true;
             if(type=="UIElements.VisualElement"&&name.Contains("ClassList"))UsesStyleSheets=true;
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
@@ -1493,10 +1616,14 @@ namespace PolySpecs.Editor
                 UsesTextFields=true;
                 if(type=="UIElements.LongField"||type=="UIElements.UnsignedLongField")UsesInt64=true;
             }
-            if(type=="UIElements.Painter2D"||type=="UIElements.MeshGenerationContext"||type=="UIElements.MeshWriteData"||
+            if(type=="UIElements.VectorImage"&&name==".ctor")FactoryType(t,true);
+            if(type=="UIElements.Image"&&name is "get_vectorImage" or "set_vectorImage"||
+                type=="UIElements.Background"&&name is "FromVectorImage" or "get_vectorImage" or "set_vectorImage")
+                UsesPainter=true;
+            if(type=="UIElements.Painter2D"||type=="UIElements.VectorImage"||type=="UIElements.MeshGenerationContext"||type=="UIElements.MeshWriteData"||
                 type=="UIElements.VisualElement"&&(name=="get_generateVisualContent"||name=="set_generateVisualContent"))
                 UsesPainter=true;
-            if(type=="UIElements.Painter2D"&&(name=="get_strokeGradient"||name=="set_strokeGradient"))UsesCurves=true;
+            if(type=="UIElements.FillGradient"||type=="UIElements.Painter2D"&&name.EndsWith("Gradient",StringComparison.Ordinal))UsesCurves=UsesPainter=true;
             bool collection=type.StartsWith("System.Collections.",StringComparison.Ordinal)||type=="System.Linq.Enumerable";
             if(collection||type.StartsWith("Pool.",StringComparison.Ordinal))UsesCollections=true;
             if(type=="AnimationCurve"||type=="Keyframe"||type=="Gradient"||type=="GradientColorKey"||type=="GradientAlphaKey")
@@ -1945,6 +2072,18 @@ namespace PolySpecs.Editor
             if((((type=="Collision2D"||type=="Collision")&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
             if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
             if(GridValueCall(t,name,ctor,self,args) is string gridCall)return gridCall;
+            if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(List<>)){
+                if(name=="Add"&&args.Length==1)return "R.collections.addList("+self+","+args[0]+")";
+                if(name=="get_Count")return self+".length";
+                if(name=="GetEnumerator"&&typeArgument.StartsWith("{shape:",StringComparison.Ordinal))
+                    return "R.collections.listCursor("+self+","+typeArgument+")";
+            }
+            if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Dictionary<,>)){
+                if(name=="get_Item"&&args.Length==1)return "R.collections.readMap("+self+","+args[0]+")";
+            }
+            if((t==typeof(Mathf)||t==typeof(Math))&&name is "Min" or "Max"&&args.Length==2&&
+                pars.All(p=>p.ParameterType==typeof(int)))
+                return "Math."+(name=="Min"?"min":"max")+"(("+args[0]+"|0),("+args[1]+"|0))";
             // Emit the same scalar operations as math.js after signature
             // validation. Parameters and Single returns still cross their
             // normal rounding boundaries. Array, decimal and integer
@@ -2028,6 +2167,25 @@ namespace PolySpecs.Editor
                 if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return "R.localWrite("+self+".$node)."+member+"=R.val("+args[0]+")";
                 if(name=="get_position"||name=="get_rotation")return "R.val(R.unityWorld("+self+".$node)."+(name=="get_position"?"p":"q")+")";
+            }
+            if(type=="UIElements.CustomStyleProperty`1"||type=="UIElements.ICustomStyle"&&name=="TryGetValue"){
+                // Preserve the closed property type, including for a missing key.
+                // The out parameter must be initialized with this exact default.
+                var property=type=="UIElements.ICustomStyle"?pars[0].ParameterType:t;
+                var item=property.GetGenericArguments().Single();
+                string kind=TypeKey(item);
+                if(item.IsGenericType&&kind=="UIElements.StyleEnum`1"){
+                    var value=item.GetGenericArguments().Single();
+                    kind+="<"+TypeKey(value)+">";
+                    if(type=="UIElements.ICustomStyle"){
+                        var entries=new JObject();
+                        foreach(string key in Enum.GetNames(value))
+                            entries[key.ToLowerInvariant()]=Convert.ToInt32(Enum.Parse(value,key));
+                        second=","+entries.ToString(Newtonsoft.Json.Formatting.None);
+                    }
+                }
+                typeArgument=Quote(kind);
+                if(name=="GetHashCode")UsesValueContracts=true;
             }
             if(type=="UIElements.CallbackEventHandler"&&m.IsGenericMethod){
                 var eventType=m.GetGenericArguments()[0];

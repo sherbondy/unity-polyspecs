@@ -18,8 +18,32 @@ function polyWorld2D(M,S,api){
     const planar=n=>n.body?.d2?n.body:null;
     const angle=w=>2*Math.atan2(w.q.z,w.q.w);
     const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-    let stamp=0,previous=new Map(),filtersChanged=false;
-    function refilter(){filtersChanged=true}
+    let proxySeq=0,stamp=0,previous=new Map(),filtersChanged=false;
+    const steps={native:0,script:0};
+    let fast=cfg.nativeStep&&S.adapter.openPlanar?polyPlanar(M,S,api,world,bodies,joints,fields):null;
+    // Native contact reports stay valid until the next solve. Delay making
+    // JS point/impulse objects in worlds with no event receivers. A contact
+    // query, runtime solver switch or newly attached script materializes the
+    // complete previous frame before any fixture is changed or discarded.
+    let pending=false;
+    function pairs(){
+        if(pending){previous=fast.collect();pending=false}
+        return previous.values();
+    }
+    function observers(){
+        for(const n of S.physical)if(n.scripts.length||n.triggers||n.element)return true;
+        return false;
+    }
+    function disable(reason){
+        if(pending)pairs();
+        fast.release();
+        fast=null;
+        S.adapter.log?.('Physics2D | script solver: '+reason);
+    }
+    function refilter(){
+        filtersChanged=true;
+        if(fast)fast.refilter();
+    }
     function syncFilters(){
         if(!filtersChanged)return;
         filtersChanged=false;
@@ -192,13 +216,21 @@ function polyWorld2D(M,S,api){
         }else box(center,b.half.x,b.half.y,Math.atan2(b.axis[0].y,b.axis[0].x)-body.GetAngle());
     }
     function clear(r,slot){
+        if(fast){r.rebuildPlanar=true;fast.forget(slot)}
         for(const f of slot.fixtures)r.body.DestroyFixture(f);
         r.fixtureCount-=slot.fixtures.length;r.dirty=true;
         r.slots.delete(slot.shape.source);
     }
     function syncShape(r,b){
         const c=b.source,old=r.slots.get(c);
+        if(fast&&old&&(old.send!==c.send||old.receive!==c.receive||
+            old.frictionCombine!==c.frictionCombine||old.bounceCombine!==c.bounceCombine)){
+            fast.refilter();
+            old.send=c.send;old.receive=c.receive;
+            old.frictionCombine=c.frictionCombine;old.bounceCombine=c.bounceCombine;
+        }
         if(old&&(old.bounce!==c.bounce||old.friction!==c.friction)){
+            if(fast)fast.refilter();
             for(const fixture of old.fixtures){
                 fixture.SetFriction(c.friction??.4);fixture.SetRestitution(c.bounce||0);
             }
@@ -213,7 +245,7 @@ function polyWorld2D(M,S,api){
         const p=attached?v2():r.body.GetLocalPoint(w.p,v2());
         const a=attached?0:angle(w)-r.body.GetAngle();
         const o=c.center,u=c.size;
-        if(old&&old.paths===c.paths&&old.pieces===c.pieces&&old.edge===c.edge&&old.cap===c.capsule&&
+        if(old&&old.paths===c.paths&&old.pieces===c.pieces&&old.edge===c.edge&&old.cap===c.capsule&&old.ball===c.sphere&&
             old.layer===b.n.layer&&old.trigger===c.trigger&&old.density===c.density&&
             old.sx===s.x&&old.sy===s.y&&old.cx===o.x&&old.cy===o.y&&old.w===u.x&&old.h===u.y&&
             Math.abs(p.x-old.x)<1e-7&&Math.abs(p.y-old.y)<1e-7&&Math.abs(diff(a,old.a))<1e-7){
@@ -221,18 +253,30 @@ function polyWorld2D(M,S,api){
         }
         if(old)clear(r,old);
         const slot={shape:b,stamp,layer:b.n.layer,x:p.x,y:p.y,a,sx:s.x,sy:s.y,cx:o.x,cy:o.y,w:u.x,h:u.y,
-            paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,trigger:c.trigger,density:c.density,bounce:c.bounce,friction:c.friction,fixtures:[]};
+            paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,trigger:c.trigger,density:c.density,bounce:c.bounce,friction:c.friction,fixtures:[]};
+        if(fast){
+            slot.send=c.send;slot.receive=c.receive;
+            slot.frictionCombine=c.frictionCombine;slot.bounceCombine=c.bounceCombine;
+        }
         r.slots.set(c,slot);
+        if(fast)r.rebuildPlanar=true;
+        if(!r.fixtureCount)r.proxySeq=++proxySeq;
         put(r,slot);
         r.dirty=true;
     }
     function ensure(n,b){
         let r=bodies.get(n);
         if(r?.stamp===stamp)return r;
-        const w=S.world(n),p=v2(Math.fround(w.p.x),Math.fround(w.p.y)),a=angle(w);
-        const type=b?2-(b.bodyType??+!!b.kinematic):0;
+        const w=S.world(n),type=b?2-(b.bodyType??+!!b.kinematic):0;
+        if(r&&r.pose===w&&r.body.GetType()===type&&(!b||r.body.IsFixedRotation()===!!(b.constraints&4))){
+            r.stamp=stamp;
+            return r;
+        }
+        const p=v2(Math.fround(w.p.x),Math.fround(w.p.y)),a=angle(w);
         if(!r){
-            const body=world.CreateBody({position:p,angle:a,type,fixedRotation:!!(b?.constraints&4),
+            // Native worlds own their dynamic tree. Script fixtures still
+            // supply authoring data and masses, and create proxies on fallback.
+            const body=world.CreateBody({position:p,angle:a,type,enabled:!fast,fixedRotation:!!(b?.constraints&4),
                 bullet:!!b?.continuous,allowSleep:b?.sleepMode!==0});
             motion(body);
             r={node:n,body,slots:new Map(),fixtureCount:0,fresh:true,dirty:true};
@@ -278,6 +322,9 @@ function polyWorld2D(M,S,api){
     function prepare(r,b,dt){
         const body=r.body;
         for(const slot of r.slots.values())if(slot.stamp!==stamp)clear(r,slot);
+        // A source decomposed into convex pieces can share the same
+        // Rigidbody2D with other sources. Recompute after runtime edits.
+        body.polyCompound=r.slots.size>1&&r.fixtureCount>r.slots.size;
         if(!b||b.bodyType===2)return;
         motion(body);
         if(dynamic(b))mass(r,b);
@@ -314,9 +361,10 @@ function polyWorld2D(M,S,api){
         r.written=stamp;
         // The solver order can differ from the Transform hierarchy. Apply
         // the parent's result first, even across intermediate grouping nodes.
+        let parentMoved=false;
         for(let p=S.map[r.node.parent];p;p=S.map[p.parent]){
             const ancestor=bodies.get(p);
-            if(ancestor){read(ancestor,planar(p));break}
+            if(ancestor){read(ancestor,planar(p));parentMoved=true;break}
         }
         r.fresh=false;
         if(!b||b.bodyType===2)return;
@@ -324,17 +372,26 @@ function polyWorld2D(M,S,api){
         // A joint's position solver may still correct the relative anchor
         // after the velocity stage. Keep that correction on a frozen axis.
         const a=body.GetAngle(),x=p.x,y=p.y;
-        const w=S.world(n);
+        // Sync captured this pose immediately before simulation. Only
+        // an earlier parent write can alter it before this publication.
+        const w=parentMoved?S.world(n):r.pose;
         if(x!==w.p.x||y!==w.p.y)S.move(n,v(x,y,w.p.z));
-        if(Math.abs(diff(a,angle(w)))>1e-8)S.turn(n,euler(0,0,a*deg));
+        if(a!==r.angle||parentMoved){
+            const h=a*deg*rad*.5,s=Math.sin(h),c=Math.cos(h),z=w.q.z,t=w.q.w;
+            // sin(half-angle error) from the two projected orientations.
+            // Preserve the zero projection convention of atan2(0,0).
+            const d=s*t-c*z,length=z*z+t*t;
+            if(length?d*d>2.5e-17*length:Math.abs(diff(a,angle(w)))>1e-8)
+                S.turn(n,M.q(0,0,s,c));
+        }
         // MovePosition and MoveRotation replace velocity for a single
         // simulation step. Keep the game's velocity for the next step.
         const travel=b.moveTo?b.velocity:u;
         b.velocity=v(b.constraints&1?0:travel.x,b.constraints&2?0:travel.y);
         b.angular=v(0,0,b.constraints&4?0:b.turnTo!=null?b.angular.z:body.GetAngularVelocity());
         b.moveTo=b.turnTo=null;
-        b.angle=a*deg;b.asleep=!body.IsAwake();
-        r.pose=S.world(n);
+        b.angle=fast?Math.fround(a*deg):a*deg;b.asleep=!body.IsAwake();
+        if(n.character)r.pose=S.world(n);
     }
     const neg=p=>v(-p.x,-p.y);
     function events(dt){
@@ -370,8 +427,17 @@ function polyWorld2D(M,S,api){
                     normalImpulse:data?.normal[i]??local.normalImpulse,tangentImpulse:data?.tangent[i]??local.tangentImpulse});
             }
         }
+        dispatch(current,dt);
+    }
+    function dispatch(current,dt){
+        function unobserved(c){
+            const n=c.n,parent=c.owner;
+            return !n.scripts.length&&!n.triggers&&!n.element&&(!parent||parent===n||
+                !parent.scripts.length&&!parent.triggers&&!parent.element);
+        }
         function deliver(p,phase){
             const {a,b,normal,point}=p;
+            if(unobserved(a)&&unobserved(b))return;
             if(a.n.dead||b.n.dead)return;
             if(phase==='Exit'&&!cfg.callbacksOnDisable&&(!a.source.enabled||!b.source.enabled||
                 !S.active(a.n)||!S.active(b.n)||a.owner?.body.simulated===false||b.owner?.body.simulated===false))return;
@@ -386,7 +452,25 @@ function polyWorld2D(M,S,api){
         for(const [key,p] of current)deliver(p,prior.has(key)?'Stay':'Enter');
         for(const [key,p] of prior)if(!current.has(key))deliver(p,'Exit');
     }
+    // A fixture is expressed in body space. Its world bounds change on
+    // every solver step but the fixture itself moves with the actor. Reuse
+    // just the identity needed by the solver for ordinary rigid shapes.
+    // Queries, effectors, kinematic pairs, child/edited shapes and changes
+    // in scale always resolve the current geometry from the physics pose.
+    function retained(n,c){
+        if(!dynamic(n.body)||!n.body.d2||c.tileChanges||c.paths||c.bodyPaths)return;
+        const r=bodies.get(n),old=r?.slots.get(c);
+        if(!old||r.stamp!==stamp||old.shape.n!==n||old.shape.owner!==n||
+            old.layer!==n.layer||old.trigger!==c.trigger||old.density!==c.density||
+            old.edge!==c.edge||old.cap!==c.capsule||old.ball!==c.sphere)return;
+        const s=r.pose.s;
+        if(old.sx===s.x&&old.sy===s.y&&old.cx===c.center.x&&old.cy===c.center.y&&
+            old.w===c.size.x&&old.h===c.size.y)return old.shape;
+    }
     function step(dt,layers,settings){
+        const deferred=!!fast&&!fields&&!observers();
+        if(pending&&!deferred)pairs();
+        if(deferred)pending=false;
         ++stamp;
         world.SetGravity(S.gravity2);
         let kinematic=false,sensors=false,fresh=null;
@@ -403,7 +487,7 @@ function polyWorld2D(M,S,api){
             fresh.sort((a,b)=>(b.body.solverOrder||0)-(a.body.solverOrder||0));
             for(const n of fresh)ensure(n,n.body);
         }
-        const shapes=api.all(true,layers).filter(b=>!b.owner||(layers&(1<<b.owner.layer)));
+        const shapes=api.all(true,layers,fields?null:retained).filter(b=>!b.owner||(layers&(1<<b.owner.layer)));
         for(const b of shapes){
             const n=b.owner||b.n;
             syncShape(ensure(n,planar(n)),b);
@@ -418,7 +502,10 @@ function polyWorld2D(M,S,api){
         // Destroy joints before their bodies, since Box2D frees attached
         // constraints automatically and scene components may return later.
         joints.prepare(bodies);
-        for(const r of stale)world.DestroyBody(r.body);
+        for(const r of stale){
+            if(fast)for(const slot of r.slots.values())fast.forget(slot);
+            world.DestroyBody(r.body);
+        }
         iterations.velocityIterations=clamp(settings.velocityIterations|0,1,128);
         iterations.positionIterations=clamp(settings.positionIterations|0,1,128);
         iterations.correction=settings.baumgarteScale;
@@ -435,15 +522,25 @@ function polyWorld2D(M,S,api){
         // substep. A MovePosition target uses that same total duration.
         world.SetAutoClearForces(false);
         try{
-            for(let i=0;i<count;i++){
+            if(fast){
+                const reason=fast.solve(dt,settings,iterations);
+                if(reason)disable(reason);
+            }
+            if(!fast)for(let i=0;i<count;i++){
                 iterations.reuseContacts=i>0&&!settings.useSubStepContacts;
                 world.Step(dt/count,iterations);
             }
+            if(fast)steps.native++;else steps.script++;
         }finally{world.ClearForces()}
         for(const [n,r] of bodies)read(r,planar(n));
-        api.remember(true);
-        events(dt);joints.finish(dt);
+        api.remember(true,bodies);
+        if(fast&&deferred){
+            pending=true;
+            if(previous.size)previous=new Map();
+        }else if(fast)dispatch(fast.collect(),dt);
+        else events(dt);
+        joints.finish(dt);
         return kinematicShapes;
     }
-    return {refilter,step,joints,fields,pairs:()=>previous.values()};
+    return {refilter,step,joints,fields,pairs,steps};
 }

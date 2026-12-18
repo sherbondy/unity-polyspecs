@@ -849,7 +849,7 @@ async function render(browser,width,height){
     await snap('painter');
     {
         await go('/performance/#inspect-a-flight');
-        const plot=one('[data-flight]'),slider=plot.locator('input');
+        const plot=one('[data-flight]:not([data-recordings] *)'),slider=plot.locator('input');
         const {entries,summary}=JSON.parse(readFileSync('Validation/simulator/intervals.json')).comparison;
         await slider.waitFor();
         const check=async n=>{
@@ -876,6 +876,47 @@ async function render(browser,width,height){
         await check(summary.slowest);
         assert(await slider.evaluate(x=>document.activeElement===x));
         assert.equal(await one('a[href="/reports/intervals.json"]').count(),1);
+        const gallery=one('[data-recordings]'),run=gallery.locator('[data-run]'),stage=gallery.locator('[data-stage]');
+        const inspect=async(report,part)=>{
+            const reportData=JSON.parse(readFileSync('Validation/simulator/'+report+'.json')).comparison;
+            const window=part?reportData.sections[part]:reportData.summary;
+            const chart=gallery.locator('[data-flight]'),range=chart.locator('input');
+            assert.equal(await gallery.locator('[data-receipt]').getAttribute('href'),'/reports/'+report+'.json');
+            assert.equal(await gallery.locator('[data-summary]').textContent(),
+                'Intervals '+(window.skip+1)+'–'+(window.skip+window.count));
+            assert.equal(await range.getAttribute('max'),String(window.count));
+            await range.press('Home');
+            assert.equal(await range.inputValue(),'1');
+            await chart.locator('button').click();
+            assert.equal(await range.inputValue(),String(window.slowest-window.skip));
+            assert.equal(await chart.locator('[data-index]').textContent(),'Interval '+window.slowest);
+            if(window.skip)assert((await range.getAttribute('aria-valuetext')).startsWith('Interval '+window.slowest+','));
+            assert.equal((await gallery.locator('[data-run-hint]').textContent()).includes('PhysicsExamples2D'),report.startsWith('physics-'));
+            assert.equal(await chart.locator('[data-ms]').textContent(),(reportData.entries[window.slowest-1][0]/1e6).toFixed(2)+' ms');
+            assert.equal(await chart.locator('[data-cost]').textContent(),(reportData.entries[window.slowest-1][1]/1e6).toFixed(2)+' ms');
+            assert(await range.evaluate(el=>el===document.activeElement));
+        };
+        await inspect('rally-native');
+        await stage.selectOption({label:'Drive and park'});
+        await inspect('rally-native','driving');
+        await run.selectOption({label:'Dusk Rally · Script'});
+        assert.equal(await stage.locator('option:checked').textContent(),'Drive and park');
+        await inspect('rally-script','driving');
+        await run.selectOption({label:'Gem Hunter Match'});
+        await inspect('gem-pace');
+        await stage.selectOption({label:'Play the first move'});
+        await inspect('gem-pace','play');
+        await snap('move-',gallery);
+        await run.selectOption({label:'PhysicsExamples2D'});
+        assert.equal(await stage.locator('option').count(),94);
+        assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');
+        await stage.selectOption({label:'CompositeCollider2D_SupportedColliders'});
+        await inspect('physics-02','CompositeCollider2D_SupportedColliders');
+        await snap('colliders-',gallery);
+        await run.selectOption({index:0});
+        await inspect('rally-native');
+        assert.equal(await stage.locator('option').count(),8);
+        assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Stage');
     }
     {
         await go('/text-input/#compare-the-two-text-modes');

@@ -338,9 +338,13 @@ function polyQueries2D(M,S){
                 if(gravity)result.surfaceHit=h;
                 else result.slideHit=h;
                 const angle=slope(h.normal);
-                if(!gravity&&angle>m.surfaceSlideAngle+.00001)return;
+                // 6.7 moves up to a steep face before cancelling tangential
+                // motion. Earlier players cancel the entire iteration.
+                const stop=!gravity&&angle>m.surfaceSlideAngle+.00001;
+                if(stop&&!(S.doc.physicsVersion>=67))return;
                 const t=clamp((h.distance-skin)/dist);
                 pos=point(pos,remain,t);
+                if(stop)return;
                 if(gravity&&length(up)&&angle<=m.gravitySlipAngle)return;
                 remain=scale(point(remain,h.normal,-dot(remain,h.normal)),1-t);
                 if(length(remain)<1e-7)return;

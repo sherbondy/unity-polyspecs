@@ -240,5 +240,6 @@ function polyEffectors2D(M,S,B){
             deliver(row.b,row.a,row,1,dt);
         }
     }
-    return {attach,remove,call,begin,prepare,pre,finish,fixed,snapshot};
+    return {attach,remove,call,begin,prepare,pre,finish,fixed,snapshot,owner,angle,assigned,
+        get revision(){return revision}};
 }

@@ -16,16 +16,34 @@ function polyTextConversion(S){
     function fail(type,text){throw S.exception(text,'System.'+type)}
     function required(value){if(value==null)fail(nil,'Missing text or buffer');return value}
     function bound(n){if(!Number.isSafeInteger(n)||n<0||n>2147483647)fail(range,'Invalid count');return n}
-    function fallback(encoder,strict=false,replace='?'){
-        const type=(encoder?'Encoder':'Decoder')+(strict?'Exception':'Replacement')+'Fallback';
-        return {$type:ns+type,strict:!!strict,replace:strict?'':required(replace)};
+    const defaults=new Map();
+    const fit=new Map();
+    const pairs=S.doc.latin1BestFit||'';
+    for(let i=0;i<pairs.length;i+=2)fit.set(pairs.charCodeAt(i),pairs.charCodeAt(i+1));
+    function fallback(encoder,strict=false,replace='?',shared=false,best=false){
+        const side=encoder?'Encoder':'Decoder';
+        const type=best?'Internal'+side+'BestFitFallback':side+(strict?'Exception':'Replacement')+'Fallback';
+        if(shared&&defaults.has(type))return defaults.get(type);
+        if(!strict)for(const c of required(replace)){
+            if(c.length===1&&c.charCodeAt(0)>=0xd800&&c.charCodeAt(0)<=0xdfff)
+                fail(arg,'Invalid replacement string');
+        }
+        const result={$type:ns+type,$codec:true,strict:!!strict,best,replace:strict?'':replace};
+        if(shared)defaults.set(type,result);
+        return result;
     }
+    function policyHash(p){
+        if(p.strict)return p.$type===ns+'EncoderExceptionFallback'?654:879;
+        return p.best?28591:S.boxes.hash(p.replace);
+    }
+    const same=(a,b)=>a.$type===b?.$type&&a.replace===b.replace;
     function create(key,bom=true,strict=false,tag='Encoding'){
         const webName=codec.charset(required(key)),small=pages[webName][0]===20127||pages[webName][0]===28591;
         if(tag==='Encoding')tag=webName.startsWith('utf-16')?'UnicodeEncoding':webName.startsWith('utf-32')?'UTF32Encoding':
             webName==='utf-8'?'UTF8Encoding':webName==='us-ascii'?'ASCIIEncoding':'Latin1Encoding';
-        return {$type:ns+tag,webName,bom:!!bom,readOnly:true,
-            encode:fallback(true,strict,small?'?':'\ufffd'),decode:fallback(false,strict,small?'?':'\ufffd')};
+        const best=webName==='iso-8859-1',replacement=small?'?':'\ufffd';
+        return {$type:ns+tag,$codec:true,webName,bom:!!bom,readOnly:true,
+            encode:fallback(true,strict,replacement,small,best),decode:fallback(false,strict,replacement,small,best)};
     }
     function cached(key){
         const charset=codec.charset(required(key));
@@ -96,6 +114,7 @@ function polyTextConversion(S){
             const before=out.length,start=i;
             let n=src[i++],bad=false;
             if(single){
+                if(encoding&&policy.best&&n>255)n=fit.get(n)??63;
                 bad=n>(kind==='us-ascii'?127:255);
             }else if(encoding){
                 if(high(n)){
@@ -189,7 +208,8 @@ function polyTextConversion(S){
         if(type.endsWith('Fallback')){
             if(op==='get_DefaultString')return x.replace;
             if(op==='get_MaxCharCount')return x.replace.length;
-            return fallback(type.startsWith('Encoder'),op==='get_ExceptionFallback'||type.endsWith('ExceptionFallback'),a);
+            return fallback(type.startsWith('Encoder'),op==='get_ExceptionFallback'||type.endsWith('ExceptionFallback'),
+                a,op==='get_ExceptionFallback'||op==='get_ReplacementFallback');
         }
         if(op==='.ctor'){
             const key=type==='UTF8Encoding'?'utf-8':type==='ASCIIEncoding'?'us-ascii':
@@ -242,8 +262,7 @@ function polyTextConversion(S){
                 return {$type:'System.ReadOnlySpan`1',$struct:true,values,first:0,length:values.length};
             }
             case 'GetHashCode':{
-                const hash=f=>S.call('System.String','GetHashCode',f.replace,[]);
-                const enc=x.encode.strict?654:hash(x.encode),dec=x.decode.strict?879:hash(x.decode);
+                const enc=policyHash(x.encode),dec=policyHash(x.decode);
                 const bits=small?0:key==='utf-8'?+x.bom:(x.bom?4:0)+(key.endsWith('BE')?8:0);
                 return (page+enc+dec+bits)|0;
             }
@@ -254,7 +273,7 @@ function polyTextConversion(S){
                 if(x.readOnly)fail('InvalidOperationException','Encoding is read-only');
                 x[op==='set_EncoderFallback'?'encode':'decode']=required(a);
                 return;
-            case 'Equals':return +(key===a?.webName&&!!x.bom===!!a.bom&&x.encode.replace===a.encode.replace&&x.decode.replace===a.decode.replace);
+            case 'Equals':return +(a?.$codec&&key===a.webName&&!!x.bom===!!a.bom&&same(x.encode,a.encode)&&same(x.decode,a.decode)||false);
             case 'GetEncoder':case 'GetDecoder':{
                 const encoder=op==='GetEncoder';
                 return {$type:ns+op.slice(3),encoding:x,encoder,pending:[],fallback:encoder?x.encode:x.decode};
@@ -266,10 +285,15 @@ function polyTextConversion(S){
             case 'GetMaxCharCount':{
                 bound(a);
                 const n=small?a:key==='utf-8'?a+1:key.startsWith('utf-32')?Math.floor(a/2)+2:Math.ceil(a/2)+1;
-                return bound(n*Math.max(1,x.decode.replace.length));
+                const size=x.decode.replace.length;
+                return bound(key.startsWith('utf-32')?Math.floor(n*Math.max(2,size)/2):n*Math.max(1,size));
             }
             default:return transform(type,op,x,args,mode);
         }
     }
+    // The compiler emits Object.GetHashCode and Object.Equals for
+    // virtual calls, including the generic equality comparer path.
+    select.hash=x=>x.webName?select('Encoding','GetHashCode',x,[]):policyHash(x);
+    select.equal=(x,y)=>x.webName?!!select('Encoding','Equals',x,[y]):same(x,y);
     return select;
 }

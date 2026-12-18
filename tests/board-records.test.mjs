@@ -76,3 +76,15 @@ test('The same signed swipe companion emits both visible batches on every portab
         }
     }
 });
+
+test('The current Gem Hunter Match build keeps every supplied script, scene and prefab in the 6.7 import',()=>{
+    assert.equal(launch.unity,board.unity);
+    assert.equal(launch.packageBytes,board.packageBytes);
+    const r=read('sample-imports67').samples.find(r=>r.name==='Gem Hunter Match');
+    assert.equal(r.packageSha256,read('sample-imports').samples.find(s=>s.name===r.name).packageSha256);
+    assert.deepEqual([r.files,r.exact,r.changed,r.scripts,r.scenes,r.prefabs],[453,446,7,34,6,46]);
+    assert.deepEqual(r.changedByType,{'.asset':4,'.mat':3});
+    assert.deepEqual([r.missing,r.guidMismatches],[0,0]);
+    for(const [suffix,key] of [['.cs','scripts'],['.unity','scenes'],['.prefab','prefabs']])
+        assert.equal(r.exactByType[suffix],r[key]);
+});

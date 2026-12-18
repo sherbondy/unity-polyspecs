@@ -181,9 +181,14 @@
   },
   "0.37.0": {
     "title": "Reflection probes, mesh data and C# jobs",
-    "source": "d29e86c2cb67179af1c9f7baf8f4788b3eda7c6c"
+    "source": "d29e86c2cb67179af1c9f7baf8f4788b3eda7c6c",
+    "archive": "138e28350497e532704aa90465c9e0daa7638512"
   },
   "0.38.0": {
-    "title": "Unity 6.7 LTS, input controls and hosted media"
+    "title": "Unity 6.7 LTS, input controls and hosted media",
+    "source": "138e28350497e532704aa90465c9e0daa7638512"
+  },
+  "0.39.0": {
+    "title": "Native 2D physics, UI Toolkit and material graphs"
   }
 }

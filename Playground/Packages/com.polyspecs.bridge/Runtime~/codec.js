@@ -32,6 +32,11 @@ function polyDecode(def,decode,native,compact=false) {
         ix[i/2]=j;
     }
     const result={vertices:compact?output:Array.from(output),indices:ix};
+    if(def.color32!==undefined){
+        const colors=decode(def.color32);
+        if(colors.length!==count*4)throw Error('Invalid mesh color stream');
+        result.color32=colors;
+    }
     if(def.tangent!==undefined){
         const data=decode(def.tangent);
         if(data.length!==count*4)throw Error('Invalid mesh tangent stream');

@@ -8,6 +8,26 @@ import {fromProject,play} from './runtime.mjs';
 
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 export const consumerBuilds=()=>realpathSync('.work/Unity67/SampleLab/Builds');
+export function verifyCapture(source,expected){
+    for(const key of ['courseSha256','packageSha256','captureSha256']){
+        assert.match(expected[key],/^[a-f0-9]{64}$/);
+        assert.equal(source[key],expected[key],
+            'Rally capture mismatch ('+key+'). Run RallyCaptureChecks again with the installed export.');
+    }
+}
+
+export function checkCourseCapture(file,receipt){
+    const builds=consumerBuilds(),project=dirname(builds);
+    const saved=readFileSync(join(builds,'latest-rally-scene.txt'),'utf8').trim();
+    assert.match(saved,/^Assets\/PolySpecs Arcade\/Dusk Rally(?: [0-9]+)?\/Dusk Rally\.unity$/);
+    const course=join(project,saved);
+    assert.equal(realpathSync(course),course);
+    const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+    verifyCapture(read(file+'.source'),{
+        courseSha256:hash(course),packageSha256:receipt.packageSha256,captureSha256:hash(file)
+    });
+}
+
 export function sampleRunner(slug,kit){
     if(!process.argv.includes('--consumer'))return (options={})=>play(slug,new Map(),options);
     const builds=consumerBuilds();

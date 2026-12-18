@@ -21,7 +21,7 @@ On macOS, if Lens Studio stalls when opening a preview, save and close older pre
 | Runtime and physics | Select a player profile and the 2D and 3D physics engines. |
 | Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts and gamepad input. |
 | Content and networking | Bundle local keys, host media separately or allow requests to specific servers. |
-| Scenes and code | Include additional scenes, run build callbacks, bake effects or supply package IDs and launch arguments. |
+| Scenes and code | Choose a C# compilation target, include additional scenes, run build callbacks, bake effects or supply package IDs and launch arguments. |
 | Development | Measure frame times, draw gizmos or log the APIs your game uses. |
 | Advanced settings | Set the output folder, choose Lens Studio and verify an existing package. |
 
@@ -35,7 +35,9 @@ The size of source assets differs from the final compressed size. **Export proje
 
 ## Choose a player profile
 
-The exporter compiles scripts for the active Unity player target. It reads the reachable method bodies from that build, including [managed dependencies](Packages.md). Code guarded by `UNITY_EDITOR` stays in the Editor.
+Open **Scenes and code → Script target**. Leave **Active** selected to compile the C# branches for your current Unity build target. Select **Linux64** to compile the `UNITY_STANDALONE_LINUX` branches without switching the project. Use this when a package offers portable managed code on Linux and depends on desktop platform services elsewhere. The bridge reads reachable methods from the player assemblies, including [managed dependencies](Packages.md). Code inside `UNITY_EDITOR` stays in the Editor.
+
+For batch builds, pass `-polyScriptTarget Active` or `-polyScriptTarget Linux64`. Verify `playerTarget` in the report. Unity asset preparation and build callbacks still use the active project target. If they differ, check platform-specific asset selection (PS463) and test the package on the Simulator.
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
 
@@ -179,7 +181,7 @@ The batch entry point is `PolySpecs.Editor.LensBuild.Batch`. On a macOS build ma
 
 Add `-polyStrict` for a warning-free gate. In a linear project, use `-polyLinearTransparency true` to [composite selected translucent surfaces in linear light](Rendering.md#blend-transparent-layers). Set `-polyStudio` to override the Lens Studio executable and `-polyExtension` for an interop script. Keep paired hosts outside every release job.
 
-For 3D, pass `-polyPhysics3D` with `Adaptive`, `PhysX` or `Compact`. Check `report.physX` after a standalone build. Leave `-polyNative true` for dynamic bodies and joints. For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D` or `Compact`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
+For 3D, pass `-polyPhysics3D` with `Adaptive`, `PhysX` or `Compact`. Check `report.physX` after a standalone build. Leave `-polyNative true` for dynamic bodies and joints. For a 2D project, set `-polyPhysics2D` to `Adaptive`, `Box2D`, `Accelerated` or `Compact`. For `Accelerated`, keep `-polyNative true` and check `report.nativePlanar`. [Solver selection](Physics.md) controls the code included in the SPK. Configure a [touchable panel](Panels.md#put-the-panel-within-reach) with `-polyScreenDistance 0.5 -polyScreenWidth 0 -polyScreenPoke true`. Distance accepts 0.25–5 m and width accepts 0.1–3 m. Zero requests automatic sizing or placement. Values outside these ranges fail with PS314.
 
 To check which APIs a scene uses, [record one run](Usage.md#record-calls-in-a-running-lens) with `-polyApiUsageFrame 600`. Leave the setting at its default of `0` for a release.
 

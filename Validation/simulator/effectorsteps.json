@@ -1,0 +1,47 @@
+{
+  "label": "effectorsteps",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.effectorsteps",
+  "packageSha256": "f3fb85860e8e5fe15d359c3b5e7c3f9ad7d9c8538de528a71952f90778e3689a",
+  "scriptSha256": "72b17efc41b0114b623f6d4d06474fce544bb349a48c300dce36d9bdd2efe0d7",
+  "packageBytes": 921479,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 224864,
+  "objects": 27,
+  "scripts": 1,
+  "methods": 2,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 27 objects | 0 meshes | 2 methods | NDK",
+    "Effector checks 10/10 PASS",
+    "60 frames | 27 objects",
+    "60 native effector steps, 840 poses PASS"
+  ],
+  "comparison": {
+    "nativeSteps": 60,
+    "scriptSteps": 0,
+    "bodies": 14,
+    "poses": 840,
+    "checks": 10,
+    "maxError": {
+      "positionMm": 0.09604099999993565,
+      "angleDegrees": 0.023219499999981963,
+      "velocity": 0.00020236331021211666,
+      "angularVelocity": 0.048245800000000116,
+      "force": 0.00795910560301847,
+      "torque": 0.00154
+    },
+    "reference": "3e8291634a7c94c380fd31bfd27671b4f36693454297bcc1f9883708aef8ac74",
+    "sources": {
+      "Interop/EffectorSteps.js": "687ae2480b59beab867f15010df87c4efc74d5a2d2388572fd75d8041b58f04f",
+      "Editor/EffectorTrials.cs": "a9762f50441ce30acfb787a92314c758378462de79a7b7c94acee2a03b29dc11"
+    }
+  }
+}

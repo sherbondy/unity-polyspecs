@@ -85,6 +85,27 @@ namespace PolySpecs.Editor
                 if(types["$structs"]==null)types["$structs"]=new JObject();
                 types["$structs"][key]=true;
             }
+            // A manipulator is created with new, not by a scene loader. Its
+            // protected overrides become reachable when a target is assigned.
+            foreach(var contract in t.GetInterfaces()){
+                if(TypeKey(contract)!="UIElements.IManipulator")continue;
+                var handler=new JObject();
+                var map=t.GetInterfaceMap(contract);
+                for(int i=0;i<map.InterfaceMethods.Length;i++){
+                    var slot=map.InterfaceMethods[i].Name;
+                    if((slot=="get_target"||slot=="set_target")&&Compiles(map.TargetMethods[i].DeclaringType))
+                        handler[slot]=Id(map.TargetMethods[i]);
+                }
+                foreach(var method in t.GetMethods(Instance)){
+                    if(!method.IsVirtual||method.IsAbstract||!Compiles(method.DeclaringType)||
+                        method.GetParameters().Length!=0||TypeKey(method.GetBaseDefinition().DeclaringType)!="UIElements.Manipulator")continue;
+                    if(method.Name=="RegisterCallbacksOnTarget")handler["attach"]=Id(method);
+                    if(method.Name=="UnregisterCallbacksFromTarget")handler["detach"]=Id(method);
+                }
+                if(!handler.HasValues)continue;
+                if(types["$manipulators"]==null)types["$manipulators"]=new JObject();
+                types["$manipulators"][key]=handler;
+            }
             // XRI calls the property on user-defined providers through
             // ITunnelingVignetteProvider, including explicit implementations.
             foreach(var contract in t.GetInterfaces()){

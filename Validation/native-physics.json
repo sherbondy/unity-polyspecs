@@ -6,8 +6,8 @@
   "fixtures": {
     "rigid": "905b4e7e443c8250a1cfea1281a3d5ee98e34399bf2e97efca3578ee9d8b1dbd",
     "hinges": "29f294b43d037c71439e3e4bc4fbf761a19d981647a28c41793e7ff80bc70a65",
-    "surfaces": "b9b141a7d2b058667b14a553b656af37f44c5ee0657085a411bd0808a8949a94",
-    "sweeps": "a2b162e79905f11f98cbda0647f23fed02ef3931ed403e0898916d6ede718749"
+    "surfaces": "3ac3f363dec9e687bdf00ee2b65b373b413083bc7e0226267c9ae10e21b191eb",
+    "sweeps": "7c210f48e00263e6130610a49f67042506df5df6c2954f431884cd813820d0ad"
   },
   "rigid": {
     "unity": "6000.2.6f2",
@@ -70,7 +70,7 @@
       "samples": 396,
       "matches": 396,
       "hits": 128,
-      "maxDepthErrorMm": 0.000018,
+      "maxDepthErrorMm": 0.000231,
       "maxAngleErrorDegrees": 0.0319,
       "within2mmAnd3deg": 128
     },

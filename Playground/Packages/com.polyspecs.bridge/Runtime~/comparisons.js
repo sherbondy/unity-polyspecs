@@ -73,11 +73,32 @@ function polyComparisons(M,S){
         if(a.$struct&&b.$struct)return a.$type===b.$type&&S.boxes.valueKey(a)===S.boxes.valueKey(b);
         return S.collections.equal(a,b);
     }
+    // The Mono player profile folds a nonempty key before Marvin32.
+    // See https://github.com/mono/corefx/blob/5b4edb9b0a721aed60c9c8ddeed441bdd7451e42/src/Common/src/CoreLib/System/Marvin.cs
+    function foldedHash(value){
+        let low=12874512,high=0;
+        // Work on pairs of UTF-16 code units. Embedded NULs participate
+        // in this comparer, even when regular string hashing stops early.
+        const rotate=(v,b)=>v<<b|v>>>(32-b);
+        function mix(word){
+            low=(low+word)|0;
+            high^=low;
+            low=(rotate(low,20)+high)|0;
+            high=rotate(high,9)^low;
+            low=(rotate(low,27)+high)|0;
+            high=rotate(high,19);
+        }
+        let i=0;
+        for(;i+1<value.length;i+=2)mix(value.charCodeAt(i)|(value.charCodeAt(i+1)<<16));
+        mix(i<value.length?value.charCodeAt(i)|0x800000:0x80);
+        mix(0);
+        return low^high;
+    }
     function hash(type,cmp,value){
         if(value==null)return 0;
-        if(cmp?.$ordinal)return S.boxes.hash(ordinal(value,cmp.ignore));
+        if(cmp?.$ordinal)return cmp.ignore&&value.length?foldedHash(ordinal(value,true)):S.boxes.hash(value);
         if(cmp&&!cmp.$standard)return invoke(slots[type]?.hash,cmp,[value])|0;
-        if(value.$box)return S.boxes.hash(value);
+        if(value.$box||typeof value==='string')return S.boxes.hash(value);
         const id=S.boxes.override(value,'GetHashCode');
         if(Number.isInteger(id))return S.run(id,[value.$struct?S.ref([M.copy(value)],0):value])|0;
         if(typeof value==='number'&&type==='System.Single')return M.floatHash(value);

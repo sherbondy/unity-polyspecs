@@ -508,9 +508,8 @@ function polyMeshSurfaces(M,S,linePair){
         let d=0;for(const p of polygon)d=Math.max(d,p.d);
         return d;
     }
-    // Unity's explicit penetration query uses the orientation of the unscaled
-    // hull for an embedded sphere. Keep scale when resolving simulated bodies.
-    // Compare the independent reference in Validation/Editor/SurfaceTrials.cs.
+    // Legacy PhysX chooses a plane in unscaled model space for an embedded
+    // sphere. Unity 6.7 measures depth on the transformed convex hull.
     function penetration(a,b){
         const flip=!!a.surface&&!b.surface;
         const mesh=flip?a:b,other=flip?b:a;
@@ -518,7 +517,7 @@ function polyMeshSurfaces(M,S,linePair){
         const s=mesh.surface;
         if(s.model.convex){
             const hit=contact(a,b,0,true);
-            if(!hit||!other.source.sphere||hit.penetration<other.r)return hit;
+            if(S.doc.physicsVersion>=67||!hit||!other.source.sphere||hit.penetration<other.r)return hit;
             const p=rotate(s.inv,sub(other.center,s.w.p));
             let best=-Infinity,dir;
             for(const t of polyhedron(mesh).faces){

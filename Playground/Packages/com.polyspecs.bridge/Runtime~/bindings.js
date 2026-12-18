@@ -75,6 +75,8 @@ function polyBindings(M,S) {
     function format(x,f) {
         if(x===null||x===undefined)return '';
         if(x.$box)return S.boxes.label(x,f,format);
+        if((x.$type==='UIElements.TextShadow'||x.$type==='UIElements.StyleTextShadow'||x.$type==='UIElements.AuthoringIdPath'||x.$type==='UIElements.Length'||x.$type==='UIElements.StyleLength'||x.$type==='UIElements.TransformOrigin'||x.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(x.$type,'ToString',x,[]);
+        if(x.$type==='UIElements.UniqueStyleString')return x.text??'';
         const id=S.boxes?.override(x,'ToString');
         if(Number.isInteger(id))return S.run(id,[x]);
         if(typeof x==='number'&&typeof f==='string'&&f){
@@ -206,6 +208,39 @@ function polyBindings(M,S) {
                 return S.unityProject(n,typeof a==='number'?v(a,b,c):a,name.startsWith('Inverse'),true,true);
             default:throw Error('Transform.'+name);
         }
+    }
+    // A disabled GameObject loses its simulated actor. Serialized properties
+    // such as mass and damping remain writable. 2D retains the transform
+    // pose, while 3D restores saved motion on the next activation.
+    function inactiveBody(name,two){
+        switch(name){
+            case 'get_linearVelocity':case 'get_velocity':case 'get_centerOfMass':case 'get_worldCenterOfMass':
+            case 'GetPointVelocity':case 'GetRelativePointVelocity':
+                return two?v2():v();
+            case 'get_angularVelocity':return two?0:v();
+            case 'get_position':if(!two)return v();break;
+            case 'get_rotation':if(!two)return q();break;
+            case 'get_inertiaTensor':case 'GetAccumulatedForce':case 'GetAccumulatedTorque':return v();
+            case 'get_inertiaTensorRotation':return q();
+            case 'get_inertia':case 'get_linearVelocityX':case 'get_velocityX':
+            case 'get_linearVelocityY':case 'get_velocityY':
+            case 'get_solverIterations':case 'get_solverVelocityIterations':
+            case 'get_maxAngularVelocity':case 'get_maxLinearVelocity':
+            case 'get_sleepThreshold':case 'get_maxDepenetrationVelocity':case 'IsSleeping':return 0;
+            case 'IsAwake':return 1;
+            case 'set_inertia':case 'set_centerOfMass':if(two)return;break;
+            case 'set_linearVelocity':case 'set_velocity':case 'set_angularVelocity':
+            case 'set_linearVelocityX':case 'set_velocityX':case 'set_linearVelocityY':case 'set_velocityY':
+            case 'set_solverIterations':case 'set_solverVelocityIterations':
+            case 'set_maxAngularVelocity':case 'set_maxLinearVelocity':
+            case 'set_sleepThreshold':case 'set_maxDepenetrationVelocity':
+            case 'set_position':case 'set_rotation':case 'SetRotation':case 'PublishTransform':
+            case 'Move':case 'MovePosition':case 'MoveRotation':case 'MovePositionAndRotation':
+            case 'AddTorque':case 'AddRelativeTorque':case 'AddForce':case 'AddForceX':case 'AddForceY':
+            case 'AddRelativeForce':case 'AddRelativeForceX':case 'AddRelativeForceY':
+            case 'AddExplosionForce':case 'AddForceAtPosition':case 'Sleep':case 'WakeUp':return;
+        }
+        return null;
     }
     function body2D(n,name,args,second){
         const b=n.body,[a,p,mode]=args;
@@ -608,7 +643,10 @@ function polyBindings(M,S) {
     function enabled(type,x,a){
         const n=x.$node;
         if(n.ui&&S.layout&&x.$enabled!==!!a)S.layout.mark(n);
-        if(type==='Renderer')n.visible=!!a;
+        if(type==='Renderer'){
+            n.visible=!!a;
+            if(x===n.document&&x.renderer){x.$enabled=n.visible;S.toolkit.notifyPanel(x)}
+        }
         else if(x.shape&&typeof x.shape==="object"){
             x.shape.enabled=x.$enabled=!!a;
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
@@ -693,6 +731,7 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='System.String'&&name==='GetHashCode'&&!args.length)return S.boxes.hash(x);
         if((type==='System.Object'||type==='System.ValueType')&&S.boxes){
             if(name==='ReferenceEquals')return +(a===b);
             if(name==='Equals')return args.length===2?+S.boxes.equal(a,b):+S.boxes.equal(x,a,true);
@@ -798,7 +837,7 @@ function polyBindings(M,S) {
         if(name==='ToString'&&type==='System.Object'){
             if(S.panelData&&['Unity.Properties.PropertyPath','Unity.Properties.PropertyPathPart','UIElements.BindingId'].includes(x?.$type))
                 return S.panelData.call(x.$type,name,target,args,generic,param);
-            if(x?.$type==='UIElements.Angle')return S.toolkit.call(x.$type,name,target,args,generic,param);
+            if((x?.$type==='UIElements.TextShadow'||x?.$type==='UIElements.StyleTextShadow'||x?.$type==='UIElements.AuthoringIdPath'||x?.$type==='UIElements.Length'||x?.$type==='UIElements.StyleLength'||x?.$type==='UIElements.TransformOrigin'||x?.$type==='UIElements.StyleTransformOrigin')||x?.$type==='UIElements.Angle'||x?.$type==='UIElements.UniqueStyleString')return S.toolkit.call(x.$type,name,target,args,generic,param);
         }
         if(name==='ToString'&&x?.$type==='Hash128'&&S.hashes)return S.hashes.text(x.$box?x.value:x);
         if(name==='ToString'&&x?.$type==='System.Guid')return S.guids.format(x,a);
@@ -1757,6 +1796,10 @@ function polyBindings(M,S) {
         if(type.endsWith('Effector2D')||type==='ConstantForce2D')return S.physics.planar.fields.call(x,name,a);
         if(type.endsWith('Joint')&&x?.$joint3D)return S.physics.joints3D.call(x,name,a);
         if(type.endsWith('Joint2D'))return S.physics.planar.joints.call(x,name,a);
+        if((type==='Rigidbody'||type==='Rigidbody2D')&&doc.physicsVersion>=67&&!active(n)){
+            const value=inactiveBody(name,type==='Rigidbody2D');
+            if(value!==null)return value;
+        }
         if(type==='Rigidbody2D')return body2D(n,name,args,second);
         if(type==='Rigidbody')return spatialBody(n,name,args);
         if(type==='LayerMask'){
@@ -2148,6 +2191,7 @@ function polyBindings(M,S) {
                 case 'get_radius':return raw.size[lateral]*.5;
                 case 'set_radius':
                     for(const k of ['x','y','z'])if(k!==long||raw.sphere)raw.size[k]=a*2;
+                    if(raw.merged)S.composites?.changed(raw);
                     return;
                 case 'get_height':return raw.size[long];
                 case 'set_height':raw.size[long]=a;return;
@@ -2156,6 +2200,7 @@ function polyBindings(M,S) {
                     const h=raw.size[long],d=raw.size[lateral];
                     raw.capsule=raw.d2?1-a:a;
                     if(!raw.d2){raw.size=v(d,d,d);raw.size[['x','y','z'][a]]=h}
+                    else if(raw.merged)S.composites?.changed(raw);
                     return;
                 }
                 default:if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
@@ -2179,7 +2224,10 @@ function polyBindings(M,S) {
             case 'get_enabled':return +(type==='Renderer'?n.visible:type==='Collider'||x.$type==='Collider2D'?n.shapes[0].enabled:x.$type==='Light'?n.light.enabled:x.$enabled);
             case 'set_enabled':return enabled(type,x,a);
             case 'get_sortingOrder':return type==='Rendering.SortingGroup'?x.order:n.order;
-            case 'set_sortingOrder':(type==='Rendering.SortingGroup'?x:n).order=a<<16>>16;return;
+            case 'set_sortingOrder':
+                (type==='Rendering.SortingGroup'?x:n).order=a<<16>>16;
+                if(x===n.document&&x.renderer){x.order=n.order;x.panel.dirty=true}
+                return;
             case 'get_sortAtRoot':return +!!x.root;
             case 'set_sortAtRoot':x.root=!!a;return;
             case 'get_spriteSortPoint':return +!!n.sortPivot;

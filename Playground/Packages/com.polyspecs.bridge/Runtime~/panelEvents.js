@@ -1,7 +1,7 @@
 // UI Toolkit events share hit testing with uGUI. Event coordinates remain
 // in each document's top-left pixel space, including when a captured hand
 // crosses a panel boundary or the document is rotated in the room.
-function polyPanelEvents(M,S,enabled,dirty,bounds){
+function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
     const {v,v2,copy}=M,api='UIElements.';
     const captures=new Map(),held=new Map(),repeat=new Map();
     const names={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',
@@ -17,11 +17,11 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
     const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',DropdownField:'System.String',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
         UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
-    function emit(e,event,detail={},bubble=false){
+    function emit(e,event,detail={},bubble=false,direct=false){
         const data={$type:api+event+'Event',target:e,timestamp:now(),...detail};
         // Freeze the path. A handler is allowed to remove or reparent itself.
         const path=[];
-        for(let p=e;p;p=p.parent)path.push(p);
+        for(let p=e;p;p=direct?null:p.parent)path.push(p);
         function invoke(p,trickle){
             const list=p.handlers[event];
             if(!list)return;
@@ -30,9 +30,10 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
                 const local=S.project(p.node,detail.world,true);
                 data.localPosition=v(local.x+p.bounds.width/2,p.bounds.height/2-local.y,local.z);
             }else if(detail.position){
-                const pos=bounds(p);
-                data.localPosition=v(detail.position.x-pos.x,detail.position.y-pos.y);
+                const pos=coords(p,detail.position,-1);
+                data.localPosition=v(pos.x,pos.y);
             }
+            if(data.mousePosition&&data.localPosition)data.localMousePosition=v2(data.localPosition.x,data.localPosition.y);
             for(const entry of list.slice()){
                 if(entry.trickle!==trickle||event==='Change'&&entry.valueType&&valueTypes[e.kind]!==entry.valueType)continue;
                 if(entry.once){
@@ -113,7 +114,7 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
         const prior=data.$last;
         const deltaPosition=prior&&data.$panel===panel?M.sub(position,prior):v();
         const direct=data.$direct;
-        return {position,deltaPosition,world:point,pointerId:id,pointerType:id?'tracked':'mouse',
+        return {modifiers:data.modifiers??S.panel?.modifiers?.()??0,position,deltaPosition,world:point,pointerId:id,pointerType:id?'tracked':'mouse',
             isPrimary:+(id===0||id===23||!S.spatial?.slots[1]?.Tracked),button:-1,
             pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:data.clickCount||0,
             deltaTime:S.time.unscaledDeltaTime||0,direct};
@@ -124,7 +125,7 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
         if(!e?.panel||!enabled(e))return;
         const detail=info(e,data);
         if(data.$last&&data.$panel===e.panel&&Math.abs(detail.deltaPosition.x)+Math.abs(detail.deltaPosition.y)>.0001)
-            emit(e,'PointerMove',detail,true);
+            compatibility(e,'PointerMove',detail,true,emit(e,'PointerMove',detail,true));
         data.$last=detail.position;data.$panel=e.panel;
     }
     function cancel(data){
@@ -150,8 +151,7 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
         if(data){
             data.currentTarget=item.target;
             if(data.position){
-                const b=bounds(item.target);
-                item.lastMousePosition=v2(data.position.x-b.x,data.position.y-b.y);
+                item.lastMousePosition=coords(item.target,data.position,-1);
             }
         }
         S.broadcast(item.clicked,[]);S.broadcast(item.clickedWithEventInfo,[data||null]);
@@ -184,6 +184,7 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
         if(event==='PointerDown'){held.set(id,e);detail.pressedButtons=1;e.clickEvent=null}
         if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
         const result=emit(e,event,detail,!enter&&!leave);
+        if(event!=='Click')compatibility(e,event,detail,!enter&&!leave,result);
         if(event==='Click'){
             e.clickEvent=result;
             if(result.defaultPrevented)data.$preventClick=true;
@@ -199,16 +200,75 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
             }
         }
     }
+    const lifecycle=item=>S.doc.types?.$manipulators?.[item?.$type];
+    function getTarget(item){
+        const idx=lifecycle(item)?.get_target;
+        return idx===undefined?item?.target||null:S.run(idx,[item]);
+    }
     function setTarget(item,e){
+        if(!item)return;
+        const hooks=lifecycle(item);
+        if(hooks?.set_target!==undefined)return S.run(hooks.set_target,[item,e]);
         const previous=item.target;
-        if(previous===e)return;
+        if(previous===e&&!hooks)return;
         if(previous){
+            if(hooks?.detach!==undefined)S.run(hooks.detach,[item]);
             if(previous.clickable===item)previous.clickable=null;
             if(previous.manipulators)previous.manipulators=previous.manipulators.filter(v=>v!==item);
-            repeat.delete(item);
+            repeat.delete(item);interactive(previous);
         }
         item.target=e;
-        if(e){(e.manipulators||(e.manipulators=[])).push(item);dirty(e)}
+        if(e){
+            if(item.$type===api+'Clickable')(e.manipulators||(e.manipulators=[])).push(item);
+            if(hooks?.attach!==undefined)S.run(hooks.attach,[item]);
+            interactive(e);
+        }
+    }
+    const blankFilter=()=>({$type:api+'ManipulatorActivationFilter',$struct:true,button:0,clickCount:0,modifiers:0});
+    const modifiers=e=>(e.modifiers||0)|(e.shiftKey?1:0)|(e.ctrlKey?2:0)|(e.altKey?4:0)|(e.commandKey?8:0);
+    function matches(f,e){
+        return !!e&&f.button===e.button&&!(15&(modifiers(e)^f.modifiers))&&(!f.clickCount||e.clickCount>=f.clickCount);
+    }
+    function filter(name,x,a,b){
+        if(name==='.ctor')return blankFilter();
+        if(name==='Matches')return +matches(x,a);
+        if(name==='GetHashCode'){
+            let code=390957112;
+            for(const i of [x.button,x.modifiers,x.clickCount])code=Math.imul(code,-1521134295)+i|0;
+            return code;
+        }
+        if(name.startsWith('get_'))return x[name.slice(4)];
+        if(name.startsWith('set_')){x[name.slice(4)]=a;return}
+        if(name==='Equals'){b=a;a=x}
+        if(b?.$box)b=b.value;
+        const equal=a.button===b?.button&&a.clickCount===b.clickCount&&a.modifiers===b.modifiers;
+        return +(name==='op_Inequality'?!equal:equal);
+    }
+    function manipulate(kind,name,x,event){
+        if(name==='.ctor'){
+            const owner=x||{$type:api+kind};
+            owner.target=null;owner.activators=[];owner.$mouse=owner.$pointer=0;
+            return owner;
+        }
+        if(name==='get_activators'){
+            if(!x.activators)x.activators=x.$type===api+'Clickable'?[blankFilter()]:[];
+            return x.activators;
+        }
+        const mouse=kind==='MouseManipulator';
+        if(name==='CanStopManipulation')return +(!!event&&(mouse?event.button===(x.$mouse||0):event.pointerId===(x.$pointer||0)));
+        for(const candidate of x.activators||[]){
+            if(!matches(candidate,event))continue;
+            if(mouse)x.$mouse=candidate.button;
+            else x.$pointer=event.pointerId;
+            return 1;
+        }
+        return 0;
+    }
+    function compatibility(e,name,detail,bubble,original){
+        if(detail.pointerId!==0||original.defaultPrevented)return;
+        const mouse=name.replace(/^Pointer/,'Mouse');
+        const p=detail.position,d=detail.deltaPosition;
+        emit(e,mouse,{...detail,mousePosition:v2(p.x,p.y),mouseDelta:v2(d.x,d.y)},bubble);
     }
     function setButton(e,item){
         if(e.clickable===item)return;
@@ -238,7 +298,11 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
             if(!canFocus(x))focus(x,false);
             return;
         }
+        if(kind==='ManipulatorActivationFilter')return filter(name,x,a,b);
+        if(kind==='PointerManipulator'||kind==='MouseManipulator'||kind==='Manipulator'&&name==='.ctor')
+            return manipulate(kind,name,x,a);
         if(kind==='Clickable'||kind==='Manipulator'||kind==='IManipulator'){
+            if(name==='get_target')return getTarget(x);
             if(name==='.ctor')return clickable(a,param==='System.Action`1',b,c);
             if(k==='target'&&name==='set_target')return setTarget(x,a);
             if(name.startsWith('get_'))return copy(x[k]);
@@ -246,6 +310,11 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
             x[event]=S.combine(x[event],a,name.startsWith('remove_'));return;
         }
         if(name.startsWith('get_')){
+            if(k==='modifiers')return modifiers(x);
+            if(k==='shiftKey')return +(!!(modifiers(x)&1));
+            if(k==='ctrlKey')return +(!!(modifiers(x)&2));
+            if(k==='altKey')return +(!!(modifiers(x)&4));
+            if(k==='commandKey'||k==='actionKey')return +(!!(modifiers(x)&8));
             if(k==='isPropagationStopped')return +!!x.stopped;
             if(k==='isImmediatePropagationStopped')return +!!x.immediate;
             if(k==='isDefaultPrevented')return +!!x.defaultPrevented;
@@ -256,5 +325,5 @@ function polyPanelEvents(M,S,enabled,dirty,bounds){
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }
     }
-    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(pointerId(id)),cancel,end:id=>end(pointerId(id)),focus,tick,clickable,setTarget,setButton};
+    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(pointerId(id)),cancel,end:id=>end(pointerId(id)),focus,tick,clickable,getTarget,setTarget,setButton};
 }

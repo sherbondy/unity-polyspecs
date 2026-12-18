@@ -153,6 +153,29 @@ If `start` and `checkpoints[0]` point to the same Award before `Instantiate`, th
 
 The [reference test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ReferenceTrial.cs) checks a loop, aliases, nested persistent events and serialization callbacks. A list of Unity assets keeps shared references even when the generic field uses `[SerializeReference]`. Clones remap references to child objects inside the cloned hierarchy. It compares a reloaded scene with a runtime clone. Links are assigned before callbacks inspect them. Keep game logic independent of callback order across hosts. A host is limited to 65,536 managed references.
 
+## Keep a dictionary on a component
+
+In Unity 6.7, mark a dictionary field with `[SerializeField]` even when the field is public. Initialize its comparer in code. The comparer determines how a lookup behaves after a scene reload.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Stock : MonoBehaviour
+{
+    [SerializeField] Dictionary<string, int> amounts =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public int Count(string item) =>
+        amounts.TryGetValue(item, out var n) ? n : 0;
+}
+```
+
+Set a value in Unity, save the scene and reopen it. Compare `Count("Ore")` with `Count("ore")`. Instantiate the component, change the clone and confirm the original is unchanged. For a key with custom equality, test different keys that return the same hash.
+
+The [Cargo check](../Validation/simulator/cargo.json) compares a saved scene with a live clone, including nested maps, lists, scene references, value keys and custom comparers. It checks 176 values. This covers scene and clone serialization. Check the save format separately before using a dictionary in player data.
+
 ## Restore saved values
 
 Use a serializable data class or struct as the JSON root. Keep the type visible to the compiler through a typed call such as [JsonUtility.FromJson](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJson.html). [FromJsonOverwrite](https://docs.unity3d.com/ScriptReference/JsonUtility.FromJsonOverwrite.html) leaves omitted fields in place. Place these declarations inside your script class.

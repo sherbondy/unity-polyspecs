@@ -405,10 +405,20 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type==='UIElements.TextShadow')return {$type:type,$struct:true,offset:v2(),blurRadius:0,color:color(0,0,0,0)};
+        if(type==='UIElements.StyleTextShadow')return {$type:type,$struct:true,$style:true,value:zero('UIElements.TextShadow'),keyword:0};
+        if(type==='UIElements.AuthoringIdPath')return {$type:type,$struct:true,ids:[]};
+        if(type==='UIElements.UniqueStyleString')return {$type:type,$struct:true,id:0,text:null};
         if(type==='UIElements.BindingId'||type==='Unity.Properties.PropertyPath')return {$type:type,path:'',parts:[]};
         if(type==='UIElements.Vertex')return {$type:type,$struct:true,position:v(),tint:color(0,0,0,0),uv:v2()};
         if(type==='UIElements.Experimental.StyleValues')return {$type:type,$struct:true};
+        if(type==='UIElements.StyleLength')return {$type:type,$struct:true,$style:true,value:zero('UIElements.Length'),keyword:0};
+        if(type==='UIElements.ManipulatorActivationFilter')return {$type:type,$struct:true,button:0,modifiers:0,clickCount:0};
+        if(type==='UIElements.Length')return {$type:type,$struct:true,value:0,unit:0};
+        if(type==='UIElements.TransformOrigin')return {$type:type,$struct:true,x:zero('UIElements.Length'),y:zero('UIElements.Length'),z:0};
+        if(type==='UIElements.StyleTransformOrigin')return {$type:type,$struct:true,$style:true,value:zero('UIElements.TransformOrigin'),keyword:0};
         if(type==='UIElements.Rotate')return {$type:type,$struct:true,angle:zero('UIElements.Angle'),axis:v(0,0,1)};
+        if(type==='UIElements.FillGradient')return {$type:type,$struct:true,gradient:null,gradientType:0,addressMode:0,start:v2(),end:v2(),center:v2(),focus:v2(),radius:0};
         if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();
@@ -435,6 +445,14 @@ function polyScene(doc,program,adapter={},native=null) {
         if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
         if(fallback!==undefined&&!own(owner,key))owner[key]=fallback;
         return element?{$ref:true,owner,key,element}:{$ref:true,owner,key};
+    }
+    // Borrowed by the generated code for an immediate, read-only
+    // struct accessor. Initialize missing fields as ldflda would, without
+    // allocating a reference and a new default value on every read.
+    function structField(owner,key,type){
+        if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
+        if(!own(owner,key))owner[key]=zero(type);
+        return owner[key];
     }
     function write(r,value){if(!r||!r.$ref)throw Error('Expected reference');set(r.owner,r.key,value)}
     function field(owner,key,fallback){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');return own(owner,key)?copy(owner[key]):fallback}
@@ -492,6 +510,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
         if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
         if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
+        if(x?.$type==='UIElements.Painter2D'||x?.$type?.startsWith('UIElements.VisualElementReference')||
+            x?.$type?.startsWith('UIElements.VisualElementAssetReferenceTable'))return S.toolkit.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$type==='Mesh+MeshDataArray')return S.meshData.dispose(x);
@@ -535,7 +555,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         return key;
     }
-    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
     if(doc.valueContracts)S.boxes=polyValueContracts(M,S);
     if(doc.comparisons)S.comparisons=polyComparisons(M,S);
     if(doc.host)S.host=polyEnvironment(M,S);
@@ -645,7 +665,10 @@ function polyScene(doc,program,adapter={},native=null) {
     const managedRefs=new WeakSet(),afterHost=new WeakMap();
     function assignFields(host,fields,remap){
         const records=fields?.$references;
-        if(!records){Object.assign(host,decode(fields,remap));return}
+        if(!records){
+            for(const key of Object.keys(fields||{}))host[key]=decode(fields[key],remap,null,host[key]);
+            return;
+        }
         const refs=records.map(record=>{
             const entry=Object.assign(Object.create(null),{$type:record.$type});
             const schema=hooks.$data?.[entry.$type];
@@ -654,8 +677,8 @@ function polyScene(doc,program,adapter={},native=null) {
             return entry;
         });
         for(let i=0;i<records.length;i++)for(const key of Object.keys(records[i]))
-            if(key!=='$type')refs[i][key]=decode(records[i][key],remap,refs);
-        for(const key of Object.keys(fields))if(key!=='$references')host[key]=decode(fields[key],remap,refs);
+            if(key!=='$type')refs[i][key]=decode(records[i][key],remap,refs,refs[i][key]);
+        for(const key of Object.keys(fields))if(key!=='$references')host[key]=decode(fields[key],remap,refs,host[key]);
         afterHost.set(host,refs);
     }
     function afterFields(host){
@@ -673,7 +696,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function copyFields(source,destination,fields,remap,capturing=false){
         const visited=new Map();
         let graph=null;
-        function value(item,depth){
+        function value(item,depth,prior){
             if(!item||typeof item!=='object')return item;
             if(remap.has(item))return remap.get(item);
             if(item.$dead||item.$node?.dead)return null;
@@ -688,6 +711,19 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(S.rectArrays)S.rectArrays.inherit(item,list);
                 if(integerArrays.has(item))integerArrays.set(list,integerArrays.get(item));
                 return list;
+            }
+            if(item.$dictionaryPacket||item.isSet===false&&item.map instanceof Map){
+                // An async Instantiate snapshot retains pairs only. Never copy
+                // a live Map or comparer closure into a cloned behaviour.
+                const packet={$dictionaryPacket:[],keyType:item.keyType||item.$index?.type};
+                visited.set(item,packet);
+                const append=(k,v)=>packet.$dictionaryPacket.push([value(k,depth+1),value(v,depth+1)]);
+                if(item.$dictionaryPacket)for(const [k,v] of item.$dictionaryPacket)append(k,v);
+                else for(const entry of item.map.values())append(entry.Key,entry.Value);
+                if(capturing)return packet;
+                const map=S.collections.restore(packet.$dictionaryPacket,packet.keyType,prior);
+                visited.set(item,map);
+                return map;
             }
             if(item.signals&&item.key==='Invoke'){
                 const list=(item.signals.Invoke||[]).filter(e=>e.persistent).map(e=>({
@@ -709,16 +745,16 @@ function polyScene(doc,program,adapter={},native=null) {
                 graph.push([item,result,schema]);
                 return result;
             }
-            for(const k of schema?.$fields||Object.keys(item))if(own(item,k))result[k]=value(item[k],depth+1);
+            for(const k of schema?.$fields||Object.keys(item))if(own(item,k))result[k]=value(item[k],depth+1,result[k]);
             if(!capturing&&schema?.$after!=null)run(schema.$after,[result]);
             return result;
         }
-        for(const k of fields)if(own(source,k))destination[k]=value(source[k],0);
+        for(const k of fields)if(own(source,k))destination[k]=value(source[k],0,destination[k]);
         if(graph){
             // value() appends newly discovered referenced objects to this queue.
             for(let i=0;i<graph.length;i++){
                 const [item,result,schema]=graph[i];
-                for(const k of schema?.$fields||Object.keys(item))if(own(item,k))result[k]=value(item[k],0);
+                for(const k of schema?.$fields||Object.keys(item))if(own(item,k))result[k]=value(item[k],0,result[k]);
             }
             if(!capturing)afterHost.set(destination,graph.map(row=>row[1]));
         }
@@ -773,7 +809,7 @@ function polyScene(doc,program,adapter={},native=null) {
         });
     }
     S.listeners=listeners;
-    function decode(value,remap,refs) {
+    function decode(value,remap,refs,prior) {
         if(value===null||typeof value!=='object')return value;
         if(value.$infinite===1||value.$infinite===-1)return value.$infinite*Infinity;
         if(value.$local!==undefined){
@@ -805,6 +841,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$event)return {$type:value.$type,signals:{Invoke:listeners(value.$event,remap)},key:'Invoke'};
         if(value.$action!==undefined)return S.actions.at(value.$action);
         if(value.$i64)return S.i64.make(value.$i64[0],value.$i64[1]);
+        if(value.$collection==='Dictionary')return S.collections.restore(decode(value.items,remap,refs),value.keyType,prior);
         if(value.$collection)return S.collections.create(value.$collection,decode(value.items,remap,refs),true);
         if(value.$value==='Rendering.SphericalHarmonicsL2')return S.harmonics.empty(value.data);
         if(value.$value)return S.values.decode(value.$value,value.data);
@@ -844,7 +881,7 @@ function polyScene(doc,program,adapter={},native=null) {
             result.$type=value.$type;
             run(schema.ctor,[result]);
         }
-        for(const k of Object.keys(value))result[k]=decode(value[k],remap,refs);
+        for(const k of Object.keys(value))result[k]=decode(value[k],remap,refs,result[k]);
         if(schema?.$after!=null)run(schema.$after,[result]);
         return result;
     }
@@ -931,17 +968,38 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.spatialRead)physics.moved(n);
     }
     Object.assign(S,{viewLocal,viewWorld,viewProject,viewMove,viewTurn});
+    // A hierarchy can shear or reflect the input. Apply every local TRS in
+    // the original order, reusing one private result instead of allocating
+    // temporary vectors and inverse quaternions at every level. The public
+    // Transform methods keep their separate single-precision path.
     function project(n,p,inverse=false,vector=false,depth=0,view=false){
+        const out={x:p.x,y:p.y,z:p.z};
+        return projectInto(n,out,inverse,vector,depth,view);
+    }
+    function projectInto(n,out,inverse,vector,depth,view){
         if(depth>128)throw Error('Scene hierarchy depth or cycle');
         const parent=map[n.parent];
         if(view)n=viewLocal(n);
+        if(inverse&&parent)projectInto(parent,out,true,vector,depth+1,view);
+        const r=n.q,t=n.p,s=n.s;
+        let bx=out.x,by=out.y,bz=out.z||0,x=r.x,y=r.y,z=r.z;
         if(inverse){
-            if(parent)p=project(parent,p,true,vector,depth+1,view);
-            return div(rotate(inv(n.q),vector?p:sub(p,n.p)),n.s);
+            if(!vector){
+                bx-=t.x;by-=t.y;bz=(bz-(t.z||0))||0;
+            }
+            x=-x;y=-y;z=-z;
+        }else{
+            bx*=s.x;by*=s.y;bz=((s.z||0)*bz)||0;
         }
-        p=rotate(n.q,mul(n.s,p));
-        if(!vector)p=add(n.p,p);
-        return parent?project(parent,p,false,vector,depth+1,view):p;
+        const tx=2*(y*bz-z*by),ty=2*(z*bx-x*bz),tz=2*(x*by-y*bx);
+        const rx=bx+r.w*tx+(y*tz-z*ty),ry=by+r.w*ty+(z*tx-x*tz),rz=bz+r.w*tz+(x*ty-y*tx);
+        if(inverse){
+            out.x=s.x?rx/s.x:0;out.y=s.y?ry/s.y:0;out.z=s.z?rz/s.z:0;
+        }else{
+            out.x=vector?rx:t.x+rx;out.y=vector?ry:t.y+ry;out.z=vector?rz:(t.z||0)+(rz||0);
+            if(parent)return projectInto(parent,out,false,vector,depth+1,view);
+        }
+        return out;
     }
     S.project=project;
     // A reflection in an ancestor reverses rotations about the other axes.
@@ -1085,7 +1143,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // on every node for every camera. Preserve the normal lookup for
     // script implementations and for calls which need component order.
     const renderTypes=new Set(['Tilemaps.TilemapRenderer','MeshRenderer','SpriteRenderer','SpriteMask',
-        'SkinnedMeshRenderer','LineRenderer','TrailRenderer','VFX.VFXRenderer','ParticleSystemRenderer']);
+        'SkinnedMeshRenderer','LineRenderer','TrailRenderer','VFX.VFXRenderer','ParticleSystemRenderer','UIElements.PanelRenderer']);
     S.hasRenderer=n=>{
         const c=n.components[n.kind];
         if(c&&!c.$dead&&renderTypes.has(n.kind))return true;
@@ -1661,6 +1719,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function activateVisuals(n){
         const on=active(n);
         indexVisibility(n,on);
+        if(n.document?.renderer)S.toolkit.notifyPanel(n.document);
         if(n.reflection)S.probes.activate(n,on);
         if(n.volumes)for(const c of n.volumes)S.post.activate(c,on);
         if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);
@@ -1674,6 +1733,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.speakers)for(const c of n.speakers)S.sounds.enable(c,on);
         if(!on)for(const script of n.scripts)stopRoutines(script);
         if(!on&&n.shapes)physics.deactivate2D(n);
+        if(!on&&n.body&&doc.physicsVersion>=67)physics.retireActor(n.body);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
         // Toggling one component during Awake must not start unrelated

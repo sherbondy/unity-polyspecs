@@ -111,11 +111,19 @@ function polyPhysics(M,S) {
         });
         for(const n of publishNow)publish(n);
     }
-    function remember(two,key=0){
+    function remember(two,key=0,bodies=null){
         if(!uses(two))return;
         S.readSpace(()=>{
             for(const n of S.physical)if(!n.character&&domain(n,two)===key&&S.active(n)&&
-                (n.body&&!!n.body.d2===two||n.shapes?.some(c=>!!c.d2===two)))capture(n,two,true);
+                (n.body&&!!n.body.d2===two||n.shapes?.some(c=>!!c.d2===two))){
+                const latest=capture(n,two,true);
+                // Publish the same immutable transform snapshot to the
+                // solver and API. A later script edit still invalidates it.
+                if(two&&bodies&&n.body?.d2&&n.body.bodyType!==2){
+                    const entry=bodies.get(n);
+                    if(entry)entry.pose=latest.transform;
+                }
+            }
         });
     }
     function prime(group){
@@ -143,12 +151,12 @@ function polyPhysics(M,S) {
             sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
         return b;
     }
-    function all(two,mask=-1,key=queryKey){
+    function all(two,mask=-1,key=queryKey,reuse=null){
         return S.readSpace(()=>{
             const out=[];
             for(const n of S.physical)if(n.shapes&&(mask&(1<<n.layer))&&S.active(n))
                 for(const c of n.shapes)if(c.enabled&&!c.merged&&!c.empty&&(two===undefined||!!c.d2===two)&&domain(n,!!c.d2)===key){
-                    const b=shape(n,c);
+                    const b=reuse&&reuse(n,c)||shape(n,c);
                     if(b.empty)continue;
                     if(b.d2){
                         const m=coefficients(c,b.owner?.body);
@@ -172,6 +180,7 @@ function polyPhysics(M,S) {
                 const attached=owner(n,false);
                 if(attached)attached.body.massDirty=true;
             }
+            if(c.shape.d2)dropPairs(c.shape);
             c.$enabled=c.shape.enabled=false;
             n.shapes.splice(i,1);
             if(n.character===c)n.character=null;
@@ -431,11 +440,31 @@ function polyPhysics(M,S) {
     function ignores(a,b){
         return !!a&&!!b&&ignored.get(a)?.get(b)===(b.filterGeneration||0);
     }
+    function retireActor(b){
+        if(b.d2){
+            b.velocity=v();b.angular=v();b.asleep=false;
+            b.totalForce=b.moveTo=b.turnTo=null;b.totalTorque=0;
+        }else{
+            b.motionPosition=b.motionRotation=b.forces=null;
+            b.maxLinearVelocity=undefined;
+        }
+    }
+    function dropPairs(c){
+        const peers=ignored.get(c);
+        if(!peers)return;
+        for(const other of peers.keys()){
+            const reverse=ignored.get(other);
+            reverse?.delete(c);
+            if(!reverse?.size)ignored.delete(other);
+        }
+        ignored.delete(c);
+        refilter();
+    }
     function deactivate2D(n){
         // Unity keeps IgnoreCollision across simulated and enabled changes,
         // but drops a GameObject's pair exceptions on deactivation.
         if(n.shapes)for(const c of n.shapes)if(c.d2){
-            ignored.delete(c);
+            dropPairs(c);
             c.filterGeneration=(c.filterGeneration||0)+1;
         }
     }
@@ -444,8 +473,13 @@ function polyPhysics(M,S) {
         if(!a||!b||a===b||a.d2!==b.d2||ignores(a,b)===!!off)return;
         if(a.d2&&off&&(!S.active(a.component.$node)||!S.active(b.component.$node)))return;
         for(const [x,y] of [[a,b],[b,a]]){
-            if(!ignored.has(x))ignored.set(x,new WeakMap());
-            if(off)ignored.get(x).set(y,y.filterGeneration||0);else ignored.get(x).delete(y);
+            // Native 2D worlds enumerate active pair exceptions when a
+            // filter changes. Both sides drop references on destruction
+            // or GameObject deactivation. 3D ignores stay weak.
+            if(!ignored.has(x))ignored.set(x,x.d2?new Map():new WeakMap());
+            const peers=ignored.get(x);
+            if(off)peers.set(y,y.filterGeneration||0);
+            else if(peers.delete(y)&&x.d2&&!peers.size)ignored.delete(x);
         }
         if(a.d2)refilter();
         else if(world3D)spatial(a.component?.$node)?.ignore(a,b,!!off);
@@ -501,7 +535,7 @@ function polyPhysics(M,S) {
     }
     function scope(key){
         return {owns:(n,two)=>domain(n,two)===key,
-            all:(two,mask)=>all(two,mask,key),remember:two=>remember(two,key)};
+            all:(two,mask,reuse)=>all(two,mask,key,reuse),remember:(two,bodies)=>remember(two,key,bodies)};
     }
     function spatialSolver(key){
         if(!S.doc.world3D||!S.native?.openPhysics3D)return null;
@@ -542,7 +576,7 @@ function polyPhysics(M,S) {
         let local=planarWorlds.get(key);
         if(!local){
             const settings=key?{...simulation,subStepCount:0,subStepLostTime:0}:simulation;
-            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,combineMaterial,simulation:settings}):null;
+            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,layers2D,ignored,combineMaterial,simulation:settings}):null;
             local={world,settings,passive:Object.create(null)};
             planarWorlds.set(key,local);
         }
@@ -993,7 +1027,13 @@ function polyPhysics(M,S) {
     }
     function penetration(a,b){
         if(a.empty||b.empty)return null;
-        if(world3D&&!a.d2&&!b.d2)return spatial(a.n||b.n).penetration(a,b);
+        if(world3D&&!a.d2&&!b.d2){
+            // The native SDK still applies the old local-space rule for
+            // sphere / convex queries. Use the transformed hull in 6.7.
+            if(S.doc.physicsVersion>=67&&(a.surface?.model.convex&&b.source.sphere||
+                b.surface?.model.convex&&a.source.sphere))return G.surfaces.penetration(a,b);
+            return spatial(a.n||b.n).penetration(a,b);
+        }
         return a.surface||b.surface?G.surfaces.penetration(a,b):G.contact(a,b);
     }
     function castCollider(c,ray,distance){
@@ -1007,6 +1047,6 @@ function polyPhysics(M,S) {
         const local=planarSolver(queryKey);
         return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

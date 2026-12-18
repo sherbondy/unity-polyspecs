@@ -143,6 +143,9 @@ namespace PolySpecs.Editor
             // uGUI 2.7 changes vertex stream replacement and which
             // characters count towards InputField.characterLimit.
             data["ugui"]=27;
+            // Physics changes include inactive actors, Slide on steep
+            // surfaces and penetration inside scaled convex hulls.
+            data["physicsVersion"]=67;
 #endif
             // Managed EntityId methods read the backing field of the installed
             // CoreModule. Match its layout even when both Editors share an SDK.
@@ -340,6 +343,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesExceptionFilters)data["exceptionFilters"]=true;
                 if(scripts.UsesFileStreams)data["fileStreams"]=true;
                 if(scripts.UsesTextConversion)data["textConversion"]=true;
+                if(scripts.UsesLatin1)data["latin1BestFit"]=ScriptCompiler.Latin1BestFit();
                 if(scripts.UsesTasks)data["tasks"]=true;
                 if(scripts.UsesAwaitables)data["awaitables"]=true;
                 if(scripts.UsesReadback)data["readback"]=true;
@@ -540,7 +544,7 @@ namespace PolySpecs.Editor
                         "The text clipboard is private to this running Lens. Other apps and the system clipboard are inaccessible.");
                     report.Warn("PS231",scene.name,"OnGUI runs once per frame with portable controls. Pixel layout, event passes, text metrics and skin appearance can differ.");
                 }
-                if(scripts.UsesColliderMeshes)data["colliderMeshes"]=true;
+                if(scripts.UsesColliderMeshes)CaptureColliderMeshes2D();
                 if(scripts.UsesTerrain||data["terrainData"]!=null)EnableTerrain();
                 if(scripts.ReadsAlphaPages)CaptureAlphaPages();
                 if(scripts.UsesMeshCooking)CaptureCollisionMeshes();
@@ -576,6 +580,8 @@ namespace PolySpecs.Editor
             FinishStyles(scene.name);
             if(Standalone){SelectSolver2D();SelectSolver3D();}
             SceneData(scene);
+            if(Standalone)foreach(var name in scripts.ShaderNames)CaptureShaderReference(Shader.Find(name),name);
+            if(Standalone)CapturePanelVariants(program);
             CaptureLighting();
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             FinalizeClips();
@@ -652,7 +658,7 @@ namespace PolySpecs.Editor
             if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
             if(assets.cubeAtlases!=0){
                 report.textures+=assets.cubeAtlases;
-                report.Warn("PS452",scene.name,assets.cubeAtlases+" non-readable cubemaps use packed RGBM lighting up to 32, with a quarter of the texture edge budget per face (16–256). Readable cubemaps and GPU copy or readback paths keep separate face data.");
+                report.Warn("PS452",scene.name,assets.cubeAtlases+" lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data.");
             }
             if(Standalone&&!live&&collisionMeshIds.Count>0)PackCollisionMeshes();
             if(Standalone&&!live&&editableIds.Count>0)PackEditableMeshes();
@@ -868,6 +874,7 @@ namespace PolySpecs.Editor
                     if(renderer.renderingLayerMask!=1)n["renderingLayerMask"]=renderer.renderingLayerMask;
                     if(IsPlanarSurface(renderer))n["lit2D"]=true;
                     CapturePanelShader(renderer,n,path);
+                    CaptureSpatialShader(renderer,path);
                 }
                 var atlas=renderer.lightmapScaleOffset;
                 if(atlas!=new Vector4(1,1,0,0))n["lightmapST"]=new JArray(atlas.x,atlas.y,atlas.z,atlas.w);
@@ -1004,6 +1011,9 @@ namespace PolySpecs.Editor
             }
             else if(go.TryGetComponent<UnityEngine.VFX.VisualEffect>(out var graph))Graph(n,graph,path);
             else if(go.TryGetComponent<ParticleSystem>(out var fx))Particles(n,fx,renderer as ParticleSystemRenderer,path);
+#if UNITY_6000_7_OR_NEWER
+            else if(renderer is UnityEngine.UIElements.PanelRenderer panelRenderer)CapturePanelRenderer(n,panelRenderer,path);
+#endif
             else if(renderer)report.Warn("PS114",path,renderer.GetType().Name+" has no visual binding.");
             if(n["viewEffect"]==null&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))assets.CaptureBlocks(n,renderer);
             if(go.TryGetComponent<Grid>(out var grid)){
@@ -1253,8 +1263,10 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(c.offset,new Vector3(size.x,size.y,1),c is CircleCollider2D,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,true);
                 if(Standalone){
+                    meshSources2D.Add((c,shape,path));
                     if(c.errorState!=ColliderErrorState2D.None)shape["errorState"]=(int)c.errorState;
                     if(c.attachedRigidbody&&c.attachedRigidbody.attachedColliderCount>1){
+                        if(HasSceneId(c))collisionOrder2D.Add((c,shape));
                         int rank=Attachment2D(c);
                         if(rank>=0)shape["attachment"]=rank;
                     }
@@ -1323,8 +1335,12 @@ namespace PolySpecs.Editor
             if(Standalone&&o is TerrainData terrain)return new JObject{{"$terrainData",TerrainId(terrain,path)}};
             if(Standalone&&o is TerrainLayer layer)return new JObject{{"$terrainLayer",TerrainLayerId(layer)}};
             if(Standalone&&o is Mesh mesh)return new JObject{{"$mesh",EditableId(mesh,path)}};
-            if(o is Shader shader&&Standalone)return new JObject{{"$shader",shader.name}};
+            if(o is Shader shader&&Standalone){
+                if(inFeature==0)CaptureShaderReference(shader,path);
+                return new JObject{{"$shader",shader.name}};
+            }
             if(o is Material mat){
+                if(Standalone&&inFeature==0)CaptureMaterialReference(mat,path);
                 var surface=assets.Surface(mat,path);
                 if(inFeature>0)CheckBlit(mat,surface,path);
                 return new JObject{{"$material",surface}};
@@ -1367,6 +1383,17 @@ namespace PolySpecs.Editor
             ManagedGraph graph=null,bool byReference=false)
         {
             if(value==null)return JValue.CreateNull();
+#if UNITY_6000_7_OR_NEWER
+            if(Standalone&&value is UnityEngine.UIElements.VisualElementReference elementRef){
+                Toolkit()["authoring"]=true;
+                var t=elementRef.GetType();
+                var entry=new JObject{{"$type",TypeKey(t)},{"panelRenderer",Reference(elementRef.panelRenderer,path)},
+                    {"authoringPath",AuthorPath(elementRef.authoringPath)}};
+                if(t.IsGenericType)entry["elementType"]=TypeKey(t.GetGenericArguments()[0]);
+                return entry;
+            }
+            if(Standalone&&value is UnityEngine.UIElements.AuthoringIdPath idPath)return AuthorPath(idPath);
+#endif
             // A generic collection can close over UnityEngine.Object.
             // Unity keeps those references in the object table even when
             // SerializeReference is present on the field. Only managed
@@ -1498,12 +1525,18 @@ namespace PolySpecs.Editor
             {
                 data["collections"]=true;
                 var items=new JArray();
+                var entries=new JObject{{"$collection",kind},{"items",items}};
                 if(value is IDictionary dictionary){
-                    foreach(DictionaryEntry item in dictionary)items.Add(new JArray(
-                        Value(item.Key,path+".key",depth+1),Value(item.Value,path+".value",depth+1)));
+                    if(Standalone)entries["keyType"]=scripts.SerializedKey(value.GetType().GetGenericArguments()[0]);
+                    foreach(DictionaryEntry item in dictionary){
+                        var pair=property+".Array.data["+items.Count+"]";
+                        items.Add(new JArray(
+                            Value(item.Key,path+".key",depth+1,serializedOwner,pair+".first",graph),
+                            Value(item.Value,path+".value",depth+1,serializedOwner,pair+".second",graph)));
+                    }
                 }
                 else foreach(var item in (IEnumerable)value)items.Add(Value(item,path+"[]",depth+1));
-                return new JObject{{"$collection",kind},{"items",items}};
+                return entries;
             }
             if(value is Array rectangle&&rectangle.Rank>1){
                 if(rectangle.Rank>8||rectangle.Length>1000000)

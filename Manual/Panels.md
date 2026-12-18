@@ -104,7 +104,7 @@ A disabled collider defers work. Rectangular, hexagonal and isometric queries ar
 
 ### Edit a combined collider
 
-Put box, polygon and tilemap colliders on a common body with a [CompositeCollider2D](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/CompositeCollider2D.html). Preserve the source hierarchy when instantiating a prefab. The bridge tracks source changes, including child transforms, and applies Merge, Intersect, Difference and Flip in composite order. Test a hole as well as an outside edge.
+Put box, circle, capsule, polygon and tilemap colliders on a common body with a [CompositeCollider2D](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/CompositeCollider2D.html). Preserve the source hierarchy when instantiating a prefab. The bridge tracks source changes, including child transforms, and applies Merge, Intersect, Difference and Flip in composite order. Test a hole as well as an outside edge.
 
 For synchronous generation the next collision query sees changes after the tile shapes are up to date. With **Manual** generation, finish a batch before rebuilding the combined shape.
 
@@ -114,6 +114,8 @@ if (outline.generationType == CompositeCollider2D.GenerationType.Manual)
     outline.GenerateGeometry();
 bool blocksPath = outline.OverlapPoint(hit);
 ```
+
+Curved sources are tessellated. Set the circle radius or the capsule size and direction before regenerating. Check narrow capsules after scaling or mirroring the parent. A visual outline can match even when the contact pieces differ. In [489 Unity comparisons](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/compound-curves.test.mjs), 476 outlines were within 0.01 mm and 457 cases matched the contact shape count. Inspect collisions near a thin tip in both Unity and Preview.
 
 PS127 identifies a composite that stays baked. Check the sources and keep changing tiles on a separate map if a source cannot be represented. Compare narrow gaps and sloped joins. The polygon solver welds very small seams and can choose a different starting vertex or path order from Unity. The [composite test](../Validation/simulator/composite.json) checks 14 states and 2,002 point queries. The [farm replay](../Validation/farm.json) removes and replaces a cell in a 540-cell collision map.
 
@@ -141,10 +143,10 @@ The charts use the same test scene in Unity and Lens Studio. The comparison alig
 
 ## Bring over a Shader Graph
 
-Use a URP Sprite Lit, Sprite Unlit, Sprite Custom Lit or Unlit graph on a SpriteRenderer, TilemapRenderer, ParticleSystemRenderer or LineRenderer. Select **Analyze** and find the shader in the report.
+For a 3D mesh, see [mesh Shader Graphs](Rendering.md#translate-a-mesh-shader-graph). For 2D, use a URP Sprite Lit, Sprite Unlit, Sprite Custom Lit or Unlit graph on a SpriteRenderer, TilemapRenderer, ParticleSystemRenderer or LineRenderer. Select **Analyze** and find the shader in the report.
 
 - **PS170** means the exporter translated the connected graph into a Lens material. Inspect the result in motion. The compiler reads typed inputs, selected subgraphs and the connected vertex and fragment operations. It supports common texture, UV, color, math, gradient, time, light texture and procedural noise nodes. Normal reconstruction, animated noise and coordinate conversions are approximations.
-- **PS171** identifies a fallback. Follow the message to the first unsupported operation or resource limit. Replace a custom function with supported nodes, bake a static result into a texture or simplify the graph. Arbitrary HLSL, render passes and custom lighting code require separate work.
+- **PS171** identifies a fallback. Follow the message to the first unsupported operation or resource limit. Use [supported inline math](Rendering.md#check-a-custom-function-node) or standard nodes, bake a static result into a texture or simplify the graph. Arbitrary HLSL, render passes and custom lighting code require separate work.
 
 For refraction, configure the camera sorting layer texture on the primary 2D renderer. Keep the background below the capture boundary and the refracting objects above it. Move the camera and check that the water distorts the background without duplicating foreground objects.
 

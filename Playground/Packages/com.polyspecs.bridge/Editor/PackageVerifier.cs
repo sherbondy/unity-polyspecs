@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
                 throw new InvalidDataException("SPK signing key, signature or digest mismatch. Use the original Lens Studio output.");
             return result.Result;
         }
-        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null,bool? needsFont=null,bool? needsCompute=null,bool? needsPlugins=null,bool? needsArchive=null,bool? needsCloth=null,bool? needsSound=null)
+        public static void Verify(string file,BuildOptions options,BuildReport report,bool? needsNavigation=null,bool? needsFont=null,bool? needsCompute=null,bool? needsPlugins=null,bool? needsArchive=null,bool? needsCloth=null,bool? needsSound=null,bool? needsPlanar=null)
         {
             using var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
             report.packageBytes=input.Length;
@@ -87,11 +87,14 @@ namespace PolySpecs.Editor
             var face=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecstext.so");
             var compute=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecscompute.so");
             var sound=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecssound.so");
+            var planar=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsplanar.so");
+            report.nativePlanar=planar!=null;
             var cloth=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecscloth.so");
             var archive=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsarchive.so");
             var plugins=inner.Entries.SingleOrDefault(e=>e.FullName=="lib/libpolyspecsplugins.so");
-            var count=(options.native?2:1)+(sound!=null?1:0)+(cloth!=null?1:0)+(archive!=null?1:0)+(plugins!=null?1:0)+(compute!=null?1:0)+(nav!=null?1:0)+(face!=null?1:0);
-            if((native!=null)!=options.native||inner.Entries.Count!=count||(sound!=null||cloth!=null||nav!=null||face!=null||compute!=null||plugins!=null||archive!=null)&&!options.native||
+            var count=(options.native?2:1)+(sound!=null?1:0)+(planar!=null?1:0)+(cloth!=null?1:0)+(archive!=null?1:0)+(plugins!=null?1:0)+(compute!=null?1:0)+(nav!=null?1:0)+(face!=null?1:0);
+            if((native!=null)!=options.native||inner.Entries.Count!=count||(sound!=null||planar!=null||cloth!=null||nav!=null||face!=null||compute!=null||plugins!=null||archive!=null)&&!options.native||
+                needsPlanar.HasValue&&needsPlanar.Value!=(planar!=null)||
                 needsSound.HasValue&&needsSound.Value!=(sound!=null)||
                 needsCloth.HasValue&&needsCloth.Value!=(cloth!=null)||
                 needsArchive.HasValue&&needsArchive.Value!=(archive!=null)||
@@ -99,8 +102,8 @@ namespace PolySpecs.Editor
                 needsCompute.HasValue&&needsCompute.Value!=(compute!=null)||
                 needsFont.HasValue&&needsFont.Value!=(face!=null)||
                 needsNavigation.HasValue&&needsNavigation.Value!=(nav!=null))
-                throw new InvalidDataException("Unexpected native module layout. Check the native, audio, cloth, archive, plugin, compute, font and navigation settings.");
-            foreach(var module in new[]{native,nav,face,compute,plugins,archive,cloth,sound})
+                throw new InvalidDataException("Unexpected native module layout. Check the native, audio, planar, cloth, archive, plugin, compute, font and navigation settings.");
+            foreach(var module in new[]{native,nav,face,compute,plugins,archive,cloth,sound,planar})
             {
                 if(module==null)continue;
                 var bytes=Read(inner,module.FullName,(int)BuildOptions.MaximumBytes);

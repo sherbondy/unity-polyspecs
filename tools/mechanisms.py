@@ -18,8 +18,13 @@ SCRIPTS = re.compile(r'Scripts/(Generic|SceneSpecific)/[a-zA-Z0-9_]+\.cs(?:\.met
 PREFIX = 'OldPhysics2D/Assets/'
 DATA = re.compile(r'(?:Scenes/(?:[^/]+/)+[^/]+\.unity|Prefabs/[^/]+/[^/]+\.prefab|(?:[^/]+/)*[^/]+\.physicsMaterial2D)(?:\.meta)?$')
 
-def stage(scripts=False):
-    target_root = ROOT / '.work' / ('Dynamics' if scripts else 'Mechanisms')
+def stage(scripts=False, unity67=False):
+    lab = ROOT / '.work'
+    if unity67:
+        lab = lab / 'Unity67'
+    target_root = lab / ('Dynamics' if scripts else 'Mechanisms')
+    if lab.resolve() != lab or target_root.resolve() != target_root:
+        raise ValueError('Use a private directory without symlinks.')
     source = location(REPO)
     pin = PINS[REPO]
     if git(source,'rev-parse','HEAD') != pin or git(source,'remote','get-url','origin')!='https://github.com/'+REPO+'.git':
@@ -51,7 +56,7 @@ def stage(scripts=False):
         if not rel.endswith(('.meta','.cs')) and not content.startswith(b'%YAML'):
             raise ValueError('Expected text serialization '+rel)
     if not target_root.exists():
-        target_root.mkdir()
+        target_root.mkdir(parents=True)
         for part in ['Packages','ProjectSettings']:
             shutil.copytree(ROOT/'Playground'/part,target_root/part)
     for rel in entries:
@@ -68,4 +73,6 @@ def stage(scripts=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scripts', action='store_true',help='Use the reviewed physics behaviours in a separate test project.')
-    stage(parser.parse_args().scripts)
+    parser.add_argument('--unity67', action='store_true',help='Keep these projects under .work/Unity67, separate from previous captures.')
+    args=parser.parse_args()
+    stage(args.scripts, args.unity67)

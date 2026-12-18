@@ -137,7 +137,10 @@ function polyJoints2D(M,S,B,world,ground){
         if(name.startsWith('get_'))return typeof j[k]==='boolean'?+j[k]:copy(j[k]??0);
         if(!name.startsWith('set_'))throw Error('Unsupported Joint2D member '+name);
         if(j[k]===a)return;
-        j[k]=copy(a);
+        j[k]=k==='limits'?{...a}:copy(a);
+        // SliderJoint2D clamps the upper field when accepting the struct.
+        // A freestanding JointTranslationLimits2D retains both raw values.
+        if(k==='limits'&&c.$type==='SliderJoint2D'&&j.limits.max<j.limits.min)j.limits.max=j.limits.min;
         if(k==='connectedBody'||k==='anchor'||k==='connectedAnchor'||k.startsWith('autoConfigure'))configure(c,k==='connectedBody');
         if(k==='breakForce'||k==='breakTorque'||k==='breakAction')return;
         // Keep warm starting when scripts drive the motor or drag target on every tick.
@@ -167,8 +170,17 @@ function polyJoints2D(M,S,B,world,ground){
             d.maxMotorTorque=d.maxMotorForce=Math.max(0,j.motor.maxMotorTorque);
             if(j.limits){
                 d.enableLimit=!!j.useLimits;
-                d.lowerAngle=j.limits.min*rad;d.upperAngle=j.limits.max*rad;
-                d.lowerTranslation=j.limits.min;d.upperTranslation=j.limits.max;
+                const {min,max}=j.limits;
+                // HingeJoint2D preserves the authored order for get_limits
+                // but feeds an ascending angular interval to the solver.
+                if(slider){
+                    const fixed=max-min<2*B.b2_linearSlop;
+                    d.lowerTranslation=fixed?0:min;
+                    d.upperTranslation=fixed?0:max;
+                }else{
+                    d.lowerAngle=Math.min(min,max)*rad;
+                    d.upperAngle=Math.max(min,max)*rad;
+                }
             }
         }
         switch(kind){
@@ -210,7 +222,7 @@ function polyJoints2D(M,S,B,world,ground){
         if(kind==='TargetJoint2D')constraint.SetTarget(j.target);
         a.SetAwake(true);b.SetAwake(true);
         const u=S.world(c.$node).s,v=j.connectedBody?S.world(j.connectedBody.$node).s:null;
-        const entry={a,b,constraint,ax:u.x,ay:u.y,bx:v?.x,by:v?.y};
+        const entry={a,b,definition:d,constraint,ax:u.x,ay:u.y,bx:v?.x,by:v?.y};
         built.set(c,entry);
         return entry;
     }
@@ -240,26 +252,35 @@ function polyJoints2D(M,S,B,world,ground){
             pending.sort((x,y)=>(x.c.$joint.solverOrder||0)-(y.c.$joint.solverOrder||0));
             for(const {c,a,b} of pending)create(c,a,b);
         }
+        // limitState reports the constraint selected as velocity solving
+        // begins. A motor can move away from that limit during the step.
+        for(const [c,{constraint:k,definition:d}] of built){
+            const j=c.$joint;
+            if(!j.limits)continue;
+            if(!j.useLimits){j.limitState=0;continue}
+            const slider=c.$type==='SliderJoint2D';
+            const at=slider?k.GetJointTranslation():k.GetJointAngle();
+            const lo=slider?d.lowerTranslation:d.lowerAngle,hi=slider?d.upperTranslation:d.upperAngle;
+            const slop=slider?B.b2_linearSlop:B.b2_angularSlop;
+            const value=Math.fround(at);
+            j.limitState=hi-lo<2*slop?3:value<=Math.fround(lo)?1:value>=Math.fround(hi)?2:0;
+        }
     }
     function finish(dt){
         const failures=[];
         for(const [c,e] of built){
             const j=c.$joint,k=e.constraint;
             j.dt=dt;
-            const f=k.GetReactionForce(1/dt,new B.b2Vec2());
+            const packet=k.polyResult;
+            const f=packet?v2(packet.x/dt,packet.y/dt):k.GetReactionForce(1/dt,new B.b2Vec2());
             j.reactionForce=v2(f.x,f.y);
-            j.reactionTorque=k.GetReactionTorque(1/dt);
+            j.reactionTorque=packet?packet.torque/dt:k.GetReactionTorque(1/dt);
             if(k.GetJointAngle)j.jointAngle=k.GetJointAngle()*deg;
             if(k.GetJointTranslation)j.jointTranslation=k.GetJointTranslation();
             if(k.GetJointSpeed)j.jointSpeed=k.GetJointSpeed()*deg;
             if(k.GetJointLinearSpeed){
                 j.jointSpeed=k.GetJointAngularSpeed()*deg;
                 j.jointLinearSpeed=k.GetJointLinearSpeed();
-            }
-            if(j.limits){
-                const value=c.$type==='SliderJoint2D'?j.jointTranslation:j.jointAngle;
-                j.limitState=!j.useLimits?0:j.limits.min===j.limits.max?3:
-                    value<=j.limits.min+1e-5?1:value>=j.limits.max-1e-5?2:0;
             }
             if(j.breakAction&&(Math.hypot(f.x,f.y)>j.breakForce||Math.abs(j.reactionTorque)>j.breakTorque))failures.push(c);
         }
@@ -271,5 +292,5 @@ function polyJoints2D(M,S,B,world,ground){
             else if(action===2){forget(c);c.$enabled=false}
         }
     }
-    return {attach,add,hydrate,snapshot,matches,call,remove,prepare,finish};
+    return {attach,add,hydrate,snapshot,matches,call,remove,prepare,finish,links:()=>built.values()};
 }

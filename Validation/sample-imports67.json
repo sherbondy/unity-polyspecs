@@ -1,6 +1,50 @@
 {
   "samples": [
     {
+      "changed": 7,
+      "changedByType": {
+        ".asset": 4,
+        ".mat": 3
+      },
+      "exact": 446,
+      "exactByType": {
+        ".anim": 7,
+        ".asset": 97,
+        ".controller": 3,
+        ".cs": 34,
+        ".md": 1,
+        ".mixer": 1,
+        ".pdf": 1,
+        ".png": 170,
+        ".prefab": 46,
+        ".psd": 3,
+        ".renderTexture": 1,
+        ".scenetemplate": 2,
+        ".shadergraph": 9,
+        ".shadersubgraph": 4,
+        ".spriteLib": 1,
+        ".spriteatlasv2": 4,
+        ".tss": 1,
+        ".ttf": 1,
+        ".txt": 1,
+        ".unity": 6,
+        ".uss": 2,
+        ".uxml": 10,
+        ".vfx": 25,
+        ".vfxoperator": 1,
+        ".wav": 15
+      },
+      "files": 453,
+      "guidMismatches": 0,
+      "missing": 0,
+      "name": "Gem Hunter Match",
+      "packageSha256": "c2b5d038ac0dd210b218f7c0915bed1c3c30a4b2c3dc6f923f14c4f2e3bb612a",
+      "prefabs": 46,
+      "relocated": 10,
+      "scenes": 6,
+      "scripts": 34
+    },
+    {
       "changed": 11,
       "changedByType": {
         ".asset": 2,

@@ -113,7 +113,7 @@ function polyLights(M,S){
             const p=M.rotate(M.inv(pose.q),sub(w.p,pose.p));
             return Math.abs(p.x)<=lens.size*lens.aspect&&Math.abs(p.y)<=lens.size&&p.z>=lens.near&&p.z<=lens.far;
         }
-        for(const n of S.visible)if(n.raw.lit2D){
+        for(const n of S.visible)if((n.paint?.view||n.raw).lit2D){
             const level=n.lightLayer??n.sortLayer,bit=1<<n.layer;
             let camera=(primary.projection.mask&bit)?primary:null;
             for(const other of secondary){

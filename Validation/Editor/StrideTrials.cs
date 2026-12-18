@@ -50,8 +50,13 @@ try{
     var b=LensBuild.Build(dir,options);
     // Motion comparisons use the author's actual renderer. Retain its AO
     // diagnostic in the receipt. RenderingProfiles also tests strict refusal.
-    var expected=b.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",StringComparison.Ordinal))
-        ?new[]{"warning PS329"}:Array.Empty<string>();
+    var expected=new List<string>();
+    if(b.rendererFeatures.Any(f=>f.EndsWith("ScreenSpaceAmbientOcclusion (depth approximation)",StringComparison.Ordinal)))
+        expected.Add("warning PS329");
+    if(b.assets.TryGetValue("environment/Default-Skybox-Cubemap",out var bytes)){
+        if(bytes!=32*64*64)throw new InvalidDataException("Unexpected size for the default environment.");
+        expected.Add("warning PS452");
+    }
     if(!b.accepted||!b.signatureVerified||!b.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))
         throw new InvalidDataException(b.ToJson());
     if(scene.isDirty||EditorSceneManager.previewSceneCount!=previousCount||Undo.GetCurrentGroup()!=before||

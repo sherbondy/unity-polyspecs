@@ -24,6 +24,12 @@ namespace PolySpecs.Editor
             report.mode=options.mode.ToString();
             report.packageId=options.packageId;
             report.playerTarget=target.ToString();
+            if(!Enum.IsDefined(typeof(ScriptTarget),options.scriptTarget)){
+                report.Error("PS306","Build","Unknown standalone script target.");
+                return false;
+            }
+            if(target!=ScriptCompiler.ManagedTarget(options.scriptTarget,target))
+                report.Warn("PS463","Unity build","Asset callbacks run on "+target+". Standalone code uses "+options.scriptTarget+". Check any platform-specific assets.");
             report.budgetBytes=options.Budget;
             void Reject(string reason)=>report.Error("PS341","Unity build",reason);
 
@@ -68,7 +74,7 @@ namespace PolySpecs.Editor
             try{
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
-                    options=UnityEditor.BuildOptions.StrictMode
+                    extraScriptingDefines=ScriptCompiler.PlayerDefines(),options=UnityEditor.BuildOptions.StrictMode
                 });
                 if(result==null||result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded||
                    result.summary.totalErrors!=0){

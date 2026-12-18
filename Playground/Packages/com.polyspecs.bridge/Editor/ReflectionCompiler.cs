@@ -177,9 +177,9 @@ namespace PolySpecs.Editor
         // pair. Padding is unnecessary because the shader clamps to centers.
         internal int cubeAtlases;
         internal bool exactCubes;
-        byte[] PackReflection(Cubemap cube,byte[] source,bool hdr,JObject info)
+        byte[] PackReflection(Cubemap cube,byte[] source,bool hdr,JObject info,Vector4? decode,int limitEdge)
         {
-            int edge=Math.Min(256,Math.Min(cube.width,Math.Max(16,limit/4)));
+            int edge=Math.Min(limitEdge,Math.Min(cube.width,Math.Max(16,limit/4)));
             int levels=Math.Min(cube.mipmapCount,1+Mathf.FloorToInt(Mathf.Log(edge,2)));
             if(!Mathf.IsPowerOfTwo(cube.width)||!Mathf.IsPowerOfTwo(edge))return source;
             int stride=hdr?8:4;
@@ -187,6 +187,9 @@ namespace PolySpecs.Editor
             var channel=new float[256];
             for(int j=0;j<256;j++)channel[j]=cube.isDataSRGB?Mathf.GammaToLinearSpace(j/255f):j/255f;
             float Component(int index)=>hdr?Mathf.HalfToFloat(BitConverter.ToUInt16(source,index)):channel[source[index]];
+            // Unity can store the built-in reflection in RGBM. Its alpha
+            // is a multiplier, independent of the RGB texture color space.
+            var mul=decode??new Vector4(1,1,0,0);
             int first=0;
             for(int mip=0;mip<levels;mip++){
                 int w=edge>>mip,sw=cube.width>>mip;
@@ -201,9 +204,14 @@ namespace PolySpecs.Editor
                         // from a blurrier mip would erase a mirror finish.
                         for(int dy=0;dy<n;dy++)for(int dx=0;dx<n;dx++){
                             int p=first+((face*sw+y*n+dy)*sw+x*n+dx)*stride;
-                            r+=Component(p);
-                            g+=Component(p+stride/4);
-                            b+=Component(p+stride/2);
+                            float scaleHDR=mul.x;
+                            if(mul.w!=0){
+                                float alpha=hdr?Component(p+6):source[p+3]/255f;
+                                scaleHDR*=Mathf.Pow(Mathf.Max(0,mul.w*(alpha-1)+1),mul.y);
+                            }
+                            r+=scaleHDR*Component(p);
+                            g+=scaleHDR*Component(p+stride/4);
+                            b+=scaleHDR*Component(p+stride/2);
                         }
                         float scale=1f/(n*n);
                         r*=scale;g*=scale;b*=scale;
@@ -229,47 +237,75 @@ namespace PolySpecs.Editor
 
         // Imported data is mip-major on the bridge. Every level contains
         // +X, -X, +Y, -Y, +Z and -Z, including block-compressed formats.
+        byte[] ReadCube(Cubemap cube,JObject info,bool environment)
+        {
+            if(cube.width>1024||cube.height!=cube.width)
+                throw new InvalidDataException("Cubemap display requires square faces up to 1024 pixels per edge.");
+            bool raw=cube.isReadable&&!environment;
+            bool hdr=GraphicsFormatUtility.IsIEEE754Format(cube.graphicsFormat)||GraphicsFormatUtility.IsHalfFormat(cube.graphicsFormat)||
+                cube.format==TextureFormat.BC6H||cube.format==TextureFormat.RGB9e5Float;
+            var format=hdr?TextureFormat.RGBAHalf:TextureFormat.RGBA32;
+            var graphics=GraphicsFormatUtility.GetGraphicsFormat(format,!cube.isDataSRGB);
+            if(raw&&!new[]{1,2,3,4,5,7,9,10,12,13,14,15,16,17,18,19,20,22,26,27,62,63,72,73,74,75,76,77,78,79,80,81,82}.Contains((int)cube.format))
+                throw new InvalidDataException("Unsupported readable cubemap format "+cube.format+". Import as RGBA32 or RGBAHalf.");
+            if(!raw){
+                info["format"]=(int)format;
+                info["graphicsFormat"]=(int)graphics;
+            }
+            using var data=new MemoryStream();
+            if(!raw&&(GraphicsFormatUtility.IsCompressedFormat(cube.graphicsFormat)||!SystemInfo.supportsAsyncGPUReadback))
+                SampleCube(cube,format,graphics,data);
+            else for(int level=0;level<cube.mipmapCount;level++){
+                int edge=Math.Max(1,cube.width>>level);
+                int bytes=raw?cube.GetPixelData<byte>(level,CubemapFace.PositiveX).Length:edge*edge*(hdr?8:4);
+                if(data.Length+bytes*6L>16777216)
+                    throw new InvalidDataException("Cubemap data exceeds 16 MiB. Reduce the face size or mip count.");
+                var request=default(AsyncGPUReadbackRequest);
+                if(!raw){
+                    request=AsyncGPUReadback.Request(cube,level,graphics);
+                    request.WaitForCompletion();
+                    if(request.hasError||request.layerCount!=6){
+                        SampleCube(cube,format,graphics,data);
+                        break;
+                    }
+                }
+                for(int i=0;i<6;i++){
+                    var face=raw?cube.GetPixelData<byte>(level,(CubemapFace)i):request.GetData<byte>(i);
+                    if(face.Length!=bytes)throw new InvalidDataException("Unexpected cubemap face layout.");
+                    data.Write(face.ToArray(),0,bytes);
+                }
+            }
+            var pixels=data.ToArray();
+            if(!raw&&(environment||!exactCubes)){
+                Vector4? decode=cube==ReflectionProbe.defaultTexture?ReflectionProbe.defaultTextureHDRDecodeValues:null;
+                return PackReflection(cube,pixels,hdr,info,decode,environment?64:256);
+            }
+            return pixels;
+        }
+
+        // Forward lighting needs the glossy environment even in a game
+        // with no ReflectionProbe components or texture readback scripts.
+        // The bounded mip atlas is the only extra asset in this case.
+        internal JObject SceneReflection(Cubemap cube)
+        {
+            if(!cube)return null;
+            var info=new JObject();
+            try{
+                var pixels=ReadCube(cube,info,true);
+                if(info["atlasEdge"]==null)throw new InvalidDataException("Use power-of-two faces.");
+                report.assets["environment/"+cube.name]=pixels.Length;
+                return new JObject{{"edge",info["atlasEdge"]},{"mips",info["atlasMips"]},
+                    {"pixels",Convert.ToBase64String(pixels)}};
+            }catch(Exception ex){
+                report.Warn("PS465",cube.name,"The glossy environment uses ambient light. "+ex.Message);
+                return null;
+            }
+        }
+
         void CubePixels(Cubemap cube,JObject info,JObject blocks)
         {
             try{
-                if(cube.width>1024||cube.height!=cube.width)
-                    throw new InvalidDataException("Cubemap display requires square faces up to 1024 pixels per edge.");
-                bool raw=cube.isReadable;
-                bool hdr=GraphicsFormatUtility.IsIEEE754Format(cube.graphicsFormat)||GraphicsFormatUtility.IsHalfFormat(cube.graphicsFormat)||
-                    cube.format==TextureFormat.BC6H||cube.format==TextureFormat.RGB9e5Float;
-                var format=hdr?TextureFormat.RGBAHalf:TextureFormat.RGBA32;
-                var graphics=GraphicsFormatUtility.GetGraphicsFormat(format,!cube.isDataSRGB);
-                if(raw&&!new[]{1,2,3,4,5,7,9,10,12,13,14,15,16,17,18,19,20,22,26,27,62,63,72,73,74,75,76,77,78,79,80,81,82}.Contains((int)cube.format))
-                    throw new InvalidDataException("Unsupported readable cubemap format "+cube.format+". Import as RGBA32 or RGBAHalf.");
-                if(!raw){
-                    info["format"]=(int)format;
-                    info["graphicsFormat"]=(int)graphics;
-                }
-                using var data=new MemoryStream();
-                if(!raw&&(GraphicsFormatUtility.IsCompressedFormat(cube.graphicsFormat)||!SystemInfo.supportsAsyncGPUReadback))
-                    SampleCube(cube,format,graphics,data);
-                else for(int level=0;level<cube.mipmapCount;level++){
-                    int edge=Math.Max(1,cube.width>>level);
-                    int bytes=raw?cube.GetPixelData<byte>(level,CubemapFace.PositiveX).Length:edge*edge*(hdr?8:4);
-                    if(data.Length+bytes*6L>16777216)
-                        throw new InvalidDataException("Cubemap data exceeds 16 MiB. Reduce the face size or mip count.");
-                    var request=default(AsyncGPUReadbackRequest);
-                    if(!raw){
-                        request=AsyncGPUReadback.Request(cube,level,graphics);
-                        request.WaitForCompletion();
-                        if(request.hasError||request.layerCount!=6){
-                            SampleCube(cube,format,graphics,data);
-                            break;
-                        }
-                    }
-                    for(int i=0;i<6;i++){
-                        var face=raw?cube.GetPixelData<byte>(level,(CubemapFace)i):request.GetData<byte>(i);
-                        if(face.Length!=bytes)throw new InvalidDataException("Unexpected cubemap face layout.");
-                        data.Write(face.ToArray(),0,bytes);
-                    }
-                }
-                var pixels=data.ToArray();
-                if(!raw&&!exactCubes)pixels=PackReflection(cube,pixels,hdr,info);
+                var pixels=ReadCube(cube,info,false);
                 var id=Hash(pixels).Substring(0,24);
                 info["block"]=id;
                 info["byteCount"]=pixels.Length;

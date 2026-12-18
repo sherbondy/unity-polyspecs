@@ -20,7 +20,7 @@ function polyCollections(M,S) {
         }
         return a;
     }
-    function equal(a,b){return a===b||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box?S.boxes.equal(a,b):key(a)===key(b))}
+    function equal(a,b){return a===b||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box||a?.$codec?S.boxes.equal(a,b):key(a)===key(b))}
     const pair=(k,v)=>({$type:'System.Collections.Generic.KeyValuePair`2',Key:copy(k),Value:copy(v)});
     const modified=z=>{z.$version=(z.$version||0)+1};
     const assertIndex=(arr,start,count)=>{
@@ -119,6 +119,28 @@ function polyCollections(M,S) {
         }
         return x;
     }
+    // Deserialization clears the field initializer and refills that same
+    // dictionary. The comparer and any aliases to the container survive.
+    function restore(entries,keyType,prior){
+        const x=prior?.isSet===false&&prior.map instanceof Map?prior:create('Dictionary',null,false,keyType);
+        x.map.clear();
+        x.$index?.clear();
+        modified(x);
+        let invalid=0;
+        for(const [k,v] of entries){
+            if(k==null){invalid++;continue}
+            try{
+                const id=token(x,k,true);
+                if(x.map.has(id)){invalid++;continue}
+                x.map.set(id,pair(k,v));
+            }catch(error){
+                if(!error?.managed)throw error;
+                invalid++;
+            }
+        }
+        if(invalid)S.adapter.log?.('Skipped '+invalid+' duplicate or invalid serialized dictionary entries');
+        return x;
+    }
     function indexOf(x,a,from=0,n=x.length-from,same=equal){
         assertIndex(x,from,n);
         for(let i=from;i<from+n;i++)if(same(x[i],a))return i;
@@ -184,6 +206,48 @@ function polyCollections(M,S) {
         const entry=x.map.get(token(x,key));
         S.write(result,entry?(x.isSet?entry.Key:entry.Value):missing);
         return +!!entry;
+    }
+    // A direct List<T> call has no comparer, key, interface or enumerator
+    // dispatch. Share storage, ownership and version updates with IList.
+    function appendList(x,value){
+        const count=x.length+1,cap=x.$capacity??x.length;
+        if(count>1000000)throw S.exception('Collection capacity exceeded');
+        if(count>cap)x.$capacity=Math.max(count,cap?cap*2:4);
+        x.push(copy(value));
+        modified(x);
+    }
+    function addList(x,value){
+        // Keep the full checks for references and read-only or fixed views.
+        if(!Array.isArray(x)||x.$readOnly||x.$view!=null||S.boxes?.name(x)?.endsWith(']'))
+            return call('System.Collections.Generic.List`1','Add',x,[value]);
+        appendList(x,value);
+    }
+    // Equality for the two integer grid types is component-wise. The
+    // caller supplies the declared dimension, including for default values.
+    // Dictionary<TKey,TValue> has a known layout. Keep the shared token
+    // path so custom equality, key identity and missing-value rules still
+    // agree with calls through IDictionary or a generic interface.
+    function entryFor(x,key){
+        if(x==null)S.nullCall();
+        if(key==null)throw S.exception('Dictionary key cannot be null','System.ArgumentNullException');
+        return x.map.get(token(x,key));
+    }
+    function readMap(x,key){
+        const entry=entryFor(x,key);
+        if(!entry)throw S.exception('Key not present in dictionary','System.Collections.Generic.KeyNotFoundException');
+        return copy(entry.Value);
+    }
+    function listCursor(x,description){
+        return {$enumerator:true,$struct:true,shape:description.shape,initial:description.initial,
+            finishOnDispose:false,strict:false,values:x,source:x,index:-1,objects:false,version:x.$version||0};
+    }
+    function containsGrid(x,point,third){
+        const a=point.x,b=point.y,c=third?point.z:0;
+        for(let i=0;i<x.length;i++){
+            const entry=x[i];
+            if(entry.x===a&&entry.y===b&&(!third||entry.z===c))return 1;
+        }
+        return 0;
     }
     function call(type,name,target,args,defaultValue,param,comparison){
         const keyType=comparison?.[0],cmpIndex=comparison?.[1]??-1,cmp=cmpIndex>=0?args[cmpIndex]:null;
@@ -324,7 +388,7 @@ function polyCollections(M,S) {
                 assertIndex(x,start-count+1,count);
                 for(let i=start;i>start-count;i--)if(same(x[i],a))return i;return -1;
             }
-            case 'Add':reserve(x.length+1);x.push(copy(a));modified(x);return type==='System.Collections.IList'?x.length-1:undefined;
+            case 'Add':appendList(x,a);return type==='System.Collections.IList'?x.length-1:undefined;
             case 'AddRange':case 'InsertRange':{
                 const added=items(name==='AddRange'?a:b).map(copy),i=name==='AddRange'?x.length:a;
                 assertIndex(x,i,0);
@@ -510,5 +574,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,items,equal,key,pool,readOnly,sequence,tryGetValue};
+    return {call,create,restore,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,containsGrid,readMap,listCursor};
 }

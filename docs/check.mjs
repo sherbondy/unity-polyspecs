@@ -14,6 +14,7 @@ import {editorOf} from '../tools/unity-version.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
+import {recordings} from './recordings.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
     assert(member.note.trim(),t.name+'.'+member.name+' has no reference note');
@@ -175,6 +176,24 @@ assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html'
 assert(get('/controls/index.html').includes('data-updraft'));
 assert(get('/controls/index.html').includes('/assets/updraft.js'));
 assert(get('/performance/index.html').includes('FrameTimingManager'));
+{
+    const page=get('/performance/index.html');
+    const records=page.match(/<script type="application\/json" data-timing>(.*?)<\/script>/);
+    assert(records,'Recordings are missing from the performance guide');
+    const sets=JSON.parse(records[1]);
+    assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,94]);
+    assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
+    const reports=new Map();
+    for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
+        if(!reports.has(report))reports.set(report,json('/reports/'+report+'.json').comparison);
+        const source=reports.get(report);
+        assert.deepEqual(entries,source.entries.slice(first-1,first-1+entries.length));
+        assert.equal(summary.count,entries.length);
+        assert(summary.slowest>=1&&summary.slowest<=entries.length);
+    }
+    assert.equal(reports.size,15);
+}
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){
     const a=json('/reports/xri-'+slug+'.json'),b=json('/reports/'+slug+'.json');
@@ -805,12 +824,20 @@ assert.equal(study.behaviours.compiled,study.scenes);
 assert.equal(study.behaviours.ran,study.scenes);
 assert.equal(study.reference.compared+study.reference.withoutDynamicBody,study.scenes);
 assert.deepEqual(study.behaviours.failures,[]);
+assert.equal(study.acceleratedBehaviours.ran,study.scenes);
+assert.deepEqual(study.acceleratedBehaviours.failures,[]);
+for(const data of [study.reference,study.accelerated]){
+    assert.equal(data.repetitions.count,5);
+    assert.equal(data.repetitions.runs.length,5);
+    assert(data.repetitions.alwaysWithin1cmAnd1deg<=data.within1cmAnd1deg);
+}
 let sceneCount=0,controlCount=0;
 for(const [i,label] of study.simulator.labels.entries()){
     assert.equal(label,'physics-'+String(i+1).padStart(2,'0'));
     const record=json('/reports/'+label+'.json');
     assert(record.signatureVerified&&record.packageBytes<=25000000&&record.errors===0,label);
-    const marker=record.checkpoints.at(-1).match(/^(\d+) scenes \| (\d+) frames \| (\d+) controls \| physics catalog PASS$/);
+    assert.equal(record.checkpoints.at(-1),'Physics timing complete PASS');
+    const marker=record.checkpoints.at(-2).match(/^(\d+) scenes \| (\d+) frames \| (\d+) controls \| physics catalog PASS$/);
     assert(marker&&Number(marker[1])*60===Number(marker[2]),label);
     sceneCount+=Number(marker[1]);controlCount+=Number(marker[3]);
 }
@@ -850,11 +877,14 @@ for(const [i,row] of exportsCompared.rows.entries()){
 }
 const qualityProfiles=json('/reports/rendering-profiles.json').rows;
 assert.equal(qualityProfiles.length,samples.length*2);
+const litSamples=new Set(['Beacon Atlas','Breakwater','Cloud Post','Hand Lab','Lantern Trail','Orbit Foundry',
+    'Port Shift','Prism Relay','Signal Garden','Stride Sync','Updraft']);
 for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
         const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),...(quality==='PC'?['PS329']:[])];
+        if(litSamples.has(row.scene))expected.push('PS452');
         assert.deepEqual(row.warnings,expected);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);
         assert(row.methods>0&&row.objects>0);

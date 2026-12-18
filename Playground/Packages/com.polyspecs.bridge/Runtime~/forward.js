@@ -6,6 +6,23 @@ function polyForward(M,settings,vector){
     const zero=vector(0,0,0,0),all=vector(0,0,0,1);
     const lamps=[],pool=new Map(),basis=[],rows=[];
     let revision=0,transform=0,environment=null,probeVersion=1;
+    const noSun=vector(0,0,-1,0);
+    let sun=null,direction=noSun,viewAxis=zero,viewRotation=null;
+    function updateView(state){
+        const node=state.cameras?.main?.()?.$node||state.map?.[state.doc?.camera];
+        if(!node?.projection?.ortho){viewAxis=zero;viewRotation=null;return}
+        const camera=state.cameras?.motion?.(node)||state.world(node);
+        if(viewRotation===camera.q)return;
+        const ray=rotate(camera.q,v(0,0,-1));
+        viewAxis=vector(ray.x,ray.y,ray.z,1);
+        viewRotation=camera.q;
+    }
+    function view(item,pass,swap){
+        if(swap||item.viewAxis!==viewAxis){
+            pass.viewAxis=viewAxis;
+            item.viewAxis=viewAxis;
+        }
+    }
     function linear(x){return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}
     function channel(x,intensity){
         if(!settings.linear)return x*intensity;
@@ -59,7 +76,7 @@ function polyForward(M,settings,vector){
         fogTerms=vector(fog.start,fog.end,fog.density,values[10]);
     }
     function begin(state,inverse){
-        updateFog(state);
+        updateFog(state);updateView(state);
         const source=state.harmonics?.sky;
         if(source&&source!==environment){
             environment=source;
@@ -76,12 +93,22 @@ function polyForward(M,settings,vector){
         }
         if(changed)transform++;
         if(!limit)return;
-        let i=0;
+        let i=0,main=null,fixed=false;
+        const chosen=state.harmonics?.explicitSun?.$node;
         for(const n of state.lamps||[]){
             if(n.prefab||!n.light.enabled||n.light.intensity<=0||!state.active(n))continue;
             const entry=light(n,state.world(n));
+            if(entry.directional&&(n===chosen||entry.brightness>(main?.brightness??0)&&!fixed))main=entry;
+            if(entry.directional&&n===chosen)fixed=true;
             if(lamps[i]!==entry){lamps[i]=entry;revision++}
             i++;
+        }
+        // URP exposes the incident direction. Lighting uses the opposite
+        // vector from the surface towards the source.
+        if(main!==sun){
+            sun=main;
+            const p=main?.position;
+            direction=p?vector(-p.x,-p.y,-p.z,0):noSun;
         }
         if(i!==lamps.length){lamps.length=i;revision++}
         if(pool.size>(state.lamps?.size||0))for(const n of pool.keys())if(n.dead)pool.delete(n);
@@ -95,10 +122,7 @@ function polyForward(M,settings,vector){
             for(let i=0;i<sky.length;i++)pass['sky'+i]=sky[i];
             item.probe=probeVersion;
         }
-        if(swap||item.axis!==transform){
-            pass.axisX=rows[0];pass.axisY=rows[1];pass.axisZ=rows[2];
-            item.axis=transform;
-        }
+        axes(item,pass,swap);view(item,pass,swap);
         if(!limit)return;
         const layer=n.layer??n.raw.layer??0;
         const pose=lamps.length>limit?state.world(n):null;
@@ -125,5 +149,18 @@ function polyForward(M,settings,vector){
             pass['cone'+i]=entry?entry.cone:all;
         }
     }
-    return {begin,apply};
+    function axes(item,pass,swap){
+        if(swap||item.axis!==transform){
+            pass.axisX=rows[0];pass.axisY=rows[1];pass.axisZ=rows[2];
+            item.axis=transform;
+        }
+    }
+    function spatial(item,pass,swap,program){
+        if(program.axes)axes(item,pass,swap);
+        if(program.viewDirection)view(item,pass,swap);
+        if(program.mainLight&&(swap||item.direction!==direction)){
+            pass.sunDirection=direction;item.direction=direction;
+        }
+    }
+    return {begin,apply,spatial};
 }

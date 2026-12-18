@@ -149,3 +149,27 @@ test('Timing curves match the Unity 6 computed transition functions at 25 percen
         assert(Math.abs(resolved('flexGrow')-value)<.00006,'mode '+mode+' got '+resolved('flexGrow'));
     }
 });
+
+test('Isolated opacity can repaint a leaf, while a size change invalidates its placement',()=>{
+    const {root,card,set,tick,call}=panel(null);
+    tick();tick();
+    const first=root.node.rect,screen=card.panel;
+    card.style.backgroundColor={r:.5,g:.25,b:0,a:.5};
+    set('opacity',.75);
+    assert(screen.updates?.has(card));
+    tick();
+    assert.equal(card.node.parts[0].color.a,.375);
+    assert.equal(root.node.rect,first);
+    set('opacity',.5);
+    set('width',120);
+    tick();
+    assert.notEqual(root.node.rect,first);
+    assert.equal(card.bounds.width,120);
+    assert.equal(card.node.parts[0].color.a,.25);
+    set('opacity',.125);
+    call('VisualElement','RemoveFromHierarchy',card);
+    tick();
+    assert.equal(card.node,null);
+    assert.equal(card.placement,null);
+    assert(!screen.updates?.has(card));
+});

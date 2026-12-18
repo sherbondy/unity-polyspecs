@@ -56,3 +56,23 @@ test('Matrix operations preserve column ordering, return zero for a singular inv
     assert.equal(call('get_inverse',call('Scale',null,v(0,2,1))).m11,0);
     assert.throws(()=>call('get_Item',m,4,1),/bounds/);
 });
+
+test('RectInt wraps endpoints before ordering, then mutates one edge in place',()=>{
+    const S=play('../Validation/Fixtures/grid').state;
+    for(const [w,min,max] of [[7,5,12],[-7,-2,5],[-2147483648,-2147483643,5],[2147483647,-2147483644,5]]){
+        const data=[{x:5,y:5,width:w,height:w}];
+        const change=(name,...args)=>S.call('RectInt',name,S.ref(data,0),args);
+        assert.equal(change('get_xMin'),min);
+        assert.equal(change('get_xMax'),max);
+        assert.equal(change('get_yMin'),min);
+        assert.equal(change('get_yMax'),max);
+        change('set_xMin',3);
+        change('set_yMax',3);
+        assert.deepEqual([data[0].x,data[0].width,data[0].y,data[0].height],[3,max-3,5,-2]);
+        change('SetMinMax',{x:-2147483648,y:2147483647},{x:2147483647,y:-2147483648});
+        assert.deepEqual([data[0].x,data[0].width,data[0].y,data[0].height],[-2147483648,-1,2147483647,1]);
+    }
+    const rect=[{x:1.25,y:3,width:6.5,height:.75}];
+    S.call('Rect','set_xMin',S.ref(rect,0),[-2]);
+    assert.equal(rect[0].width,9.75);
+});

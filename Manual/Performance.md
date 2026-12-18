@@ -54,6 +54,22 @@ This [Updraft recording](../Validation/simulator/intervals.json) follows two han
 
 The frame interval includes the bridge update. A long frame with a short update leaves time outside PolySpecs to investigate. In a [separate comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#compare-frame-pacing) after warmup, even one cube exceeded the frame budget in more than 5% of updates. Test a simple scene on the same Mac before drawing conclusions about rendering or tracking.
 
+## Compare Simulator runs
+
+Choose a recording and a stage. The blue bars show complete frame intervals. The mint portion measures time inside the bridge. The dashed line marks **33.3 ms**. **Frame p95** is the time that covers 95% of the recorded intervals. Read it alongside the average rate.
+
+| Recording | Interaction | Average | Frame p95 | Bridge p95 |
+| --- | --- | --- | --- | --- |
+| [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms |
+| [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms |
+| [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 28.73 fps | 36.39 ms | 12.01 ms |
+
+To try the same comparison, use [Dusk Rally](Physics.md#park-at-a-checkpoint). Drive past the first stop, reverse, then park at all three stops. Use the same route with both solvers. Native Box2D reduced the bridge time in this run. Neither recording kept 95% of full frames inside the budget.
+
+In Gem Hunter Match, the longest interval during the first move was **197 ms**. Select **Play the first move**, then choose **Slowest** to inspect it. Look for the work that happens on the first swipe before testing a longer session.
+
+Use the [physics scene report](../Validation/mechanisms.json) to choose a small reproduction for one specific problem. For example, `CompositeCollider2D_SupportedColliders` exercises four collider types moving together. The 820-body `Stress_SpawnPyramid` scene is a stress test. It averaged 10.39 fps. Reserve it for profiling.
+
 ## Instrument one operation
 
 Use a stable label and open a scope only around the work you want to inspect. Updraft stores its marker on the class so that a frame does not allocate a new name.

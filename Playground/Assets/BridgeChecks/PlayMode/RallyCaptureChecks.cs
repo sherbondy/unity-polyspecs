@@ -77,14 +77,103 @@ namespace PolySpecs.Measurements
             }
         }
 
+        [Serializable] sealed class CaptureSource
+        {
+            public string courseSha256,packageSha256,captureSha256;
+        }
+
+        static string Fingerprint(string path)
+        {
+            using(var file=File.OpenRead(path))
+            using(var digest=System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(digest.ComputeHash(file)).Replace("-","").ToLowerInvariant();
+        }
+
+        // A newly generated scene can have the same name yet a different
+        // contact order. Bind each measurement to the exact installed export.
+        static CaptureSource InstalledSource()
+        {
+            if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab")return null;
+            var root=Path.GetFullPath(File.ReadAllText("Builds/latest-consumer.txt").Trim());
+            var key=Path.GetFileName(root);
+            if(Path.GetDirectoryName(root)!=Path.GetFullPath("Builds")||
+               !key.StartsWith("Consumer-",StringComparison.Ordinal)||!Guid.TryParseExact(key.Substring(9),"N",out _))
+                throw new InvalidDataException("Expected a local ConsumerTrials export.");
+            var package=Path.Combine(root,"kit-rally","PolySpecs.spk");
+            var course=PathToCourse;
+            if(File.GetLastWriteTimeUtc(course)>File.GetLastWriteTimeUtc(package))
+                throw new InvalidDataException("The course changed after export. Run ConsumerTrials again.");
+            return new CaptureSource{courseSha256=Fingerprint(course),packageSha256=Fingerprint(package)};
+        }
+
         [UnityTest] public IEnumerator LoadedCourse() => CaptureBrakes(false);
         [UnityTest] public IEnumerator InstantiatedCourse() => CaptureBrakes(true);
 
         static DuskRally FindGame(Scene scene) =>
             scene.GetRootGameObjects().Select(o=>o.GetComponent<DuskRally>()).Single(c=>c);
 
+        // Reproduce the last-brake decision at 24 Hz. Until step 576 the
+        // two input tapes are identical. Capture one full lap per decision
+        // with the normal fixed update and Unity's isolated physics scene.
+        [Serializable] sealed class Course
+        {
+            public string version=Application.unityVersion;
+            public float dt=Time.fixedDeltaTime;
+            public int[] controls={19,157,298,332,434,471,576};
+            public int[] gears={1,-1,0,1,0,1,0};
+            public int[] stations=new int[3];
+            public int tenths;
+            public Pose[] poses=new Pose[624];
+        }
+
+        [UnityTest]
+        public IEnumerator CompleteLaps()
+        {
+            const string key="rally.tenths";
+            var prior=PlayerPrefs.GetInt(key,0);
+            bool hadValue=PlayerPrefs.HasKey(key);
+            var mode=new LoadSceneParameters(LoadSceneMode.Additive,LocalPhysicsMode.Physics2D);
+            var method=typeof(DuskRally).GetMethod("FixedUpdate",BindingFlags.Instance|BindingFlags.NonPublic);
+            try{
+                foreach(int brake in new[]{576,578}){
+                    var data=new Course();
+                    data.controls[6]=brake;
+                    lab=EditorSceneManager.LoadSceneInPlayMode(PathToCourse,mode);
+                    yield return null;
+                    var game=FindGame(lab);
+                    var world=lab.GetPhysicsScene2D();
+                    Assert.IsTrue(world.IsValid()&&world!=Physics2D.defaultPhysicsScene);
+                    game.enabled=false;
+                    var step=(Action)method.CreateDelegate(typeof(Action),game);
+                    game.Restart();
+                    game.best=0;
+                    Physics2D.SyncTransforms();
+                    int index=0;
+                    for(int i=0;i<data.poses.Length;i++){
+                        if(index<data.controls.Length&&data.controls[index]==i)game.SetDrive(data.gears[index++]);
+                        int at=game.station;
+                        step();
+                        Assert.IsTrue(world.Simulate(data.dt));
+                        if(at!=game.station)data.stations[at]=i+1;
+                        data.poses[i]=new Pose(game);
+                    }
+                    data.tenths=game.best;
+                    var dir=Path.GetFullPath("Builds/Captures");
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllText(Path.Combine(dir,"lap-"+brake+".json"),JsonUtility.ToJson(data));
+                    Assert.AreEqual(7,index);
+                    Assert.IsTrue(game.finished&&game.station==3&&data.tenths>0);
+                    yield return SceneManager.UnloadSceneAsync(lab);
+                }
+            }finally{
+                if(hadValue)PlayerPrefs.SetInt(key,prior);
+                else PlayerPrefs.DeleteKey(key);
+            }
+        }
+
         IEnumerator CaptureBrakes(bool instantiated)
         {
+            var input=InstalledSource();
             var data=new Capture{instantiated=instantiated};
             Assert.That(data.dt,Is.EqualTo(.02f).Within(1e-6f));
             var mode=new LoadSceneParameters(LoadSceneMode.Additive,LocalPhysicsMode.Physics2D);
@@ -142,7 +231,12 @@ namespace PolySpecs.Measurements
             }
             var dir=Path.GetFullPath("Builds/Captures");
             Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir,instantiated?"rally-clone.json":"rally.json"),JsonUtility.ToJson(data));
+            var path=Path.Combine(dir,instantiated?"rally-clone.json":"rally.json");
+            File.WriteAllText(path,JsonUtility.ToJson(data));
+            if(input!=null){
+                input.captureSha256=Fingerprint(path);
+                File.WriteAllText(path+".source",JsonUtility.ToJson(input));
+            }
             Assert.IsTrue(data.stops.Any(r=>r.station==1)&&data.stops.Any(r=>r.station==0));
         }
     }

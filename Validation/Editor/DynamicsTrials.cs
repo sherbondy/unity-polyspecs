@@ -10,9 +10,11 @@ using UnityEditor.SceneManagement;
 using PolySpecs.Editor;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+var lab=Path.GetDirectoryName(Application.dataPath).Replace('\\','/');
+var validation=lab.EndsWith("/.work/Unity67/Dynamics")?"../../../Validation/":"../../Validation/";
 var pin=File.ReadAllText("AgentScripts/source-pin.txt");
-if(!Application.dataPath.EndsWith("/.work/Dynamics/Assets")||
-   pin!=(string)JObject.Parse(File.ReadAllText("../../Validation/projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
+if(!Application.isBatchMode||Application.isPlaying||!(lab.EndsWith("/.work/Dynamics")||lab.EndsWith("/.work/Unity67/Dynamics"))||
+   pin!=(string)JObject.Parse(File.ReadAllText(validation+"projects.lock.json"))["Unity-Technologies/PhysicsExamples2D"]||
    Directory.GetFiles("Assets","*.cs",SearchOption.AllDirectories).Length!=48)
     throw new Exception("Use tools/mechanisms.py --scripts in a clean project.");
 var prev=SceneManager.GetActiveScene();
@@ -39,7 +41,8 @@ foreach(var path in files)
         row["scripts"]=new JArray(scripts.Select(m=>m.GetType().Name).Distinct().OrderBy(s=>s));
         row["imgui"]=scripts.Count(m=>m.GetType().GetMethod("OnGUI",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic)!=null);
         Physics2D.SyncTransforms();
-        var opts=new PolySpecs.Editor.BuildOptions{includeAudio=false,native=bundles,displayAspect=wide?16f/9f:0,packageId="dev.polyspecs.dynamics"};
+        var opts=new PolySpecs.Editor.BuildOptions{includeAudio=false,native=true,
+            physics2D=PolySpecs.Editor.PhysicsBackend2D.Accelerated,displayAspect=wide?16f/9f:0,packageId="dev.polyspecs.dynamics"};
         string folder=Path.Combine(dir,label);
         var report=LensBuild.Build(folder,opts,bundles);
         if(bundles&&!report.Failed){row["signed"]=report.signatureVerified;row["bytes"]=report.packageBytes;}

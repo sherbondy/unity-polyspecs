@@ -48,8 +48,8 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
     const modes=['Ease','EaseIn','EaseOut','EaseInOut','Linear',...['Sine','Cubic','Circ','Elastic','Back','Bounce']
         .flatMap(kind=>['EaseIn','EaseOut','EaseInOut'].map(prefix=>prefix+kind))];
     const css=k=>(k.startsWith('unity')?'-':'')+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
-    const scalar=new Set(['opacity','flexGrow','flexShrink']);
-    const lengths=/^(?:width|height|left|top|right|bottom|fontSize|(?:padding|margin)(?:Top|Left|Right|Bottom))$/;
+    const scalar=new Set(['opacity','flexGrow','flexShrink','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth']);
+    const lengths=/^(?:width|height|(?:min|max)(?:Width|Height)|left|top|right|bottom|fontSize|flexBasis|border(?:Top|Bottom)(?:Left|Right)Radius|(?:padding|margin)(?:Top|Left|Right|Bottom))$/;
     const listKeys={transitionDuration:'times',transitionDelay:'delays',transitionTimingFunction:'easing',transitionProperty:'keys'};
     const list=k=>Object.prototype.hasOwnProperty.call(listKeys,k);
     const entry=(xs,i,fallback)=>xs?.length?xs[i%xs.length]:fallback;
@@ -97,7 +97,7 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         if((k==='color'||k.endsWith('Color'))&&a.r!=null&&b.r!=null)
             return color(mix(a.r,b.r,t),mix(a.g,b.g,t),mix(a.b,b.b,t),mix(a.a,b.a,t));
         if(k==='scale')return xyz(a.value||a,b.value||b,t);
-        if(k==='translate'&&a.x!=null&&b.x!=null){
+        if((k==='translate'||k==='transformOrigin')&&a.x!=null&&b.x!=null){
             const x=length(a.x,b.x,t),y=length(a.y,b.y,t);
             if(x!=null&&y!=null)return {...b,x,y,z:mix(a.z||0,b.z||0,t)};
         }
@@ -118,7 +118,7 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
     function set(e,k,x,clear=false){
         if(clear)delete e.style[k];else e.style[k]=x;
         if(k.startsWith('padding'))e.repaint=true;
-        dirty(e);
+        dirty(e,k);
     }
     function signal(item,type,elapsed){
         events.push({e:item.e,panel:item.e.panel,type,key:item.name,elapsed});
@@ -135,7 +135,7 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         e.appliedFrame=null;
     }
     const animatable=k=>scalar.has(k)||lengths.test(k)||k==='color'||k.endsWith('Color')||
-        k==='scale'||k==='rotate'||k==='translate';
+        k==='scale'||k==='rotate'||k==='translate'||k==='transformOrigin';
     function write(e,k,value,sheet=false){
         const clear=value?.keyword===1;
         if(list(k)){

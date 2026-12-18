@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Script,createContext} from 'node:vm';
 import {play} from '../tools/runtime.mjs';
+import {verifyCapture} from '../tools/installed-sample.mjs';
+
+test('Installed braking comparisons require the matching Unity course, signed package and capture',()=>{
+    const expected={courseSha256:'a'.repeat(64),packageSha256:'b'.repeat(64),captureSha256:'c'.repeat(64)};
+    verifyCapture({...expected},expected);
+    for(const field of Object.keys(expected)){
+        assert.throws(()=>verifyCapture({...expected,[field]:'0'.repeat(64)},expected),/Rally capture mismatch/);
+        assert.throws(()=>verifyCapture({...expected,[field]:undefined},expected),/Rally capture mismatch/);
+    }
+});
 
 test('Dusk Rally uses XRI rays and fingertip press through overshoot, reverse, parking, win and reset',()=>{
     const fixture=new Script(readFileSync('Validation/Interop/RallyTrace.js','utf8')+'\n;polyExtension.beforeTick');
@@ -91,4 +101,60 @@ test('Cloning an assembly keeps live joint settings, remaps the wheels and clear
     app.tick(1,.02);
     assert.ok(Math.abs(b.inertia-.1888924)<.00001,b.inertia);
     assert.ok(Math.abs(b.com.y-.015)<.00001);
+});
+
+test('Both final braking decisions match Unity through a reversal on the joined road edges',()=>{
+    for(const brake of [576,578]){
+        const file='Validation/Fixtures/rally-laps/'+brake+'.json';
+        const ref=JSON.parse(readFileSync(file,'utf8'));
+        assert.match(ref.version,/^6000\.7\./);
+        assert.ok(Math.abs(ref.dt-.02)<1e-7);
+        assert.deepEqual(ref.controls,[19,157,298,332,434,471,brake]);
+        assert.deepEqual(ref.gears,[1,-1,0,1,0,1,0]);
+        assert.equal(ref.poses.length,624);
+        const app=play('dusk-rally'),s=app.state,g=app.script('DuskRally');
+        assert.equal(app.doc.dt,ref.dt);
+        const steps=s.physics.planar.steps;
+        const hits=[],names=['chassis','front','rear'];
+        const aim=(button,held)=>{
+            const p=s.world(button.$node).p;
+            s.spatial.update({slot:0,x:.5,y:.5,held,ray:[0,0,-18,p.x,p.y,p.z+18]});
+        };
+        let release=null,cursor=0;
+        for(const [index,row] of ref.poses.entries()){
+            if(ref.controls[cursor]===index){
+                const gear=ref.gears[cursor++];
+                release=gear>0?g.drive:gear<0?g.reverse:g.brake;
+                aim(release,true);
+            }else if(release){
+                aim(release,false);
+                release=null;
+            }
+            const previous=g.station;
+            // Startup includes a fixed update. Run exactly one per sample.
+            app.tick(1,index?ref.dt:.0001);
+            assert.equal(steps.native+steps.script,index+1);
+            if(previous!==g.station)hits.push(index+1);
+            for(const name of names){
+                const body=g[name],{p,q}=s.world(body.$node);
+                const d=Math.hypot(p.x-row[name].x,p.y-row[name].y);
+                const label='Brake '+brake+', step '+(index+1)+' '+name;
+                assert.ok(d<.00005,label+' position '+d+' m');
+                if(name==='chassis'){
+                    const angle=2*Math.atan2(q.z,q.w)*180/Math.PI;
+                    assert.ok(Math.abs(((angle-row.angle+180)%360+360)%360-180)<.005,label+' angle');
+                    assert.ok(Math.abs(body.$node.body.velocity.x-row.speed)<.00015,label+' speed');
+                }else{
+                    assert.equal(!!s.call('Rigidbody2D','IsTouching',body,[g.road]),row[name+'Touch'],label+' contact');
+                }
+            }
+        }
+        assert.equal(steps.native,process.env.POLYSPECS_TEST_PLANAR==='1'?624:0);
+        assert.equal(cursor,7);
+        assert.ok(g.finished);
+        assert.equal(g.station,3);
+        assert.deepEqual(hits,ref.stations);
+        assert.equal(g.best,ref.tenths);
+        assert.deepEqual(app.logs,[]);
+    }
 });
