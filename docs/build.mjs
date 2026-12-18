@@ -26,6 +26,7 @@ import {flightView} from './flight.mjs';
 import {scoreView} from './scorecard.mjs';
 import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
+import {lightwell} from './lightwell.mjs';
 import {filterViewer} from './filters.mjs';
 import {volumeViewer} from './volumes.mjs';
 import {fieldNotes} from './fieldnotes.mjs';
@@ -116,6 +117,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
+    if(path==='/lightwell/')body=body.replace('<h2>Play Lightwell</h2>',()=>'<h2>Play Lightwell</h2>'+lightwell());
     if(path==='/audio/')body=body.replace('<h2>Play Echo Keys</h2>',()=>'<h2>Play Echo Keys</h2>'+echo());
     if(path==='/controls/')body=body.replace(/(<h2>Fly Updraft<\/h2>\s*<p>.*?<\/p>)/s,match=>match+updraft());
     if(path==='/volumes/')body=body
@@ -185,7 +187,7 @@ for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast','fr
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
-for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
+for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','simulator/kit-well','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','text-layout','simulator/ranges','simulator/views',
     'live-geometry',...['cue-sheet','sprite-default','sprite-layers','renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
         'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
@@ -273,7 +275,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));
@@ -289,6 +291,14 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onLoad({filter:/.*/,namespace:'panel'},()=>({
             contents:read('Playground/Packages/com.polyspecs.bridge/Runtime~/display.js')+'\nexport {polyScreenMapping}',loader:'js'
         }));
+        ctx.onResolve({filter:/^polyspecs:well$/},()=>({path:'lightwell',namespace:'circuit'}));
+        ctx.onLoad({filter:/.*/,namespace:'circuit'},()=>{
+            const modules=['math','tracking','codec','geometry','physics','visual','materialOps','bindings','spatial',
+                'interaction','cameras','renderTargets','environment','levels','display','engine','sounds','pcm'];
+            const scene=read('Examples/lightwell/scene.json'),program=read('Examples/lightwell/methods.js');
+            const runtime=browserRuntime(modules,[scene,program]);
+            return {contents:runtime+'\nconst doc='+scene+';\nconst program='+program+';\nexport {doc,program,polyScene};',loader:'js'};
+        });
         ctx.onResolve({filter:/^polyspecs:echo$/},()=>({path:'echo-keys',namespace:'keys'}));
         ctx.onResolve({filter:/^LensStudio:RemoteMediaModule$/,namespace:'keys'},()=>({path:'media',namespace:'keys-host'}));
         ctx.onLoad({filter:/.*/,namespace:'keys-host'},()=>({contents:"throw Error('External audio is unavailable in the sample player.');",loader:'js'}));

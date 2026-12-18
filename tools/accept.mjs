@@ -7,6 +7,7 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {boardIdle,boardSummary,wellSummary} from './route-intervals.mjs';
 import {verifyReceiptTarget} from './simulator-receipt.mjs';
 import {hasRuntimeFailure,projectPrints} from './preview-lines.mjs';
 import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
@@ -50,18 +51,20 @@ try{
     const effectorSteps=label==='effectorsteps';
     const rallyTiming=label==='rally-script'||label==='rally-native';
     if(rallyTiming)assert.equal(report.packageId,'dev.polyspecs.trial.'+label.replace('-',''));
+    const wellTiming=label==='kit-well';
+    if(wellTiming)assert.equal(report.packageId,'dev.polyspecs.consumer');
     const boardTiming=label==='gem-pace';
     if(boardTiming)assert.equal(report.packageId,'dev.polyspecs.trial.init');
     const measurePhysics=/^physics-(?:0[1-9]|1[0-2])$/.test(label);
     if(measurePhysics)assert.equal(report.packageId,'dev.polyspecs.dynamics'+Number(label.slice(-2)));
     const cueSheet=label==='cue-sheet';
     const spritePress=label==='sprite-layers'||label==='sprite-default';
-    const prints=cueSheet||spritePress||source||cloth||timing||boardTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
+    const prints=cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -132,9 +135,22 @@ try{
         proof.comparison={...physicsSummary(prints,scenes.map(row=>row.name)),solver,sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
     }
+    if(wellTiming){
+        assert(!result.rotated,'Simulator log changed during recording');
+        const sources=['Editor/ConsumerTrials.cs','Interop/LightwellTrace.js'];
+        const trace=readFileSync('Validation/Interop/LightwellTrace.js','utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Puzzle trace differs from signed project');
+        proof.comparison={...wellSummary(prints),sources:Object.fromEntries(
+            sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(boardTiming||label==='gem-swipe'){
+        const trace=readFileSync('Validation/Interop/GemTrace.js','utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Board probe differs from the signed project');
+        assert.equal(lines.filter(l=>boardIdle.test(l)).length,1,
+            'Require the first legal-move search after the swipe');
+    }
     if(boardTiming){
         assert(!result.rotated,'Simulator log changed during recording');
-        const {boardSummary}=await import('./route-intervals.mjs');
         const sources=['Editor/BuildSamples2D.cs','Interop/GemTrace.js'];
         proof.comparison={...boardSummary(prints),sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};

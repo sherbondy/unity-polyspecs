@@ -44,13 +44,13 @@ function polySounds(M,S,mixers){
         if(!z.voices.length)active.delete(c);
         else active.add(c);
     }
-    function end(c,v){
+    function end(c,v,natural=false){
         const z=c.sound;
         if(v===z.main){z.main=null;z.sample=0}
         const i=z.voices.indexOf(v);
         if(i<0)return;
         z.voices.splice(i,1);voiceCount--;
-        if(v.release)v.release();
+        if(v.release)v.release(natural);
         if(S.adapter.audio&&v.started&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,false,v.gain);
         sync(c);
     }
@@ -148,7 +148,7 @@ function polySounds(M,S,mixers){
                     if(!v.shot&&z.loop){
                         v.position=(v.position%length+length)%length;
                         if(length-v.position<1e-7)v.position=0;
-                    }else{end(c,v);continue}
+                    }else{end(c,v,true);continue}
                 }
                 if(v===z.main)z.sample=Math.trunc(v.position+1e-7);
             }
@@ -259,8 +259,20 @@ function polySounds(M,S,mixers){
     return {close,memory,analysis,unload,trim,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
-// Native components follow the lifetime of each voice. Keep this separate
-// from the host-independent sample clock so silent builds need no tracks.
+// Output reuse never changes the host-independent voice clock or source
+// lifetime. Silent builds need no track or playback device.
+function polySpeaker(obj,effect){
+    const audio=obj.createComponent('Component.AudioComponent');
+    if(!audio)throw Error('Audio output unavailable');
+    try{
+        if(effect&&typeof Audio!=='undefined'&&Audio.PlaybackMode?.LowLatency!==undefined&&
+           audio.playbackMode!==undefined)audio.playbackMode=Audio.PlaybackMode.LowLatency;
+        return audio;
+    }catch(error){
+        audio.destroy();
+        throw error;
+    }
+}
 function polyLensSounds(entry,node,state,tracks,visible){
     const manager=state.sounds;
     const channels=entry.channels||(entry.channels=new Map());
@@ -271,7 +283,14 @@ function polyLensSounds(entry,node,state,tracks,visible){
     if(!visible)return;
     for(const source of node.speakers){
         const sound=source.sound;
-        if(!sound.voices.length)continue;
+        if(!sound.voices.length){
+            if(state.doc.voices?.primeEffect&&!manager.primed&&!state.adapter.layoutOnly&&state.time.frameCount<=1&&
+               sound.enabled&&!sound.clip&&!sound.playOnAwake&&!sound.temporary&&!sound.mute){
+                manager.primed=true;
+                tracks.$stream?.driver?.prime?.(entry.obj,polySpeaker);
+            }
+            continue;
+        }
         const level=manager.level(sound);
         for(const voice of sound.voices){
             const memory=manager.memory?.track(voice.clip);
@@ -283,16 +302,28 @@ function polyLensSounds(entry,node,state,tracks,visible){
             let slot=channels.get(voice);
             if(!slot){
                 if(paused)continue;
-                slot={source,audio:entry.obj.createComponent('Component.AudioComponent')};
+                const queued=stream&&stream.acquire(track,voice.shot?entry.obj:null);
+                if(stream&&!queued)continue;
+                try{
+                    slot={source,stream:queued,audio:queued?.speaker||polySpeaker(entry.obj,voice.shot)};
+                    if(queued?.speaker)slot.paused=false;
+                }catch(error){
+                    if(queued)stream.release(queued);
+                    throw error;
+                }
                 channels.set(voice,slot);
-                voice.release=()=>{
+                voice.release=natural=>{
                     channels.delete(voice);
                     voice.release=null;
-                    if(typeof isNull!=='function'||!isNull(slot.audio)){
-                        slot.audio.stop(false);
-                        slot.audio.destroy();
+                    try{
+                        const retained=natural&&voice.shot&&slot.stream&&!sound.temporary&&!slot.paused&&slot.stream.queued&&
+                            stream.park(slot.stream,entry.obj,slot.audio,!!state.doc.voices?.primeEffect);
+                        if(!retained&&(typeof isNull!=='function'||!isNull(slot.audio))){
+                            try{slot.audio.stop(false)}finally{slot.audio.destroy()}
+                        }
+                    }finally{
+                        if(slot.stream)stream.release(slot.stream);
                     }
-                    if(slot.stream)stream.release(slot.stream);
                 };
             }
             const a=slot.audio;
@@ -312,11 +343,8 @@ function polyLensSounds(entry,node,state,tracks,visible){
             }
             const loop=!voice.shot&&sound.loop;
             if(stream){
-                if(!slot.stream)slot.stream=stream.acquire(track);
-                if(slot.stream){
-                    const frames=stream.pump(slot.stream,slot,voice,sound,loop,paused);
-                    if(frames)manager.analysis?.add(source,slot.stream,frames,volume);
-                }
+                const frames=stream.pump(slot.stream,slot,voice,sound,loop,paused);
+                if(frames)manager.analysis?.add(source,slot.stream,frames,volume);
                 continue;
             }
             const restart=slot.loop!==loop;

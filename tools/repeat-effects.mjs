@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {boardAction} from './route-intervals.mjs';
+import {boardAction,boardIdle} from './route-intervals.mjs';
 
 const [path,cycles='6']=process.argv.slice(2);
 assert(path&&Number.isInteger(+cycles)&&+cycles>=1&&+cycles<=50,'Pass a mounted Project directory and 1 to 50 cycles');
@@ -57,9 +57,14 @@ for(const previewName of ['Preview 1','Simulator']){
             assert(progress.every((p,i)=>!i||p[1]>progress[i-1][1]&&p[2]>=progress[i-1][2]),
                 'Non-monotonic board progress in cycle '+cycle+' '+previewName+' '+JSON.stringify(progress));
             assert.equal(lines.filter(x=>boardAction.test(x)).length,1,'Expected one move');
+            const idle=lines.filter(x=>boardIdle.test(x));
+            assert.equal(idle.length,1,'Expected the next legal move search to finish');
+            assert(lines.indexOf(idle[0])<lines.findIndex(x=>boardAction.test(x)));
+            const legalMoves=Number(idle[0].split(' ')[3]);
+            assert(Number.isSafeInteger(legalMoves)&&legalMoves>0);
             const holdFrames=Number(matches[0][1]),refractionFrames=Number(matches[0][2]);
             assert(holdFrames>0&&refractionFrames>0);
-            runs.push({cycle,backend,holdFrames,refractionFrames,progress});
+            runs.push({cycle,backend,holdFrames,refractionFrames,legalMoves,progress});
             console.log(cycle,backend,holdFrames,refractionFrames);
         }finally{
             if(previewName==='Simulator')invoke({mode:'close',previewName});

@@ -108,6 +108,7 @@ export function catalogPages(page,index,kit){
         if(t.name==='SpatialInput')body+='<p><a href="/touch/#identify-the-sending-hand">Resolve a contact to a hand</a> or see the <a href="/projects/#pico-spatial-ui">two-hand PICO Spatial UI test</a>.</p>';
         if(t.name==='BuildOptions')body+='<p>Review <a href="/local-assets/#choose-what-ships">which assets ship</a>, <a href="/requests/">web permissions</a> and the <a href="/build/">signed package budget</a>.</p>';
         if(t.name==='AudioEncoding')body+='<p><a href="/audio/#fit-a-soundtrack">Compare encoding options</a> and inspect <a href="/api/buildreport/#sizeChecks">signed sizes</a>.</p>';
+        if(t.name==='Lightwell')body+='<p><a href="/api/arcadebuilder/#Well">Build the scene</a> or <a href="/lightwell/">play the circuit puzzle</a>.</p>';
         if(t.name==='EchoKeys')body+='<p><a href="/api/arcadebuilder/#Echo">Create the keyboard</a> or <a href="/audio/#play-echo-keys">hear how the notes are made</a>.</p>';
         if(t.name==='WindChimes')body+='<p><a href="/api/arcadebuilder/#Chimes">Generate a fresh board</a> or read how to <a href="/cloth/">configure the cloth mesh</a>.</p>';
         if(t.name.startsWith('Stride'))body+='<p><a href="/humanoid/#race-the-walkers">Play Stride Sync</a> or <a href="/humanoid/#bring-your-own-character">set up a Humanoid Avatar</a>. Generate the scene with <a href="/api/arcadebuilder/#FinishLine">ArcadeBuilder.FinishLine</a>.</p>';
@@ -163,6 +164,7 @@ export function catalogPages(page,index,kit){
             `<h2>Open in Unity</h2><p>In the starter, open <strong>Assets / PolySpecs Arcade / ${s.name} / ${s.name}.unity</strong>. To create a copy in an existing project, save your active scene and choose <strong>Tools / PolySpecs / Samples / ${s.name}</strong> after <a href="/install/">installing the packages</a>.</p>`+
             figure(s.unity,s.slug==='prism-relay'?'Export controls in Unity’s Build and Preview window.':s.name+' in Unity.')+
             `<h2>Try the interaction</h2><ol>${s.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`+
+            (s.slug==='lightwell'?'<p><a href="/lightwell/#play-lightwell">Play the circuit puzzle here</a> or inspect the <a href="/reports/kit-well.json">Simulator replay</a> of all three boards, including a canceled hover, a reset and an undo.</p>':'')+
             (s.slug==='echo-keys'?'<p><a href="/audio/#play-echo-keys">Explore the synthesizer</a> or inspect the <a href="/reports/kit-echo.json">starter replay</a> with a missed note, a win and a poke reset.</p>':'')+
             (s.slug==='wind-chimes'?'<p><a href="/cloth/#compare-the-meshes">Inspect a recorded sheet</a> or check the <a href="/reports/kit-chimes.json">Simulator run from the installed package</a>.</p>':'')+
             (s.slug==='stride-sync'?'<p><a href="/humanoid/#race-the-walkers">Race the walkers in your browser</a> or compare the <a href="/reports/stride.json">two sets of motion measurements</a> with the <a href="/reports/kit-stride.json">installed sample</a>.</p>':'')+
@@ -283,6 +285,7 @@ export function validation(){
             ['<a href="/compute/">Unity Collections</a>','184 values','<a href="/reports/buffers.json">Array slices, live aliases, references, generated geometry and line readback</a>.'],
             ['Float precision','560 loops','<a href="/reports/precision.json">Seven scalar storage paths</a> and <a href="/reports/box-boundaries.json">1,920 Unity face contact cases</a> for axis-aligned static and dynamic boxes.'],
             ['<a href="/compute/#move-a-group-of-transforms">Transform jobs</a>','245 values','<a href="/reports/transform-jobs.json">Unity and Lens Studio</a> with missing transforms, shared arrays, world and local poses.'],
+            ['<a href="/lightwell/">Lightwell</a>','3 boards and 30 selections','<a href="/reports/kit-well.json">Fifteen ray and fifteen poke inputs</a> exercise hints, undo, reset, mesh changes and replay.'],
             ['<a href="/audio/#play-echo-keys">Echo Keys</a>','3 rounds and 12 answers','Repeat the <a href="/samples/echo-keys/">melody</a> by ray or poke. The <a href="/reports/kit-echo.json">game trace</a> checks the live spectrum, a miss, replay and reset.'],
             ['<a href="/audio/#fit-a-soundtrack">Soundtracks</a>','3 tracks under 3 MB','Compare <a href="/reports/music.json">signed sizes</a> for three tracks from Boat Attack. Check <a href="/reports/sample-data.json">PCM playback</a>, <a href="/reports/audio-meter.json">six FFT windows</a> and <a href="/reports/audio-download.json">16 local audio requests</a>.'],
             ['Trigger callbacks','4,608 gates','Compare 1,536 callbacks in <a href="/reports/lanes-physx.json">PhysX</a> and <a href="/reports/lanes-compact.json">compact physics</a>.'],
@@ -325,7 +328,7 @@ export function validation(){
         ]],
         ['Physics',[
             ['Collisions','1,440 rays and 1,048 contacts','Matching decisions on sampled geometry. Dynamics can still diverge.'],
-            ['<a href="/performance/#compare-simulator-runs">Frame times</a>','Two games and 94 physics scenes','Compare driving with <a href="/reports/rally-native.json">native</a> and <a href="/reports/rally-script.json">script Box2D</a>, a <a href="/reports/gem-pace.json">Gem Hunter Match swipe</a> and <a href="/reports/mechanisms.json">short physics replays</a>.'],
+            ['<a href="/performance/#compare-simulator-runs">Frame times</a>','Three games and 94 physics scenes','Compare driving with <a href="/reports/rally-native.json">native</a> and <a href="/reports/rally-script.json">script Box2D</a>, a <a href="/reports/gem-pace.json">Gem Hunter Match swipe</a> and <a href="/reports/mechanisms.json">short physics replays</a>.'],
             ['Dusk Rally','182 braking trials','All parking outcomes and scoring steps agreed in loaded and cloned scenes. The Simulator completed a recovery in reverse and a direct poke to reset.'],
             ['Port Shift','Three dock contacts','The native Simulator trace checks a ray miss, three deliveries and a direct poke to reset. All six render-rate tests also passed on the CPU host.'],
             ['3D dynamics','4,800 poses','The CPU host matched Unity within 1 mm and 1° over 120 fixed steps across 40 bodies. Includes five joint types and continuous detection.'],

@@ -1,7 +1,7 @@
 {
   "ProjectSettings": [
     29,
-    "90ec32aa5bd54daae5d0e9f34488a3ef868625d1a294afc3d08fffe544a50b84"
+    "414920e64c823230be990861daacde932f4a2e329eba7dfb7dc81437874ff074"
   ],
   "Packages/manifest.json": [
     1,
@@ -9,7 +9,7 @@
   ],
   "Packages/packages-lock.json": [
     1,
-    "832ab53d8ee916f50334e82bee636cc64c1c422aa017b272f88011f1ae428b1d"
+    "10adf861f8cca106ddc6cff7736f927cdecc2a34156ce0b32a769d4f5bcdc7b7"
   ],
   "Assets/InputSystem_Actions.inputactions": [
     2,
@@ -110,6 +110,10 @@
   "Assets/PolySpecs Arcade/Echo Keys": [
     69,
     "7fbf327839ea27ebdd46e14f9294e96ca9840c1568b35ef9e24cf75a3a7a1bec"
+  ],
+  "Assets/PolySpecs Arcade/Lightwell": [
+    45,
+    "bb67a5a76fc6d09ccc003c71948169eb992aef5f85856550f694bca53c86dce6"
   ],
   "Assets/PolySpecs Arcade.meta": [
     1,

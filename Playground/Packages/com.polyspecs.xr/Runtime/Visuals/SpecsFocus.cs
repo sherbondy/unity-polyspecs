@@ -14,6 +14,7 @@ namespace PolySpecs.XR
         public Color hoverTint=Color.white,pressedTint=new Color(1,.81f,.32f);
         [Range(.8f,1.25f)] public float hoverScale=1.09f,pressedScale=.94f;
         [Min(0),Tooltip("Keep brief presses visible for at least this many seconds.")] public float minimumPress=.125f;
+        bool resting;
         Color original;
         Vector3 basis;
         float amount=1,remaining,entry,compression;
@@ -22,6 +23,7 @@ namespace PolySpecs.XR
         /// <summary>Animated contact strength, from zero to one.</summary>
         public float PressAmount=>compression;
         void OnEnable(){
+            resting=false;
             if(caption){original=caption.color;basis=caption.transform.localScale;}
         }
         static void Show(GameObject obj,bool visible){
@@ -35,6 +37,10 @@ namespace PolySpecs.XR
         void LateUpdate(){
             bool selected=target&&target.isSelected;
             bool hover=target&&target.isHovered;
+            // A large board can have many idle controls. Finish the exit once, then
+            // leave transforms, text colour and scene dirtiness alone until the next contact.
+            if(resting&&!selected&&!hover)return;
+            resting=!selected&&!hover&&remaining==0&&entry==0&&compression==0&&amount==1;
             remaining=selected?minimumPress:Mathf.Max(0,remaining-Time.unscaledDeltaTime);
             bool active=selected||remaining>0;
             float step=Time.unscaledDeltaTime;

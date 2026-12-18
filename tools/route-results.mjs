@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {editorOf} from './unity-version.mjs';
 import {requireSimulation} from './simulator-receipt.mjs';
-import {boardAction,boardWindows,rallyWindows} from './route-intervals.mjs';
+import {boardAction,boardIdle,boardWindows,rallyWindows,wellPass,wellWindows} from './route-intervals.mjs';
 import {verifiedRun,verifiedPhysics} from './route-evidence.mjs';
 
 const read=file=>readFileSync(new URL('../Validation/'+file,import.meta.url));
@@ -42,8 +42,17 @@ export function drivingResults(){
     return pair;
 }
 
+export function wellResult(){
+    const p=receipt('kit-well','consumer',['Editor/ConsumerTrials.cs','Interop/LightwellTrace.js']);
+    assert.equal(p.checkpoints.at(-2),wellPass);
+    assert.equal(p.checkpoints.at(-1),'Lightwell timing complete PASS');
+    verifiedRun(p.comparison,wellWindows);
+    return p;
+}
+
 export function boardResult(){
     const p=receipt('gem-pace','trial.init',['Editor/BuildSamples2D.cs','Interop/GemTrace.js']);
+    assert.match(p.checkpoints.at(-4),boardIdle);
     assert.match(p.checkpoints.at(-3),/^Hold [1-9]\d* and refraction [1-9]\d* effect frames PASS$/);
     assert.match(p.checkpoints.at(-2),boardAction);
     assert.equal(p.checkpoints.at(-1),'Board timing complete PASS');
@@ -52,6 +61,7 @@ export function boardResult(){
     assert.equal(run.elapsedNs,startup.elapsedNs+play.elapsedNs);
     for(const key of ['gem-scenes','gem-swipe']){
         const r=requireSimulation(json('simulator/'+key+'.json'),key,p.packageId);
+        if(key==='gem-swipe')assert.equal(r.checkpoints.filter(line=>boardIdle.test(line)).length,1);
         for(const k of ['unity','scripts','methods','objects','textures','meshCount','triangles','nativeBytes'])
             assert.equal(r[k],p[k]);
         assert.notEqual(r.packageSha256,p.packageSha256,'Keep timing separate from the uninstrumented pair');
@@ -125,19 +135,43 @@ export function catalogResults(){
 
 // Keep the input schedules and active windows separate. The mean and
 // tail verdicts come from raw intervals, never rounded display strings.
+function mean(window){
+    const f=window.fps.toFixed(2);
+    if(f==='30.00'&&window.fps!==30)return window.meetsRate?'just over 30':'just under 30';
+    return f;
+}
+
+export function performanceTable(){
+    const [script,native]=drivingResults();
+    const runs=[
+        [native,'Dusk Rally with native Box2D','driving','Drive and park'],
+        [script,'Dusk Rally with script Box2D','driving','Drive and park'],
+        [boardResult(),'Gem Hunter Match','play','Play the first move'],
+        [wellResult(),'Lightwell','play','Play all three boards']
+    ];
+    const rows=runs.map(([r,title,part,stage])=>{
+        const w=r.comparison.sections[part];
+        const state=w.meetsRate&&w.meetsP95?'Both met':w.meetsRate?'Average only':w.meetsP95?'p95 only':'Neither';
+        return '| ['+title+'](../Validation/simulator/'+r.label+'.json) | '+stage+' | '+mean(w)+
+            ' fps | '+w.frameMs.p95.toFixed(2)+' ms | '+w.tickMs.p95.toFixed(2)+' ms | '+state+' |';
+    });
+    return [
+        '| Recording | Interaction | Average | Frame p95 | Bridge p95 | 30 fps goals |',
+        '| --- | --- | --- | --- | --- | --- |',
+        ...rows
+    ].join('\n');
+}
+
 export function routeNote(){
     const [script,native]=drivingResults();
     const driving=r=>r.comparison.sections.driving;
     const play=boardResult().comparison.sections.play;
+    const puzzle=wellResult().comparison.sections.play;
     const {timing,rates}=catalogResults();
-    const mean=window=>{
-        const f=window.fps.toFixed(2);
-        if(f==='30.00'&&window.fps!==30)return window.meetsRate?'just over 30':'just under 30';
-        return f;
-    };
     return 'In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged '+
         mean(driving(native))+' fps with native Box2D and '+mean(driving(script))+' fps with script Box2D. '+
         'Playing the first move in Gem Hunter Match averaged '+mean(play)+' fps. '+
+        'All three Lightwell boards averaged '+mean(puzzle)+' fps with a frame p95 of '+puzzle.frameMs.p95.toFixed(2)+' ms. '+
         'Of '+Object.keys(rates).length+' short physics scenes, '+timing.meanPass+' averaged at least 30 fps. '+
         (timing.both===0?'None of them':timing.both+' also')+' kept at least 95% of frame intervals within 33.3 ms.';
 }

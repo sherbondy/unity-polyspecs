@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "ee354f4479d03be9fd5ad33525c7ecb19b635e020403b5f7fcabe0cb77cdb644",
+  "sourcesSha256": "737e45688a67d3d1e7c74709c8a45e827381859901f37cfe2f913773f011dd3d",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11083,
-      "matchingNameUnused": 9123
+      "matchingName": 11106,
+      "matchingNameUnused": 9146
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13061,
-      "matchingNameUnused": 12674
+      "matchingName": 13077,
+      "matchingNameUnused": 12690
     },
     ".NET": {
       "methods": 24194,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4082,
-      "matchingNameUnused": 2640
+      "matchingName": 4090,
+      "matchingNameUnused": 2648
     },
     "UniTask": {
       "methods": 1835,
@@ -7926,6 +7926,11 @@
           0,
           0
         ],
+        "ClampToBounds": [
+          1,
+          0,
+          0
+        ],
         "Contains": [
           1,
           0,
@@ -7936,8 +7941,18 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "SetMinMax": [
           1,
+          0,
+          0
+        ],
+        "ToString": [
+          3,
           0,
           0
         ],
@@ -7971,12 +7986,22 @@
           0,
           0
         ],
+        "get_x": [
+          1,
+          0,
+          0
+        ],
         "get_xMax": [
           1,
           0,
           0
         ],
         "get_xMin": [
+          1,
+          0,
+          0
+        ],
+        "get_y": [
           1,
           0,
           0
@@ -7991,12 +8016,27 @@
           0,
           0
         ],
+        "get_z": [
+          1,
+          0,
+          0
+        ],
         "get_zMax": [
           1,
           0,
           0
         ],
         "get_zMin": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -8021,6 +8061,11 @@
           0,
           0
         ],
+        "set_x": [
+          1,
+          0,
+          0
+        ],
         "set_xMax": [
           1,
           0,
@@ -8031,12 +8076,22 @@
           0,
           0
         ],
+        "set_y": [
+          1,
+          0,
+          0
+        ],
         "set_yMax": [
           1,
           0,
           0
         ],
         "set_yMin": [
+          1,
+          0,
+          0
+        ],
+        "set_z": [
           1,
           0,
           0
@@ -34392,6 +34447,11 @@
           0,
           0
         ],
+        "ClampToBounds": [
+          1,
+          0,
+          0
+        ],
         "Contains": [
           1,
           0,
@@ -34402,6 +34462,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "Overlaps": [
           1,
           0,
@@ -34409,6 +34474,11 @@
         ],
         "SetMinMax": [
           1,
+          0,
+          0
+        ],
+        "ToString": [
+          3,
           0,
           0
         ],
@@ -34478,6 +34548,21 @@
           0
         ],
         "get_yMin": [
+          1,
+          0,
+          0
+        ],
+        "get_zero": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -46012,6 +46097,11 @@
           0,
           0
         ],
+        "EnsureCapacity": [
+          1,
+          0,
+          0
+        ],
         "GetEnumerator": [
           1,
           1,
@@ -46020,6 +46110,11 @@
         "Remove": [
           2,
           1,
+          0
+        ],
+        "TrimExcess": [
+          2,
+          0,
           0
         ],
         "TryAdd": [
@@ -46240,6 +46335,16 @@
           0,
           0
         ],
+        "CreateSetComparer": [
+          1,
+          0,
+          0
+        ],
+        "EnsureCapacity": [
+          1,
+          0,
+          0
+        ],
         "ExceptWith": [
           1,
           0,
@@ -46296,6 +46401,11 @@
           0
         ],
         "SymmetricExceptWith": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
           1,
           0,
           0
@@ -46890,6 +47000,11 @@
           0,
           0
         ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
         "TryDequeue": [
           1,
           0,
@@ -46979,6 +47094,11 @@
           1
         ],
         "ToArray": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
           1,
           0,
           0
@@ -73305,6 +73425,88 @@
           0
         ],
         "set_voxelSize": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Burst.BurstCompiler": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "IsLoadAdditionalLibrarySupported": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEnabled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Burst.BurstRuntime": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "GetHashCode32": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode64": [
+          2,
+          0,
+          0
+        ],
+        "LoadAdditionalLibrary": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Burst.SharedStatic`1": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "GetOrCreate": [
+          4,
+          0,
+          0
+        ],
+        "GetOrCreatePartiallyUnsafeWithHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetOrCreatePartiallyUnsafeWithSubHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetOrCreateUnsafe": [
+          1,
+          0,
+          0
+        ],
+        "get_Data": [
+          1,
+          0,
+          0
+        ],
+        "get_UnsafeDataPointer": [
           1,
           0,
           0
@@ -101953,6 +102155,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "Max": [
           1,
           0,
@@ -102407,6 +102614,11 @@
           0
         ],
         "FloorToInt": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0

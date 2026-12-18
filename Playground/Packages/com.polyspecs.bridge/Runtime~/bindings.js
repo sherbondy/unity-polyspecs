@@ -841,7 +841,7 @@ function polyBindings(M,S) {
         }
         if(name==='ToString'&&x?.$type==='Hash128'&&S.hashes)return S.hashes.text(x.$box?x.value:x);
         if(name==='ToString'&&x?.$type==='System.Guid')return S.guids.format(x,a);
-        if(name==='ToString'&&/^(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?)$/.test(type))
+        if(name==='ToString'&&/^(?:Vector[234]|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
         if(type==='Assertions.Assert'){
             const ok=name==='IsTrue'?!!a:name==='IsFalse'?!a:name==='IsNull'?!isAlive(a):!!isAlive(a);

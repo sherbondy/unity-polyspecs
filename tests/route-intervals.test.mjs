@@ -1,5 +1,5 @@
 import {verifiedPhysics,verifiedRun} from '../tools/route-evidence.mjs';
-import {boardAction,boardWindows,solverMessages} from '../tools/route-intervals.mjs';
+import {boardAction,boardWindows,solverMessages,wellSummary,wellWindows,wellPass} from '../tools/route-intervals.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {boardSummary,physicsSummary,rallySummary,effectorSummary} from '../tools/route-intervals.mjs';
@@ -13,12 +13,31 @@ test('A board move records a complete budget cost including fractional work',()=
     assert.doesNotMatch(action('146')+' extra',boardAction);
 });
 
+test('Lightwell times the three solves, controls and replay through the completed run',()=>{
+    const mark=(name,n)=>'Lightwell timing | '+name+' '+n;
+    const one=Array(24).fill(32_000_000);
+    const rows=['Game ready | 48 objects','Frame intervals | begin ns',mark('play',3),mark('solve',8),mark('first',15),mark('second',23),
+        turn(1,one),mark('third',38),mark('replay',41),wellPass,turn(25,one.with(15,85_000_000).with(16,460_000_000)),
+        mark('drained',65),'Lightwell timing complete PASS'].map(s=>prefix+s);
+    const result=wellSummary(rows);
+    verifiedRun(result,wellWindows);
+    assert.deepEqual(Object.values(result.sections).map(x=>x.count),[38,5,7,8,15]);
+    assert.equal(result.sections.play.frameMs.peak,85);
+    assert.throws(()=>wellSummary(rows.filter(x=>!x.includes(wellPass))));
+    assert.throws(()=>wellSummary(rows.filter(x=>!x.includes('second'))));
+    assert.throws(()=>wellSummary(rows.map(x=>x.replace('replay 41','replay 39'))));
+    assert.throws(()=>wellSummary(rows.map(x=>x.replace('15 poke','14 poke'))));
+    const bad=structuredClone(result);
+    bad.entries[12][0]++;
+    assert.throws(()=>verifiedRun(bad,wellWindows));
+});
+
 function replay(){
     const normal=30_000_000,series=Array(24).fill(normal);
     const stamp=(label,n)=>'Board timing | '+label+' '+n;
     return ['Play ready | 51 objects','Frame intervals | begin ns',stamp('select',3),stamp('ready',7),
         stamp('press',25),turn(1,series.with(0,90_000_000).with(5,350_000_000)),
-        stamp('swipe',26),'Hold 3 and refraction 6 effect frames PASS',
+        stamp('swipe',26),'Board idle with 3 legal moves PASS','Hold 3 and refraction 6 effect frames PASS',
         stamp('settled',31),'Level select, 85 cells, ray swipe, move spent, peak 121.5 blocks PASS',
         turn(25,series.with(0,65_000_000).with(6,900_000_000)),stamp('drained',55),
         'Board timing complete PASS'].map(s=>prefix+s);
@@ -48,7 +67,7 @@ test('Each mark, elapsed interval and game assertion must come from the same com
         assert.throws(()=>boardSummary(ok.toSpliced(i,1)));
         assert.throws(()=>boardSummary(ok.toSpliced(i,0,ok[i])));
     }
-    for(const [a,b] of [['85 cells','84 cells'],['refraction 6','refraction 0'],['ready 7','ready 3'],
+    for(const [a,b] of [['85 cells','84 cells'],['3 legal','0 legal'],['refraction 6','refraction 0'],['ready 7','ready 3'],
         ['swipe 26','swipe 2'],['drained 55','drained 54'],['25 24','26 24']]){
         assert.throws(()=>boardSummary(ok.map(s=>s.replace(a,b))));
     }
@@ -154,7 +173,7 @@ test('Solver telemetry keeps exactly one positive startup and rejects fallback m
         assert.throws(()=>solverMessages(lines));
 });
 
-import {drivingResults,boardResult,fieldResult,catalogResults} from '../tools/route-results.mjs';
+import {drivingResults,boardResult,fieldResult,catalogResults,wellResult,performanceTable} from '../tools/route-results.mjs';
 
 test('Both Dusk Rally solvers finish the route and poke reset under their own recorded clocks',()=>{
     for(const {comparison:c} of drivingResults()){
@@ -162,6 +181,15 @@ test('Both Dusk Rally solvers finish the route and poke reset under their own re
         assert(c.sections.driving.count>=60);
         assert.equal(c.summary.target,30);
     }
+});
+
+test('Lightwell includes controls, each solved puzzle and Replay in the live receipt',()=>{
+    const {summary,sections,checkpoints}=wellResult().comparison;
+    assert.equal(summary.target,30);
+    assert.equal(sections.play.count,checkpoints.replay-checkpoints.play);
+    assert.equal(sections.play.count,sections.controls.count+sections.first.count+
+        sections.second.count+sections.third.count+checkpoints.replay-checkpoints.third);
+    assert(sections.controls.count>0&&sections.first.count>0&&sections.second.count>0&&sections.third.count>0);
 });
 
 test('Board timing includes scene load, input and the first complete cascade',()=>{
@@ -184,10 +212,27 @@ test('Every 60-update PhysicsExamples2D scene is timed with the native module th
     assert.equal(Object.keys(timing.rates).length,94);
 });
 
+test('Each performance table row reports the actual frame and bridge windows',()=>{
+    const rows=performanceTable().split('\n').slice(2);
+    const captures=[...drivingResults(),boardResult(),wellResult()];
+    assert.equal(rows.length,captures.length);
+    for(const r of captures){
+        const matches=rows.filter(line=>line.includes('/'+r.label+'.json'));
+        assert.equal(matches.length,1);
+        const cells=matches[0].split('|').map(k=>k.trim());
+        const {driving,play}=r.comparison.sections,w=driving??play;
+        assert.equal(cells[4],w.frameMs.p95.toFixed(2)+' ms');
+        assert.equal(cells[5],w.tickMs.p95.toFixed(2)+' ms');
+        assert.equal(['Average only','Both met'].includes(cells[6]),w.meetsRate);
+        assert.equal(['p95 only','Both met'].includes(cells[6]),w.meetsP95);
+    }
+});
+
 test('Release reporting uses the active game windows and the intersection of both frame goals',async()=>{
     const {routeNote,drivingResults,boardResult,catalogResults}=await import('../tools/route-results.mjs');
     const note=routeNote(),{rates}=catalogResults(),scenes=Object.values(rates);
-    const windows=[...drivingResults().map(r=>r.comparison.sections.driving),boardResult().comparison.sections.play];
+    const windows=[...drivingResults().map(r=>r.comparison.sections.driving),boardResult().comparison.sections.play,
+        wellResult().comparison.sections.play];
     for(const s of windows){
         const n=(s.count*1e9/s.elapsedNs).toFixed(2);
         if(n==='30.00')assert.match(note,/30(?:\.00)? fps/);

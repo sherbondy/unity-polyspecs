@@ -1,0 +1,28 @@
+{
+  "label": "lightwell",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.well",
+  "packageSha256": "34d589e951f9b26897fca50474fc56a57f77dac64c5aae88506420367f9bd372",
+  "scriptSha256": "224654f4848b9bcbfafd1c4c7cb7bf45ccf1fb0177753a65c50c1f46c5b5686b",
+  "packageBytes": 1193778,
+  "signatureVerified": true,
+  "meshCount": 17,
+  "triangles": 4088,
+  "textures": 2,
+  "nativeBytes": 219616,
+  "objects": 140,
+  "scripts": 27,
+  "methods": 42,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Lightwell ready | 140 objects | 2 meshes | 42 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 140 objects"
+  ]
+}

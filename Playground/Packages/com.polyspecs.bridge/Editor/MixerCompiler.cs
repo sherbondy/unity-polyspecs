@@ -65,6 +65,15 @@ namespace PolySpecs.Editor
                 else
                     report.Warn("PS369","AudioSource","Output and spectrum taps measure 48 kHz queues before Lens spatial processing. Compare effects and latency on SPECS.");
             }
+            if(Standalone&&scripts.PlaysOneShots&&options.native&&options.includeAudio&&audioClipIds.Count>0){
+                config["effects"]=true;
+                // Only prime an unambiguous, unassigned effects source. A game
+                // with many speakers gets no speculative audio allocations.
+                int count=0;
+                foreach(JObject node in (JArray)data["nodes"])
+                    if(node["speakers"] is JArray speakers)count+=speakers.Count;
+                if(count==1)config["primeEffect"]=true;
+            }
             if(Standalone&&(read||scripts.CreatesAudioClips||downloaded&&options.native)){
                 config["sampleData"]=true;
                 if(options.includeAudio){

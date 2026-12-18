@@ -1362,6 +1362,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 batches(e,state.doc,n,n.visible&&n.fx.items.length?state.particles.geometry(n,axisX,axisY):null);
             }
         }
+        tracks.$stream?.driver?.quiet(state.time.unscaledDeltaTime);
         state.sounds?.analysis?.flush();
         if(state.commands){
             presentDraws(state.commands.draws,entries,create,state.doc,(e,n)=>{
@@ -1417,6 +1418,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world?.sounds?.close();
         if(world?.video)world.video.close();
         world?.physics?.close();
+        tracks.$stream?.driver?.clear();
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
         entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);presentDraws=polyDrawPool();
@@ -1617,6 +1619,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world?.sounds?.close();
         if(world?.video)world.video.close();
         world?.physics?.close();
+        tracks.$stream?.driver?.clear();
         if(stage&&!isNull(stage))stage.destroy();
     });
     let frames=0,placementFrames=0;

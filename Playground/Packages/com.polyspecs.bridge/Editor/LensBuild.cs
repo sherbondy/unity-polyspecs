@@ -761,6 +761,7 @@ namespace PolySpecs.Editor
             if(scene?.data["managedResources"]!=null)js.AppendLine(Source("managedResources.js"));
             if(scene?.data["memoryViews"]!=null)js.AppendLine(Source("memoryViews.js"));
             if(scene?.data["pointers"]!=null)js.AppendLine(Source("pointers.js"));
+            if(scene?.data["types"]?["$shared"]!=null)js.AppendLine(Source("sharedStorage.js"));
             if(scene?.data["plugins"]!=null)js.AppendLine(Source("plugins.js"));
             if(scene?.data["groundFeet"]!=null)js.AppendLine(Source("groundFeet.js"));
             if(scene?.data["spawn"]!=null)js.AppendLine(Source("spawn.js"));

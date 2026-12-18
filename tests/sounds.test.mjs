@@ -164,3 +164,263 @@ test('channel budget favors higher priority components and warns once',()=>{
     go('Stop');
     call(other,'Play');assert.equal(call(other,'get_isPlaying'),1);
 });
+
+const effects=new Script(runtimeSource+'\n;({draw:polyLensSounds,stream:polySoundStream})').runInNewContext({
+    vec3:class{constructor(x,y,z){Object.assign(this,{x,y,z})}},
+    Audio:{PlaybackMode:{LowLatency:1}}
+});
+function voices(count=4){
+    const made=[],queued=[],packets=[];
+    let need=1600,generation=0;
+    const outputs=Array.from({length:count},(_,id)=>({id,control:{
+        maxFrameSize:2048,getPreferredFrameSize:()=>need,
+        enqueueAudioFrame(samples,shape){
+            const n=shape.x*2;
+            assert(n<=samples.length);
+            queued.push({id,x:samples[0],y:samples[n-1],n});
+        }
+    }}));
+    const tracks={$stream:{driver:effects.stream({},outputs)}};
+    for(const key of ['a','b']){
+        tracks[key]={encoded:true,decoded:{frequency:48000,frames:48000,channels:2,spawn(){
+            const token=++generation;
+            return (params,data)=>{
+                const p=new Float64Array(params);
+                packets.push({token,offset:p[3],pan:p[6],speed:p[4]});
+                new Float32Array(data).fill(key==='a'?.2:.8,0,2*p[0]);
+                p[8]=p[0];return p[0];
+            };
+        }}};
+    }
+    const entry=()=>({obj:{enabled:true,createComponent(){
+        const audio={playbackMode:0,spatialAudio:{positionEffect:{},distanceEffect:{}},plays:0,
+            play(n){assert.equal(n,-1);this.plays++},
+            isPlaying(){return !this.paused&&!this.stopped},
+            isPaused(){return !!this.paused},
+            pause(){this.paused=true;return true},resume(){this.paused=false;return true},
+            stop(){this.stopped=true},destroy(){this.gone=true}};
+        made.push(audio);
+        return audio;
+    }}});
+    const ctx=fixture(),e=entry(),driver=tracks.$stream.driver;
+    const render=(dt=1/30,node=e)=>{
+        effects.draw(node,ctx.n,ctx.s,tracks,true);
+        driver.quiet(dt);
+    };
+    const later=()=>{ctx.tick(.25);render();};
+    return {...ctx,e,entry,driver,render,later,need:n=>{need=n},outputs,tracks,made,queued,packets};
+}
+
+test('finished effects can share a warm output, with a fresh cursor and independent gain, pan and clock',()=>{
+    const {go,other,s,call,listen,render,later,made,queued,packets,driver,e}=voices();
+    const clip=other.sound.clip;
+    go('PlayOneShot',clip,.4);
+    render();
+    assert.equal(made.length,1);
+    assert.equal(made[0].volume,.4);
+    assert.equal(made[0].playbackMode,1);
+    assert(queued[0].y>.79);
+    later();
+    assert.equal(e.channels.size,0);
+    assert.equal(go('get_isPlaying'),0);
+    assert.equal(made[0].volume,0);
+    assert.deepEqual(queued.at(-1),{id:0,x:0,y:0,n:3200});
+    call(other,'set_panStereo',-.5);
+    call(other,'set_pitch',1.5);
+    call(other,'set_spatialBlend',1);
+    call(other,'PlayOneShot',s.sounds.clips[0],.7);
+    render();
+    assert.equal(made.length,1);
+    assert.equal(made[0].plays,1);
+    assert.equal(made[0].volume,.7);
+    assert(made[0].spatialAudio.enabled);
+    assert(queued.at(-1).y>.19&&queued.at(-1).y<.21);
+    assert.deepEqual(packets,[{token:1,offset:0,speed:1,pan:0},{token:2,offset:0,speed:1.5,pan:-.5}]);
+    listen('set_pause',1);render();
+    assert(made[0].paused);
+    listen('set_pause',0);render();
+    assert(!made[0].paused);
+    call(other,'Stop');
+    assert(made[0].gone);
+    driver.clear();
+});
+
+test('simultaneous effects keep independent voices, bounded idle outputs and the full active voice budget',()=>{
+    const {go,other,render,later,made,driver,e}=voices(32);
+    const play=n=>{for(let i=0;i<n;i++)go('PlayOneShot',other.sound.clip);render()};
+    play(32);
+    assert.equal(new Set(made.map(a=>a.audioTrack)).size,32);
+    assert.equal(e.channels.size,32);
+    later();
+    assert.equal(made.filter(a=>!a.gone).length,2);
+    play(32);
+    assert.equal(made.length,62);
+    assert.equal(e.channels.size,32);
+    assert.equal(new Set(made.filter(a=>!a.gone).map(a=>a.audioTrack)).size,32);
+    later();
+    driver.quiet(2);
+    assert(made.every(a=>a.gone));
+    play(2);
+    later();
+    driver.clear();
+    assert(made.every(a=>a.gone));
+});
+
+test('warm outputs never follow a different source object or deliver pending sound after an early stop',()=>{
+    const {go,other,render,later,made,need,driver,e,entry}=voices(1);
+    const play=()=>go('PlayOneShot',other.sound.clip);
+    play();render();need(0);later();
+    play();render();
+    assert.equal(made.length,2);
+    assert(made[0].stopped);
+    need(1600);render();later();
+    play();render(1/30,entry());
+    assert.equal(made.length,3);
+    assert(made[1].gone);
+    go('Stop');
+    assert(made[2].gone);
+    play();render();later();
+    e.obj.enabled=false;
+    driver.quiet(.01);
+    assert(made.every(a=>a.gone));
+});
+
+test('queue errors release reservations, including failed decoder starts',()=>{
+    const {driver,tracks,outputs}=voices(1),a=tracks.a;
+    const start=a.decoded.spawn;
+    a.decoded.spawn=()=>{throw Error('bad data')};
+    assert.throws(()=>driver.acquire(a),/bad data/);
+    a.decoded.spawn=start;
+    outputs[0].control.maxFrameSize=0;
+    assert.throws(()=>driver.acquire(a),/size/);
+    outputs[0].control.maxFrameSize=2048;
+    const live=driver.acquire(a);
+    assert(live.output);
+    driver.release(live);
+    driver.release(live);
+    assert(driver.acquire(a));
+    assert.throws(()=>driver.acquire(a),/queues/);
+});
+
+test('one empty effects speaker can start silent, leaving the game clock and available channels alone',()=>{
+    const {s,c,go,render,made,queued,packets,other,driver}=voices(1);
+    s.doc.voices.primeEffect=true;
+    c.sound.clip=null;
+    render();
+    assert.equal(made.length,1);
+    const a=made[0];
+    assert(a.isPlaying());
+    assert.equal(a.volume,0);
+    assert.equal(go('get_isPlaying'),0);
+    assert.equal(packets.length,0);
+    assert.equal(queued[0].x,0);
+    assert.equal(queued[0].y,0);
+    go('PlayOneShot',other.sound.clip,.6);
+    render();
+    assert.equal(a.volume,.6);
+    assert.equal(made.length,1);
+    assert.equal(a.plays,1);
+    assert(queued.at(-1).x>.79);
+    go('Stop');render();
+    assert.equal(made.length,1);
+    driver.clear();
+});
+
+test('deferred, muted, assigned and disabled sources do not speculatively start output',()=>{
+    for(const reason of ['deferred','mute','assigned','disabled','auto','absent']){
+        const {s,c,render,made,tick}=voices();
+        if(reason!=='absent')s.doc.voices.primeEffect=true;
+        if(reason!=='assigned')c.sound.clip=null;
+        if(reason==='mute')c.sound.mute=true;
+        if(reason==='disabled')c.sound.enabled=false;
+        if(reason==='auto')c.sound.playOnAwake=true;
+        if(reason==='deferred'){tick();tick()}
+        render();
+        assert.equal(made.length,0,reason);
+    }
+});
+
+test('a missing Lens speaker cannot strand a reserved output',()=>{
+    const {go,render,made,other,e}=voices(1);
+    const create=e.obj.createComponent;
+    e.obj.createComponent=()=>null;
+    go('PlayOneShot',other.sound.clip);
+    assert.throws(()=>render(),/output unavailable/);
+    assert.equal(e.channels.size,0);
+    e.obj.createComponent=create;
+    render();
+    assert.equal(made.length,1);
+    assert.equal(made[0].plays,1);
+    go('Stop');
+});
+
+test('an idle effects source waits in pause and wakes with no old samples or stale clip position',()=>{
+    const {s,c,go,render,made,queued,packets,other,driver,later}=voices(1);
+    s.doc.voices.primeEffect=true;
+    c.sound.clip=null;
+    render();
+    const a=made[0];
+    driver.quiet(3);
+    assert(a.isPaused());
+    const count=queued.length;
+    for(let i=0;i<240;i++)driver.quiet(1/30);
+    assert.equal(queued.length,count);
+    assert.equal(go('get_isPlaying'),0);
+    go('PlayOneShot',other.sound.clip);
+    render();
+    assert(a.isPlaying());
+    assert(queued.at(-1).x>.79);
+    assert.equal(packets[0].offset,0);
+    later();
+    driver.quiet(4);
+    assert(a.isPaused());
+    a.resume=()=>false;
+    go('PlayOneShot',s.sounds.clips[0]);
+    render();
+    assert(a.gone);
+    assert.equal(made.length,2);
+    assert(made[1].isPlaying());
+    assert(queued.at(-1).x<.21);
+    assert.equal(packets.at(-1).offset,0);
+    go('Stop');
+});
+
+test('a paused output does not block an unrelated source and can be cleared on scene exit',()=>{
+    for(const close of [false,true]){
+        const {s,c,go,render,made,other,driver,entry}=voices(1);
+        s.doc.voices.primeEffect=true;
+        c.sound.clip=null;
+        render();driver.quiet(4);
+        assert(made[0].isPaused());
+        if(close)driver.clear();
+        else{
+            go('PlayOneShot',other.sound.clip);
+            render(1/60,entry());
+            assert(made[1].isPlaying());
+            go('Stop');
+        }
+        assert(made[0].gone);
+    }
+});
+
+test('successful Lens pause and resume transitions can return false',()=>{
+    const {s,c,render,go,other,made,driver,queued}=voices(1);
+    s.doc.voices.primeEffect=true;
+    c.sound.clip=null;
+    render();
+    const audio=made[0];
+    audio.pause=function(){this.paused=true;return false};
+    audio.resume=function(){this.paused=false;return false};
+    audio.isPlaying=function(){return !this.stopped};
+    driver.quiet(3);
+    const before=queued.length;
+    driver.quiet(1);
+    assert(audio.isPaused()&&!audio.gone);
+    assert.equal(queued.length,before);
+    go('PlayOneShot',other.sound.clip);
+    render();
+    assert(!audio.isPaused()&&audio.isPlaying());
+    assert.equal(made.length,1);
+    assert(queued.at(-1).x>.79);
+    go('Stop');
+});

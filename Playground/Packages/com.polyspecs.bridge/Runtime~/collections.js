@@ -6,6 +6,7 @@ function polyCollections(M,S) {
     function key(a){
         if(a?.$box)return S.boxes.key(a);
         if(a?.$type==='Hash128'&&S.hashes)return 'hash128:'+S.hashes.text(a);
+        if(a?.$type==='BoundsInt')return 'bounds:'+key(a.position)+'/'+key(a.size);
         if(a?.$i64)return 'long:'+a.hi+':'+a.lo;
         if(typeof a==='string')return 's:'+a;
         if(!a||typeof a!=='object'||a.$node||a.$asset||a.$type&&!a.$struct)return a;
@@ -23,10 +24,28 @@ function polyCollections(M,S) {
     function equal(a,b){return a===b||S.curves&&(a?.$type==='AnimationCurve'||a?.$type==='Gradient')&&!!S.curves.call(a.$type,'Equals',a,[b])||(a?.$box||b?.$box||a?.$codec?S.boxes.equal(a,b):key(a)===key(b))}
     const pair=(k,v)=>({$type:'System.Collections.Generic.KeyValuePair`2',Key:copy(k),Value:copy(v)});
     const modified=z=>{z.$version=(z.$version||0)+1};
-    const assertIndex=(arr,start,count)=>{
-        if(!Number.isInteger(start)||start<0||!Number.isInteger(count)||count<0||start+count>arr.length)
-            throw S.exception('Collection range out of bounds');
-    };
+    function badRange(){
+        throw S.exception('Collection range out of bounds','System.ArgumentOutOfRangeException');
+    }
+    function assertIndex(arr,start,count,offset=false){
+        if(!Number.isInteger(start)||start<0||!Number.isInteger(count)||count<0)badRange();
+        if(start+count>arr.length){
+            if(offset)throw S.exception('Collection range out of bounds','System.ArgumentException');
+            badRange();
+        }
+    }
+    function assertBack(arr,start,count){
+        if(!Number.isInteger(start)||(arr.length?start<0||start>=arr.length:start!==-1)||
+           !Number.isInteger(count)||count<0||count>start+1)badRange();
+    }
+    function grown(capacity,required,multiple=false){
+        if(required>1000000)throw S.exception('Collection capacity exceeded');
+        if(required<=capacity)return capacity;
+        let next=capacity?capacity*2:4;
+        if(multiple)while(next<required)next*=2;
+        return Math.max(next,required);
+    }
+    const enumerable=source=>source?.$sequence||typeof source==='string'||typeof source?.stack==='boolean';
     const compare=(a,b)=>a===b?0:a==null||a<b?-1:1;
     // Use the managed enumerator only for consumers that require items.
     // Keep the original object when the receiver uses a native collection.
@@ -53,9 +72,9 @@ function polyCollections(M,S) {
         if(x.$box&&x.value?.$type==='System.ArraySegment`1')x=x.value;
         if(x.$type==='System.ArraySegment`1')return S.spans(x.$type,'ToArray',x,[]);
         if(x.$readOnly)return items(x.source);
-        if(x.$view)return Array.from(x.source.map.values(),entry=>entry[x.$view]);
-        if(x.map instanceof Map)return Array.from(x.map.values(),entry=>x.isSet?entry.Key:entry);
-        if(x.values&&Array.isArray(x.values))return x.stack?x.values.slice().reverse():x.values;
+        if(x.$view)return mapItems(x.source,x.$view);
+        if(x.map instanceof Map)return mapItems(x,x.isSet?'Key':null);
+        if(x.values&&Array.isArray(x.values))return x.stack?x.values.slice().reverse():x.head?x.values.slice(x.head):x.values;
         if(x.$sequence)return x.$sequence();
         throw S.exception('Expected an in-memory collection');
     }
@@ -63,50 +82,135 @@ function polyCollections(M,S) {
         if(x.$index)return x.$index.locate(value,create);
         return key(x.$ignoreCase&&typeof value==='string'?value.toLowerCase():value);
     }
+    // Unity 6.7's Mono profile uses prime capacities and reuses the
+    // most recently freed bucket slot. A JS Map alone iterates in
+    // insertion order. Pay for the extra index only after a removal.
+    const capacities=[3,7,11,17,23,29,37,47,59,71,89,107,131,
+        163,197,239,293,353,431,521,631,761,919,1103,1327,1597,
+        1931,2333,2801,3371,4049,4861,5839,7013,8419,10103,12143,14591,17519,
+        21023,25229,30293,36353,43627,52361,62851,75431,90523,108631,130363,156437,187751,
+        225307,270371,324449,389357,467237,560689,672827,807403,968897,1162687];
+    const vacant={},mapViews=new WeakMap();
+    function nextCapacity(n){
+        for(const capacity of capacities)if(capacity>=n)return capacity;
+        // Automatic growth can request more than the public element
+        // budget. The table already covers every permitted element count.
+        return capacities[capacities.length-1];
+    }
+    function reserveMap(x,n,trim){
+        const count=x.map.size;
+        if(!Number.isInteger(n)||n<0||n>1000000||trim&&n<count)
+            throw S.exception('Collection capacity out of range','System.ArgumentOutOfRangeException');
+        if(!trim){
+            if(n>x.$capacity)x.$capacity=nextCapacity(n);
+            return x.$capacity;
+        }
+        const capacity=x.isSet&&!count?0:nextCapacity(n);
+        if(!x.isSet&&capacity>=x.$capacity)return;
+        if(x.$order){
+            x.map=new Map(ordered(x));
+            x.$order=null;
+        }
+        x.$capacity=capacity;
+        if(x.isSet&&!count)modified(x);
+    }
+    function* ordered(x){
+        if(!x.$order){yield* x.map;return}
+        for(const id of x.$order.ids)if(id!==vacant)yield [id,x.map.get(id)];
+    }
+    function mapItems(x,part){
+        const values=new Array(x.map.size);
+        let i=0;
+        if(!x.$order){
+            for(const item of x.map.values())values[i++]=part?item[part]:item;
+        }else for(const id of x.$order.ids){
+            if(id===vacant)continue;
+            const item=x.map.get(id);
+            values[i++]=part?item[part]:item;
+        }
+        return values;
+    }
+    function writeEntry(x,id,item,replace=false){
+        if(!replace){
+            if(x.map.size>=1000000)throw S.exception('Collection capacity exceeded');
+            if(x.map.size>=x.$capacity)x.$capacity=nextCapacity(x.map.size*2);
+            const order=x.$order;
+            if(order){
+                const pos=order.free.length?order.free.pop():order.ids.length;
+                order.index.set(id,pos);
+                order.ids[pos]=id;
+            }
+        }
+        x.map.set(id,item);
+    }
     function erase(x,id){
+        if(!x.$order){
+            const ids=Array.from(x.map.keys()),index=new Map();
+            for(let i=0;i<ids.length;i++)index.set(ids[i],i);
+            x.$order={ids,index,free:[]};
+        }
+        const {index,ids,free}=x.$order,pos=index.get(id);
+        ids[pos]=vacant;free.push(pos);index.delete(id);
         x.map.delete(id);
-        if(x.$index)x.$index.remove(id);
+        x.$index?.remove(id);
+        if(x.isSet&&!x.map.size)x.$order=null;
         modified(x);
     }
-    function merge(x,name,other){
-        if(!other)throw S.exception('Set is required','System.ArgumentNullException');
-        const incoming=create('HashSet',items(other),false,x.$index?.type,x.$index?.comparer);
-        const has=(set,value)=>set.map.has(token(set,value));
-        const contains=(set,part)=>{
-            for(const entry of part.map.values())if(!has(set,entry.Key))return false;
-            return true;
-        };
-        switch(name){
-            case 'SetEquals':return +(x.map.size===incoming.map.size&&contains(x,incoming));
-            case 'IsSubsetOf':return +(x.map.size<=incoming.map.size&&contains(incoming,x));
-            case 'IsProperSubsetOf':return +(x.map.size<incoming.map.size&&contains(incoming,x));
-            case 'IsSupersetOf':return +(x.map.size>=incoming.map.size&&contains(x,incoming));
-            case 'IsProperSupersetOf':return +(x.map.size>incoming.map.size&&contains(x,incoming));
-            case 'Overlaps':
-                for(const entry of incoming.map.values())if(has(x,entry.Key))return 1;
-                return 0;
-            case 'UnionWith':case 'SymmetricExceptWith':
-                for(const entry of incoming.map.values()){
-                    const k=token(x,entry.Key,true);
-                    if(!x.map.has(k)){x.map.set(k,entry);modified(x)}
-                    else if(name==='SymmetricExceptWith')erase(x,k);
-                }
-                return;
-            default:
-                for(const [k,entry] of x.map)if(has(incoming,entry.Key)===(name==='ExceptWith'))erase(x,k);
-        }
+    function clearMap(x){
+        x.map.clear();
+        x.$index?.clear();
+        x.$order=null;
+        modified(x);
     }
-    function create(kind,source,isData=false,keyType,comparer){
-        const input=source!=null&&typeof source!=='number'?items(source):[];
-        if(typeof source==='number'&&(source<0||source>1000000))throw S.exception('Collection capacity out of range','System.ArgumentOutOfRangeException');
-        if(kind==='List'){
-            const list=input.map(copy);
-            if(typeof source==='number'&&source>0)list.$capacity=source;
-            return list;
+    // HashSet<T>.CreateSetComparer uses the element comparer when both
+    // sets agree, and the default T equality across unlike comparers.
+    function equalSets(type,a,b){
+        if(a===b)return true;
+        if(a==null||b==null)return false;
+        const left=a.$index?.comparer,right=b.$index?.comparer;
+        if(left===right||(!left||left.$standard)&&(!right||right.$standard)){
+            if(a.map.size!==b.map.size)return false;
+            for(const [,entry] of ordered(b))if(!a.map.has(token(a,entry.Key)))return false;
+            return true;
         }
-        if(kind==='Queue'||kind==='Stack')return {stack:kind==='Stack',values:kind==='Stack'&&isData?input.map(copy).reverse():input.map(copy)};
-        const x={isSet:kind==='HashSet',map:new Map()};
+        for(const [,entry] of ordered(b)){
+            let match=false;
+            for(const [,other] of ordered(a)){
+                if(S.comparisons.equal(type,null,other.Key,entry.Key)){match=true;break}
+            }
+            if(!match)return false;
+        }
+        return true;
+    }
+    function hashSet(type,value){
+        let code=0;
+        if(value!=null)for(const entry of value.map.values())code^=S.comparisons.hash(type,null,entry.Key)&0x7fffffff;
+        return code;
+    }
+    function mapCopy(kind,source,isData,keyType,comparer,input){
+        const x={isSet:kind==='HashSet',map:new Map(),$capacity:0};
         if(keyType&&S.comparisons)x.$index=S.comparisons.index(keyType,comparer);
+        const setCopy=x.isSet&&source?.isSet&&source.map instanceof Map&&
+            (source.$index?.comparer===comparer||(!source.$index?.comparer&&!comparer));
+        const counted=typeof source!=='string'&&!source?.$sequence&&typeof source?.stack!=='boolean';
+        if(typeof source==='number'){
+            if(source)x.$capacity=nextCapacity(source);
+        }else if(setCopy){
+            // Compatible sets can reuse a reasonably dense layout, free
+            // slots included. Never share the buckets, tokens or values.
+            const clone=!!input.length&&source.$capacity<=nextCapacity((input.length+1)*2);
+            if(input.length)x.$capacity=clone?source.$capacity:nextCapacity(input.length);
+            if(clone&&source.$order){
+                const ids=[],index=new Map();
+                for(const old of source.$order.ids){
+                    if(old===vacant){ids.push(vacant);continue}
+                    const value=source.map.get(old).Key,id=token(x,value,true);
+                    index.set(id,ids.length);ids.push(id);x.map.set(id,pair(value,null));
+                }
+                x.$order={ids,index,free:source.$order.free.slice()};
+                return x;
+            }
+        }else if(source!=null&&(x.isSet||counted&&input.length))x.$capacity=nextCapacity(counted?input.length:0);
         for(const value of input){
             const entry=x.isSet?pair(value,null):isData?pair(...value):pair(value.Key,value.Value);
             if(!x.isSet&&entry.Key==null)throw S.exception('Dictionary key cannot be null','System.ArgumentNullException');
@@ -115,24 +219,116 @@ function polyCollections(M,S) {
                 if(x.isSet)continue;
                 throw S.exception('Duplicate key','System.ArgumentException');
             }
-            x.map.set(k,entry);
+            writeEntry(x,k,entry);
         }
+        if(x.isSet&&x.map.size&&!setCopy&&x.$capacity>=x.map.size*4)reserveMap(x,x.map.size,true);
         return x;
+    }
+    function compatibleSets(x,y){
+        if(!y?.isSet||!(y.map instanceof Map))return false;
+        const a=x.$index?.comparer,b=y.$index?.comparer;
+        return a===b||(!a||a.$standard)&&(!b||b.$standard);
+    }
+    function merge(x,name,other){
+        if(other==null)throw S.exception('Set is required','System.ArgumentNullException');
+        const has=(set,value)=>set.map.has(token(set,value));
+        if(other===x){
+            if(name==='SymmetricExceptWith'||name==='ExceptWith'){
+                if(x.map.size)clearMap(x);
+                return;
+            }
+            if(name==='UnionWith'||name==='IntersectWith')return;
+        }
+        const compatible=compatibleSets(x,other);
+        if(name==='ExceptWith'){
+            // The incoming order determines which freed slot the next Add reuses.
+            if(!x.map.size)return;
+            for(const v of items(other)){
+                const k=token(x,v);
+                if(x.map.has(k))erase(x,k);
+            }
+            return;
+        }
+        if(name==='UnionWith'||name==='SymmetricExceptWith'){
+            // An arbitrary enumerable can repeat keys. Unity inserts new
+            // elements first, then removes marked original slots in order.
+            // A compatible set is known to be unique and can toggle in place.
+            const symmetric=name==='SymmetricExceptWith'&&x.map.size>0;
+            const defer=symmetric&&!compatible;
+            const added=defer?new Set():null,remove=defer?new Set():null;
+            for(const v of items(other)){
+                const k=token(x,v,true);
+                if(!x.map.has(k)){
+                    writeEntry(x,k,pair(v,null));modified(x);
+                    if(defer)added.add(k);
+                }else if(symmetric){
+                    if(!defer)erase(x,k);
+                    else if(!added.has(k))remove.add(k);
+                }
+            }
+            if(remove?.size)for(const [k] of ordered(x))if(remove.has(k))erase(x,k);
+            return;
+        }
+        if(name==='Overlaps'||name==='IsSupersetOf'){
+            const any=name==='Overlaps';
+            if(any&&!x.map.size)return 0;
+            for(const v of items(other))if(has(x,v)===any)return +any;
+            return +!any;
+        }
+        if(name==='IntersectWith'&&!x.map.size)return;
+        if(name==='IsSubsetOf'&&!x.map.size)return 1;
+        if(name==='IsProperSupersetOf'&&!x.map.size)return 0;
+        const incoming=compatible?other:create('HashSet',items(other),false,x.$index?.type,x.$index?.comparer);
+        const contains=(set,part)=>{
+            for(const [,entry] of ordered(part))if(!has(set,entry.Key))return false;
+            return true;
+        };
+        switch(name){
+            case 'SetEquals':return +(x.map.size===incoming.map.size&&contains(x,incoming));
+            case 'IsSubsetOf':return +(x.map.size<=incoming.map.size&&contains(incoming,x));
+            case 'IsProperSubsetOf':return +(x.map.size<incoming.map.size&&contains(incoming,x));
+            case 'IsProperSupersetOf':return +(x.map.size>incoming.map.size&&contains(x,incoming));
+            case 'IntersectWith':
+                for(const [k,entry] of ordered(x))if(!has(incoming,entry.Key))erase(x,k);
+                return;
+        }
+    }
+    function create(kind,source,isData=false,keyType,comparer){
+        const input=source!=null&&typeof source!=='number'?items(source):[];
+        if(typeof source==='number'&&(source<0||source>1000000))throw S.exception('Collection capacity out of range','System.ArgumentOutOfRangeException');
+        if(kind==='List'){
+            const list=input.map(copy);
+            if(typeof source==='number'&&source>0)list.$capacity=source;
+            else if(input.length&&enumerable(source))list.$capacity=grown(0,input.length,true);
+            return list;
+        }
+        if(kind==='Queue'||kind==='Stack'){
+            const stack=kind==='Stack';
+            // The managed constructor uses an exact allocation for an
+            // ICollection<T>, and a growing builder for a plain enumerable.
+            let capacity=typeof source==='number'?source:input.length;
+            if(capacity&&source!=null&&typeof source!=='number'&&!isData&&
+                (source.$sequence||typeof source==='string'||typeof source.stack==='boolean')){
+                capacity=4;
+                while(capacity<input.length)capacity*=2;
+            }
+            return {stack,values:stack&&isData?input.map(copy).reverse():input.map(copy),
+                head:0,$capacity:capacity};
+        }
+        return mapCopy(kind,source,isData,keyType,comparer,input);
     }
     // Deserialization clears the field initializer and refills that same
     // dictionary. The comparer and any aliases to the container survive.
     function restore(entries,keyType,prior){
         const x=prior?.isSet===false&&prior.map instanceof Map?prior:create('Dictionary',null,false,keyType);
-        x.map.clear();
-        x.$index?.clear();
-        modified(x);
+        clearMap(x);
         let invalid=0;
         for(const [k,v] of entries){
             if(k==null){invalid++;continue}
             try{
                 const id=token(x,k,true);
                 if(x.map.has(id)){invalid++;continue}
-                x.map.set(id,pair(k,v));
+                writeEntry(x,id,pair(k,v));
             }catch(error){
                 if(!error?.managed)throw error;
                 invalid++;
@@ -216,6 +412,19 @@ function polyCollections(M,S) {
         x.push(copy(value));
         modified(x);
     }
+    function appendGrid(x,value,third){
+        const n=x.length,capacity=x.$capacity??n;
+        if(n>=1000000)throw S.exception('Collection capacity exceeded');
+        if(n>=capacity)x.$capacity=capacity?capacity*2:4;
+        x.push(third?{x:value.x,y:value.y,z:value.z}:{x:value.x,y:value.y});
+        modified(x);
+    }
+    function listElement(x,i){
+        if(x==null)S.nullCall();
+        if(i<0||i>=x.length)throw S.exception('List index out of bounds','System.ArgumentOutOfRangeException');
+        return x[i];
+    }
+    function readList(x,i){return copy(listElement(x,i))}
     function addList(x,value){
         // Keep the full checks for references and read-only or fixed views.
         if(!Array.isArray(x)||x.$readOnly||x.$view!=null||S.boxes?.name(x)?.endsWith(']'))
@@ -236,6 +445,49 @@ function polyCollections(M,S) {
         const entry=entryFor(x,key);
         if(!entry)throw S.exception('Key not present in dictionary','System.Collections.Generic.KeyNotFoundException');
         return copy(entry.Value);
+    }
+    // Store a queue head instead of shifting every remaining item on
+    // Dequeue. Release removed references immediately. Reclaim the gap
+    // geometrically so the backing array stays bounded over a long run.
+    const countEnds=x=>x.values.length-(x.head||0);
+    function pushEnd(x,value){
+        const n=countEnds(x),capacity=x.$capacity??n;
+        if(n>=1000000)throw S.exception('Collection capacity exceeded');
+        if(n===capacity)x.$capacity=Math.min(1000000,x.stack?(capacity?capacity*2:4):Math.max(capacity+4,capacity*2));
+        x.values.push(copy(value));
+        modified(x);
+    }
+    function takeEnd(x,peek=false,out=null,missing=null){
+        const values=x.values,head=x.head||0;
+        if(values.length===head){
+            if(out){S.write(out,missing);return 0}
+            throw S.exception('Collection empty','System.InvalidOperationException');
+        }
+        const value=values[x.stack?values.length-1:head];
+        if(!peek){
+            if(x.stack)values.pop();
+            else if(head+1===values.length){values.length=0;x.head=0}
+            else{
+                values[head]=null;
+                x.head=head+1;
+                if(x.head>=64&&x.head*2>=values.length){
+                    x.values=values.slice(x.head);
+                    x.head=0;
+                }
+            }
+            modified(x);
+        }
+        if(out){S.write(out,value);return 1}
+        return copy(value);
+    }
+    function trimEnds(x){
+        const n=countEnds(x);
+        if(n<Math.floor((x.$capacity??n)*.9)){
+            x.values=x.values.slice(x.head||0);
+            x.head=0;
+            x.$capacity=n;
+            modified(x);
+        }
     }
     function listCursor(x,description){
         return {$enumerator:true,$struct:true,shape:description.shape,initial:description.initial,
@@ -269,9 +521,10 @@ function polyCollections(M,S) {
             (['Add','Clear','Insert','Remove','RemoveAt'].includes(name)||name==='set_Item'&&!array))
             throw S.exception('This collection does not support the requested change','System.NotSupportedException');
         if(x?.$readOnly)x=x.source;
-        if(concurrent&&name==='get_IsEmpty')return +(x.values.length===0);
+        if(concurrent&&name==='get_IsEmpty')return +(countEnds(x)===0);
         if(concurrent&&name==='GetEnumerator')return {$enumerator:true,values:items(x).map(copy),index:-1,version:0};
         if(type==='System.Linq.Enumerable')return query(name,args,defaultValue,keyType,cmpIndex,cmp);
+        if(kind==='HashSet'&&name==='CreateSetComparer')return {$setComparer:keyType};
         if(kind==='KeyValuePair'){
             if(name==='Deconstruct'){S.write(a,x.Key);S.write(b,x.Value);return}
             if(name==='.ctor'){const p=pair(a,b);if(target?.$ref)S.write(target,p);return p}
@@ -303,26 +556,57 @@ function polyCollections(M,S) {
             x.index=-1;delete x.current;return;
         }
         if(name==='Dispose'){if(x?.$enumerator)S.release(x);return}
-        if(name==='get_Count')return x.map instanceof Map?x.map.size:x.$view?x.source.map.size:Array.isArray(x)?x.length:x.values.length;
+        if(name==='get_Count')return x.map instanceof Map?x.map.size:x.$view?x.source.map.size:Array.isArray(x)?x.length:countEnds(x);
         if(name==='ToArray')return items(x).map(copy);
         if(name==='CopyTo'){
-            const source=items(x),from=typeof a==='number'?a:0,dst=typeof a==='number'?b:a,at=(typeof a==='number'?c:b)||0,count=d??source.length;
-            assertIndex(source,from,count);assertIndex(dst,at,count);
-            source.slice(from,from+count).forEach((value,i)=>{dst[i+at]=copy(value)});return;
+            const source=items(x),range=typeof a==='number',from=range?a:0,dst=range?b:a,at=range?c:(b??0);
+            const count=range?d:x.isSet&&args.length===3?c:source.length;
+            if(dst==null)throw S.exception('Destination is required','System.ArgumentNullException');
+            if(at<0||from<0||count<0)throw S.exception('Negative array index or count','System.ArgumentOutOfRangeException');
+            if(at+count>dst.length||!x.isSet&&from+count>source.length)
+                throw S.exception('Collection range out of bounds','System.ArgumentException');
+            // HashSet.CopyTo permits a count larger than the set, but
+            // still validates the full destination segment.
+            const n=Math.min(source.length-from,count);
+            if(source===dst)source.slice(from,from+n).forEach((value,i)=>{dst[i+at]=copy(value)});
+            else for(let i=0;i<n;i++)dst[at+i]=copy(source[from+i]);
+            return;
         }
         if(name==='Clear'){
+            if(x.map instanceof Map)return clearMap(x);
             modified(x);
-            if(x.map instanceof Map){x.map.clear();x.$index?.clear()}else if(Array.isArray(x))x.length=0;else x.values.length=0;
+            if(Array.isArray(x))x.length=0;else{x.values.length=0;x.head=0}
             return;
         }
         if(x.map instanceof Map){
-            if(name==='get_Keys'||name==='get_Values')return {$view:name==='get_Keys'?'Key':'Value',source:x};
+            if(name==='EnsureCapacity')return reserveMap(x,a,false);
+            if(name==='TrimExcess')return reserveMap(x,a??x.map.size,true);
+            // ICollection<KeyValuePair<TKey,TValue>> compares both fields.
+            // IDictionary.Remove(TKey) compares only the key, even if it too
+            // happens to be a KeyValuePair.
+            if(!x.isSet&&kind==='ICollection'&&['Add','Contains','Remove'].includes(name)){
+                if(a?.Key==null)throw S.exception('Dictionary key cannot be null','System.ArgumentNullException');
+                const id=token(x,a.Key,name==='Add'),entry=x.map.get(id);
+                if(name==='Add'){
+                    if(entry)throw S.exception('Duplicate key','System.ArgumentException');
+                    writeEntry(x,id,pair(a.Key,a.Value));modified(x);return;
+                }
+                if(!entry||!(comparison?.[2]?S.comparisons.equal(comparison[2],null,entry.Value,a.Value):equal(entry.Value,a.Value)))return 0;
+                if(name==='Remove')erase(x,id);
+                return 1;
+            }
+            if(name==='get_Keys'||name==='get_Values'){
+                const view=name==='get_Keys'?'Key':'Value';
+                let views=mapViews.get(x);
+                if(!views){views={};mapViews.set(x,views)}
+                return views[view]||(views[view]={$view:view,source:x});
+            }
             if(name==='get_Comparer')return x.$index?.comparer||S.comparisons.standard(x.$index?.type||keyType,'equality');
-            if(name==='ContainsValue')return +Array.from(x.map.values()).some(item=>same(item.Value,a));
+            if(name==='ContainsValue')return +mapItems(x,'Value').some(value=>same(value,a));
             if(name==='RemoveWhere'){
                 if(!a)throw S.exception('Predicate is required','System.ArgumentNullException');
                 let n=0;
-                for(const [id,entry] of x.map)if(S.broadcast(a,[copy(entry.Key)])){erase(x,id);n++}
+                for(const [id,entry] of ordered(x))if(S.broadcast(a,[copy(entry.Key)])&&x.map.get(id)===entry){erase(x,id);n++}
                 return n;
             }
             if(x.isSet&&['UnionWith','IntersectWith','ExceptWith','SymmetricExceptWith','SetEquals','Overlaps',
@@ -345,54 +629,50 @@ function polyCollections(M,S) {
                         if(x.isSet||name==='TryAdd')return 0;
                         throw S.exception('Duplicate key','System.ArgumentException');
                     }
-                    if(x.map.size>=1000000&&!entry)throw S.exception('Collection capacity exceeded');
-                    x.map.set(k,pair(entry?entry.Key:a,x.isSet?null:b));modified(x);return 1;
+                    writeEntry(x,k,pair(entry?entry.Key:a,x.isSet?null:b),!!entry);modified(x);return 1;
             }
         }
         if(name==='Contains'){
-            if(x.$view==='Key')return +x.source.map.has(token(x.source,a));
+            if(x.$view==='Key')return +!!entryFor(x.source,a);
             return +(indexOf(items(x),a,0,undefined,same)>=0);
         }
         if(!Array.isArray(x)){
-            const values=x.values;
-            if(name==='Push'||name==='Enqueue'){modified(x);values.push(copy(a));return}
-            if(name==='Peek'||name==='Pop'||name==='Dequeue'||name.startsWith('Try')){
-                if(!values.length){
-                    if(name.startsWith('Try')){S.write(a,defaultValue);return 0}
-                    throw S.exception('Collection empty');
-                }
-                const peek=name.endsWith('Peek');
-                const value=peek?values[x.stack?values.length-1:0]:x.stack?values.pop():values.shift();
-                if(!peek)modified(x);
-                if(name.startsWith('Try')){S.write(a,value);return 1}
-                return copy(value);
-            }
+            if(name==='Push'||name==='Enqueue')return pushEnd(x,a);
+            if(name==='TrimExcess')return trimEnds(x);
+            if(name==='Peek'||name==='Pop'||name==='Dequeue'||name.startsWith('Try'))
+                return takeEnd(x,name.endsWith('Peek'),name.startsWith('Try')?a:null,defaultValue);
         }
         const capacity=x.$capacity??x.length;
         if(name==='get_Capacity')return capacity;
         if(name==='set_Capacity'){
-            if(a<x.length||a>1000000)throw S.exception('List capacity out of range');
+            if(a<x.length||a>1000000)throw S.exception('List capacity out of range','System.ArgumentOutOfRangeException');
             x.$capacity=a;return;
         }
         if(name==='TrimExcess'){if(x.length<Math.floor(capacity*.9))x.$capacity=x.length;return}
-        function reserve(count){
-            if(count>1000000)throw S.exception('Collection capacity exceeded');
-            if(count>capacity)x.$capacity=Math.max(count,capacity?capacity*2:4);
+        function reserve(count,multiple=false){
+            if(count>capacity)x.$capacity=grown(capacity,count,multiple);
         }
         switch(name){
-            case 'get_Item':return S.at(x,a);
-            case 'set_Item':S.put(x,a,b);modified(x);return;
+            case 'get_Item':return array?S.at(x,a):readList(x,a);
+            case 'set_Item':
+                if(array)S.put(x,a,b);
+                else{listElement(x,a);x[a]=copy(b)}
+                modified(x);return;
             case 'IndexOf':return indexOf(x,a,b,c,same);
             case 'LastIndexOf':{
                 const start=b??(x.length-1),count=c??(start+1);
-                assertIndex(x,start-count+1,count);
+                if(args.length===2&&b>=x.length)badRange();
+                if(!x.length)return -1;
+                assertBack(x,start,count);
                 for(let i=start;i>start-count;i--)if(same(x[i],a))return i;return -1;
             }
             case 'Add':appendList(x,a);return type==='System.Collections.IList'?x.length-1:undefined;
             case 'AddRange':case 'InsertRange':{
-                const added=items(name==='AddRange'?a:b).map(copy),i=name==='AddRange'?x.length:a;
+                const source=name==='AddRange'?a:b,i=name==='AddRange'?x.length:a;
+                if(source==null)throw S.exception('Collection is required','System.ArgumentNullException');
                 assertIndex(x,i,0);
-                reserve(x.length+added.length);
+                const added=items(source).map(copy);
+                reserve(x.length+added.length,!!enumerable(source));
                 for(let j=0;j<added.length;j+=2048)x.splice(i+j,0,...added.slice(j,j+2048));
                 modified(x);return;
             }
@@ -402,11 +682,16 @@ function polyCollections(M,S) {
                 if(index<0)return 0;
                 x.splice(index,1);modified(x);return 1;
             }
-            case 'RemoveAt':case 'RemoveRange':assertIndex(x,a,b??1);x.splice(a,b??1);modified(x);return;
-            case 'GetRange':assertIndex(x,a,b);return x.slice(a,a+b).map(copy);
+            case 'RemoveAt':case 'RemoveRange':{
+                const n=b??1;
+                assertIndex(x,a,n,name==='RemoveRange');
+                if(n){x.splice(a,n);modified(x)}
+                return;
+            }
+            case 'GetRange':assertIndex(x,a,b,true);return x.slice(a,a+b).map(copy);
             case 'BinarySearch':{
                 const range=args.length>2,start=range?a:0,count=range?b:x.length,item=range?c:a;
-                assertIndex(x,start,count);
+                assertIndex(x,start,count,true);
                 let low=start,high=start+count-1;
                 while(low<=high){
                     const middle=(low+high)>>>1;
@@ -418,7 +703,9 @@ function polyCollections(M,S) {
             }
             case 'Sort':case 'Reverse':{
                 const range=typeof a==='number',start=range?a:0,count=range?b:x.length,fn=range?c:a;
-                assertIndex(x,start,count);
+                assertIndex(x,start,count,true);
+                if(name==='Sort'&&args.length===1&&a==null&&param==='System.Comparison`1')
+                    throw S.exception('Comparison is required','System.ArgumentNullException');
                 if(S.ordering&&name==='Sort'){
                     const order=keyType&&(cmpIndex>=0||!fn)?(l,r)=>S.comparisons.compare(keyType,cmp,l,r):
                         fn?(l,r)=>S.broadcast(fn,[copy(l),copy(r)]):compare;
@@ -437,28 +724,49 @@ function polyCollections(M,S) {
                 const fn=args[args.length-1],reverse=name.startsWith('FindLast');
                 const initial=args.length>1?a:reverse?x.length-1:0;
                 const length=args.length>2?b:reverse?initial+1:x.length-initial;
-                assertIndex(x,reverse?initial-length+1:initial,length);
-                const version=x.$version,values=[];
-                for(let n=0;n<length;n++){
+                if(reverse)assertBack(x,initial,length);else assertIndex(x,initial,length);
+                if(!fn)throw S.exception('A delegate is required','System.ArgumentNullException');
+                // ForEach alone uses the list version as a fail-fast
+                // enumerator. FindIndex/Exists capture their search range,
+                // while Find and TrueForAll test the current list count.
+                if(name==='RemoveAll'){
+                    let free=0;
+                    for(let i=0;i<x.length;i++){
+                        if(S.broadcast(fn,[copy(x[i])]))continue;
+                        if(free!==i)x[free]=x[i];
+                        free++;
+                    }
+                    const count=x.length-free;
+                    if(count>0){x.length=free;modified(x)}
+                    return count;
+                }
+                const version=x.$version,values=[],grow=!reverse&&!name.endsWith('Index')&&name!=='Exists';
+                for(let n=0;n<(grow?x.length:length);n++){
                     const i=initial+(reverse?-n:n),item=copy(x[i]),r=S.broadcast(fn,[item]);
-                    if(version!==x.$version)throw S.exception('Collection was modified during enumeration');
-                    if(name==='ConvertAll')values.push(copy(r));
+                    if(name==='ForEach'&&version!==x.$version)
+                        throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
+                    if(name==='ConvertAll'){
+                        if(n>=length)throw S.exception('Array bounds','System.IndexOutOfRangeException');
+                        values.push(copy(r));continue;
+                    }
                     if(name==='TrueForAll'&&!r)return 0;
-                    if(name==='RemoveAll'&&!r)values.push(x[i]);
                     if(!r)continue;
                     if(name==='FindIndex'||name==='FindLastIndex')return i;
-                    if(name==='Find'||name==='FindLast')return item;
+                    if(name==='Find'||name==='FindLast')return copy(x[i]);
                     if(name==='Exists')return 1;
-                    if(name==='FindAll')values.push(item);
+                    if(name==='FindAll')values.push(copy(x[i]));
                 }
                 if(name==='ForEach')return;
                 if(name==='TrueForAll')return 1;
                 if(name==='Exists')return 0;
-                if(name==='FindAll'||name==='ConvertAll')return values;
-                if(name==='RemoveAll'){
-                    const count=x.length-values.length;
-                    if(count){x.length=values.length;for(let i=0;i<x.length;i++)x[i]=values[i];modified(x)}
-                    return count;
+                if(name==='FindAll'){
+                    if(values.length)values.$capacity=grown(0,values.length,true);
+                    return values;
+                }
+                if(name==='ConvertAll'){
+                    values.length=x.length;
+                    if(values.length!==length)values.$capacity=length;
+                    return values;
                 }
                 return name.endsWith('Index')?-1:copy(defaultValue);
             }
@@ -574,5 +882,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,restore,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,containsGrid,readMap,listCursor};
+    return {call,create,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
 }

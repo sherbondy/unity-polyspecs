@@ -567,6 +567,89 @@ async function render(browser,width,height){
         readFileSync('Playground/Packages/com.polyspecs.samples/Runtime/EchoKeys.cs','utf8').trimEnd());
     await one('.game-source summary').click();
     assert.equal(await one('.game-source[open]').count(),0);
+    await go('/lightwell/');
+    {
+        const game=one('[data-lightwell]');
+        await game.scrollIntoViewIfNeeded();
+        await game.locator('[data-cell="12"]:enabled').waitFor({state:'visible'});
+        const cell=i=>game.locator('[data-cell="'+i+'"]');
+        const mode=async kind=>game.locator('[data-mode="'+kind+'"]').click();
+        const action=async kind=>game.locator('[data-action="'+kind+'"]').click();
+        const wait=async (selector,text)=>page.waitForFunction(([q,t])=>
+            document.querySelector('[data-lightwell] '+q)?.textContent===t,[selector,text]);
+        const turns=n=>wait('[data-depth]',String(n));
+        await wait('[data-powered]','2');
+        assert.equal(await game.locator('.well-cell').count(),25);
+        assert.equal(await game.locator('.well-cell:enabled').count(),7);
+        await snap('lightwell-',game);
+        await action('hint');
+        await game.locator('[data-cell="12"][data-mark]').waitFor();
+        await cell(11).press('ArrowRight');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.cell),'12');
+        await page.keyboard.press('Enter');
+        await turns(1);
+        await wait('[data-stars]','1 / 3  stars');
+        await mode('poke');
+        await action('undo');
+        await turns(0);
+        await cell(12).click();
+        await turns(1);
+        await action('reset');
+        await turns(0);
+        await wait('[data-stars]','0 / 3  stars');
+        const boards=[[12,16,8],[6,1,12,18,18,16,21],[20,16,16,11,1,17,7,8,9,18,23,23]];
+        for(const [level,tiles] of boards.entries()){
+            await wait('[data-stage]','PUZZLE  '+(level+1)+' / 3');
+            for(const [n,i] of tiles.entries()){
+                await mode((n+level)%2?'ray':'poke');
+                await cell(i).click();
+                await turns(n+1);
+            }
+            await wait('[data-stars]','3 / 3  stars');
+            await wait('[data-powered]',String([11,14,18][level]));
+            assert.equal(await game.locator('[data-action="hint"]').textContent(),level===2?'Replay':'Next');
+            assert.equal(await game.locator('.well-cell:enabled').count(),0);
+            await one('[data-lightwell][data-settled]').waitFor();
+            // Read the actual SVG, independently of the game's score. Every
+            // displayed wire must join its neighbor on the solved board.
+            const ports=await game.locator('.well-cell').evaluateAll(cells=>{
+                const rows=Array(25).fill(0);
+                for(const c of cells){
+                    if(c.hasAttribute('data-blank'))continue;
+                    const wire=c.querySelector('[data-wire]'),d=wire.querySelector('path').getAttribute('d');
+                    const angle=parseFloat(wire.getAttribute('transform').slice('rotate('.length));
+                    const turns=Math.round(angle/90);
+                    if(Math.abs(angle-90*turns)>.01)throw Error('Unsettled path');
+                    let mask=(d.includes('-4')?1:0)|(d.includes('H104')?2:0)|(d.includes('V104')?4:0);
+                    for(let n=(turns%4+4)%4;n>0;n--)mask=((mask<<1)&15)|(mask>>3);
+                    rows[Number(c.dataset.cell)]=mask;
+                }
+                return rows;
+            });
+            assert.equal(ports.filter(Boolean).length,[11,14,18][level]);
+            for(const [i,bits] of ports.entries()){
+                for(const [k,delta] of [5,1,-5,-1].entries()){
+                    if(!(bits&(1<<k)))continue;
+                    const j=i+delta;
+                    assert(j>=0&&j<25&&(k%2===0||Math.abs(i%5-j%5)===1));
+                    assert(ports[j]&(1<<((k+2)%4)),'Open path at '+i+' toward '+j);
+                }
+            }
+            if(level===2){
+                await snap('lightwell-win-',game);
+                await action('undo');
+                await turns(11);
+                assert(await cell(23).isEnabled());
+                await cell(23).click();
+                await turns(12);
+            }
+            await action('hint');
+            await turns(0);
+            if(width<800)break;
+        }
+        if(width>=800)await wait('[data-stage]','PUZZLE  1 / 3');
+        assert.deepEqual(errors,[]);
+    }
     await go('/controls/');
     const up=one('[data-updraft]');
     await up.scrollIntoViewIfNeeded();
@@ -979,6 +1062,10 @@ async function render(browser,width,height){
         await stage.selectOption({label:'Play the first move'});
         await inspect('gem-pace','play');
         await snap('move-',gallery);
+        await run.selectOption({label:'Lightwell'});
+        await inspect('kit-well');
+        await stage.selectOption({label:'Third puzzle'});
+        await inspect('kit-well','third');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');

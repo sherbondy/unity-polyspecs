@@ -67,6 +67,63 @@ public sealed class TriangleStrip : MonoBehaviour
 
 [See the guide script run in the Simulator](../Validation/simulator/kit-triangle.json) after installing the downloadable packages in a separate project. The [collection test](../Validation/simulator/buffers.json) also reads the line back into a slice of a larger array. It checks 184 Unity values, including the untouched entries on both sides of the slice.
 
+## Work with a grid
+
+Try [Lightwell](Lightwell.md). A queue holds the next squares to check. A set prevents a second visit to the same square, even if the path loops back on itself. Use integer coordinates for cell identity and floats for the animation between cells.
+
+```csharp
+var field = new RectInt(-2, -2, 5, 5);
+var seen = new HashSet<Vector2Int>();
+var next = new Queue<Vector2Int>();
+next.Enqueue(Vector2Int.zero);
+seen.Add(Vector2Int.zero);
+var steps = new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+while (next.TryDequeue(out var cell))
+{
+    foreach (var step in steps)
+    {
+        var neighbor = cell + step;
+        if (field.Contains(neighbor) && seen.Add(neighbor))
+            next.Enqueue(neighbor);
+    }
+}
+// All 25 cells are reachable on an empty board.
+```
+
+Use `System.Collections.Generic` and `UnityEngine`. [RectInt](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RectInt.html) includes its minimum edge and excludes its maximum. The five columns above run from −2 through 2. To walk a three-dimensional grid, use `BoundsInt.allPositionsWithin`. Both position enumerators advance x first.
+
+- A stored `Vector2Int` or `Vector3Int` key is a copy. Editing the source variable leaves the key intact. Keep the same equality comparer for lookups.
+- Use a stack for undo. `TryPop` and `TryPeek` return false when empty. `Queue<T>.ToArray()` starts with the oldest entry. `Stack<T>.ToArray()` starts with the newest.
+- A dictionary’s key and value views follow mutations. Save a copy before changing a collection inside a loop that enumerates it. If order determines gameplay, use an explicitly ordered list.
+
+Browse the [managed collection bindings](https://polyspecs.dev/bindings/system-collections-generic/) for individual operations.
+
+## Share one value across jobs
+
+A [SharedStatic](https://polyspecs.dev/bindings/unity-burst/) gives managed code and supported jobs access to the same bytes. Use a distinct context type for each layout. Add a second type to separate values within that context.
+
+```csharp
+using Unity.Burst;
+
+static class RoundState
+{
+    private struct Session { }
+    private struct Points { }
+    private static readonly SharedStatic<int> Score =
+        SharedStatic<int>.GetOrCreate<Session, Points>();
+
+    public static void Reset() => Score.Data = 0;
+    public static void Award(int value) => Score.Data += value;
+    public static int Read() => Score.Data;
+}
+```
+
+Call `RoundState.Reset()` at the start of a round. The store lives for the standalone runtime and starts at zero. The bridge takes context hashes from Unity at export. The context and optional subcontext select the storage. A second request with the same keys must have the same byte size. Types used for a dynamic lookup must be retained in the export.
+
+The storage shares the 16 MiB allocation budget with unsafe buffers. `Data` is a reference. `UnsafeDataPointer` is an address in the bridge’s memory model. A valid alignment must be a power of two up to 65,536 bytes or zero for the default. No host address is exposed.
+
+Burst compilation and dynamic library loading are unavailable in a Lens. `BurstCompiler.IsEnabled`, `IsLoadAdditionalLibrarySupported()` and `BurstRuntime.LoadAdditionalLibrary(...)` return false. Use the managed execution path or a [packaged native plugin](NativePlugins.md). Check each job independently, especially if the original relies on worker scheduling, a compiled function pointer or a specific binary layout.
+
 ## Query a collection
 
 The compiler can include the sequential LINQ implementation from Unity’s .NET player profile. Keep predicates, selectors and comparers in the player build. When checking a deferred query, change the source after constructing the query and enumerate it twice. Also test empty input, duplicate keys, cancellation of a surrounding task and disposal after an early exit.

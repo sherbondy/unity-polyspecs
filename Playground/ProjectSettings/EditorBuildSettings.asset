@@ -68,5 +68,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/PolySpecs Arcade/Echo Keys/Echo Keys.unity
     guid: 547308462ae2a472cb16202532cc508d
+  - enabled: 1
+    path: Assets/PolySpecs Arcade/Lightwell/Lightwell.unity
+    guid: 11be95b86cdbc461f8c1b082b97b4640
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

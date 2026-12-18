@@ -4,7 +4,7 @@ function polyExtension(){}
 polyExtension.beforeTick=(function(){
     let phase=0,at=0,from,to,moves,high=0,heldFrames=0,refracted=0;
     const math=polyMath();
-    let previous=-1,lastProgress=0,ready=0,finished=0;
+    let previous=-1,lastProgress=0,ready=0,finished=0,changed=false;
     function check(value,message){
         if(!value)throw Error("FAIL level probe "+message);
     }
@@ -37,6 +37,15 @@ polyExtension.beforeTick=(function(){
             if(n.name.startsWith('VFX_CellHold'))heldFrames++;
             if(n.fx.clip.flow&&batch.variant==='refraction'&&batch.back&&batch.field&&
                batch.mat.mainPass.backTex&&batch.mat.mainPass.fieldTex)refracted++;
+        }
+        // The move counter and input flag can recover while gems are still
+        // falling. Observe the entire cascade, including frames within the
+        // minimum delay. The first idle Update recomputes legal moves and
+        // clears m_BoardChanged before restarting the idle hint timer.
+        if(phase===6||phase===7){
+            const active=scriptOf('Board');
+            if(active?.m_BoardChanged)changed=true;
+            if(phase===7&&(!changed||!active||active.m_BoardChanged||!(active.m_SinceLastHint>0)))return;
         }
         if(t<at)return;
         const board=polyScreenMapping(s.doc.aspect);
@@ -82,9 +91,11 @@ polyExtension.beforeTick=(function(){
         else{
             if(level['<RemainingMove>k__BackingField']===moves||b.m_SwapStage||!b.m_InputEnabled||s.time.frameCount<62)return;
             check(level['<RemainingMove>k__BackingField']===moves-1,'move count');
+            check(b.m_PossibleSwaps.length&&b.m_PickedSwap>=0&&b.m_PickedSwap<b.m_PossibleSwaps.length,'next legal move');
             if(entries){
                 check(heldFrames>0,'no visible hold effect');
                 check(refracted>0,'no visible refraction batch');
+                print('[PolySpecs] Board idle with '+b.m_PossibleSwaps.length+' legal moves PASS');
                 print('[PolySpecs] Hold '+heldFrames+' and refraction '+refracted+' effect frames PASS');
             }
             if(timing){finished=s.time.frameCount;mark('settled')}

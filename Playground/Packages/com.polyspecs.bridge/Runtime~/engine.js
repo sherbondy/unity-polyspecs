@@ -603,6 +603,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.hashes)S.hashes=polyHashes(S);
     if(doc.compute)S.compute=polyCompute(M,S);
     if(doc.pointers)S.pointers=polyPointers(S);
+    if(doc.types?.$shared)S.shared=polySharedStorage(S);
     if(doc.volumes)S.volumes=polyVolumes(S);
     if(doc.fileStreams)S.fileStreams=polyFileStreams(S);
     if(doc.textConversion)S.textConversion=polyTextConversion(S);
@@ -725,7 +726,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 visited.set(item,packet);
                 const append=(k,v)=>packet.$dictionaryPacket.push([value(k,depth+1),value(v,depth+1)]);
                 if(item.$dictionaryPacket)for(const [k,v] of item.$dictionaryPacket)append(k,v);
-                else for(const entry of item.map.values())append(entry.Key,entry.Value);
+                else for(const entry of S.collections.items(item))append(entry.Key,entry.Value);
                 if(capturing)return packet;
                 const map=S.collections.restore(packet.$dictionaryPacket,packet.keyType,prior);
                 visited.set(item,map);

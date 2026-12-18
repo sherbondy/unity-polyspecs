@@ -178,7 +178,17 @@ function stage(project,items){
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     const [mode,xrProject,gem,farm]=process.argv.slice(2);
-    if(mode==='--stage'||mode==='--record'){
+    if(mode==='--record-pair'){
+        const [,key,project,...extra]=process.argv.slice(2);
+        assert(keys.includes(key)&&project&&extra.length===0,'Supply a known pair key and its local Unity project');
+        // Other projects can have independent release schedules. Preserve
+        // their proofs and recheck the entire manifest before writing it.
+        const entries=JSON.parse(read(path));
+        assert.deepEqual(entries.map(row=>row.key),keys);
+        entries[keys.indexOf(key)]=snapshot(project,key);
+        verifyPairs(entries);
+        writeFileSync(path,JSON.stringify(entries,null,2)+'\n');
+    }else if(mode==='--stage'||mode==='--record'){
         assert(xrProject&&gem&&farm,'Supply local XR, Gem and Harvest Unity project paths, in order');
         if(mode==='--stage'){
             stage(xrProject,Object.keys(xr));stage(gem,['gem']);stage(farm,['farm']);
@@ -187,7 +197,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
             verifyPairs(entries);
             writeFileSync(path,JSON.stringify(entries,null,2)+'\n');
         }
-    }else assert(!mode||mode==='--verify','Expected --stage, --record or --verify');
+    }else assert(!mode||mode==='--verify','Expected --stage, --record, --record-pair or --verify');
     if(mode!=='--stage'){
         const failed=verifyPairs();
         console.log(keys.length+' matching program pairs. Failed Simulator runs: '+(failed.join(', ')||'none'));

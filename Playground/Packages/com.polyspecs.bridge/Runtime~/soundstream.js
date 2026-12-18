@@ -12,19 +12,128 @@ function polySoundStream(module,outputs){
         if(typeof spawn!=='function'||!info[0]||!info[2])throw Error('Invalid audio data ('+spawn+')');
         return track.decoded={spawn,frames:info[0],channels:info[1],frequency:info[2]};
     }
-    function acquire(track){
+    // Keep at most two recently used one-shot outputs warm. A decoder,
+    // cursor and sample history still belong to exactly one playing voice.
+    // Reuse only on the same Lens object, keeping spatial audio attached.
+    const warm=new Map();
+    function valid(o){return !!o&&(typeof isNull!=='function'||!isNull(o))}
+    function discard(output){
+        const slot=warm.get(output);
+        warm.delete(output);
+        if(slot&&valid(slot.audio)){
+            try{slot.audio.stop(false)}finally{slot.audio.destroy()}
+        }
+    }
+    function clear(){for(const output of warm.keys())discard(output)}
+    function requested(control){
+        const n=control.getPreferredFrameSize();
+        if(!Number.isInteger(n)||n<0||n>control.maxFrameSize)throw Error('Audio queue requested '+n+' frames');
+        return n;
+    }
+    // Feed silence while an output is idle. Never retain a source, clip,
+    // decoder or old channel settings just to reuse the playback device.
+    function quiet(dt){
+        for(const [output,slot] of warm){
+            const a=slot.audio;
+            if(!valid(slot.obj)||!valid(a)||slot.obj.enabled===false){discard(output);continue}
+            if(slot.asleep){
+                if(!a.isPaused())discard(output);
+                continue;
+            }
+            slot.life-=Math.max(0,dt);
+            if(typeof a.isPlaying==='function'&&!a.isPlaying()){discard(output);continue}
+            if(slot.life<=0){
+                // Keep a single paused output for a designated effects source.
+                // It consumes no silence packets or voice budget while paused.
+                // Lens Studio can return false from pause/resume even when
+                // the component has already changed state. Read the state.
+                if(slot.hold&&slot.filled>=rate/30&&typeof a.isPaused==='function'){
+                    a.pause();
+                    slot.asleep=a.isPaused();
+                }
+                if(!slot.asleep)discard(output);
+                continue;
+            }
+            const n=requested(output.control);
+            if(n){
+                slot.shape.x=n;
+                output.control.enqueueAudioFrame(slot.samples,slot.shape);
+                slot.filled+=n;
+            }
+        }
+    }
+    function park(stream,obj,audio,hold=false){
+        if(!valid(audio)||!valid(obj)||obj.enabled===false||!stream.output||warm.size>=2)return false;
+        audio.volume=0;
+        stream.samples.fill(0);
+        if(hold)for(const slot of warm.values())if(slot.hold)hold=false;
+        warm.set(stream.output,{obj,audio,samples:stream.samples,shape:stream.shape,life:2,filled:0,hold});
+        return true;
+    }
+    // A single empty source can be started silently during scene setup,
+    // before the first turn. Its output stays available for other voices.
+    function prime(obj,create){
+        if(!valid(obj)||obj.enabled===false||warm.size||!free.length||free.length!==outputs.length)return;
+        const output=free[0],control=output.control;
+        control.sampleRate=rate;
+        const size=control.maxFrameSize;
+        if(!Number.isInteger(size)||size<=0||size>16384)throw Error('Invalid audio queue size '+size);
+        const samples=new Float32Array(2*size),shape=new vec3(0,2,1);
+        const audio=create(obj,true);
+        try{
+            audio.volume=0;
+            audio.audioTrack=output;
+            audio.play(-1);
+            warm.set(output,{obj,audio,samples,shape,life:2,filled:0,hold:true});
+        }catch(error){
+            if(valid(audio))audio.destroy();
+            throw error;
+        }
+    }
+    function queue(obj){
+        if(obj)for(const [output,slot] of warm){
+            // The prior voice may have been truncated at a tick boundary.
+            // Require a fresh slice of silence before restoring the volume.
+            if(slot.obj!==obj||slot.filled<rate/30||!valid(slot.audio))continue;
+            if(slot.asleep){
+                if(!slot.audio.isPaused()){discard(output);continue}
+                slot.audio.resume();
+                if(slot.audio.isPaused()||!slot.audio.isPlaying()){discard(output);continue}
+                slot.asleep=false;
+                slot.life=2;
+            }else if(typeof slot.audio.isPlaying==='function'&&!slot.audio.isPlaying())continue;
+            warm.delete(output);
+            free.splice(free.indexOf(output),1);
+            return [output,slot];
+        }
+        const index=free.findIndex(o=>!warm.has(o));
+        if(index>=0)return [free.splice(index,1)[0],null];
+        // Even at the voice limit, parked speakers must never reduce the
+        // number of available queues. Evict an idle component if necessary.
+        const output=free[0];
+        discard(output);
+        free.shift();
+        return [output,null];
+    }
+    function acquire(track,obj=null){
         const source=track.memory?track:decode(track);
         if(source.pending)return null;
         if(source.error)throw Error('Preview audio decoder: '+source.error);
         if(!free.length)throw Error('All audio queues in use');
-        const output=free[0],control=output.control;
-        control.sampleRate=rate;
-        const size=control.maxFrameSize;
-        if(!(size>0&&size<=16384))throw Error('Invalid audio queue size '+size);
-        const stream={source,render:source.memory?module.renderPCM:source.spawn(),control,output,settings:new Float64Array(source.memory?12:9),
-            samples:new Float32Array(2*size),shape:new vec3(0,2,1),queued:0,position:0};
-        free.shift();
-        return stream;
+        const [output,cached]=queue(obj),control=output.control;
+        try{
+            if(!cached)control.sampleRate=rate;
+            const size=control.maxFrameSize;
+            if(!Number.isInteger(size)||size<=0||size>16384)throw Error('Invalid audio queue size '+size);
+            return {source,render:source.memory?module.renderPCM:source.spawn(),control,output,
+                settings:new Float64Array(source.memory?12:9),
+                samples:cached?.samples.length===2*size?cached.samples:new Float32Array(2*size),
+                shape:cached?.shape||new vec3(0,2,1),speaker:cached?.audio,queued:0,position:0};
+        }catch(error){
+            free.push(output);
+            if(cached)warm.set(output,cached);
+            throw error;
+        }
     }
     function release(stream){
         if(!stream.output)return;
@@ -45,9 +154,8 @@ function polySoundStream(module,outputs){
             slot.paused=paused;
         }
         if(paused)return;
-        const n=control.getPreferredFrameSize();
+        const n=requested(control);
         if(!n)return;
-        if(!Number.isInteger(n)||n<0||n>control.maxFrameSize)throw Error('Audio queue requested '+n+' frames');
         // Keep sub-sample precision even after a rate change. Start from a
         // new offset only at initial play and when the script seeks.
         const seek=voice.revision!==slot.revision;
@@ -81,7 +189,7 @@ function polySoundStream(module,outputs){
         control.enqueueAudioFrame(samples,shape);
         return n;
     }
-    return {acquire,release,pump};
+    return {acquire,release,pump,park,quiet,clear,prime};
 }
 
 // The regular Lens Studio Preview panel leaves native library assets

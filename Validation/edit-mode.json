@@ -7,6 +7,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ImportedRead\",True)",
       "result": "Passed"
     },
@@ -315,6 +319,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.GridArithmeticChecks.CaptureSignedGridValues",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.LiveMeshChecks.AnEditIsEmittedOncePerSharedMeshWithNoResyncForBoundsOrTopology",
       "result": "Passed"
     },
@@ -472,6 +480,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(ZeroId)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SharedStorageChecks.CaptureSharedStorage",
       "result": "Passed"
     },
     {

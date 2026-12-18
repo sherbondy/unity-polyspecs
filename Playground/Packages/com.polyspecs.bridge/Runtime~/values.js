@@ -10,10 +10,48 @@ function polyValues(M,S) {
         const extents=scale(size,.5);
         return {center:copy(center),size:copy(size),extents,min:sub(center,extents),max:add(center,extents)};
     }
+    const isGrid=type=>type==='Vector2Int'||type==='Vector3Int'||type==='RectInt'||type==='BoundsInt';
+    function gridHash(type,t){
+        if(type==='Vector2Int')return Math.imul(t.x,73856093)^Math.imul(t.y,83492791);
+        if(type==='BoundsInt')return gridHash('Vector3Int',t.position)^gridHash('Vector3Int',t.size)<<2;
+        const z=type==='RectInt'?t.width:t.z;
+        return t.x^t.y<<4^t.y>>28^z<<28^z>>4^(type==='RectInt'?t.height<<28^t.height>>4:0);
+    }
+    function integerText(n,style,provider){
+        if(S.numbers&&(style||provider))return S.numbers.format('System.Int32',n,style,provider);
+        return String(n);
+    }
+    function gridText(value,style,provider){
+        const axes=value.z===undefined?['x','y']:['x','y','z'];
+        return '('+axes.map(k=>integerText(value[k],style,provider)).join(', ')+')';
+    }
+    const truncate=n=>n>=9223372036854775808?-1:n|0;
+    const midpoint=(p,w)=>Math.fround(Math.fround(p)+Math.fround(w)*.5);
+    const i3=p=>v(p.x|0,p.y|0,p.z|0);
     function range(position,size){
-        const end=add(position,size);
-        return {$type:'BoundsInt',position:copy(position),size:copy(size),center:add(position,scale(size,.5)),
+        position=i3(position);size=i3(size);
+        const end=i3(add(position,size));
+        return {$type:'BoundsInt',position,size,center:v(...axes.slice(0,3).map(k=>midpoint(position[k],size[k]))),
             min:v(...axes.slice(0,3).map(k=>Math.min(position[k],end[k]))),max:v(...axes.slice(0,3).map(k=>Math.max(position[k],end[k])))};
+    }
+    function start(min){
+        return min.z===undefined?v2((min.x-1)|0,min.y):v((min.x-1)|0,min.y,min.z);
+    }
+    function positions(type,min,max){
+        return {$type:type+'+PositionEnumerator',min,max,current:start(min)};
+    }
+    function advance(cursor){
+        // Current is observable before the first MoveNext, on Reset and
+        // after the end. Copy the coordinate so cursor copies stay independent.
+        const {min,max,current:p}=cursor,flat=p.z===undefined;
+        if(p.y>=max.y||!flat&&p.z>=max.z)return 0;
+        let u=(p.x+1)|0,w=p.y,d=p.z;
+        if(u>=max.x){
+            u=min.x;
+            if(min.x<max.x&&++w>=max.y&&!flat){w=min.y;d++}
+        }
+        cursor.current=flat?v2(u,w):v(u,w,d);
+        return +(min.x<max.x&&w<max.y&&(flat||d<max.z));
     }
     function rect(x=0,y=0,width=0,height=0){return {x,y,width,height}}
     function matrix(...columns){
@@ -29,6 +67,8 @@ function polyValues(M,S) {
             case 'Rect':case 'RectInt':return rect();
             case 'Bounds':return box(v(),v());
             case 'BoundsInt':return range(v(),v());
+            case 'RectInt+PositionEnumerator':return {$type:type,min:v2(),max:v2(),current:v2()};
+            case 'BoundsInt+PositionEnumerator':return {$type:type,min:v(),max:v(),current:v()};
             case 'Plane':return {$type:'Plane',normal:v(),distance:0};
             case 'Matrix4x4':return matrix();
             default:return Object.create(null);
@@ -47,16 +87,11 @@ function polyValues(M,S) {
     function call(type,name,target,args,param){
         const x=S.get(target),[a,b,c,d]=args,p=name.slice(4);
         const set=value=>{if(target?.$ref)S.write(target,value);else if(x&&x!==value)Object.assign(x,value);return value};
-        const check=(i,n)=>{if(!Number.isInteger(i)||i<0||i>=n)throw S.exception('Index out of bounds');return i};
+        const check=(i,n)=>{if(!Number.isInteger(i)||i<0||i>=n)throw S.exception('Index out of bounds','System.IndexOutOfRangeException');return i};
         if(type.endsWith('PositionEnumerator')){
-            if(name==='MoveNext'){
-                if(x.i>=x.total)return 0;
-                const index=x.i++,u=index%x.width+x.min.x,r=Math.floor(index/x.width);
-                x.current=x.depth===undefined?v2(u,r+x.min.y):v(u,r%x.height+x.min.y,Math.floor(r/x.height)+x.min.z);
-                return 1;
-            }
+            if(name==='MoveNext')return advance(x);
             if(name==='get_Current')return copy(x.current);
-            if(name==='Reset'){x.i=0;return}
+            if(name==='Reset'){x.current=start(x.min);return}
             if(name==='GetEnumerator')return {...x};
             return;
         }
@@ -65,7 +100,7 @@ function polyValues(M,S) {
             const cast=n=>integer?n|0:n;
             const each=fn=>vec(keys.map((k,i)=>cast(fn(k,i))));
             const raw=(z,k)=>typeof z==='number'?z:z[k]??0;
-            const mag2=z=>keys.reduce((total,k)=>total+z[k]*z[k],0);
+            const mag2=z=>integer?keys.reduce((sum,k)=>(sum+Math.imul(z[k],z[k]))|0,0):keys.reduce((total,k)=>total+z[k]*z[k],0);
             const normalized=z=>{const length=Math.sqrt(mag2(z));return each(k=>length>1e-5?z[k]/length:0)};
             switch(name){
                 case 'get_x':case 'get_y':case 'get_z':return x[p];
@@ -76,16 +111,26 @@ function polyValues(M,S) {
                 case 'get_zero':return each(()=>0);
                 case 'get_positiveInfinity':return each(()=>Infinity);
                 case 'get_negativeInfinity':return each(()=>-Infinity);
-                case 'GetHashCode':return M.floatHash(x.x)^(M.floatHash(x.y)<<2)^(M.floatHash(x.z)>>2)^(M.floatHash(x.w)>>1);
+                case 'GetHashCode':return integer?gridHash(type,x):M.floatHash(x.x)^(M.floatHash(x.y)<<2)^(M.floatHash(x.z)>>2)^(M.floatHash(x.w)>>1);
                 case 'get_one':return each(()=>1);
                 case 'get_right':case 'get_left':return each(k=>k==='x'?(p==='right'?1:-1):0);
                 case 'get_up':case 'get_down':return each(k=>k==='y'?(p==='up'?1:-1):0);
                 case 'get_forward':case 'get_back':return each(k=>k==='z'?(p==='forward'?1:-1):0);
-                case 'get_magnitude':case 'Magnitude':return Math.sqrt(mag2(x||a));
+                case 'get_magnitude':case 'Magnitude':return integer?Math.fround(Math.sqrt(mag2(x||a))):Math.sqrt(mag2(x||a));
                 case 'get_sqrMagnitude':case 'SqrMagnitude':return cast(mag2(x||a));
                 case 'get_normalized':return normalized(x);
                 case 'Normalize':return x?set(normalized(x)):normalized(a);
-                case 'Distance':return Math.sqrt(mag2(each(k=>a[k]-b[k])));
+                case 'Distance':{
+                    if(!integer)return Math.sqrt(mag2(each(k=>a[k]-b[k])));
+                    let sum=0;
+                    for(const k of keys){
+                        const delta=Math.fround((a[k]-b[k])|0);
+                        // The 6.7 Editor keeps intermediate products in
+                        // double precision after converting the Int32 delta.
+                        sum+=delta*delta;
+                    }
+                    return Math.fround(Math.sqrt(sum));
+                }
                 case 'Dot':return keys.reduce((total,k)=>total+a[k]*b[k],0);
                 case 'Project':{const f=keys.reduce((sum,k)=>sum+a[k]*b[k],0)/mag2(b);return each(k=>b[k]*f)}
                 case 'Lerp':case 'LerpUnclamped':return each(k=>M.mix(a[k],b[k],name==='Lerp'?clamp(c):c));
@@ -99,31 +144,29 @@ function polyValues(M,S) {
                 case 'op_Multiply':return each(k=>integer?Math.imul(raw(a,k),raw(b,k)):raw(a,k)*raw(b,k));
                 case 'op_Division':return each(k=>{
                     const n=raw(b,k);
-                    if(integer&&n===0)throw S.exception('Division by zero','System.DivideByZeroException');
-                    return a[k]/n;
+                    return integer?S.divide(a[k],n,false,false):a[k]/n;
                 });
-                case 'Scale':return x?set(each(k=>x[k]*a[k])):each(k=>a[k]*b[k]);
+                case 'Scale':{
+                    const left=x||a,right=x?a:b;
+                    const value=each(k=>integer?Math.imul(left[k],right[k]):left[k]*right[k]);
+                    return x?set(value):value;
+                }
                 case 'Clamp':return set(each(k=>clamp(x[k],a[k],b[k])));
                 case 'Min':return each(k=>Math.min(a[k],b[k]));
                 case 'Max':return each(k=>Math.max(a[k],b[k]));
-                case 'RoundToInt':return each(k=>round(a[k]));
-                case 'CeilToInt':return each(k=>Math.ceil(a[k]));
-                case 'FloorToInt':return each(k=>Math.floor(a[k]));
+                case 'RoundToInt':return each(k=>truncate(round(a[k])));
+                case 'CeilToInt':return each(k=>truncate(Math.ceil(a[k])));
+                case 'FloorToInt':return each(k=>truncate(Math.floor(a[k])));
                 case 'op_Explicit':case 'op_Implicit':
                     if(type==='Vector4')return param==='Vector4'?(args[1]==='Vector2'?v2(a.x,a.y):v(a.x,a.y,a.z)):each(k=>a[k]||0);
                     if(name==='op_Explicit')return size===3?v2(a.x,a.y):v(a.x,a.y);
-                    return copy(a);
-                case 'Equals':return +eq(x,a);
+                    return vec(keys.map(k=>Math.fround(a[k])));
+                case 'Equals':return +(a?.$box?a.$type===type&&eq(x,a.value):eq(x,a));
                 case 'op_Equality':case 'op_Inequality':return +((integer?eq(a,b):mag2(each(k=>a[k]-b[k]))<1e-10)===(name==='op_Equality'));
-                case 'ToString':return '('+keys.map(k=>integer?x[k]:x[k].toFixed(+(a||'F2').slice(1))).join(', ')+')';
+                case 'ToString':return integer?gridText(x,a,b):'('+keys.map(k=>x[k].toFixed(+(a||'F2').slice(1))).join(', ')+')';
             }
         }
-        if(name==='get_allPositionsWithin'){
-            const flat=type==='RectInt';
-            const min=flat?v2(Math.min(x.x,x.x+x.width),Math.min(x.y,x.y+x.height)):copy(x.min);
-            const width=Math.abs(flat?x.width:x.size.x),height=Math.abs(flat?x.height:x.size.y),depth=flat?undefined:Math.abs(x.size.z);
-            return {$type:type+'+PositionEnumerator',min,width,height,depth,total:width*height*(flat?1:depth),i:0};
-        }
+        if(isGrid(type)&&name==='GetHashCode')return gridHash(type,x);
         if(type==='Rect'||type==='RectInt'){
             const integer=type==='RectInt';
             if(name==='.ctor'||name==='Set')return set(typeof a==='number'?rect(a,b,c,d):b?rect(a.x,a.y,b.x,b.y):copy(a));
@@ -132,17 +175,24 @@ function polyValues(M,S) {
             if(name==='NormalizedToPoint')return v2(a.x+clamp(b.x)*a.width,a.y+clamp(b.y)*a.height);
             if(name==='PointToNormalized')return v2(a.width?clamp((b.x-a.x)/a.width):0,a.height?clamp((b.y-a.y)/a.height):0);
             if(name==='Equals'||name==='op_Equality'||name==='op_Inequality'){
-                const l=x||a,r=x?a:b;
+                const l=x||a,r=x?a?.$box?a.$type===type&&a.value:a:b;
                 return +((!!r&&l.x===r.x&&l.y===r.y&&l.width===r.width&&l.height===r.height)===(name!=='op_Inequality'));
             }
             const extent=n=>integer?n|0:n;
             const left=z=>Math.min(z.x,extent(z.x+z.width)),bottom=z=>Math.min(z.y,extent(z.y+z.height));
             const right=z=>Math.max(z.x,extent(z.x+z.width)),top=z=>Math.max(z.y,extent(z.y+z.height));
             const low=integer?v2(left(x),bottom(x)):v2(x.x,x.y),high=integer?v2(right(x),top(x)):v2(x.x+x.width,x.y+x.height);
+            if(name==='get_allPositionsWithin')return positions(type,low,high);
+            if(integer&&name==='ClampToBounds'){
+                const u=clamp(x.x,left(a),right(a)),w=clamp(x.y,bottom(a),top(a));
+                return set(rect(u,w,Math.min(x.width,(right(a)-u)|0),Math.min(x.height,(top(a)-w)|0)));
+            }
+            if(integer&&name==='ToString')
+                return '('+['x','y','width','height'].map(k=>k+':'+integerText(x[k],a,b)).join(', ')+')';
             if(name.startsWith('get_')){
                 if(p==='size')return v2(x.width,x.height);
                 if(p==='position')return v2(x.x,x.y);
-                if(p==='center')return v2(x.x+x.width*.5,x.y+x.height*.5);
+                if(p==='center')return integer?v2(midpoint(x.x,x.width),midpoint(x.y,x.height)):v2(x.x+x.width*.5,x.y+x.height*.5);
                 if(p==='min'||p==='max')return p==='min'?low:high;
                 if(p.endsWith('Min'))return low[p[0]];
                 if(p.endsWith('Max'))return high[p[0]];
@@ -174,7 +224,15 @@ function polyValues(M,S) {
                 if(integer)return set(typeof a==='number'?range(v(a,b,c),v(d,args[4],args[5])):range(a,b));
                 return set(box(a,b));
             }
+            if(name==='get_allPositionsWithin')return positions(type,copy(x.min),copy(x.max));
+            if(integer&&name==='ClampToBounds'){
+                const origin=v(...keys.map(k=>clamp(x.position[k],a.min[k],a.max[k])));
+                const size=keys.map(k=>Math.min(x.size[k],(a.max[k]-origin[k])|0));
+                return set(range(origin,v(...size)));
+            }
+            if(integer&&name==='ToString')return 'Position: '+gridText(x.position,a,b)+', Size: '+gridText(x.size,a,b);
             if(name.startsWith('get_')){
+                if(integer&&keys.includes(p))return x.position[p];
                 if(p.endsWith('Min'))return x.min[p[0]];
                 if(p.endsWith('Max'))return x.max[p[0]];
                 return copy(x[p]);
@@ -184,6 +242,17 @@ function polyValues(M,S) {
                 if(p==='position')return set(range(a,x.size));
                 if(p==='size')return set(integer?range(x.position,a):box(x.center,a));
                 if(p==='extents')return set(box(x.center,scale(a,2)));
+                if(integer){
+                    const origin=copy(x.position),size=copy(x.size);
+                    if(keys.includes(p))origin[p]=a;
+                    else for(const k of keys){
+                        if(p.length>3&&p[0]!==k)continue;
+                        const n=p.length>3?a:a[k];
+                        if(p==='min'||p.endsWith('Min')){size[k]=(x.max[k]-n)|0;origin[k]=n}
+                        else size[k]=(n-origin[k])|0;
+                    }
+                    return set(range(origin,size));
+                }
                 const min=copy(x.min),max=copy(x.max);
                 if(p==='min')return set(edges(a,max));
                 if(p==='max')return set(edges(min,a));
@@ -217,8 +286,8 @@ function polyValues(M,S) {
                 return +hit;
             }
             if(name==='Equals'||name==='op_Equality'||name==='op_Inequality'){
-                const l=x||a,r=x?a:b;
-                return +((eq(l.center,r.center)&&eq(l.size,r.size))===(name!=='op_Inequality'));
+                const l=x||a,r=x?a?.$box?a.$type===type&&a.value:a:b;
+                return +((!!r&&eq(integer?l.position:l.center,integer?r.position:r.center)&&eq(l.size,r.size))===(name!=='op_Inequality'));
             }
         }
         if(type==='Plane'){
@@ -334,5 +403,5 @@ function polyValues(M,S) {
         }
         throw Error('Missing value binding '+type+'.'+name);
     }
-    return {decode,zero,call,has};
+    return {decode,zero,call,has,isGrid,gridHash};
 }

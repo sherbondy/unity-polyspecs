@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {boardResult,catalogResults,drivingResults} from '../tools/route-results.mjs';
+import {boardResult,catalogResults,drivingResults,wellResult} from '../tools/route-results.mjs';
 import {frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
 import {intervalView} from './web/interval-view.js';
 
@@ -28,12 +28,15 @@ export function recordings(){
         middle:'Second stop',finish:'Final stop',poke:'Poke to reset'};
     const board={startup:'Load and select',transition:'Open the board',play:'Play the first move',
         interaction:'Swipe and resolve',cascade:'Resolve the cascade'};
+    const circuit={play:'Play all three boards',controls:'Hint, undo and reset',first:'First puzzle',
+        second:'Second puzzle',third:'Third puzzle'};
     const scenes=runs.flatMap(p=>Object.keys(p.comparison.sections).map(name=>windowFor(p,name,name)));
     const compare='Select a stage, then switch between the two Box2D solvers. The chart keeps the same stage so you can compare the cost of driving, braking and resetting.';
     const sets=[
         {name:'Dusk Rally · Native',hint:compare,rows:stages(native,rally)},
         {name:'Dusk Rally · Script',hint:compare,rows:stages(script,rally)},
         {name:'Gem Hunter Match',hint:'Choose Play the first move, then Slowest. Compare the bridge time during the swipe with the time it takes the board to settle.',rows:stages(gem,board)},
+        {name:'Lightwell',hint:'Try Hint, undo and reset, then select a puzzle. Each puzzle includes the turn that lights the third star. The full recording includes the return to the first board.',rows:stages(wellResult(),circuit)},
         {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes}
     ];
     return {sets,timing};

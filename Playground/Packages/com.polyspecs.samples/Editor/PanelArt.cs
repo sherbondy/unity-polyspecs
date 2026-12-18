@@ -35,6 +35,14 @@ namespace PolySpecs.Arcade.Editor
                     triangles.Add(start);triangles.Add(start+1+(i+1)%(4*steps));triangles.Add(start+1+i);
                 }
             }
+            public Mesh Solid(string file)
+            {
+                var mesh=new Mesh{name=file};
+                mesh.SetVertices(points);mesh.SetTriangles(triangles,0);
+                mesh.RecalculateBounds();mesh.RecalculateNormals();
+                AssetDatabase.CreateAsset(mesh,dir+"/"+file+".asset");
+                return mesh;
+            }
             public void Finish(Transform parent,string file="Harbour",string title="Night port",string palette="Quay palette",string group="Illustrated harbour")
             {
                 string basePath=dir+"/"+file;

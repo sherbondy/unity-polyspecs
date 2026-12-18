@@ -78,7 +78,11 @@ checksums += f"{starter['sha256']}  {starter['file']}\n"
 order = sorted(set(previous) | {release}, key=lambda v: tuple(map(int, v.split("."))), reverse=True)
 if order[0] != release or set(order) != set(versions):
     raise ValueError("Update docs/releases/versions.json for this release")
-# Preserve the existing direct Unity package URLs.
+# The site already published individual package URLs through 0.38. Keep
+# those links available. New archive entries use GitHub release assets,
+# while the current SDK and both newest ZIP pairs work without GitHub.
+local_zips = set(order[:2])
+remote_packages = {}
 for version, expected in previous.items():
     if version == release:
         continue
@@ -87,7 +91,7 @@ for version, expected in previous.items():
     old = ROOT / "docs" / "releases" / f"polyspecs-{version}.zip"
     if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
         raise ValueError("Unexpected published SDK archive")
-    if version in order[:3]:
+    if version in local_zips:
         shutil.copyfile(old, site / old.name)
     checksums += f"{expected}  {old.name}\n"
     with zipfile.ZipFile(old) as released:
@@ -97,7 +101,12 @@ for version, expected in previous.items():
             payload = released.read(name)
             if sha256(payload).hexdigest() != sums[name]:
                 raise ValueError("Unexpected archived package")
-            (site / name).write_bytes(payload)
+            if tuple(map(int, version.split("."))) <= (0, 38, 0):
+                (site / name).write_bytes(payload)
+            else:
+                url = f"https://github.com/sherbondy/unity-polyspecs/releases/download/v{version}/{name}"
+                remote_packages.setdefault(version, []).append(dict(
+                    file=name, url=url, sha256=sums[name], bytes=len(payload)))
             checksums += f"{sums[name]}  {name}\n"
 for version, expected in starters.items():
     if version == release:
@@ -107,7 +116,7 @@ for version, expected in starters.items():
     old = ROOT / "docs" / "releases" / f"polyspecs-arcade-{version}.zip"
     if old.is_symlink() or sha256(old.read_bytes()).hexdigest() != expected:
         raise ValueError("Unexpected archived starter")
-    if version in order[:3]:
+    if version in local_zips:
         shutil.copyfile(old, site / old.name)
     checksums += f"{expected}  {old.name}\n"
 def entry(name, remote=None):
@@ -123,10 +132,12 @@ def entry(name, remote=None):
 items = []
 for version in order:
     record = versions[version]
-    commit = None if version in order[:3] else record['archive']
+    commit = None if version in local_zips else record['archive']
     item = dict(version=version, title=record["title"], sdk=entry(f"polyspecs-{version}.zip", commit))
     if version in starters or version == release:
         item["arcade"] = entry(f"polyspecs-arcade-{version}.zip", commit)
+    if version in remote_packages:
+        item["packages"] = remote_packages[version]
     items.append(item)
 (site / "history.json").write_text(json.dumps(items, indent=2) + "\n")
 

@@ -6,12 +6,15 @@ const fingerprint=(file,label)=>`<div class="zip-sum"><span>${label}</span><code
 export const anchor=version=>'v-'+slug(version);
 export function archive(page,index,kit,parity,releases){
     const title='Release archive',intro='Choose a version to download the Unity SDK or open its matching Arcade project. Use all three packages from the same release.';
-    const entries=releases.map(({version,sdk,arcade,title:name},i)=>{
+    const entries=releases.map(({version,sdk,arcade,title:name,packages},i)=>{
         index(version+' · '+name,'Downloads','/archive/#'+anchor(version));
         const {score,passed}=parity.releases[version];
         const focus=Object.values(parity.priorities[version]).map(esc);
         const project=arcade?fileLink(arcade,'Arcade'):'';
-        const parts=kit.packages.map(p=>`<a download href="/downloads/${p.name}-${version}.tgz">${p.name.split('.').pop()}</a>`);
+        const parts=kit.packages.map((p,n)=>{
+            const url=packages?.[n].url??`/downloads/${p.name}-${version}.tgz`;
+            return `<a download href="${esc(url)}">${p.name.split('.').pop()}</a>`;
+        });
         return `<details class="archive-row" id="${anchor(version)}" data-item="${version} ${esc(name)}" data-release="${version}"${i?'':' open'}>
             <summary><strong>${version}</strong><span>${esc(name)}</span>${!i?'<small>Latest</small>':''}${icon('arrow')}</summary>
             <div class="archive-body"><div class="actions">${fileLink(sdk,'SDK')}${project}</div>
@@ -26,6 +29,6 @@ export function archive(page,index,kit,parity,releases){
         <div class="archives">${entries.join('')}</div>
         <h2>Verify a download</h2>
         <p>Compare the SHA-256 above or in the <a href="/downloads/SHA256SUMS.txt">checksum list</a> with the result of <code>shasum -a 256</code> on the downloaded file.</p>
-        <p>Earlier Arcade downloads come from a pinned revision of the <a href="https://github.com/sherbondy/unity-polyspecs/tree/main/docs/releases">public repository</a>. Use the SDK ZIP for all three packages, or choose a package name to download its tarball.</p>`;
+        <p>Older SDK and Arcade ZIPs come from pinned revisions of the <a href="https://github.com/sherbondy/unity-polyspecs/tree/main/docs/releases">public repository</a>. Each SDK ZIP contains all three packages. For an individual tarball, select its package name. Some downloads open GitHub Releases.</p>`;
     page('/archive/',title,intro,'Downloads',body);
 }

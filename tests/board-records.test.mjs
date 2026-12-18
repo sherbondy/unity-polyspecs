@@ -63,8 +63,8 @@ test('The same signed swipe companion emits both visible batches on every portab
     for(const backend of ['portable','NDK']){
         const rows=effects.runs.filter(r=>r.backend===backend);
         assert.deepEqual(rows.map(row=>row.cycle),Array.from({length:effects.cycles},(_,i)=>i+1));
-        for(const {progress,holdFrames,refractionFrames} of rows){
-            assert([holdFrames,refractionFrames].every(n=>Number.isSafeInteger(n)&&n>0));
+        for(const {progress,holdFrames,refractionFrames,legalMoves} of rows){
+            assert([holdFrames,refractionFrames,legalMoves].every(n=>Number.isSafeInteger(n)&&n>0));
             assert.deepEqual(progress[0],[0,0,0]);
             assert.equal(progress.at(-1)[0],7);
             for(let i=1;i<progress.length;i++){

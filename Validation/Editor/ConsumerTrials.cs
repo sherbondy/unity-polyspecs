@@ -66,7 +66,7 @@ void Export(string label,string extension=null){
     if(label=="kit-desk")expected.Add("warning PS146");
     if(label=="kit-beacon")expected.Add("warning PS334");
     if(label=="kit-echo")expected.Add("warning PS369");
-    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true};
+    var options=new BuildOptions{packageId="dev.polyspecs.consumer",warningsAsErrors=true,recordFrameIntervals=label=="kit-well"};
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
     const string environment="environment/Default-Skybox-Cubemap";
     var strict=LensBuild.Analyze(options);
@@ -181,7 +181,8 @@ try{
         {"kit-breakwater",ArcadeBuilder.TidalPort},
         {"kit-stride",ArcadeBuilder.FinishLine},
         {"kit-chimes",ArcadeBuilder.Chimes},
-        {"kit-echo",ArcadeBuilder.Echo}
+        {"kit-echo",ArcadeBuilder.Echo},
+        {"kit-well",ArcadeBuilder.Well}
     };
     foreach(var row in builders){
         var path=row.Value();
@@ -194,7 +195,8 @@ try{
         Export(row.Key,row.Key=="kit-desk"?"FerryDeskTrace":row.Key=="kit-sky"?"SkyDialTrace":row.Key=="kit-rail"?"RailTrace":
             row.Key=="kit-brook"?"GlowbrookTrace":row.Key=="kit-photo"?"FieldNotesTrace":
             row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":
-            row.Key=="kit-stride"?"StrideProof":row.Key=="kit-chimes"?"ChimeTrace":row.Key=="kit-echo"?"EchoTrace":null);
+            row.Key=="kit-stride"?"StrideProof":row.Key=="kit-chimes"?"ChimeTrace":row.Key=="kit-echo"?"EchoTrace":
+            row.Key=="kit-well"?"LightwellTrace":null);
         if(row.Key=="kit-rally")TrackCourse(path);
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);

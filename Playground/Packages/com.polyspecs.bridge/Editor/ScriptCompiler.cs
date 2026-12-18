@@ -72,6 +72,7 @@ namespace PolySpecs.Editor
         internal bool UsesScrollers {get;private set;}
         internal bool UsesVoices {get;private set;}
         internal bool UsesVoiceEffects {get;private set;}
+        internal bool PlaysOneShots {get;private set;}
         internal bool AnalyzesAudio {get;private set;}
         internal bool CreatesAudioClips {get;private set;}
         internal bool ReadsAudioData {get;private set;}
@@ -677,7 +678,29 @@ namespace PolySpecs.Editor
                 EnsureInitializer(method.DeclaringType);
                 before="R.initialize("+Quote(TypeKey(method.DeclaringType))+");";
             }
-            string locals=body.LocalVariables.Count==0?"":"l=["+string.Join(",",body.LocalVariables.Select(v=>Default(v.LocalType)))+"]";
+            var flow=linear||memory||cycles.Count==0?null:FlowPlan.TryBuild(il,body,targets,catches,report.apiUsageSlots!=null);
+            // Address-taken locals keep stable indexed storage for ref aliases.
+            // Direct locals can use ordinary JavaScript variables. Do not
+            // specialize pinned storage or methods with a real handler.
+            var variables=new Dictionary<int,string>();
+            string locals;
+            if(body.LocalVariables.Count!=0&&body.LocalVariables.Count<=128&&!memory&&(catches.Count==0||flow!=null)){
+                var addressTaken=new HashSet<int>(il.Where(i=>i.code=="ldloca").Select(i=>Convert.ToInt32(i.operand)));
+                var names=new List<string>();
+                var storage=new string[body.LocalVariables.Count];
+                foreach(var item in body.LocalVariables){
+                    int slot=item.LocalIndex;
+                    var value=Default(item.LocalType);
+                    if(addressTaken.Contains(slot))storage[slot]=value;
+                    else{
+                        var name="v"+slot;
+                        variables.Add(slot,name);
+                        names.Add(name+"="+value);
+                    }
+                }
+                if(addressTaken.Count!=0)names.Insert(0,"l=["+string.Join(",",storage)+"]");
+                locals=string.Join(",",names);
+            }else locals=body.LocalVariables.Count==0?"":"l=["+string.Join(",",body.LocalVariables.Select(v=>Default(v.LocalType)))+"]";
             // Charge once per invocation and again at every loop header.
             // Forward jumps do not repeat work. A sequence of short leaf
             // calls has a lower cost than a loop that revisits its caller.
@@ -686,9 +709,10 @@ namespace PolySpecs.Editor
             var enter=il.Count<=128?"R.step(.25);":il.Count<=256?"R.step(.5);":"R.step();";
             var sb=new StringBuilder("function(R,a){"+before+"var "+string.Join(",",Enumerable.Range(0,size).Select(Slot))+
                 (locals.Length==0?"":","+locals)+
-                string.Concat(catches.Select(c=>",h"+c.HandlerOffset))+
-                ",x,y,z,p=0;"+(catches.Count>0?"for(;;){R.step();try{switch(p){":
-                    enter+(linear?"":"for(;;){switch(p){")));
+                (flow!=null?",x,y,z;"+(catches.Count>0?"R.step();":enter):
+                    string.Concat(catches.Select(c=>",h"+c.HandlerOffset))+
+                    ",x,y,z,p=0;"+(catches.Count>0?"for(;;){R.step();try{switch(p){":
+                        enter+(linear?"":"for(;;){switch(p){"))));
             int firstCase=sb.Length;
             void Emit(string src)=>sb.Append(src);
             void Push(string value){
@@ -760,18 +784,24 @@ namespace PolySpecs.Editor
                 return NeedsCopy(type)?"R.val("+expression+")":NumericSlot(expression,type);
             }
             var parameters=method.GetParameters();
-            for(int index=0;index<il.Count;index++)
+            int length=flow?.order.Count??il.Count;
+            for(int sequence=0;sequence<length;sequence++)
             {
+                int index=flow==null?sequence:flow.order[sequence];
                 var i=il[index];
                 var op=i.code;
                 var v=i.operand;
                 height=i.height;
                 if(height<0)continue;
+                if(flow!=null)Emit(flow.before[index]);
                 if(!linear&&targets.Contains(i.offset)){
-                    Emit("case "+i.offset+":");
-                    if(catches.Count>0)Emit("p="+i.offset+";");
-                    else if(cycles.Contains(i.offset)){Emit("R.step();");loader?.loops.Add(sb.Length);}
+                    if(flow==null){
+                        Emit("case "+i.offset+":");
+                        if(catches.Count>0)Emit("p="+i.offset+";");
+                    }
+                    if(catches.Count==0&&cycles.Contains(i.offset)){Emit("R.step();");loader?.loops.Add(sb.Length);}
                 }
+                string Jump()=>flow==null?"p="+v+";continue;":flow.jumps[index];
                 if(op=="nop"||op=="readonly."||op=="constrained."||op=="volatile.")continue;
                 if(op.StartsWith("ldc.",StringComparison.Ordinal))
                 {
@@ -790,7 +820,7 @@ namespace PolySpecs.Editor
                     int slot=int.Parse(n,CultureInfo.InvariantCulture);
                     Type local=storage=="l"?body.LocalVariables[slot].LocalType:
                         !method.IsStatic&&slot==0?method.DeclaringType:parameters[slot-(method.IsStatic?0:1)].ParameterType;
-                    string address=storage+"["+n+"]";
+                    string address=storage=="l"&&variables.TryGetValue(slot,out var directLocal)?directLocal:storage+"["+n+"]";
                     if(op.StartsWith("st",StringComparison.Ordinal))Emit(address+"="+Value(Pop(),local)+";");
                     else if(InlineGridRead(index,local,op.EndsWith("a",StringComparison.Ordinal))&&
                         (storage=="l"||method.IsStatic||slot!=0)){
@@ -812,11 +842,13 @@ namespace PolySpecs.Editor
                 }
                 if(Binary.TryGetValue(op,out string token))
                 {
-                    Emit("y="+Pop()+";x="+Pop()+";");
-                    string expr=Expression(i,token);
+                    var right=Pop();
+                    var left=Pop();
+                    if(memory){Emit("y="+right+";x="+left+";");left="x";right="y";}
+                    string expr=Expression(i,token,left,right);
                     if(memory&&(token=="+"||token=="-"||token=="==="||token=="!=="||token=="<"||token==">"||token=="<="||token==">="))
                         expr="((x&&(x.$ptr||x.$ref))||(y&&(y.$ptr||y.$ref))?R.pointers.arithmetic("+Quote(token)+",x,y):("+expr+"))";
-                    if(op.StartsWith("b",StringComparison.Ordinal))Emit("if("+expr+"){p="+v+";continue;}");
+                    if(op.StartsWith("b",StringComparison.Ordinal))Emit("if("+expr+"){"+Jump()+"}");
                     else Push(op.StartsWith("c",StringComparison.Ordinal)?"("+expr+"?1:0)":expr);
                     continue;
                 }
@@ -912,6 +944,7 @@ namespace PolySpecs.Editor
                     case "neg":Push(i.input==NumberKind.I8?"R.i64.neg("+Pop()+")":i.input==NumberKind.I4?"(-"+Pop()+")|0":"-"+Pop());break;
                     case "not":Push(i.input==NumberKind.I8?"R.i64.op(\"xor\","+Pop()+",-1)":"~"+Pop());break;
                     case "leave":{
+                        if(flow!=null){Emit(Jump());break;}
                         int dest=(int)v;
                         foreach(var handler in catches.Where(c=>c.Flags==ExceptionHandlingClauseOptions.Finally&&
                             Protects(c,i.offset)&&!Protects(c,(int)v)).OrderByDescending(c=>c.TryLength)){
@@ -928,14 +961,15 @@ namespace PolySpecs.Editor
                     }
                     case "endfilter":Emit("return R.truth("+Pop()+");");break;
                     case "rethrow":Emit("throw h"+Handler(i.offset,ExceptionHandlingClauseOptions.Clause,ExceptionHandlingClauseOptions.Filter)+";");break;
-                    case "br":Emit("p="+v+";continue;");break;
+                    case "br":Emit(Jump());break;
                     case "brtrue":case "brfalse":{
                         var condition=Pop();
                         // I4 covers integers, comparisons and managed bool.
                         // Object references (including the empty string) and
                         // non-finite floats still require CLI truth testing.
-                        if(i.input!=NumberKind.I4)condition="R.truth("+condition+")";
-                        Emit("if("+(op=="brfalse"?"!":"")+condition+"){p="+v+";continue;}");
+                        if(i.input!=NumberKind.I4)condition=flow==null?"R.truth("+condition+")":
+                            "("+condition+"!=null&&"+condition+"!==0&&"+condition+"!==false)";
+                        Emit("if("+(op=="brfalse"?"!":"")+condition+"){"+Jump()+"}");
                         break;
                     }
                     case "switch":Emit("x=["+string.Join(",",(int[])v)+"]["+Pop()+"];if(x!==undefined){p=x;continue;}");break;
@@ -1090,20 +1124,35 @@ namespace PolySpecs.Editor
                         var raw=memory&&!field.IsStatic&&field.DeclaringType.IsValueType?RawLayout(field.DeclaringType,false):null;
                         string receiver=field.IsStatic?"R.statics":raw!=null?"R.pointers.receiver("+owner+","+raw+")":
                             field.DeclaringType.IsValueType?"R.get("+owner+")":owner;
+                        // Managed script instances and static fields are created
+                        // with a null prototype. Read only this storage directly
+                        // in loops. Keep host values, pointers, exception objects
+                        // and struct receivers on the checked accessors.
+                        bool ownField=flow!=null&&(field.IsStatic||
+                            scripts.Contains(field.DeclaringType.Assembly)&&field.DeclaringType.IsClass&&
+                            !typeof(Exception).IsAssignableFrom(field.DeclaringType)&&
+                            !typeof(Delegate).IsAssignableFrom(field.DeclaringType)&&
+                            !field.DeclaringType.IsArray&&field.DeclaringType!=typeof(string));
                         if(storing)Emit("R.set("+receiver+","+Quote(key)+","+NumericSlot(assigned,field.FieldType)+");");
                         else if(op.EndsWith("a",StringComparison.Ordinal)){
                             if(InlineGridRead(index,field.FieldType,true)){
                                 gridReads.Add(index+1);
                                 TrackValue(field.FieldType);
                                 Observe(field.FieldType);
-                                Push("R.structField("+receiver+","+Quote(key)+","+Quote(TypeKey(field.FieldType))+")");
+                                string access="R.structField("+receiver+","+Quote(key)+","+Quote(TypeKey(field.FieldType))+")";
+                                if(ownField)access="("+receiver+"?.["+Quote(key)+"]??"+access+")";
+                                Push(access);
                                 break;
                             }
                             var reference="R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")";
                             Push(memory?MarkReference(reference,field.FieldType):reference);
                         }
                         else {
-                            string read=(NeedsCopy(field.FieldType)?"R.field(":"R.member(")+receiver+","+Quote(key)+","+Default(field.FieldType)+")";
+                            string zero=Default(field.FieldType);
+                            bool cloneField=NeedsCopy(field.FieldType);
+                            string read=ownField&&!cloneField?
+                                "("+receiver+"==null?R.nullCall():("+receiver+"["+Quote(key)+"]??"+zero+"))":
+                                (cloneField?"R.field(":"R.member(")+receiver+","+Quote(key)+","+zero+")";
                             Push(field.FieldType==typeof(float)?NumericSlot(read,field.FieldType):read);
                         }
                         break;
@@ -1192,7 +1241,9 @@ namespace PolySpecs.Editor
                             call="R.call("+Quote(TypeKey(valueType))+",\"ToString\","+self+",[])";
                         }
                         else if((callee.Name=="ToString"||callee.Name=="GetHashCode")&&count==0&&index>0&&
-                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(numericType==typeof(Quaternion)||numericType==typeof(Color)||numericType==typeof(Color32)||NumericData(numericType)||InlineStorage(numericType)||
+                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(numericType==typeof(Quaternion)||numericType==typeof(Color)||numericType==typeof(Color32)||
+                                numericType==typeof(Vector2Int)||numericType==typeof(Vector3Int)||numericType==typeof(RectInt)||numericType==typeof(BoundsInt)||
+                                NumericData(numericType)||InlineStorage(numericType)||
                                 numericType.IsGenericType&&(numericType.GetGenericTypeDefinition()==typeof(Span<>)||
                                     numericType.GetGenericTypeDefinition()==typeof(ReadOnlySpan<>)))&&
                             numericType.GetMethod(callee.Name,Type.EmptyTypes) is MethodInfo impl&&impl.DeclaringType==numericType)
@@ -1206,6 +1257,14 @@ namespace PolySpecs.Editor
                                 var value=GridValueCall(callee.DeclaringType,callee.Name,true,self,args);
                                 if(value==null||call!="R.write("+self+","+value+")")throw new InvalidProgramException("Grid constructor mismatch");
                                 call=store+"="+value;
+                            }else if(!memory&&index+1<il.Count&&!targets.Contains(il[index+1].offset)&&
+                                il[index+1].code.StartsWith("stloc",StringComparison.Ordinal)&&
+                                callee is MethodInfo access&&access.Name=="get_Item"&&access.DeclaringType.IsGenericType&&
+                                access.DeclaringType.GetGenericTypeDefinition()==typeof(List<>)&&
+                                (access.ReturnType==typeof(Vector3Int)||access.ReturnType==typeof(Vector2Int)||access.ReturnType==typeof(RectInt))){
+                                // The immediately following local store already snapshots
+                                // every component. Retain the managed list's range check.
+                                call=call.Replace("R.collections.readList(","R.collections.listElement(");
                             }else if(gridReads.Contains(index)){
                                 // Receiver is a value loaded for an immediate getter.
                                 call=call.Replace("R.get("+self+")",self);
@@ -1232,6 +1291,10 @@ namespace PolySpecs.Editor
                         if(!ctor&&callee is MethodInfo returned&&returned.ReturnType.IsArray&&
                             !returned.ReturnType.ContainsGenericParameters&&!returned.ReturnType.GetElementType().IsPointer)
                             Push(TypeTag(returned.ReturnType,call,true));
+                        else if(!ctor&&callee is MethodInfo resultMethod&&resultMethod.ReturnType.IsGenericType&&
+                            resultMethod.ReturnType.GetGenericTypeDefinition()==typeof(List<>)&&
+                            !resultMethod.ReturnType.ContainsGenericParameters)
+                            Push(TypeTag(resultMethod.ReturnType,call,true));
                         else if(!ctor && callee is MethodInfo result && result.ReturnType==typeof(float))Push(NumericSlot(call,result.ReturnType));
                         else if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
                         else Emit(call+";");
@@ -1253,6 +1316,7 @@ namespace PolySpecs.Editor
             if(UsesJobs&&LowerJob(method,body,il,targets,memory) is string kernel)return kernel;
             if(loader!=null&&ids.TryGetValue(method,out int loaderId))loadRoutines[loaderId]=loader;
             if(spatialRead&&ids.TryGetValue(method,out int readId))spatialReads.Add(readId);
+            if(flow!=null)return sb.Append(flow.tail).Append("}").ToString();
             if(linear)return sb.Append("}").ToString();
             sb.Append("default:throw Error('Invalid branch '+p);}");
             if(catches.Count>0){
@@ -1274,6 +1338,12 @@ namespace PolySpecs.Editor
         // Calls here have already passed the ordinary binding, reachability
         // and signature checks. Each operand is an evaluated IL stack slot.
         // The grid coordinates below are signed Int32, including wraparound.
+        string NewList(Type type)
+        {
+            runtimeSources.Add(type);
+            UsesValueContracts=true;
+            return "R.boxes.list("+Quote(RuntimeKey(type))+")";
+        }
         string GridValueCall(Type t,string name,bool ctor,string self,string[] args)
         {
             if(t==typeof(RectInt)){
@@ -1304,8 +1374,7 @@ namespace PolySpecs.Editor
                 }
             }
             if(t==typeof(List<Vector2Int>)||t==typeof(List<Vector3Int>)){
-                if(ctor&&args.Length==0)return TypeTag(t,"[]");
-                if(name=="get_Count")return self+".length";
+                if(name=="Add"&&args.Length==1)return "R.collections.appendGrid("+self+","+args[0]+","+(t==typeof(List<Vector3Int>)?"true":"false")+")";
                 // List<T>.Contains uses the exact equality of these two
                 // built-in integer structs. No custom comparer is involved.
                 if(name=="Contains"&&args.Length==1)
@@ -1324,13 +1393,13 @@ namespace PolySpecs.Editor
             if(name=="get_forward")return vector+"0,0,1)";
             if(name=="get_back")return vector+"0,0,-1)";
             if(name==".ctor"&&args.Length is 2 or 3){
-                string value=vector+string.Join(",",args.Select(a=>"("+a+"|0)"))+")";
+                string value="({x:"+args[0]+"|0,y:"+args[1]+"|0"+(third?",z:"+(args.Length==3?args[2]+"|0":"0"):"")+"})";
                 return ctor?value:"R.write("+self+","+value+")";
             }
             if(name is "op_Addition" or "op_Subtraction"){
                 string op=name=="op_Addition"?"+":"-";
                 string Axis(string k)=>"("+args[0]+"."+k+op+args[1]+"."+k+")|0";
-                return vector+Axis("x")+","+Axis("y")+(third?","+Axis("z"):"")+")";
+                return "({x:"+Axis("x")+",y:"+Axis("y")+(third?",z:"+Axis("z"):"")+"})";
             }
             return null;
         }
@@ -1355,6 +1424,7 @@ namespace PolySpecs.Editor
             if(VolumeCall(m,t,name,self,args) is string volumeCall)return volumeCall;
             if(SystemIOCall(m,t,name,self,args,ctor) is string ioCall)return ioCall;
             if(ManagedResourceCall(m,t,name,self,arguments) is string resourceOp)return resourceOp;
+            if(BurstCall(m,t,name,self,args) is string sharedOp)return sharedOp;
             if(MemoryViewCall(m,t,name,self,arguments,ctor) is string viewOp)return viewOp;
             if(AddressOperation(m,t,name,self,args) is string raw)return raw;
             if(NativeMemoryCall(m,t,name,self,arguments,ctor) is string pointerOp)return pointerOp;
@@ -1623,6 +1693,7 @@ namespace PolySpecs.Editor
             }
             if((type=="AudioSource"||type=="AudioListener")&&(name=="GetOutputData"||name=="GetSpectrumData"))
                 UsesVoiceEffects=AnalyzesAudio=true;
+            if(type=="AudioSource"&&name=="PlayOneShot")PlaysOneShots=true;
             if(type=="AudioSource"&&(name=="set_pitch"||name=="set_panStereo"))UsesVoiceEffects=true;
             if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
@@ -2088,12 +2159,28 @@ namespace PolySpecs.Editor
             }
             if((((type=="Collision2D"||type=="Collision")&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
             if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
+            if(t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(RectInt)||t==typeof(BoundsInt)){
+                UsesValues=true;
+                if(name=="ToString"&&args.Length!=0)
+                    UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=needsDatePatterns=true;
+            }
             if(GridValueCall(t,name,ctor,self,args) is string gridCall)return gridCall;
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(List<>)){
-                if(name=="Add"&&args.Length==1)return "R.collections.addList("+self+","+args[0]+")";
+                if(ctor&&args.Length==0)return NewList(t);
+                // Only a concrete List<T> bypasses the array, fixed-size
+                // and read-only checks. IList still uses full dispatch.
+                if(name=="Add"&&args.Length==1)return "R.collections.appendList("+self+","+args[0]+")";
                 if(name=="get_Count")return self+".length";
                 if(name=="GetEnumerator"&&typeArgument.StartsWith("{shape:",StringComparison.Ordinal))
                     return "R.collections.listCursor("+self+","+typeArgument+")";
+            }
+            if(t.IsGenericType&&(t.GetGenericTypeDefinition()==typeof(Queue<>)||t.GetGenericTypeDefinition()==typeof(Stack<>))){
+                if(ctor&&args.Length==0)return TypeTag(t,"({stack:"+(t.GetGenericTypeDefinition()==typeof(Stack<>)?"true":"false")+",values:[],head:0,$capacity:0})");
+                if(name=="get_Count")return "R.collections.countEnds("+self+")";
+                if(name is "Push" or "Enqueue")return "R.collections.pushEnd("+self+","+args[0]+")";
+                if(name is "Pop" or "Dequeue" or "Peek")return "R.collections.takeEnd("+self+(name=="Peek"?",true":"")+")";
+                if(name is "TryPop" or "TryDequeue" or "TryPeek")
+                    return "R.collections.takeEnd("+self+","+(name=="TryPeek"?"true":"false")+","+args[0]+","+typeArgument+")";
             }
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Dictionary<,>)){
                 if(name=="get_Item"&&args.Length==1)return "R.collections.readMap("+self+","+args[0]+")";
@@ -2150,13 +2237,26 @@ namespace PolySpecs.Editor
             }
             if(type=="System.Collections.Generic.Dictionary`2"&&name=="TryGetValue")
                 return "R.collections.tryGetValue("+self+","+args[0]+","+args[1]+","+typeArgument+")";
-            if(type=="System.Collections.Generic.List`1"&&name=="get_Count")return "R.length("+self+")";
-            if(type=="System.Collections.Generic.List`1"&&name=="get_Item")return "R.at("+self+","+args[0]+")";
+            if(type=="System.Collections.Generic.List`1"&&name=="get_Item")return "R.collections.readList("+self+","+args[0]+")";
             if(type=="System.Collections.Generic.List`1+Enumerator"){
                 if(name=="MoveNext")return "R.nextItem(R.get("+self+"))";
                 if(name=="get_Current")return "R.currentItem(R.get("+self+"))";
             }
             if(type=="Behaviour"&&name=="set_enabled")return "R.enabled(\"Behaviour\","+self+","+args[0]+")";
+            // Concrete XRI base properties read the same live collections
+            // as selection dispatch. Avoid the general API switch and an
+            // empty argument array for every hover check in LateUpdate.
+            // Interface dispatch still resolves any managed overrides.
+            if(type=="XR.Interaction.Toolkit.Interactables.XRBaseInteractable"){
+                if(name=="get_isSelected")return "+!!"+self+".selectors.length";
+                if(name=="get_isHovered")return "+!!"+self+".hovers.length";
+                if(name=="get_firstInteractorSelecting")return "("+self+".selectors[0]||null)";
+            }
+            if(type=="XR.Interaction.Toolkit.Interactors.XRBaseInteractor"){
+                if(name=="get_hasSelection")return "+!!"+self+".selected";
+                if(name=="get_hasHover")return "+!!"+self+".hovered";
+                if(name=="get_firstInteractableSelected")return self+".selected";
+            }
             if(type=="Renderer"&&name=="set_enabled")return self+".$node.visible=!!"+args[0];
             if(type=="RectTransform")return "R.layout.call(\"RectTransform\","+Quote(name)+","+self+","+arguments+")";
             if(type=="UI.Graphic"&&name=="set_color")return "R.graphicColor("+self+","+args[0]+")";

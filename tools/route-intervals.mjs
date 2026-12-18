@@ -39,12 +39,27 @@ export function routeSummary(prints,{name,marks,windows}){
     return {name,checkpoints,clock:run.clock,entries:run.entries,summary,sections};
 }
 
+export const wellPass='Lightwell | 3 circuits, 15 ray and 15 poke choices, hint, undo, reset and replay PASS';
+export const wellWindows={name:'Lightwell',marks:['play','solve','first','second','third','replay'],
+    windows:{play:['play','replay'],controls:['play','solve'],first:['solve','first'],
+        second:['first','second'],third:['second','third']}};
+export function wellSummary(prints){
+    const result=routeSummary(prints,wellWindows);
+    const lines=prints.map(s=>s.split('[PolySpecs] ').at(-1).trim());
+    const win=lines.indexOf(wellPass);
+    assert(win>lines.indexOf('Lightwell timing | replay '+result.checkpoints.replay)&&
+        win===lines.lastIndexOf(wellPass)&&win<lines.indexOf('Lightwell timing | drained '+result.checkpoints.drained),
+        'Expected one complete Lightwell run with both input paths');
+    return result;
+}
+
 export const boardWindows={name:'Board',marks:['select','ready','press','swipe','settled'],
         windows:{startup:[null,'ready'],transition:['select','ready'],play:['ready','settled'],
             interaction:['press','settled'],cascade:['swipe','settled']}};
 // The work budget includes fractional block costs. Share this exact
 // success marker with the timing, cold start and repeated swipe checks.
 export const boardAction=/^Level select, 85 cells, ray swipe, move spent, peak \d+(?:\.\d+)? blocks PASS$/;
+export const boardIdle=/^Board idle with [1-9]\d* legal moves PASS$/;
 export function boardSummary(prints){
     const result=routeSummary(prints,boardWindows);
     const messages=prints.map(s=>s.split('[PolySpecs] ').at(-1).trim());
@@ -53,9 +68,11 @@ export function boardSummary(prints){
     const finished=messages.indexOf('Board timing | drained '+result.checkpoints.drained);
     const effect=/^Hold ([1-9]\d*) and refraction ([1-9]\d*) effect frames PASS$/;
     const action=boardAction;
+    const legal=messages.findIndex(s=>boardIdle.test(s));
+    assert.equal(messages.filter(s=>boardIdle.test(s)).length,1,'Expected the next legal moves after the cascade');
     assert.equal(messages.filter(s=>effect.test(s)).length,1,'Expected hold and refraction');
     assert.equal(messages.filter(s=>action.test(s)).length,1,'Expected an 85-cell board and one spent move');
-    assert(swipe<messages.findIndex(s=>effect.test(s))&&messages.findIndex(s=>effect.test(s))<settled&&
+    assert(swipe<legal&&legal<messages.findIndex(s=>effect.test(s))&&messages.findIndex(s=>effect.test(s))<settled&&
         settled<messages.findIndex(s=>action.test(s))&&messages.findIndex(s=>action.test(s))<finished,
         'Checkpoints do not span the successful input');
     return result;

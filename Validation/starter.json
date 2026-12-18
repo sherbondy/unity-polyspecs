@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.41.0.zip",
-  "sha256": "e9e670c21263a87d485dac4a720fbe2f3e7125d1207ce6a6f2e4c093680cfe6f",
-  "bytes": 11524331,
+  "file": "polyspecs-arcade-0.42.0.zip",
+  "sha256": "9e5fab93e1784364edd3088bccd9947cce636481f05b1885bb574700492c9c69",
+  "bytes": 11664990,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.41.0",
+      "version": "0.42.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.41.0",
+      "version": "0.42.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.41.0",
+      "version": "0.42.0",
       "source": "Embedded"
     }
   ],
@@ -286,10 +286,22 @@
         "PS369",
         "PS329"
       ]
+    },
+    {
+      "scene": "Lightwell",
+      "objects": 140,
+      "methods": 42,
+      "profile": "PC",
+      "missingScripts": 0,
+      "brokenComponentReferences": 0,
+      "diagnostics": 1,
+      "codes": [
+        "PS329"
+      ]
     }
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1303559,
-  "packageSha256": "169b76aa031947c44d9d251039261fe242defd1ba0e4f1bf21c2bc96bf96e7a7"
+  "packageBytes": 1305793,
+  "packageSha256": "c4bf5b4fc16c2537431b40192ab08a8c4e99714acd6eca08ac4b9e06a1a2df38"
 }

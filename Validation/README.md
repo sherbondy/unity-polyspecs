@@ -107,7 +107,7 @@ Input traces inject logical device events. They cannot establish Bluetooth devic
 
 ## Games
 
-[Arcade build reports](arcade.json) record 21 signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
+[Arcade build reports](arcade.json) record 22 signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
 The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted input. See [the release summary](../Manual/Releases.md#compatibility-at-a-glance) for current counts, Unity versions and signed sample sizes. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
@@ -123,6 +123,7 @@ The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted
 | [Object lifecycle](simulator/spawn.json) | 211 values at four frame boundaries from Unity Play Mode | Created scripts, asset copies, repeated types, message delivery and removal |
 | [Runtime dependencies](simulator/factory.json) | A body required by a script falls through a gate with one enter and exit and no Update on the disabled receiver | Box2D included without a Rigidbody2D token in the compiled program |
 | [PICO generator](simulator/workshop.json) | 12 surviving renderers, 4,116 matching indices and 8,400 geometry values within 0.0001 | Unmodified MeshGenerator in a private test scene. Excludes the PICO inspector, save function and complete app |
+| [Lightwell](simulator/kit-well.json) | Solve three grids with ray and poke input. Check mesh orientation, star materials, controls and reset | [Replay](Interop/LightwellTrace.js) |
 | [Echo Keys](simulator/kit-echo.json) | Play 12 notes in three rounds with a wrong answer, a replay, ray input and a poke reset. Check the meter against synthesized audio | [Clean launch](simulator/echo-keys.json) and [scripted play](simulator/echo.json) |
 | [Sample buffers](simulator/sample-data.json), [analysis](simulator/audio-meter.json) and [WAV requests](simulator/audio-download.json) | Compare runtime edits, pitch, stereo channels, pause, reverse, stream callbacks and six FFT windows | Use the [audio check instructions](#compare-audio-ordered-collections-and-large-trigger-scenes) |
 | [Stride Sync](stride.json) | Compare one Humanoid clip on two Avatars for two cycles, ten joints, root motion and four foot contacts per Avatar. Race at six update schedules. | [Standalone](simulator/stride-motion.json) and [installed SDK](simulator/kit-stride.json) with scripted pinch, poke, cancellation and reset |
@@ -168,7 +169,7 @@ The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
 | [Editor policy](edit-mode.json) | Budget clamps, panel configuration, material input validation, graph compilation, inline UXML styles and effect capture | Package test assembly in Unity Edit Mode |
 | [SDK download](simulator/kit-install.json) | Built 16 sample scenes and four guide checks with the three local tarballs. Each has a signed package and a Simulator checkpoint | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
-| [Starter project](starter.json) | Clean extraction, 21 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. Echo Keys reports PS369 for pre-spatial audio analysis. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
+| [Starter project](starter.json) | Clean extraction, 22 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. Echo Keys reports PS369 for pre-spatial audio analysis. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
 | [Canvas masks](canvas-masks.json) and [linear layers](canvas-masks-layers.json) | 166,828 foreground shape pixels, zero coverage differences. Compares text intervals independently | Glyph outlines and font metrics differ. The empty former parent of a moved mask must contain no visible pixels. |
@@ -564,6 +565,22 @@ Open **Playground** and choose **Window / TextMeshPro / Import TMP Essential Res
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
 
+### Compare compiled game logic
+
+Run the Playground Edit Mode suite in Unity 6.7 LTS before using these commands. The tests write fresh Unity references to `Playground/Builds/Captures`. Run the commands at the repository root on that same checkout.
+
+```bash
+node tools/control-flow.mjs
+node tools/grid-arithmetic.mjs
+node tools/shared-storage.mjs
+```
+
+- `ControlFlowChecks` compares 24 compiled methods over 176 inputs. Cases include nested loops, branches into a shared body, exception filters, enumeration, mutation and value identity.
+- `GridArithmeticChecks` compares results over 1,024 inputs. The comparison retains the bit pattern of finite floats, including signed zero, and treats NaN payloads alike.
+- `SharedStorageChecks` compares initialization and 128 updates using generic, dynamic and explicit hash keys. It reads the same bytes through references and pointers. The test uses the Burst module included in Unity 6.7.
+
+Use [Lightwell](../Manual/Lightwell.md) for a game-level test. The [input replay](Interop/LightwellTrace.js) cancels a hover, checks hint, undo and reset, solves three boards with 15 ray and 15 poke selections in total, and returns to the first puzzle. It reconstructs connections from the live meshes and their rotations. The timing receipt separates controls and each solution. A successful run that misses the frame budget still counts as a timing miss.
+
 ### Compare animation playback
 
 Run the Playground Edit Mode and Play Mode tests in Unity 6.7 LTS. `BlendSpaceChecks` and `AnimationClockChecks` write their captures to `Playground/Builds/Captures`. Run both comparisons from the repository root.
@@ -673,6 +690,8 @@ For grid math, copy [CoordinateTrial.cs](Runtime/CoordinateTrial.cs) into Sample
 To compare UI Toolkit transitions, install [TransitionTrial.cs](Runtime/TransitionTrial.cs) and [Transition.uss](Runtime/Transition.uss) in SampleLab’s `Assets/CanvasLab`. Copy [TransitionChecks.cs](PlayMode/TransitionChecks.cs) to `Assets/CanvasTests` and [StyleTransitionTrace.js](Interop/StyleTransitionTrace.js) to `Inputs`. Run the CoverLifecycle Play Mode test, save its XML in `.work/nunit31/transition.xml`, then run [StyleTransitionTrials.cs](Editor/StyleTransitionTrials.cs). Use the Simulator label `transition` and wait for `21 measurements PASS`. The [receipt](simulator/transition.json) checks the event sequence and property values, including the reversal and the USS class change.
 
 For Animator timing, run [LoopTrials](Editor/LoopTrials.cs) in Playground. Copy its scene, method and reference files to [the loop fixture](Fixtures/loop/) and open the generated project. Run `node tools/accept.mjs <Project> loop "Loop |" " sampled"` and `node --test tests/animation.test.mjs`. At each frame the comparison checks both event counts, whether the action holds control and whether the Animator is idle.
+
+When a single project changes, run `node tools/sample-pairs.mjs --record-pair gem "$GEM"` after checking both signed builds in the Simulator. This compares the exported scene, script functions, sound content and program bytes outside the input observer. It also verifies the other seven pairs against their own Simulator reports. Each Gem Hunter Match replay must reach an idle board with a fresh set of legal moves after the first cascade.
 
 For the private board, run [MeasureBoardUI.cs](Editor/MeasureBoardUI.cs) in Unity to get independent layout bounds. Then run `node tools/board.mjs "$GEM" --verify` against the signed gameplay build. It checks six cold starts before playing all 20 board runs. For the harvest control, use `node tools/farm.mjs "$HARVEST" --assigned-lights --cold-start` to insert a 2.15-second stall on the first outdoor frame. Use `--assigned-lights --low-rate` for a separate stress test of digital movement, animation events, two harvested items and an inventory reload at 3, 4, 5, 6, 7, 8 and 10 Hz. Both options leave the benchmark records unchanged. After the standard control run, `node tools/farm.mjs "$HARVEST" --assigned-lights --write-stress` repeats all eight schedules and writes [separate results](farm-stress.json). Each must complete all four stages and restore inventory from the same signed build without an exception.
 

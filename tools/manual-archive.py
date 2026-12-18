@@ -105,7 +105,8 @@ def prepare():
             row[key]['url'] = new
         # Earlier SDK ZIPs contain their three original tarballs.
         anchor = '#v-' + row['version'].replace('.', '-')
-        pattern = r'Unity packages (?:<a download href="/downloads/[^"]+\.tgz">[\w-]+</a>(?: · )?){3}(?=<a href="' + re.escape(anchor) + '")'
+        target = r'(?:/downloads/|https://github\.com/sherbondy/unity-polyspecs/releases/download/v' + re.escape(row['version']) + '/)'
+        pattern = r'Unity packages (?:<a download href="' + target + r'[^"/]+\.tgz">[\w-]+</a>(?: · )?){3}(?=<a href="' + re.escape(anchor) + '")'
         archive, count = re.subn(pattern, 'Packages included in SDK ZIP. ', archive)
         require(count == 1, 'Expected one historical package group for ' + row['version'])
     files['archive/index.html'] = archive.encode()

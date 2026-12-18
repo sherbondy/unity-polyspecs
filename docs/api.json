@@ -4424,6 +4424,181 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "Lightwell",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Circuit",
+          "kind": "Method",
+          "signature": "static int[] Circuit(int stage)"
+        },
+        {
+          "name": "Count",
+          "kind": "Constant",
+          "signature": "const int Count = 25"
+        },
+        {
+          "name": "Hint",
+          "kind": "Method",
+          "signature": "void Hint()"
+        },
+        {
+          "name": "ResetBoard",
+          "kind": "Method",
+          "signature": "void ResetBoard()"
+        },
+        {
+          "name": "Rotate",
+          "kind": "Method",
+          "signature": "void Rotate(int i)"
+        },
+        {
+          "name": "Scrambled",
+          "kind": "Method",
+          "signature": "static int[] Scrambled(int stage)"
+        },
+        {
+          "name": "Shape",
+          "kind": "Method",
+          "signature": "static int Shape(int bits, out int quarterTurns)"
+        },
+        {
+          "name": "Size",
+          "kind": "Constant",
+          "signature": "const int Size = 5"
+        },
+        {
+          "name": "Source",
+          "kind": "Constant",
+          "signature": "const int Source = 10"
+        },
+        {
+          "name": "Terminal",
+          "kind": "Method",
+          "signature": "static bool Terminal(int i)"
+        },
+        {
+          "name": "Undo",
+          "kind": "Method",
+          "signature": "void Undo()"
+        },
+        {
+          "name": "action",
+          "kind": "Field",
+          "signature": "TextMesh action"
+        },
+        {
+          "name": "bloom",
+          "kind": "Field",
+          "signature": "AudioClip bloom"
+        },
+        {
+          "name": "cool",
+          "kind": "Field",
+          "signature": "Material cool"
+        },
+        {
+          "name": "filaments",
+          "kind": "Field",
+          "signature": "Renderer[] filaments"
+        },
+        {
+          "name": "hint",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable hint"
+        },
+        {
+          "name": "lamps",
+          "kind": "Field",
+          "signature": "int lamps"
+        },
+        {
+          "name": "level",
+          "kind": "Field",
+          "signature": "int level"
+        },
+        {
+          "name": "marked",
+          "kind": "Field",
+          "signature": "int marked"
+        },
+        {
+          "name": "marker",
+          "kind": "Field",
+          "signature": "Transform marker"
+        },
+        {
+          "name": "moves",
+          "kind": "Field",
+          "signature": "int moves"
+        },
+        {
+          "name": "progress",
+          "kind": "Field",
+          "signature": "TextMesh progress"
+        },
+        {
+          "name": "prompt",
+          "kind": "Field",
+          "signature": "TextMesh prompt"
+        },
+        {
+          "name": "reset",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable reset"
+        },
+        {
+          "name": "shapes",
+          "kind": "Field",
+          "signature": "Mesh[] shapes"
+        },
+        {
+          "name": "speaker",
+          "kind": "Field",
+          "signature": "AudioSource speaker"
+        },
+        {
+          "name": "stageLabel",
+          "kind": "Field",
+          "signature": "TextMesh stageLabel"
+        },
+        {
+          "name": "stars",
+          "kind": "Field",
+          "signature": "Renderer[] stars"
+        },
+        {
+          "name": "tick",
+          "kind": "Field",
+          "signature": "AudioClip tick"
+        },
+        {
+          "name": "tiles",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable[] tiles"
+        },
+        {
+          "name": "undo",
+          "kind": "Field",
+          "signature": "XRSimpleInteractable undo"
+        },
+        {
+          "name": "warm",
+          "kind": "Field",
+          "signature": "Material warm"
+        },
+        {
+          "name": "wires",
+          "kind": "Field",
+          "signature": "MeshFilter[] wires"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "OrbitFoundry",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -6128,6 +6303,11 @@
           "name": "Trail",
           "kind": "Method",
           "signature": "static string Trail()"
+        },
+        {
+          "name": "Well",
+          "kind": "Method",
+          "signature": "static string Well()"
         },
         {
           "name": "WingGarden",

@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.41.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.42.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 
@@ -8,9 +8,9 @@ PolySpecs 0.41.0 includes the Unity bridge, XR integration and 21 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 144 [Edit Mode](../Validation/edit-mode.json) and 71 [Play Mode](../Validation/play-mode.json) checks. The 21 signed [Arcade builds](../Validation/arcade.json) range from 0.93 to 2.09 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 147 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.93 to 2.22 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.08 fps with native Box2D and 29.85 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 28.73 fps. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.08 fps with native Box2D and 29.85 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. All three Lightwell boards averaged 30.01 fps with a frame p95 of 35.32 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 
@@ -53,13 +53,10 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
-- [Compare 2D blend trees](Animation.md), use clip weights to trigger footsteps and queue a return animation in C#. [Cue Sheet](../Validation/simulator/cue-sheet.json) matched 1,294 Unity measurements in the Simulator, including 60 callbacks. Check closely spaced motions and project-specific binding paths.
-- [Create sprites at runtime](Sprites.md) from encoded images, change vertex data and animate blend shapes. [Compare the rendered colors](Sprites.md#compare-sprite-colors) against Unity at six points in the animation.
-- [Compare Simulator recordings](Performance.md#compare-simulator-runs). Inspect a move in Gem Hunter Match, switch between native and script Box2D in Dusk Rally, or look up a physics scene by name. Compare whole frames and time inside the bridge separately.
-- [Choose an accelerated 2D solver](Physics.md) and [combine curved colliders](Panels.md#edit-a-combined-collider). Both solvers matched 51 of 54 dynamic scenes across all five Unity captures. The other three stay in the denominator.
-- [Translate a mesh Shader Graph](Rendering.md#translate-a-mesh-shader-graph). Check face culling, color, clipping and highlights after changing a material from C#.
-- [Read USS variables](Forms.md#read-custom-uss-values), check a flexible row at its minimum width and [serialize a dictionary](Objects.md#keep-a-dictionary-on-a-component) with a custom comparer.
-- [Select managed script defines](Build.md#choose-a-player-profile) independently of the runtime profile. Keep the active Unity target for asset preparation.
+- [Play Lightwell](Lightwell.md). Solve three circuits with a ray or fingertip, then edit a puzzle in Unity.
+- [Search a grid](Compute.md#work-with-a-grid) with integer coordinates, collections and nested loops. [Inspect the first move](Performance.md#compare-simulator-runs) in Unity’s Gem Hunter Match, through the next legal move search.
+- [Share one value across jobs](Compute.md#share-one-value-across-jobs). Check how `SharedStatic<T>` and Burst type hashes work in a standalone Lens and which compilation features require a managed fallback.
+- [Set up short sound effects](Audio.md#keep-short-effects-responsive). Check the first press, rapid repeats and idle time between moves.
 
 Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

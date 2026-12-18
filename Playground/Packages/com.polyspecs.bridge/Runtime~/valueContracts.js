@@ -9,15 +9,29 @@ function polyValueContracts(M,S){
     const native=key=>own(aliases,key)?aliases[key]:key;
     const invalid=(value,type)=>{throw S.exception('Cannot cast '+name(value)+' to '+type,'System.InvalidCastException')};
     const isEnum=key=>!!types.$enums&&own(types.$enums,key);
+    // Keep the closed type with a freshly allocated list. A private key
+    // survives reference aliases without leaking into JSON or enumeration.
+    // Other references (including frozen objects) remain in the weak table.
+    const listType=typeof Symbol==='function'?Symbol('list'):null;
+    function list(type){
+        const x=[];
+        if(listType)x[listType]=type;
+        else tags.set(x,type);
+        return x;
+    }
+    function tagged(value){return listType&&value?.[listType]||tags.get(value)}
     function tag(value,type,preserve=false){
-        if(value&&typeof value==='object'&&(!preserve||!tags.has(value)))tags.set(value,type);
+        if(value&&typeof value==='object'&&(!preserve||!tagged(value))){
+            if(listType&&value[listType])value[listType]=type;
+            else tags.set(value,type);
+        }
         return value;
     }
     function override(obj,method){
         return types.$dispatch?.[types.$objectSlots?.[method]]?.[obj?.$type];
     }
     function name(value){
-        return value==null?'null':tags.get(value)||value.$type||
+        return value==null?'null':tagged(value)||value.$type||
             (typeof value==='string'?'System.String':typeof value==='boolean'?'System.Boolean':
             typeof value==='number'?Number.isInteger(value)?'System.Int32':'System.Double':
             value.$i64?'System.Int64':Array.isArray(value)?'System.Array':'System.Object');
@@ -54,7 +68,7 @@ function polyValueContracts(M,S){
         const key=name(obj);
         if(type==='System.Object'||key===type||targets[key]?.includes(type))return true;
         if(obj.$box&&(type==='System.ValueType'||type==='System.Enum'&&isEnum(key)))return true;
-        if(type==='System.Array'&&Array.isArray(obj)&&(!tags.has(obj)||key.endsWith(']')))return true;
+        if(type==='System.Array'&&Array.isArray(obj)&&(!tagged(obj)||key.endsWith(']')))return true;
         return false;
     }
     function test(obj,type,required=false){
@@ -62,10 +76,10 @@ function polyValueContracts(M,S){
         if(matches(obj,type))return obj;
         // A known, closed generic instance must not match a different
         // specialization by falling through to its shared implementation.
-        if(!obj.$box&&(!tags.has(obj)||type.indexOf('<')===-1)){
+        if(!obj.$box&&(!tagged(obj)||type.indexOf('<')===-1)){
             const key=native(type);
             if(S.as(obj,key)!=null)return obj;
-            if(!tags.has(obj)){
+            if(!tagged(obj)){
                 if(Array.isArray(obj)&&(type.endsWith(']')||/^System\.Collections\.(?:Generic\.)?(?:I?List|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection)(?:\x60|$)/.test(type)))return obj;
                 if((obj.id!=null&&own(obj,'receiver')||obj.chain)&&types.$delegates?.includes(type))return obj;
                 if(typeof obj==='string'&&type==='System.Type'&&required)return obj;
@@ -90,7 +104,8 @@ function polyValueContracts(M,S){
         return shape?.[1]?wrap(shape[0],value):value;
     }
     function inherit(src,dst){
-        if(tags.has(src))tags.set(dst,tags.get(src));
+        const type=tagged(src);
+        if(type)tag(dst,type);
     }
     function load(arr,value){return toObject(value,(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape))}
     function store(arr,obj,zero){
@@ -148,6 +163,7 @@ function polyValueContracts(M,S){
         if((obj.$type==='UIElements.TextShadow'||obj.$type==='UIElements.StyleTextShadow'||obj.$type==='UIElements.AuthoringIdPath'||obj.$type==='UIElements.Length'||obj.$type==='UIElements.StyleLength'||obj.$type==='UIElements.TransformOrigin'||obj.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(obj.$type,'GetHashCode',obj,[]);
         if(obj.$type==='UIElements.UniqueStyleString')return (obj.$box?obj.value:obj).id;
         if(obj.$type==='Rendering.SphericalHarmonicsL2'&&S.harmonics)return S.harmonics.hash(obj.$box?obj.value:obj);
+        if(S.values?.isGrid(obj.$type))return S.values.gridHash(obj.$type,obj.$box?obj.value:obj);
         if(obj.$type==='Hash128'&&S.hashes)return S.hashes.code(obj.$box?obj.value:obj);
         if(obj.$type==='System.Guid'&&S.guids)return S.guids.call('GetHashCode',obj.$box?obj.value:obj,[]);
         if(S.curves&&(obj.$type==='AnimationCurve'||obj.$type==='Gradient'))return S.curves.call(obj.$type,'GetHashCode',obj,[]);
@@ -189,6 +205,7 @@ function polyValueContracts(M,S){
         if(isEnum(type))return S.enumName(type,value);
         if((type==='UIElements.Length'||type==='UIElements.StyleLength'||type==='UIElements.TransformOrigin'||type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(type,'ToString',value,[]);
         if(type==='UIElements.UniqueStyleString')return value.text;
+        if(S.values?.isGrid(type))return S.values.call(type,'ToString',value,[style]);
         if(type==='Hash128'&&S.hashes)return S.hashes.text(value);
         if(type==='System.Guid'&&S.guids)return S.guids.format(value,style);
         if(type==='System.Char')return String.fromCharCode(value);
@@ -201,5 +218,5 @@ function polyValueContracts(M,S){
     function argument(value,expected){
         return value?.$box&&value.$type===expected?M.copy(value.value):value;
     }
-    return {wrap,read,name,tag,matches,test,label,key,equal,hash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
+    return {wrap,read,name,tag,list,matches,test,label,key,equal,hash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
 }

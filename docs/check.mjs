@@ -182,7 +182,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,94]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,94]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -192,7 +192,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,15);
+    assert.equal(reports.size,16);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){
@@ -408,7 +408,7 @@ assert.equal(effects.successfulSwipes,effects.runs.length);
 for(const backend of ['portable','NDK'])
     assert.deepEqual(effects.runs.filter(r=>r.backend===backend).map(row=>row.cycle),
         Array.from({length:effects.cycles},(_,i)=>i+1));
-assert(effects.runs.every(r=>[r.holdFrames,r.refractionFrames].every(n=>Number.isSafeInteger(n)&&n>0)));
+assert(effects.runs.every(r=>[r.holdFrames,r.refractionFrames,r.legalMoves].every(n=>Number.isSafeInteger(n)&&n>0)));
 for(const {progress} of effects.runs){
     assert.deepEqual(progress[0],[0,0,0]);
     assert(progress.every(([step],i)=>!i||step>=progress[i-1][0]));
@@ -448,6 +448,7 @@ for(const [name,marker] of [
     ['kit-photo','ray, poke, zoom out, three distinct captures and reset PASS'],
     ['channel','two brush strokes, raycasts and restored asset PASS'],
     ['stride-motion','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
+    ['kit-well','3 circuits, 15 ray and 15 poke choices, hint, undo, reset and replay PASS'],
     ['kit-echo','3 rounds, 12 answers, retry, replay, spectrum, ray and poke reset PASS'],
     ['kit-chimes','3 cloth contacts, ray, calm and poke reset PASS'],
     ['kit-stride','two Avatars, one clip, cancel, pinch, poke, finish and reset PASS'],
@@ -905,7 +906,7 @@ for(const scene of starter.scenes){
 }
 assert(starter.packages.every(p=>p.version===kit.version&&p.source==='Embedded'));
 assert.deepEqual(starter.packages.map(p=>p.name).sort(),kit.packages.map(p=>p.name).sort());
-for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','chimes','echo','pulse','triangle']){
+for(const name of ['starter','install','beacon','hands','port','rally','wing','sky','desk','rail','brook','photo','updraft','breakwater','stride','chimes','echo','well','pulse','triangle']){
     const report=json('/reports/kit-'+name+'.json');
     assert(report.signatureVerified&&!report.errors&&!report.warningCount&&report.packageBytes<=25_000_000,name);
     assert(report.checkpoints.some(s=>s.startsWith('60 frames |')),name);
@@ -915,7 +916,7 @@ for(const mode of ['play-mode','edit-mode']){
     assert(rows.length&&rows.every(row=>row.result==='Passed'));
     assert.equal(new Set(rows.map(row=>row.name)).size,rows.length);
 }
-const history=json('/downloads/history.json'),verified=new Set(),remote=new Map();
+const history=json('/downloads/history.json'),verified=new Set(),remote=new Map(),releaseFiles=new Map();
 const archived=JSON.parse(readFileSync('docs/releases/archives.json'));
 const starters=JSON.parse(readFileSync('docs/releases/starters.json'));
 const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
@@ -977,8 +978,25 @@ for(const [i,{version,title,sdk,arcade}] of history.entries()){
     assert.equal(sdk.sha256,i?archived[version]:kit.sha256);
     assert.equal(arcade?.sha256,i?starters[version]:kit.starter.sha256);
     if(arcade)assert.equal(arcade.file,'polyspecs-arcade-'+version+'.zip');
+    const hosted=i>0&&version.localeCompare('0.38.0','en',{numeric:true})>0;
+    const parts=history[i].packages;
+    assert.equal(parts?.length,hosted?3:undefined);
+    for(const [n,pkg] of kit.packages.entries()){
+        const name=pkg.name+'-'+version+'.tgz';
+        const file='/downloads/'+name;
+        const url=hosted?'https://github.com/sherbondy/unity-polyspecs/releases/download/v'+version+'/'+name:file;
+        assert.equal(files.has(file),!hosted);
+        assert(links.some(([from,to])=>from==='/archive/'&&to===url),url);
+        if(hosted){
+            const row=parts[n];
+            assert.equal(row.file,name);
+            assert.equal(row.url,url);
+            assert(row.bytes>0&&/^[0-9a-f]{64}$/.test(row.sha256));
+            releaseFiles.set(name,row.sha256);
+        }
+    }
     for(const item of [sdk,arcade].filter(Boolean)){
-        const publicFile='/downloads/'+item.file,isRemote=i>=3;
+        const publicFile='/downloads/'+item.file,isRemote=i>=2;
         const expected=isRemote?'https://raw.githubusercontent.com/sherbondy/unity-polyspecs/'+versions[version].archive+'/docs/releases/'+item.file:publicFile;
         assert.equal(item.url,expected);
         assert(links.some(([from,to])=>from==='/archive/'&&to===expected));
@@ -987,14 +1005,15 @@ for(const [i,{version,title,sdk,arcade}] of history.entries()){
         if(isRemote)remote.set(item.file,item.sha256);
     }
 }
-console.log('Verified',history.length,'releases,',remote.size,'GitHub references,',siteBytes,'site bytes');
+console.log('Verified',history.length,'releases,',remote.size+releaseFiles.size,'GitHub references,',siteBytes,'site bytes');
 for(const line of get('/downloads/SHA256SUMS.txt').trim().split('\n')){
     const [digest,path]=line.split(/\s+/);
     assert(/^[\w.-]+\.(tgz|zip)$/.test(path)&&!verified.has(path));
-    assert.equal(createHash('sha256').update(readFileSync(join(remote.has(path)?'docs/releases':base+'/downloads',path))).digest('hex'),digest,path);
+    const actual=releaseFiles.get(path)??createHash('sha256').update(readFileSync(join(remote.has(path)?'docs/releases':base+'/downloads',path))).digest('hex');
+    assert.equal(actual,digest,path);
     verified.add(path);
 }
-for(const name of remote.keys())assert.ok(verified.has(name),name);
+for(const name of [...remote.keys(),...releaseFiles.keys()])assert.ok(verified.has(name),name);
 for(const name of files)if(name.match(/\.(tgz|zip)$/))assert.ok(verified.has(name.slice(11)),name);
 assert.equal(kit.packages.length,3);
 assert.equal(json('/reports/sample-audits.json').release,kit.version);

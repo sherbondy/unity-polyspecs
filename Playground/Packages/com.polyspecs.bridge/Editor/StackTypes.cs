@@ -127,24 +127,24 @@ namespace PolySpecs.Editor
             if(opcode.EndsWith(".u1"))return NumericSlot(v,typeof(byte));
             return v;
         }
-        static string Expression(Instruction ins,string token)
+        static string Expression(Instruction ins,string token,string x="x",string y="y")
         {
             string op=ins.code;
             if(ins.input==NumberKind.I4){
-                if(op.Contains(".ovf"))return "R.checked32("+Format.Quote(op.Substring(0,3))+",x,y,"+(op.EndsWith(".un")?"true":"false")+")";
-                if(op=="mul")return "Math.imul(x,y)";
-                if(op=="add"||op=="sub")return "(x"+token+"y)|0";
+                if(op.Contains(".ovf"))return "R.checked32("+Format.Quote(op.Substring(0,3))+","+x+","+y+","+(op.EndsWith(".un")?"true":"false")+")";
+                if(op=="mul")return "Math.imul("+x+","+y+")";
+                if(op=="add"||op=="sub")return "("+x+token+y+")|0";
                 if(op=="div"||op=="div.un"||op=="rem"||op=="rem.un")
-                    return "R.divide(x,y,"+(op.EndsWith(".un")?1:0)+","+(op.StartsWith("rem")?1:0)+")";
-                if(op=="ceq"||op=="beq"||op=="bne.un")return "(x|0)"+token+"(y|0)";
-                if(op.EndsWith(".un"))return "(x>>>0)"+token+"(y>>>0)";
-                if(op.StartsWith("c")||op.StartsWith("b"))return "(x|0)"+token+"(y|0)";
+                    return "R.divide("+x+","+y+","+(op.EndsWith(".un")?1:0)+","+(op.StartsWith("rem")?1:0)+")";
+                if(op=="ceq"||op=="beq"||op=="bne.un")return "("+x+"|0)"+token+"("+y+"|0)";
+                if(op.EndsWith(".un"))return "("+x+">>>0)"+token+"("+y+">>>0)";
+                if(op.StartsWith("c")||op.StartsWith("b"))return "("+x+"|0)"+token+"("+y+"|0)";
             }
             if(ins.input==NumberKind.I8)
-                return "R.i64.op(\""+op+"\",x,y)";
-            if(ins.input==NumberKind.Float&&op.EndsWith(".un"))return "(Number.isNaN(x)||Number.isNaN(y)||x"+token+"y)";
-            if(op=="cgt.un")return "(y==null?x!=null:x>y)";
-            return "x"+token+"y";
+                return "R.i64.op(\""+op+"\","+x+","+y+")";
+            if(ins.input==NumberKind.Float&&op.EndsWith(".un"))return "(Number.isNaN("+x+")||Number.isNaN("+y+")||"+x+token+y+")";
+            if(op=="cgt.un")return "("+y+"==null?"+x+"!=null:"+x+">"+y+")";
+            return x+token+y;
         }
         // Roslyn emits a pointer to a compiler-generated RVA blob for literal
         // arrays. Read only the exact primitive array described by the adjacent IL.

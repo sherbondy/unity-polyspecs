@@ -57,6 +57,7 @@ function polyComparisons(M,S){
     }
     const normalized=(x,cmp)=>cmp?.$ordinal?ordinal(x,cmp.ignore):x;
     function equal(type,cmp,a,b){
+        if(cmp?.$setComparer)return S.collections.equalSets(cmp.$setComparer,a,b);
         if(cmp?.$ordinal)return ordinal(a,cmp.ignore)===ordinal(b,cmp.ignore);
         const methods=slots[type];
         if(cmp&&!cmp.$standard)return !!invoke(methods?.equal,cmp,[a,b]);
@@ -95,6 +96,7 @@ function polyComparisons(M,S){
         return low^high;
     }
     function hash(type,cmp,value){
+        if(cmp?.$setComparer)return S.collections.hashSet(cmp.$setComparer,value);
         if(value==null)return 0;
         if(cmp?.$ordinal)return cmp.ignore&&value.length?foldedHash(ordinal(value,true)):S.boxes.hash(value);
         if(cmp&&!cmp.$standard)return invoke(slots[type]?.hash,cmp,[value])|0;
@@ -102,6 +104,7 @@ function polyComparisons(M,S){
         const id=S.boxes.override(value,'GetHashCode');
         if(Number.isInteger(id))return S.run(id,[value.$struct?S.ref([M.copy(value)],0):value])|0;
         if(typeof value==='number'&&type==='System.Single')return M.floatHash(value);
+        if(S.values?.isGrid(type))return S.values.gridHash(type,value);
         if(value.$type==='Hash128'&&S.hashes)return S.hashes.code(value);
         if(value.$i64)return value.lo^value.hi;
         if(value.$struct)return S.boxes.hash(S.boxes.valueKey(value));
@@ -148,6 +151,21 @@ function polyComparisons(M,S){
     }
     function index(type,comparer){
         const buckets=new Map();
+        // Default integer vector keys have exact component equality.
+        // Intern the tuple directly, retaining the map's stable tokens.
+        // Explicit comparers still use their own hash and Equals methods.
+        if((type==='Vector2Int'||type==='Vector3Int')&&(!comparer||comparer.$standard)){
+            const third=type==='Vector3Int';
+            return {type,comparer,locate(key,create){
+                const code=third?key.x+','+key.y+','+key.z:key.x+','+key.y;
+                let token=buckets.get(code);
+                if(!token&&create){
+                    token={code,key:M.copy(key)};
+                    buckets.set(code,token);
+                }
+                return token||null;
+            },remove:token=>buckets.delete(token.code),clear:()=>buckets.clear()};
+        }
         function locate(key,create){
             const code=hash(type,comparer,key);
             let entries=buckets.get(code);

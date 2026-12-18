@@ -236,6 +236,14 @@ function polyPointers(S){
         const key={};
         return pointer({key,begin:0,end:size(n),bytes:new Uint8Array(n)});
     }
+    // Persistent context storage counts against the same allocation
+    // budget. It has no public allocator handle and cannot be freed early.
+    function permanent(n){
+        if(size(n)>limit-total)fail('Unsafe allocations exceed the 16 MiB limit','OutOfMemoryException');
+        const p=stack(n);
+        total+=n;
+        return p;
+    }
     function alloc(n,alignment,allocator){
         if(allocator<2||allocator>4||alignment<0||alignment>65536||(alignment&(alignment-1)))fail('Invalid allocation parameters','ArgumentException');
         if(size(n)>limit-total)fail('Unsafe allocations exceed the 16 MiB limit','OutOfMemoryException');
@@ -413,5 +421,5 @@ function polyPointers(S){
         }
         return result;
     }
-    return {readString,buffer,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    return {readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

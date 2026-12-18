@@ -36,6 +36,14 @@ public sealed class DockCue : MonoBehaviour
 
 For background music, assign `clip`, enable `loop` and call `Play()`. For a world sound without a persistent source, use `AudioSource.PlayClipAtPoint`. The temporary object is released when playback finishes.
 
+## Keep short effects responsive
+
+For a puzzle board or menu, put one AudioSource on the board, leave its clip empty, turn off **Play On Awake** and call `PlayOneShot` for each cue. Leave audio and the native backend enabled. [Lightwell](Lightwell.md) uses this setup for the turn sound and the chord when a star lights up.
+
+The exporter includes the native audio module for scenes that use imported one-shots. In a scene with one eligible source the Lens can prepare a silent output during setup. After a sound finishes, up to two idle outputs can be reused on the same object. Each new voice has its own clip position, volume, pan and pitch. Only a naturally completed one-shot can leave its output ready for reuse. Idle outputs yield to active sounds.
+
+Check the first turn after opening the Lens, then pause for a few seconds and try again. Measure [frame intervals](Performance.md) in the Simulator. On SPECS, listen for the attack of each sound while turning two tiles quickly. Compare close and distant sources separately. The browser puzzle uses visual feedback only.
+
 ## Fit a soundtrack
 
 In **Build and Preview**, leave **Include audio clips** on. Start with **Track encoding** set to **Adaptive**. PolySpecs shares identical payloads across sources and includes the native decoder only when needed. The imported sample count and frequency stay visible to C# even when the stored payload changes.

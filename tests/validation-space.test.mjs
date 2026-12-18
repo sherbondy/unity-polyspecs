@@ -304,13 +304,21 @@ import runpy
 scan=runpy.run_path('tools/starter.py')['scan']
 with TemporaryDirectory() as d:
     root=Path(d)
-    scan.__globals__.update(PROJECT=root,SAMPLES=[])
+    scan.__globals__.update(PROJECT=root,SAMPLES=[{'scene':'Board'}])
     for name in ('ProjectSettings','Assets/Settings','Assets/XRI','Assets/UI Toolkit','Packages'):
         (root/name).mkdir(parents=True)
     for name in ('Packages/manifest.json','Packages/packages-lock.json','Assets/InputSystem_Actions.inputactions',
                  'Assets/InputSystem_Actions.inputactions.meta','Assets/Settings.meta','Assets/XRI.meta','Assets/UI Toolkit.meta','Assets/PolySpecs Arcade.meta',
                  'ProjectSettings/ProjectVersion.txt'):
         (root/name).write_bytes(b'sample')
+    scene='Assets/PolySpecs Arcade/Board/Board.unity'
+    (root/scene).parent.mkdir(parents=True)
+    (root/'Assets/PolySpecs Arcade/Board.meta').write_text('guid: '+'1'*32)
+    (root/scene).write_text('sample')
+    guid='2'*32
+    (root/(scene+'.meta')).write_text('guid: '+guid)
+    (root/'ProjectSettings/EditorBuildSettings.asset').write_text(
+        f'  m_Scenes:\\n  - enabled: 1\\n    path: {scene}\\n    guid: {guid}\\n  m_configObjects: {{}}\\n')
     base=scan()
     local=root/'ProjectSettings/PackageManager.policy'
     local.write_bytes(b'local configuration')

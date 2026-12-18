@@ -38,6 +38,31 @@ def allow(name, data):
         data, re.I | re.M):
         raise ValueError("Review settings for " + name)
 
+def validate_scenes(files, samples):
+    """Match the reviewed scenes to the Unity build list before archiving."""
+    settings = files["ProjectSettings/EditorBuildSettings.asset"].decode()
+    start = "  m_Scenes:\n"
+    if settings.count(start) != 1:
+        raise ValueError("Missing Unity build list")
+    body = settings.split(start, 1)[1].split("  m_configObjects:", 1)[0]
+    rows = re.findall(r"^  - enabled: 1\n    path: ([^\n]+)\n    guid: ([a-f0-9]{32})\n", body, re.M)
+    if "".join(f"  - enabled: 1\n    path: {p}\n    guid: {g}\n" for p, g in rows) != body:
+        raise ValueError("Expected enabled scenes in Unity build settings")
+    expected = {}
+    for sample in samples:
+        name = sample["scene"]
+        path = f"Assets/PolySpecs Arcade/{name}/{name}.unity"
+        if path in expected or path not in files or path + ".meta" not in files:
+            raise ValueError("Missing or duplicate scene " + name)
+        ids = re.findall(r"^guid: ([a-f0-9]{32})$", files[path + ".meta"].decode(), re.M)
+        if len(ids) != 1 or ids[0] in expected.values():
+            raise ValueError("Invalid or duplicate scene GUID for " + name)
+        expected[path] = ids[0]
+    if not expected or len(rows) != len(expected) or dict(rows) != expected:
+        raise ValueError("Unity build settings differ from the Arcade scene paths or GUIDs")
+    if rows[0][0] != next(iter(expected)):
+        raise ValueError("The starter must open on " + samples[0]["scene"])
+
 def scan():
     files, groups = {}, {}
     locations = ["ProjectSettings", "Packages/manifest.json", "Packages/packages-lock.json",
@@ -70,10 +95,7 @@ def scan():
             files[name] = data
             count += 1
         groups[location] = [count, hasher.hexdigest()]
-    for record in SAMPLES:
-        scene = record['scene']
-        if f"Assets/PolySpecs Arcade/{scene}/{scene}.unity" not in files:
-            raise ValueError("Missing scene " + scene)
+    validate_scenes(files, SAMPLES)
     return files, groups
 
 def guide(name, release):

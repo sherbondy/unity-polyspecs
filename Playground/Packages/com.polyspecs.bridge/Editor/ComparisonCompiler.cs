@@ -80,13 +80,22 @@ namespace PolySpecs.Editor
             var order=name=="Sort"||name=="BinarySearch"||name=="OrderBy"||name=="OrderByDescending"||name=="ThenBy"||name=="ThenByDescending";
             if(index<0&&!order&&!(name==".ctor"&&(ClosedFamily(owner,typeof(Dictionary<,>))||ClosedFamily(owner,typeof(HashSet<>))))&&
                 name!="Contains"&&name!="ContainsValue"&&name!="Remove"&&name!="IndexOf"&&name!="LastIndexOf"&&name!="SequenceEqual"&&
-                name!="ToHashSet"&&name!="ToDictionary"&&name!="Distinct"&&name!="get_Comparer")return null;
+                name!="ToHashSet"&&name!="ToDictionary"&&name!="Distinct"&&name!="get_Comparer"&&name!="CreateSetComparer")return null;
             var types=method.IsGenericMethod?method.GetGenericArguments():owner.GetGenericArguments();
             if(types.Length==0)return null;
-            int key=types.Length>1&&(name=="ToDictionary"||name=="ContainsValue"||name.StartsWith("OrderBy",StringComparison.Ordinal)||name.StartsWith("ThenBy",StringComparison.Ordinal))?1:0;
+            int key=types.Length>1&&(name=="ToDictionary"||name=="ContainsValue"||owner.Name=="ValueCollection"||
+                name.StartsWith("OrderBy",StringComparison.Ordinal)||name.StartsWith("ThenBy",StringComparison.Ordinal))?1:0;
             var entry=index<0?types[key]:parameters[index].ParameterType.GetGenericArguments()[0];
             ComparisonSlots(entry,order,index>=0);
-            return ",["+Quote(RuntimeKey(entry))+","+index+"]";
+            string value="";
+            if(ClosedFamily(owner,typeof(ICollection<>))&&ClosedFamily(entry,typeof(KeyValuePair<,>))){
+                // ICollection<KeyValuePair<K,V>> can wrap either a list of
+                // pairs or a dictionary. The latter compares V separately.
+                Type payload=entry.GetGenericArguments()[1];
+                ComparisonSlots(payload,false,false);
+                value=","+Quote(RuntimeKey(payload));
+            }
+            return ",["+Quote(RuntimeKey(entry))+","+index+value+"]";
         }
     }
 }

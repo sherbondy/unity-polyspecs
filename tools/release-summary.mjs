@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {flightNote} from './flight.mjs';
-import {routeNote} from './route-results.mjs';
+import {routeNote,performanceTable} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
 import {fileURLToPath} from 'node:url';
 
@@ -33,7 +33,7 @@ export function targetSummary(version,edit,play,arcade){
         return number(results.checks.length);
     }
     const sizes=arcade.map(a=>a.packageBytes);
-    assert.equal(arcade.length,21);
+    assert.equal(arcade.length,22);
     assert.equal(new Set(arcade.map(a=>a.slug)).size,arcade.length);
     assert(arcade.every(a=>a.signatureVerified===true&&Number.isSafeInteger(a.packageBytes)&&
         a.packageBytes>0&&a.packageBytes<=25_000_000&&a.frames>=60&&!a.issues.some(i=>i.severity==='error')));
@@ -119,13 +119,19 @@ export function checkSummary(write=false){
     assert(start>0&&end>start&&start===manual.lastIndexOf(heading+'\n'));
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
+    const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
+    const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
+    assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
+    const updated=guide.slice(0,first)+performanceTable()+guide.slice(last);
     if(write){
         if(current!==manual)writeFileSync(file,current);
         if(survey!==usage)writeFileSync(usagePath,survey);
+        if(updated!==guide)writeFileSync(perfPath,updated);
     }else{
         const hint='Run npm run release:summary after updating the evidence';
         assert.equal(manual,current,hint);
         assert.equal(usage,survey,hint);
+        assert.equal(guide,updated,hint);
     }
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){

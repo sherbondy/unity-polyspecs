@@ -141,6 +141,16 @@
       "objects": 408
     },
     {
+      "scene": "Lightwell",
+      "quality": "Mobile",
+      "pipeline": "Mobile_RPAsset",
+      "rendererFeatures": [],
+      "warnings": [],
+      "errors": [],
+      "methods": 42,
+      "objects": 140
+    },
+    {
       "scene": "Orbit Foundry",
       "quality": "Mobile",
       "pipeline": "Mobile_RPAsset",
@@ -447,6 +457,22 @@
       ],
       "methods": 32,
       "objects": 408
+    },
+    {
+      "scene": "Lightwell",
+      "quality": "PC",
+      "pipeline": "PC_RPAsset",
+      "rendererFeatures": [
+        "UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion (depth approximation)"
+      ],
+      "warnings": [
+        "PS329"
+      ],
+      "errors": [
+        "PS304"
+      ],
+      "methods": 42,
+      "objects": 140
     },
     {
       "scene": "Orbit Foundry",

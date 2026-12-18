@@ -99,6 +99,7 @@ namespace PolySpecs.Editor
             var data=new JObject();
             foreach(var t in pending.OrderBy(Descriptor,StringComparer.Ordinal)){
                 var key=Descriptor(t);
+                RetainBurstType(t,key);
                 var row=new JObject();
                 if(Has("$array")&&!t.IsByRef&&!t.IsByRefLike&&!t.IsPointer&&!t.ContainsGenericParameters&&t!=typeof(void)){
                     Type scalar=t.IsEnum?Enum.GetUnderlyingType(t):t;

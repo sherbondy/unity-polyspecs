@@ -56,17 +56,20 @@ The frame interval includes the bridge update. A long frame with a short update 
 
 ## Compare Simulator runs
 
-Choose a recording and a stage. The blue bars show complete frame intervals. The mint portion measures time inside the bridge. The dashed line marks **33.3 ms**. **Frame p95** is the time that covers 95% of the recorded intervals. Read it alongside the average rate.
+Choose a recording and a stage. The blue bars show complete frame intervals. The mint portion measures time inside the bridge. The dashed line marks **33.3 ms**. **Frame p95** is the time that covers 95% of the recorded intervals. Read it alongside the average rate. The two goals are an average of at least 30 fps and at least 95% of frame intervals within 33⅓ ms. The table checks both against the original measurements before rounding.
 
-| Recording | Interaction | Average | Frame p95 | Bridge p95 |
-| --- | --- | --- | --- | --- |
-| [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms |
-| [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms |
-| [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 28.73 fps | 36.39 ms | 12.01 ms |
+| Recording | Interaction | Average | Frame p95 | Bridge p95 | 30 fps goals |
+| --- | --- | --- | --- | --- | --- |
+| [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms | Average only |
+| [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms | Neither |
+| [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.01 fps | 35.32 ms | 2.29 ms | Average only |
 
 To try the same comparison, use [Dusk Rally](Physics.md#park-at-a-checkpoint). Drive past the first stop, reverse, then park at all three stops. Use the same route with both solvers. Native Box2D reduced the bridge time in this run. Neither recording kept 95% of full frames inside the budget.
 
-In Gem Hunter Match, the longest interval during the first move was **197 ms**. Select **Play the first move**, then choose **Slowest** to inspect it. Look for the work that happens on the first swipe before testing a longer session.
+In [Gem Hunter Match](Projects.md#gem-hunter-match), select **Play the first move**, then choose **Slowest**. The measurement includes the cascade and the search for the next legal move. Compare that interval with **Open the board** to separate startup costs from recurring work.
+
+In [Lightwell](Lightwell.md), use **Hint, undo and reset** to inspect feedback, then select the third puzzle. Compare time in the bridge with the duration of the full frame. This recording uses 15 ray selections and 15 direct pokes. It includes all three solved boards and the return to puzzle one.
 
 Use the [physics scene report](../Validation/mechanisms.json) to choose a small reproduction for one specific problem. For example, `CompositeCollider2D_SupportedColliders` exercises four collider types moving together. The 820-body `Stress_SpawnPyramid` scene is a stress test. It averaged 10.39 fps. Reserve it for profiling.
 
@@ -126,7 +129,9 @@ Recorders measure CPU markers on the Lens script thread. The [recorder test](htt
 
 Put a marker around the search that chooses a move. Measure the first hint after loading a level, then make a move and measure again. Include a nearly full board so you exercise the expensive path.
 
-Use ordinary C# with `Vector2Int`, `Vector3Int`, `RectInt` and typed lists. PolySpecs emits direct operations for common integer coordinate calculations in compiled loops. Existing scripts use these automatically.
+Use [ordinary C# collections](Compute.md#work-with-a-grid) with `Vector2Int`, `Vector3Int`, `RectInt` and `BoundsInt`. The compiler emits JavaScript loops and direct coordinate arithmetic when it can preserve the C# control flow and value semantics. Methods with complex branches or exception handlers can use an instruction dispatcher. Both paths enforce the script work budget.
+
+In [Lightwell](Lightwell.md), the search runs only when a tile changes. Try hint, undo and reset, then watch the path settle. If a turn triggers audio, test with an empty output queue and again with a second effect still playing. The [audio guide](Audio.md#keep-short-effects-responsive) explains output reuse.
 
 The [grid trial](../Validation/simulator/coordinate.json) compares 60 values with Unity and checks 3,974 conditions, including negative extents, integer overflow and copies edited through `ref`. For a board game, also verify the selected cell, the move count and the resulting score on your own levels.
 

@@ -440,6 +440,10 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
             'See <a href="/audio/">source playback and mixer group limits</a>. The clock continues to work in silent builds.':
             name==='Unity.Collections.LowLevel.Unsafe'?
             'Only the value returned while iterating a <a href="/generation/#choose-storage-by-lifetime">native map</a> is available here. This binding does not expose native pointers.':
+            name==='Unity.Burst'?
+            'See <a href="/compute/#share-one-value-across-jobs">SharedStatic storage and type hashes</a>. The Lens reports Burst compilation and dynamic library loading as unavailable. The capability checks and LoadAdditionalLibrary return false.':
+            name==='System.Collections.Generic'?
+            'Try <a href="/lightwell/">Lightwell</a> to see how a queue, a set of coordinates and an undo stack work together. See the <a href="/compute/#work-with-a-grid">grid example</a>.':
             ['Unity.Mathematics','Unity.Collections','Unity.Jobs','UnityEngine.ParticleSystemJobs'].includes(name)?
             'See the <a href="/compute/">collections, math and jobs guide</a> for storage lifetimes, an interactive path replay and standalone limits. Try <a href="/generation/">seeded placement and fixed storage</a>.':
             name==='UnityEngine.UIElements.Experimental'?

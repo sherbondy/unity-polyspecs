@@ -797,6 +797,34 @@ describe('BreakwaterKey',{
 });
 
 
+describe('Lightwell',{
+    tiles:'One XRI switch per turnable cell, indexed from the lower left. The four fixed endpoints have no switch.',
+    hint:'Mark the next correction, advance to the next puzzle or replay the game.',
+    undo:'Reverse one quarter turn on the current board.',
+    reset:'Restore the current board and empty its undo stack.',
+    shapes:'Shared meshes for one end, a corner, a straight path and a junction.',
+    wires:'Mesh filters on rotating children, one per cell.',
+    filaments:'Path renderers that change material as light arrives.',
+    stars:'Inner faces of the bottom, right and top stars, in that order.',
+    marker:'Ring over the next tile suggested by Hint.',
+    stageLabel:'Current puzzle number, counting from one.',
+    progress:'Number of powered stars out of three.',
+    prompt:'Turn count, hint instructions or completion message.',
+    action:'Caption on the Hint, Next or Replay control.',
+    cool:'Material for a disconnected wire or star center.',
+    warm:'Material for a wire or star reached from the sun.',
+    speaker:'Source shared by the turn and star effects.',
+    tick:'Short sound for a turn that lights no new stars.',
+    bloom:'Chord for an increase in the star count.',
+    level:'Puzzle index from zero to two.',
+    moves:'Turns still on the undo stack.',
+    lamps:'Number of stars reachable from the sun.',
+    marked:'Cell suggested by the current hint, or −1 without a hint.',
+    Source:'Index of the fixed sun at the left edge of the middle row.',
+    Size:'Width and height of the grid in cells.',
+    Count:'Total number of grid cells, including empty ones.',
+    Terminal:'True for the fixed sun or any of the three stars.'
+});
 describe('EchoKeys',{
     keys:'XRI targets for C, E, G and A, in order.',
     play:'Start a game, replay the phrase or play again after winning.',

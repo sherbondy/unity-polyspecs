@@ -123,6 +123,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.LightwellChecks.RayAndPokeAcrossThreeCircuits",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.LightwellChecks.ResetDuringTurnAndRecoverAfterLostHand",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.LitChecks.SharedMaterialAndLateVariant",
       "result": "Passed"
     },
